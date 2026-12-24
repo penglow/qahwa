@@ -756,11 +756,8 @@ impl Checker<'_, '_> {
             };
             let mut one = first;
             for &m in &best[1..] {
-                let (a, b) = (rank(m), rank(one));
-                let narrower =
-                    self.methods[m as usize].ret != self.methods[one as usize].ret && self.subtype(self.methods[m as usize].ret, self.methods[one as usize].ret);
-                if over(one, m) {
-                } else if over(m, one) || a.0 < b.0 || a.0 == b.0 && (narrower || a.1 < b.1 && self.methods[m as usize].ret == self.methods[one as usize].ret) {
+                let (a, b) = (self.methods[m as usize].ret, self.methods[one as usize].ret);
+                if !over(one, m) && (over(m, one) || a != b && self.subtype(a, b) || (a == b || !self.subtype(b, a)) && rank(m) < rank(one)) {
                     one = m
                 }
             }
@@ -813,7 +810,7 @@ impl Checker<'_, '_> {
                     && self.same_signature(*m, *o)
                     && (self.above[b as usize].contains(&a)
                         || a == OBJECT
-                        || b != OBJECT && self.has(a, FACE) && !self.has(b, FACE) && self.methods[*o as usize].flags & self.methods[*m as usize].flags & ABS == 0)
+                        || b != OBJECT && self.has(a, FACE) && !self.has(b, FACE) && self.methods[*o as usize].flags & ABS == 0)
             })
         };
         all.iter().copied().filter(|m| !replaced(m)).collect()
