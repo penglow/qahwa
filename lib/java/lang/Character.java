@@ -1,0 +1,55 @@
+package java.lang;
+
+public final class Character {
+    public static final int MIN_RADIX = 2;
+    public static final int MAX_RADIX = 36;
+    public static final char MIN_VALUE = '\u0000';
+    public static final char MAX_VALUE = '\uffff';
+    public static final int MIN_CODE_POINT = 0;
+    public static final int MAX_CODE_POINT = 1114111;
+    public static final int SIZE = 16;
+    public static final int BYTES = 2;
+    public native Character(char a) { }
+    public static native int charCount(int a);
+    public native char charValue();
+    public static native int compare(char a, char b);
+    public native int compareTo(Character a);
+    public static native int digit(char a, int b);
+    public static native int digit(int a, int b);
+    public native boolean equals(Object a);
+    public static native char forDigit(int a, int b);
+    public static native int getNumericValue(char a);
+    public static native int getNumericValue(int a);
+    public native int hashCode();
+    public static native int hashCode(char a);
+    public static native char highSurrogate(int a);
+    public static native boolean isAlphabetic(int a);
+    public static native boolean isDigit(char a);
+    public static native boolean isDigit(int a);
+    public static native boolean isHighSurrogate(char a);
+    public static native boolean isLetter(char a);
+    public static native boolean isLetter(int a);
+    public static native boolean isLetterOrDigit(char a);
+    public static native boolean isLetterOrDigit(int a);
+    public static native boolean isLowSurrogate(char a);
+    public static native boolean isLowerCase(char a);
+    public static native boolean isLowerCase(int a);
+    public static native boolean isSpaceChar(char a);
+    public static native boolean isSpaceChar(int a);
+    public static native boolean isSurrogate(char a);
+    public static native boolean isUpperCase(char a);
+    public static native boolean isUpperCase(int a);
+    public static native boolean isWhitespace(char a);
+    public static native boolean isWhitespace(int a);
+    public static native char lowSurrogate(int a);
+    public static native char reverseBytes(char a);
+    public static native int toCodePoint(char a, char b);
+    public static native char toLowerCase(char a);
+    public static native int toLowerCase(int a);
+    public native String toString();
+    public static native String toString(char a);
+    public static native String toString(int a);
+    public static native char toUpperCase(char a);
+    public static native int toUpperCase(int a);
+    public static native Character valueOf(char a);
+}

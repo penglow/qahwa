@@ -1,0 +1,5 @@
+#!/bin/sh
+# Writes compiler/src/jdk.bin: which packages, classes, members and modules the real JDK 25 has. With it the
+# compiler can say "not supported yet" instead of "no such class". See tools/JdkNames.java for the format.
+cd "$(dirname "$0")/.."
+exec mise x java@temurin-25 -- java tools/JdkNames.java compiler/src/jdk.bin $(cd lib && find java -name '*.java' | sort)
