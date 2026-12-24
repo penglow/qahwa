@@ -1,0 +1,21 @@
+javac: ok
+exit: 0
+stdout: 86 bytes
+true
+true
+true
+true
+true
+true
+true
+true
+true
+true
+false
+true
+true
+true
+true
+true
+true
+stderr: 0 bytes

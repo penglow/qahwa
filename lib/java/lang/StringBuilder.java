@@ -357,10 +357,10 @@ public final class StringBuilder implements CharSequence {
 
     public String substring(int start, int end) {
         if (start < 0 || start > end || end > count) Fail.range(start, end, count, null);
-        return String.part(value, start, end);
+        return start == end ? "" : String.part(value, start, end);
     }
 
     public String toString() {
-        return String.part(value, 0, count);
+        return count == 0 ? "" : String.part(value, 0, count);
     }
 }

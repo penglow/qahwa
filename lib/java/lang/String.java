@@ -325,9 +325,10 @@ public final class String implements CharSequence {
     public String repeat(int count) {
         if (count < 0) Fail.argument("count is negative: " + count);
         if (count == 1) return this;
+        if (count == 0 || length == 0) return "";
         int n = length;
         Chars c = chars(), d;
-        if (count > 0 && n > 2147483647 / count) Fail.raise("java.lang.OutOfMemoryError", "Required length exceeds implementation limit", "");
+        if (n > 2147483647 / count) Fail.raise("java.lang.OutOfMemoryError", "Required length exceeds implementation limit", "");
         d = Text.room(n * count);
         for (int i = 0; i < count; i++) Mem.copy(d, i * n, c, 0, n);
         return new String(d, n * count);
@@ -336,7 +337,9 @@ public final class String implements CharSequence {
     public String replace(CharSequence target, CharSequence replacement) {
         String t = target.toString(), r = replacement.toString();
         Chars c = chars(), d = t.chars();
-        int m = t.length, i = Text.find(c, length, d, m, 0);
+        int m = t.length;
+        if (m == 1 && r.length == 1) return replace(t.charAt(0), r.charAt(0));
+        int i = Text.find(c, length, d, m, 0);
         if (i < 0) return this;
         StringBuilder b = new StringBuilder(length + 16);
         int from = 0;
@@ -405,7 +408,7 @@ public final class String implements CharSequence {
     }
 
     public String strip() {
-        return cut(strip(true, false), strip(false, false));
+        return length == 0 ? "" : cut(strip(true, false), strip(false, false));
     }
 
     public String stripLeading() {
