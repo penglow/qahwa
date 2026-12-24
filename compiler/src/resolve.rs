@@ -1,6 +1,6 @@
 //! What names stand for: variables, fields, and the method a call means.
 use crate::check::*;
-use crate::declare::Named;
+use crate::declare::{Named, denied};
 use crate::errors::Error as E;
 use crate::fold::*;
 use crate::tok::*;
@@ -23,7 +23,7 @@ pub enum Place {
 /// The result of looking for a field.
 enum Found {
     One(u32),
-    Denied,
+    Denied(E),
     Many,
     None,
 }
@@ -33,7 +33,7 @@ enum Pick {
     One(u32, bool),
     /// Several; `javac` goes on with the result of this one.
     Many(u32),
-    Denied,
+    Denied(E),
     /// None fits; this many have the name.
     Wrong(usize),
     /// One fits if a primitive becomes an object.
@@ -129,7 +129,7 @@ impl Checker<'_, '_> {
 
     // ---- variables ----
 
-    /// The field `name` that `class` has or inherits, used through a value of the class `site`.
+    /// The field `name` that `class` has or inherits, used through a value of the class `site`, or `NONE` for `super`.
     fn field_in(&self, class: u32, name: u32, site: u32) -> Found {
         let first = self.field_of.get(name as usize).copied().unwrap_or(NONE);
         if first == NONE {
@@ -146,10 +146,12 @@ impl Checker<'_, '_> {
                 f = self.fields[f as usize].next
             }
             if f != NONE && !self.hidden(c, self.fields[f as usize].flags) {
+                let flags = self.fields[f as usize].flags;
+                let site = if flags & PRIV != 0 { class } else { site };
                 found = match found {
-                    _ if !self.accessible(self.fields[f as usize].flags, c, site) => {
+                    _ if !self.accessible(flags, c, site) => {
                         if matches!(found, Found::None) {
-                            Found::Denied
+                            Found::Denied(denied(flags))
                         } else {
                             found
                         }
@@ -178,7 +180,7 @@ impl Checker<'_, '_> {
         }
         let mut class = self.env.class;
         let mut stat = self.env.stat;
-        let mut denied = false;
+        let mut denied = None;
         while class != NONE {
             match self.field_in(class, name, class) {
                 Found::One(f) => {
@@ -189,7 +191,7 @@ impl Checker<'_, '_> {
                     self.error(E::Ambiguous, tok);
                     return Some(NONE);
                 }
-                Found::Denied => denied = true,
+                Found::Denied(e) => denied = Some(e),
                 Found::None => {}
             }
             stat |= self.has(class, STAT);
@@ -215,8 +217,8 @@ impl Checker<'_, '_> {
                 return Some(found | FIELD);
             }
         }
-        if denied {
-            self.error(E::Access, tok);
+        if let Some(e) = denied {
+            self.error(e, tok);
             return Some(NONE);
         }
         None
@@ -452,7 +454,8 @@ impl Checker<'_, '_> {
             }
             Place::Wrong => return Place::Wrong,
             Place::Package(_) => return self.inside(before, name, tok - 1, package),
-            Place::Class(c) | Place::Super(c) => (c, c),
+            Place::Class(c) => (c, c),
+            Place::Super(c) => (c, NONE),
             Place::Value(t) => match self.types[t as usize] {
                 Kind::Class(c) => (c, c),
                 Kind::Array(_) if name == self.words.length => {
@@ -478,7 +481,7 @@ impl Checker<'_, '_> {
                 Place::Value(t)
             }
             Found::Many => Place::Value(self.error(E::Ambiguous, tok - 1)),
-            Found::Denied => Place::Value(self.error(E::Access, tok - 1)),
+            Found::Denied(e) => Place::Value(self.error(e, tok - 1)),
             Found::None if types && matches!(before, Place::Class(_)) => self.inside(before, name, tok - 1, false),
             Found::None if self.known_member(class, name) => Place::Value(self.todo("this member of the library", n)),
             Found::None => {
@@ -609,7 +612,9 @@ impl Checker<'_, '_> {
             }
             m = x.next
         }
-        let picked = self.pick(&all, args, class);
+        // `super(...)` can use a protected one of another package, `new` cannot.
+        let site = if n != NOWHERE && self.kind(n) == New { class } else { NONE };
+        let picked = self.pick(&all, args, site);
         self.settle(picked, args, tok, n)
     }
     /// Reports a failed choice, or completes a good one.
@@ -637,7 +642,7 @@ impl Checker<'_, '_> {
                 self.error(E::Ambiguous, tok);
                 return Some(m);
             }
-            Pick::Denied => E::Access,
+            Pick::Denied(e) => e,
             Pick::Wrong(1) => E::CannotApply,
             Pick::Wrong(_) => E::CannotApplyAny,
         };
@@ -702,17 +707,19 @@ impl Checker<'_, '_> {
         };
         // Of the last round: how many methods it looked at, and how many of them fit but are private.
         let mut last = None;
+        let mut refused = 0;
         for spread in [false, true] {
             let count = all.iter().filter(|m| !spread || self.methods[**m as usize].flags & VARIABLE != 0).count();
-            let mut denied = 0;
+            let mut wrong = 0;
             let mut fit = Vec::new();
             let mut boxed = Vec::new();
             for &m in all {
                 let f = self.applies(m, args, spread);
                 let x = &self.methods[m as usize];
                 if f == Fits::No {
-                } else if !self.accessible(x.flags, x.class, if x.name == self.words.init { NONE } else { site }) {
-                    denied += 1
+                } else if !self.accessible(x.flags, x.class, site) {
+                    wrong += 1;
+                    refused = x.flags
                 } else if f == Fits::Boxed {
                     boxed.push(m)
                 } else {
@@ -724,7 +731,7 @@ impl Checker<'_, '_> {
                     return Pick::Boxed;
                 }
                 if count > 0 {
-                    last = Some((count, denied))
+                    last = Some((count, wrong))
                 }
                 continue;
             }
@@ -760,7 +767,7 @@ impl Checker<'_, '_> {
             return if spread && boxed.contains(&one) { Pick::Boxed } else { Pick::One(one, spread) };
         }
         if last == Some((1, 1)) {
-            Pick::Denied
+            Pick::Denied(denied(refused))
         } else {
             Pick::Wrong(all.iter().filter(|m| !all.iter().any(|o| self.same_signature(*o, **m) && over(*o, **m))).count())
         }
@@ -936,7 +943,13 @@ impl Checker<'_, '_> {
         let picked = if copies {
             Pick::One(all[0], false)
         } else {
-            self.pick(&all, args, if class == NONE { self.env.class } else { class })
+            let site = match place {
+                // What a class inherits it can use through `super`.
+                Place::Super(_) => NONE,
+                _ if class == NONE => self.env.class,
+                _ => class,
+            };
+            self.pick(&all, args, site)
         };
         if matches!(picked, Pick::Boxed) && class != NONE && self.print_boxed(n, class, name, args) {
             return T_VOID;

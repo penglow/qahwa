@@ -75,6 +75,7 @@ errors! {
     DoesNotExist "doesnt.exist";
     CannotDeref "cant.deref";
     Access "report.access";
+    NotPublic "not.def.public.cant.access";
     CannotResolve "cant.resolve.location";
     CannotResolveArgs "cant.resolve.location.args";
     AlreadyDefined "already.defined";

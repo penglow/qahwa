@@ -70,13 +70,18 @@ struct Single {
     tok: usize,
 }
 
+/// The error about a member that may not be used here.
+pub fn denied(flags: u16) -> E {
+    if flags & (PRIV | PROT) != 0 { E::Access } else { E::NotPublic }
+}
+
 impl Named {
     /// Puts together what two places have for one name.
     fn and(self, other: Named) -> Named {
         match (self, other) {
             (a, Named::None) => a,
-            (Named::None | Named::Wrong(E::Access), b) => b,
-            (a, b) if a == b || b == Named::Wrong(E::Access) => a,
+            (Named::None | Named::Wrong(E::Access | E::NotPublic), b) => b,
+            (a, b) if a == b || matches!(b, Named::Wrong(E::Access | E::NotPublic)) => a,
             _ => Named::Wrong(E::Ambiguous),
         }
     }
@@ -149,7 +154,7 @@ impl Checker<'_, '_> {
                 return if self.accessible(x.flags, class, site) {
                     Named::Class(c)
                 } else {
-                    Named::Wrong(E::Access)
+                    Named::Wrong(denied(x.flags))
                 };
             }
             c = x.next
@@ -180,10 +185,11 @@ impl Checker<'_, '_> {
         let mut c = self.env.class;
         let mut denied = Named::None;
         while c != NONE {
-            match self.member_class(c, name) {
+            let found = self.member_class(c, name);
+            match found {
                 Named::None => {}
-                Named::Wrong(E::Access) => denied = Named::Wrong(E::Access),
-                found => return found,
+                Named::Wrong(E::Access | E::NotPublic) => denied = found,
+                _ => return found,
             }
             // A class can use its own name, but the members of its supertypes come first.
             if self.classes[c as usize].name == name {
@@ -661,7 +667,7 @@ impl Checker<'_, '_> {
                             continue;
                         }
                         Named::None => return Named::None,
-                        Named::Wrong(E::Access) => E::Access,
+                        Named::Wrong(e @ (E::Access | E::NotPublic)) => e,
                         // Only the class that declares a type can be in its full name.
                         _ => E::CannotResolve,
                     };
