@@ -11,9 +11,9 @@ One file per topic. The questions come from the research list at the start of th
 | `b6-calls-in-cold-code.md` | B6, added | `experiments/cold-calls/` |
 | `c1-exception-handling.md`, `c2-explicit-checks.md`, `c3-stack-overflow-and-memory.md`, `c4-stack-traces.md` | C1 to C4 | `experiments/failures/` |
 | `d1-library-delivery.md`, `d2-reachability.md`, `d3-built-in-operations.md`, `e2-snapshots.md`, `e3-precompiled-library.md` | D1 to D3, E2, E3, E5 | `experiments/library/`, `experiments/stencils/` |
-| `e8-holes-in-stored-code.md`, `e9-library-code-size.md` | E8 and E9, added | `experiments/holes/`, `experiments/library-size/` |
+| `e8-holes-in-stored-code.md`, `e9-library-code-size.md`, `e10-emitting-from-trees.md` | E8 to E10, added | `experiments/holes/`, `experiments/library-size/`, `experiments/tree-emit/` |
 | `e1-fast-front-end.md`, `e4-few-passes.md`, `e6-small-fast-rust.md`, `a7-parsing-java.md` | E1, E4, E6, E7, D4; A7 is added | `experiments/frontend/`, `experiments/parsing/` |
-| `f1-optimizations.md`, `f4-internal-form.md`, `f6-library-algorithms.md` | F1, F2, F4, F6 | `experiments/optimizer/`, `experiments/algorithms/` |
+| `f1-optimizations.md`, `f4-internal-form.md`, `f6-library-algorithms.md`, `f8-printing-numbers.md`, `f9-more-library-behaviour.md` | F1, F2, F4, F6; F8 and F9 added | `experiments/optimizer/`, `experiments/algorithms/`, `experiments/printing/` |
 | `f3-liftoff.md`, `f3-locals.md`, `f7-new-wasm-features.md` | F3, F7 | `experiments/liftoff/`, `experiments/locals/` |
 | `g1-testing-java-compilers.md`, `g2-test-programs-and-licenses.md`, `g3-spec-coverage.md` | G1 to G3 | `experiments/testing/` |
 | `h1-j2cl.md`, `h2-other-java-to-wasm.md`, `h3-agent-built-compilers.md` | H1 to H3 | `experiments/prior-art/` |
@@ -25,7 +25,8 @@ These questions were added to the original research list:
 - **B5:** what lazy class initialization costs, and when it can be removed. Java requires it, and Liftoff will not remove the checks.
 - **I1, I2:** the numbers to beat, measured the same way as our own.
 - **B6:** what each kind of call costs in code that runs only a few times.
-- **E8, E9:** whether stored library code can leave room for calls and inlining, and how big the library's code really is.
+- **E8 to E10:** whether stored library code can leave room for calls and inlining, how big the library is in each form, and what writing it out from trees costs.
+- **F8, F9:** printing `double` and `float` exactly as Java does, and more behaviour of the collections and `Random`.
 
 ## Format of a note
 

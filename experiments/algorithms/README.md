@@ -16,3 +16,7 @@ Run on 2026-12-23 with OpenJDK 25.0.5.1 (Temurin) and Node 22.24.0, Apple M6. No
 - `HeapProbe.java`: `PriorityQueue` order against a textbook heap.
 - `Order.java`: orders that change between JVM runs (run three times).
 - `NumberProbe.java` with `check.mjs`: 59,991 doubles, testing `Double.toString` against JS digits and `%.pf` against half-up rounding of the `Double.toString` digits.
+- `MergeProbe.java` (F9): comparator call log, result and contract exception against a model written from the listsort description.
+- `RandomProbe.java` (F9): seeded `Random` and `Collections.shuffle` against models.
+- `MapOrderProbe.java` (F9): `TreeMap` comparator calls, `LinkedHashMap` access order, `ArrayDeque.toString`.
+- `TreeRemoveProbe.java` (F9): tree buckets under removal and table growth, and the size at which a shrinking bucket stops matching.
