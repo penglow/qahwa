@@ -31,7 +31,8 @@ enum Found {
 enum Pick {
     /// The last arguments go into an array if the second value is true.
     One(u32, bool),
-    Many,
+    /// Several; `javac` goes on with the result of this one.
+    Many(u32),
     Denied,
     /// None fits; this many have the name.
     Wrong(usize),
@@ -592,8 +593,11 @@ impl Checker<'_, '_> {
                 self.unsupported.get_or_insert(("boxes such as Integer", self.p.toks.pos(tok)));
                 return None;
             }
-            Pick::Many if args.iter().any(|a| self.ty[*a] == ERR) => return None,
-            Pick::Many => E::Ambiguous,
+            Pick::Many(_) if args.iter().any(|a| self.ty[*a] == ERR) => return None,
+            Pick::Many(m) => {
+                self.error(E::Ambiguous, tok);
+                return Some(m);
+            }
             Pick::Denied => E::Access,
             Pick::Wrong(1) => E::CannotApply,
             Pick::Wrong(_) => E::CannotApplyAny,
@@ -687,9 +691,9 @@ impl Checker<'_, '_> {
             }
             let best: Vec<u32> = fit.iter().copied().filter(|a| fit.iter().all(|b| self.special(*a, *b, args.len(), spread))).collect();
             // Several with the same parameters come from different supertypes.
-            let Some(&first) = best.first() else { return Pick::Many };
+            let Some(&first) = best.first() else { return self.many(&fit) };
             if best.iter().any(|m| self.types_of(*m) != self.types_of(first)) {
-                return Pick::Many;
+                return self.many(&fit);
             }
             let rank = |m: u32| {
                 let x = &self.methods[m as usize];
@@ -707,6 +711,18 @@ impl Checker<'_, '_> {
             return if spread && boxed.contains(&one) { Pick::Boxed } else { Pick::One(one, spread) };
         }
         if last == Some((1, 1)) { Pick::Denied } else { Pick::Wrong(all.len()) }
+    }
+    /// Of several methods, the first one of the highest class.
+    fn many(&self, fit: &[u32]) -> Pick {
+        let mut first = fit[0];
+        for &m in fit {
+            let (a, b) = (self.methods[m as usize].class, self.methods[first as usize].class);
+            let earlier = if a == b { m < first } else { self.above[b as usize].contains(&a) };
+            if earlier {
+                first = m
+            }
+        }
+        Pick::Many(first)
     }
     /// The methods with a name that `site` has or inherits. Static ones of interfaces are not inherited.
     fn methods_in(&self, site: u32, name: u32) -> Vec<u32> {

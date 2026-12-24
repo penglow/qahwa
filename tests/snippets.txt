@@ -2118,3 +2118,18 @@ int x = 5; x = 0x + ;  =>  2:16: invalid.hex.number
 !class A { static void v() {} static void f(int[] s) { int x = 5; x = (v()); } }  =>  1:76: prob.found.req
 !class A { static void v() {} static void f(int[] s) { int x = (v()) ? 5 : 6; } }  =>  1:69: prob.found.req
 !class A { static void v() {} static void f(int[] s) { int x = true ? (v()) : 6; } }  =>  1:76: prob.found.req
+!class A { interface I {} static class C implements I {} void m(C a, long b) {} String m(I a, int b) { return ""; } void t() { System.out.println(m(new C(), 1)); } }  =>  1:151: void.not.allowed.here
+!class A { interface I {} static class C implements I {} String m(I a, int b) { return ""; } void m(C a, long b) {} void t() { System.out.println(m(new C(), 1)); } }  =>  1:150: ref.ambiguous
+!class A { interface I {} static class C implements I {} static class P { void m(C a, long b) {} } static class Q extends P { String m(I a, int b) { return ""; } } void t() { System.out.println(new Q().m(new C(), 1)); } }  =>  1:207: void.not.allowed.here
+!class A { interface I {} static class C implements I {} static class P { String m(I a, int b) { return ""; } } static class Q extends P { void m(C a, long b) {} } void t() { System.out.println(new Q().m(new C(), 1)); } }  =>  1:205: ref.ambiguous
+!class A { interface I {} static class C implements I {} String m(I a, int b) { return ""; } void m(C a, long b) {} void t() { int x = m(new C(), 1); } }  =>  1:139: ref.ambiguous
+!class A { interface I {} static class C implements I {} void m(C a, long b) {} String m(I a, int b) { return ""; } void t() { String x = m(new C(), 1); } }  =>  1:142: ref.ambiguous
+!class A { interface I {} static class C implements I {} void m(C a, long b) {} String m(I a, int b) { return ""; } void t() { m(new C(), 1).foo(); } }  =>  1:131: ref.ambiguous
+!class A { interface I {} static class C implements I {} void m(C a, long b) {} String m(I a, int b) { return ""; } void t() { int x = 1 + m(new C(), 1); } }  =>  1:143: ref.ambiguous
+!class A { interface I {} static class C implements I {} void m(C a, long b) {} String m(I a, int b) { return ""; } void t() { if (m(new C(), 1)) ; } }  =>  1:135: ref.ambiguous
+!class A { interface I {} static class C implements I {} void m(C a, long b) {} String m(I a, int b) { return ""; } void f(int i) {} void t() { f(m(new C(), 1)); } }  =>  1:151: void.not.allowed.here
+!class A { interface I {} static class C implements I {} String m(C a, long b) { return ""; } int m(I a, int b) { return 1; } void f(int i) {} void t() { f(m(new C(), 1)); } }  =>  1:158: cant.apply.symbol
+!class A { interface I {} static class C implements I {} int m(I a, int b) { return 1; } String m(C a, long b) { return ""; } void f(int i) {} void t() { f(m(new C(), 1)); } }  =>  1:160: ref.ambiguous
+!class A { interface I { void m(C a, long b); } static class C implements I { public void m(C a, long b) {} public String m(I a, int b) { return ""; } } void t() { System.out.println(new C().m(new C(), 1)); } }  =>  1:196: void.not.allowed.here
+!class A { static class C implements I { public String m(I a, int b) { return ""; } public void m(C a, long b) {} } interface I { void m(C a, long b); } void t() { System.out.println(new C().m(new C(), 1)); } }  =>  1:194: ref.ambiguous
+!class A { interface I {} static class C implements I {} int m(I a, int b) { return 1; } void m(C a, long b) {} void m(C a, I x, int c) {} void t() { boolean x = m(new C(), 1); } }  =>  1:166: ref.ambiguous
