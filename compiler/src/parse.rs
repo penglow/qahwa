@@ -762,9 +762,21 @@ impl P<'_> {
         self.node(Params, t, m);
     }
     fn throws(&mut self) {
-        if self.k == THROWS {
-            self.types(Throws, COMMA)
+        if self.k != THROWS {
+            return;
         }
+        let m = self.b.len();
+        let t = self.i;
+        self.bump();
+        loop {
+            self.annotations();
+            self.leaf(TyName);
+            self.dotted();
+            if !self.eat(COMMA) {
+                break;
+            }
+        }
+        self.node(Throws, t, m);
     }
     /// `[]` after a name.
     fn dims(&mut self) {

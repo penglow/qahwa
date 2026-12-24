@@ -555,7 +555,7 @@ impl<'p, 'a> Checker<'p, 'a> {
                         match self.kind(c) {
                             Params => self.param_types(c),
                             Block => body = Some(c),
-                            Throws => {}
+                            Throws => _ = self.todo("a throws clause", c),
                             _ => _ = self.todo("arrays", c),
                         }
                     }
