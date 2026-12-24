@@ -26,6 +26,7 @@ GROUPS = [
         "printing": f"tools/compare/run tools/compare/Printing.java {200 if LONG else 2}",
     },
     {"crashes": f"tools/fuzz/crash {600 if LONG else 5}"},
+    {"programs": f"tools/fuzz/programs.py {600 if LONG else 5}"},
 ]
 
 

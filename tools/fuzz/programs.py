@@ -212,11 +212,19 @@ class Program:
 
     def divisor(self, e):
         """Almost never zero, because an exception ends the program."""
+        if self.chance(0.25):
+            return self.constant()
         if e[2] == ANY:
             return self.cast(e, "double")
         if e[2] in INTEGRAL and self.chance(0.97):
             return f"({self.wrap(e, OR)} | 1)", PRIMARY, promote(e[2])
         return e
+
+    def constant(self):
+        """A whole number that is good to divide by: often a power of two."""
+        n = self.r.choice([2, 2, 1, -1, 10, 1000000007, 1 << self.r.randrange(31), -(1 << self.r.randrange(31)), 1 << self.r.randrange(63)])
+        long = abs(n) >= 2**31 or self.chance(0.2)
+        return f"{n}{'L' if long else ''}", UNARY if n < 0 else PRIMARY, "long" if long else "int"
 
     def call(self, scope, depth, type):
         found = [m for m in self.methods if m.result == type]
@@ -266,6 +274,9 @@ class Program:
         if depth <= 0:
             return self.leaf(scope, "boolean")
         pick = r.random()
+        if pick < 0.05:
+            a = self.expr(scope, depth - 1, r.choice(INTEGRAL))
+            return f"{self.wrap(a, TIMES)} % {self.wrap(self.constant(), UNARY)} {r.choice(['==', '!='])} {r.choice(['0', '0L', '1'])}", EQUAL, "boolean"
         if pick < 0.45:
             a, b = (self.number(scope, depth - 1, r.choice(NUMERIC)) for _ in range(2))
             op, level = r.choice([("<", LESS), (">", LESS), ("<=", LESS), (">=", LESS), ("==", EQUAL), ("!=", EQUAL)])
