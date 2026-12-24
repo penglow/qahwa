@@ -1,48 +1,71 @@
-use qahwa::{Checker, File, Program};
+//! `qahwac compile FILE.java OUT.wasm`, and for tests `qahwac parse|check FILE.java...`, which print one
+//! line per file.
+use qahwa::{File, Outcome, Program, compile};
 use std::process::exit;
 
+fn read(path: &str) -> Vec<u8> {
+    std::fs::read(path).unwrap_or_else(|e| {
+        eprintln!("qahwac: {path}: {e}");
+        exit(3)
+    })
+}
 fn main() {
-    let args: Vec<String> = std::env::args().collect();
-    let mode = args[1].as_str();
-    let paths = if mode == "compile" { &args[2..3] } else { &args[2..] };
-    let mut bad = 0;
-    for path in paths {
-        let text = std::fs::read(path).unwrap_or_else(|e| {
-            eprintln!("qahwac: {path}: {e}");
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let (mode, paths) = match args[..] {
+        ["compile", path, out] => {
+            let text = read(path);
+            let name = path.rsplit('/').next().unwrap_or(path);
+            match compile(&[File { name, text: &text }], false) {
+                Outcome::Module(m) => {
+                    if let Err(e) = std::fs::write(out, m) {
+                        eprintln!("qahwac: {out}: {e}");
+                        exit(3)
+                    }
+                    return;
+                }
+                Outcome::Wrong(errors) => {
+                    for d in errors {
+                        eprintln!("{}:{}: compiler.err.{}", d.line, d.column, d.error.key())
+                    }
+                    exit(1)
+                }
+                Outcome::Unsupported(what, _, line, column) => {
+                    eprintln!("{line}:{column}: not supported yet: {what}");
+                    exit(2)
+                }
+            }
+        }
+        ["parse" | "check", ..] => (args[0], &args[1..]),
+        _ => {
+            eprintln!("usage: qahwac compile FILE.java OUT.wasm");
             exit(3)
-        });
-        let name = path.rsplit('/').next().unwrap_or(path);
-        let files = [
-            File { name, text: &text },
-            File {
-                name: "PrintStream.java",
-                text: include_bytes!("../../lib/PrintStream.java"),
-            },
-        ];
-        let mut p = Program::read(&files);
-        let mut todo = None;
-        if mode != "parse" && p.errors.is_empty() {
-            todo = Checker::new(&mut p, 1).unsupported;
         }
-        let d = p.diagnostics();
-        if mode == "compile" {
-            if let Some((what, at)) = todo {
-                let (_, line, column) = p.locate(at);
-                eprintln!("{line}:{column}: not supported yet: {what}");
-                exit(2);
-            }
-            for d in &d {
-                eprintln!("{}:{}: compiler.err.{}", d.line, d.column, d.error.key());
-            }
+    };
+    let mut bad = false;
+    for path in paths {
+        let text = read(path);
+        let files = [File {
+            name: path.rsplit('/').next().unwrap_or(path),
+            text: &text,
+        }];
+        let errors = if mode == "parse" {
+            Program::read(&files).diagnostics()
         } else {
-            let text = match (todo, d.first()) {
-                (Some((what, _)), _) => format!("not supported yet: {what}"),
-                (_, Some(d)) => format!("{}:{}: compiler.err.{}", d.line, d.column, d.error.key()),
-                _ => "ok".into(),
-            };
-            println!("{path} {text}");
+            match compile(&files, true) {
+                Outcome::Module(_) => Vec::new(),
+                Outcome::Wrong(e) => e,
+                Outcome::Unsupported(what, ..) => {
+                    println!("{path} not supported yet: {what}");
+                    continue;
+                }
+            }
+        };
+        bad |= !errors.is_empty();
+        match errors.first() {
+            Some(d) => println!("{path} {}:{}: compiler.err.{}", d.line, d.column, d.error.key()),
+            None => println!("{path} ok"),
         }
-        bad += d.len();
     }
-    exit((bad > 0) as i32);
+    exit(bad as i32);
 }

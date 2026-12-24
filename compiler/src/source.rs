@@ -7,6 +7,7 @@ use crate::parse;
 use crate::tree::Tree;
 use alloc::vec::Vec;
 
+#[derive(Clone, Copy)]
 pub struct File<'a> {
     /// The name as it appears in messages and traces, such as `Main.java`.
     pub name: &'a str,
@@ -38,6 +39,36 @@ pub struct Program<'a> {
     /// The `Unit` node of each file.
     pub units: Vec<usize>,
     pub errors: Vec<(Error, u32)>,
+}
+
+/// Finds lines without reading a file from its start each time.
+pub struct Lines<'p, 'a> {
+    p: &'p Program<'a>,
+    /// Where each line of a file starts, once it was asked for.
+    starts: Vec<Vec<u32>>,
+}
+impl Lines<'_, '_> {
+    pub fn line(&mut self, pos: u32) -> u32 {
+        let f = self.p.file_of(pos);
+        let span = &self.p.spans[f];
+        if !span.map.is_empty() {
+            return self.p.locate(pos).1;
+        }
+        if self.starts.is_empty() {
+            self.starts.resize(self.p.files.len(), Vec::new())
+        }
+        let starts = &mut self.starts[f];
+        if starts.is_empty() {
+            let text = self.p.files[f].text;
+            starts.push(0);
+            for (i, b) in text.iter().enumerate() {
+                if *b == b'\n' || *b == b'\r' && at(text, i + 1) != b'\n' {
+                    starts.push(i as u32 + 1)
+                }
+            }
+        }
+        starts.partition_point(|s| *s <= pos - span.start) as u32
+    }
 }
 
 /// Positions are 24 bits wide.
@@ -155,8 +186,9 @@ impl<'a> Program<'a> {
         }
         (f, line, column + 1)
     }
-    pub fn line(&self, pos: u32) -> u32 {
-        self.locate(pos).1
+    /// For the lines of many positions.
+    pub fn lines(&self) -> Lines<'_, 'a> {
+        Lines { p: self, starts: Vec::new() }
     }
     pub fn diagnostics(&self) -> Vec<Diagnostic> {
         self.errors

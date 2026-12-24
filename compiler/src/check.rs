@@ -987,7 +987,10 @@ impl<'p, 'a> Checker<'p, 'a> {
             None => pending.or(Some(if k == Break { E::BreakOutside } else { E::ContinueOutside })),
         };
         if let Some(t) = target {
-            self.sym[n] = t as u32
+            self.sym[n] = t as u32;
+            if k == Continue {
+                self.sym[t] = 1 // the loop needs a place to continue at
+            }
         }
         if let Some(e) = error {
             self.error(e, t);
@@ -1217,6 +1220,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             _ => self.ty[n] == ERR || to == ERR || widens(self.ty[n], to),
         }
     }
+    /// The condition, and the two values.
     pub fn arms(&self, n: usize) -> (usize, usize, usize) {
         let b = n - 1;
         let a = self.p.tree.before(b) - 1;
@@ -1686,6 +1690,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         let mut at = tok;
         let printing = name == self.words.print || name == self.words.println;
         let mut objects = false;
+        let own = self.classes[class as usize].library;
         if !alone {
             at = tok - 1;
             class = match self.site(q) {
@@ -1735,7 +1740,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             let x = &self.methods[m as usize];
             let id = m;
             m = x.next;
-            if x.class != class || class == self.print && !printing {
+            if x.class != class || class == self.print && !printing && !own {
                 continue;
             }
             named += 1;
@@ -1753,7 +1758,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             return ERR;
         }
         let println = name == self.words.println;
-        if class == self.print && printing {
+        if class == self.print && printing && !own {
             let one = count == 1 || count == 0 && println;
             if one && (from..to).any(|i| matches!(self.ty[self.kids[i]], T_NULL | T_ARGS | T_OTHER)) {
                 return self.todo("printing objects", n);
