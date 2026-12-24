@@ -74,7 +74,7 @@ struct P<'a> {
     first: usize,
     eof: usize,
     depth: u32,
-    err: Option<(E, u32, bool)>,
+    err: Option<(E, u32, usize)>,
     /// First token of the current expression statement.
     start: usize,
     /// Name of the class whose body is being read; only its constructors have no result type.
@@ -90,8 +90,8 @@ struct P<'a> {
 }
 
 /// Parses the file whose tokens start at `first` and end at the end-of-file token `eof`. The tree gets one
-/// more `Unit`. The error, if any, is the first one, with its position, and whether the tokens had run out.
-pub fn parse(src: &[u8], t: &mut Toks, b: &mut Tree, first: usize, eof: usize) -> Option<(E, u32, bool)> {
+/// more `Unit`. The error, if any, is the first one, with its position, and the token that was read last.
+pub fn parse(src: &[u8], t: &mut Toks, b: &mut Tree, first: usize, eof: usize) -> Option<(E, u32, usize)> {
     let k = t.kind(first);
     let mut p = P {
         src,
@@ -172,7 +172,7 @@ impl P<'_> {
     #[cold]
     #[inline(never)]
     fn stop(&mut self, e: E, at: u32) {
-        self.err.get_or_insert((e, at, self.k == EOF));
+        self.err.get_or_insert((e, at, self.i));
         self.i = self.eof;
         self.k = EOF;
     }
@@ -1803,7 +1803,7 @@ impl P<'_> {
                 self.expr();
                 self.label = label;
                 self.want(RPAREN);
-                self.b.mark_paren(self.b.len() - 1, open);
+                self.b.mark_paren(self.b.len().saturating_sub(1), open);
                 // `(x) = 1` is an assignment to x in Java, so the name stays a name.
             }
             THIS | SUPER => {

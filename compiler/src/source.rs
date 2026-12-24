@@ -129,9 +129,11 @@ impl<'a> Program<'a> {
             }
             let eof = self.toks.len() - lex::EOFS;
             let nodes = self.tree.len();
-            // The parser may stop before the place where the lexer gave up.
-            if let Some((e, p, ran_out)) = parse::parse(&self.src, &mut self.toks, &mut self.tree, first, eof)
-                && error.is_none_or(|x| !ran_out && p < x.1)
+            // The parser may stop before the place where the lexer gave up, which can be a number.
+            let last = self.toks.pos(eof.max(1) - 1) as usize;
+            let bad = eof > first && lex::token_end(&self.src, last, self.toks.kind(eof - 1)) == last && !matches!(error, Some((Error::OctalDigit, _)));
+            if let Some((e, p, at)) = parse::parse(&self.src, &mut self.toks, &mut self.tree, first, eof)
+                && error.is_none_or(|x| at < eof - usize::from(bad) && p < x.1)
             {
                 error = Some((e, p));
             }

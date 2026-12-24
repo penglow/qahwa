@@ -2044,3 +2044,30 @@ Object o = new int[assert];  =>  2:20: assert.as.identifier
 for (assert : x) {}  =>  2:6: assert.as.identifier
 Object o = (assert) -> 5;  =>  2:13: assert.as.identifier
 Object o = assert -> 5;  =>  2:12: assert.as.identifier
+int x = 5; x 0e;  =>  2:14: malformed.fp.lit
+int x = 5; x; 0e;  =>  2:12: not.stmt
+int x = 5; (x)0e;  =>  2:15: malformed.fp.lit
+int x = 5; (x)5 0e;  =>  2:17: malformed.fp.lit
+int x = 5; x 5 0e;  =>  2:12: not.stmt
+int x = 5; x() 0e;  =>  2:16: malformed.fp.lit
+int x = 5; x[] 0e;  =>  2:16: malformed.fp.lit
+int x = 5; if x 0e;  =>  2:14: expected
+int x = 5; x y z 0e;  =>  2:15: expected
+int x = 5; } 0e;  =>  2:14: malformed.fp.lit
+!class A { int x 5 0e; }  =>  1:20: expected
+!class A { int x 0e; }  =>  1:21: malformed.fp.lit
+!class A { 5 0e; }  =>  1:15: illegal.start.of.type
+!class A { x 0e; }  =>  1:17: malformed.fp.lit
+int x = 5; x 0x;  =>  2:14: invalid.hex.number
+int x = 5; x 'ab';  =>  2:14: unclosed.char.lit
+int x = 5; x "a;  =>  2:14: unclosed.str.lit
+int x = 5; x #;  =>  2:14: illegal.char
+int x = 5; x 5e+;  =>  2:14: malformed.fp.lit
+int x = 5; x() #;  =>  2:16: illegal.char
+int x = 5; x 1_;  =>  2:15: illegal.underscore
+int x = 5; x 08;  =>  2:12: not.stmt
+int x = 5; x 99999999999;  =>  2:12: not.stmt
+int x = 5; x() 99999999999;  =>  2:15: expected
+int x = 5 0e;  =>  2:11: malformed.fp.lit
+int x = 0e;  =>  2:9: malformed.fp.lit
+int x = 5; x = 0x + ;  =>  2:16: invalid.hex.number
