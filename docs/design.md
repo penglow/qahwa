@@ -184,7 +184,7 @@ From [C1](research/c1-exception-handling.md) and [C2](research/c2-explicit-check
 - Written in Java by us, from the public documentation and black-box experiments. About a dozen built-in operations need compiler support: hidden hash, class of an object, two array and copy operations, four bit conversions, square root, input and output, clocks, exit and stack capture ([D3](research/d3-built-in-operations.md)).
 - `Math` functions are ours. The host's give different bits: 658 of 20,000 results for `pow`, 8,016 for `hypot`.
 - Observable behaviour is copied exactly: `HashMap` order including the size rules, comparator calls when sorting, seeded `Random` and `shuffle`, `PriorityQueue`'s array order, `%.2f` rounding on the shortest decimal digits ([F6](research/f6-library-algorithms.md), [F9](research/f9-more-library-behaviour.md)).
-- `double` and `float` are printed by one routine, and parsed with the same power-of-ten code. There are no tables: the one power needed is computed. A prototype had no mismatch with the JDK in 10 million random values of each type. As a WebAssembly module from Rust, the `double` half takes 2.2 KB, and one print costs 0.1 to 2 µs ([F8](research/f8-printing-numbers.md)).
+- `double` and `float` are printed by one routine, and parsed with the same power-of-ten code. There are no tables: the one power needed is computed. A prototype had no mismatch with the JDK in 10 million random values of each type. As a WebAssembly module from Rust, the `double` half takes 2.2 KB, and one print costs 0.1 to 2 µs. Hexadecimal text and the exact messages of `NumberFormatException` match too ([F8](research/f8-printing-numbers.md)).
 - Where we cannot match yet, the program stops with a clear message. The known case is a removal that leaves a crowded `HashMap` bucket with fewer than 9 keys ([F9](research/f9-more-library-behaviour.md)).
 
 ### How it is stored
@@ -203,7 +203,7 @@ Two parts, both made when Qahwa is built, and read in place without a startup st
 
 Ready code alone could use up the whole 300 KB. Trees also need no special treatment for virtual calls and inlining, because they are written out after all choices are known. That leaves one path for all code, which is simpler.
 
-**What trees cost** is the time to write out the reachable methods. In a synthetic test, encoding took about 115 ns per method as WebAssembly, against 15 ns for copying ([E3](research/e3-precompiled-library.md)), so 300 methods would be far below a millisecond when warm. A cold first run on real trees is being measured. If it is too slow, a few very common methods can be stored as ready code as well. A prototype showed that this works, including virtual calls and inlining ([E8](research/e8-holes-in-stored-code.md)).
+**What trees cost** is the time to write out the reachable methods. For 100 real methods it is 0.03 ms warm, against 0.01 ms for copying, and 0.27 ms in a fresh process, against 0.05 ms. About 0.2 ms of that is the engine compiling the emitter, which the student's code needs anyway, so both must use the same one. All 82 test methods came out byte for byte as expected ([E10](research/e10-emitting-from-trees.md)). Not included yet: inlining, finding the reachable methods, and numbering types and functions per program. The emitted code has not been run. Ready code for the 50 most common methods would save only 8 to 17 µs, so we do not add it.
 
 ### What ends up in the output
 
@@ -358,7 +358,7 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 |---|---|---|
 | 1 | The library does not fit in 75 KB, or the checker in 85 KB | The size check from milestone 1 on. Milestone 2 stores the first real classes and updates the estimate |
 | 2 | The checker is wrong in rare mixes of overloads, generics and lambdas | Milestone 3: the traces of A1 and A2 as tests, then generated programs against `javac` |
-| 3 | Writing library methods from trees is too slow in a cold run | Being measured now; then milestone 2 with real classes |
+| 3 | Writing library methods from trees is too slow in a cold run | Measured for 100 methods: 0.27 ms cold ([E10](research/e10-emitting-from-trees.md)). Again in milestone 2, with real classes, inlining and numbering |
 | 4 | Checking is slow under Liftoff | Milestone 1: time every pass in both builds from the first working program |
 | 5 | Library behaviour differs from Java in something students see | Each class is compared with the JDK, method by method |
 | 6 | Leet70's Node differs from the tested one | Ask for the deployed version; the support probe runs in seconds |

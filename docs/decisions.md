@@ -60,4 +60,4 @@ One entry per decision, newest last. An entry is never rewritten; a later entry 
 
 - **Choice:** store checked trees, and write WebAssembly for the reachable methods with the same pass as the student's code.
 - **Alternatives:** ready WebAssembly with holes (decision 8); a mix of both.
-- **Reason:** 82 real methods take 104 bytes each as ready code and 31 bytes as trees. For the whole library that means about 200 KB against 65 KB, and the budget for everything is 300 KB. Ready code remains an option for a few very common methods if writing them out proves too slow. [E9](research/e9-library-code-size.md), [E8](research/e8-holes-in-stored-code.md)
+- **Reason:** 82 real methods take 104 bytes each as ready code and 31 bytes as trees. For the whole library that means about 200 KB against 65 KB, and the budget for everything is 300 KB. Writing out 100 methods costs 0.27 ms in a fresh process, most of it for compiling an emitter that is needed anyway, so ready code for common methods is not worth a second path. [E9](research/e9-library-code-size.md), [E10](research/e10-emitting-from-trees.md)
