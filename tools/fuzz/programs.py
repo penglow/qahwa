@@ -610,7 +610,7 @@ def batch(seed):
             continue
         elif kind != "ran":
             problem = f"the JDK server says {kind}"
-        elif b"VerifyError" in err[:200]:
+        elif b"VerifyError" in err[:200] or b"ClassFormatError" in err[:200]:
             # Rarely javac writes bytecode its own JVM refuses; there is nothing to compare.
             counts["jdk verify error"] = counts.get("jdk verify error", 0) + 1
             continue
