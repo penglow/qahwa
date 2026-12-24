@@ -288,6 +288,8 @@ public final class StringBuilder implements CharSequence {
         if (count == 0) return this;
         if (cs == null) cs = "null";
         int n = cs.length(), at = this.count;
+        // Like the JDK, which asks for the length again.
+        if (count == 1) return append(cs, 0, n);
         if (n == 0) return this;
         if (n == 1) return repeat(cs.charAt(0), count);
         if (count > 2147483647 / n) room(-1);

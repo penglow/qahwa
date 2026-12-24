@@ -48,6 +48,8 @@ class TextThatWrites implements CharSequence {
             case 9 -> b.insert(1, new TextThatWrites(mode == 3 ? 0 : 3));
             case 10 -> b.insert(1, new TextThatWrites(3), 1, mode == 3 ? 1 : 3);
             case 11 -> b.repeat(new TextThatWrites(1), 3);
+            case 13 -> b.repeat(new TextThatWrites(1), 1);
+            case 14 -> b.repeat(new TextThatWrites(3), 1);
             default -> b.insert(1, new TextThatWrites(1));
         }
         System.out.print(" " + b.length() + " ");
@@ -56,7 +58,7 @@ class TextThatWrites implements CharSequence {
     }
 
     public static void main(String[] args) {
-        for (mode = 0; mode < 6; mode++) for (int which = 0; which < 13; which++) if (mode != 3 || which < 12) run(which);
+        for (mode = 0; mode < 6; mode++) for (int which = 0; which < 15; which++) if (mode != 3 || which != 12) run(which);
         mode = 0;
         System.out.println(Integer.parseInt(new TextThatWrites(4), 1, 3, 10));
         System.out.println(Long.parseLong(new TextThatWrites(4), 0, 4, 16));
