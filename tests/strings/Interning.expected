@@ -1,6 +1,6 @@
 javac: ok
 exit: 0
-stdout: 63 bytes
+stdout: 101 bytes
 true
 true
 true
@@ -10,6 +10,13 @@ true
 true
 true
 true
+true
+found
+false
+true
+true
+true
+false
 true
 true
 false

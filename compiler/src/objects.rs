@@ -441,7 +441,9 @@ impl Emitter<'_, '_, '_> {
         if let Some(v) = self.c.value(n) {
             let mut text = Vec::new();
             crate::fold::text(v, t, &self.c.p.values, &mut text);
-            return self.literal(&text);
+            // The JDK takes it from its own table, without `intern`.
+            let g = self.string(&text);
+            return self.arg(GLOBAL_GET, g);
         }
         self.value(n);
         if t != T_STRING || self.c.kind(n) != Binary {
@@ -454,14 +456,13 @@ impl Emitter<'_, '_, '_> {
     }
     /// A `switch` on a string, whose value is on the stack: by the hash, then by the text.
     pub fn choose_text(&mut self, n: usize, empty: bool, cases: Vec<(usize, u32)>, label: u32, other: u32) {
-        let mut all: Vec<(i32, u32, u32)> = Vec::new();
+        let mut all: Vec<(i32, Vec<u8>, u32)> = Vec::new();
         for (l, group) in cases {
             if let Some(Value::Str(s)) = self.c.value(l) {
                 let text = self.c.p.values.strings[s as usize].clone();
                 let hash = units(&text).iter().fold(0i32, |h, u| h.wrapping_mul(31).wrapping_add(*u as i32));
-                let g = self.string(&text);
                 let at = all.partition_point(|x| x.0 <= hash);
-                all.insert(at, (hash, g, group));
+                all.insert(at, (hash, text, group));
             }
         }
         let w = self.wasm(T_STRING);
@@ -484,7 +485,7 @@ impl Emitter<'_, '_, '_> {
         self.give(I32, hash);
         self.give(w, s);
     }
-    fn by_hash(&mut self, s: u32, hash: u32, cases: &[(i32, u32, u32)], label: u32, other: u32) {
+    fn by_hash(&mut self, s: u32, hash: u32, cases: &[(i32, Vec<u8>, u32)], label: u32, other: u32) {
         let mut half = cases.len() / 2;
         while half > 0 && cases[half - 1].0 == cases[half].0 {
             half -= 1
@@ -500,13 +501,13 @@ impl Emitter<'_, '_, '_> {
             self.end();
             return;
         }
-        for (h, g, group) in cases {
+        for (h, text, group) in cases {
             self.arg(LOCAL_GET, hash);
             self.int(*h);
             self.op(I32_EQ);
             self.open(IF, EMPTY);
             self.arg(LOCAL_GET, s);
-            self.arg(GLOBAL_GET, *g);
+            self.literal(text);
             self.needed(Need::Same);
             self.br(BR_IF, label - group);
             self.end();
@@ -689,7 +690,11 @@ impl Emitter<'_, '_, '_> {
         while x > n + 1 - c.p.tree.size(n) {
             x -= 1;
             room -= 1;
-            if c.value(x).is_some() {
+            if let Some(v) = c.value(x) {
+                // The first use of a constant can matter.
+                if matches!(v, Value::Str(_)) && self.l.intern != NONE {
+                    return false;
+                }
                 x = x + 1 - c.p.tree.size(x);
                 continue;
             }
@@ -906,9 +911,10 @@ impl Emitter<'_, '_, '_> {
                 None => self.call_method(m),
             };
         }
-        // The object goes last, because Java looks at it after the arguments.
+        // The object goes last, because Java looks at it after the arguments. A constant can wait, unless its first use
+        // matters.
         let object = match q {
-            Some(q) if !args.is_empty() && self.c.value(q).is_none() => Some((q, self.hold(q, &args))),
+            Some(q) if !args.is_empty() && (self.c.value(q).is_none() || self.l.intern != NONE) => Some((q, self.hold(q, &args))),
             Some(_) if !args.is_empty() => None,
             Some(q) => {
                 self.value(q);
