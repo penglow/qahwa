@@ -183,7 +183,9 @@ From [C1](research/c1-exception-handling.md) and [C2](research/c2-explicit-check
 
 - Written in Java by us, from the public documentation and black-box experiments. About a dozen built-in operations need compiler support: hidden hash, class of an object, two array and copy operations, four bit conversions, square root, input and output, clocks, exit and stack capture ([D3](research/d3-built-in-operations.md)).
 - `Math` functions are ours. The host's give different bits: 658 of 20,000 results for `pow`, 8,016 for `hypot`.
-- Observable behaviour is copied exactly: `HashMap` order including the size rules, comparator calls when sorting fewer than 32 elements, `PriorityQueue`'s array order, `%.2f` rounding on the shortest decimal digits ([F6](research/f6-library-algorithms.md)). Where we cannot match yet, such as removal from a very crowded `HashMap` bucket, the program stops with a clear message.
+- Observable behaviour is copied exactly: `HashMap` order including the size rules, comparator calls when sorting, seeded `Random` and `shuffle`, `PriorityQueue`'s array order, `%.2f` rounding on the shortest decimal digits ([F6](research/f6-library-algorithms.md), [F9](research/f9-more-library-behaviour.md)).
+- `double` and `float` are printed by one routine, and parsed with the same power-of-ten code. There are no tables: the one power needed is computed. A prototype had no mismatch with the JDK in 10 million random values of each type. As a WebAssembly module from Rust, the `double` half takes 2.2 KB, and one print costs 0.1 to 2 µs ([F8](research/f8-printing-numbers.md)).
+- Where we cannot match yet, the program stops with a clear message. The known case is a removal that leaves a crowded `HashMap` bucket with fewer than 9 keys ([F9](research/f9-more-library-behaviour.md)).
 
 ### How it is stored
 

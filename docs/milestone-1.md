@@ -10,14 +10,14 @@ Each step ends with a command that proves it.
 
 | # | Step | Done when |
 |---|---|---|
-| 0 | Read JLS 5, 15, 16 and 14.22, and list their rules with `experiments/testing/jls` | every rule for these features has a row with a planned test |
-| 1 | Test runner: record results from the JDK server, compare output, exit status, and error code, line and column | it reports each kind of failure correctly on one deliberately wrong case per kind |
+| 0 | Read JLS 5, 15, 16 and 14.22, and list their rules with `experiments/testing/jls`. Started: `tests/numbers/RULES.md` and `tests/flow/RULES.md` | every rule for these features has a row with a planned test |
+| 1 | Test runner: record results from the JDK server, compare output, exit status, and error code, line and column. Done: `tools/tests` | it reports each kind of failure correctly on one deliberately wrong case per kind |
 | 2 | One command, `tools/check`, for everything, with a quick version of about a minute; module size check | it fails when a test, the validator or the size limit fails |
 | 3 | Lexer and parser for the whole Java 25 grammar, flat tree, depth limit | accepts and rejects the same files as `javac` over the parser corpus; both builds give identical trees; the fuzzer finds no crash in an hour |
 | 4 | WebAssembly writer | modules from hand-made input pass `wasm-tools validate`, and the same input gives the same bytes |
 | 5 | Declare and check for primitive types: promotion, constants, overloads, definite assignment, unreachable code | the first error matches `javac` for every rejected test |
 | 6 | Emit: expressions, control flow, slot reuse, division checks, positions | all accepted tests give the JDK's output under `--liftoff-only` |
-| 7 | Printing numbers, including `float` and `double` | one million random values and all edge cases match the JDK |
+| 7 | Printing numbers, including `float` and `double` | one million random values, all edge cases and all 661 powers of ten match, with the value sets of `experiments/printing` ([F8](research/f8-printing-numbers.md)) |
 | 8 | Uncaught `ArithmeticException` and `StackOverflowError`: message, trace, exit status 1 | output matches the JDK, lines included |
 | 9 | Host files: `qahwac` for the command line, and the compiler as WebAssembly in Node | both builds produce the same bytes for every test |
 | 10 | Program generator for this part of the language, comparing with the JDK | one hour without a new difference |
