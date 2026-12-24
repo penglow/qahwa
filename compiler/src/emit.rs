@@ -1033,7 +1033,11 @@ impl Emitter<'_, '_, '_> {
                         self.sizes[s] = self.length_of(n - 1)
                     }
                 }
-                PreInc | PostInc if self.c.sym[n - 1] & FIELD == 0 => self.changed[self.c.sym[n - 1] as usize] = n,
+                PreInc | PostInc if self.c.sym[n - 1] & FIELD == 0 => {
+                    let s = self.c.sym[n - 1] as usize;
+                    self.changed[s] = n;
+                    self.fixed[s] = false;
+                }
                 Assign | AssignOp => {
                     let s = self.c.sym[self.c.p.tree.before(n - 1)];
                     if s & FIELD == 0 {
