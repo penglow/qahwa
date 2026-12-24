@@ -215,6 +215,10 @@ impl Emitter<'_, '_, '_> {
                 value_type(&mut locals, g[0]);
                 groups += 1;
             }
+            // The engines' limit.
+            if self.locals.len() + params.len() > 50_000 {
+                self.c.todo("a method with this many variables", self.mark.min(self.c.p.tree.len() - 1));
+            }
             let mut head = Vec::new();
             unsigned(&mut head, groups);
             head.extend_from_slice(&locals);

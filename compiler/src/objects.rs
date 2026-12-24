@@ -714,6 +714,7 @@ impl Emitter<'_, '_, '_> {
     pub fn allocate(&mut self, class: u32) {
         self.int(self.l.number[self.c.classes[class as usize].ty as usize] as i32);
         self.int(0);
+        let mut fields = 0;
         let mut chain = Vec::new();
         let mut k = class;
         while k != NONE {
@@ -724,6 +725,7 @@ impl Emitter<'_, '_, '_> {
             let early = self.set_early(k);
             for f in instance_fields(self.c, k).collect::<Vec<_>>() {
                 let ty = self.c.fields[f as usize].ty;
+                fields += 1;
                 if early.contains(&f)
                     && let Some(v) = self.c.value(self.c.fields[f as usize].node - 1)
                 {
@@ -736,6 +738,10 @@ impl Emitter<'_, '_, '_> {
         }
         let t = self.s.types.class(self.c, class);
         self.gc(STRUCT_NEW, &[t]);
+        // The engines' limit, less the two hidden fields.
+        if fields > 9_998 {
+            self.c.todo("an object with this many fields", self.c.classes[class as usize].node);
+        }
     }
     /// The fields that `allocate` gives their constants, because no code can see them before that.
     fn set_early(&self, class: u32) -> Vec<u32> {
