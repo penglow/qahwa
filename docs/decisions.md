@@ -118,3 +118,9 @@ One entry per decision, newest last. An entry is never rewritten; a later entry 
 - **Choice:** 400 KB for the WebAssembly build, uncompressed, with the library and every planned feature. It replaces the 300 KB of the design.
 - **Alternatives:** 300 KB with fewer features or with library parts in separate files; 550 KB, which fits the plain estimate of about 515 KB.
 - **Reason:** Abdullah's decision after step 9 of milestone 2. The parts have budgets below their estimates, in [milestone-2.md](milestone-2.md).
+
+## 19. One unstable compiler flag for the WebAssembly build (2026-12-24)
+
+- **Choice:** `tools/build` compiles the WebAssembly build with `-Zlocation-detail=none`. Stable Rust accepts that only with `RUSTC_BOOTSTRAP=1`. The code itself uses no unstable feature, and the native build uses no such flag.
+- **Alternatives:** keep the positions, which take 20 KB and which our panic handler does not read; write all index operations so that they cannot panic.
+- **Reason:** 7% of the compiler for one line. If a later Rust drops the flag, the build still works without it and is only larger.

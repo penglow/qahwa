@@ -28,27 +28,32 @@ Each step ends with a command that proves it. Everything from milestone 1 must k
 
 **Order:** 1 first. Then 2 to 5 in the checker and 6 in the emitter side by side, then 7, 8 and 9. Step 10 waits until the emitter's input has settled, because changing a stored form is more work than changing text.
 
-**Size limit:** until step 10, `tools/check` allows 260,000 bytes for the compiler *without* the text of the library (`tools/sizes limit`). The text is 128 KB of Java that step 10 removes, so counting it would say nothing. The compiler had 251,479 bytes after step 9; the rest is room for steps 10 to 13. Step 10 replaces this by one limit for everything.
+**Size limit:** `tools/check` allows 285,000 bytes for the whole compiler, library included. It had 271,084 after step 10; the rest is room for steps 11 to 13 and the fixes from the review.
 
 **The target is 400 KB** for the finished compiler, uncompressed, with every planned feature. Abdullah decided this on 2026-12-24, after the count below. The old target was 300 KB, and the plain estimate is about 515 KB, so each part has a budget that is lower than its estimate:
 
-| Part | After step 9 | Finished, estimate | Budget |
+| Part | After step 9 | After step 10 | Budget for the finished compiler |
 |---|---:|---:|---:|
-| Lexer, parser, sources | 48 KB | 45 to 50 KB | 45 KB |
-| Declarations, checks, flow, constants | 74 KB | 130 to 170 KB, with generics, inference, lambdas, records and patterns | 130 KB |
-| Link and emit | 62 KB | 80 to 100 KB, with exceptions, lambdas, pattern `switch` and inlining | 80 KB |
-| Rust's own library | 39 KB | 25 to 40 KB | 20 KB |
-| Constants | 36 KB | 25 to 35 KB | 20 KB |
-| Library code | 128 KB as text | 100 to 150 KB as trees: about 52 KB for what exists, counted by tokens, not yet stored that way | 70 KB |
-| Library signatures | in the text | about 41 KB, measured in [E9](research/e9-library-code-size.md) for the whole list | 35 KB |
-| **Total** | **379 KB** | **about 515 KB, range 445 to 590 KB** | **400 KB** |
+| Lexer, parser, sources | 48 KB | 46 KB | 45 KB |
+| Declarations, checks, flow, constants | 74 KB | 70 KB | 130 KB, with generics, inference, lambdas, records and patterns |
+| Link and emit | 62 KB | 60 KB | 80 KB, with exceptions, lambdas, pattern `switch` and inlining |
+| Rust's own library | 39 KB | 28 KB | 20 KB |
+| Constants | 36 KB | 19 KB | 20 KB |
+| Library | 128 KB as text | 44 KB, with the code that unpacks it 53 KB | 105 KB |
+| **Total** | **379 KB** | **271 KB** | **400 KB** |
 
-The second column is measured (the parts come from `tools/sizes`, whose build is about 3% larger); the estimate is a guess from it. Compressed with gzip, today's module with the text is 148 KB.
+The parts come from `tools/sizes`, whose build is about 2% larger than the total. What step 10 changed:
+
+- Stored trees instead of text: 379 to 320 KB. Texts, shapes of members and frequent pairs of operations stored once: to 305 KB.
+- No source positions of possible panics in the WebAssembly build: to 285 KB ([decision 19](decisions.md)).
+- A sort, a heap, `%` on `double` and text functions from Rust's library replaced by a few lines: to 271 KB.
+
+The library today is about 840 members with 32 classes. Its code takes 25 KB, texts 9 KB (of which 6.6 KB are Unicode tables), names 4 KB and signatures 5 KB. The whole list of planned classes has about 2,900 members, so the 105 KB leave room for about three times today's code. If more is needed: the Unicode tables use only 88 of 256 values of a byte, and bodies could be stored with an entropy code.
 
 **Risks**
 
 | Risk | Plan |
 |---|---|
-| Size: milestone 1 used 168 KB, and the target for everything is 400 KB | After step 9, count the bytes per part and estimate the total again. Storing trees removes the 15 KB of Java text. Every milestone compares the parts with their budgets above. If the total cannot stay below 400 KB, Abdullah has to decide again, because the target is his |
+| Size: milestone 1 used 168 KB, and the target for everything is 400 KB | After step 9, count the bytes per part and estimate the total again. Every milestone compares the parts with their budgets above. If the total cannot stay below 400 KB, Abdullah has to decide again, because the target is his |
 | The checker of milestone 1 knows only primitive types and may not stretch | Rewrite its type part once, now, in the form that generics need (types as numbers in one table), instead of twice |
 | Method families and a shared table are new and easy to get wrong | Start with one function type per method name and arity family, always through the table; then add direct calls and comparisons one at a time, each with the random programs as a check |

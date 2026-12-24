@@ -1,6 +1,6 @@
 # Library notes
 
-Java's library, written in Java. `compiler/build.rs` leaves out indentation and lines that are comments, so comments in the sources cost nothing. Files here see each other without imports. What users must not see is package-private; methods that are `native` are "not supported yet", except in `Mem.java`, where the compiler writes them out.
+Java's library, written in Java. When the compiler is built, it checks these sources and stores them as trees (`compiler/store.rs`), in the order of the list in `files`; a new file has to be entered there. Comments cost nothing. Files here see each other without imports. What users must not see is package-private; methods that are `native` are "not supported yet", except in `Mem.java`, where the compiler writes them out.
 
 `qahwa/Tables.java` is written by `tools/unicode`. `qahwa/Sun.java` and `Angle.java` come from fdlibm and must keep its notice. `tools/compare/methods` and `tools/compare/failures` compare the library with the JDK.
 

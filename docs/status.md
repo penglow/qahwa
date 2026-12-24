@@ -29,8 +29,9 @@ The [plan](milestone-2.md) is written.
 | 2 Types, 3 Declarations, 4 Calls, 5 Flow for fields | the checker is done: `tools/snippets check` gives `javac`'s first error on 1,105 of 1,152 small programs, and the other 47 use later features. `tools/fuzz/calls.py` compares random class families with overloads: of 18,000 programs, 9 gave another error first than `javac`, all with several errors in one class family; the chosen overload was always the same. Missing: programs of several files, `protected` between packages. Names that only the JDK has come from `compiler/src/jdk.bin`, written by `tools/jdk-names` |
 | 6 Objects, 7 Reachability and calls, 8 Arrays | done: all 36 programs of `tests/objects` and `tests/arrays` pass in Node 22, 24 and 26 with `--liftoff-only`. `tests/host/unused.py` shows that five kinds of unused code add no byte |
 | 9 Strings | done: all 12 programs of `tests/strings` pass. `tools/compare/methods Strings` sends random strings through every method of `String` and `StringBuilder` that we have: one million strings from 5 seeds gave the same results as the JDK. `methods Library` does it for the static methods of `Integer`, `Long`, `Double`, `Boolean`, `Character` (all 1,114,112 code points) and `Math`, and for `System.arraycopy`: 1.2 million rounds, no difference. `tools/compare/failures` compares 164 calls that fail: the message and the program's own lines are always the same |
-| Size after step 9 | Abdullah set 400 KB for the finished compiler. The plain estimate is about 515 KB, so each part has a tighter budget; see [the plan](milestone-2.md) |
-| 10 to 13 | not started |
+| Size after step 9 | Abdullah set 400 KB for the finished compiler. The plain estimate is about 515 KB, so each part has a tighter budget and step 10 also shrank other parts; see [the plan](milestone-2.md) |
+| 10 Stored library | done: `tools/compare/stored` compiles all 398 programs of `tests/` and `tools/compare` with the stored library and with its sources; the 225 modules are the same byte for byte. The compiler went from 379 to 271 KB. The first compilation of a small program takes 0.41 ms instead of 2.3, later ones 0.10 instead of 0.69 (native build) |
+| 11 to 13 | not started |
 
 ## Done before
 
