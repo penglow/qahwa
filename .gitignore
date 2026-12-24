@@ -3,3 +3,4 @@ target/
 node_modules/
 *.class
 .DS_Store
+experiments/optimizer/out/
