@@ -546,6 +546,11 @@ impl Emitter<'_, '_, '_> {
         let entry = self.l.entry;
         let m = &self.c.methods[entry as usize];
         let (class, args) = (m.class, m.params.1 > m.params.0);
+        if self.l.instance_error != NONE {
+            self.call_method(self.l.instance_error);
+            self.int(1);
+            return;
+        }
         if self.l.throws {
             let caught = self.open(BLOCK, EXTERNREF);
             let two = self.s.types.get(&[], &[EXTERNREF; 2]);

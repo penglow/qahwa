@@ -4,6 +4,11 @@ class Uncaught {
         Mem.write(2, at + 4, Mem.load32(at));
     }
 
+    static void instantiation() {
+        PrintStream.flush();
+        print("Exception in thread \"main\" java.lang.InstantiationException\n");
+    }
+
     static void arithmetic() {
         PrintStream.flush();
         print("Exception in thread \"main\" java.lang.ArithmeticException: / by zero\n");

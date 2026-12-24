@@ -35,6 +35,7 @@ pub struct Links {
     pub initializer: u32,
     pub remainder: u32,
     pub flush: u32,
+    pub instance_error: u32,
 }
 
 /// Does this initializer need code? Constants are the first value of their global.
@@ -85,12 +86,17 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
         initializer: NONE,
         remainder: NONE,
         flush: NONE,
+        instance_error: NONE,
     };
     let mut k = Linker { c, l };
     let class = k.c.methods[entry as usize].class;
     k.class(class);
-    if k.c.methods[entry as usize].flags & STAT == 0 && k.runs(class, false) {
-        k.l.funcs.push(Func::Instance(class));
+    if k.c.methods[entry as usize].flags & STAT == 0 {
+        if k.c.classes[class as usize].abstract_class {
+            k.l.instance_error = k.library("Uncaught", "instantiation");
+        } else if k.runs(class, false) {
+            k.l.funcs.push(Func::Instance(class));
+        }
     }
     k.method(entry);
     k.l.flush = k.library("PrintStream", "flush");
