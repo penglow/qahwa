@@ -575,6 +575,8 @@ impl Assigned<'_, '_, '_> {
                 meet(&mut w.0, &t);
                 meet(&mut w.1, &f);
             }
+            // `cond` took the state; a dead state still needs the right width for the arms after this one.
+            self.state = t;
         } else {
             self.expr(n);
             if let Some(t) = self.targets.iter_mut().rev().find(|t| t.node == switch) {
@@ -599,6 +601,11 @@ impl Assigned<'_, '_, '_> {
             }
             let parts = children(self.c, c);
             let mark = parts.iter().position(|x| self.c.kind(*x) == CaseMark).unwrap_or(0);
+            for l in &parts[..mark] {
+                if self.c.kind(*l) != CaseDefault {
+                    self.expr(*l)
+                }
+            }
             if self.c.kind(c) == CaseArrow {
                 if !statement && self.c.kind(c - 1) == ExprStmt {
                     self.give(n, c - 2)
@@ -643,15 +650,16 @@ impl Assigned<'_, '_, '_> {
     }
     fn expr(&mut self, n: usize) {
         let k = self.c.kind(n);
+        if matches!(k, Name | NameLv) {
+            if let Some((slot, _)) = self.slot(n) {
+                self.read(slot, self.c.tok(n))
+            }
+            return;
+        }
         if self.c.cst[n] != 0 {
             return;
         }
         match k {
-            Name | NameLv => {
-                if let Some((slot, _)) = self.slot(n) {
-                    self.read(slot, self.c.tok(n))
-                }
-            }
             Assign => {
                 let l = self.c.p.tree.before(n - 1);
                 self.expr(n - 1);
