@@ -1,0 +1,1686 @@
+## missing semicolon
+javac: exit 1
+T.java:3:18: compiler.err.expected: ';'
+1 error
+ecj: rejects
+  line 3: Syntax error, insert ":: IdentifierOrNew" to complete ReferenceExpression
+  line 3: Syntax error, insert ";" to complete BlockStatements
+
+## missing semicolon after return
+javac: exit 1
+T.java:1:29: compiler.err.expected: ';'
+1 error
+ecj: rejects
+  line 1: Syntax error, insert ";" to complete BlockStatements
+
+## missing closing paren in call
+javac: exit 1
+T.java:1:45: compiler.err.expected2: ')', ','
+1 error
+ecj: rejects
+  line 1: Syntax error, insert ")" to complete Expression
+
+## missing opening brace of method
+javac: exit 1
+T.java:2:11: compiler.err.expected2: '{', ';'
+1 error
+ecj: rejects
+  line 2: Syntax error on token ")", { expected after this token
+
+## missing closing brace of method
+javac: exit 1
+T.java:4:3: compiler.err.illegal.start.of.expr
+T.java:4:9: compiler.err.expected: ';'
+T.java:5:2: compiler.err.premature.eof
+3 errors
+ecj: rejects
+  line 3: Syntax error, insert "}" to complete MethodBody
+
+## missing closing brace of loop
+javac: exit 1
+T.java:8:8: compiler.err.expected: ';'
+T.java:9:2: compiler.err.premature.eof
+2 errors
+ecj: rejects
+  line 6: Syntax error, insert "}" to complete Block
+
+## extra closing brace
+javac: exit 1
+T.java:4:1: compiler.err.class.method.or.field.expected
+1 error
+ecj: rejects
+  line 2: Syntax error on token "}", delete this token
+
+## missing quote
+javac: exit 1
+T.java:1:41: compiler.err.unclosed.str.lit
+T.java:1:50: compiler.err.premature.eof
+2 errors
+ecj: rejects
+  line 1: Syntax error, insert "}" to complete ClassBody
+  line 1: Syntax error, insert ")" to complete Expression
+  line 1: Syntax error, insert ";" to complete BlockStatements
+  line 1: Syntax error, insert "}" to complete MethodBody
+  line 1: String literal is not properly closed by a double-quote
+  line 1: String literal is not properly closed by a double-quote
+
+## single quotes for string
+javac: exit 1
+T.java:1:33: compiler.err.unclosed.char.lit
+T.java:1:39: compiler.err.unclosed.char.lit
+T.java:1:35: compiler.err.not.stmt
+3 errors
+ecj: rejects
+  line 1: Invalid character constant
+
+## else without if
+javac: exit 1
+T.java:1:44: compiler.err.else.without.if
+1 error
+ecj: rejects
+  line 1: Syntax error on token "else", delete this token
+
+## if without parentheses
+javac: exit 1
+T.java:1:29: compiler.err.expected: '('
+T.java:1:35: compiler.err.expected: ')'
+2 errors
+ecj: rejects
+  line 1: Syntax error on token "if", ( expected after this token
+  line 1: Syntax error, insert ") Statement" to complete BlockStatements
+
+## semicolon after method header
+javac: exit 1
+T.java:1:15: compiler.err.missing.meth.body.or.decl.abstract
+T.java:1:22: compiler.err.ret.outside.meth
+2 errors
+ecj: rejects
+  line 1: This method requires a body instead of a semicolon
+  line 1: Void methods cannot return a value
+
+## method inside method
+javac: exit 1
+T.java:1:27: compiler.err.expected: ';'
+T.java:1:33: compiler.err.expected: ';'
+2 errors
+ecj: rejects
+  line 1: Syntax error on token "int", record expected
+  line 1: Syntax error on token "return", byte expected
+
+## statement in class body
+javac: exit 1
+T.java:1:19: compiler.err.expected: token.identifier
+1 error
+ecj: rejects
+  line 1: Syntax error on token ";", , expected
+
+## println in class body
+javac: exit 1
+T.java:1:29: compiler.err.expected: token.identifier
+T.java:1:30: compiler.err.illegal.start.of.type
+2 errors
+ecj: rejects
+  line 1: Syntax error on token ".", @ expected after this token
+  line 1: Syntax error, insert "SimpleName" to complete QualifiedName
+  line 1: Syntax error, insert "Identifier (" to complete MethodHeaderName
+  line 1: Syntax error, insert ")" to complete MethodDeclaration
+
+## missing return type
+javac: exit 1
+T.java:1:18: compiler.err.invalid.meth.decl.ret.type.req
+1 error
+ecj: rejects
+  line 1: Return type for the method is missing
+
+## comma instead of semicolon in for
+javac: exit 1
+T.java:1:39: compiler.err.expected: ';'
+T.java:1:42: compiler.err.illegal.start.of.type
+2 errors
+ecj: rejects
+  line 1: Syntax error on token ",", . expected
+  line 1: Syntax error on token ",", ; expected
+  line 1: Syntax error on token "++", ; expected after this token
+
+## expression as statement
+javac: exit 1
+T.java:1:29: compiler.err.not.stmt
+1 error
+ecj: rejects
+  line 1: Syntax error on token "+", invalid AssignmentOperator
+
+## comparison as statement
+javac: exit 1
+T.java:1:29: compiler.err.not.stmt
+1 error
+ecj: rejects
+  line 1: Syntax error on token "==", invalid AssignmentOperator
+
+## string as statement
+javac: exit 1
+T.java:1:27: compiler.err.not.stmt
+1 error
+ecj: rejects
+  line 1: Syntax error, insert "AssignmentOperator Expression" to complete Expression
+
+## assignment to expression
+javac: exit 1
+T.java:1:29: compiler.err.unexpected.type: kindname.variable, kindname.value
+1 error
+ecj: rejects
+  line 1: Syntax error on token "+", invalid AssignmentOperator
+
+## variable name is keyword
+javac: exit 1
+T.java:1:22: compiler.err.not.stmt
+T.java:1:25: compiler.err.expected: ';'
+T.java:1:31: compiler.err.expected: token.identifier
+3 errors
+ecj: rejects
+  line 1: Syntax error on token "int", . expected after this token
+
+## variable starts with digit
+javac: exit 1
+T.java:1:22: compiler.err.not.stmt
+T.java:1:25: compiler.err.expected: ';'
+2 errors
+ecj: rejects
+  line 1: Syntax error on token "2", delete this token
+
+## parameter types in call
+javac: exit 1
+T.java:1:46: compiler.err.dot.class.expected
+1 error
+ecj: rejects
+  line 1: Syntax error on token "int", delete this token
+
+## missing parameter type
+javac: exit 1
+T.java:1:19: compiler.err.expected: token.identifier
+1 error
+ecj: rejects
+  line 1: Syntax error, insert "}" to complete ClassBody
+  line 1: Syntax error, insert "... VariableDeclaratorId" to complete FormalParameterList
+  line 1: Syntax error on token "}", delete this token
+
+## equals greater swapped
+javac: exit 1
+T.java:1:40: compiler.err.illegal.start.of.expr
+1 error
+ecj: rejects
+  line 1: Syntax error on token ">", delete this token
+
+## and written as word
+javac: exit 1
+T.java:1:42: compiler.err.expected: ';'
+T.java:1:48: compiler.err.expected: ';'
+T.java:1:51: compiler.err.illegal.start.of.type
+3 errors
+ecj: rejects
+  line 1: Syntax error on token "and", :: expected
+
+## not keyword from python
+javac: exit 1
+T.java:1:44: compiler.err.expected: ';'
+T.java:1:45: compiler.err.not.stmt
+2 errors
+ecj: rejects
+  line 1: Syntax error on token "a", delete this token
+
+## elif from python
+javac: exit 1
+T.java:1:56: compiler.err.expected: ';'
+1 error
+ecj: rejects
+  line 1: Syntax error, insert ";" to complete Statement
+
+## string interpolation
+javac: exit 1
+T.java:1:39: compiler.err.expected: ';'
+1 error
+ecj: rejects
+  line 1: Syntax error on token ""{a}"", delete this token
+
+## wrong case string
+javac: exit 1
+T.java:1:18: compiler.err.cant.resolve.location: kindname.class, string, , , (compiler.misc.location: kindname.class, T, null)
+1 error
+ecj: rejects
+  line 1: string cannot be resolved to a type
+
+## wrong case system
+javac: exit 1
+T.java:1:28: compiler.err.doesnt.exist: system
+1 error
+ecj: rejects
+  line 1: system cannot be resolved
+
+## wrong case println
+javac: exit 1
+T.java:1:32: compiler.err.cant.resolve.location.args: kindname.method, printLn, , int, (compiler.misc.location.1: kindname.variable, out, java.io.PrintStream)
+1 error
+ecj: rejects
+  line 1: The method printLn(int) is undefined for the type PrintStream
+
+## println misspelled out
+javac: exit 1
+T.java:1:28: compiler.err.report.access: java.lang.System.Out, private, java.lang.System
+1 error
+ecj: rejects
+  line 1: The type System.Out is not visible
+
+## undeclared variable
+javac: exit 1
+T.java:1:22: compiler.err.cant.resolve.location: kindname.variable, count, , , (compiler.misc.location: kindname.class, T, null)
+1 error
+ecj: rejects
+  line 1: count cannot be resolved to a variable
+
+## undeclared variable used many times
+javac: exit 1
+T.java:1:21: compiler.err.cant.resolve.location: kindname.variable, cnt, , , (compiler.misc.location: kindname.class, T, null)
+T.java:1:30: compiler.err.cant.resolve.location: kindname.variable, cnt, , , (compiler.misc.location: kindname.class, T, null)
+T.java:1:41: compiler.err.cant.resolve.location: kindname.variable, cnt, , , (compiler.misc.location: kindname.class, T, null)
+T.java:1:59: compiler.err.cant.resolve.location: kindname.variable, cnt, , , (compiler.misc.location: kindname.class, T, null)
+T.java:1:73: compiler.err.cant.resolve.location: kindname.variable, cnt, , , (compiler.misc.location: kindname.class, T, null)
+5 errors
+ecj: rejects
+  line 1: cnt cannot be resolved to a variable
+  line 1: cnt cannot be resolved to a variable
+  line 1: cnt cannot be resolved to a variable
+  line 1: cnt cannot be resolved to a variable
+  line 1: cnt cannot be resolved to a variable
+
+## variable out of scope after loop
+javac: exit 1
+T.java:1:60: compiler.err.cant.resolve.location: kindname.variable, i, , , (compiler.misc.location: kindname.class, T, null)
+1 error
+ecj: rejects
+  line 1: i cannot be resolved to a variable
+
+## misspelled method
+javac: exit 1
+T.java:1:37: compiler.err.cant.resolve.location.args: kindname.method, lenght, , , (compiler.misc.location.1: kindname.variable, s, java.lang.String)
+1 error
+ecj: rejects
+  line 1: The method lenght() is undefined for the type String
+
+## length without parens
+javac: exit 1
+T.java:1:37: compiler.err.cant.resolve.location: kindname.variable, length, , , (compiler.misc.location.1: kindname.variable, s, java.lang.String)
+1 error
+ecj: rejects
+  line 1: length cannot be resolved or is not a field
+
+## length with parens on array
+javac: exit 1
+T.java:1:36: compiler.err.cant.resolve.location.args: kindname.method, length, , , (compiler.misc.location.1: kindname.variable, s, int[])
+1 error
+ecj: rejects
+  line 1: Cannot invoke length() on the array type int[]
+
+## size on array
+javac: exit 1
+T.java:1:36: compiler.err.cant.resolve.location.args: kindname.method, size, , , (compiler.misc.location.1: kindname.variable, s, int[])
+1 error
+ecj: rejects
+  line 1: Cannot invoke size() on the array type int[]
+
+## length on list
+javac: exit 1
+T.java:1:63: compiler.err.cant.resolve.location: kindname.variable, length, , , (compiler.misc.location.1: kindname.variable, s, java.util.List<java.lang.String>)
+1 error
+ecj: rejects
+  line 1: length cannot be resolved or is not a field
+
+## index a list with brackets
+javac: exit 1
+T.java:1:66: compiler.err.array.req.but.found: java.util.List<java.lang.String>
+1 error
+ecj: rejects
+  line 1: The type of the expression must be an array type but it resolved to List<String>
+
+## index a string with brackets
+javac: exit 1
+T.java:1:38: compiler.err.array.req.but.found: java.lang.String
+1 error
+ecj: rejects
+  line 1: The type of the expression must be an array type but it resolved to String
+
+## get on array
+javac: exit 1
+T.java:1:36: compiler.err.cant.resolve.location.args: kindname.method, get, , int, (compiler.misc.location.1: kindname.variable, s, int[])
+1 error
+ecj: rejects
+  line 1: Cannot invoke get(int) on the array type int[]
+
+## missing import
+javac: exit 1
+T.java:1:22: compiler.err.cant.resolve.location: kindname.class, List, , , (compiler.misc.location: kindname.class, T, null)
+T.java:1:44: compiler.err.cant.resolve.location: kindname.class, ArrayList, , , (compiler.misc.location: kindname.class, T, null)
+2 errors
+ecj: rejects
+  line 1: List cannot be resolved to a type
+  line 1: ArrayList cannot be resolved to a type
+
+## missing import scanner
+javac: exit 1
+T.java:1:22: compiler.err.cant.resolve.location: kindname.class, Scanner, , , (compiler.misc.location: kindname.class, T, null)
+T.java:1:38: compiler.err.cant.resolve.location: kindname.class, Scanner, , , (compiler.misc.location: kindname.class, T, null)
+2 errors
+ecj: rejects
+  line 1: Scanner cannot be resolved to a type
+  line 1: Scanner cannot be resolved to a type
+
+## wrong import
+javac: exit 1
+T.java:1:12: compiler.err.doesnt.exist: java.utils
+1 error
+ecj: rejects
+  line 1: The import java.utils cannot be resolved
+
+## string to int
+javac: exit 1
+T.java:1:30: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: java.lang.String, int)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from String to int
+
+## int to string
+javac: exit 1
+T.java:1:33: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: int, java.lang.String)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from int to String
+
+## double to int
+javac: exit 1
+T.java:1:34: compiler.err.prob.found.req: (compiler.misc.possible.loss.of.precision: double, int)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from double to int
+
+## long to int
+javac: exit 1
+T.java:1:34: compiler.err.prob.found.req: (compiler.misc.possible.loss.of.precision: long, int)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from long to int
+
+## double literal to float
+javac: exit 1
+T.java:1:32: compiler.err.prob.found.req: (compiler.misc.possible.loss.of.precision: double, float)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from double to float
+
+## int to boolean condition
+javac: exit 1
+T.java:1:31: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: int, boolean)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from int to boolean
+
+## assignment in condition
+javac: exit 1
+T.java:1:33: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: int, boolean)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from int to boolean
+
+## int to char
+javac: exit 1
+T.java:1:34: compiler.err.prob.found.req: (compiler.misc.possible.loss.of.precision: int, char)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from int to char
+
+## char plus int to char
+javac: exit 1
+T.java:1:37: compiler.err.prob.found.req: (compiler.misc.possible.loss.of.precision: int, char)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from int to char
+
+## char array to string
+javac: exit 1
+T.java:1:39: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: char[], java.lang.String)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from char[] to String
+
+## int list
+javac: exit 1
+T.java:1:47: compiler.err.type.found.req: int, (compiler.misc.type.req.ref)
+1 error
+ecj: rejects
+  line 1: Syntax error, insert "Dimensions" to complete ReferenceType
+
+## list of wrong type add
+javac: exit 1
+T.java:1:58: compiler.err.cant.apply.symbols: kindname.method, add, java.lang.String,{(compiler.misc.inapplicable.method: kindname.method, java.util.List, add(java.lang.Integer), (compiler.misc.no.conforming.assignment.exists: (compiler.misc.inconvertible.types: java.lang.String, java.lang.Integer))),(compiler.misc.inapplicable.method: kindname.method, java.util.List, add(int,java.lang.Integer), (compiler.misc.arg.length.mismatch))}
+1 error
+ecj: rejects
+  line 1: The method add(Integer) in the type List<Integer> is not applicable for the arguments (String)
+
+## list of int assigned array
+javac: exit 1
+T.java:1:65: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: java.util.List<java.lang.Integer>, int[])
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from List<Integer> to int[]
+
+## list integer to array
+javac: exit 1
+T.java:1:74: compiler.err.prob.found.req: (compiler.misc.incompatible.bounds: T, (compiler.misc.upper.bounds: int,java.lang.Object), (compiler.misc.lower.bounds: java.lang.Integer))
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from Integer[] to int[]
+
+## arrays aslist of int array
+javac: exit 1
+T.java:1:78: compiler.err.prob.found.req: (compiler.misc.incompatible.bounds: T, (compiler.misc.eq.bounds: java.lang.Integer), (compiler.misc.lower.bounds: int[]))
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from List<int[]> to List<Integer>
+
+## generic invariance
+javac: exit 1
+T.java:1:71: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: java.util.List<java.lang.String>, java.util.List<java.lang.Object>)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from List<String> to List<Object>
+
+## raw list get
+javac: exit 1
+T.java:1:62: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: java.lang.Object, java.lang.String)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from Object to String
+
+## string minus
+javac: exit 1
+T.java:1:41: compiler.err.operator.cant.be.applied.1: -, java.lang.String, java.lang.String
+1 error
+ecj: rejects
+  line 1: The operator - is undefined for the argument type(s) java.lang.String, java.lang.String
+
+## compare string and int
+javac: exit 1
+T.java:1:42: compiler.err.operator.cant.be.applied.1: ==, java.lang.String, int
+1 error
+ecj: rejects
+  line 1: Incompatible operand types String and int
+
+## compare strings with greater
+javac: exit 1
+T.java:1:52: compiler.err.operator.cant.be.applied.1: >, java.lang.String, java.lang.String
+1 error
+ecj: rejects
+  line 1: The operator > is undefined for the argument type(s) java.lang.String, java.lang.String
+
+## not on int
+javac: exit 1
+T.java:1:37: compiler.err.operator.cant.be.applied: !, int
+1 error
+ecj: rejects
+  line 1: The operator ! is undefined for the argument type(s) int
+
+## and on ints
+javac: exit 1
+T.java:1:46: compiler.err.operator.cant.be.applied.1: &&, int, int
+1 error
+ecj: rejects
+  line 1: The operator && is undefined for the argument type(s) int, int
+
+## increment string
+javac: exit 1
+T.java:1:31: compiler.err.operator.cant.be.applied: ++, java.lang.String
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from String to int
+
+## null to int
+javac: exit 1
+T.java:1:28: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: compiler.misc.type.null, int)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from null to int
+
+## call on int
+javac: exit 1
+T.java:1:37: compiler.err.cant.deref: int
+1 error
+ecj: rejects
+  line 1: Cannot invoke toString() on the primitive type int
+
+## equals on int
+javac: exit 1
+T.java:1:38: compiler.err.cant.deref: int
+1 error
+ecj: rejects
+  line 1: Cannot invoke equals(int) on the primitive type int
+
+## missing return
+javac: exit 1
+T.java:1:51: compiler.err.missing.ret.stmt
+1 error
+ecj: rejects
+  line 1: This method must return a result of type int
+
+## missing return in loop
+javac: exit 1
+T.java:1:69: compiler.err.missing.ret.stmt
+1 error
+ecj: rejects
+  line 1: This method must return a result of type int
+
+## missing return else if
+javac: exit 1
+T.java:1:74: compiler.err.missing.ret.stmt
+1 error
+ecj: rejects
+  line 1: This method must return a result of type int
+
+## return value from void
+javac: exit 1
+T.java:1:29: compiler.err.prob.found.req: (compiler.misc.unexpected.ret.val)
+1 error
+ecj: rejects
+  line 1: Void methods cannot return a value
+
+## return nothing from int
+javac: exit 1
+T.java:1:21: compiler.err.prob.found.req: (compiler.misc.missing.ret.val: int)
+1 error
+ecj: rejects
+  line 1: This method must return a result of type int
+
+## return wrong type
+javac: exit 1
+T.java:1:28: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: java.lang.String, int)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from String to int
+
+## use void result
+javac: exit 1
+T.java:1:44: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: void, int)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from void to int
+
+## print void result
+javac: exit 1
+T.java:1:55: compiler.err.void.not.allowed.here
+1 error
+ecj: rejects
+  line 1: The method println(boolean) in the type PrintStream is not applicable for the arguments (void)
+
+## return from constructor with void
+javac: exit 1
+T.java:1:73: compiler.err.cant.apply.symbol: kindname.constructor, T, compiler.misc.no.args, int, kindname.class, T, (compiler.misc.arg.length.mismatch)
+1 error
+ecj: rejects
+  line 1: The constructor T(int) is undefined
+
+## unreachable after return
+javac: exit 1
+T.java:1:35: compiler.err.unreachable.stmt
+1 error
+ecj: rejects
+  line 1: Unreachable code
+
+## unreachable after break
+javac: exit 1
+T.java:1:48: compiler.err.unreachable.stmt
+1 error
+ecj: rejects
+  line 1: Unreachable code
+
+## unreachable after infinite loop
+javac: exit 1
+T.java:1:39: compiler.err.unreachable.stmt
+1 error
+ecj: rejects
+  line 1: Unreachable code
+
+## unreachable after throw
+javac: exit 1
+T.java:1:56: compiler.err.unreachable.stmt
+1 error
+ecj: rejects
+  line 1: Unreachable code
+
+## uninitialized variable
+javac: exit 1
+T.java:1:35: compiler.err.var.might.not.have.been.initialized: a
+1 error
+ecj: rejects
+  line 1: The local variable a may not have been initialized
+
+## uninitialized in branch
+javac: exit 1
+T.java:1:58: compiler.err.var.might.not.have.been.initialized: a
+1 error
+ecj: rejects
+  line 1: The local variable a may not have been initialized
+
+## uninitialized sum
+javac: exit 1
+T.java:1:53: compiler.err.var.might.not.have.been.initialized: sum
+T.java:1:70: compiler.err.var.might.not.have.been.initialized: sum
+2 errors
+ecj: rejects
+  line 1: The local variable sum may not have been initialized
+  line 1: The local variable sum may not have been initialized
+
+## final reassigned
+javac: exit 1
+T.java:1:39: compiler.err.cant.assign.val.to.var: final, a
+1 error
+ecj: rejects
+  line 1: The final local variable a cannot be assigned. It must be blank and not using a compound assignment
+
+## final field not set
+javac: exit 1
+T.java:1:21: compiler.err.var.not.initialized.in.default.constructor: a
+1 error
+ecj: rejects
+  line 1: The blank final field a may not have been initialized
+
+## final field assigned in method
+javac: exit 1
+T.java:1:39: compiler.err.cant.assign.val.to.var: final, a
+1 error
+ecj: rejects
+  line 1: The final field T.a cannot be assigned
+
+## duplicate variable
+javac: exit 1
+T.java:1:37: compiler.err.already.defined: kindname.variable, a, kindname.method, f()
+1 error
+ecj: rejects
+  line 1: Duplicate local variable a
+
+## duplicate parameter
+javac: exit 1
+T.java:1:31: compiler.err.already.defined: kindname.variable, a, kindname.method, f(int)
+1 error
+ecj: rejects
+  line 1: Duplicate local variable a
+
+## duplicate method
+javac: exit 1
+T.java:1:34: compiler.err.already.defined: kindname.method, f(int), kindname.class, T
+1 error
+ecj: rejects
+  line 1: Duplicate method f(int) in type T
+  line 1: Duplicate method f(int) in type T
+
+## duplicate class
+javac: exit 1
+T.java:1:13: compiler.err.duplicate.class: T
+1 error
+ecj: rejects
+  line 1: The type T is already defined
+
+## wrong argument count
+javac: exit 1
+T.java:1:55: compiler.err.cant.apply.symbol: kindname.method, g, int, int,int, kindname.class, T, (compiler.misc.arg.length.mismatch)
+1 error
+ecj: rejects
+  line 1: The method g(int) in the type T is not applicable for the arguments (int, int)
+
+## wrong argument type
+javac: exit 1
+T.java:1:55: compiler.err.cant.apply.symbol: kindname.method, g, int, java.lang.String, kindname.class, T, (compiler.misc.no.conforming.assignment.exists: (compiler.misc.inconvertible.types: java.lang.String, int))
+1 error
+ecj: rejects
+  line 1: The method g(int) in the type T is not applicable for the arguments (String)
+
+## argument order swapped
+javac: exit 1
+T.java:1:50: compiler.err.cant.apply.symbol: kindname.method, g, int,java.lang.String, java.lang.String,int, kindname.class, T, (compiler.misc.no.conforming.assignment.exists: (compiler.misc.inconvertible.types: java.lang.String, int))
+1 error
+ecj: rejects
+  line 1: The method g(int, String) in the type T is not applicable for the arguments (String, int)
+
+## wrong constructor arguments
+javac: exit 1
+T.java:1:77: compiler.err.cant.apply.symbol: kindname.constructor, P, int, compiler.misc.no.args, kindname.class, T.P, (compiler.misc.arg.length.mismatch)
+1 error
+ecj: rejects
+  line 1: The constructor T.P() is undefined
+
+## wrong constructor overloads
+javac: exit 1
+T.java:1:74: compiler.err.cant.apply.symbols: kindname.constructor, P, double,{(compiler.misc.inapplicable.method: kindname.constructor, T.P, T.P(int), (compiler.misc.no.conforming.assignment.exists: (compiler.misc.possible.loss.of.precision: double, int))),(compiler.misc.inapplicable.method: kindname.constructor, T.P, T.P(java.lang.String), (compiler.misc.no.conforming.assignment.exists: (compiler.misc.inconvertible.types: double, java.lang.String)))}
+1 error
+ecj: rejects
+  line 1: The constructor T.P(double) is undefined
+
+## superclass without default constructor
+javac: exit 1
+T.java:1:50: compiler.err.cant.apply.symbol: kindname.constructor, P, int, compiler.misc.no.args, kindname.class, T.P, (compiler.misc.arg.length.mismatch)
+1 error
+ecj: rejects
+  line 1: Implicit super constructor T.P() is undefined for default constructor. Must define an explicit constructor
+
+## superclass constructor not called
+javac: exit 1
+T.java:1:74: compiler.err.cant.apply.symbol: kindname.constructor, P, int, compiler.misc.no.args, kindname.class, T.P, (compiler.misc.arg.length.mismatch)
+1 error
+ecj: rejects
+  line 1: Implicit super constructor T.P() is undefined. Must explicitly invoke another constructor
+
+## super not first
+javac: exit 1
+T.java:1:91: compiler.err.cant.ref.before.ctor.called: k
+1 error
+ecj: rejects
+  line 1: Cannot read field k in an early construction context
+
+## call instance method from static
+javac: exit 1
+T.java:1:62: compiler.err.non-static.cant.be.ref: kindname.method, g()
+1 error
+ecj: rejects
+  line 1: Cannot make a static reference to the non-static method g() from the type T
+
+## use instance field from static
+javac: exit 1
+T.java:1:56: compiler.err.non-static.cant.be.ref: kindname.variable, n
+1 error
+ecj: rejects
+  line 1: Cannot make a static reference to the non-static field n
+
+## this in static
+javac: exit 1
+T.java:1:36: compiler.err.non-static.cant.be.ref: kindname.variable, this
+1 error
+ecj: rejects
+  line 1: Cannot use this in a static context
+
+## inner class from static main
+javac: exit 1
+T.java:1:69: compiler.err.non-static.cant.be.ref: kindname.variable, this
+1 error
+ecj: rejects
+  line 1: No enclosing instance of type T is accessible. Must qualify the allocation with an enclosing instance of type T (e.g. x.new A() where x is an instance of T).
+
+## private field access
+javac: exit 1
+T.java:1:59: compiler.err.report.access: x, private, P
+1 error
+ecj: rejects
+  line 1: The field P.x is not visible
+
+## private method access
+javac: exit 1
+T.java:1:59: compiler.err.report.access: x(), private, P
+1 error
+ecj: rejects
+  line 1: The method x() from the type P is not visible
+
+## abstract instantiation
+javac: exit 1
+T.java:1:47: compiler.err.abstract.cant.be.instantiated: P
+1 error
+ecj: rejects
+  line 1: Cannot instantiate the type P
+
+## interface instantiation
+javac: exit 1
+T.java:1:58: compiler.err.abstract.cant.be.instantiated: java.util.List
+1 error
+ecj: rejects
+  line 1: Cannot instantiate the type List<Integer>
+
+## interface method not implemented
+javac: exit 1
+T.java:1:37: compiler.err.does.not.override.abstract: T, b(), P
+1 error
+ecj: rejects
+  line 1: The type T must implement the inherited abstract method P.b()
+
+## interface method not public
+javac: exit 1
+T.java:1:55: compiler.err.override.weaker.access: (compiler.misc.cant.implement: a(), T, a(), P), public
+1 error
+ecj: rejects
+  line 1: Cannot reduce the visibility of the inherited method from P
+
+## override wrong return type
+javac: exit 1
+T.java:1:62: compiler.err.override.incompatible.ret: (compiler.misc.cant.override: a(), T, a(), P), java.lang.String, int
+1 error
+ecj: rejects
+  line 1: The return type is incompatible with P.a()
+
+## override annotation misspelled
+javac: exit 1
+T.java:1:11: compiler.err.method.does.not.override.superclass
+1 error
+ecj: rejects
+  line 1: The method tostring() of type T must override or implement a supertype method
+
+## override checked exception
+javac: exit 1
+T.java:1:51: compiler.err.override.meth.doesnt.throw: (compiler.misc.cant.override: a(), T, a(), P), java.lang.Exception
+1 error
+ecj: rejects
+  line 1: Exception Exception is not compatible with throws clause in P.a()
+
+## override final
+javac: exit 1
+T.java:1:57: compiler.err.override.meth: (compiler.misc.cant.override: a(), T, a(), P), final
+1 error
+ecj: rejects
+  line 1: Cannot override the final method from P
+
+## extends final
+javac: exit 1
+T.java:1:17: compiler.err.cant.inherit.from.final: java.lang.String
+1 error
+ecj: rejects
+  line 1: The type T cannot subclass the final class String
+
+## extends interface
+javac: exit 1
+T.java:1:17: compiler.err.no.intf.expected.here
+1 error
+ecj: rejects
+  line 1: The type Runnable cannot be the superclass of T; a superclass must be a class
+
+## implements class
+javac: exit 1
+T.java:1:32: compiler.err.intf.expected.here
+1 error
+ecj: rejects
+  line 1: The type P cannot be a superinterface of T; a superinterface must be an interface
+
+## compareTo missing
+javac: exit 1
+T.java:1:81: compiler.err.cant.apply.symbols: kindname.method, sort, java.util.List<T.P>,{(compiler.misc.inapplicable.method: kindname.method, java.util.Collections, <T>sort(java.util.List<T>), (compiler.misc.incompatible.bounds: T, (compiler.misc.eq.bounds: T.P), (compiler.misc.upper.bounds: java.lang.Comparable<? super T>))),(compiler.misc.inapplicable.method: kindname.method, java.util.Collections, <T>sort(java.util.List<T>,java.util.Comparator<? super T>), (compiler.misc.infer.arg.length.mismatch: T))}
+1 error
+ecj: rejects
+  line 1: The method sort(List<T>) in the type Collections is not applicable for the arguments (List<T.P>)
+
+## comparable wrong signature
+javac: exit 1
+T.java:1:1: compiler.err.does.not.override.abstract: T, compareTo(T), java.lang.Comparable
+T.java:1:47: compiler.err.name.clash.same.erasure.no.override: compareTo, java.lang.Object, T, compareTo, T, java.lang.Comparable
+2 errors
+ecj: rejects
+  line 1: The type T must implement the inherited abstract method Comparable<T>.compareTo(T)
+  line 1: Name clash: The method compareTo(Object) of type T has the same erasure as compareTo(T) of type Comparable<T> but does not override it
+
+## equals as override with wrong type
+javac: exit 1
+T.java:1:11: compiler.err.method.does.not.override.superclass
+1 error
+ecj: rejects
+  line 1: The method equals(T) of type T must override or implement a supertype method
+
+## unhandled exception
+javac: exit 1
+T.java:1:22: compiler.err.unreported.exception.need.to.catch.or.throw: java.lang.Exception
+1 error
+ecj: rejects
+  line 1: Unhandled exception type Exception
+
+## unhandled exception from call
+javac: exit 1
+T.java:1:53: compiler.err.unreported.exception.need.to.catch.or.throw: java.lang.Exception
+1 error
+ecj: rejects
+  line 1: Unhandled exception type Exception
+
+## unhandled sleep
+javac: exit 1
+T.java:1:34: compiler.err.unreported.exception.need.to.catch.or.throw: java.lang.InterruptedException
+1 error
+ecj: rejects
+  line 1: Unhandled exception type InterruptedException
+
+## catch never thrown
+javac: exit 1
+T.java:1:59: compiler.err.except.never.thrown.in.try: java.io.IOException
+1 error
+ecj: rejects
+  line 1: Unreachable catch block for IOException. This exception is never thrown from the try statement body
+
+## catch order
+javac: exit 1
+T.java:1:54: compiler.err.except.already.caught: java.lang.RuntimeException
+1 error
+ecj: rejects
+  line 1: Unreachable catch block for RuntimeException. It is already handled by the catch block for Exception
+
+## try without catch
+javac: exit 1
+T.java:1:22: compiler.err.try.without.catch.finally.or.resource.decls
+1 error
+ecj: rejects
+  line 1: Syntax error, insert "Finally" to complete BlockStatements
+
+## throw non-throwable
+javac: exit 1
+T.java:1:22: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: java.lang.String, java.lang.Throwable)
+1 error
+ecj: rejects
+  line 1: No exception of type String can be thrown; an exception type must be a subclass of Throwable
+
+## throw without new
+javac: exit 1
+T.java:1:28: compiler.err.cant.resolve.location.args: kindname.method, RuntimeException, , java.lang.String, (compiler.misc.location: kindname.class, T, null)
+1 error
+ecj: rejects
+  line 1: The method RuntimeException(String) is undefined for the type T
+
+## new missing
+javac: exit 1
+T.java:1:47: compiler.err.cant.resolve.location.args: kindname.method, P, , , (compiler.misc.location: kindname.class, T, null)
+1 error
+ecj: rejects
+  line 1: The method P() is undefined for the type T
+
+## break outside loop
+javac: exit 1
+T.java:1:22: compiler.err.break.outside.switch.loop
+1 error
+ecj: rejects
+  line 1: break cannot be used outside of a loop or a switch
+
+## continue in switch
+javac: exit 1
+T.java:1:48: compiler.err.cont.outside.loop
+1 error
+ecj: rejects
+  line 1: continue cannot be used outside of a loop
+
+## switch duplicate case
+javac: exit 1
+T.java:1:55: compiler.err.duplicate.case.label
+1 error
+ecj: rejects
+  line 1: Duplicate case
+
+## switch on long
+javac: exit 1
+T.java:1:35: compiler.err.preview.feature.disabled.plural: (compiler.misc.feature.primitive.patterns)
+T.java:1:46: compiler.err.constant.label.not.compatible: int, long
+2 errors
+ecj: rejects
+  line 1: Cannot switch on a value of type long. Only convertible int values, strings or enum variables are permitted
+
+## switch missing colon
+javac: exit 1
+T.java:1:46: compiler.err.expected2: :, ->
+1 error
+ecj: rejects
+  line 1: Syntax error, insert ":" to complete SwitchLabel
+
+## switch expression without default
+javac: exit 1
+T.java:1:33: compiler.err.not.exhaustive
+1 error
+ecj: rejects
+  line 1: A switch expression should have a default case
+
+## switch mixed arrows and colons
+javac: exit 1
+T.java:1:55: compiler.err.switch.mixing.case.types
+1 error
+ecj: rejects
+  line 1: Mixing of '->' and ':' case statement styles is not allowed within a switch
+
+## switch case variable not constant
+javac: exit 1
+T.java:1:52: compiler.err.const.expr.req
+1 error
+ecj: rejects
+  line 1: case expressions must be constant expressions
+
+## switch enum missing constant
+javac: exit 1
+T.java:1:47: compiler.err.not.exhaustive
+1 error
+ecj: rejects
+  line 1: A Switch expression should cover all possible values
+
+## switch enum unknown constant
+javac: exit 1
+T.java:1:58: compiler.err.cant.resolve.location: kindname.variable, C, , , (compiler.misc.location: kindname.class, T, null)
+1 error
+ecj: rejects
+  line 1: C cannot be resolved or is not a field
+
+## sealed switch missing case
+javac: exit 1
+T.java:1:117: compiler.err.not.exhaustive
+1 error
+ecj: rejects
+  line 1: A switch expression should have a default case
+
+## lambda changes local
+javac: exit 1
+T.java:1:82: compiler.err.cant.ref.non.effectively.final.var: s, (compiler.misc.lambda)
+1 error
+ecj: rejects
+  line 1: Local variable s defined in an enclosing scope must be final or effectively final
+
+## lambda captures loop variable
+javac: exit 1
+T.java:1:88: compiler.err.cant.ref.non.effectively.final.var: i, (compiler.misc.lambda)
+1 error
+ecj: rejects
+  line 1: Local variable i is required to be final or effectively final based on its usage
+
+## anonymous class captures changed local
+javac: exit 1
+T.java:1:107: compiler.err.cant.ref.non.effectively.final.var: n, (compiler.misc.inner.cls)
+1 error
+ecj: rejects
+  line 1: Local variable n is required to be final or effectively final based on its usage
+  line 1: Local variable n defined in an enclosing scope must be final or effectively final
+
+## lambda wrong parameter count
+javac: exit 1
+T.java:1:57: compiler.err.cant.apply.symbol: kindname.method, sort, java.util.Comparator<? super java.lang.String>, @63, kindname.interface, java.util.List<E>, (compiler.misc.no.conforming.assignment.exists: (compiler.misc.incompatible.arg.types.in.lambda))
+T.java:1:69: compiler.err.cant.resolve.location.args: kindname.method, length, , , (compiler.misc.location.1: kindname.variable, a, E)
+2 errors
+ecj: rejects
+  line 1: The method sort(Comparator<? super String>) in the type List<String> is not applicable for the arguments ((<no type> a) -> {})
+  line 1: Lambda expression's signature does not match the signature of the functional interface method compare(String, String)
+
+## lambda wrong return
+javac: exit 1
+T.java:1:62: compiler.err.cant.apply.symbol: kindname.method, sort, java.util.Comparator<? super java.lang.String>, @63, kindname.interface, java.util.List<E>, (compiler.misc.no.conforming.assignment.exists: (compiler.misc.incompatible.ret.type.in.lambda: (compiler.misc.inconvertible.types: boolean, int)))
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from boolean to int
+
+## lambda body unknown method
+javac: exit 1
+T.java:1:74: compiler.err.cant.resolve.location.args: kindname.method, size, , , (compiler.misc.location.1: kindname.variable, a, java.lang.String)
+T.java:1:85: compiler.err.cant.resolve.location.args: kindname.method, size, , , (compiler.misc.location.1: kindname.variable, b, java.lang.String)
+2 errors
+ecj: rejects
+  line 1: The method size() is undefined for the type String
+  line 1: The method size() is undefined for the type String
+
+## lambda to var
+javac: exit 1
+T.java:1:26: compiler.err.cant.infer.local.var.type: x, (compiler.misc.local.lambda.missing.target)
+1 error
+ecj: rejects
+  line 1: The target type of this expression must be a functional interface
+
+## var without initializer
+javac: exit 1
+T.java:1:26: compiler.err.cant.infer.local.var.type: x, (compiler.misc.local.missing.init)
+1 error
+ecj: rejects
+  line 1: Cannot use 'var' on variable without initializer
+
+## var null
+javac: exit 1
+T.java:1:26: compiler.err.cant.infer.local.var.type: x, (compiler.misc.local.cant.infer.null)
+1 error
+ecj: rejects
+  line 1: Cannot infer type for local variable initialized to 'null'
+
+## var field
+javac: exit 1
+T.java:1:11: compiler.err.restricted.type.not.allowed.here: var
+1 error
+ecj: rejects
+  line 1: 'var' is not allowed here
+
+## method reference misspelled
+javac: exit 1
+T.java:1:66: compiler.err.invalid.mref: kindname.method, (compiler.misc.cant.resolve.location.args: kindname.method, printn, , T, (compiler.misc.location: kindname.class, java.io.PrintStream, null))
+1 error
+ecj: rejects
+  line 1: The method forEach(Consumer<? super String>) in the type Iterable<String> is not applicable for the arguments (System.out::printn)
+  line 1: The type PrintStream does not define printn(String) that is applicable here
+
+## stream collect to wrong type
+javac: exit 1
+T.java:1:136: compiler.err.prob.found.req: (compiler.misc.incompatible.bounds: T, (compiler.misc.eq.bounds: java.lang.Integer), (compiler.misc.lower.bounds: java.lang.String))
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from List<String> to List<Integer>
+
+## stream toList to arraylist
+javac: exit 1
+T.java:1:93: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: java.util.List<java.lang.String>, java.util.ArrayList<java.lang.String>)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from List<String> to ArrayList<String>
+
+## stream missing collect
+javac: exit 1
+T.java:1:88: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: java.util.stream.Stream<java.lang.String>, java.util.List<java.lang.String>)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from Stream<String> to List<String>
+
+## stream map to int sum
+javac: exit 1
+T.java:1:89: compiler.err.cant.resolve.location.args: kindname.method, sum, , , (compiler.misc.location: kindname.interface, java.util.stream.Stream<java.lang.Integer>, null)
+1 error
+ecj: rejects
+  line 1: The method sum() is undefined for the type Stream<Integer>
+
+## stream reduce optional
+javac: exit 1
+T.java:1:80: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: java.util.Optional<java.lang.Integer>, int)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from Optional<Integer> to int
+
+## stream filter wrong type
+javac: exit 1
+T.java:1:81: compiler.err.cant.apply.symbol: kindname.method, filter, java.util.function.Predicate<? super java.lang.Integer>, @82, kindname.interface, java.util.stream.Stream<T>, (compiler.misc.no.conforming.assignment.exists: (compiler.misc.incompatible.ret.type.in.lambda: (compiler.misc.inconvertible.types: int, boolean)))
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from int to boolean
+
+## comparator on int fields
+javac: exit 1
+T.java:1:104: compiler.err.cant.resolve.location.args: kindname.method, b, , , (compiler.misc.location.1: kindname.variable, p, T.P)
+1 error
+ecj: rejects
+  line 1: The method b() is undefined for the type Object
+
+## comparator chain loses type
+javac: exit 1
+T.java:1:114: compiler.err.cant.resolve.location.args: kindname.method, a, , , (compiler.misc.location.1: kindname.variable, p, java.lang.Object)
+1 error
+ecj: rejects
+  line 1: Cannot infer type argument(s) for <T, U> comparing(Function<? super T,? extends U>)
+  line 1: The method a() is undefined for the type Object
+
+## map getOrDefault wrong type
+javac: exit 1
+T.java:1:76: compiler.err.cant.apply.symbol: kindname.method, getOrDefault, java.lang.Object,java.lang.Integer, java.lang.String,java.lang.String, kindname.interface, java.util.Map<K,V>, (compiler.misc.no.conforming.assignment.exists: (compiler.misc.inconvertible.types: java.lang.String, java.lang.Integer))
+1 error
+ecj: rejects
+  line 1: The method getOrDefault(Object, Integer) in the type Map<String,Integer> is not applicable for the arguments (String, String)
+
+## map put wrong order
+javac: exit 1
+T.java:1:65: compiler.err.cant.apply.symbol: kindname.method, put, java.lang.String,java.lang.Integer, int,java.lang.String, kindname.interface, java.util.Map<K,V>, (compiler.misc.no.conforming.assignment.exists: (compiler.misc.inconvertible.types: int, java.lang.String))
+1 error
+ecj: rejects
+  line 1: The method put(String, Integer) in the type Map<String,Integer> is not applicable for the arguments (int, String)
+
+## map iteration without entrySet
+javac: exit 1
+T.java:1:100: compiler.err.foreach.not.applicable.to.type: java.util.Map<java.lang.String,java.lang.Integer>, (compiler.misc.type.req.array.or.iterable)
+1 error
+ecj: rejects
+  line 1: Can only iterate over an array or an instance of java.lang.Iterable
+
+## for each over int
+javac: exit 1
+T.java:1:40: compiler.err.foreach.not.applicable.to.type: int, (compiler.misc.type.req.array.or.iterable)
+1 error
+ecj: rejects
+  line 1: Can only iterate over an array or an instance of java.lang.Iterable
+
+## for each wrong element type
+javac: exit 1
+T.java:1:69: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: java.lang.String, int)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from element type String to int
+
+## array initializer without new
+javac: exit 1
+T.java:1:30: compiler.err.illegal.start.of.expr
+T.java:1:31: compiler.err.not.stmt
+T.java:1:32: compiler.err.expected: ';'
+3 errors
+ecj: rejects
+  line 1: Syntax error, insert ";" to complete BlockStatements
+  line 1: Syntax error, insert "}" to complete Block
+
+## array size and initializer
+javac: exit 1
+T.java:1:40: compiler.err.illegal.array.creation.both.dimension.and.initialization
+1 error
+ecj: rejects
+  line 1: Cannot define dimension expressions when an array initializer is provided
+
+## array declared with size
+javac: exit 1
+T.java:1:28: compiler.err.expected: ']'
+1 error
+ecj: rejects
+  line 1: Syntax error on token "3", delete this token
+
+## array element wrong type
+javac: exit 1
+T.java:1:36: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: java.lang.String, int)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from String to int
+
+## array length wrong type
+javac: exit 1
+T.java:1:46: compiler.err.prob.found.req: (compiler.misc.possible.loss.of.precision: long, int)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from long to int
+
+## generic array creation
+javac: exit 1
+T.java:1:61: compiler.err.generic.array.creation
+1 error
+ecj: rejects
+  line 1: Cannot create a generic array of List<String>
+
+## generic T array
+javac: exit 1
+T.java:1:22: compiler.err.generic.array.creation
+1 error
+ecj: rejects
+  line 1: Cannot create a generic array of E
+
+## generic new T
+javac: exit 1
+T.java:1:33: compiler.err.type.found.req: (compiler.misc.type.parameter: E), (compiler.misc.type.req.class)
+1 error
+ecj: rejects
+  line 1: Cannot instantiate the type E
+
+## static generic
+javac: exit 1
+T.java:1:21: compiler.err.non-static.cant.be.ref: kindname.type.variable, E
+1 error
+ecj: rejects
+  line 1: Cannot make a static reference to the non-static type E
+
+## type parameter missing
+javac: exit 1
+T.java:1:23: compiler.err.cant.resolve.location: kindname.class, E, , , (compiler.misc.location: kindname.class, T, null)
+T.java:1:18: compiler.err.cant.resolve.location: kindname.class, E, , , (compiler.misc.location: kindname.class, T, null)
+2 errors
+ecj: rejects
+  line 1: E cannot be resolved to a type
+  line 1: E cannot be resolved to a type
+
+## generic bound violated
+javac: exit 1
+T.java:1:85: compiler.err.cant.apply.symbol: kindname.method, max, E,E, java.lang.Object,java.lang.Object, kindname.class, T, (compiler.misc.incompatible.bounds: E, (compiler.misc.upper.bounds: java.lang.Comparable<E>), (compiler.misc.lower.bounds: java.lang.Object))
+1 error
+ecj: rejects
+  line 1: The method max(E, E) in the type T is not applicable for the arguments (Object, Object)
+
+## generic wrong number of arguments
+javac: exit 1
+T.java:1:34: compiler.err.wrong.number.type.args: 2
+1 error
+ecj: rejects
+  line 1: Incorrect number of arguments for type Map<K,V>; it cannot be parameterized with arguments <String>
+
+## generic on non generic
+javac: exit 1
+T.java:1:17: compiler.err.type.doesnt.take.params: java.lang.String
+1 error
+ecj: rejects
+  line 1: The type String is not generic; it cannot be parameterized with arguments <Integer>
+
+## primitive in map
+javac: exit 1
+T.java:1:43: compiler.err.type.found.req: int, (compiler.misc.type.req.ref)
+1 error
+ecj: rejects
+  line 1: Syntax error, insert "Dimensions" to complete ReferenceType
+
+## cast impossible
+javac: exit 1
+T.java:1:50: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: java.lang.String, java.lang.Integer)
+1 error
+ecj: rejects
+  line 1: Cannot cast from String to Integer
+
+## cast primitive
+javac: exit 1
+T.java:1:42: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: java.lang.String, int)
+1 error
+ecj: rejects
+  line 1: Cannot cast from String to int
+
+## instanceof impossible
+javac: exit 1
+T.java:1:41: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: java.lang.Integer, java.lang.String)
+1 error
+ecj: rejects
+  line 1: Incompatible conditional operand types Integer and String
+
+## pattern variable out of scope
+javac: exit 1
+T.java:1:67: compiler.err.cant.resolve.location: kindname.variable, s, , , (compiler.misc.location: kindname.class, T, null)
+1 error
+ecj: rejects
+  line 1: s cannot be resolved
+
+## text block one line
+javac: exit 1
+T.java:1:25: compiler.err.illegal.text.block.open
+T.java:1:31: compiler.err.illegal.text.block.open
+2 errors
+ecj: rejects
+  line 1: Syntax error on token ""abc"", invalid AssignmentOperator
+
+## big literal
+javac: exit 1
+T.java:1:20: compiler.err.int.number.too.large: 3000000000
+1 error
+ecj: rejects
+  line 1: The literal 3000000000 of type int is out of range
+
+## record field assignment
+javac: exit 1
+T.java:1:44: compiler.err.cant.assign.val.to.var: final, a
+1 error
+ecj: rejects
+  line 1: The final field T.P.a cannot be assigned
+
+## record instance field
+javac: exit 1
+T.java:1:33: compiler.err.record.cannot.declare.instance.fields
+1 error
+ecj: rejects
+  line 1: Instance fields may not be declared in a record class
+
+## record getter style
+javac: exit 1
+T.java:1:52: compiler.err.cant.resolve.location.args: kindname.method, getA, , , (compiler.misc.location.1: kindname.variable, p, T.P)
+1 error
+ecj: rejects
+  line 1: The method getA() is undefined for the type T.P
+
+## enum constructor public
+javac: exit 1
+T.java:1:30: compiler.err.mod.not.allowed.here: public
+1 error
+ecj: rejects
+  line 1: Illegal modifier for the enum constructor; only private is permitted.
+
+## enum new
+javac: exit 1
+T.java:1:39: compiler.err.enum.cant.be.instantiated
+1 error
+ecj: rejects
+  line 1: Cannot instantiate the type T.E
+
+## public class in wrong file
+javac: exit 1
+T.java:1:8: compiler.err.class.public.should.be.in.file: kindname.class, Solution
+1 error
+ecj: rejects
+  line 1: The public type Solution must be defined in its own file
+
+## two public modifiers
+javac: exit 1
+T.java:1:18: compiler.err.repeated.modifier
+1 error
+ecj: rejects
+  line 1: Duplicate modifier for the method f in type T
+
+## private top class
+javac: exit 1
+T.java:1:9: compiler.err.mod.not.allowed.here: private
+1 error
+ecj: rejects
+  line 1: Illegal modifier for the class T; only public, abstract & final are permitted
+
+## local variable with modifier
+javac: exit 1
+T.java:1:22: compiler.err.illegal.start.of.expr
+T.java:1:42: compiler.err.class.method.or.field.expected
+2 errors
+ecj: rejects
+  line 1: Illegal modifier for parameter a; only final is permitted
+
+## static local
+javac: exit 1
+T.java:1:22: compiler.err.illegal.start.of.expr
+T.java:1:42: compiler.err.class.method.or.field.expected
+2 errors
+ecj: rejects
+  line 1: Illegal modifier for parameter a; only final is permitted
+
+## ternary mismatch
+javac: exit 1
+T.java:1:45: compiler.err.prob.found.req: (compiler.misc.incompatible.type.in.conditional: (compiler.misc.inconvertible.types: java.lang.String, int))
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from String to int
+
+## ternary as statement
+javac: exit 1
+T.java:1:33: compiler.err.not.stmt
+1 error
+ecj: rejects
+  line 1: Syntax error on token "b", assert expected before this token
+
+## string switch return missing quotes
+javac: exit 1
+T.java:1:36: compiler.err.cant.resolve.location: kindname.variable, yes, , , (compiler.misc.location: kindname.class, T, null)
+1 error
+ecj: rejects
+  line 1: yes cannot be resolved to a variable
+
+## method on null-type chain error
+javac: exit 1
+T.java:1:22: compiler.err.cant.resolve.location.args: kindname.method, foo, , , (compiler.misc.location: kindname.class, T, null)
+1 error
+ecj: rejects
+  line 1: The method foo() is undefined for the type T
+
+## unknown type used three times
+javac: exit 1
+T.java:1:11: compiler.err.cant.resolve.location: kindname.class, Lst, , , (compiler.misc.location: kindname.class, T, null)
+T.java:1:24: compiler.err.cant.resolve.location: kindname.class, Lst, , , (compiler.misc.location: kindname.class, T, null)
+T.java:1:18: compiler.err.cant.resolve.location: kindname.class, Lst, , , (compiler.misc.location: kindname.class, T, null)
+T.java:1:33: compiler.err.cant.resolve.location: kindname.class, Lst, , , (compiler.misc.location: kindname.class, T, null)
+4 errors
+ecj: rejects
+  line 1: Lst cannot be resolved to a type
+  line 1: Lst cannot be resolved to a type
+  line 1: Lst cannot be resolved to a type
+  line 1: Lst cannot be resolved to a type
+
+## unknown field type then use
+javac: exit 1
+T.java:1:11: compiler.err.cant.resolve.location: kindname.class, Lst, , , (compiler.misc.location: kindname.class, T, null)
+1 error
+ecj: rejects
+  line 1: Lst cannot be resolved to a type
+  line 1: Lst cannot be resolved to a type
+  line 1: Lst cannot be resolved to a type
+  line 1: Lst cannot be resolved to a type
+
+## broken call as argument
+javac: exit 1
+T.java:1:42: compiler.err.cant.resolve.location.args: kindname.method, foo, , , (compiler.misc.location: kindname.class, T, null)
+T.java:1:52: compiler.err.cant.resolve.location.args: kindname.method, foo, , , (compiler.misc.location: kindname.class, T, null)
+T.java:1:74: compiler.err.cant.resolve.location.args: kindname.method, foo, , , (compiler.misc.location: kindname.class, T, null)
+3 errors
+ecj: rejects
+  line 1: The method foo() is undefined for the type T
+  line 1: The method foo() is undefined for the type T
+  line 1: The method foo() is undefined for the type T
+
+## broken method in lambda in stream
+javac: exit 1
+T.java:1:93: compiler.err.cant.resolve.location.args: kindname.method, lenght, , , (compiler.misc.location.1: kindname.variable, s, java.lang.String)
+T.java:1:118: compiler.err.operator.cant.be.applied.1: >, java.lang.Object, int
+T.java:1:129: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: java.util.List<java.lang.Object>, java.util.List<java.lang.Integer>)
+3 errors
+ecj: rejects
+  line 1: Cannot infer type argument(s) for <R> map(Function<? super T,? extends R>)
+  line 1: The method lenght() is undefined for the type String
+
+## scanner used without instance
+javac: exit 1
+T.java:1:57: compiler.err.non-static.cant.be.ref: kindname.method, nextInt()
+1 error
+ecj: rejects
+  line 1: Cannot make a static reference to the non-static method nextInt() from the type Scanner
+
+## integer parse missing class
+javac: exit 1
+T.java:1:36: compiler.err.cant.resolve.location.args: kindname.method, parseInt, , java.lang.String, (compiler.misc.location: kindname.class, T, null)
+1 error
+ecj: rejects
+  line 1: The method parseInt(String) is undefined for the type T
+
+## math without class
+javac: exit 1
+T.java:1:33: compiler.err.cant.resolve.location.args: kindname.method, max, , int,int, (compiler.misc.location: kindname.class, T, null)
+1 error
+ecj: rejects
+  line 1: The method max(int, int) is undefined for the type T
+
+## integer division assigned pow
+javac: exit 1
+T.java:1:41: compiler.err.prob.found.req: (compiler.misc.possible.loss.of.precision: double, int)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from double to int
+
+## xor used as power ok
+javac: accepts
+ecj: accepts
+
+## charAt returned as string
+javac: exit 1
+T.java:1:47: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: char, java.lang.String)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from char to String
+
+## char compared with string
+javac: exit 1
+T.java:1:52: compiler.err.operator.cant.be.applied.1: ==, char, java.lang.String
+1 error
+ecj: rejects
+  line 1: Incompatible operand types char and String
+
+## string builder returned as string
+javac: exit 1
+T.java:1:70: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: java.lang.StringBuilder, java.lang.String)
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from StringBuilder to String
+
+## main without class
+javac: exit 1
+T.java:1:20: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: java.lang.String, int)
+T.java:1:1: compiler.err.implicit.class.does.not.have.main.method
+2 errors
+ecj: rejects
+  line 1: Implicitly declared class must have a candidate main method
+  line 1: Type mismatch: cannot convert from String to int
+
+## nested generic closing
+javac: exit 1
+T.java:1:57: compiler.err.expected2: >, ','
+1 error
+ecj: rejects
+  line 1: Syntax error, insert ">" to complete ReferenceType1
+  line 1: Cannot infer type arguments for HashMap<>
+
+## annotation unknown
+javac: exit 1
+T.java:1:12: compiler.err.cant.resolve.location: kindname.class, Overide, , , (compiler.misc.location: kindname.class, T, null)
+1 error
+ecj: rejects
+  line 1: Overide cannot be resolved to a type
+
+## missing operator
+javac: exit 1
+T.java:1:34: compiler.err.expected: ';'
+1 error
+ecj: rejects
+  line 1: Syntax error on token "a", delete this token
+
+## missing plus in concat
+javac: exit 1
+T.java:1:49: compiler.err.expected2: ')', ','
+T.java:1:50: compiler.err.not.stmt
+T.java:1:51: compiler.err.expected: ';'
+3 errors
+ecj: rejects
+  line 1: Syntax error on token "a", delete this token
+
+## assign to method call
+javac: exit 1
+T.java:1:52: compiler.err.unexpected.type: kindname.variable, kindname.value
+1 error
+ecj: rejects
+  line 1: The left-hand side of an assignment must be a variable
+
+## assign to string char
+javac: exit 1
+T.java:1:38: compiler.err.unexpected.type: kindname.variable, kindname.value
+1 error
+ecj: rejects
+  line 1: The left-hand side of an assignment must be a variable
+
+## static reference to type param method
+javac: exit 1
+T.java:1:51: compiler.err.non-static.cant.be.ref: kindname.method, add(E)
+- compiler.note.unchecked.filename: T.java
+- compiler.note.unchecked.recompile
+1 error
+ecj: rejects
+  line 1: Cannot make a static reference to the non-static method add(Object) from the type ArrayList
+
+## yield missing in block
+javac: exit 1
+T.java:1:69: compiler.err.rule.completes.normally
+1 error
+ecj: rejects
+  line 1: A switch labeled block in a switch expression must yield a value or throw an an exception
+
+## do while without semicolon
+javac: exit 1
+T.java:1:52: compiler.err.expected: ';'
+1 error
+ecj: rejects
+  line 1: Syntax error on token ")", ; expected after this token
+
+## empty char
+javac: exit 1
+T.java:1:20: compiler.err.empty.char.lit
+1 error
+ecj: rejects
+  line 1: Invalid character constant
+
+## illegal character quote
+javac: exit 1
+T.java:1:22: compiler.err.illegal.char: \u201c
+T.java:1:25: compiler.err.illegal.char: \u201d
+2 errors
+ecj: rejects
+  line 1: Syntax error, insert ";" to complete FieldDeclaration
+  line 1: Syntax error, insert "}" to complete ClassBody
+
+## non-ascii semicolon
+javac: exit 1
+T.java:1:31: compiler.err.illegal.char: \uff1b
+1 error
+ecj: rejects
+  line 1: Syntax error on token "Invalid Character", ; expected
+
+# 228 snippets: 1 accepted, 227 rejected, 0 other javac exits
+# 0 javac/ECJ acceptance disagreements

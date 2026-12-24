@@ -1,0 +1,172 @@
+## guard throws, arrow rule, switch statement. JLS 11.2.2: guard not listed
+javac: accepts
+ecj: rejects
+  line 1: Unhandled exception type Exception
+
+## guard throws, labeled group, switch statement. JLS 11.2.2: guard not listed
+javac: accepts
+ecj: rejects
+  line 1: Unhandled exception type Exception
+
+## guard throws, arrow rule, switch expression. JLS 11.2.1: guard not listed
+javac: accepts
+ecj: rejects
+  line 1: Unhandled exception type Exception
+
+## guard throws, in a lambda body and in a static initializer
+javac: accepts
+ecj: rejects
+  line 1: Unhandled exception type Exception
+  line 1: Unhandled exception type Exception
+
+## selector throws. JLS 11.2.2: reject
+javac: exit 1
+T.java:1:100: compiler.err.unreported.exception.need.to.catch.or.throw: java.lang.Exception
+1 error
+ecj: rejects
+  line 1: Unhandled exception type Exception
+
+## same call in an if condition. JLS 11.2.2: reject
+javac: exit 1
+T.java:1:130: compiler.err.unreported.exception.need.to.catch.or.throw: java.lang.Exception
+1 error
+ecj: rejects
+  line 1: Unhandled exception type Exception
+
+## guard throws and so does the rule body, one catch. JLS: accept
+javac: accepts
+ecj: accepts
+
+## case underscore without a guard. JLS 14.11.1: reject
+javac: exit 1
+T.java:1:61: compiler.err.use.of.underscore.not.allowed.non.variable
+1 error
+ecj: rejects
+  line 1: Syntax error, insert ":" to complete SwitchLabel
+
+## case underscore after constants. JLS 14.11.1: reject
+javac: exit 1
+T.java:1:76: compiler.err.use.of.underscore.not.allowed.non.variable
+1 error
+ecj: rejects
+  line 1: Syntax error, insert ":" to complete SwitchLabel
+
+## pattern variable after while with the same condition. JLS 6.3.2.3: accept
+javac: accepts
+ecj: accepts
+
+## pattern variable after for, simple condition. JLS 6.3.2.5: accept
+javac: accepts
+ecj: accepts
+
+## pattern variable after for, no update. JLS 6.3.2.5: accept
+javac: accepts
+ecj: accepts
+
+## generic call as condition of if, while, do, for, conditional and guard. JLS: reject each
+javac: exit 1
+T.java:9:31: compiler.err.operator.cant.be.applied: !, java.lang.Object
+T.java:10:37: compiler.err.operator.cant.be.applied.1: &&, java.lang.Object, boolean
+2 errors
+ecj: rejects
+  line 2: Type mismatch: cannot convert from Object to boolean
+  line 3: Type mismatch: cannot convert from Object to boolean
+  line 4: Type mismatch: cannot convert from Object to boolean
+  line 5: Type mismatch: cannot convert from Object to boolean
+  line 6: Type mismatch: cannot convert from Object to boolean
+  line 7: Type mismatch: cannot convert from Object to boolean
+  line 8: Type mismatch: cannot convert from Object to boolean
+  line 9: The operator ! is undefined for the argument type(s) Object
+  line 10: The operator && is undefined for the argument type(s) Object, boolean
+
+## map get with a cast-free generic helper as condition. JLS: reject
+javac: accepts
+ecj: accepts
+
+## static local class, modifier first. JLS 14.3: reject
+javac: exit 1
+T.java:1:22: compiler.err.illegal.start.of.expr
+T.java:1:43: compiler.err.class.method.or.field.expected
+2 errors
+ecj: rejects
+  line 1: Illegal modifier for the local class C; only abstract or final is permitted
+
+## static local record, enum, interface modifiers. JLS 14.3: reject
+javac: exit 1
+T.java:1:60: compiler.err.illegal.start.of.expr
+T.java:1:84: compiler.err.class.method.or.field.expected
+2 errors
+ecj: rejects
+  line 1: Illegal modifier for the local class C; only abstract or final is permitted
+  line 1: A local class or interface R is implicitly static; cannot have explicit static declaration
+
+## local class private. JLS 14.3: reject
+javac: exit 1
+T.java:1:22: compiler.err.illegal.start.of.expr
+T.java:1:44: compiler.err.class.method.or.field.expected
+2 errors
+ecj: rejects
+  line 1: Illegal modifier for the local class C; only abstract or final is permitted
+
+## static interface method through a type variable, called on a class. JLS: accept only for classes
+javac: accepts
+ecj: accepts
+
+## for with or in the condition, no update. JLS 6.3.2.5: accept
+javac: accepts
+ecj: accepts
+
+## for with or in the condition, update that does not touch the variable. JLS 6.3.2.5: accept
+javac: accepts
+ecj: accepts
+
+## control-Z only as the last character. JLS 3.5: accept
+javac: accepts
+ecj: rejects
+  line 1: Syntax error on token "Ctrl-Z", no accurate correction available
+
+## pattern variable after for, use directly after. JLS 6.3.2.5: accept
+javac: accepts
+ecj: accepts
+
+## pattern variable after for, use in a new local's initializer. JLS 6.3.2.5: accept
+javac: exit 1
+T.java:1:111: compiler.err.var.might.not.have.been.initialized: s
+1 error
+ecj: accepts
+
+## the same with a while loop. JLS 6.3.2.3: accept
+javac: accepts
+ecj: accepts
+
+## the same with a simple condition. JLS 6.3.2.5: accept
+javac: exit 1
+T.java:1:96: compiler.err.var.might.not.have.been.initialized: s
+1 error
+ecj: accepts
+
+## the same with a counter update. JLS 6.3.2.5: accept
+javac: accepts
+ecj: accepts
+
+## catching a guard exception that nothing else throws, as Exception. JLS 11.2.3: accept
+javac: accepts
+ecj: accepts
+
+## generic call under the or operator and in parentheses. JLS: reject both
+javac: exit 1
+T.java:3:46: compiler.err.operator.cant.be.applied.1: ||, java.lang.Object, boolean
+T.java:4:42: compiler.err.operator.cant.be.applied.1: ||, boolean, java.lang.Object
+2 errors
+ecj: rejects
+  line 2: Type mismatch: cannot convert from Object to boolean
+  line 3: The operator || is undefined for the argument type(s) Object, boolean
+  line 4: The operator || is undefined for the argument type(s) boolean, Object
+
+## generic call as a branch of a conditional used as a condition. JLS: reject
+javac: accepts
+ecj: rejects
+  line 1: Type mismatch: cannot convert from Object to boolean
+
+# 29 snippets: 18 accepted, 11 rejected, 0 other javac exits
+# 8 javac/ECJ acceptance disagreements

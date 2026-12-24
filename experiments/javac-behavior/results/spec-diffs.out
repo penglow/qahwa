@@ -1,0 +1,444 @@
+## 8369518 method reference return not captured. JLS: reject
+javac: accepts
+ecj: rejects
+  line 4: Type mismatch: cannot convert from T.X<T.X<capture#1-of ?>> to T.X<T.X<?>>
+
+## 8369518 same with a lambda. JLS: reject
+javac: exit 1
+T.java:4:57: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: T.X<T.X<compiler.misc.type.captureof: 1, ?>>, T.X<T.X<?>>)
+1 error
+ecj: rejects
+  line 4: Type mismatch: cannot convert from T.X<T.X<capture#1-of ?>> to T.X<T.X<?>>
+
+## 8366848 static interface method through a type variable. JLS: reject
+javac: accepts
+ecj: rejects
+  line 1: The method s() is undefined for the type A
+
+## 8380973 text after control-Z is ignored. JLS: reject
+javac: accepts
+ecj: rejects
+  line 1: Syntax error on token "Ctrl-Z", no accurate correction available
+  line 1: is cannot be resolved to a type
+
+## 8377357 type annotation on var lambda parameter. JLS: reject
+javac: accepts
+ecj: rejects
+  line 1: The annotation @T.A is disallowed for this location
+
+## 8391610 checked exception in a switch guard. JLS: reject
+javac: accepts
+ecj: rejects
+  line 2: Unhandled exception type IOException
+run (out): exit 1
+Exception in thread "main" java.io.IOException
+	at T.g(T.java:1)
+	at T.f(T.java:2)
+	at T.main(T.java:3)
+
+## 8391610 catching it is called unnecessary. JLS: accept
+javac: exit 1
+T.java:2:97: compiler.err.except.never.thrown.in.try: java.io.IOException
+1 error
+ecj: accepts
+
+## 8391348 top-level underscore pattern with a guard. JLS: reject
+javac: accepts
+ecj: rejects
+  line 1: Syntax error on token "when", -> expected
+
+## 8385926 conditional of raw and parameterized, raw first. JLS: same type either way
+javac: exit 1
+T.java:1:100: compiler.err.cant.resolve.location.args: kindname.method, length, , , (compiler.misc.location: kindname.class, java.lang.Object, null)
+1 error
+ecj: rejects
+  line 1: The method length() is undefined for the type Object
+
+## 8385926 conditional of raw and parameterized, raw second. JLS: same type either way
+javac: accepts
+ecj: rejects
+  line 1: The method length() is undefined for the type Object
+
+## 8397283 static local class, modifier second. JLS: reject
+javac: accepts
+ecj: rejects
+  line 1: Illegal modifier for the local class C; only abstract or final is permitted
+
+## 8398191 two static imports of classes with one name. JLS: reject
+javac: accepts
+ecj: accepts
+
+## 8365849 type variable result assigned to int. JLS: reject
+javac: accepts
+- compiler.note.unchecked.filename: T.java
+- compiler.note.unchecked.recompile
+ecj: rejects
+  line 2: Type mismatch: cannot convert from capture-Y#0-of U extends T.C<capture-Y#0-of U> to int
+run (out): exit 1
+Exception in thread "main" java.lang.ClassCastException: class T$M cannot be cast to class java.lang.Integer (T$M is in unnamed module of loader 'app'; java.lang.Integer is in module java.base of loader 'bootstrap')
+	at T.main(T.java:2)
+
+## 8399732 raw type argument out of bounds, varargs. JLS: reject
+javac: accepts
+- compiler.note.unchecked.filename: T.java
+- compiler.note.unchecked.recompile
+ecj: accepts
+
+## 8026527 unchecked conversion in bound check. JLS: reject
+javac: accepts
+- compiler.note.unchecked.filename: T.java
+- compiler.note.unchecked.recompile
+ecj: accepts
+
+## 8399801 method reference with wrong type argument count. JLS: accept
+javac: exit 1
+T.java:1:144: compiler.err.ref.ambiguous: use, kindname.method, use(java.lang.Runnable), T, kindname.method, use(T.Act), T
+T.java:1:147: compiler.err.cant.apply.symbol: kindname.method, use, java.lang.Runnable, @148, kindname.class, T, (compiler.misc.no.conforming.assignment.exists: (compiler.misc.invalid.mref: kindname.method, (compiler.misc.cant.apply.symbols: kindname.method, m, compiler.misc.no.args,{(compiler.misc.inapplicable.method: kindname.method, T, <A,B>m(), (compiler.misc.wrong.number.type.args: 2)),(compiler.misc.inapplicable.method: kindname.method, T, <A>m(int), (compiler.misc.arg.length.mismatch))})))
+2 errors
+ecj: accepts
+
+## 8399076 private superclass method against raw interface. JLS: accept
+javac: exit 1
+T.java:1:98: compiler.err.override.weaker.access: (compiler.misc.cant.implement: m(), T.S, m(), T.I), public
+1 error
+ecj: accepts
+
+## 8399162 enclosing instance of an inherited-looking private inner class. JLS: prints outer
+javac: accepts
+ecj: accepts
+run (out): exit 0
+sub
+run (ecj): exit 0
+sub
+
+## 8398315 generic switch accepted, then MatchException. JLS: accepted by the letter
+javac: accepts
+ecj: rejects
+  line 2: A switch expression should have a default case
+run (out): exit 1
+Exception in thread "main" java.lang.MatchException
+	at T.f(T.java:2)
+	at T.main(T.java:3)
+
+## 8398488 pattern variable after a basic for. JLS: accept
+javac: exit 1
+T.java:1:111: compiler.err.var.might.not.have.been.initialized: s
+1 error
+ecj: accepts
+
+## 8394570 captured lambda parameter to generic method. JLS: accept
+javac: exit 1
+T.java:2:161: compiler.err.cant.apply.symbol: kindname.method, put, A,java.util.Collection<A>, compiler.misc.type.captureof: 1, ?,java.util.Collection<compiler.misc.type.captureof: 1, ?>, kindname.class, T, (compiler.misc.incompatible.bounds: A, (compiler.misc.eq.bounds: compiler.misc.type.captureof: 1, ?), (compiler.misc.lower.bounds: java.lang.Object))
+1 error
+ecj: accepts
+
+## 8394570 the same with a method reference. JLS: accept
+javac: exit 1
+T.java:2:150: compiler.err.cant.apply.symbol: kindname.method, use, java.util.function.BiConsumer<compiler.misc.type.captureof: 1, ?,java.util.Collection<compiler.misc.type.captureof: 1, ?>>, @151, kindname.interface, T.W<A>, (compiler.misc.no.conforming.assignment.exists: (compiler.misc.invalid.mref: kindname.method, (compiler.misc.cant.apply.symbol: kindname.method, put, A,java.util.Collection<A>, compiler.misc.type.captureof: 1, ?,java.util.Collection<compiler.misc.type.captureof: 1, ?>, kindname.class, T, (compiler.misc.incompatible.bounds: A, (compiler.misc.eq.bounds: compiler.misc.type.captureof: 1, ?), (compiler.misc.lower.bounds: java.lang.Object)))))
+1 error
+ecj: accepts
+
+## 8396052 functional interface with wildcard whose bound mentions a parameter. JLS: reject
+javac: accepts
+ecj: rejects
+  line 1: The target type of this expression is not a well formed parameterized type due to bound(s) mismatch
+
+## 8383563 record pattern inference with the same formals. JLS: accept
+javac: exit 1
+T.java:1:132: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: java.lang.Object, A)
+T.java:1:142: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: java.lang.Object, B)
+2 errors
+ecj: accepts
+
+## 8387487 spurious capture between parameterizations. JLS: accept
+javac: exit 1
+T.java:3:21: compiler.err.cant.apply.symbol: kindname.method, test, java.util.function.Function<T,java.util.List<U>>,java.util.function.BiConsumer<T,java.util.List<? extends U>>, @26,@34, kindname.class, T, (compiler.misc.infer.no.conforming.assignment.exists: U, (compiler.misc.invalid.mref: kindname.method, (compiler.misc.cant.apply.symbol: kindname.method, set, java.util.List<? extends T.Bar>, T,java.util.List<? extends U>, kindname.class, T, (compiler.misc.no.conforming.assignment.exists: (compiler.misc.inconvertible.types: java.util.List<compiler.misc.type.captureof: 1, ? extends U>, java.util.List<? extends T.Bar>)))))
+1 error
+ecj: accepts
+
+## 8364144 multiple bounds with a wildcard. JLS: accept
+javac: exit 1
+T.java:1:42: compiler.err.override.incompatible.ret: (compiler.misc.cant.implement: get(), T.G, get(), T.S), compiler.misc.type.captureof: 1, ?, compiler.misc.type.captureof: 2, ?
+1 error
+ecj: accepts
+
+## 8179483 if condition treated as an assignment. JLS: reject
+javac: accepts
+- compiler.note.unchecked.filename: T.java
+- compiler.note.unchecked.recompile
+ecj: rejects
+  line 1: Type mismatch: cannot convert from Object to boolean
+run (out): exit 0
+passed
+
+## 8179483 while condition and the not operator. JLS: reject both
+javac: exit 1
+T.java:1:107: compiler.err.operator.cant.be.applied: !, java.lang.Object
+- compiler.note.unchecked.filename: T.java
+- compiler.note.unchecked.recompile
+1 error
+ecj: rejects
+  line 1: Type mismatch: cannot convert from Object to boolean
+  line 1: The operator ! is undefined for the argument type(s) Object
+
+## 8219412 enum switch initializes an unrelated enum. JLS: A only
+javac: accepts
+ecj: accepts
+run (out): exit 0
+A
+run (ecj): exit 0
+A
+
+## 8153748 stuck lambda considered before the target. JLS: reject
+javac: accepts
+ecj: accepts
+
+## 8148098 lambda for an inferred intersection type. JLS: accept
+javac: accepts
+ecj: rejects
+  line 2: The method m(Object & Runnable & Serializable) in the type T.C<Object & Runnable & Serializable> is not applicable for the arguments (() -> {})
+  line 2: The target type of this expression must be a functional interface
+
+## 8145978 clone in an interface bound. JLS: accept
+javac: exit 1
+T.java:1:60: compiler.err.override.weaker.access: (compiler.misc.cant.implement: clone(), java.lang.Object, clone(), T.P), public
+1 error
+ecj: accepts
+
+## 8139147 default against static interface method. JLS: ambiguous
+javac: exit 1
+T.java:1:114: compiler.err.illegal.static.intf.meth.call: T.J<java.lang.String>
+1 error
+ecj: accepts
+
+## 8135087 erasure after unchecked invocation. JLS: reject
+javac: accepts
+- compiler.note.deprecated.filename: T.java
+- compiler.note.deprecated.recompile
+- compiler.note.unchecked.filename: T.java
+- compiler.note.unchecked.recompile
+ecj: accepts
+
+## 8081318 anonymous diamond inferred as a capture. JLS: reject
+javac: accepts
+ecj: rejects
+  line 1: Type T.C<capture#1-of ?> inferred for C<>, is not valid for an anonymous class with '<>'
+
+## 8073129 lub with super wildcard. JLS: accept
+javac: exit 1
+T.java:2:142: compiler.err.cant.apply.symbol: kindname.method, add, compiler.misc.type.captureof: 1, ? extends java.lang.Object, T.B, kindname.class, T.L<A>, (compiler.misc.no.conforming.assignment.exists: (compiler.misc.inconvertible.types: T.B, compiler.misc.type.captureof: 1, ? extends java.lang.Object))
+1 error
+ecj: accepts
+
+## 8048526 wildcards in dependent bounds, first order. JLS: accept
+javac: exit 1
+T.java:1:45: compiler.err.not.within.bounds: ? extends java.lang.Integer, A
+1 error
+ecj: rejects
+  line 1: Bound mismatch: The type ? extends Integer is not a valid substitute for the bounded parameter <A extends U> of the type T.I<A,U>
+
+## 8048526 wildcards in dependent bounds, second order. JLS: accept
+javac: accepts
+ecj: rejects
+  line 1: Bound mismatch: The type ? extends Integer is not a valid substitute for the bounded parameter <A extends U> of the type T.I<U,A>
+
+## 8042508 potential compatibility with explicit type arguments. JLS: ambiguous
+javac: accepts
+ecj: accepts
+
+## 8030140 inherited override-equivalent methods, abstract class. JLS: reject
+javac: accepts
+ecj: accepts
+
+## 8028682 cast between Class of raw and Class of wildcard. JLS: accept
+javac: exit 1
+T.java:1:99: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: java.lang.Class<T.G>, java.lang.Class<? extends T.G<?>>)
+1 error
+ecj: accepts
+
+## 7045341 left side of subtyping not captured. JLS: reject
+javac: exit 1
+T.java:2:90: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: T.C<compiler.misc.type.captureof: 1, ?>, T.A<T.Box<?>>)
+1 error
+ecj: rejects
+  line 2: Type mismatch: cannot convert from T.C<capture#2-of ?> to T.A<T.Box<?>>
+
+## 8265255 type that is not well formed. JLS: reject
+javac: accepts
+ecj: rejects
+  line 1: Bound mismatch: The type T.SK<?> is not a valid substitute for the bounded parameter <E extends T.K<? super D>> of the type T.P<D,E>
+
+## 8218194 qualified name in a qualified creation. JLS: accept
+javac: exit 1
+T.java:1:45: compiler.err.expected: '('
+1 error
+ecj: rejects
+  line 1: Cannot allocate the member type T.In using its compound name when qualified by an enclosing instance. The member type name is resolved relatively to the qualifying instance type
+
+## 8214700 generic interface method implemented by class method. Report says accept
+javac: exit 1
+T.java:1:111: compiler.err.does.not.override.abstract: T.C, <A>get(), T.I
+- compiler.note.unchecked.filename: T.java
+- compiler.note.unchecked.recompile
+1 error
+ecj: accepts
+
+## 8050920 static class extends a generic outer's inner class. JLS: unclear
+javac: accepts
+- compiler.note.unchecked.filename: T.java
+- compiler.note.unchecked.recompile
+ecj: rejects
+  line 1: Cannot make a static reference to the non-static type In
+
+## 6893625 recursive bound after a wildcard call. JLS: accept
+javac: exit 1
+T.java:1:121: compiler.err.cant.apply.symbol: kindname.method, f, X, compiler.misc.type.captureof: 1, ?, kindname.class, T, (compiler.misc.incompatible.bounds: X, (compiler.misc.eq.bounds: compiler.misc.type.captureof: 2, ?), (compiler.misc.lower.bounds: T.A<compiler.misc.type.captureof: 2, ?>))
+1 error
+ecj: accepts
+
+## 8284566 clashing default methods. JLS: reject
+javac: accepts
+ecj: rejects
+  line 1: Name clash: The method m(List<String>) of type T.C has the same erasure as m(List<Integer>) of type T.I but does not override it
+
+## 8016207 capture widened in a chained call. JLS: reject
+javac: accepts
+ecj: rejects
+  line 1: Type mismatch: cannot convert from Iterator<capture#2-of ? extends Runnable> to Iterator<Runnable>
+
+## ecj4774 inference fallback ignores lower bounds. JLS: reject
+javac: accepts
+ecj: accepts
+
+## ecj5829 lub of two captures. JLS: reject
+javac: exit 1
+T.java:1:276: compiler.err.prob.found.req: (compiler.misc.infer.no.conforming.assignment.exists: A, (compiler.misc.inconvertible.types: java.util.List<compiler.misc.type.captureof: 1, ? super java.lang.Integer>, A))
+1 error
+ecj: accepts
+
+## 8274183 glb of recursive bounds overflows. JLS: accept or reject, not crash
+javac: accepts
+ecj: accepts
+
+## 8276081 method reference target with a method's type variable. JLS: accept
+javac: accepts
+ecj: accepts
+
+## 8344306-style constant narrowing in a lambda return. JLS: accept
+javac: accepts
+ecj: accepts
+
+## constant narrowing in a method argument. JLS: reject
+javac: exit 1
+T.java:1:55: compiler.err.cant.apply.symbol: kindname.method, f, byte, int, kindname.class, T, (compiler.misc.no.conforming.assignment.exists: (compiler.misc.possible.loss.of.precision: int, byte))
+1 error
+ecj: rejects
+  line 1: The method f(byte) in the type T is not applicable for the arguments (int)
+
+## conditional of two constants with a variable condition, to byte. JLS: reject
+javac: exit 1
+T.java:1:40: compiler.err.prob.found.req: (compiler.misc.possible.loss.of.precision: int, byte)
+T.java:1:80: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: int, java.lang.Byte)
+2 errors
+ecj: rejects
+  line 1: Type mismatch: cannot convert from int to byte
+  line 1: Type mismatch: cannot convert from int to Byte
+
+## empty statements after return and stray semicolons. JLS: reject
+javac: exit 1
+T.java:1:30: compiler.err.unreachable.stmt
+1 error
+ecj: rejects
+  line 1: Unreachable code
+
+## extra semicolon between imports. JLS: reject since 21
+javac: exit 1
+T.java:1:20: compiler.err.extraneous.semicolon
+1 error
+ecj: rejects
+  line 1: Syntax error on token ";", delete this token
+
+## while false body and if false body. JLS: only the first is an error
+javac: exit 1
+T.java:1:75: compiler.err.unreachable.stmt
+1 error
+ecj: rejects
+  line 1: Unreachable code
+
+## for with constant false. JLS: reject
+javac: exit 1
+T.java:1:38: compiler.err.unreachable.stmt
+1 error
+ecj: rejects
+  line 1: Unreachable code
+
+## definite assignment through constant conditions. JLS: accept
+javac: accepts
+ecj: accepts
+
+## definite assignment, if true without else. JLS: accept
+javac: accepts
+ecj: accepts
+
+## variable assigned once but not effectively final. JLS: depends on definite unassignment
+javac: accepts
+ecj: accepts
+
+## 8299416-style assignment in a loop that exits. JLS: accept
+javac: accepts
+ecj: accepts
+
+## final assigned in a try, then in the catch. JLS: reject
+javac: exit 1
+T.java:1:92: compiler.err.var.might.already.be.assigned: x
+1 error
+ecj: rejects
+  line 1: The final local variable x may already have been assigned
+
+## qualified this skips definite assignment. JLS: accept, reads zero
+javac: accepts
+ecj: accepts
+run (out): exit 0
+0
+run (ecj): exit 0
+0
+
+## simple name of blank final before assignment. JLS: reject
+javac: exit 1
+T.java:1:47: compiler.err.var.might.not.have.been.initialized: x
+1 error
+ecj: rejects
+  line 1: The blank final field x may not have been initialized
+
+## forward reference of a field, simple and through this. JLS: only the first is an error
+javac: exit 1
+T.java:1:19: compiler.err.illegal.forward.ref
+1 error
+ecj: rejects
+  line 1: Cannot reference a field before it is defined
+
+## generic exception inference for lambdas. JLS: accept
+javac: accepts
+ecj: accepts
+
+## catch of Exception where nothing is thrown. JLS: accept
+javac: accepts
+ecj: accepts
+
+## overload by lambda body kind. JLS: accept
+javac: accepts
+ecj: accepts
+
+## overload between Comparator.comparing forms. JLS: ambiguous
+javac: exit 1
+T.java:1:141: compiler.err.ref.ambiguous: f, kindname.method, f(java.util.function.ToIntFunction<java.lang.String>), T, kindname.method, f(java.util.function.Function<java.lang.String,java.lang.Integer>), T
+1 error
+ecj: rejects
+  line 1: The method f(ToIntFunction<String>) is ambiguous for the type T
+
+## overload with explicit lambda parameter. JLS: accept
+javac: accepts
+ecj: accepts
+
+# 73 snippets: 41 accepted, 32 rejected, 0 other javac exits
+# 35 javac/ECJ acceptance disagreements
