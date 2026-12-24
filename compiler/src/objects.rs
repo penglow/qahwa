@@ -915,7 +915,7 @@ impl Emitter<'_, '_, '_> {
                 self.call(f)
             }
             Target::Exact(m) if self.c.methods[m as usize].name == self.c.words.init && self.l.plain[self.c.methods[m as usize].class as usize] => {
-                for _ in 0..=args.len() {
+                for _ in 0..=self.c.types_of(m).len() {
                     self.op(DROP)
                 }
             }

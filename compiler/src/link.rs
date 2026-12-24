@@ -399,6 +399,10 @@ impl Linker<'_, '_, '_> {
             if let Some(s) = sup
                 && !self.l.plain[self.c.methods[s as usize].class as usize]
             {
+                // Its only parameter can be one that takes any number of arguments.
+                for t in self.c.types_of(s).to_vec() {
+                    self.created(t)
+                }
                 self.method(s)
             }
             if call.is_none_or(|n| self.c.methods.get(self.c.sym[n] as usize).is_none_or(|x| x.class != class)) {
