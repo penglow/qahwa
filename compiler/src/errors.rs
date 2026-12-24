@@ -133,6 +133,7 @@ errors! {
     ResolveType "cant.resolve";
     ResolveArgs "cant.resolve.args";
     ImportTwice "already.defined.single.import";
+    ImportTwiceStatic "already.defined.static.single.import";
     ImportOwn "already.defined.this.unit";
     NoModule "import.module.not.found";
     OtherModule "package.in.other.module";

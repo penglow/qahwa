@@ -36,22 +36,50 @@ pub enum Named {
     Class(u32),
     /// The JDK has it, but we do not yet.
     Later,
+    /// Several, or one that is private.
+    Wrong(E),
     None,
 }
 /// The imports of a file, and its package.
 #[derive(Default)]
 pub struct Imports {
     pub package: u32,
-    /// The simple name, what it means, and the full name.
-    single: Vec<(u32, Named, u32)>,
+    single: Vec<Single>,
     /// Packages, by name.
     stars: Vec<u32>,
     /// Classes whose member classes are imported.
     inside: Vec<u32>,
     /// Static members: the class, and the name or `NONE` for all.
     pub members: Vec<(u32, u32)>,
+    /// What is only checked later: the token of an error, and a class with the member it should have, or `NONE`
+    /// for a package that does not exist.
+    late: Vec<(usize, u32, u32)>,
     /// `import module java.base`
     base: bool,
+}
+
+/// A type imported by its name.
+struct Single {
+    name: u32,
+    found: Named,
+    /// The full name.
+    whole: u32,
+    /// The class of `import static`, or `NONE`.
+    of: u32,
+    /// The token `import`.
+    tok: usize,
+}
+
+impl Named {
+    /// Puts together what two places have for one name.
+    fn and(self, other: Named) -> Named {
+        match (self, other) {
+            (a, Named::None) => a,
+            (Named::None | Named::Wrong(E::Access), b) => b,
+            (a, b) if a == b || b == Named::Wrong(E::Access) => a,
+            _ => Named::Wrong(E::Ambiguous),
+        }
+    }
 }
 
 impl Checker<'_, '_> {
@@ -104,28 +132,58 @@ impl Checker<'_, '_> {
         Named::None
     }
     /// A class declared in `class` or inherited by it.
-    pub fn member_class(&mut self, class: u32, name: u32) -> u32 {
+    fn member_class(&mut self, class: u32, name: u32) -> Named {
+        if self.class_of.get(name as usize).is_none_or(|c| *c == NONE) {
+            return Named::None;
+        }
         if self.classes[class as usize].state == 0 {
             self.header(class)
         }
-        let mut c = self.class_of.get(name as usize).copied().unwrap_or(NONE);
-        let mut best = NONE;
+        self.class_in(class, name, class, &mut Vec::new())
+    }
+    fn class_in(&self, class: u32, name: u32, site: u32, seen: &mut Vec<u32>) -> Named {
+        let mut c = self.class_of[name as usize];
         while c != NONE {
             let x = &self.classes[c as usize];
-            if x.outer != NONE && (x.outer == class || self.above[class as usize].contains(&x.outer)) && (best == NONE || x.outer == class) {
-                best = c
+            if x.outer == class {
+                return if self.accessible(x.flags, class, site) {
+                    Named::Class(c)
+                } else {
+                    Named::Wrong(E::Access)
+                };
             }
             c = x.next
         }
-        best
+        let x = &self.classes[class as usize];
+        let mut found = Named::None;
+        for s in core::iter::once(x.sup).chain(x.interfaces.iter().copied()) {
+            if s != NONE && !seen.contains(&s) {
+                seen.push(s);
+                found = found.and(self.class_in(s, name, site, seen))
+            }
+        }
+        found
+    }
+    /// The class that an import of the members of `class` brings: of static ones also the inherited.
+    fn imported_class(&mut self, class: u32, name: u32, stat: bool) -> Named {
+        let here = core::mem::replace(&mut self.env.class, NONE);
+        let found = self.member_class(class, name);
+        self.env.class = here;
+        match found {
+            Named::Class(c) if if stat { self.has(c, STAT) } else { self.classes[c as usize].outer == class } => found,
+            Named::Wrong(E::Ambiguous) if stat => found,
+            _ => Named::None,
+        }
     }
     /// What a simple name of a type means in the current class.
     pub fn find_class(&mut self, name: u32) -> Named {
         let mut c = self.env.class;
+        let mut denied = Named::None;
         while c != NONE {
             match self.member_class(c, name) {
-                NONE => {}
-                m => return Named::Class(m),
+                Named::None => {}
+                Named::Wrong(E::Access) => denied = Named::Wrong(E::Access),
+                found => return found,
             }
             // A class can use its own name, but the members of its supertypes come first.
             if self.classes[c as usize].name == name {
@@ -135,31 +193,37 @@ impl Checker<'_, '_> {
         }
         let file = self.env.file;
         let i = &self.imports[file];
-        if let Some(s) = i.single.iter().find(|s| s.0 == name) {
-            return s.1;
+        let found = i.single.iter().filter(|s| s.name == name).fold(Named::None, |a, s| a.and(s.found));
+        if found != Named::None {
+            return found;
         }
         let library = self.library_file();
         match self.top_class(i.package, name, library) {
             Named::Class(c) => return Named::Class(c),
-            _ if library => return Named::None,
+            _ if library => return denied,
             _ => {}
         }
+        let mut found = Named::None;
         for c in 0..self.imports[file].inside.len() {
-            match self.member_class(self.imports[file].inside[c], name) {
-                NONE => {}
-                m => return Named::Class(m),
+            found = found.and(self.imported_class(self.imports[file].inside[c], name, false))
+        }
+        for m in 0..self.imports[file].members.len() {
+            if let (c, NONE) = self.imports[file].members[m] {
+                found = found.and(self.imported_class(c, name, true))
             }
         }
         let i = &self.imports[file];
-        let mut later = Named::None;
+        let mut later = denied;
         for p in &i.stars {
             match self.top_class(*p, name, false) {
-                Named::None => {}
                 Named::Later => later = Named::Later,
-                c => return c,
+                c => found = found.and(c),
             }
         }
-        if i.base && later == Named::None {
+        if found != Named::None {
+            return found;
+        }
+        if i.base && later != Named::Later {
             let mut rest = JDK;
             // Every package is a list whose key has a dot and starts with a small letter after the last one.
             while let [n, tail @ ..] = rest {
@@ -427,7 +491,59 @@ impl Checker<'_, '_> {
             }
         }
         self.done(from);
+        for i in 0..self.imports[file].single.len() {
+            let s = &self.imports[file].single[i];
+            let (name, whole, of, tok) = (s.name, s.whole, s.of, s.tok);
+            if of != NONE {
+                self.imports[file].single[i].found = self.imported_class(of, name, true)
+            }
+            let found = self.imports[file].single[i].found;
+            if !matches!(found, Named::Class(_) | Named::Later) {
+                continue;
+            }
+            let clash = |stat: bool| {
+                self.imports[file].single[..i]
+                    .iter()
+                    .any(|s| s.name == name && (s.of != NONE) == stat && s.whole != whole && matches!(s.found, Named::Class(_) | Named::Later))
+            };
+            let own = self.top_class(self.imports[file].package, name, false);
+            if clash(false) {
+                self.error(E::ImportTwice, tok);
+            } else if of == NONE && clash(true) {
+                self.error(E::ImportTwiceStatic, tok);
+            } else if matches!(own, Named::Class(c) if self.classes[c as usize].file == file) && own != found {
+                self.error(E::ImportOwn, tok);
+            }
+        }
         self.env = env;
+    }
+    /// Checks what `javac` checks after the first class of a file.
+    pub fn late_imports(&mut self, file: usize) {
+        let late = core::mem::take(&mut self.imports[file].late);
+        for &(tok, class, name) in late.iter().filter(|x| x.1 != NONE) {
+            self.header(class);
+            self.read_members();
+            self.env = Env {
+                class: NONE,
+                file,
+                ..Env::default()
+            };
+            if self.static_member(class, name) {
+            } else if self.known_member(class, name) {
+                self.unsupported.get_or_insert(("this member of the library", self.p.toks.pos(tok)));
+            } else {
+                self.error(E::CannotResolve, tok);
+            }
+        }
+        for (tok, ..) in late.iter().filter(|x| x.1 == NONE) {
+            self.error(E::DoesNotExist, *tok);
+        }
+    }
+    /// Reads the members of the classes whose headers were read.
+    pub fn read_members(&mut self) {
+        while let Some(class) = self.unread.pop() {
+            self.members(class)
+        }
     }
     fn import(&mut self, n: usize, file: usize) {
         let k = self.kind(n);
@@ -457,32 +573,35 @@ impl Checker<'_, '_> {
                 if self.package_exists(whole) {
                     self.imports[file].stars.push(whole)
                 } else {
-                    self.error(E::DoesNotExist, dot);
+                    self.imports[file].late.push((dot, NONE, NONE));
                 }
             }
             (ImportStar, Named::Class(c)) => self.imports[file].inside.push(c),
             (Import, found) if found != Named::None => {
                 let name = self.word(end - 1);
-                let own = self.top_class(self.imports[file].package, name, false);
-                if self.imports[file].single.iter().any(|s| s.0 == name && s.2 != whole) {
-                    self.error(E::ImportTwice, t - 1);
-                } else if matches!(own, Named::Class(c) if self.classes[c as usize].file == file) && own != found {
-                    self.error(E::ImportOwn, t - 1);
-                }
-                self.imports[file].single.push((name, found, whole));
+                self.imports[file].single.push(Single {
+                    name,
+                    found,
+                    whole,
+                    of: NONE,
+                    tok: t - 1,
+                });
             }
             (_, Named::Later) => _ = self.todo("this class of the library", n),
             (_, Named::Class(c)) => {
-                if member != NONE && !self.named_member(c, member) {
-                    if self.known_member(c, member) {
-                        self.todo("this member of the library", n);
-                    } else {
-                        self.error(E::CannotResolve, t - 2);
-                    }
+                if member != NONE {
+                    self.imports[file].late.push((t - 2, c, member));
+                    self.imports[file].single.push(Single {
+                        name: member,
+                        found: Named::None,
+                        whole,
+                        of: c,
+                        tok: t - 2,
+                    });
                 }
                 self.imports[file].members.push((c, member));
-                self.imports[file].inside.push(c);
             }
+            (_, Named::Wrong(_)) => {}
             _ => {
                 let at = if stop > t + 1 { stop - 2 } else { t };
                 let before = self.dotted(t, at);
@@ -495,11 +614,14 @@ impl Checker<'_, '_> {
             }
         }
     }
-    fn named_member(&mut self, class: u32, name: u32) -> bool {
-        self.fields.iter().any(|f| f.class == class && f.name == name)
-            || self.methods.iter().any(|m| m.class == class && m.name == name)
-            || self.member_class(class, name) != NONE
-            || self.classes[class as usize].members == (0, 0) // they are not read yet
+    /// Can `import static` name this member?
+    fn static_member(&mut self, class: u32, name: u32) -> bool {
+        let fits = |flags: u16| flags & (STAT | PRIV) == STAT;
+        self.fields
+            .iter()
+            .any(|f| f.name == name && fits(f.flags) && self.above[class as usize].contains(&f.class))
+            || self.methods_in(class, name).iter().any(|m| fits(self.methods[*m as usize].flags))
+            || self.imported_class(class, name, true) != Named::None
     }
     /// Does the JDK have a member of this name in a class of the library, or in one it extends?
     pub fn known_member(&self, class: u32, name: u32) -> bool {
@@ -511,7 +633,7 @@ impl Checker<'_, '_> {
             x.library && jdk_has(&key, self.p.names.get(name))
         })
     }
-    /// A class by its full name, from token `t` to before `end`.
+    /// A class by its full name, from token `t` to before `end`. A wrong one is reported.
     fn qualified(&mut self, t: usize, end: usize) -> Named {
         let mut at = t + 1;
         while at < end {
@@ -521,11 +643,19 @@ impl Checker<'_, '_> {
             if let Named::Class(mut c) = found {
                 at += 2;
                 while at < end {
-                    c = self.member_class(c, self.word(at + 1));
-                    if c == NONE {
-                        return Named::None;
-                    }
-                    at += 2;
+                    let e = match self.member_class(c, self.word(at + 1)) {
+                        Named::Class(m) if self.classes[m as usize].outer == c => {
+                            c = m;
+                            at += 2;
+                            continue;
+                        }
+                        Named::None => return Named::None,
+                        Named::Wrong(E::Access) => E::Access,
+                        // Only the class that declares a type can be in its full name.
+                        _ => E::CannotResolve,
+                    };
+                    self.error(e, at);
+                    return Named::Wrong(e);
                 }
                 found = Named::Class(c)
             }
@@ -582,6 +712,7 @@ impl Checker<'_, '_> {
                 x.ty
             }
             Named::Later => self.todo("this class of the library", n),
+            Named::Wrong(e) => self.error(e, self.tok(n)),
             Named::None => ERR,
         }
     }
@@ -632,6 +763,10 @@ impl Checker<'_, '_> {
             return match self.find_class(name) {
                 Named::Class(c) => Place::Class(c),
                 Named::Later => Place::Later,
+                Named::Wrong(e) => {
+                    self.error(e, tok);
+                    Place::Wrong
+                }
                 Named::None => Place::Package(name),
             };
         }
@@ -653,26 +788,24 @@ impl Checker<'_, '_> {
     pub fn inside(&mut self, before: Place, name: u32, dot: usize, package: bool) -> Place {
         match before {
             Place::Class(c) => match self.member_class(c, name) {
-                NONE => {
+                Named::Class(m) => Place::Class(m),
+                Named::Wrong(e) => {
+                    self.error(e, dot);
+                    Place::Wrong
+                }
+                _ => {
                     if self.known_member(c, name) {
                         return Place::Later;
                     }
                     self.error(E::CannotResolve, dot);
                     Place::Wrong
                 }
-                m => {
-                    if !self.accessible(self.classes[m as usize].flags, self.classes[m as usize].outer, NONE) {
-                        self.error(E::Access, dot);
-                        return Place::Wrong;
-                    }
-                    Place::Class(m)
-                }
             },
             Place::Package(p) => match self.top_class(p, name, false) {
                 Named::Class(c) => Place::Class(c),
                 Named::Later => Place::Later,
                 Named::None if package => Place::Package(self.join(p, name)),
-                Named::None => {
+                _ => {
                     self.error(if self.package_exists(p) { E::CannotResolve } else { E::DoesNotExist }, dot);
                     Place::Wrong
                 }

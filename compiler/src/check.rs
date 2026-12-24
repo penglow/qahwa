@@ -357,9 +357,8 @@ impl<'p, 'a> Checker<'p, 'a> {
                     if c.classes[class as usize].library {
                         c.members(class)
                     }
-                    while let Some(class) = c.unread.pop() {
-                        c.members(class)
-                    }
+                    c.read_members();
+                    c.late_imports(f);
                 }
             }
         }

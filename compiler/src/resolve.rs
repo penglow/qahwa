@@ -98,7 +98,7 @@ impl Checker<'_, '_> {
     pub fn accessible(&self, flags: u16, class: u32, site: u32) -> bool {
         let here = self.env.class;
         if flags & PUB != 0 || self.env.file >= self.library || here == NONE {
-            return true;
+            return flags & PRIV == 0 || self.env.file >= self.library;
         }
         if flags & PRIV != 0 {
             return self.outermost(class) == self.outermost(here) && (site == NONE || site == class);
@@ -194,7 +194,7 @@ impl Checker<'_, '_> {
                 let (class, member) = self.imports[self.env.file].members[i];
                 if member == if all { NONE } else { name }
                     && let Found::One(f) = self.field_in(class, name, class)
-                    && self.fields[f as usize].flags & STAT != 0
+                    && self.fields[f as usize].flags & (STAT | PRIV) == STAT
                     && f != found
                 {
                     if found != NONE {
@@ -302,6 +302,7 @@ impl Checker<'_, '_> {
                 None => match self.find_class(self.word(self.tok(n))) {
                     Named::Class(c) => Place::Class(c),
                     Named::Later => Place::Later,
+                    Named::Wrong(e) => Place::Value(self.error(e, self.tok(n))),
                     Named::None if package => Place::Package(self.word(self.tok(n))),
                     Named::None => Place::Value(self.error(E::CannotResolve, self.tok(n))),
                 },
@@ -345,6 +346,7 @@ impl Checker<'_, '_> {
             Name => match self.find_class(self.word(self.tok(n))) {
                 Named::Class(c) => Place::Class(c),
                 Named::Later => Place::Later,
+                Named::Wrong(e) => Place::Value(self.error(e, self.tok(n))),
                 Named::None if package => Place::Package(self.word(self.tok(n))),
                 Named::None => Place::Value(self.error(E::CannotResolve, self.tok(n))),
             },
@@ -686,6 +688,10 @@ impl Checker<'_, '_> {
     }
     /// Chooses one of the methods: first without boxes or arrays for extra arguments, then with them.
     fn pick(&self, all: &[u32], args: &[usize], site: u32) -> Pick {
+        let over = |a: u32, b: u32| {
+            let (a, b) = (self.methods[a as usize].class, self.methods[b as usize].class);
+            a != b && self.above[a as usize].contains(&b)
+        };
         // Of the last round: how many methods it looked at, and how many of them fit but are private.
         let mut last = None;
         for spread in [false, true] {
@@ -721,7 +727,12 @@ impl Checker<'_, '_> {
             let best: Vec<u32> = fit.iter().copied().filter(|a| fit.iter().all(|b| self.special(*a, *b, args.len(), spread))).collect();
             // Several with the same parameters come from different supertypes.
             let Some(&first) = best.first() else { return self.many(&fit) };
-            if best.iter().any(|m| self.types_of(*m) != self.types_of(first)) {
+            let stat = |m: u32| self.methods[m as usize].flags & STAT != 0;
+            // Static ones that are not related come from imports.
+            if best[1..]
+                .iter()
+                .any(|m| self.types_of(*m) != self.types_of(first) || stat(*m) && stat(first) && !over(*m, first) && !over(first, *m))
+            {
                 return self.many(&fit);
             }
             let rank = |m: u32| {
@@ -733,13 +744,18 @@ impl Checker<'_, '_> {
                 let (a, b) = (rank(m), rank(one));
                 let narrower =
                     self.methods[m as usize].ret != self.methods[one as usize].ret && self.subtype(self.methods[m as usize].ret, self.methods[one as usize].ret);
-                if a.0 < b.0 || a.0 == b.0 && (narrower || a.1 < b.1 && self.methods[m as usize].ret == self.methods[one as usize].ret) {
+                if over(one, m) {
+                } else if over(m, one) || a.0 < b.0 || a.0 == b.0 && (narrower || a.1 < b.1 && self.methods[m as usize].ret == self.methods[one as usize].ret) {
                     one = m
                 }
             }
             return if spread && boxed.contains(&one) { Pick::Boxed } else { Pick::One(one, spread) };
         }
-        if last == Some((1, 1)) { Pick::Denied } else { Pick::Wrong(all.len()) }
+        if last == Some((1, 1)) {
+            Pick::Denied
+        } else {
+            Pick::Wrong(all.iter().filter(|m| !all.iter().any(|o| self.same_signature(*o, **m) && over(*o, **m))).count())
+        }
     }
     /// Of several methods, the first one of the highest class.
     fn many(&self, fit: &[u32]) -> Pick {
@@ -754,7 +770,7 @@ impl Checker<'_, '_> {
         Pick::Many(first)
     }
     /// The methods with a name that `site` has or inherits. Static ones of interfaces are not inherited.
-    fn methods_in(&self, site: u32, name: u32) -> Vec<u32> {
+    pub fn methods_in(&self, site: u32, name: u32) -> Vec<u32> {
         let mut all = Vec::new();
         let mut m = self.method_of.get(name as usize).copied().unwrap_or(NONE);
         while m != NONE {
@@ -809,7 +825,7 @@ impl Checker<'_, '_> {
             for &(class, member) in &self.imports[self.env.file].members {
                 if member == if all { NONE } else { name } {
                     for m in self.methods_in(class, name) {
-                        if self.methods[m as usize].flags & STAT != 0 && !found.contains(&m) {
+                        if self.methods[m as usize].flags & (STAT | PRIV) == STAT && !found.contains(&m) {
                             found.push(m)
                         }
                     }
