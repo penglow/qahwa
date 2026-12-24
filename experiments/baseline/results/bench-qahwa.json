@@ -1,13 +1,13 @@
 {
  "machine": {
-  "date": "2026-12-24T07:13:50.662Z",
+  "date": "2026-12-24T08:49:34.786Z",
   "cpu": "Apple M6",
   "cores": 12,
   "os": "darwin 27.2.0",
   "load": [
-   6.48,
-   8.09,
-   9.95
+   2.57,
+   3.46,
+   4.86
   ],
   "node": "v22.24.0",
   "v8": "12.4.254.21-node.57",
@@ -20,29 +20,29 @@
  },
  "rounds": 5,
  "rows": {
-  "Collatz": {
+  "ArrayListSum": {
    "jdk": {
     "withStartup": {
-     "median": 98.72,
-     "min": 98.33,
-     "max": 98.93,
+     "median": 37.58,
+     "min": 37.41,
+     "max": 38.42,
      "n": 5
     },
     "firstCall": {
-     "median": 85.5,
-     "min": 85.42,
-     "max": 86,
+     "median": 24.52,
+     "min": 24.44,
+     "max": 25.24,
      "n": 5
     },
     "warmedUp": {
-     "median": 81.23,
-     "min": 81.18,
-     "max": 81.29,
+     "median": 9.75,
+     "min": 9.72,
+     "max": 9.91,
      "n": 5
     }
    },
    "teavm": {
-    "size": 20142,
+    "size": 23565,
     "liftoff": {
      "makeModule": {
       "median": 0.18,
@@ -52,32 +52,32 @@
      },
      "instantiate": {
       "median": 0.25,
-      "min": 0.23,
-      "max": 0.25,
+      "min": 0.24,
+      "max": 0.26,
       "n": 5
      },
      "run": {
-      "median": 185.7,
-      "min": 184.88,
-      "max": 189.82,
+      "median": 96.46,
+      "min": 94.82,
+      "max": 100.33,
       "n": 5
      },
      "again": {
-      "median": 186.71,
-      "min": 184.77,
-      "max": 187.38,
+      "median": 94.32,
+      "min": 91.45,
+      "max": 95.02,
       "n": 5
      },
      "cpu": {
-      "median": 185.35,
-      "min": 184.63,
-      "max": 187.83,
+      "median": 174.54,
+      "min": 171.36,
+      "max": 182.26,
       "n": 5
      },
      "rssMb": {
-      "median": 44.23,
-      "min": 44.17,
-      "max": 44.3,
+      "median": 117.81,
+      "min": 113.81,
+      "max": 119.19,
       "n": 5
      },
      "ended": "normally",
@@ -85,42 +85,194 @@
     }
    },
    "qahwa": {
-    "size": 683,
+    "errors": [
+     {
+      "file": "ArrayListSum.java",
+      "line": 2,
+      "column": 8,
+      "key": "qahwa.unsupported",
+      "message": "this import"
+     }
+    ]
+   }
+  },
+  "BinaryTrees": {
+   "jdk": {
+    "withStartup": {
+     "median": 45.69,
+     "min": 45.45,
+     "max": 48.05,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 32.63,
+     "min": 32.52,
+     "max": 33.56,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 23.1,
+     "min": 23.05,
+     "max": 23.27,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 20408,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.16,
+      "min": 0.15,
+      "max": 0.19,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.24,
+      "min": 0.24,
+      "max": 0.24,
+      "n": 5
+     },
+     "run": {
+      "median": 81.41,
+      "min": 81.06,
+      "max": 84.35,
+      "n": 5
+     },
+     "again": {
+      "median": 78.94,
+      "min": 78.04,
+      "max": 82.51,
+      "n": 5
+     },
+     "cpu": {
+      "median": 93.33,
+      "min": 92.79,
+      "max": 95.78,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 84,
+      "min": 83.88,
+      "max": 84.08,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "errors": [
+     {
+      "file": "BinaryTrees.java",
+      "line": 3,
+      "column": 18,
+      "key": "qahwa.unsupported",
+      "message": "nested classes and constructors"
+     }
+    ]
+   }
+  },
+  "Collatz": {
+   "jdk": {
+    "withStartup": {
+     "median": 96.04,
+     "min": 95.39,
+     "max": 96.22,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 83.39,
+     "min": 82.38,
+     "max": 83.84,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 78.92,
+     "min": 78.51,
+     "max": 79.27,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 20142,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.17,
+      "min": 0.16,
+      "max": 0.17,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.25,
+      "min": 0.24,
+      "max": 0.25,
+      "n": 5
+     },
+     "run": {
+      "median": 185.11,
+      "min": 183.65,
+      "max": 186.67,
+      "n": 5
+     },
+     "again": {
+      "median": 184.57,
+      "min": 184.2,
+      "max": 185.19,
+      "n": 5
+     },
+     "cpu": {
+      "median": 185.28,
+      "min": 183.82,
+      "max": 186.9,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 44.2,
+      "min": 44.16,
+      "max": 44.33,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "size": 690,
     "liftoff": {
      "makeModule": {
       "median": 0.1,
       "min": 0.09,
-      "max": 0.1,
+      "max": 0.11,
       "n": 5
      },
      "instantiate": {
       "median": 0.05,
-      "min": 0.05,
-      "max": 0.05,
+      "min": 0.04,
+      "max": 0.06,
       "n": 5
      },
      "run": {
-      "median": 110.29,
-      "min": 109.71,
-      "max": 110.62,
+      "median": 110.43,
+      "min": 109.98,
+      "max": 111.94,
       "n": 5
      },
      "again": {
-      "median": 109.98,
-      "min": 109.68,
-      "max": 110.21,
+      "median": 111.15,
+      "min": 109.99,
+      "max": 113.99,
       "n": 5
      },
      "cpu": {
-      "median": 110.1,
-      "min": 109.51,
-      "max": 110.45,
+      "median": 110.46,
+      "min": 109.99,
+      "max": 111.91,
       "n": 5
      },
      "rssMb": {
-      "median": 43.86,
-      "min": 43.84,
-      "max": 43.92,
+      "median": 43.89,
+      "min": 43.81,
+      "max": 43.97,
       "n": 5
      },
      "ended": "normally",
@@ -128,29 +280,29 @@
     }
    }
   },
-  "Digits": {
+  "CommonSubsequence": {
    "jdk": {
     "withStartup": {
-     "median": 31.56,
-     "min": 31.54,
-     "max": 31.72,
+     "median": 39.19,
+     "min": 39.09,
+     "max": 39.66,
      "n": 5
     },
     "firstCall": {
-     "median": 19.41,
-     "min": 19.37,
-     "max": 19.64,
+     "median": 26.73,
+     "min": 26.59,
+     "max": 27.18,
      "n": 5
     },
     "warmedUp": {
-     "median": 15.85,
-     "min": 15.82,
-     "max": 15.88,
+     "median": 5.57,
+     "min": 5.5,
+     "max": 5.64,
      "n": 5
     }
    },
    "teavm": {
-    "size": 20891,
+    "size": 21002,
     "liftoff": {
      "makeModule": {
       "median": 0.18,
@@ -161,30 +313,214 @@
      "instantiate": {
       "median": 0.24,
       "min": 0.24,
-      "max": 0.3,
+      "max": 0.26,
       "n": 5
      },
      "run": {
-      "median": 30.27,
-      "min": 30.23,
-      "max": 30.97,
+      "median": 191.94,
+      "min": 189.91,
+      "max": 197.68,
       "n": 5
      },
      "again": {
-      "median": 30.21,
-      "min": 30.14,
-      "max": 30.73,
+      "median": 189.02,
+      "min": 188.12,
+      "max": 213.1,
       "n": 5
      },
      "cpu": {
-      "median": 30.46,
-      "min": 30.42,
-      "max": 30.97,
+      "median": 200.06,
+      "min": 198.24,
+      "max": 206.67,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 107.81,
+      "min": 107.69,
+      "max": 108.3,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "errors": [
+     {
+      "file": "CommonSubsequence.java",
+      "line": 4,
+      "column": 12,
+      "key": "qahwa.unsupported",
+      "message": "arrays"
+     }
+    ]
+   }
+  },
+  "Digits": {
+   "jdk": {
+    "withStartup": {
+     "median": 31.18,
+     "min": 31,
+     "max": 31.77,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 19.45,
+     "min": 19.29,
+     "max": 19.56,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 15.76,
+     "min": 15.73,
+     "max": 16,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 20891,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.17,
+      "min": 0.16,
+      "max": 0.18,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.24,
+      "min": 0.23,
+      "max": 0.26,
+      "n": 5
+     },
+     "run": {
+      "median": 30.25,
+      "min": 30.22,
+      "max": 30.63,
+      "n": 5
+     },
+     "again": {
+      "median": 30.03,
+      "min": 29.92,
+      "max": 30.42,
+      "n": 5
+     },
+     "cpu": {
+      "median": 30.48,
+      "min": 30.45,
+      "max": 30.88,
       "n": 5
      },
      "rssMb": {
       "median": 44.28,
-      "min": 44.23,
+      "min": 44.08,
+      "max": 44.36,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "size": 852,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.1,
+      "min": 0.1,
+      "max": 0.12,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.05,
+      "min": 0.04,
+      "max": 0.06,
+      "n": 5
+     },
+     "run": {
+      "median": 30.17,
+      "min": 30.05,
+      "max": 30.19,
+      "n": 5
+     },
+     "again": {
+      "median": 30.06,
+      "min": 30.01,
+      "max": 30.13,
+      "n": 5
+     },
+     "cpu": {
+      "median": 30.21,
+      "min": 30.08,
+      "max": 30.23,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 43.95,
+      "min": 43.89,
+      "max": 44,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   }
+  },
+  "DispatchMany": {
+   "jdk": {
+    "withStartup": {
+     "median": 50.77,
+     "min": 50.18,
+     "max": 51.52,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 37.82,
+     "min": 37.04,
+     "max": 37.91,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 30.68,
+     "min": 30.14,
+     "max": 31.29,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 22216,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.18,
+      "min": 0.17,
+      "max": 0.19,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.26,
+      "min": 0.24,
+      "max": 0.27,
+      "n": 5
+     },
+     "run": {
+      "median": 169.69,
+      "min": 165.53,
+      "max": 174.22,
+      "n": 5
+     },
+     "again": {
+      "median": 165.77,
+      "min": 163.98,
+      "max": 201.32,
+      "n": 5
+     },
+     "cpu": {
+      "median": 169.89,
+      "min": 165.7,
+      "max": 174.4,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 44.22,
+      "min": 44.2,
       "max": 44.31,
       "n": 5
      },
@@ -193,75 +529,119 @@
     }
    },
    "qahwa": {
-    "size": 845,
+    "errors": [
+     {
+      "file": "DispatchMany.java",
+      "line": 3,
+      "column": 15,
+      "key": "qahwa.unsupported",
+      "message": "nested classes and constructors"
+     }
+    ]
+   }
+  },
+  "DispatchOne": {
+   "jdk": {
+    "withStartup": {
+     "median": 59.16,
+     "min": 59.05,
+     "max": 59.58,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 47.02,
+     "min": 46.95,
+     "max": 47.15,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 41.95,
+     "min": 41.93,
+     "max": 41.99,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 20360,
     "liftoff": {
      "makeModule": {
-      "median": 0.1,
-      "min": 0.09,
-      "max": 0.11,
+      "median": 0.17,
+      "min": 0.16,
+      "max": 0.18,
       "n": 5
      },
      "instantiate": {
-      "median": 0.05,
-      "min": 0.05,
-      "max": 0.05,
+      "median": 0.24,
+      "min": 0.23,
+      "max": 0.25,
       "n": 5
      },
      "run": {
-      "median": 30.3,
-      "min": 30.1,
-      "max": 30.42,
+      "median": 88.49,
+      "min": 88.41,
+      "max": 91.74,
       "n": 5
      },
      "again": {
-      "median": 30.16,
-      "min": 30.11,
-      "max": 30.38,
+      "median": 88.4,
+      "min": 88.32,
+      "max": 89.99,
       "n": 5
      },
      "cpu": {
-      "median": 30.24,
-      "min": 30.08,
-      "max": 30.34,
+      "median": 88.71,
+      "min": 88.62,
+      "max": 91.99,
       "n": 5
      },
      "rssMb": {
-      "median": 43.81,
-      "min": 43.75,
-      "max": 43.89,
+      "median": 44.22,
+      "min": 44.13,
+      "max": 44.36,
       "n": 5
      },
      "ended": "normally",
      "mismatches": 0
     }
+   },
+   "qahwa": {
+    "errors": [
+     {
+      "file": "DispatchOne.java",
+      "line": 3,
+      "column": 15,
+      "key": "qahwa.unsupported",
+      "message": "nested classes and constructors"
+     }
+    ]
    }
   },
-  "Fib": {
+  "Exceptions": {
    "jdk": {
     "withStartup": {
-     "median": 34.04,
-     "min": 33.61,
-     "max": 34.43,
+     "median": 61.83,
+     "min": 61.44,
+     "max": 62,
      "n": 5
     },
     "firstCall": {
-     "median": 22.47,
-     "min": 21.64,
-     "max": 23.49,
+     "median": 55.51,
+     "min": 55.31,
+     "max": 55.78,
      "n": 5
     },
     "warmedUp": {
-     "median": 18.99,
-     "min": 18.79,
-     "max": 19.72,
+     "median": 41.36,
+     "min": 41.2,
+     "max": 41.9,
      "n": 5
     }
    },
    "teavm": {
-    "size": 19995,
+    "size": 21203,
     "liftoff": {
      "makeModule": {
-      "median": 0.18,
+      "median": 0.17,
       "min": 0.17,
       "max": 0.18,
       "n": 5
@@ -273,27 +653,27 @@
       "n": 5
      },
      "run": {
-      "median": 182.45,
-      "min": 170,
-      "max": 192.47,
+      "median": 93.71,
+      "min": 91.84,
+      "max": 96.81,
       "n": 5
      },
      "again": {
-      "median": 171.88,
-      "min": 167.54,
-      "max": 194.8,
+      "median": 91.44,
+      "min": 90.85,
+      "max": 92.45,
       "n": 5
      },
      "cpu": {
-      "median": 181.78,
-      "min": 169.16,
-      "max": 192.24,
+      "median": 94.01,
+      "min": 92.19,
+      "max": 97.07,
       "n": 5
      },
      "rssMb": {
-      "median": 44.2,
-      "min": 44.06,
-      "max": 44.23,
+      "median": 50.36,
+      "min": 50.27,
+      "max": 50.44,
       "n": 5
      },
      "ended": "normally",
@@ -301,11 +681,87 @@
     }
    },
    "qahwa": {
-    "size": 592,
+    "errors": [
+     {
+      "file": "Exceptions.java",
+      "line": 3,
+      "column": 18,
+      "key": "qahwa.unsupported",
+      "message": "nested classes and constructors"
+     }
+    ]
+   }
+  },
+  "Fib": {
+   "jdk": {
+    "withStartup": {
+     "median": 33.02,
+     "min": 32.77,
+     "max": 34.53,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 22.13,
+     "min": 21.26,
+     "max": 22.5,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 18.62,
+     "min": 18.44,
+     "max": 18.78,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 19995,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.17,
+      "min": 0.16,
+      "max": 0.18,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.24,
+      "min": 0.24,
+      "max": 0.25,
+      "n": 5
+     },
+     "run": {
+      "median": 185.64,
+      "min": 184.04,
+      "max": 193.41,
+      "n": 5
+     },
+     "again": {
+      "median": 189,
+      "min": 185.87,
+      "max": 196.22,
+      "n": 5
+     },
+     "cpu": {
+      "median": 185.8,
+      "min": 184.22,
+      "max": 193.62,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 44.2,
+      "min": 44.13,
+      "max": 44.28,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "size": 599,
     "liftoff": {
      "makeModule": {
       "median": 0.11,
-      "min": 0.09,
+      "min": 0.1,
       "max": 0.12,
       "n": 5
      },
@@ -316,27 +772,27 @@
       "n": 5
      },
      "run": {
-      "median": 59.2,
-      "min": 59.05,
-      "max": 59.31,
+      "median": 58.39,
+      "min": 58.32,
+      "max": 58.81,
       "n": 5
      },
      "again": {
-      "median": 59.05,
-      "min": 58.79,
-      "max": 59.17,
+      "median": 58.33,
+      "min": 58.18,
+      "max": 59.08,
       "n": 5
      },
      "cpu": {
-      "median": 58.83,
-      "min": 58.72,
-      "max": 58.92,
+      "median": 58.42,
+      "min": 58.36,
+      "max": 58.86,
       "n": 5
      },
      "rssMb": {
-      "median": 43.8,
-      "min": 43.73,
-      "max": 43.84,
+      "median": 43.88,
+      "min": 43.83,
+      "max": 44,
       "n": 5
      },
      "ended": "normally",
@@ -344,24 +800,176 @@
     }
    }
   },
-  "LongMix": {
+  "IntegerMap": {
    "jdk": {
     "withStartup": {
-     "median": 63.34,
-     "min": 62.98,
-     "max": 63.51,
+     "median": 54.7,
+     "min": 50.24,
+     "max": 57.36,
      "n": 5
     },
     "firstCall": {
-     "median": 51.05,
-     "min": 50.77,
-     "max": 51.14,
+     "median": 38.42,
+     "min": 37.03,
+     "max": 43.23,
      "n": 5
     },
     "warmedUp": {
-     "median": 47.28,
-     "min": 47.24,
-     "max": 47.3,
+     "median": 7.61,
+     "min": 7.02,
+     "max": 8.02,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 26557,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.2,
+      "min": 0.18,
+      "max": 0.2,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.26,
+      "min": 0.26,
+      "max": 0.27,
+      "n": 5
+     },
+     "run": {
+      "median": 85.79,
+      "min": 82.12,
+      "max": 91.86,
+      "n": 5
+     },
+     "again": {
+      "median": 77.15,
+      "min": 75.9,
+      "max": 80.19,
+      "n": 5
+     },
+     "cpu": {
+      "median": 142.81,
+      "min": 137.44,
+      "max": 144.03,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 124.3,
+      "min": 124.06,
+      "max": 124.78,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 10
+    }
+   },
+   "qahwa": {
+    "errors": [
+     {
+      "file": "IntegerMap.java",
+      "line": 2,
+      "column": 8,
+      "key": "qahwa.unsupported",
+      "message": "this import"
+     }
+    ]
+   }
+  },
+  "LinkedLists": {
+   "jdk": {
+    "withStartup": {
+     "median": 45.77,
+     "min": 45.15,
+     "max": 49.31,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 40.28,
+     "min": 31.52,
+     "max": 45.67,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 10.32,
+     "min": 10.18,
+     "max": 11.03,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 23909,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.18,
+      "min": 0.16,
+      "max": 0.2,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.25,
+      "min": 0.25,
+      "max": 0.26,
+      "n": 5
+     },
+     "run": {
+      "median": 103.96,
+      "min": 100.19,
+      "max": 105.59,
+      "n": 5
+     },
+     "again": {
+      "median": 96.14,
+      "min": 94.76,
+      "max": 103.97,
+      "n": 5
+     },
+     "cpu": {
+      "median": 137.27,
+      "min": 136.18,
+      "max": 141.76,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 112.64,
+      "min": 110.88,
+      "max": 115.59,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "errors": [
+     {
+      "file": "LinkedLists.java",
+      "line": 2,
+      "column": 8,
+      "key": "qahwa.unsupported",
+      "message": "this import"
+     }
+    ]
+   }
+  },
+  "LongMix": {
+   "jdk": {
+    "withStartup": {
+     "median": 62.85,
+     "min": 62.72,
+     "max": 65.95,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 50.67,
+     "min": 50.55,
+     "max": 62.03,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 46.71,
+     "min": 46.59,
+     "max": 46.72,
      "n": 5
     }
    },
@@ -375,135 +983,27 @@
       "n": 5
      },
      "instantiate": {
-      "median": 0.24,
-      "min": 0.23,
-      "max": 0.27,
-      "n": 5
-     },
-     "run": {
-      "median": 58.66,
-      "min": 56.18,
-      "max": 60.59,
-      "n": 5
-     },
-     "again": {
-      "median": 58.49,
-      "min": 58.13,
-      "max": 59.1,
-      "n": 5
-     },
-     "cpu": {
-      "median": 58.78,
-      "min": 56.28,
-      "max": 60.7,
-      "n": 5
-     },
-     "rssMb": {
-      "median": 44.23,
-      "min": 44.06,
-      "max": 44.34,
-      "n": 5
-     },
-     "ended": "normally",
-     "mismatches": 0
-    }
-   },
-   "qahwa": {
-    "size": 1661,
-    "liftoff": {
-     "makeModule": {
-      "median": 0.1,
-      "min": 0.1,
-      "max": 0.1,
-      "n": 5
-     },
-     "instantiate": {
-      "median": 0.05,
-      "min": 0.05,
-      "max": 0.05,
-      "n": 5
-     },
-     "run": {
-      "median": 62.65,
-      "min": 58.73,
-      "max": 63.13,
-      "n": 5
-     },
-     "again": {
-      "median": 61.02,
-      "min": 58.15,
-      "max": 64.93,
-      "n": 5
-     },
-     "cpu": {
-      "median": 62.43,
-      "min": 58.61,
-      "max": 63.01,
-      "n": 5
-     },
-     "rssMb": {
-      "median": 43.81,
-      "min": 43.8,
-      "max": 43.84,
-      "n": 5
-     },
-     "ended": "normally",
-     "mismatches": 0
-    }
-   }
-  },
-  "Mandelbrot": {
-   "jdk": {
-    "withStartup": {
-     "median": 38.85,
-     "min": 38.21,
-     "max": 38.92,
-     "n": 5
-    },
-    "firstCall": {
-     "median": 26.71,
-     "min": 26.66,
-     "max": 26.84,
-     "n": 5
-    },
-    "warmedUp": {
-     "median": 22.19,
-     "min": 21.97,
-     "max": 22.32,
-     "n": 5
-    }
-   },
-   "teavm": {
-    "size": 20214,
-    "liftoff": {
-     "makeModule": {
-      "median": 0.16,
-      "min": 0.15,
-      "max": 0.18,
-      "n": 5
-     },
-     "instantiate": {
-      "median": 0.24,
+      "median": 0.25,
       "min": 0.24,
-      "max": 0.25,
+      "max": 0.26,
       "n": 5
      },
      "run": {
-      "median": 56.9,
-      "min": 56.72,
-      "max": 57.05,
+      "median": 57.89,
+      "min": 56.84,
+      "max": 60.42,
       "n": 5
      },
      "again": {
-      "median": 56.71,
-      "min": 56.6,
-      "max": 56.84,
+      "median": 57.59,
+      "min": 56.92,
+      "max": 59.73,
       "n": 5
      },
      "cpu": {
-      "median": 57.04,
-      "min": 56.83,
-      "max": 57.15,
+      "median": 58.12,
+      "min": 57.06,
+      "max": 60.66,
       "n": 5
      },
      "rssMb": {
@@ -517,42 +1017,42 @@
     }
    },
    "qahwa": {
-    "size": 1011,
+    "size": 1665,
     "liftoff": {
      "makeModule": {
-      "median": 0.1,
+      "median": 0.11,
       "min": 0.09,
-      "max": 0.13,
+      "max": 0.11,
       "n": 5
      },
      "instantiate": {
       "median": 0.06,
       "min": 0.05,
-      "max": 0.14,
+      "max": 0.06,
       "n": 5
      },
      "run": {
-      "median": 61.47,
-      "min": 60.8,
-      "max": 62.36,
+      "median": 54.86,
+      "min": 53.99,
+      "max": 56.49,
       "n": 5
      },
      "again": {
-      "median": 61.45,
-      "min": 60.7,
-      "max": 61.84,
+      "median": 53.4,
+      "min": 51.66,
+      "max": 54.29,
       "n": 5
      },
      "cpu": {
-      "median": 61.21,
-      "min": 60.76,
-      "max": 61.92,
+      "median": 54.89,
+      "min": 54.03,
+      "max": 56.53,
       "n": 5
      },
      "rssMb": {
-      "median": 43.78,
-      "min": 43.7,
-      "max": 43.84,
+      "median": 43.92,
+      "min": 43.83,
+      "max": 43.95,
       "n": 5
      },
      "ended": "normally",
@@ -560,72 +1060,72 @@
     }
    }
   },
-  "PrintNumbers": {
+  "Mandelbrot": {
    "jdk": {
     "withStartup": {
-     "median": 67.28,
-     "min": 67.05,
-     "max": 68.08,
+     "median": 37.72,
+     "min": 37.4,
+     "max": 39.52,
      "n": 5
     },
     "firstCall": {
-     "median": 18.94,
-     "min": 18.86,
-     "max": 19.57,
+     "median": 25.81,
+     "min": 25.55,
+     "max": 27.15,
      "n": 5
     },
     "warmedUp": {
-     "median": 3.32,
-     "min": 3.29,
-     "max": 3.34,
+     "median": 21.02,
+     "min": 20.98,
+     "max": 21.9,
      "n": 5
     }
    },
    "teavm": {
-    "size": 35585,
+    "size": 20214,
     "liftoff": {
      "makeModule": {
-      "median": 0.18,
-      "min": 0.17,
-      "max": 0.21,
+      "median": 0.16,
+      "min": 0.16,
+      "max": 0.17,
       "n": 5
      },
      "instantiate": {
-      "median": 0.26,
-      "min": 0.25,
-      "max": 0.28,
+      "median": 0.24,
+      "min": 0.24,
+      "max": 0.25,
       "n": 5
      },
      "run": {
-      "median": 24.75,
-      "min": 24.69,
-      "max": 25.42,
+      "median": 56.31,
+      "min": 56.22,
+      "max": 56.91,
       "n": 5
      },
      "again": {
-      "median": 22.86,
-      "min": 22.77,
-      "max": 24.25,
+      "median": 56.13,
+      "min": 55.91,
+      "max": 56.43,
       "n": 5
      },
      "cpu": {
-      "median": 29.37,
-      "min": 29.14,
-      "max": 29.97,
+      "median": 56.52,
+      "min": 56.44,
+      "max": 57.13,
       "n": 5
      },
      "rssMb": {
-      "median": 96.64,
-      "min": 96.53,
-      "max": 98.8,
+      "median": 44.22,
+      "min": 44.19,
+      "max": 44.27,
       "n": 5
      },
      "ended": "normally",
-     "mismatches": 10
+     "mismatches": 0
     }
    },
    "qahwa": {
-    "size": 2840,
+    "size": 1018,
     "liftoff": {
      "makeModule": {
       "median": 0.11,
@@ -636,31 +1136,31 @@
      "instantiate": {
       "median": 0.05,
       "min": 0.05,
-      "max": 0.05,
+      "max": 0.06,
       "n": 5
      },
      "run": {
-      "median": 16.71,
-      "min": 14.7,
-      "max": 16.82,
+      "median": 60.74,
+      "min": 60.62,
+      "max": 61.28,
       "n": 5
      },
      "again": {
-      "median": 13.11,
-      "min": 13.07,
-      "max": 13.12,
+      "median": 60.52,
+      "min": 60.47,
+      "max": 61.57,
       "n": 5
      },
      "cpu": {
-      "median": 20.71,
-      "min": 18.37,
-      "max": 20.82,
+      "median": 60.77,
+      "min": 60.65,
+      "max": 61.31,
       "n": 5
      },
      "rssMb": {
-      "median": 81.44,
-      "min": 74.34,
-      "max": 81.55,
+      "median": 43.94,
+      "min": 43.84,
+      "max": 44.03,
       "n": 5
      },
      "ended": "normally",
@@ -668,142 +1168,34 @@
     }
    }
   },
-  "Statics": {
+  "MatrixMultiply": {
    "jdk": {
     "withStartup": {
-     "median": 67.12,
-     "min": 66.7,
-     "max": 67.78,
+     "median": 34.21,
+     "min": 33.98,
+     "max": 34.48,
      "n": 5
     },
     "firstCall": {
-     "median": 54.8,
-     "min": 51.6,
-     "max": 55.29,
+     "median": 22.05,
+     "min": 22.03,
+     "max": 22.42,
      "n": 5
     },
     "warmedUp": {
-     "median": 27.27,
-     "min": 27.26,
-     "max": 27.33,
+     "median": 15.02,
+     "min": 14.99,
+     "max": 15.2,
      "n": 5
     }
    },
    "teavm": {
-    "size": 20117,
+    "size": 21071,
     "liftoff": {
      "makeModule": {
-      "median": 0.18,
-      "min": 0.16,
-      "max": 0.2,
-      "n": 5
-     },
-     "instantiate": {
-      "median": 0.25,
-      "min": 0.23,
-      "max": 0.39,
-      "n": 5
-     },
-     "run": {
-      "median": 214.91,
-      "min": 212.81,
-      "max": 215.6,
-      "n": 5
-     },
-     "again": {
-      "median": 211.16,
-      "min": 210.04,
-      "max": 217.12,
-      "n": 5
-     },
-     "cpu": {
-      "median": 213.77,
-      "min": 211.48,
-      "max": 215.25,
-      "n": 5
-     },
-     "rssMb": {
-      "median": 44.16,
-      "min": 44.13,
-      "max": 44.3,
-      "n": 5
-     },
-     "ended": "normally",
-     "mismatches": 0
-    }
-   },
-   "qahwa": {
-    "size": 710,
-    "liftoff": {
-     "makeModule": {
-      "median": 0.11,
-      "min": 0.08,
+      "median": 0.17,
+      "min": 0.15,
       "max": 0.19,
-      "n": 5
-     },
-     "instantiate": {
-      "median": 0.06,
-      "min": 0.06,
-      "max": 0.07,
-      "n": 5
-     },
-     "run": {
-      "median": 125.45,
-      "min": 123.84,
-      "max": 126.86,
-      "n": 5
-     },
-     "again": {
-      "median": 124.84,
-      "min": 123.32,
-      "max": 125.95,
-      "n": 5
-     },
-     "cpu": {
-      "median": 124.59,
-      "min": 123.45,
-      "max": 125.93,
-      "n": 5
-     },
-     "rssMb": {
-      "median": 43.7,
-      "min": 43.61,
-      "max": 43.75,
-      "n": 5
-     },
-     "ended": "normally",
-     "mismatches": 0
-    }
-   }
-  },
-  "SwitchLoop": {
-   "jdk": {
-    "withStartup": {
-     "median": 30.21,
-     "min": 28.46,
-     "max": 31.73,
-     "n": 5
-    },
-    "firstCall": {
-     "median": 18.3,
-     "min": 17.17,
-     "max": 19.13,
-     "n": 5
-    },
-    "warmedUp": {
-     "median": 13.49,
-     "min": 12.51,
-     "max": 15.88,
-     "n": 5
-    }
-   },
-   "teavm": {
-    "size": 20201,
-    "liftoff": {
-     "makeModule": {
-      "median": 0.16,
-      "min": 0.16,
-      "max": 0.18,
       "n": 5
      },
      "instantiate": {
@@ -813,25 +1205,513 @@
       "n": 5
      },
      "run": {
-      "median": 27.78,
-      "min": 26.43,
-      "max": 29.52,
+      "median": 144.76,
+      "min": 144.1,
+      "max": 150.76,
       "n": 5
      },
      "again": {
-      "median": 27.06,
-      "min": 26.66,
-      "max": 28.98,
+      "median": 142.2,
+      "min": 141.91,
+      "max": 144.07,
       "n": 5
      },
      "cpu": {
-      "median": 27.82,
-      "min": 26.55,
-      "max": 29.63,
+      "median": 145.2,
+      "min": 144.55,
+      "max": 151.27,
       "n": 5
      },
      "rssMb": {
-      "median": 44.25,
+      "median": 48.86,
+      "min": 48.67,
+      "max": 48.92,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "errors": [
+     {
+      "file": "MatrixMultiply.java",
+      "line": 3,
+      "column": 18,
+      "key": "qahwa.unsupported",
+      "message": "arrays"
+     }
+    ]
+   }
+  },
+  "PrintDoubles": {
+   "jdk": {
+    "withStartup": {
+     "median": 44.48,
+     "min": 43.73,
+     "max": 45.29,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 29.5,
+     "min": 29.34,
+     "max": 32.55,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 10.96,
+     "min": 10.93,
+     "max": 11.04,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 35105,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.18,
+      "min": 0.17,
+      "max": 0.19,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.26,
+      "min": 0.24,
+      "max": 0.3,
+      "n": 5
+     },
+     "run": {
+      "median": 101.07,
+      "min": 100.46,
+      "max": 103.53,
+      "n": 5
+     },
+     "again": {
+      "median": 99.88,
+      "min": 99.87,
+      "max": 104.74,
+      "n": 5
+     },
+     "cpu": {
+      "median": 100.69,
+      "min": 100.05,
+      "max": 103.09,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 46.13,
+      "min": 46.05,
+      "max": 46.19,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 10
+    }
+   },
+   "qahwa": {
+    "errors": [
+     {
+      "file": "PrintDoubles.java",
+      "line": 8,
+      "column": 13,
+      "key": "qahwa.unsupported",
+      "message": "objects"
+     }
+    ]
+   }
+  },
+  "PrintLines": {
+   "jdk": {
+    "withStartup": {
+     "median": 21.42,
+     "min": 21.08,
+     "max": 21.76,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 6.51,
+     "min": 6.41,
+     "max": 6.87,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 0.4,
+     "min": 0.39,
+     "max": 0.4,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 19861,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.16,
+      "min": 0.16,
+      "max": 0.18,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.24,
+      "min": 0.23,
+      "max": 0.25,
+      "n": 5
+     },
+     "run": {
+      "median": 1.19,
+      "min": 1.17,
+      "max": 1.23,
+      "n": 5
+     },
+     "again": {
+      "median": 0.5,
+      "min": 0.48,
+      "max": 0.53,
+      "n": 5
+     },
+     "cpu": {
+      "median": 2.29,
+      "min": 2.26,
+      "max": 2.39,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 50.13,
+      "min": 50,
+      "max": 50.17,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "errors": [
+     {
+      "file": "PrintLines.java",
+      "line": 4,
+      "column": 67,
+      "key": "qahwa.unsupported",
+      "message": "joining strings"
+     }
+    ]
+   }
+  },
+  "PrintNumbers": {
+   "jdk": {
+    "withStartup": {
+     "median": 66.21,
+     "min": 65.64,
+     "max": 68.3,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 18.64,
+     "min": 18.34,
+     "max": 19.19,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 3.27,
+     "min": 3.26,
+     "max": 3.33,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 35585,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.19,
+      "min": 0.17,
+      "max": 0.19,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.25,
+      "min": 0.24,
+      "max": 0.26,
+      "n": 5
+     },
+     "run": {
+      "median": 24.42,
+      "min": 24.34,
+      "max": 25.33,
+      "n": 5
+     },
+     "again": {
+      "median": 22.91,
+      "min": 22.54,
+      "max": 23.67,
+      "n": 5
+     },
+     "cpu": {
+      "median": 29.13,
+      "min": 28.94,
+      "max": 30.11,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 98.58,
+      "min": 96.83,
+      "max": 98.64,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 10
+    }
+   },
+   "qahwa": {
+    "size": 2828,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.1,
+      "min": 0.09,
+      "max": 0.12,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.06,
+      "min": 0.05,
+      "max": 0.06,
+      "n": 5
+     },
+     "run": {
+      "median": 16.66,
+      "min": 16.61,
+      "max": 16.73,
+      "n": 5
+     },
+     "again": {
+      "median": 12.96,
+      "min": 12.89,
+      "max": 13.1,
+      "n": 5
+     },
+     "cpu": {
+      "median": 20.79,
+      "min": 20.72,
+      "max": 20.92,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 81.84,
+      "min": 81.81,
+      "max": 81.97,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   }
+  },
+  "Sieve": {
+   "jdk": {
+    "withStartup": {
+     "median": 35.29,
+     "min": 35.03,
+     "max": 36.31,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 22.92,
+     "min": 22.81,
+     "max": 23.01,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 15.93,
+     "min": 15.85,
+     "max": 16.04,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 20358,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.17,
+      "min": 0.16,
+      "max": 0.19,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.24,
+      "min": 0.23,
+      "max": 0.25,
+      "n": 5
+     },
+     "run": {
+      "median": 48.79,
+      "min": 48.75,
+      "max": 48.86,
+      "n": 5
+     },
+     "again": {
+      "median": 48.87,
+      "min": 48.68,
+      "max": 49.07,
+      "n": 5
+     },
+     "cpu": {
+      "median": 49.02,
+      "min": 48.96,
+      "max": 49.07,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 45.2,
+      "min": 45.14,
+      "max": 45.25,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "errors": [
+     {
+      "file": "Sieve.java",
+      "line": 3,
+      "column": 29,
+      "key": "qahwa.unsupported",
+      "message": "arrays"
+     }
+    ]
+   }
+  },
+  "SortLambda": {
+   "jdk": {
+    "withStartup": {
+     "median": 61.98,
+     "min": 59.17,
+     "max": 64.15,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 50.23,
+     "min": 49.84,
+     "max": 50.65,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 21.53,
+     "min": 21.51,
+     "max": 21.67,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 29877,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.2,
+      "min": 0.19,
+      "max": 0.2,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.27,
+      "min": 0.26,
+      "max": 0.27,
+      "n": 5
+     },
+     "run": {
+      "median": 85.4,
+      "min": 85.11,
+      "max": 88.14,
+      "n": 5
+     },
+     "again": {
+      "median": 83.06,
+      "min": 82.07,
+      "max": 88.19,
+      "n": 5
+     },
+     "cpu": {
+      "median": 94.21,
+      "min": 94.08,
+      "max": 97.6,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 62.09,
+      "min": 61.88,
+      "max": 62.42,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "errors": [
+     {
+      "file": "SortLambda.java",
+      "line": 2,
+      "column": 8,
+      "key": "qahwa.unsupported",
+      "message": "this import"
+     }
+    ]
+   }
+  },
+  "Statics": {
+   "jdk": {
+    "withStartup": {
+     "median": 66.73,
+     "min": 63.12,
+     "max": 67.9,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 54.43,
+     "min": 54.42,
+     "max": 54.81,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 27.13,
+     "min": 27.12,
+     "max": 27.22,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 20117,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.17,
+      "min": 0.15,
+      "max": 0.17,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.24,
+      "min": 0.24,
+      "max": 0.25,
+      "n": 5
+     },
+     "run": {
+      "median": 211.93,
+      "min": 208.81,
+      "max": 212.83,
+      "n": 5
+     },
+     "again": {
+      "median": 214.16,
+      "min": 209.22,
+      "max": 219.69,
+      "n": 5
+     },
+     "cpu": {
+      "median": 212.09,
+      "min": 208.94,
+      "max": 213.04,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 44.27,
       "min": 44.2,
       "max": 44.31,
       "n": 5
@@ -841,10 +1721,10 @@
     }
    },
    "qahwa": {
-    "size": 713,
+    "size": 717,
     "liftoff": {
      "makeModule": {
-      "median": 0.11,
+      "median": 0.1,
       "min": 0.1,
       "max": 0.11,
       "n": 5
@@ -856,32 +1736,520 @@
       "n": 5
      },
      "run": {
-      "median": 25.97,
-      "min": 25.41,
-      "max": 28.53,
+      "median": 122.96,
+      "min": 122.36,
+      "max": 125.1,
       "n": 5
      },
      "again": {
-      "median": 26.47,
-      "min": 25.43,
-      "max": 27.58,
+      "median": 127.71,
+      "min": 126.18,
+      "max": 136.13,
       "n": 5
      },
      "cpu": {
-      "median": 25.94,
-      "min": 25.31,
-      "max": 28.18,
+      "median": 122.95,
+      "min": 122.38,
+      "max": 125.15,
       "n": 5
      },
      "rssMb": {
-      "median": 43.73,
-      "min": 43.72,
-      "max": 43.78,
+      "median": 43.88,
+      "min": 43.86,
+      "max": 43.92,
       "n": 5
      },
      "ended": "normally",
      "mismatches": 0
     }
+   }
+  },
+  "StreamChain": {
+   "jdk": {
+    "withStartup": {
+     "median": 31.43,
+     "min": 30.77,
+     "max": 31.84,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 21.07,
+     "min": 17.05,
+     "max": 21.33,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 5.16,
+     "min": 5.1,
+     "max": 5.18,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 38494,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.26,
+      "min": 0.22,
+      "max": 0.27,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.3,
+      "min": 0.3,
+      "max": 0.32,
+      "n": 5
+     },
+     "run": {
+      "median": 68.44,
+      "min": 65.4,
+      "max": 70.26,
+      "n": 5
+     },
+     "again": {
+      "median": 61.61,
+      "min": 59.8,
+      "max": 70.89,
+      "n": 5
+     },
+     "cpu": {
+      "median": 79.34,
+      "min": 76.17,
+      "max": 81.05,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 71.19,
+      "min": 71.03,
+      "max": 71.25,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "errors": [
+     {
+      "file": "StreamChain.java",
+      "line": 2,
+      "column": 8,
+      "key": "qahwa.unsupported",
+      "message": "this import"
+     }
+    ]
+   }
+  },
+  "StringBuild": {
+   "jdk": {
+    "withStartup": {
+     "median": 39.68,
+     "min": 39.45,
+     "max": 40.22,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 25.45,
+     "min": 25.28,
+     "max": 25.81,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 11,
+     "min": 10.88,
+     "max": 11.04,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 21271,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.16,
+      "min": 0.15,
+      "max": 0.21,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.25,
+      "min": 0.24,
+      "max": 0.27,
+      "n": 5
+     },
+     "run": {
+      "median": 144.35,
+      "min": 143.41,
+      "max": 147.94,
+      "n": 5
+     },
+     "again": {
+      "median": 142.85,
+      "min": 141.61,
+      "max": 145.53,
+      "n": 5
+     },
+     "cpu": {
+      "median": 144.48,
+      "min": 143.52,
+      "max": 148.1,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 55.16,
+      "min": 55.08,
+      "max": 55.27,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "errors": [
+     {
+      "file": "StringBuild.java",
+      "line": 6,
+      "column": 13,
+      "key": "qahwa.unsupported",
+      "message": "objects"
+     }
+    ]
+   }
+  },
+  "StringCompare": {
+   "jdk": {
+    "withStartup": {
+     "median": 29.3,
+     "min": 28.72,
+     "max": 30.67,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 15.33,
+     "min": 15.25,
+     "max": 16.34,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 4.54,
+     "min": 4.43,
+     "max": 4.78,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 22695,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.17,
+      "min": 0.16,
+      "max": 0.2,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.24,
+      "min": 0.24,
+      "max": 0.27,
+      "n": 5
+     },
+     "run": {
+      "median": 94.98,
+      "min": 94.31,
+      "max": 99.12,
+      "n": 5
+     },
+     "again": {
+      "median": 94.01,
+      "min": 93.01,
+      "max": 95.19,
+      "n": 5
+     },
+     "cpu": {
+      "median": 95.47,
+      "min": 94.78,
+      "max": 99.68,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 46.38,
+      "min": 46.23,
+      "max": 46.47,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "errors": [
+     {
+      "file": "StringCompare.java",
+      "line": 4,
+      "column": 26,
+      "key": "qahwa.unsupported",
+      "message": "arrays"
+     }
+    ]
+   }
+  },
+  "SwitchLoop": {
+   "jdk": {
+    "withStartup": {
+     "median": 29.36,
+     "min": 28.19,
+     "max": 30.17,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 17.52,
+     "min": 16.71,
+     "max": 18.91,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 13.17,
+     "min": 12.36,
+     "max": 14.27,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 20201,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.16,
+      "min": 0.15,
+      "max": 0.17,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.24,
+      "min": 0.24,
+      "max": 0.24,
+      "n": 5
+     },
+     "run": {
+      "median": 29.21,
+      "min": 27.26,
+      "max": 29.6,
+      "n": 5
+     },
+     "again": {
+      "median": 27.97,
+      "min": 26.54,
+      "max": 28.7,
+      "n": 5
+     },
+     "cpu": {
+      "median": 29.44,
+      "min": 27.49,
+      "max": 29.83,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 44.2,
+      "min": 44.09,
+      "max": 44.31,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "size": 720,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.1,
+      "min": 0.1,
+      "max": 0.12,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.05,
+      "min": 0.04,
+      "max": 0.06,
+      "n": 5
+     },
+     "run": {
+      "median": 27.18,
+      "min": 27.15,
+      "max": 28.12,
+      "n": 5
+     },
+     "again": {
+      "median": 25.97,
+      "min": 24.99,
+      "max": 26.94,
+      "n": 5
+     },
+     "cpu": {
+      "median": 27.22,
+      "min": 27.19,
+      "max": 28.16,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 43.94,
+      "min": 43.8,
+      "max": 43.97,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   }
+  },
+  "TreeMapOrder": {
+   "jdk": {
+    "withStartup": {
+     "median": 37.6,
+     "min": 37.08,
+     "max": 39.56,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 26.43,
+     "min": 24.91,
+     "max": 27.79,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 12.15,
+     "min": 11.96,
+     "max": 12.21,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 30079,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.19,
+      "min": 0.19,
+      "max": 0.2,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.26,
+      "min": 0.25,
+      "max": 0.26,
+      "n": 5
+     },
+     "run": {
+      "median": 48.18,
+      "min": 48.07,
+      "max": 48.29,
+      "n": 5
+     },
+     "again": {
+      "median": 46.85,
+      "min": 46.64,
+      "max": 47.4,
+      "n": 5
+     },
+     "cpu": {
+      "median": 53.2,
+      "min": 53.02,
+      "max": 53.26,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 57.98,
+      "min": 57.86,
+      "max": 58.08,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "errors": [
+     {
+      "file": "TreeMapOrder.java",
+      "line": 2,
+      "column": 8,
+      "key": "qahwa.unsupported",
+      "message": "this import"
+     }
+    ]
+   }
+  },
+  "WordCount": {
+   "jdk": {
+    "withStartup": {
+     "median": 48.91,
+     "min": 48.81,
+     "max": 49.59,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 35.13,
+     "min": 34.89,
+     "max": 36.92,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 10.23,
+     "min": 9.04,
+     "max": 11.99,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 26723,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.18,
+      "min": 0.18,
+      "max": 0.2,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.26,
+      "min": 0.25,
+      "max": 0.3,
+      "n": 5
+     },
+     "run": {
+      "median": 56.55,
+      "min": 56.31,
+      "max": 58.42,
+      "n": 5
+     },
+     "again": {
+      "median": 55.49,
+      "min": 54.66,
+      "max": 56.51,
+      "n": 5
+     },
+     "cpu": {
+      "median": 59.9,
+      "min": 59.63,
+      "max": 61.84,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 59.56,
+      "min": 59.52,
+      "max": 59.58,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 10
+    }
+   },
+   "qahwa": {
+    "errors": [
+     {
+      "file": "WordCount.java",
+      "line": 2,
+      "column": 8,
+      "key": "qahwa.unsupported",
+      "message": "this import"
+     }
+    ]
    }
   }
  }

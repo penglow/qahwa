@@ -94,3 +94,9 @@ One entry per decision, newest last. An entry is never rewritten; a later entry 
 - **Choice:** the text that `javac -g` leads to: `because "node.next" is null`. Variables that the compiler adds itself stay `<local9>`, with Java's numbers.
 - **Alternatives:** the text of plain `javac` (`because "<local3>.next" is null`); a shorter message of our own.
 - **Reason:** Java prints both, depending on one option, and the names are what helps a student. Tests are recorded with `-g`.
+
+## 15. Error sentences live in the host loader; library text is trimmed when built (2026-12-24)
+
+- **Choice:** the WebAssembly compiler emits error keys; `host/compiler.mjs` maps them to the plain sentences. A build script strips the embedded library's indentation and comments; the comments are in `lib/README.md`.
+- **Alternatives:** keep the sentences and library layout in the module, and raise the size limit.
+- **Reason:** these save about 7 KB from the module and shorten what every compilation must read, keeping it under the 170 KB limit while adding the review fixes.
