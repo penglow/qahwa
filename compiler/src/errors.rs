@@ -12,8 +12,8 @@ macro_rules! errors {
 errors! {
     // Characters and literals
     IllegalChar "illegal.char" "this character cannot be used here";
-    UnclosedChar "unclosed.char.lit" "the character literal is not closed";
-    EmptyChar "empty.char.lit" "the character literal is empty";
+    UnclosedChar "unclosed.char.lit" "the char literal is not closed";
+    EmptyChar "empty.char.lit" "the char literal is empty";
     LineEndInChar "illegal.line.end.in.char.lit" "a line end cannot be in a char literal";
     TwoSurrogates "illegal.char.literal.multiple.surrogates" "this character needs two chars";
     EscapeChar "illegal.esc.char" "unknown escape sequence";
