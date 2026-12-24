@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 34 bytes
+NaN
+NaN
+NaN
+Infinity
+0.0
+-0.0
+NaN
+stderr: 0 bytes
