@@ -762,7 +762,7 @@ impl Assigned<'_, '_, '_> {
                 }
                 // What only decides between ways is not looked at if it is constant.
                 And | Or | FieldGet => self.c.p.tree.size(i),
-                Unary if self.c.ty[i] == T_BOOL => self.c.p.tree.size(i),
+                Unary | Cond if self.c.ty[i] == T_BOOL => self.c.p.tree.size(i),
                 Cond => {
                     let (cond, a, b) = self.c.arms(i);
                     let yes = self.c.value(cond) == Some(Value::Int(1));
