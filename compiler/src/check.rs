@@ -991,7 +991,7 @@ impl<'p, 'a> Checker<'p, 'a> {
                 let (from, _) = self.open(n);
                 let (p, values, body) = (self.kids[from], self.kids[from + 1], self.kids[from + 3]);
                 self.done(from);
-                let t = self.expr(values);
+                let t = self.known(values);
                 let of = match self.types[t as usize] {
                     Kind::Array(of) => of,
                     _ if t == ERR => ERR,
