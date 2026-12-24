@@ -548,6 +548,11 @@ impl<'p, 'a> Checker<'p, 'a> {
                     if mods & (1 << ABSTRACT | 1 << SYNCHRONIZED | 1 << NATIVE) != 0 && !library {
                         self.todo("abstract, native and synchronized methods", n);
                     }
+                    let name = self.p.names.get(self.word(tok));
+                    const OBJECT: &[u8] = b"toString equals hashCode clone finalize getClass wait notify notifyAll";
+                    if !library && OBJECT.split(|b| *b == b' ').any(|w| w == name) {
+                        self.todo("methods with the name of one in Object", n);
+                    }
                     let first = self.params.len();
                     let mut body = None;
                     for j in i + 1..to {
@@ -1448,8 +1453,17 @@ impl<'p, 'a> Checker<'p, 'a> {
                 return self.todo("joining strings", n);
             };
             let (mut s, mut u) = (Vec::new(), Vec::new());
-            text(x, a, &self.p.values, &mut s);
+            match x {
+                // Nothing reads the constant of a left part again, so a long chain does not copy it each time.
+                Value::Str(x) if self.kind(l) == Binary => s = core::mem::take(&mut self.p.values.strings[x as usize]),
+                _ => text(x, a, &self.p.values, &mut s),
+            }
             text(y, b, &self.p.values, &mut u);
+            if s.len() + u.len() >= 65535 {
+                // The value stays short, or fields that double each other would fill the memory.
+                self.error(E::LongString, at);
+                u.clear();
+            }
             let v = self.p.values.string(join(s, &u));
             self.set(n, v);
         } else if let (Some(x), Some(y)) = (x, y) {

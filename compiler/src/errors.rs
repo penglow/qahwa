@@ -111,6 +111,7 @@ errors! {
     Preview "preview.feature.disabled.plural" "a switch on this type is a preview feature of Java";
     SwitchEmpty "switch.expression.empty" "a switch expression needs at least one case";
     SwitchNoResult "switch.expression.no.result.expressions" "this switch expression never gives a value";
+    LongString "limit.string" "this constant string is too long";
     // Flow
     NotExhaustive "not.exhaustive" "this switch expression does not cover every value";
     Unreachable "unreachable.stmt" "this statement can never run";

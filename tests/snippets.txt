@@ -420,3 +420,171 @@ boolean b = 5 >= 1 >> 1 == 3 > 2 >> 1;  =>  ok
 !class A { void f() throws int { } }  =>  1:29: expected
 !class A { void f() throws java.var { } }  =>  1:34: illegal.ref.to.restricted.type
 !class A { void f() throws A<var> { } }  =>  1:34: expected2
+!class A { } class B extends A { } class C { static void main(String[] a) { B b = new A(); } }  =>  1:88: prob.found.req
+!class A { static void main(String[] a) { String s = 1; } }  =>  1:56: prob.found.req
+!class A { static void main(String[] a) { int i = "x"; } }  =>  1:53: prob.found.req
+!class A { static void main(String[] a) { Object o = new A(); A x = o; } }  =>  1:77: prob.found.req
+!class A { static void main(String[] a) { A x = null; int i = null; } }  =>  1:68: prob.found.req
+!class A { } class B { static void main(String[] a) { A x = new A(); B b = (B) x; } }  =>  1:88: prob.found.req
+!final class A { } interface I { } class B { static void main(String[] a) { A x = new A(); I i = (I) x; } }  =>  1:110: prob.found.req
+!class A { } interface I { } class B { static void main(String[] a) { A x = new A(); I i = (I) x; System.out.println(1); } }  =>  ok
+!class A { } class B { static void main(String[] a) { A x = new A(); System.out.println(x instanceof B); } }  =>  1:97: prob.found.req
+!class A { } class B { static void main(String[] a) { System.out.println(new A() == new B()); } }  =>  1:87: incomparable.types
+!class B { static void main(String[] a) { System.out.println(1 instanceof Integer); } }  =>  1:61: preview.feature.disabled.plural
+!class B { static void main(String[] a) { System.out.println("a" == 1); } }  =>  1:65: operator.cant.be.applied.1
+!class B { static void main(String[] a) { System.out.println(a == null ? 1 : 2); } }  =>  ok
+!class A { A(int x) { } } class B { static void main(String[] a) { new A(); } }  =>  1:73: cant.apply.symbol
+!class A { A(int x) { } } class B extends A { }  =>  1:32: cant.apply.symbol
+!class A { A(int x) { } } class B extends A { B() { } }  =>  1:59: cant.apply.symbol
+!class A { A(int x) { } } class B extends A { B() { super("x"); } }  =>  1:61: cant.apply.symbol
+!class A { A() { this(1); } A(int x) { this(); } }  =>  1:48: recursive.ctor.invocation
+!class A { A() { int y = 1; this(1); } A(int x) { } static void main(String[] a) { } }  =>  ok
+!class A { int f; A() { this(f); } A(int x) { } }  =>  1:35: cant.ref.before.ctor.called
+!class A { int f; A() { this(this.g()); } A(int x) { } int g() { return 1; } }  =>  1:35: cant.ref.before.ctor.called
+!class A { void m() { super(); } }  =>  1:30: call.must.only.appear.in.ctor
+!class A { void m() { this(); } }  =>  1:29: call.must.only.appear.in.ctor
+!class A { A() { super(); super(); } }  =>  1:37: redundant.superclass.init
+!class A { private A() { } } class B { static void main(String[] a) { new A(); } }  =>  1:76: report.access
+!class A { private int x; } class B { static void main(String[] a) { System.out.println(new A().x); } }  =>  1:101: report.access
+!class A { private void m() { } } class B { static void main(String[] a) { new A().m(); } }  =>  1:88: report.access
+!class A { private int x; } class B extends A { int y = x; }  =>  1:62: report.access
+!class A { void m() { } } class B extends A { private void m() { } }  =>  1:65: override.weaker.access
+!class A { public void m() { } } class B extends A { void m() { } }  =>  1:64: override.weaker.access
+!class A { void m() { } } class B extends A { int m() { return 1; } }  =>  1:56: override.incompatible.ret
+!class A { final void m() { } } class B extends A { void m() { } }  =>  1:63: override.meth
+!class A { static void m() { } } class B extends A { void m() { } }  =>  1:64: override.meth
+!class A { void m() { } } class B extends A { static void m() { } }  =>  1:64: override.static
+!final class A { } class B extends A { }  =>  1:38: cant.inherit.from.final
+!class A extends A { }  =>  1:1: cyclic.inheritance
+!class A extends B { } class B extends A { }  =>  1:1: cyclic.inheritance
+!interface I extends J { } interface J extends I { }  =>  1:1: cyclic.inheritance
+!interface I { } class A extends I { }  =>  1:36: no.intf.expected.here
+!class A { } class B implements A { }  =>  1:35: intf.expected.here
+!class A { } interface I extends A { }  =>  1:36: intf.expected.here
+!interface I { } class A implements I, I { }  =>  1:42: repeated.interface
+!class A extends String { }  =>  1:20: cant.inherit.from.final
+!class A extends int { }  =>  1:20: type.found.req
+!class A extends Nope { }  =>  1:20: cant.resolve
+!interface I { void m(); } class A implements I { }  =>  1:27: does.not.override.abstract
+!interface I { void m(); } class A implements I { void m() { } }  =>  1:58: override.weaker.access
+!abstract class A { abstract void m(); } class B extends A { }  =>  1:44: does.not.override.abstract
+!abstract class A { } class B { static void main(String[] a) { new A(); } }  =>  1:66: abstract.cant.be.instantiated
+!interface I { } class B { static void main(String[] a) { new I(); } }  =>  1:58: abstract.cant.be.instantiated
+!class A { abstract void m(); }  =>  1:1: does.not.override.abstract
+!abstract class A { abstract void m() { } }  =>  1:37: abstract.meth.cant.have.body
+!abstract class A { abstract final void m(); }  =>  1:43: illegal.combination.of.modifiers
+!abstract class A { abstract static void m(); }  =>  1:44: illegal.combination.of.modifiers
+!abstract final class A { }  =>  1:16: illegal.combination.of.modifiers
+!abstract class A { abstract void m(); } class B extends A { void m() { super.m(); } }  =>  1:83: abstract.cant.be.accessed.directly
+!interface I { int m() { return 1; } }  =>  1:23: intf.meth.cant.have.body
+!interface I { default int m(); }  =>  1:27: missing.meth.body.or.decl.abstract
+!interface I { private int m(); }  =>  1:27: missing.meth.body.or.decl.abstract
+!interface I { int X; }  =>  1:20: expected
+!interface I { int X = 1; } class A implements I { void m() { X = 2; } }  =>  1:65: cant.assign.val.to.var
+!interface I { default void m() { } } interface J { default void m() { } } class A implements I, J { }  =>  1:75: types.incompatible
+!interface I { void m(); } interface J { int m(); } class A implements I, J { public void m() { } }  =>  1:52: does.not.override.abstract
+!interface I { default boolean equals(Object o) { return true; } }  =>  1:31: default.overrides.object.member
+!interface I { static void m() { } } class A implements I { static void main(String[] a) { A.m(); } }  =>  1:98: cant.resolve.location.args
+!class A { int x; static void main(String[] a) { System.out.println(x); } }  =>  1:71: non-static.cant.be.ref
+!class A { void m() { } static void main(String[] a) { m(); } }  =>  1:58: non-static.cant.be.ref
+!class A { static void main(String[] a) { System.out.println(this); } }  =>  1:64: non-static.cant.be.ref
+!class A { static void main(String[] a) { super.toString(); } }  =>  1:45: non-static.cant.be.ref
+!class A { final int x; }  =>  1:24: var.not.initialized.in.default.constructor
+!class A { final int x; A() { } }  =>  1:36: var.might.not.have.been.initialized
+!class A { final int x; A() { x = 1; x = 2; } }  =>  1:43: var.might.already.be.assigned
+!class A { final int x = 1; A() { x = 2; } }  =>  1:40: cant.assign.val.to.var
+!class A { final int x; A() { this(1); x = 2; } A(int y) { x = y; } }  =>  1:45: var.might.already.be.assigned
+!class A { final int x; A() { m(); x = 1; } void m() { x = 2; } }  =>  1:61: cant.assign.val.to.var
+!class A { final int x; { x = 1; } A() { x = 2; } }  =>  1:47: var.might.already.be.assigned
+!class A { final int x; A() { System.out.println(x); x = 1; } }  =>  1:55: var.might.not.have.been.initialized
+!class A { final int x; A(boolean b) { if (b) x = 1; } }  =>  1:59: var.might.not.have.been.initialized
+!class A { final int x; A(boolean b) { if (b) return; x = 1; } }  =>  1:52: var.might.not.have.been.initialized
+!class A { final int x; void m() { x = 1; } A() { x = 1; } }  =>  1:38: cant.assign.val.to.var
+!class A { static final int x; static { x = 1; } A() { x = 2; } }  =>  1:61: cant.assign.val.to.var
+!class A { final int x; A(A o) { o.x = 1; } }  =>  1:43: cant.assign.val.to.var
+!class A { final int x; A() { this.x = 1; } int y = x; }  =>  1:58: var.might.not.have.been.initialized
+!class A { int y = x; int x = 1; }  =>  1:22: illegal.forward.ref
+!class A { int y = this.x; int x = 1; static void main(String[] a) { } }  =>  ok
+!class A { void m(int a) { } void m(int b) { } }  =>  1:37: already.defined
+!class A { A() { } A() { } }  =>  1:25: already.defined
+!class A { int x; String x; }  =>  1:28: already.defined
+!class A { static class A { } }  =>  1:21: already.defined
+!class A { static class B { } static class B { } }  =>  1:40: already.defined
+!class A { void m(String s) { } static void main(String[] a) { new A().m(1); } }  =>  1:76: cant.apply.symbol
+!class A { void m(String s) { } void m(int i) { } static void main(String[] a) { new A().m(true); } }  =>  1:94: cant.apply.symbols
+!class A { static void m(String s) { } static void m(A i) { } static void main(String[] a) { m(null); } }  =>  1:99: ref.ambiguous
+!class A { static void m(Object s, String t) { } static void m(String i, Object o) { } static void main(String[] a) { m("a", "b"); } }  =>  1:121: ref.ambiguous
+!class A { static void main(String[] a) { new A().nope(); } }  =>  1:55: cant.resolve.location.args
+!class A { static void main(String[] a) { new A().nope = 1; } }  =>  1:55: cant.resolve.location
+!class A { static void main(String[] a) { "x".nope(); } }  =>  1:48: cant.resolve.location.args
+!class A { static void main(String[] a) { "x".length; } }  =>  1:48: not.stmt
+!class A { static void main(String[] a) { int n = "x".length; } }  =>  1:56: cant.resolve.location
+!class A { static void main(String[] a) { int n = a.length(); } }  =>  1:54: cant.resolve.location.args
+!class A { static void main(String[] a) { a.length = 1; } }  =>  1:46: cant.assign.val.to.var
+!class A { static void main(String[] a) { int[] b = { 1, "x" }; } }  =>  1:60: prob.found.req
+!class A { static void main(String[] a) { int[] b = new int["x"]; } }  =>  1:63: prob.found.req
+!class A { static void main(String[] a) { int[] b = new int[1L]; } }  =>  1:63: prob.found.req
+!class A { static void main(String[] a) { int[] b = new long[1]; } }  =>  1:55: prob.found.req
+!class A { static void main(String[] a) { int[][] b = new int[1]; } }  =>  1:57: prob.found.req
+!class A { static void main(String[] a) { Object[] b = new int[1]; } }  =>  1:58: prob.found.req
+!class A { static void main(String[] a) { int b = { 1 }; } }  =>  1:53: illegal.initializer.for.type
+!class A { static void main(String[] a) { var b = { 1 }; } }  =>  1:49: cant.infer.local.var.type
+!class A { static void main(String[] a) { var b = null; } }  =>  1:49: cant.infer.local.var.type
+!class A { static void main(String[] a) { int b = a[1L]; } }  =>  1:55: prob.found.req
+!class A { static void main(String[] a) { int b = 1; b[0] = 2; } }  =>  1:57: array.req.but.found
+!class A { static void main(String[] a) { for (int x : a) { } } }  =>  1:58: prob.found.req
+!class A { static void main(String[] a) { for (int x : 5) { } } }  =>  1:58: foreach.not.applicable.to.type
+!class A { static void main(String[] a) { for (int x : new long[1]) { } } }  =>  1:58: prob.found.req
+!class A { static void main(String[] a) { String s = "a" - "b"; } }  =>  1:60: operator.cant.be.applied.1
+!class A { static void main(String[] a) { String s = "a"; s -= "b"; } }  =>  1:63: operator.cant.be.applied.1
+!class A { static void main(String[] a) { int i = 1; i += "b"; } }  =>  1:61: prob.found.req
+!class A { static void main(String[] a) { char c = "b"; } }  =>  1:54: prob.found.req
+!class A { static void main(String[] a) { String s = 'b'; } }  =>  1:56: prob.found.req
+!class A { static void main(String[] a) { if ("a" < "b") { } } }  =>  1:53: operator.cant.be.applied.1
+!class A { static void main(String[] a) { if (a) { } } }  =>  1:49: prob.found.req
+!class A { static void main(String[] a) { boolean b = !"x"; } }  =>  1:57: operator.cant.be.applied
+!class A { static void main(String[] a) { switch ("x") { case 1: } } }  =>  1:65: prob.found.req
+!class A { static void main(String[] a) { switch ("x") { case "a": case "a": } } }  =>  1:70: duplicate.case.label
+!class A { static void main(String[] a) { String k = "a"; switch ("x") { case k: } } }  =>  1:81: string.const.req
+!class A { static void main(String[] a) { int i = switch ("x") { case "a" -> 1; }; } }  =>  1:53: not.exhaustive
+!class A { static void main(String[] a) { switch (new A()) { case 1: } } }  =>  1:72: prob.found.req
+!class A { static void main(String[] a) { Nope n = null; } }  =>  1:45: cant.resolve.location
+!class A { static void main(String[] a) { new Nope(); } }  =>  1:49: cant.resolve.location
+!class A { static void main(String[] a) { Nope.m(); } }  =>  1:45: cant.resolve.location
+!class A { Nope f; Nope2 m(Nope3 x) { return null; } }  =>  1:14: cant.resolve.location
+!class A { static class B { } static void main(String[] a) { A.C x; } }  =>  1:68: cant.resolve.location
+!class A { static void main(String[] a) { java.lang.Nope x; } }  =>  1:54: cant.resolve.location
+!class A { static void main(String[] a) { java.lang.String x = 1; } }  =>  1:66: prob.found.req
+!import java.util.Nope; class A { }  =>  1:17: cant.resolve.location
+!import nope.*; class A { }  =>  1:8: doesnt.exist
+!import static java.lang.Math.nope; class A { }  =>  1:1: cant.resolve.location
+!import static java.lang.Math.*; class A { static void main(String[] a) { System.out.println(max(1, "x")); } }  =>  1:96: cant.apply.symbols
+!class A { void m() { return 1; } }  =>  1:32: prob.found.req
+!class A { A() { return 1; } }  =>  1:30: prob.found.req
+!class A { int m() { return; } }  =>  1:24: prob.found.req
+!class A { String m() { return 1; } }  =>  1:34: prob.found.req
+!class A { void A() { } static void main(String[] a) { new A(1); } }  =>  1:61: cant.apply.symbol
+!class A { static void main(String[] a) { String s; System.out.println(s); } }  =>  1:74: var.might.not.have.been.initialized
+!class A { static void main(String[] a) { A x; x.toString(); } }  =>  1:53: var.might.not.have.been.initialized
+!class A { int m() { while (true) { } } int n() { } }  =>  1:53: missing.ret.stmt
+!class A { public int hashCode() { return "x"; } }  =>  1:45: prob.found.req
+!class A { String toString() { return ""; } }  =>  1:21: override.weaker.access
+!class A { public boolean equals(A a) { return true; } static void main(String[] a) { System.out.println(new A().equals(1, 2)); } }  =>  1:121: cant.apply.symbols
+!class A { static void main(String[] a) { Object o = 1 > 2 ? "x" : new A(); String s = 1 > 2 ? "x" : new A(); } }  =>  1:107: prob.found.req
+!class A { static void main(String[] a) { int x = 1; { int x = 2; } } }  =>  1:62: already.defined
+!class A { public static int x; public private int y; }  =>  1:54: illegal.combination.of.modifiers
+!class A { static void main(String[] a) { Math m = new Math(); } }  =>  1:54: report.access
+!class A { static void main(String[] a) { System.out.println(new A().toString(1)); } }  =>  1:74: cant.apply.symbol
+!class A { static void main(String[] a) { a.foo(); } }  =>  1:46: cant.resolve.location.args
+!class A { static void main(String[] a) { a.clone(1); } }  =>  1:46: cant.apply.symbol
+!public class Other { }  =>  1:8: class.public.should.be.in.file
+!interface I { void m(); } class A implements I { public int m() { return 1; } }  =>  1:27: does.not.override.abstract
+!class A { static int m() { return 1; } static void main(String[] a) { m().x(); } }  =>  1:77: cant.deref
+!class A { static void m() { } static void main(String[] a) { m().x(); } }  =>  1:68: cant.deref
+!class A { static void m() { } static void main(String[] a) { String s = "a" + m(); } }  =>  1:83: void.not.allowed.here
+!class A { static void main(String[] a) { String s = null + null; } }  =>  1:61: operator.cant.be.applied.1
+!class A { sealed interface S { } }  =>  1:21: sealed.class.must.have.subclasses
+!class A { static { return; } }  =>  1:23: ret.outside.meth
+!class A { static { int x = 1 / 0; throw null; } }  =>  1:14: initializer.must.be.able.to.complete.normally
+!class A { { while (true) { } } }  =>  1:14: initializer.must.be.able.to.complete.normally
+!class A { static void main(String[] a) { System.out.println("a" + "b" + ("c" + "d") + 1 + 'x' == "abcd1x"); } }  =>  ok

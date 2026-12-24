@@ -1,0 +1,9 @@
+javac: ok
+exit: 0
+stdout: 59 bytes
+ab
+abc
+0123456789
+01234567890123456789abcab0123456789
+true
+stderr: 0 bytes
