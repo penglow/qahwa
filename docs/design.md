@@ -127,9 +127,9 @@ With `Circle` as the only shape created, `twice` is:
 
 The cast cannot fail: only `Circle` was ever created among the shapes, and a value of another class cannot reach `s`, because casts to interfaces are checked. It is only there for the validator.
 
-**When the null check happens.** Java evaluates the arguments first and only then notices a null receiver, so `x.f(say())` runs `say()` even if `x` is null. The same holds for the value in `x.f = say()` and for `a[i] = say()`. So the receiver goes into a local, the arguments are evaluated, and the check comes last, just before the call or store. It may come first only when the arguments are constants or locals, as in `twice`, which has none.
+**When the null check happens.** Java evaluates the arguments first and only then notices a null receiver, so `x.f(say())` runs `say()` even if `x` is null. The same holds for the value in `x.f = say()` and for `a[i] = say()`. So the receiver goes into a local, the arguments are evaluated, and the check comes last, just before the call or store. It may come first only when the arguments are constants or locals, as in `twice`, which has none. Three cases go the other way, because Java checks before evaluating the rest: compound assignment (`q.f += say()`, `a[i] += say()`), which reads the old value first; `outer.new Inner(say())`; and `x::method`, which checks `x` when the reference is created.
 
-**Function types.** Two interfaces can declare the same method with different result types, and one method can implement both. WebAssembly's function types have a single parent, so such a method could not fit both. All selectors that share an implementing method therefore form one family with one function type, using the common result type. A caller that needs more casts the result.
+**Function types.** Two interfaces can declare the same method with different result types, and one method can implement both. WebAssembly's function types have a single parent, so such a method could not fit both. All selectors that share an implementing method therefore form one family with one function type, using the common result type. A caller that needs more casts the result. Stored library code has fixed types, so when a student's interface joins a library method into a family with a different type, the table gets a small adapter instead. A class can also reach a call without having the method, when unchecked code or separate defaults leave it abstract; its row then throws `AbstractMethodError`, after the arguments.
 
 ### Generics, boxing, arrays, strings
 
@@ -148,7 +148,7 @@ From [B5](research/b5-class-initialization.md). The order of events is measured 
 
 1. **Nothing to run**, for example only constants. No check.
 2. **Safe to run at program start:** no visible effect and cannot fail. Added later, if profiles ask for it.
-3. **Lazy.** A check exactly where Java requires it. It is dropped when an earlier check on every path **completed normally**; one that threw inside a `try` does not count. It is dropped inside the class itself only if the initializer cannot fail. Creating a lambda is also a trigger, for an interface that has default methods and something to run. It is never moved ahead of code that may not run, such as a loop with no iterations.
+3. **Lazy.** A check exactly where Java requires it. It is dropped when an earlier check on every path **completed normally**; one that threw inside a `try` does not count. It is dropped inside the class itself only if the initializer cannot fail. A check made for a subclass never replaces the superclass's own, because the two can end differently. Creating a lambda is also a trigger, for an interface that has default methods and something to run. It is never moved ahead of code that may not run, such as a loop with no iterations.
 
 A failed initializer throws `ExceptionInInitializerError` once, or the original object if it was already an `Error`, and `NoClassDefFoundError` afterwards.
 
@@ -165,7 +165,7 @@ From [C1](research/c1-exception-handling.md) and [C2](research/c2-explicit-check
 **Stack overflow** ([C3](research/c3-stack-overflow-and-memory.md)). The engine's own error cannot be caught inside WebAssembly. So:
 
 - If nothing in the program could notice, there is no counter, and the host prints Java's `StackOverflowError` message.
-- If a `finally`, a try-with-resources or a `catch` in the student's code could see it, the whole program is compiled with a depth counter (0.3 to 0.5 ns per call) and a real Java exception. The note proposed skipping `finally` blocks; we do not, because output would silently be missing. Only a handler that prints and rethrows the same exception, as Leet70's own wrapper does, is exempt.
+- If a `finally`, a try-with-resources or a `catch` in the student's code could see it, the whole program is compiled with a depth counter (0.3 to 0.5 ns per call) and a real Java exception. The note proposed skipping `finally` blocks; we do not, because output would silently be missing. There is no exemption for handlers that rethrow, since they may print first. Leet70's generated wrapper has such a handler in every program, so the caller of the compiler can name files whose handlers do not count; the host then prints what they would have.
 - Library methods are counted through a small wrapper **[idea]**, so their stored code does not change.
 - The counter adds up estimated frame sizes, not calls. A method with 200 `long` variables runs out at 40,000 levels with a 64 MB stack, long before a plain count would stop it. The host passes the limit, because it depends on the stack it reserved.
 
@@ -216,12 +216,14 @@ Pass 5 starts at `main` and follows summaries. A virtual call adds the methods o
 | `millis()`, `nanos() -> i64` | clocks |
 | `exit(status)` | does not return |
 | `trace() -> externref` | capture the stack for a new `Throwable` |
-| `print_trace(externref)` | print its Java lines, using the module's position table |
+| `frames(externref, ptr, cap) -> len` | write its Java frames as text into the buffer, using the module's position table |
 
 | Export | Meaning |
 |---|---|
 | `memory` | the buffer |
 | `run(args_len, stack_limit) -> status` | runs `main` with the arguments found in the buffer; an uncaught exception is printed as Java prints it, and gives status 1 |
+
+The module itself puts a trace together (causes, suppressed exceptions, `... n more`) and sends it to whichever stream the program chose. An uncaught exception goes through the object's own `printStackTrace`, as in Java, so an override is respected. Up to 1,024 frames are kept, Java's default.
 
 Imports that a program does not use are left out. All state is in the instance, so a new instance is a fresh start; Leet70 makes one for each test case.
 
@@ -331,7 +333,7 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 
 | Group | How it fits |
 |---|---|
-| Classes, interfaces, nested, inner, local, anonymous | structs; captured variables and the outer object are fields; statements before `super(...)` run before the struct's Java constructor body, after allocation |
+| Classes, interfaces, nested, inner, local, anonymous | structs; captured variables and the outer object are fields, stored **before** `super(...)` runs, because a superclass constructor may call a method that reads them; statements before `super(...)` run after allocation and before the superclass constructor |
 | Enums, records, sealed types | ordinary classes with generated members; `values()` copies an array |
 | Initialization order | section 4; allocation gives default values, so a method called from a superclass constructor sees them |
 | Generics, inference, erasure, bridges | sections 3 and 4 |
@@ -339,7 +341,7 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 | Lambdas, method references, captures | section 4 |
 | Exceptions, `finally`, try-with-resources, suppressed | section 4; try-with-resources is written out as nested `try` during emission |
 | `switch`, patterns, exhaustiveness, dominance | dense numbers use `br_table`, strings use hash then `equals`, patterns are tests in order; `MatchException` when nothing fits, and around an exception from a record's accessor during matching |
-| `_`, module imports, compact files, instance `main` | parser and pass 3; a compact file is a class without a name |
+| `_`, module imports, compact files, instance `main` | parser and pass 3; a compact file is a class without a name. Launching follows JLS 12.1.4: `main(String[])` wins over `main()`, static or not, and an inherited `main` counts |
 | `var`, for-each, labels, text blocks, concatenation, Unicode escapes | escapes in the lexer; the rest in passes 2 and 4 |
 | Definite assignment, unreachable code, checked exceptions | in pass 4, on the same walk, held back if there are errors |
 | Annotations | parsed and resolved; the built-in ones are checked |

@@ -40,7 +40,7 @@ One entry per decision, newest last. An entry is never rewritten; a later entry 
 
 ## 7. A depth counter whenever the program could notice a stack overflow (2026-12-23)
 
-- **Choice:** count calls if the student's code has a `finally`, or a `catch` that could receive the error, unless it only prints and rethrows.
+- **Choice:** count calls if the student's code has a `finally`, a try-with-resources, or a `catch` that could receive the error. The caller can exclude generated files, such as Leet70's wrapper.
 - **Alternatives:** never count and skip those `finally` blocks, as [C3](research/c3-stack-overflow-and-memory.md) suggested; always count.
 - **Reason:** output that silently goes missing breaks the first rule of the project. The cost is 0.3 to 0.5 ns per call, only in such programs.
 
