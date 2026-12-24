@@ -26,7 +26,7 @@ The [plan](milestone-2.md) is written.
 | Step | State |
 |---|---|
 | 1 Tests first | done: 46 programs in `tests/objects`, `tests/arrays` and `tests/strings`, 167 error cases in `tests/snippets.txt`, and [a table of rules and gaps](../tests/objects/RULES.md) |
-| 2 Types, 3 Declarations, 4 Calls, 5 Flow for fields | the checker is done: `tools/snippets check` gives `javac`'s first error on 1,105 of 1,152 small programs, and the other 47 use later features. Missing: random programs that compare overloads (part of step 4), programs of several files, `protected` between packages. Names that only the JDK has come from `compiler/src/jdk.bin`, written by `tools/jdk-names` |
+| 2 Types, 3 Declarations, 4 Calls, 5 Flow for fields | the checker is done: `tools/snippets check` gives `javac`'s first error on 1,105 of 1,152 small programs, and the other 47 use later features. `tools/fuzz/calls.py` compares random class families with overloads: of 18,000 programs, 9 gave another error first than `javac`, all with several errors in one class family; the chosen overload was always the same. Missing: programs of several files, `protected` between packages. Names that only the JDK has come from `compiler/src/jdk.bin`, written by `tools/jdk-names` |
 | 6 to 13 | not started. Until step 6, programs with objects are checked but not compiled |
 
 ## Done before
