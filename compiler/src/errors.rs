@@ -35,7 +35,6 @@ errors! {
     Expected "expected" "something is missing here";
     Expected2 "expected2" "something is missing here";
     Expected3 "expected3" "something is missing here";
-    Expected4 "expected4" "a class, interface, enum or record is expected here";
     PrematureEof "premature.eof" "the file ends too early; a closing brace may be missing";
     StartOfExpr "illegal.start.of.expr" "an expression cannot start here";
     StartOfStmt "illegal.start.of.stmt" "a statement cannot start here";
@@ -105,7 +104,6 @@ errors! {
     YieldOutside "no.switch.expression" "this yield is not inside a switch expression";
     YieldParen "no.switch.expression.qualify" "this yield is not inside a switch expression; a method with this name needs its class in front";
     ConstantNeeded "const.expr.req" "a case label must be a constant";
-    ConstantLabel "constant.label.not.compatible" "this label does not fit the value of the switch";
     DuplicateCase "duplicate.case.label" "this case is already there";
     DuplicateDefault "duplicate.default.label" "this switch already has a default";
     Preview "preview.feature.disabled.plural" "a switch on this type is a preview feature of Java";
