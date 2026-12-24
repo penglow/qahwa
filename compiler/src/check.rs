@@ -282,6 +282,8 @@ pub struct Checker<'p, 'a> {
     pub notes: Vec<usize>,
     /// The left side of the assignment being checked, if it is `=`.
     pub written: usize,
+    /// Errors about the class being checked that come after all others in it.
+    pub late: Vec<(E, u32)>,
     // The first class, method, field and current local with a name, by name id.
     pub class_of: Vec<u32>,
     pub method_of: Vec<u32>,
@@ -338,6 +340,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             words,
             notes: Vec::new(),
             written: NOWHERE,
+            late: Vec::new(),
             class_of: alloc::vec![NONE; names],
             method_of: alloc::vec![NONE; names],
             field_of: alloc::vec![NONE; names],
@@ -580,6 +583,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         if core::mem::replace(&mut self.classes[class as usize].checked, true) {
             return;
         }
+        let late = core::mem::take(&mut self.late);
         self.class_notes(class);
         self.owes(class);
         let members = self.classes[class as usize].members;
@@ -607,6 +611,8 @@ impl<'p, 'a> Checker<'p, 'a> {
                 Member::Class(c) => self.class(c),
             }
         }
+        let late = core::mem::replace(&mut self.late, late);
+        self.report(late);
         self.endless(class);
         let c = &self.classes[class as usize];
         if c.implicit && self.main_of(class) == NONE {
@@ -820,7 +826,8 @@ impl<'p, 'a> Checker<'p, 'a> {
             }
         }
         self.methods[m as usize].call = self.env.call;
-        if self.env.call.is_none() {
+        let calls = |n| self.is_constructor_call(n);
+        if self.env.call.is_none() && !(body + 1 - self.p.tree.size(body)..body).any(calls) {
             self.first_constructor(m, self.tok(body));
         }
         for i in from..to {

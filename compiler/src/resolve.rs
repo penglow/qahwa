@@ -563,10 +563,11 @@ impl Checker<'_, '_> {
     }
     pub fn call(&mut self, n: usize) -> Ty {
         let constructor = self.is_constructor_call(n);
-        let allowed = !constructor || self.constructor_call_allowed(n);
+        let early = self.env.early;
+        self.env.early |= constructor && self.env.ctor && self.env.call.is_none();
         let (args, wrong, held) = self.arguments(n - 1);
         let t = if constructor {
-            if allowed && !wrong {
+            if !wrong {
                 self.call_constructor(n, &args);
             }
             T_VOID
@@ -574,6 +575,10 @@ impl Checker<'_, '_> {
             self.call_method(n, &args, wrong)
         };
         self.report(held);
+        self.env.early = early;
+        if constructor {
+            self.constructor_call_allowed(n);
+        }
         t
     }
     pub fn report(&mut self, held: Vec<(E, u32)>) {
@@ -581,10 +586,11 @@ impl Checker<'_, '_> {
             self.error_at_pos(e, at)
         }
     }
-    /// `this(...)` and `super(...)` are statements of a constructor's body, and only one of them.
-    fn constructor_call_allowed(&mut self, n: usize) -> bool {
+    /// `this(...)` and `super(...)` are statements of a constructor's body, and only one of them. `javac`
+    /// looks at this after the rest of the class.
+    fn constructor_call_allowed(&mut self, n: usize) {
         let e = if self.env.call == Some(n) {
-            return true;
+            return;
         } else if !self.env.ctor {
             E::CallInConstructor
         } else if self.env.top == n + 1 {
@@ -592,8 +598,7 @@ impl Checker<'_, '_> {
         } else {
             E::CallHere
         };
-        self.error_at(e, n);
-        false
+        self.late.push((e, self.pos(crate::parse::place(&self.p.tree, n))));
     }
     fn call_constructor(&mut self, n: usize, args: &[usize]) {
         let tok = self.tok(n);
