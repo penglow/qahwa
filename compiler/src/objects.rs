@@ -3,7 +3,7 @@
 use crate::check::*;
 use crate::emit::*;
 use crate::fold::*;
-use crate::link::{Func, Need, Target, all_initializers, initializers, may_not_fit, text_method};
+use crate::link::{Func, Need, Target, all_initializers, initializers, may_not_fit, may_throw, text_method};
 use crate::literal::Value;
 use crate::parse::place;
 use crate::tok::{MINUS, PERCENT, PLUS, PLUSPLUS, SLASH};
@@ -292,15 +292,18 @@ fn units(text: &[u8]) -> Vec<u16> {
 impl Emitter<'_, '_, '_> {
     // ---- types ----
 
+    /// The type of the objects that a method is called on.
+    pub fn own_type(&mut self, m: u32) -> W {
+        let class = self.c.methods[m as usize].class;
+        SOLID | REF | self.s.types.heap(self.c, self.c.classes[class as usize].ty)
+    }
     /// The type of the object a method gets.
     pub fn this_type(&mut self, m: u32) -> W {
-        let class = self.c.methods[m as usize].class;
-        let t = if self.l.indirect[m as usize] {
-            T_OBJECT
+        if self.l.indirect[m as usize] {
+            SOLID | REF | self.s.types.class(self.c, OBJECT)
         } else {
-            self.c.classes[class as usize].ty
-        };
-        SOLID | REF | self.s.types.heap(self.c, t)
+            self.own_type(m)
+        }
     }
     fn result_type(&mut self, m: u32) -> W {
         if self.l.wide[m as usize] {
@@ -645,20 +648,48 @@ impl Emitter<'_, '_, '_> {
     /// Is this a short expression that changes nothing and cannot fail? Then it does not matter whether a
     /// check comes before or after it.
     fn pure(&self, n: usize) -> bool {
-        self.c.value(n).is_some()
-            || self.c.p.tree.size(n) <= 24
-                && (n + 1 - self.c.p.tree.size(n)..=n).all(|x| {
-                    self.c.value(x).is_some()
-                        || match self.c.kind(x) {
-                            Name => {
-                                let s = self.c.sym[x];
-                                s & FIELD == 0 || s != NONE && self.c.fields[(s & !FIELD) as usize].flags & STAT == 0
-                            }
-                            LitNull | This | AndMark | OrMark | CondMark | CondElse | Cond | And | Or | Unary | BinShr | BinUshr | BinGe => true,
-                            Binary => self.c.ty[x] != T_STRING && !matches!(self.c.op(x), SLASH | PERCENT),
-                            _ => false,
-                        }
-                })
+        let c = &self.c;
+        let (mut x, mut room) = (n + 1, 20);
+        while x > n + 1 - c.p.tree.size(n) {
+            x -= 1;
+            room -= 1;
+            if c.value(x).is_some() {
+                x = x + 1 - c.p.tree.size(x);
+                continue;
+            }
+            let s = c.sym[x];
+            let fine = match c.kind(x) {
+                // The stored library has no nodes for these two.
+                TyPrim => {
+                    room += 1;
+                    true
+                }
+                Name if !c.is_value(x) => {
+                    room += 1;
+                    true
+                }
+                Name | FieldGet => {
+                    let own = c.kind(x) == Name || c.kind(x - 1) == This;
+                    own && (s & FIELD == 0 || c.fields.get((s & !FIELD) as usize).is_some_and(|f| f.flags & STAT == 0))
+                }
+                Cast => c.ty[x] < T_NULL,
+                Call => c.methods.get(s as usize).is_some_and(|m| {
+                    let name = c.p.names.get(m.name);
+                    m.flags & LATER != 0
+                        && matches!(
+                            name,
+                            b"abs" | b"sqrt" | b"floor" | b"ceil" | b"nearest" | b"bits" | b"real" | b"min" | b"max" | b"zeros" | b"low" | b"ones"
+                        )
+                }),
+                Args | LitNull | This | AndMark | OrMark | CondMark | CondElse | Cond | And | Or | Unary | BinShr | BinUshr | BinGe => true,
+                Binary => c.ty[x] != T_STRING && !(matches!(c.op(x), SLASH | PERCENT) && may_throw(c, x)),
+                _ => false,
+            };
+            if !fine || room == 0 {
+                return false;
+            }
+        }
+        true
     }
 
     // ---- objects ----
@@ -819,7 +850,10 @@ impl Emitter<'_, '_, '_> {
             }
             self.mark = self.c.tok(n - 1);
             self.first_use(self.c.methods[m as usize].class);
-            return self.call_method(m);
+            return match self.small(m) {
+                Some(value) => self.inline(m, value),
+                None => self.call_method(m),
+            };
         }
         // The object goes last, because Java looks at it after the arguments.
         let object = match q {
@@ -867,14 +901,53 @@ impl Emitter<'_, '_, '_> {
     }
     /// Calls `to`, found through `m`, on the object of the class `on` on the stack.
     pub fn exact(&mut self, m: u32, to: u32, on: u32) {
-        let w = self.this_type(to);
+        let small = self.small(to);
+        let w = if small.is_some() { self.own_type(to) } else { self.this_type(to) };
         let lowest = |class: u32| self.l.lowest[self.c.classes[class as usize].ty as usize];
         let (on, class) = (lowest(on), lowest(self.c.methods[to as usize].class));
-        if !self.l.indirect[to as usize] && on != NONE && (class == NONE || !self.c.above[on as usize].contains(&class)) {
+        if (small.is_some() || !self.l.indirect[to as usize]) && on != NONE && (class == NONE || !self.c.above[on as usize].contains(&class)) {
             self.gc(REF_CAST, &[w & !(REF | SOLID)]);
+        }
+        if let Some(value) = small {
+            return self.inline(to, value);
         }
         self.call_method(to);
         self.narrow(to, m);
+    }
+    /// The value that a method returns, if that is all it does and it cannot fail. Such a method needs no
+    /// call, because no stack trace can show it.
+    fn small(&self, m: u32) -> Option<usize> {
+        let body = self.c.methods[m as usize].body?;
+        let only = self.c.kind(body - 1) == Return && self.c.p.tree.size(body) == self.c.p.tree.size(body - 1) + 2;
+        (only && self.pure(body - 2)).then_some(body - 2)
+    }
+    /// Works out the `value` that a method returns. Its arguments, and then its object, are on the stack.
+    fn inline(&mut self, m: u32, value: usize) {
+        let mut types: Vec<W> = self.c.types_of(m).to_vec();
+        for t in &mut types {
+            *t = self.wasm(*t)
+        }
+        let x = &self.c.methods[m as usize];
+        let (class, ret) = (x.class, x.ret);
+        if x.flags & STAT == 0 {
+            let own = self.own_type(m);
+            types.push(own)
+        }
+        let locals: Vec<u32> = types.iter().map(|w| self.take(*w)).collect();
+        for l in locals.iter().rev() {
+            self.arg(LOCAL_SET, *l)
+        }
+        for (p, l) in self.c.parameters(m).into_iter().zip(&locals) {
+            self.c.locals[p].slot = *l
+        }
+        let outer = (self.class, self.this, self.mark);
+        self.class = class;
+        self.this = locals.last().copied().unwrap_or(0);
+        self.value_as(value, ret);
+        (self.class, self.this, self.mark) = outer;
+        for (w, l) in types.into_iter().zip(locals) {
+            self.give(w, l)
+        }
     }
     /// The result of `from` is on the stack; the caller expects that of `m`.
     fn narrow(&mut self, from: u32, m: u32) {

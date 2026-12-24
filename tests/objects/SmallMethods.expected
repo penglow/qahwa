@@ -1,0 +1,14 @@
+javac: ok
+exit: 1
+stdout: 98 bytes
+9
+[1][2][3][4]-2
+3.0 -56
+18 -81 54; 7 17 12; 0 0 0; 2 1 6; 0 0 0; 
+4
+[8]Loud starts
+8
+bafalsetrue
+stderr: 208 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "SmallMethods$Link.name()" because the return value of "SmallMethods$Link.next()" is null
+	at SmallMethods.main(SmallMethods.java:135)

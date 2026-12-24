@@ -185,6 +185,13 @@ impl Checker<'_, '_> {
         let args = n - 1;
         (self.p.tree.size(n) > self.p.tree.size(args) + 1).then(|| self.p.tree.before(args))
     }
+    /// The local variables that are the parameters of a method with a body.
+    pub fn parameters(&self, m: u32) -> Vec<usize> {
+        let x = &self.methods[m as usize];
+        let Some(body) = x.body else { return Vec::new() };
+        let all = x.node + 1 - self.p.tree.size(x.node)..body + 1 - self.p.tree.size(body);
+        all.filter(|n| matches!(self.kind(*n), Param | VarParam)).map(|n| self.sym[n] as usize).collect()
+    }
     /// Is `n` a value, not the name of a class?
     pub fn is_value(&self, n: usize) -> bool {
         self.ty[n] != ERR

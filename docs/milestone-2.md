@@ -28,7 +28,7 @@ Each step ends with a command that proves it. Everything from milestone 1 must k
 
 **Order:** 1 first. Then 2 to 5 in the checker and 6 in the emitter side by side, then 7, 8 and 9. Step 10 waits until the emitter's input has settled, because changing a stored form is more work than changing text.
 
-**Size limit:** `tools/check` allows 285,000 bytes for the whole compiler, library included. It had 271,084 after step 10; the rest is room for steps 11 to 13 and the fixes from the review.
+**Size limit:** `tools/check` allows 295,000 bytes for the whole compiler, library included. It had 271,084 after step 10; the errors like `javac` of step 11 took 10,000 bytes, and the faster code of step 12 takes about as much. The plan for everything together stays 400,000 bytes.
 
 **The target is 400 KB** for the finished compiler, uncompressed, with every planned feature. Abdullah decided this on 2026-12-24, after the count below. The old target was 300 KB, and the plain estimate is about 515 KB, so each part has a budget that is lower than its estimate:
 

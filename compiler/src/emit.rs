@@ -507,7 +507,7 @@ impl Emitter<'_, '_, '_> {
                 self.begin(m);
                 if !stat {
                     self.this = self.params - 1;
-                    let own = SOLID | REF | self.s.types.heap(self.c, self.c.classes[class as usize].ty);
+                    let own = self.own_type(m);
                     if self.l.indirect[m as usize] && own != SOLID | object {
                         self.arg(LOCAL_GET, self.this);
                         self.this = self.take(own);
@@ -659,16 +659,9 @@ impl Emitter<'_, '_, '_> {
         self.class = x.class;
         self.ret = x.ret;
         self.places = u32::from(x.flags & STAT == 0);
-        let (node, body) = (x.node, x.body);
-        let Some(body) = body else { return };
-        let mut i = 0;
-        for n in node + 1 - self.c.p.tree.size(node)..body + 1 - self.c.p.tree.size(body) {
-            if matches!(self.c.kind(n), Param | VarParam) {
-                let v = self.c.sym[n] as usize;
-                self.c.locals[v].slot = i;
-                self.places += places(self.c.locals[v].ty);
-                i += 1;
-            }
+        for (i, v) in self.c.parameters(m).into_iter().enumerate() {
+            self.c.locals[v].slot = i as u32;
+            self.places += places(self.c.locals[v].ty);
         }
     }
     /// The code of a constructor, on the object in `this`.
