@@ -598,6 +598,7 @@ impl Emitter<'_, '_, '_> {
                 self.begin(m);
                 self.creates = true;
                 self.this = self.take(own);
+                self.mark = self.c.classes[class as usize].tok;
                 self.allocate(class);
                 self.arg(LOCAL_SET, self.this);
                 if self.l.method[m as usize] != NONE {
