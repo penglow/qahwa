@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 94 bytes
+3
+b
+java.lang.String
+true false true
+next 1
+next 2
+1
+cabc
+16
+a,b,c,
+96354
+abc5abcabcabcabcabc
+stderr: 0 bytes

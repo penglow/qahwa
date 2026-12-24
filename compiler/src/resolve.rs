@@ -278,23 +278,22 @@ impl Checker<'_, '_> {
             return Some(ERR);
         }
         self.sym[n] = s;
-        if s & FIELD != 0 {
-            let t = self.use_field(s & !FIELD);
-            return Some(t);
-        }
-        let l = &self.locals[s as usize];
-        if l.flags & PENDING != 0 {
-            return Some(self.error(E::CannotInfer, l.tok));
-        }
-        Some(l.ty)
-    }
-    pub fn name(&mut self, n: usize) -> Ty {
-        let t = self.variable_named(n).unwrap_or_else(|| self.error(E::CannotResolve, self.tok(n)));
-        let s = self.sym[n];
-        if s != NONE && t != ERR && self.kind(n) == Name {
+        let t = if s & FIELD != 0 {
+            self.use_field(s & !FIELD)
+        } else {
+            let l = &self.locals[s as usize];
+            if l.flags & PENDING != 0 {
+                return Some(self.error(E::CannotInfer, l.tok));
+            }
+            l.ty
+        };
+        if t != ERR && self.kind(n) == Name {
             self.cst[n] = self.var(s).cst
         }
-        t
+        Some(t)
+    }
+    pub fn name(&mut self, n: usize) -> Ty {
+        self.variable_named(n).unwrap_or_else(|| self.error(E::CannotResolve, self.tok(n)))
     }
     /// What `n`, which stands before a dot, means. If `package`, it may be a package.
     pub fn site(&mut self, n: usize, package: bool) -> Place {
