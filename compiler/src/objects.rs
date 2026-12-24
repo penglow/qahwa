@@ -346,6 +346,25 @@ impl Emitter<'_, '_, '_> {
         }
         self.s.strings[id]
     }
+    /// Makes an array of type `t` with the string constants of all code so far.
+    pub fn all_strings(&mut self, t: Ty) {
+        let all: Vec<u32> = self.s.strings.iter().copied().filter(|g| *g != NONE).collect();
+        let w = self.wasm(t);
+        self.int(all.len() as i32);
+        self.new_array(t);
+        let array = self.take(w);
+        self.arg(LOCAL_SET, array);
+        let r = self.s.types.raw(REFS);
+        for (i, g) in all.into_iter().enumerate() {
+            self.arg(LOCAL_GET, array);
+            self.raw(t);
+            self.int(i as i32);
+            self.arg(GLOBAL_GET, g);
+            self.gc(ARRAY_SET, &[r]);
+        }
+        self.arg(LOCAL_GET, array);
+        self.give(w, array);
+    }
     /// Puts `n` on the stack as the string that `+` makes of it.
     pub fn text(&mut self, n: usize) {
         let t = self.c.ty[n];
@@ -749,7 +768,8 @@ impl Emitter<'_, '_, '_> {
         }
         // The object goes last, because Java looks at it after the arguments.
         let object = match q {
-            Some(q) if !args.is_empty() => Some((q, self.hold(q, &args))),
+            Some(q) if !args.is_empty() && self.c.value(q).is_none() => Some((q, self.hold(q, &args))),
+            Some(_) if !args.is_empty() => None,
             Some(q) => {
                 self.value(q);
                 None
@@ -763,10 +783,12 @@ impl Emitter<'_, '_, '_> {
             if let Some((_, h)) = object {
                 self.held(h);
                 self.release(h);
+            } else if !args.is_empty() {
+                self.value(q)
             }
             on = self.c.class_type(self.c.ty[q]).unwrap_or(OBJECT);
             // What was in a local may be null for the validator, although it never is.
-            if object.is_some_and(|o| matches!(o.1, Held::Temp(..))) && matches!(self.c.kind(q), New) {
+            if object.is_some_and(|o| matches!(o.1, Held::Temp(..))) && self.c.never_null(q) {
                 self.op(REF_AS_NON_NULL)
             }
             self.not_null(q, Act::Call(m, on));
@@ -1558,9 +1580,29 @@ impl Emitter<'_, '_, '_> {
             b"store8" => self.code.extend_from_slice(&[I32_STORE8, 0, 0]),
             b"store32" => self.code.extend_from_slice(&[I32_STORE, 2, 0]),
             b"copy" if count == 3 => self.code.extend_from_slice(&[0xfc, 10, 0, 0]),
-            b"copy" => {
+            b"copy" if first.and_then(|t| self.c.class_type(t)) == Some(self.c.chars) => {
                 let r = self.s.types.raw(1);
                 self.gc(ARRAY_COPY, &[r, r])
+            }
+            b"copy" => {
+                // Between Java arrays of one type: the raw arrays lie in them.
+                let t = first.unwrap_or(ERR);
+                let w = self.wasm(t);
+                let (count, start, from, at) = (self.take(I32), self.take(I32), self.take(w), self.take(I32));
+                for l in [count, start, from, at] {
+                    self.arg(LOCAL_SET, l)
+                }
+                self.raw(t);
+                self.arg(LOCAL_GET, at);
+                self.arg(LOCAL_GET, from);
+                self.raw(t);
+                self.arg(LOCAL_GET, start);
+                self.arg(LOCAL_GET, count);
+                let r = self.s.types.raw(storage(self.c.element(t)));
+                self.gc(ARRAY_COPY, &[r, r]);
+                for (w, l) in [(I32, count), (I32, start), (w, from), (I32, at)] {
+                    self.give(w, l)
+                }
             }
             b"chars" => {
                 let r = self.s.types.raw(1);
@@ -1595,6 +1637,32 @@ impl Emitter<'_, '_, '_> {
             }
             b"bits" => self.op(if first == Some(T_FLOAT) { I32_REINTERPRET } else { I64_REINTERPRET }),
             b"real" => self.op(if first == Some(T_INT) { F32_REINTERPRET } else { F64_REINTERPRET }),
+            b"zeros" | b"low" | b"ones" => {
+                let op = match self.c.p.names.get(x.name)[0] {
+                    b'z' => I32_CLZ,
+                    b'l' => I32_CTZ,
+                    _ => I32_POPCNT,
+                };
+                if first == Some(T_INT) {
+                    self.op(op)
+                } else {
+                    self.op(op + (I64_CLZ - I32_CLZ));
+                    self.op(I32_WRAP)
+                }
+            }
+            b"divide" => self.op(if first == Some(T_INT) { I32_DIV_U } else { I64_DIV_U }),
+            b"rest" => self.op(if first == Some(T_INT) { I32_REM_U } else { I64_REM_U }),
+            b"abs" => self.op(if first == Some(T_FLOAT) { F32_ABS } else { F64_ABS }),
+            b"min" => self.op(if first == Some(T_FLOAT) { F32_MIN } else { F64_MIN }),
+            b"max" => self.op(if first == Some(T_FLOAT) { F32_MAX } else { F64_MAX }),
+            b"floor" => self.op(F64_FLOOR),
+            b"ceil" => self.op(F64_CEIL),
+            b"nearest" => self.op(F64_NEAREST),
+            b"sqrt" => self.op(F64_SQRT),
+            b"constants" => {
+                let f = self.l.find(Func::Constants);
+                self.call(f)
+            }
             b"write" => self.arg(CALL, WRITE),
             b"raise" => {
                 self.arg(CALL, TRACE);

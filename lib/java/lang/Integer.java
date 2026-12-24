@@ -7,54 +7,107 @@ public final class Integer {
     public static final int BYTES = 4;
     public native Integer(int a) { }
     public native Integer(String a) { }
-    public static native int bitCount(int a);
+    public static int bitCount(int a) {
+        return Mem.ones(a);
+    }
     public native byte byteValue();
-    public static native int compare(int a, int b);
+    public static int compare(int a, int b) {
+        return a < b ? -1 : a == b ? 0 : 1;
+    }
     public native int compareTo(Integer a);
-    public static native int compareUnsigned(int a, int b);
-    public static native int divideUnsigned(int a, int b);
+    public static int compareUnsigned(int a, int b) {
+        return compare(a + 0x80000000, b + 0x80000000);
+    }
+    public static int divideUnsigned(int a, int b) {
+        if (b == 0) Fail.divide();
+        return Mem.divide(a, b);
+    }
     public native double doubleValue();
     public native boolean equals(Object a);
     public native float floatValue();
     public native int hashCode();
-    public static native int hashCode(int a);
-    public static native int highestOneBit(int a);
+    public static int hashCode(int a) {
+        return a;
+    }
+    public static int highestOneBit(int a) {
+        return a & 0x80000000 >>> Mem.zeros(a);
+    }
     public native int intValue();
     public native long longValue();
-    public static native int lowestOneBit(int a);
-    public static native int max(int a, int b);
-    public static native int min(int a, int b);
-    public static native int numberOfLeadingZeros(int a);
-    public static native int numberOfTrailingZeros(int a);
-    public static native int parseInt(CharSequence a, int b, int c, int d);
-    public static native int parseInt(String a);
-    public static native int parseInt(String a, int b);
-    public static native int remainderUnsigned(int a, int b);
-    public static native int reverse(int a);
-    public static native int reverseBytes(int a);
-    public static native int rotateLeft(int a, int b);
-    public static native int rotateRight(int a, int b);
-    public native short shortValue();
-    public static native int signum(int a);
-    public static native int sum(int a, int b);
-    public static native String toBinaryString(int a);
-    public static String toHexString(int a) {
-        int at = Numbers.TEXT + 8;
-        do {
-            at--;
-            int d = a & 15;
-            Mem.store8(at, d < 10 ? '0' + d : 'a' + d - 10);
-            a >>>= 4;
-        } while (a != 0);
-        return Text.ascii(at, Numbers.TEXT + 8 - at);
+    public static int lowestOneBit(int a) {
+        return a & -a;
     }
-    public static native String toOctalString(int a);
+    public static int max(int a, int b) {
+        return a > b ? a : b;
+    }
+    public static int min(int a, int b) {
+        return a < b ? a : b;
+    }
+    public static int numberOfLeadingZeros(int a) {
+        return Mem.zeros(a);
+    }
+    public static int numberOfTrailingZeros(int a) {
+        return Mem.low(a);
+    }
+    public static int parseInt(CharSequence a, int b, int c, int d) {
+        return (int) Parse.part(a, b, c, d, false);
+    }
+    public static int parseInt(String a) {
+        return (int) Parse.integer(a, 10, false, true);
+    }
+    public static int parseInt(String a, int b) {
+        return (int) Parse.integer(a, b, false, false);
+    }
+    public static int remainderUnsigned(int a, int b) {
+        if (b == 0) Fail.divide();
+        return Mem.rest(a, b);
+    }
+    public static int reverse(int a) {
+        a = a >>> 1 & 0x55555555 | (a & 0x55555555) << 1;
+        a = a >>> 2 & 0x33333333 | (a & 0x33333333) << 2;
+        return reverseBytes(a >>> 4 & 0x0F0F0F0F | (a & 0x0F0F0F0F) << 4);
+    }
+    public static int reverseBytes(int a) {
+        return a << 24 | (a & 0xFF00) << 8 | a >>> 8 & 0xFF00 | a >>> 24;
+    }
+    public static int rotateLeft(int a, int b) {
+        return a << b | a >>> -b;
+    }
+    public static int rotateRight(int a, int b) {
+        return a >>> b | a << -b;
+    }
+    public native short shortValue();
+    public static int signum(int a) {
+        return a >> 31 | -a >>> 31;
+    }
+    public static int sum(int a, int b) {
+        return a + b;
+    }
+    public static String toBinaryString(int a) {
+        return Numbers.bits(a & 0xFFFFFFFFL, 1);
+    }
+    public static String toHexString(int a) {
+        return Numbers.bits(a & 0xFFFFFFFFL, 4);
+    }
+    public static String toOctalString(int a) {
+        return Numbers.bits(a & 0xFFFFFFFFL, 3);
+    }
     public native String toString();
-    public static native String toString(int a);
-    public static native String toString(int a, int b);
-    public static native long toUnsignedLong(int a);
-    public static native String toUnsignedString(int a);
-    public static native String toUnsignedString(int a, int b);
+    public static String toString(int a) {
+        return Text.of(a);
+    }
+    public static String toString(int a, int b) {
+        return Numbers.radix(a, b);
+    }
+    public static long toUnsignedLong(int a) {
+        return a & 0xFFFFFFFFL;
+    }
+    public static String toUnsignedString(int a) {
+        return Text.of(a & 0xFFFFFFFFL);
+    }
+    public static String toUnsignedString(int a, int b) {
+        return Numbers.radix(a & 0xFFFFFFFFL, b);
+    }
     public static native Integer valueOf(String a);
     public static native Integer valueOf(String a, int b);
     public static native Integer valueOf(int a);

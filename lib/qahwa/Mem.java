@@ -15,6 +15,29 @@ class Mem {
     static native float real(int bits);
     static native double real(long bits);
 
+    // Zeros before the first 1, zeros after the last, the number of ones, and division without signs.
+    static native int zeros(int x);
+    static native int zeros(long x);
+    static native int low(int x);
+    static native int low(long x);
+    static native int ones(int x);
+    static native int ones(long x);
+    static native int divide(int a, int b);
+    static native long divide(long a, long b);
+    static native int rest(int a, int b);
+    static native long rest(long a, long b);
+
+    static native float abs(float x);
+    static native double abs(double x);
+    static native float min(float a, float b);
+    static native double min(double a, double b);
+    static native float max(float a, float b);
+    static native double max(double a, double b);
+    static native double floor(double x);
+    static native double ceil(double x);
+    static native double nearest(double x);
+    static native double sqrt(double x);
+
     // Raw arrays. The engine stops the program if a place is outside, so check first.
     static native Chars chars(int size);
     static native Chars data(char[] of);
@@ -22,6 +45,15 @@ class Mem {
     static native char get(Chars a, int i);
     static native void set(Chars a, int i, int c);
     static native void copy(Chars to, int at, Chars from, int start, int count);
+    // Between Java arrays, also after checking.
+    static native void copy(boolean[] to, int at, boolean[] from, int start, int count);
+    static native void copy(byte[] to, int at, byte[] from, int start, int count);
+    static native void copy(short[] to, int at, short[] from, int start, int count);
+    static native void copy(char[] to, int at, char[] from, int start, int count);
+    static native void copy(int[] to, int at, int[] from, int start, int count);
+    static native void copy(long[] to, int at, long[] from, int start, int count);
+    static native void copy(float[] to, int at, float[] from, int start, int count);
+    static native void copy(double[] to, int at, double[] from, int start, int count);
     // Is `i` negative or not below `size`?
     static native boolean outside(int i, int size);
 
@@ -32,6 +64,9 @@ class Mem {
     // The hidden hash, 0 until there is one.
     static native int hash(Object o);
     static native void hash(Object o, int hash);
+
+    // All string constants of the program.
+    static native String[] constants();
 
     static native void write(int stream, int at, int count);
     // Ends the program with the failure noted in `Fail`.

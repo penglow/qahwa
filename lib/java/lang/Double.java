@@ -15,30 +15,58 @@ public final class Double {
     public native Double(double a) { }
     public native Double(String a) { }
     public native byte byteValue();
-    public static native int compare(double a, double b);
+    public static int compare(double a, double b) {
+        if (a < b) return -1;
+        if (a > b) return 1;
+        return Long.compare(doubleToLongBits(a), doubleToLongBits(b));
+    }
     public native int compareTo(Double a);
-    public static native long doubleToLongBits(double a);
-    public static native long doubleToRawLongBits(double a);
+    public static long doubleToLongBits(double a) {
+        return a != a ? 0x7FF8000000000000L : Mem.bits(a);
+    }
+    public static long doubleToRawLongBits(double a) {
+        return Mem.bits(a);
+    }
     public native double doubleValue();
     public native boolean equals(Object a);
     public native float floatValue();
     public native int hashCode();
-    public static native int hashCode(double a);
+    public static int hashCode(double a) {
+        return Long.hashCode(doubleToLongBits(a));
+    }
     public native int intValue();
-    public static native boolean isFinite(double a);
+    public static boolean isFinite(double a) {
+        return Mem.abs(a) <= MAX_VALUE;
+    }
     public native boolean isInfinite();
-    public static native boolean isInfinite(double a);
+    public static boolean isInfinite(double a) {
+        return Mem.abs(a) > MAX_VALUE;
+    }
     public native boolean isNaN();
-    public static native boolean isNaN(double a);
-    public static native double longBitsToDouble(long a);
+    public static boolean isNaN(double a) {
+        return a != a;
+    }
+    public static double longBitsToDouble(long a) {
+        return Mem.real(a);
+    }
     public native long longValue();
-    public static native double max(double a, double b);
-    public static native double min(double a, double b);
-    public static native double parseDouble(String a);
+    public static double max(double a, double b) {
+        return Mem.max(a, b);
+    }
+    public static double min(double a, double b) {
+        return Mem.min(a, b);
+    }
+    public static double parseDouble(String a) {
+        return Mem.real(Parse.real(a, 52, 1075, 0x7FF, 63));
+    }
     public native short shortValue();
-    public static native double sum(double a, double b);
+    public static double sum(double a, double b) {
+        return a + b;
+    }
     public native String toString();
-    public static native String toString(double a);
+    public static String toString(double a) {
+        return Text.of(a);
+    }
     public static native Double valueOf(String a);
     public static native Double valueOf(double a);
 }

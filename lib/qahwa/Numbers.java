@@ -45,6 +45,34 @@ class Numbers {
         return n;
     }
 
+    // In base 2, 8 or 16: `shift` bits a digit, without a sign.
+    static String bits(long x, int shift) {
+        int at = DIGITS + 24, mask = (1 << shift) - 1;
+        do {
+            at--;
+            Mem.store8(at, Character.forDigit((int) x & mask, 16));
+            x >>>= shift;
+        } while (x != 0);
+        return Text.ascii(at, DIGITS + 24 - at);
+    }
+
+    static String radix(long x, int radix) {
+        if (radix < 2 || radix > 36) radix = 10;
+        int at = DIGITS + 24;
+        boolean minus = x < 0;
+        if (!minus) x = -x;
+        do {
+            at--;
+            Mem.store8(at, Character.forDigit((int) -(x % radix), 36));
+            x /= radix;
+        } while (x != 0);
+        if (minus) {
+            at--;
+            Mem.store8(at, '-');
+        }
+        return Text.ascii(at, DIGITS + 24 - at);
+    }
+
     static int text(float x) {
         return real(Mem.bits(x) & 0xFFFFFFFFL, 23, 150, 0xFF, 31, 8);
     }
@@ -187,7 +215,7 @@ class Numbers {
     }
 
     
-    static void multiply(int a) {
+    static boolean multiply(int a) {
         for (int i = 0; i < 24; i += 4) Mem.store32(PRODUCT + i, 0);
         for (int i = 0; i < 24; i += 4) {
             long x = Mem.load32(a + i) & 0xFFFFFFFFL;
@@ -205,6 +233,7 @@ class Numbers {
             int x = Mem.load32(PRODUCT + 24 + i);
             Mem.store32(a + i, top ? x : x << 1 | Mem.load32(PRODUCT + 20 + i) >>> 31);
         }
+        return top;
     }
 
     

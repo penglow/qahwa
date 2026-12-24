@@ -39,12 +39,13 @@ macro_rules! library {
     ($($name:literal)*) => { [$(File { name: $name, text: include_bytes!(concat!(env!("OUT_DIR"), "/", $name)) }),*] };
 }
 /// `Object` and `String` come first; the checker counts on that.
-pub const LIBRARY: [File; 22] = library!(
+pub const LIBRARY: [File; 29] = library!(
     "java/lang/Object.java" "java/lang/String.java" "java/lang/CharSequence.java" "java/lang/StringBuilder.java"
     "java/lang/Class.java" "java/lang/System.java" "java/lang/IO.java" "java/lang/Math.java" "java/lang/Boolean.java"
     "java/lang/Character.java" "java/lang/Integer.java" "java/lang/Long.java" "java/lang/Double.java" "java/io/PrintStream.java"
     "qahwa/Mem.java" "qahwa/Numbers.java" "qahwa/Out.java" "qahwa/Uncaught.java" "qahwa/Chars.java" "qahwa/Fail.java"
-    "qahwa/Start.java" "qahwa/Text.java"
+    "qahwa/Start.java" "qahwa/Text.java" "qahwa/Pool.java" "qahwa/Parse.java" "qahwa/Pattern.java" "qahwa/Unicode.java" "qahwa/Tables.java"
+    "qahwa/Utf8.java" "qahwa/Copy.java"
 );
 
 pub enum Outcome {

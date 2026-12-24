@@ -2,7 +2,9 @@ package java.lang;
 
 public interface CharSequence {
     char charAt(int a);
-    default native boolean isEmpty();
+    default boolean isEmpty() {
+        return length() == 0;
+    }
     int length();
     CharSequence subSequence(int a, int b);
     String toString();

@@ -1,14 +1,14 @@
 package java.lang;
 
 public final class String implements CharSequence {
-    // The compiler writes constants with these three fields, in this order. A constant has no `data` until
+    // The compiler writes constants with these three fields, in this order. A constant has no `value` until
     // it is first read; until then `hash` is the address of its text in memory.
-    Chars data;
+    private Chars value;
     final int length;
-    int hash;
+    private int hash;
 
-    String(Chars data, int length) {
-        this.data = data;
+    String(Chars value, int length) {
+        this.value = value;
         this.length = length;
     }
 
@@ -21,7 +21,7 @@ public final class String implements CharSequence {
 
     // The array that starts with the units of this string. It may be longer.
     Chars chars() {
-        Chars c = data;
+        Chars c = value;
         return c != null ? c : load();
     }
 
@@ -33,33 +33,174 @@ public final class String implements CharSequence {
         } else {
             for (int i = 0; i < n; i++) Mem.set(c, i, Mem.load8(at + 2 * i) | Mem.load8(at + 2 * i + 1) << 8);
         }
-        data = c;
+        value = c;
         hash = 0;
         return c;
     }
 
-    public native String(StringBuilder a) { }
+    // Part of an array.
+    static String part(Chars c, int from, int to) {
+        Chars d = Mem.chars(to - from);
+        Mem.copy(d, 0, c, from, to - from);
+        return new String(d, to - from);
+    }
+
+    static String part(char[] value, int offset, int count) {
+        int n = value.length;
+        if ((offset | count | offset + count | n - offset - count) < 0) Fail.count(offset, count, n);
+        return part(Mem.data(value), offset, offset + count);
+    }
+
+    // Does the JDK store it with two bytes for each character? Its code has other line numbers then.
+    boolean wide() {
+        Chars c = chars();
+        for (int i = 0; i < length; i++) if (Mem.get(c, i) > 255) return true;
+        return false;
+    }
+
+    public String() {
+        this.value = Mem.chars(0);
+        this.length = 0;
+    }
+
+    public String(String original) {
+        this.value = original.value;
+        this.length = original.length;
+        if (value == null) value = original.chars();
+        this.hash = original.hash;
+    }
+
+    public String(StringBuilder asb) {
+        if (asb == null) Fail.nothing("Cannot invoke \"java.lang.AbstractStringBuilder.getValue()\" because \"asb\" is null");
+        int n = asb.length();
+        Chars c = Mem.chars(n);
+        Mem.copy(c, 0, asb.value, 0, n);
+        this.value = c;
+        this.length = n;
+    }
+
+    public String(char[] value) {
+        this(value, 0, value.length);
+    }
+
+    public String(char[] value, int offset, int count) {
+        String s = part(value, offset, count);
+        this.value = s.value;
+        this.length = count;
+    }
+
+    public String(int[] codePoints, int offset, int count) {
+        int n = codePoints.length;
+        if ((offset | count | offset + count | n - offset - count) < 0) Fail.count(offset, count, n);
+        StringBuilder b = new StringBuilder(count);
+        for (int i = offset; i < offset + count; i++) {
+            if (!Character.isValidCodePoint(codePoints[i])) Fail.argument(Integer.toString(codePoints[i]));
+            b.appendCodePoint(codePoints[i]);
+        }
+        this.value = b.value;
+        this.length = b.length();
+    }
+
+    public String(byte[] bytes) {
+        this(bytes, 0, bytes.length);
+    }
+
+    public String(byte[] bytes, int offset, int length) {
+        int n = bytes.length;
+        if ((offset | length | offset + length | n - offset - length) < 0) Fail.count(offset, length, n);
+        Chars c = Mem.chars(length);
+        this.length = Utf8.decode(bytes, offset, offset + length, c);
+        this.value = c;
+    }
+
     public native String(byte[] a, String b) { }
-    public native String(byte[] a, int b, int c) { }
-    public native String(byte[] a) { }
-    public native String(char[] a, int b, int c) { }
-    public native String(char[] a) { }
-    public native String(String a) { }
-    public native String() { }
     public native String(byte[] a, int b, int c, String d) { }
-    public native String(byte[] a, int b) { }
-    public native String(byte[] a, int b, int c, int d) { }
-    public native String(int[] a, int b, int c) { }
-    public native char charAt(int a);
-    public native int codePointAt(int a);
-    public native int compareTo(String a);
-    public native int compareToIgnoreCase(String a);
-    public native String concat(String a);
-    public native boolean contains(CharSequence a);
-    public native boolean contentEquals(CharSequence a);
-    public static native String copyValueOf(char[] a);
-    public static native String copyValueOf(char[] a, int b, int c);
-    public native boolean endsWith(String a);
+
+    public String(byte[] ascii, int hibyte) {
+        this(ascii, hibyte, 0, ascii.length);
+    }
+
+    public String(byte[] ascii, int hibyte, int offset, int count) {
+        int n = ascii.length;
+        if ((offset | count | offset + count | n - offset - count) < 0) Fail.count(offset, count, n);
+        Chars c = Mem.chars(count);
+        for (int i = 0; i < count; i++) Mem.set(c, i, hibyte << 8 | ascii[offset + i] & 255);
+        this.value = c;
+        this.length = count;
+    }
+
+    public char charAt(int index) {
+        if (Mem.outside(index, length)) {
+            Fail.outside(index, length, wide() ? "java.lang.StringUTF16.checkIndex(StringUTF16.java:1650)\njava.lang.StringUTF16.charAt(StringUTF16.java:1551)\njava.lang.String.charAt(String.java:1626)"
+                : "java.lang.StringLatin1.charAt(StringLatin1.java:45)\njava.lang.String.charAt(String.java:1624)");
+        }
+        Chars c = value;
+        return Mem.get(c != null ? c : load(), index);
+    }
+
+    public int codePointAt(int index) {
+        if (Mem.outside(index, length)) Fail.outside(index, length, null);
+        return Text.codePoint(chars(), index, length);
+    }
+
+    public int compareTo(String anotherString) {
+        Chars d = anotherString.value;
+        if (d == null) d = anotherString.chars();
+        Chars c = chars();
+        int n = length < anotherString.length ? length : anotherString.length;
+        for (int i = 0; i < n; i++) if (Mem.get(c, i) != Mem.get(d, i)) return Mem.get(c, i) - Mem.get(d, i);
+        return length - anotherString.length;
+    }
+
+    public int compareToIgnoreCase(String s2) {
+        Chars d = s2.value;
+        if (d == null) d = s2.chars();
+        Chars c = chars();
+        int m = s2.length, n = length < m ? length : m;
+        for (int i = 0; i < n; i++) {
+            int a = Mem.get(c, i), b = Mem.get(d, i);
+            if (a == b) continue;
+            int x = Text.around(c, 0, i, length), y = Text.around(d, 0, i, m);
+            // The JDK looks at single units if one of the two is stored with one byte for each.
+            if ((x | y) >>> 16 == 0 || wide() && s2.wide()) {
+                a = x;
+                b = y;
+            }
+            a = Unicode.fold(a);
+            b = Unicode.fold(b);
+            if (a != b) return a - b;
+        }
+        return length - m;
+    }
+
+    public String concat(String str) {
+        return str.isEmpty() ? this : Text.join(this, str);
+    }
+
+    public boolean contains(CharSequence s) {
+        return indexOf(s.toString()) >= 0;
+    }
+
+    public boolean contentEquals(CharSequence cs) {
+        int n = cs.length();
+        if (n != length) return false;
+        Chars c = chars();
+        for (int i = 0; i < n; i++) if (Mem.get(c, i) != cs.charAt(i)) return false;
+        return true;
+    }
+
+    public static String copyValueOf(char[] value) {
+        return part(value, 0, value.length);
+    }
+
+    public static String copyValueOf(char[] value, int offset, int count) {
+        return part(value, offset, count);
+    }
+
+    public boolean endsWith(String suffix) {
+        return startsWith(suffix, length - suffix.length());
+    }
+
     public boolean equals(Object a) {
         if (this == a) return true;
         if (!(a instanceof String)) return false;
@@ -70,8 +211,18 @@ public final class String implements CharSequence {
         for (int i = 0; i < n; i++) if (Mem.get(c, i) != Mem.get(d, i)) return false;
         return true;
     }
-    public native boolean equalsIgnoreCase(String a);
-    public native void getChars(int a, int b, char[] c, int d);
+
+    public boolean equalsIgnoreCase(String a) {
+        return this == a || a != null && a.length == length && regionMatches(true, 0, a, 0, length);
+    }
+
+    public void getChars(int srcBegin, int srcEnd, char[] dst, int dstBegin) {
+        if (srcBegin < 0 || srcBegin > srcEnd || srcEnd > length) Fail.range(srcBegin, srcEnd, length, null);
+        int n = dst.length, count = srcEnd - srcBegin;
+        if ((dstBegin | n - dstBegin - count) < 0) Fail.count(dstBegin, count, n);
+        Mem.copy(Mem.data(dst), dstBegin, chars(), srcBegin, count);
+    }
+
     public int hashCode() {
         Chars c = chars();
         int h = hash, n = length;
@@ -81,52 +232,260 @@ public final class String implements CharSequence {
         }
         return h;
     }
-    public native int indexOf(String a);
-    public native int indexOf(String a, int b);
-    public native int indexOf(String a, int b, int c);
-    public native int indexOf(int a);
-    public native int indexOf(int a, int b);
-    public native int indexOf(int a, int b, int c);
-    public native String intern();
-    public native boolean isBlank();
-    public native boolean isEmpty();
-    public static native String join(CharSequence a, CharSequence... b);
-    public native int lastIndexOf(String a);
-    public native int lastIndexOf(String a, int b);
-    public native int lastIndexOf(int a);
-    public native int lastIndexOf(int a, int b);
+
+    public int indexOf(String str) {
+        if (str == null) Fail.nothing("Cannot invoke \"String.coder()\" because \"str\" is null");
+        return Text.find(chars(), length, str.chars(), str.length, 0);
+    }
+
+    public int indexOf(String tgtStr, int fromIndex) {
+        int m = tgtStr.length();
+        return Text.find(chars(), length, tgtStr.chars(), m, fromIndex);
+    }
+
+    public int indexOf(String str, int beginIndex, int endIndex) {
+        int m = str.length();
+        if (beginIndex < 0 || beginIndex > endIndex || endIndex > length) Fail.range(beginIndex, endIndex, length, null);
+        return Text.find(chars(), endIndex, str.chars(), m, beginIndex);
+    }
+
+    public int indexOf(int ch) {
+        return Text.find(chars(), ch, 0, length);
+    }
+
+    public int indexOf(int ch, int fromIndex) {
+        return Text.find(chars(), ch, fromIndex < 0 ? 0 : fromIndex, length);
+    }
+
+    public int indexOf(int ch, int beginIndex, int endIndex) {
+        if (beginIndex < 0 || beginIndex > endIndex || endIndex > length) Fail.range(beginIndex, endIndex, length, null);
+        return Text.find(chars(), ch, beginIndex, endIndex);
+    }
+
+    public String intern() {
+        return Pool.intern(this);
+    }
+
+    public boolean isBlank() {
+        return strip(true, false) == length;
+    }
+
+    public boolean isEmpty() {
+        return length == 0;
+    }
+
+    public static String join(CharSequence delimiter, CharSequence... elements) {
+        String d = delimiter.toString();
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < elements.length; i++) {
+            if (i > 0) b.append(d);
+            b.append(String.valueOf(elements[i]));
+        }
+        return b.toString();
+    }
+
+    public int lastIndexOf(String tgtStr) {
+        return lastIndexOf(tgtStr, length);
+    }
+
+    public int lastIndexOf(String tgtStr, int fromIndex) {
+        Chars d = tgtStr.value;
+        return Text.findLast(chars(), length, d == null ? tgtStr.chars() : d, tgtStr.length, fromIndex);
+    }
+
+    public int lastIndexOf(int ch) {
+        return Text.findLast(chars(), length, ch, length - 1);
+    }
+
+    public int lastIndexOf(int ch, int fromIndex) {
+        return Text.findLast(chars(), length, ch, fromIndex);
+    }
+
     public int length() {
         return length;
     }
-    public native boolean regionMatches(boolean a, int b, String c, int d, int e);
-    public native boolean regionMatches(int a, String b, int c, int d);
-    public native String repeat(int a);
-    public native String replace(CharSequence a, CharSequence b);
-    public native String replace(char a, char b);
-    public native String[] split(String a);
-    public native String[] split(String a, int b);
-    public native boolean startsWith(String a);
-    public native boolean startsWith(String a, int b);
-    public native String strip();
-    public native String stripLeading();
-    public native String stripTrailing();
-    public native CharSequence subSequence(int a, int b);
-    public native String substring(int a);
-    public native String substring(int a, int b);
-    public native char[] toCharArray();
-    public native String toLowerCase();
+
+    public boolean regionMatches(int toffset, String other, int ooffset, int len) {
+        return regionMatches(false, toffset, other, ooffset, len);
+    }
+
+    public boolean regionMatches(boolean ignoreCase, int toffset, String other, int ooffset, int len) {
+        int m = other.length();
+        if (ooffset < 0 || toffset < 0 || toffset > (long) length - len || ooffset > (long) m - len) return false;
+        Chars c = chars(), d = other.chars();
+        for (int i = 0; i < len; i++) {
+            if (Mem.get(c, toffset + i) == Mem.get(d, ooffset + i)) continue;
+            if (!ignoreCase) return false;
+            int x = Text.around(c, toffset, toffset + i, toffset + len), y = Text.around(d, ooffset, ooffset + i, ooffset + len);
+            if (Unicode.fold(x) != Unicode.fold(y)) return false;
+        }
+        return true;
+    }
+
+    public String repeat(int count) {
+        if (count < 0) Fail.argument("count is negative: " + count);
+        if (count == 1) return this;
+        int n = length;
+        Chars c = chars(), d = Mem.chars(n * count);
+        for (int i = 0; i < count; i++) Mem.copy(d, i * n, c, 0, n);
+        return new String(d, n * count);
+    }
+
+    public String replace(CharSequence target, CharSequence replacement) {
+        String t = target.toString(), r = replacement.toString();
+        Chars c = chars(), d = t.chars();
+        int m = t.length, i = Text.find(c, length, d, m, 0);
+        if (i < 0) return this;
+        StringBuilder b = new StringBuilder(length + 16);
+        int from = 0;
+        while (i >= 0 && i <= length) {
+            b.append(c, from, i);
+            b.append(r);
+            from = i + m;
+            // Every place counts for an empty target.
+            if (m == 0) {
+                if (i == length) break;
+                b.append(c, i, i + 1);
+                from = i + 1;
+            }
+            i = Text.find(c, length, d, m, from);
+        }
+        if (from < length) b.append(c, from, length);
+        return b.toString();
+    }
+
+    public String replace(char oldChar, char newChar) {
+        int n = length, i = 0;
+        Chars c = chars();
+        while (i < n && Mem.get(c, i) != oldChar) i++;
+        if (i == n || oldChar == newChar) return this;
+        Chars d = Mem.chars(n);
+        Mem.copy(d, 0, c, 0, n);
+        for (; i < n; i++) if (Mem.get(c, i) == oldChar) Mem.set(d, i, newChar);
+        return new String(d, n);
+    }
+
+    public String[] split(String regex) {
+        return split(regex, 0);
+    }
+
+    public String[] split(String regex, int limit) {
+        int m = regex.length();
+        return new Pattern(regex.chars(), m).split(this, limit);
+    }
+
+    public boolean startsWith(String prefix) {
+        return startsWith(prefix, 0);
+    }
+
+    public boolean startsWith(String prefix, int toffset) {
+        int m = prefix.length();
+        if (toffset < 0 || toffset > length - m) return false;
+        Chars c = chars(), d = prefix.chars();
+        for (int i = 0; i < m; i++) if (Mem.get(c, toffset + i) != Mem.get(d, i)) return false;
+        return true;
+    }
+
+    // Where the text starts or ends without white space: from the left, or from the right.
+    int strip(boolean left, boolean plain) {
+        Chars c = chars();
+        int i = left ? 0 : length;
+        while (left ? i < length : i > 0) {
+            char x = Mem.get(c, left ? i : i - 1);
+            if (plain ? x > ' ' : !Character.isWhitespace(x)) break;
+            i += left ? 1 : -1;
+        }
+        return i;
+    }
+
+    String cut(int from, int to) {
+        return from == 0 && to == length ? this : from >= to ? "" : part(chars(), from, to);
+    }
+
+    public String strip() {
+        return cut(strip(true, false), strip(false, false));
+    }
+
+    public String stripLeading() {
+        return cut(strip(true, false), length);
+    }
+
+    public String stripTrailing() {
+        return cut(0, strip(false, false));
+    }
+
+    public String trim() {
+        return cut(strip(true, true), strip(false, true));
+    }
+
+    public CharSequence subSequence(int beginIndex, int endIndex) {
+        if (beginIndex < 0 || beginIndex > endIndex || endIndex > length) {
+            Fail.range(beginIndex, endIndex, length, "java.lang.String.substring(String.java:2899)\njava.lang.String.subSequence(String.java:2937)");
+        }
+        return cut(beginIndex, endIndex);
+    }
+
+    public String substring(int beginIndex) {
+        if (Mem.outside(beginIndex, length + 1)) Fail.range(beginIndex, length, length, "java.lang.String.substring(String.java:2899)\njava.lang.String.substring(String.java:2872)");
+        return cut(beginIndex, length);
+    }
+
+    public String substring(int beginIndex, int endIndex) {
+        if (beginIndex < 0 || beginIndex > endIndex || endIndex > length) Fail.range(beginIndex, endIndex, length, "java.lang.String.substring(String.java:2899)");
+        return cut(beginIndex, endIndex);
+    }
+
+    public char[] toCharArray() {
+        char[] a = new char[length];
+        Mem.copy(Mem.data(a), 0, chars(), 0, length);
+        return a;
+    }
+
+    public String toLowerCase() {
+        return Unicode.lower(this);
+    }
+
     public String toString() {
         return this;
     }
-    public native String toUpperCase();
-    public native String trim();
-    public static native String valueOf(Object a);
-    public static native String valueOf(boolean a);
-    public static native String valueOf(char a);
-    public static native String valueOf(char[] a);
-    public static native String valueOf(char[] a, int b, int c);
-    public static native String valueOf(double a);
-    public static native String valueOf(float a);
-    public static native String valueOf(int a);
-    public static native String valueOf(long a);
+
+    public String toUpperCase() {
+        return Unicode.upper(this);
+    }
+
+    public static String valueOf(Object a) {
+        return a == null ? "null" : a.toString();
+    }
+
+    public static String valueOf(boolean a) {
+        return a ? "true" : "false";
+    }
+
+    public static String valueOf(char a) {
+        return Text.of(a);
+    }
+
+    public static String valueOf(char[] value) {
+        return part(value, 0, value.length);
+    }
+
+    public static String valueOf(char[] value, int offset, int count) {
+        return part(value, offset, count);
+    }
+
+    public static String valueOf(double a) {
+        return Text.of(a);
+    }
+
+    public static String valueOf(float a) {
+        return Text.of(a);
+    }
+
+    public static String valueOf(int a) {
+        return Text.of(a);
+    }
+
+    public static String valueOf(long a) {
+        return Text.of(a);
+    }
 }

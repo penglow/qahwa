@@ -590,6 +590,12 @@ impl Emitter<'_, '_, '_> {
                 self.params = 2;
                 self.store_function();
             }
+            Func::Constants => {
+                let t = self.c.array(T_STRING, 0);
+                sig = (Vec::new(), alloc::vec![self.wasm(t)]);
+                self.params = 0;
+                self.all_strings(t);
+            }
             Func::Run => {
                 sig = (alloc::vec![I32; 2], alloc::vec![I32]);
                 self.params = 2;

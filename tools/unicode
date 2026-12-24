@@ -1,0 +1,4 @@
+#!/bin/sh
+# Writes lib/qahwa/Tables.java: what the real JDK 25 says about every character. See tools/Unicode.java for the format.
+cd "$(dirname "$0")/.."
+exec mise x java@temurin-25 -- java tools/Unicode.java lib/qahwa/Tables.java

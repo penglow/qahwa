@@ -4,7 +4,7 @@ package qahwa;
 class Fail {
     static String name;
     static String message;
-    // The lines of the JDK's own code that Java shows above those of the program.
+    // The lines of the JDK's own code that Java shows above those of the program, without `at java.base/`.
     static String inside;
 
     static void raise(String n, String m, String i) {
@@ -28,12 +28,73 @@ class Fail {
         raise("java.lang.NegativeArraySizeException", Text.of(n), "");
     }
 
+    // The arrays between which `System.arraycopy` copies objects, or null.
+    static Object from, to;
+
     static void store(Object value) {
+        if (from != null) {
+            String m = "arraycopy: element type mismatch: can not cast one of the elements of ";
+            raise("java.lang.ArrayStoreException", m + outer(from) + "[] to the type of the destination array, " + outer(to), Copy.HERE);
+        }
         raise("java.lang.ArrayStoreException", nameOf(value), "");
     }
 
     static void divide() {
         raise("java.lang.ArithmeticException", "/ by zero", "");
+    }
+
+    // An index or a range of a string. `where` is what the JDK's own code adds to the stack, or null where we
+    // leave that out.
+    static void outside(int i, int size, String where) {
+        raise("java.lang.StringIndexOutOfBoundsException", "Index " + i + " out of bounds for length " + size,
+            where == null ? "" : checks("Index(Preconditions.java:106)", "Index(Preconditions.java:302)\njava.lang.String.checkIndex(String.java:4904)\n") + where);
+    }
+
+    static void range(int from, int to, int size, String where) {
+        raise("java.lang.StringIndexOutOfBoundsException", between(from, to, size),
+            where == null ? "" : checks("FromToIndex(Preconditions.java:112)", "FromToIndex(Preconditions.java:349)\njava.lang.String.checkBoundsBeginEnd(String.java:4937)\n") + where);
+    }
+
+    static String between(int from, int to, int size) {
+        return "Range [" + from + ", " + to + ") out of bounds for length " + size;
+    }
+
+    // The same for a start and a number of characters.
+    static void count(int from, int count, int size) {
+        raise("java.lang.StringIndexOutOfBoundsException", "Range [" + from + ", " + from + " + " + count + ") out of bounds for length " + size, "");
+    }
+
+    static String checks(String a, String b) {
+        String p = "jdk.internal.util.Preconditions";
+        return p + "$1.apply(Preconditions.java:55)\n" + p + "$1.apply(Preconditions.java:52)\n" + p + "$4.apply(Preconditions.java:213)\n" + p
+            + "$4.apply(Preconditions.java:210)\n" + p + ".outOfBounds(Preconditions.java:98)\n" + p + ".outOfBoundsCheck" + a + "\n" + p + ".check" + b;
+    }
+
+    static void argument(String m) {
+        raise("java.lang.IllegalArgumentException", m, "");
+    }
+
+    static void arithmetic(String m) {
+        raise("java.lang.ArithmeticException", m, "");
+    }
+
+    static void codePoint(int c) {
+        String s = Integer.toHexString(c);
+        Chars d = s.chars();
+        Chars u = Mem.chars(s.length);
+        for (int i = 0; i < s.length; i++) Mem.set(u, i, Mem.get(d, i) >= 'a' ? Mem.get(d, i) - 32 : Mem.get(d, i));
+        argument("Not a valid Unicode code point: 0x" + new String(u, s.length));
+    }
+
+    // What an array of objects holds, by the name that the JVM uses.
+    static String outer(Object a) {
+        String s = nameOf(a);
+        return s.charAt(1) == '[' ? s.substring(1) : Class.element(s, 1);
+    }
+
+    // For null where the JDK's own code has other names than ours.
+    static void nothing(String m) {
+        raise("java.lang.NullPointerException", m, "");
     }
 
     static String nameOf(Object o) {

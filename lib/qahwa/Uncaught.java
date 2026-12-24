@@ -8,6 +8,17 @@ class Uncaught {
         Out.flush();
     }
 
+    static void inside() {
+        String s = Fail.inside;
+        for (int from = 0, to; from < s.length; from = to + 1) {
+            to = s.indexOf('\n', from);
+            if (to < 0) to = s.length;
+            print("\tat java.base/");
+            print(s.substring(from, to));
+            print("\n");
+        }
+    }
+
     // In a static initializer, there are two stacks: of the exception, and of the error it became.
     static void report(boolean first) {
         String m = Fail.message;
@@ -17,7 +28,7 @@ class Uncaught {
             print("Exception in thread \"main\" ");
             print(what);
             print("\n");
-            print(Fail.inside);
+            inside();
             int at = Mem.more(n);
             Mem.frames(0, at, n);
             Mem.write(2, at, n);
@@ -33,7 +44,7 @@ class Uncaught {
         print("Caused by: ");
         print(what);
         print("\n");
-        print(Fail.inside);
+        inside();
         // Lines that both stacks end with are only counted.
         int common = 0, end = n;
         for (int i = n, j = m2; i > 0 && j > 0 && Mem.load8(cause + i - 1) == Mem.load8(outer + j - 1); ) {

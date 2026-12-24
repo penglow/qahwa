@@ -41,7 +41,9 @@ public class PrintStream {
         Out.print(a);
         if (stream == 2) Out.flush();
     }
-    public native void print(char[] a);
+    public void print(char[] cbuf) {
+        print(new String(cbuf, 0, cbuf.length));
+    }
     public void print(double a) {
         Out.on(stream);
         Out.print(a);
@@ -93,7 +95,9 @@ public class PrintStream {
         Out.line();
         if (stream == 2) Out.flush();
     }
-    public native void println(char[] a);
+    public void println(char[] cbuf) {
+        println(new String(cbuf, 0, cbuf.length));
+    }
     public void println(double a) {
         Out.on(stream);
         Out.print(a);

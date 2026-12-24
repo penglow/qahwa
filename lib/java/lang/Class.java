@@ -25,7 +25,32 @@ public final class Class {
         return name;
     }
 
-    public native String getSimpleName();
+    public String getSimpleName() {
+        String s = getName();
+        int n = 0;
+        while (s.charAt(n) == '[') n++;
+        if (n > 0) s = element(s, n);
+        s = s.substring(s.lastIndexOf('.') + 1);
+        int i = s.lastIndexOf('$');
+        // `A$B` is B in A, but `$` can also be in a name.
+        if (i > 0 && i < s.length - 1) s = s.substring(i + 1);
+        return s + "[]".repeat(n);
+    }
+
+    static String element(String s, int n) {
+        char c = s.charAt(n);
+        if (c == 'L') return s.substring(n + 1, s.length - 1);
+        return switch (c) {
+            case 'I' -> "int";
+            case 'J' -> "long";
+            case 'Z' -> "boolean";
+            case 'C' -> "char";
+            case 'D' -> "double";
+            case 'F' -> "float";
+            case 'B' -> "byte";
+            default -> "short";
+        };
+    }
     // Objects never have the class of an interface, so far.
     public String toString() {
         return "class " + getName();

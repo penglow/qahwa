@@ -29,6 +29,8 @@ pub enum Func {
     Clone(Ty),
     /// May this value be put into this array?
     Store,
+    /// An array with all string constants, for `intern`. Comes after all code that has some.
+    Constants,
     /// The export that starts everything.
     Run,
 }
@@ -293,6 +295,10 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
     if k.c.unsupported.is_none() {
         k.numbers();
         k.reach();
+        let (class, name) = (k.c.library("Pool"), k.c.p.names.id("intern"));
+        if k.c.methods.iter().zip(&k.l.method).any(|(m, f)| m.class == class && m.name == name && *f != NONE) {
+            k.l.funcs.push(Func::Constants);
+        }
         k.l.funcs.push(Func::Run);
     }
     k.l
