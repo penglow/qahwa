@@ -192,10 +192,12 @@ Two parts, both made when Qahwa is built, and read in place without a startup st
 1. **Signature tables** for the checker, in a dense variable-length form with offset indexes. Entries are decoded when looked up. The sampled API (175 types, 2,865 members) takes 41 KB in a form that still leaves some details out.
 2. **Bodies as WebAssembly code with holes.** A hole says what number belongs there: function, type, global, class number, string, table offset. Pass 7 copies the bytes and fills the holes. In a synthetic test this wrote 127 methods 5 to 8 times faster than encoding them ([E3](research/e3-precompiled-library.md)).
 
-Two problems appear when stored code meets whole-program choices. Our answers are untested, so they are the first experiments of milestone 2:
+Two problems appear when stored code meets whole-program choices. A throwaway linker showed that both answers below work, over 36 modules and 1,464 checks ([E8](research/e8-holes-in-stored-code.md)):
 
-- **Virtual calls inside library code [idea].** Their best form depends on the program. Stored code keeps the receiver in a local, and leaves one "call this method" hole after the arguments. The linker writes a direct call, comparisons, or a table call there.
-- **Inlining library code [idea].** `ArrayList.get` and `String.charAt` must be inlined to be fast. Since a stored body is structured, inlining is: put the arguments in locals, wrap the body in a block, turn `return` into a branch to its end, and add an offset to its local numbers. So local numbers are holes too, in methods small enough to inline.
+- **Virtual calls inside library code.** Their best form depends on the program. Stored code keeps the receiver in a local, and leaves one "call this method" hole after the arguments. The linker writes a direct call, comparisons, or a table call there. One stored `indexOf` took 2.7 ns per element with one target, 3.2 with four and 3.9 through the table (minimum times).
+- **Inlining library code.** `ArrayList.get` and `String.charAt` must be inlined to be fast. Since a stored body is structured, inlining is: put the arguments in locals, wrap the body in a block, turn `return` into a branch to its end, and add an offset to its local numbers. So local numbers are holes too, in methods small enough to inline. A stored `get` went from 2.1 to 1.3 ns. Two rules follow: stored code must set every local before reading it, and all targets of a virtual call share one signature and cast the receiver on entry.
+
+A hole costs 2.1 bytes on average. With holes for locals the stored form was 20% bigger than plain code, about 5% without them (calculated). So only small methods get them. Holes for globals, strings and interface tests were not tried.
 
 If the holes make the library too big or too slow, the fallback is to store checked trees for the small methods and code for the rest.
 
@@ -350,7 +352,7 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 |---|---|---|
 | 1 | The library does not fit in 75 KB | Milestone 2: store `String`, `StringBuilder` and `ArrayList` both as code with holes and as compact trees, and compare sizes |
 | 2 | The checker is wrong in rare mixes of overloads, generics and lambdas | Milestone 3: the traces of A1 and A2 as tests, then generated programs against `javac` |
-| 3 | Holes for calls and inlining do not work as hoped | Before milestone 2: one library class, two programs, compare with a normal compile |
+| 3 | Holes work in a prototype, but not for everything the library needs (globals, strings, interface tests, handlers) | Start of milestone 2: one real library class, two programs, compare with a normal compile |
 | 4 | Checking is slow under Liftoff | Milestone 1: time every pass in both builds from the first working program |
 | 5 | Library behaviour differs from Java in something students see | Each class is compared with the JDK, method by method |
 | 6 | Leet70's Node differs from the tested one | Ask for the deployed version; the support probe runs in seconds |
@@ -377,4 +379,4 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 
 - The size of real library code, the time to check and the time to link. No estimate here should be quoted as a result.
 - Anything on Leet70's own server.
-- Whether the three ideas marked **[idea]** work.
+- Whether the parts still marked **[idea]** work.
