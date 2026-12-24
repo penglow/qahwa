@@ -449,6 +449,47 @@ class Program:
             ])())
         return lines + [f"System.out.println(Main.cut({b}.toString()));"]
 
+    def walk(self, scope, depth, around=()):
+        """A loop that counts through an array, and sometimes only looks like one."""
+        r = self.r
+        odd = lambda: self.chance(0.06)
+        t = self.type()
+        a, i, n = self.fresh("a"), self.fresh("i"), self.fresh("n")
+        lines = [f"{t}[] {a} = {self.expr(scope, t + '[]', 2)};"]
+        if odd():
+            lines.append(f"if ({self.expr(scope, 'boolean', 1)}) {a} = null;")
+        limit = f"{a}.length"
+        if self.chance(0.5):
+            lines.append(f"int {n} = {a}.length;")
+            limit = n
+            if odd():
+                lines.append(f"{n} += {self.expr(scope, 'int', 1)} & 1;")
+        start = r.choice(["0", "1", *(f"{j} + 1" for _, j in around), *(j for _, j in around)])
+        if odd():
+            start = r.choice(["-1", f"0, k{i} = ({i} = -1)", self.expr(scope, "int", 1)])
+        step = r.choice([f"{i}--", f"{i} += 2", f"{i} += 2147483647"]) if odd() else r.choice([f"{i}++", f"++{i}"])
+        test = f"{i} {'<=' if odd() else '<'} {limit}{r.choice([' && Main.fuel-- > 0', '', '', f' || {i} < 2' if odd() else ''])}"
+        around = [*around, (a, i)]
+        inner = {**scope, a: t + "[]"}
+        self.fixed.append(i)
+        body = ["if (Main.fuel-- <= 0) break;"]
+        if odd():
+            body.append(r.choice([f"{i}++;", f"{i} -= 2;", f"{a} = {self.expr(inner, t + '[]', 1)};", f"{i} = {self.expr(scope, 'int', 1)};"]))
+        for _ in range(r.randint(1, 3)):
+            b, j = r.choice(around)
+            k = r.choice([j, j, j, r.choice(around)[1] if odd() else j])
+            pick = r.random()
+            if pick < 0.4:
+                shown = f"{b}[{k}] == null" if inner[b].endswith("[][]") or inner[b] == "Object[]" else f"{b}[{k}]"
+                body.append(f"System.out.println(Main.cut(\"\" + ({shown})));")
+            elif pick < 0.6 and b == a:
+                body.append(self.assignment({**inner, i: "int"}, f"{a}[{k}]", t, 2))
+            elif pick < 0.75 and depth > 0 and len(around) < 3:
+                body += self.walk({**inner, i: "int"}, depth - 1, around)
+            else:
+                body += self.block({**inner, i: "int"}, depth - 1, 1)
+        return [*lines, f"for (int {i} = {start}; {test}; {step}) {{", *("    " + l for l in body), "}"]
+
     def assignment(self, scope, left, t, depth):
         r = self.r
         if t in ("int", "long", "char", "byte", "double") and self.chance(0.5):
@@ -484,13 +525,15 @@ class Program:
                     lines.append(self.call(scope, r.choice(found), 3) + ";")
             elif depth <= 0:
                 lines.append(self.show(scope, 2))
-            elif pick < 0.88:
+            elif pick < 0.86:
                 lines += [f"if ({self.expr(scope, 'boolean', 2)}) {{", *("    " + l for l in self.block(dict(scope), depth - 1, r.randint(1, 3))), "}"]
                 if self.chance(0.4):
                     lines += ["else {", *("    " + l for l in self.block(dict(scope), depth - 1, r.randint(1, 2))), "}"]
-            elif pick < 0.95:
+            elif pick < 0.91:
                 t, n = self.type(), self.fresh("e")
                 lines += [f"for ({t} {n} : {self.expr(scope, t + '[]', 2)}) {{", "    if (Main.fuel-- <= 0) break;", *("    " + l for l in self.block({**scope, n: t}, depth - 1, r.randint(1, 3))), "}"]
+            elif self.chance(0.6):
+                lines += ["{", *("    " + l for l in self.walk(scope, depth)), "}"]
             else:
                 n = self.fresh("i")
                 self.fixed.append(n)
