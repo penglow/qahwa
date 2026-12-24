@@ -6,7 +6,7 @@ use crate::link::{Func, Links, initializers, may_throw};
 use crate::literal::Value;
 use crate::names::Names;
 use crate::parse::place;
-use crate::tok::{AMP, BANG, EQ, GE, GT, LE, LT, MINUS, NE, PERCENT, PLUS, PLUSPLUS, SHL, SHR, SLASH, TILDE, USHR};
+use crate::tok::{AMP, BANG, EQ, GE, GT, LE, LPAREN, LT, MINUS, NE, PERCENT, PLUS, PLUSPLUS, SHL, SHR, SLASH, TILDE, USHR};
 use crate::tree::*;
 use crate::wasm::*;
 use alloc::collections::BinaryHeap;
@@ -1124,39 +1124,75 @@ impl Emitter<'_, '_, '_> {
             _ => self.op(UNREACHABLE),
         }
     }
+    fn place_mark(&self, n: usize) -> usize {
+        let (tree, toks) = (&self.c.p.tree, &self.c.p.toks);
+        let at = place(tree, n);
+        let start = n + 1 - tree.size(n);
+        let mut first = tree.tok(start);
+        let mut last = 0;
+        for i in start..=n {
+            last = last.max(tree.tok(i))
+        }
+        let mut wrapped = false;
+        while first > 0 {
+            let open = first - 1;
+            let close = toks.val(open) as usize;
+            if toks.kind(open) == LPAREN && close == last + 1 {
+                first = open;
+                last = close;
+                wrapped = true;
+            } else {
+                break;
+            }
+        }
+        if wrapped { first } else { at }
+    }
     fn conditional(&mut self, n: usize, ty: Ty, marks: bool) {
         let (c, a, b) = self.c.arms(n);
         let part = |e: &mut Self, x: usize| {
             if marks {
-                e.mark = place(&e.c.p.tree, x);
+                e.mark = e.place_mark(x);
                 e.value_as(x, ty);
             } else {
                 e.truth(x)
             }
         };
-        if marks {
-            self.mark = place(&self.c.p.tree, c)
-        }
         match self.known(c) {
-            Some(true) => part(self, a),
-            Some(false) => part(self, b),
-            None if self.c.value(a).is_some() && self.c.value(b).is_some() => {
-                // Choosing between two constants needs no jump.
-                let mark = self.mark;
-                part(self, a);
-                part(self, b);
-                let last = core::mem::replace(&mut self.mark, mark);
-                self.truth(c);
-                self.op(SELECT);
-                self.mark = last;
+            Some(true) => {
+                if marks {
+                    self.value_as(a, ty)
+                } else {
+                    self.truth(a)
+                }
             }
-            None => {
-                self.truth(c);
-                self.open(IF, wasm_type(ty));
-                part(self, a);
-                self.op(ELSE);
-                part(self, b);
-                self.end();
+            Some(false) => {
+                if marks {
+                    self.value_as(b, ty)
+                } else {
+                    self.truth(b)
+                }
+            }
+            _ => {
+                if marks {
+                    self.mark = self.place_mark(c)
+                }
+                if self.c.value(a).is_some() && self.c.value(b).is_some() {
+                    // Choosing between two constants needs no jump.
+                    let mark = self.mark;
+                    part(self, a);
+                    part(self, b);
+                    let last = core::mem::replace(&mut self.mark, mark);
+                    self.truth(c);
+                    self.op(SELECT);
+                    self.mark = last;
+                } else {
+                    self.truth(c);
+                    self.open(IF, wasm_type(ty));
+                    part(self, a);
+                    self.op(ELSE);
+                    part(self, b);
+                    self.end();
+                }
             }
         }
     }
