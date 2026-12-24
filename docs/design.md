@@ -176,7 +176,7 @@ From [C1](research/c1-exception-handling.md) and [C2](research/c2-explicit-check
 
 ### Boxing, arrays and strings in detail
 
-- **Strings** are our own objects around an array of 16-bit units, with a cached hash. `+` does not copy at once: it keeps a link to the left part, and the pieces are joined, in a loop, when the text is first read. Adding one character 1,000 times takes 16 µs this way, 175 µs with plain copying and 15 µs with the host's strings. Host strings take 4.7 ns for `charAt` and four times as long for `hashCode`. The price of the link is a test in `charAt`: 3.2 ns through a helper, against 1.9 ns without it ([B4](research/b4-strings.md)).
+- **Strings** are our own objects around an array of 16-bit units, with a cached hash. `+` writes the right part behind the left one in the same array when there is room, so adding in a loop does not copy each time ([decision 16](decisions.md)). Adding one character 1,000 times takes about 27 µs this way, 175 µs with plain copying and 15 µs with the host's strings. Host strings take 4.7 ns for `charAt` and four times as long for `hashCode`. The price of the link is a test in `charAt`: 3.2 ns through a helper, against 1.9 ns without it ([B4](research/b4-strings.md)).
 - **Equal constants** are one object, so `==` on them works as in Java.
 - **Boxes** are real objects, with one shared cache for -128 to 127. WebAssembly's small integers (`i31ref`) are faster, but `==` would then give answers Java does not ([B3](research/b3-generics-boxing-arrays.md)).
 - **Arrays** are objects with the usual header, an element type and the data. All arrays of references share one storage type. Storing a reference checks the element type (about 0.8 ns) unless the value is null, the element class is final, or the array was made here and the value fits the type it was made with.
@@ -307,6 +307,8 @@ For the WebAssembly build, uncompressed.
 | Library signatures | 45 KB | 41 KB measured, without some details |
 | Library code | 75 KB | estimate 65 KB, range 40 to 110 KB |
 | **Total** | **300 KB** | with the library at its worst, 335 KB |
+
+After step 9 of milestone 2 the estimate is about 515 KB; the table is in [milestone-2.md](milestone-2.md).
 
 Rust settings: `opt-level = "s"`, one code unit, link-time optimization, stop on panic. Compiling the parser for three tree types made it 4.3 times bigger, so no large generic code ([E6](research/e6-small-fast-rust.md)).
 

@@ -100,3 +100,15 @@ One entry per decision, newest last. An entry is never rewritten; a later entry 
 - **Choice:** the WebAssembly compiler emits error keys; `host/compiler.mjs` maps them to the plain sentences. A build script strips the embedded library's indentation and comments; the comments are in `lib/README.md`.
 - **Alternatives:** keep the sentences and library layout in the module, and raise the size limit.
 - **Reason:** these save about 7 KB from the module and shorten what every compilation must read, keeping it under the 170 KB limit while adding the review fixes.
+
+## 16. `+` on strings appends in place where it can; replaces the delayed joining of 5 (2026-12-24)
+
+- **Choice:** a string is an array of 16-bit units and a length, and the array may be longer than the string. `a + b` writes `b` behind `a` in the same array if that place is still unused, which is so if it holds 0; otherwise it copies into a new array with half as much room to spare. A `b` that starts with the character 0 is always copied.
+- **Alternatives:** a link to the left part and joining at the first read, as planned in 5; plain copying.
+- **Reason:** every read of a string stays one simple access, with no check for pending parts, and there is no recursion or loop over parts. Adding one character 1,000 times takes about 27 µs, measured over 20,000 rounds in Node 22; the links took 16 µs and plain copying 175 µs in the experiment of [B4](research/b4-strings.md). A string made by `+` can keep up to half of its size as spare room.
+
+## 17. `Math` gives the results of `StrictMath`, by a translation of fdlibm (2026-12-24)
+
+- **Choice:** the functions without an exact answer (`sin`, `pow`, `exp` and the like) are translated to Java from fdlibm 5.3, from netlib.org. Its notice allows use, change and distribution if the notice stays; it is in `lib/qahwa/Sun.java`.
+- **Alternatives:** the host's `Math`, which differs between engines and from Java; own approximations.
+- **Reason:** the Java documentation requires these results for `StrictMath` and allows them for `Math`, and they are the same on every machine. The notice has to stay with the source, whatever license Qahwa gets.
