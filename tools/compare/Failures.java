@@ -212,6 +212,7 @@ class Failures {
             case 187 -> Counting.run(16, new int[7], new int[3]);
             case 188 -> Counting.run(17, new int[7], new int[3]);
             case 189 -> Counting.run(18, new int[7], new int[3]);
+            case 190 -> Counting.run(19, new int[7], new int[3]);
             default -> System.out.println("no such case");
         }
     }
@@ -307,6 +308,10 @@ class Counting {
             case 18 -> {
                 int[] d = b, e = c;
                 for (int i = 0; i < e.length; i++) for (int j = i + 1; j < d.length; j++) e[j] = d[i + j];
+            }
+            case 19 -> {
+                int[] d = b;
+                for (int i = 0, k = (i = -5); i < d.length; i++) d[i] = k;
             }
             default -> System.out.println("no such loop");
         }

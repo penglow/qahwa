@@ -1090,7 +1090,7 @@ impl Emitter<'_, '_, '_> {
         let Some(from) = from else { return };
         let steps = |x: usize| matches!(self.c.kind(x), PreInc | PostInc) && self.c.p.toks.kind(self.c.tok(x)) == crate::tok::PLUSPLUS;
         let first = |x: usize| x + 1 - self.c.p.tree.size(x);
-        let changes = (first(kids[mark + 1])..first(body))
+        let changes = (first(start)..first(body))
             .filter(|x| match self.c.kind(*x) {
                 PreInc | PostInc => self.c.sym[x - 1] == i,
                 Assign | AssignOp => self.c.sym[self.c.p.tree.before(x - 1)] == i,
