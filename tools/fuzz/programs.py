@@ -569,14 +569,31 @@ class Program:
         return "".join(out)
 
 
+def start():
+    node = subprocess.check_output(["mise", "where", "-C", str(ROOT), "node@22"], text=True).strip() + "/bin/node"
+    return subprocess.Popen([node, "--liftoff-only", str(ROOT / "tools/fuzz/programs.mjs")], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+
+
 def batch(seed):
     """Run some programs both ways. Returns the counts and the differences."""
     made = {f"p{seed}_{i}": Program(f"{seed}/{i}") for i in range(BATCH)}
     texts = {name: program.text().encode() for name, program in made.items()}
-    ours = subprocess.Popen(["mise", "x", "-C", str(ROOT), "node@22", "--", "node", "--liftoff-only", str(ROOT / "tools/fuzz/programs.mjs")], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    ours = start()
     java = oracle.ask([oracle.request(name, {"Main.java": text}, main="Main") for name, text in texts.items()], *OPTIONS)
-    out, _ = ours.communicate(json.dumps({n: t.decode() for n, t in texts.items()}).encode(), timeout=120)
-    results = [json.loads(line) for line in out.splitlines()]
+    results = []
+    rest = {n: t.decode() for n, t in texts.items()}
+    while rest:
+        try:
+            out, _ = ours.communicate(json.dumps(rest).encode(), timeout=120)
+        except subprocess.TimeoutExpired:
+            ours.kill()
+            out, _ = ours.communicate()
+        results += [json.loads(line) for line in out.splitlines() if line.endswith(b"}")]
+        # The first program without an answer took too long or ended the process; the others get a new one.
+        names = [n for n in rest if all(r["name"] != n for r in results)]
+        rest = {n: rest[n] for n in names[1:]}
+        if rest:
+            ours = start()
     counts = dict(programs=len(texts), rejected=0, unsupported=0, exceptions=0, lines=0)
     different = []
     for name, text in texts.items():
