@@ -14,8 +14,9 @@ class Fail {
         Mem.raise();
     }
 
-    // Both are texts in memory; the second can be 0.
+    // Both are texts in memory; the second can be 0. Both are 0 for the check of `requireNonNull`.
     static void none(int action, int reason) {
+        if (action == 0) raise("java.lang.NullPointerException", null, "java.util.Objects.requireNonNull(Objects.java:220)");
         String m = String.at(action);
         raise("java.lang.NullPointerException", reason == 0 ? m : Text.join(m, String.at(reason)), "");
     }

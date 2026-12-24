@@ -39,8 +39,10 @@ enum Act {
     Load(Ty),
     Store(Ty),
     Length,
-    /// The method, and the class of the value.
-    Call(u32, u32),
+    /// The method, and the type of the value.
+    Call(u32, Ty),
+    /// A field whose value is constant. `javac` checks the object with `requireNonNull`.
+    Known,
 }
 
 impl Checker<'_, '_> {
@@ -105,10 +107,16 @@ impl Checker<'_, '_> {
     fn shown_class(&self, class: u32) -> Vec<u8> {
         self.shown_name(self.classes[class as usize].ty)
     }
-    /// `Main.add(int, String)`, where `class` is the one of the value.
-    fn shown_method(&self, m: u32, class: u32) -> Vec<u8> {
+    /// `Main.add(int, String)`, where `on` is the type of the value.
+    fn shown_method(&self, m: u32, on: Ty) -> Vec<u8> {
         let x = &self.methods[m as usize];
-        let mut s = self.shown_class(if x.class == OBJECT { OBJECT } else { class });
+        let mut s = if x.name == self.words.clone && self.element(on) != ERR {
+            self.runtime_name(on)
+        } else if x.class == OBJECT {
+            self.shown_class(OBJECT)
+        } else {
+            self.shown_name(on)
+        };
         s.push(b'.');
         s.extend_from_slice(self.p.names.get(x.name));
         s.push(b'(');
@@ -121,17 +129,69 @@ impl Checker<'_, '_> {
         s.push(b')');
         s
     }
-    /// The class whose method a call names.
-    fn call_class(&self, n: usize, class: u32) -> u32 {
-        match self.qualifier_of(n) {
-            None => {
-                let owner = self.methods[self.sym[n] as usize].class;
-                if self.above[class as usize].contains(&owner) { class } else { owner }
+    /// The type whose method a call names.
+    fn call_type(&self, n: usize, class: u32) -> Ty {
+        let owner = self.methods[self.sym[n] as usize].class;
+        let on = match self.qualifier_of(n) {
+            None if self.above[class as usize].contains(&owner) => class,
+            Some(q) if self.ty[q] > T_NULL => return self.ty[q],
+            _ => owner,
+        };
+        self.classes[on as usize].ty
+    }
+    /// The result of a condition for which `javac` writes only one way on, although it need not be a constant,
+    /// as in `a && false`.
+    fn always(&self, mut n: usize) -> Option<bool> {
+        if let Some(Value::Int(v)) = self.value(n) {
+            return Some(v != 0);
+        }
+        let k = self.kind(n);
+        match k {
+            Cond => {
+                let (c, a, b) = self.arms(n);
+                match self.always(c) {
+                    Some(true) => self.always(a),
+                    Some(false) => self.always(b),
+                    None => self.always(a).filter(|x| self.always(b) == Some(*x)),
+                }
             }
-            Some(q) => match self.class_type(self.ty[q]) {
-                Some(c) => c,
-                _ => self.methods[self.sym[n] as usize].class,
-            },
+            Unary => self.always(n - 1).map(|x| !x),
+            And | Or => {
+                // One false part decides `&&`, one true part decides `||`.
+                let mut all = true;
+                while self.kind(n) == k {
+                    match self.always(n - 1) {
+                        Some(x) if x == (k == Or) => return Some(x),
+                        x => all &= x.is_some(),
+                    }
+                    n = self.left(n)
+                }
+                self.always(n).filter(|x| all || *x == (k == Or))
+            }
+            _ => None,
+        }
+    }
+    /// The value that `n` stands for: a cast, an assignment or a choice that is known changes nothing that
+    /// the JVM would mention.
+    fn source_of(&self, mut n: usize) -> usize {
+        loop {
+            n = match self.kind(n) {
+                Assign => n - 1,
+                Cast if self.ty[n] > T_NULL => n - 1,
+                Cond => {
+                    let (c, a, b) = self.arms(n);
+                    match self.always(c) {
+                        Some(true) => a,
+                        Some(false) => b,
+                        None => return n,
+                    }
+                }
+                SwitchExpr => match self.results(n)[..] {
+                    [one] => one,
+                    _ => return n,
+                },
+                _ => return n,
+            }
         }
     }
     /// The code that makes `n`, as the JVM describes it in the message about a null, with at most `deep`
@@ -140,6 +200,7 @@ impl Checker<'_, '_> {
         if deep == 0 {
             return None;
         }
+        let n = self.source_of(n);
         if let Some(Value::Int(v)) = self.value(n) {
             // Larger numbers come from a table that the message does not look into.
             return (v == v as i16 as i32).then(|| crate::num::integer(v as i64));
@@ -176,12 +237,9 @@ impl Checker<'_, '_> {
                 return Some(text);
             }
             Index => self.describe(self.p.tree.before(n - 1), class, deep - 1).unwrap_or(b"<array>".to_vec()),
-            Call => return Some(self.shown_method(self.sym[n], self.call_class(n, class))),
-            // A cast of a reference changes nothing that the JVM would mention.
-            Cast if self.ty[n] > T_NULL => return self.describe(n - 1, class, deep),
+            Call => return Some(self.shown_method(self.sym[n], self.call_type(n, class))),
             Cast if self.ty[n] == self.ty[n - 1] || self.ty[n] == T_INT && self.ty[n - 1] < T_INT => return self.describe(n - 1, class, deep),
             Unary if self.p.toks.kind(self.tok(n)) == PLUS => return self.describe(n - 1, class, deep),
-            Assign => return self.describe(n - 1, class, deep),
             PreInc | PostInc => {
                 // A local `int` is counted in place; from elsewhere the old value is still known.
                 let local = self.sym[n - 1] & FIELD == 0 && self.kind(n - 1) != Index;
@@ -198,17 +256,6 @@ impl Checker<'_, '_> {
                     return self.describe(l, class, deep);
                 }
                 return None;
-            }
-            Cond => {
-                let (c, a, b) = self.arms(n);
-                return match self.value(c) {
-                    Some(Value::Int(v)) => self.describe(if v != 0 { a } else { b }, class, deep),
-                    _ => None,
-                };
-            }
-            SwitchExpr => {
-                let all = self.results(n);
-                return if all.len() == 1 { self.describe(all[0], class, deep) } else { None };
             }
             _ => return None,
         };
@@ -481,7 +528,7 @@ impl Emitter<'_, '_, '_> {
         self.op(UNREACHABLE);
     }
     fn null_exit(&mut self, action: &[u8], reason: &[u8]) {
-        let action = self.text_address(action).0;
+        let action = if action.is_empty() { 0 } else { self.text_address(action).0 };
         let reason = if reason.is_empty() { 0 } else { self.text_address(reason).0 };
         let label = self.way_out(Cold::Null(action, reason));
         self.arg(BR_ON_NULL, label);
@@ -530,15 +577,12 @@ impl Emitter<'_, '_, '_> {
             Act::Load(t) => on_array("Cannot load from ", t),
             Act::Store(t) => on_array("Cannot store to ", t),
             Act::Length => b"Cannot read the array length".to_vec(),
-            Act::Call(m, class) => quoted("Cannot invoke \"", &self.c.shown_method(m, class)),
+            Act::Call(m, on) => quoted("Cannot invoke \"", &self.c.shown_method(m, on)),
+            Act::Known => return self.null_exit(b"", b""),
         };
         let mut reason = Vec::new();
         if let Some(d) = self.c.describe(n, self.class, 5) {
-            let mut call = n;
-            while self.c.kind(call) == Cast || self.c.kind(call) == Assign {
-                call -= 1
-            }
-            reason.extend_from_slice(if self.c.kind(call) == Call {
+            reason.extend_from_slice(if self.c.kind(self.c.source_of(n)) == Call {
                 b" because the return value of \""
             } else {
                 b" because \""
@@ -699,6 +743,18 @@ impl Emitter<'_, '_, '_> {
             let g = self.field(f);
             return self.arg(GLOBAL_GET, g);
         }
+        if let Some(v) = self.c.constant(v.cst) {
+            if let Some(q) = self.owner(n)
+                && !self.c.never_null(q)
+            {
+                self.value(q);
+                self.not_null(q, Act::Known);
+                self.op(DROP);
+            } else if let Some(q) = self.owner(n) {
+                self.effect(q)
+            }
+            return self.constant(v);
+        }
         match self.owner(n) {
             None => self.arg(LOCAL_GET, self.this),
             Some(q) => {
@@ -786,7 +842,7 @@ impl Emitter<'_, '_, '_> {
             if object.is_some_and(|o| matches!(o.1, Held::Temp(..))) && self.c.never_null(q) {
                 self.op(REF_AS_NON_NULL)
             }
-            self.not_null(q, Act::Call(m, on));
+            self.not_null(q, Act::Call(m, self.c.ty[q]));
         } else {
             self.arg(LOCAL_GET, self.this)
         }

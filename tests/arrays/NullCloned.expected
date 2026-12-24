@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 2 bytes
+2
+stderr: 148 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "[I.clone()" because "a[1]" is null
+	at NullCloned.main(NullCloned.java:5)

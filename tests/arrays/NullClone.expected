@@ -1,0 +1,8 @@
+javac: ok
+exit: 1
+stdout: 7 bytes
+2
+true
+stderr: 169 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot read the array length because "[[LNullClone;.clone()[0]" is null
+	at NullClone.main(NullClone.java:14)

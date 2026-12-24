@@ -1,0 +1,14 @@
+javac: ok
+exit: 1
+stdout: 138 bytes
+in Shape: squaresquaresquare441200
+squaresquaresquare441275
+in Shape: squaresquaresquare441200
+4 1
+in Shape: squaresquaresquare441200
+8 2
+stderr: 218 bytes
+Exception in thread "main" java.lang.NullPointerException
+	at java.base/java.util.Objects.requireNonNull(Objects.java:220)
+	at ConstantFields.use(ConstantFields.java:36)
+	at ConstantFields.main(ConstantFields.java:46)

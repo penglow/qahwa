@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 197 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "NullOneWay.self()" because "all[1]" is null
+	at NullOneWay.pick(NullOneWay.java:9)
+	at NullOneWay.main(NullOneWay.java:13)
