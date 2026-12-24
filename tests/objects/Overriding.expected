@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 115 bytes
+C.who, above it B.who, above it A.who
+C.who, above it B.who, above it A.who
+A.secret
+A
+B
+BAA
+A.fixedB.fixedB.fixed
+stderr: 0 bytes

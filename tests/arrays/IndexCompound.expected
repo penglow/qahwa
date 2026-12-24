@@ -1,0 +1,6 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 149 bytes
+Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 9 out of bounds for length 1
+	at IndexCompound.main(IndexCompound.java:7)

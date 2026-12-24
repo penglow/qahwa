@@ -1,0 +1,6 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 154 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot read field "f" because "x" is null
+	at NullCompoundStore.main(NullCompoundStore.java:8)

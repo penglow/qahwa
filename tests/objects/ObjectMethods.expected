@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 69 bytes
+true false false
+true
+true false 33
+ObjectMethods$Point@21
+true
+true
+stderr: 0 bytes

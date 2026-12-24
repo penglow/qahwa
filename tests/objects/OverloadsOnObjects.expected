@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 56 bytes
+A
+B
+Object
+A,B
+A,A
+String
+Object
+int[]
+Object
+char
+long
+stderr: 0 bytes

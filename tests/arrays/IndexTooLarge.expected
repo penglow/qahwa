@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 6 bytes
+value
+stderr: 149 bytes
+Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+	at IndexTooLarge.main(IndexTooLarge.java:6)

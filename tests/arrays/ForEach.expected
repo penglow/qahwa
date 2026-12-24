@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 31 bytes
+make
+8
+1
+2
+3
+0.5
+1.0
+abc
+xy0.5
+stderr: 0 bytes

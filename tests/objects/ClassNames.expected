@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 143 bytes
+ClassNames
+ClassNames$Inner
+ClassNames$Inner$Deeper
+java.lang.String
+java.lang.Object
+[I
+[[J
+[LClassNames$Inner;
+[[[Ljava.lang.String;
+[Z
+true
+stderr: 0 bytes

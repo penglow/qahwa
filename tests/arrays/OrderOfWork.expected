@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 65 bytes
+a
+index 1
+value 5
+b
+index 2
+value 6
+c
+index 0
+7 5 36 2
+8 0 7
+4 4
+stderr: 0 bytes

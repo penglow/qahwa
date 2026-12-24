@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 9 bytes
+argument
+stderr: 197 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "NullReceiverRunsArguments.m(int)" because "x" is null
+	at NullReceiverRunsArguments.main(NullReceiverRunsArguments.java:9)

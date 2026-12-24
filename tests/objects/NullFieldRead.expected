@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 5 bytes
+null
+stderr: 155 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot read field "value" because "x.next" is null
+	at NullFieldRead.main(NullFieldRead.java:8)

@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 5 bytes
+fine
+stderr: 121 bytes
+Exception in thread "main" java.lang.ArrayStoreException: [Ljava.lang.Object;
+	at WrongElement.main(WrongElement.java:8)

@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 5 bytes
+none
+stderr: 159 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "String.hashCode()" because "<local1>" is null
+	at NullString.main(NullString.java:6)

@@ -1,0 +1,6 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 176 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot read the array length because "NullArrayLength.none" is null
+	at NullArrayLength.main(NullArrayLength.java:5)

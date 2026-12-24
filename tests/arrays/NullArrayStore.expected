@@ -1,0 +1,8 @@
+javac: ok
+exit: 1
+stdout: 12 bytes
+index
+value
+stderr: 152 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot store to int array because "a" is null
+	at NullArrayStore.main(NullArrayStore.java:6)

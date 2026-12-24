@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 162 bytes
+argument of this
+argument of super
+Base.a
+Base block
+Base(int)
+Derived.show 0 0 9 0
+Derived.b
+Derived block
+Derived.c
+Derived(int)
+Derived()
+Derived.show 2 3 9 5
+stderr: 0 bytes

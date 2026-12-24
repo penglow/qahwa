@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 55 bytes
+5
+Parent
+1
+3
+false
+Child
+Loud
+Impl
+Quiet
+4
+Other
+value
+stderr: 0 bytes

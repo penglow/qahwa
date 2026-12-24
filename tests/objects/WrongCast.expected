@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 7 bytes
+before
+stderr: 216 bytes
+Exception in thread "main" java.lang.ClassCastException: class WrongCast$A cannot be cast to class WrongCast$B (WrongCast$A and WrongCast$B are in unnamed module of loader 'app')
+	at WrongCast.main(WrongCast.java:9)

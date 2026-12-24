@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 56 bytes
+Base 7
+show 6 0
+Derived 6 4
+Base 1
+show 0 0
+Derived 0 4
+stderr: 0 bytes

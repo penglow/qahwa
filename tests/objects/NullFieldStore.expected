@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 6 bytes
+value
+stderr: 150 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot assign field "f" because "x" is null
+	at NullFieldStore.main(NullFieldStore.java:7)
