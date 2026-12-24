@@ -1402,6 +1402,10 @@ impl Checker<'_, '_> {
         let (a, b) = (self.methods[m as usize].ret, self.methods[other as usize].ret);
         a == b || a == ERR || b == ERR || a > T_NULL && b > T_NULL && self.subtype(a, b)
     }
+    /// Do the results of two methods with the same parameters not fit, without one among `all` that fits both?
+    fn apart(&self, all: &[u32], a: u32, b: u32) -> bool {
+        !self.result_fits(a, b) && !self.result_fits(b, a) && !all.iter().any(|c| self.same_signature(*c, a) && self.result_fits(*c, a) && self.result_fits(*c, b))
+    }
     /// Reports at `at` what is wrong with `m` as a replacement of `other`.
     fn check_override(&mut self, m: u32, other: u32, at: usize) -> bool {
         let rank = |f: u16| match f & (PUB | PROT | PRIV) {
@@ -1502,15 +1506,13 @@ impl Checker<'_, '_> {
             }
         }
         if !whole {
-            // Two inherited ones whose results do not fit, and no third one that fits both.
-            let clash = |a: u32, b: u32| {
-                self.methods[a as usize].class != class
-                    && self.same_signature(a, b)
-                    && !self.result_fits(a, b)
-                    && !self.result_fits(b, a)
-                    && !all.iter().any(|c| self.same_signature(*c, a) && self.result_fits(*c, a) && self.result_fits(*c, b))
+            let clash = |a: u32, b: u32| self.same_signature(a, b) && self.apart(&all, a, b);
+            let weak = |m: &&u32| {
+                let i = self.implementation(class, **m);
+                self.methods[**m as usize].flags & (ABS | DEFAULTS) != 0
+                    && self.methods[**m as usize].class != class
+                    && (i == NONE || self.has(self.methods[i as usize].class, FACE) || self.methods[i as usize].flags & ABS != 0)
             };
-            let weak = |m: &&u32| self.methods[**m as usize].flags & ABS != 0 && self.methods[**m as usize].class != class;
             if all
                 .iter()
                 .filter(weak)
@@ -1550,7 +1552,7 @@ impl Checker<'_, '_> {
             }
             if !self.has(a, FACE) {
                 if self.methods[i as usize].flags & ABS != 0 {
-                    if !self.result_fits(i, m) && !self.result_fits(m, i) {
+                    if self.apart(&all, i, m) {
                         self.error(E::Clash, at);
                         return;
                     }
@@ -1564,7 +1566,7 @@ impl Checker<'_, '_> {
             let hidden = all
                 .iter()
                 .any(|x| *x != m && *x != i && self.same_signature(*x, m) && self.above[self.methods[*x as usize].class as usize].contains(&b));
-            if !hidden && (defaults || !self.result_fits(i, m) && !self.result_fits(m, i)) {
+            if !hidden && (defaults || self.apart(&all, i, m)) {
                 self.error(E::Clash, at);
                 return;
             }
