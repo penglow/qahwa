@@ -10,7 +10,7 @@ public final class StringBuilder implements CharSequence {
 
     public StringBuilder(int capacity) {
         if (capacity < 0) Fail.size(capacity);
-        value = Mem.chars(capacity);
+        value = Text.room(capacity);
     }
 
     public StringBuilder(String str) {
@@ -25,9 +25,10 @@ public final class StringBuilder implements CharSequence {
 
     // Makes room for this many characters in all.
     void room(int n) {
+        if (n < 0 || n > 2147483639) Fail.raise("java.lang.OutOfMemoryError", "Required length exceeds implementation limit", "");
         int old = Mem.size(value);
         if (n > old) {
-            Chars c = Mem.chars(n > 2 * old + 2 ? n : 2 * old + 2);
+            Chars c = Text.room(n > 2 * old + 2 || old > 200000000 ? n : 2 * old + 2);
             Mem.copy(c, 0, value, 0, count);
             value = c;
         }

@@ -1,5 +1,14 @@
 /** Calls of the library that fail. The argument is the number of the case. */
 class Failures {
+    static class HugeInStart {
+        static {
+            new StringBuilder().setLength(2147483647);
+        }
+
+        static void start() {
+        }
+    }
+
     static String nothing() {
         return null;
     }
@@ -177,6 +186,13 @@ class Failures {
             case 161 -> no.strip();
             case 162 -> nob.append(1);
             case 163 -> b.append(1).append("x").charAt(9);
+            case 164 -> b.setLength(2147483647);
+            case 165 -> HugeInStart.start();
+            case 166 -> s.repeat(2000000000);
+            case 167 -> "".repeat(2000000000).charAt(0);
+            case 168 -> System.out.println(new int[2147483647].length);
+            case 169 -> System.out.println(new char[2147483646][5].length);
+            case 170 -> w.repeat(1).repeat(715827883);
             default -> System.out.println("no such case");
         }
     }

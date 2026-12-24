@@ -1109,10 +1109,20 @@ impl Emitter<'_, '_, '_> {
         });
         self.give(I32, size);
     }
-    fn check_size(&mut self, size: u32) {
+    /// The longest array of type `t` that engines can make: about a gigabyte.
+    fn longest(&self, t: Ty) -> i32 {
+        let bytes = match self.c.element(t) {
+            T_BOOL | T_BYTE => 1,
+            T_SHORT | T_CHAR => 2,
+            T_INT | T_FLOAT => 4,
+            _ => 8,
+        };
+        (1 << 30) / bytes - 100
+    }
+    fn check_size(&mut self, size: u32, t: Ty) {
+        self.int(self.longest(t));
         self.arg(LOCAL_GET, size);
-        self.int(0);
-        self.op(I32_LT_S);
+        self.op(I32_LT_U);
         self.leave_if(Cold::Size(size));
     }
     pub fn array_value(&mut self, n: usize) {
@@ -1132,12 +1142,12 @@ impl Emitter<'_, '_, '_> {
             let f = self.l.find(Func::Array(t, sizes.len() as u32));
             return self.call(f);
         }
-        if matches!(self.c.value(sizes[0] - 1), Some(Value::Int(0..))) {
+        if matches!(self.c.value(sizes[0] - 1), Some(Value::Int(n)) if (0..=self.longest(t)).contains(&n)) {
             return self.new_array(t);
         }
         let size = self.take(I32);
         self.arg(LOCAL_SET, size);
-        self.check_size(size);
+        self.check_size(size, t);
         self.around(t, |e, raw| {
             e.arg(LOCAL_GET, size);
             e.gc(ARRAY_NEW_DEFAULT, &[raw]);
@@ -1196,8 +1206,10 @@ impl Emitter<'_, '_, '_> {
         self.give(REF | r, data);
     }
     pub fn array_function(&mut self, t: Ty, dims: u32) {
+        let mut part = t;
         for i in 0..dims {
-            self.check_size(i)
+            self.check_size(i, part);
+            part = self.c.element(part)
         }
         let of = self.c.element(t);
         let r = self.s.types.raw(REFS);

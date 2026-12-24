@@ -326,7 +326,9 @@ public final class String implements CharSequence {
         if (count < 0) Fail.argument("count is negative: " + count);
         if (count == 1) return this;
         int n = length;
-        Chars c = chars(), d = Mem.chars(n * count);
+        Chars c = chars(), d;
+        if (count > 0 && n > 2147483647 / count) Fail.raise("java.lang.OutOfMemoryError", "Required length exceeds implementation limit", "");
+        d = Text.room(n * count);
         for (int i = 0; i < count; i++) Mem.copy(d, i * n, c, 0, n);
         return new String(d, n * count);
     }

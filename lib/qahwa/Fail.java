@@ -25,7 +25,9 @@ class Fail {
         raise("java.lang.ArrayIndexOutOfBoundsException", "Index " + i + " out of bounds for length " + size, "");
     }
 
+    // An array with a size below 0, or larger than engines can make.
     static void size(int n) {
+        if (n >= 0) raise("java.lang.OutOfMemoryError", n >= 2147483646 ? "Requested array size exceeds VM limit" : "Java heap space", "");
         raise("java.lang.NegativeArraySizeException", Text.of(n), "");
     }
 

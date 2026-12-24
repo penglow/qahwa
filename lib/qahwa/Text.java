@@ -38,6 +38,12 @@ class Text {
         return ascii(Numbers.TEXT, Numbers.text(x));
     }
 
+    // For sizes that can be larger than engines allow.
+    static Chars room(int n) {
+        if (n > 536870000) Fail.size(n);
+        return Mem.chars(n);
+    }
+
     // A string of bytes in memory.
     static String ascii(int at, int size) {
         Chars c = Mem.chars(size);
@@ -55,7 +61,7 @@ class Text {
         Chars from = b.chars();
         if (all > Mem.size(to) || Mem.get(to, n) != 0 || Mem.get(from, 0) == 0) {
             Chars old = to;
-            to = Mem.chars(all + (all >> 1) + 8);
+            to = room(all > 300000000 ? all : all + (all >> 1) + 8);
             Mem.copy(to, 0, old, 0, n);
         }
         Mem.copy(to, n, from, 0, m);
