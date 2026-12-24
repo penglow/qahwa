@@ -1,0 +1,10 @@
+javac: ok
+exit: 1
+stdout: 2 bytes
+m
+stderr: 199 bytes
+Exception in thread "main" java.lang.ExceptionInInitializerError
+	at InitOther.main(InitOther.java:3)
+Caused by: java.lang.ArithmeticException: / by zero
+	at B.<clinit>(InitOther.java:7)
+	... 1 more

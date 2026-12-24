@@ -1,0 +1,11 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 276 bytes
+Exception in thread "main" java.lang.ExceptionInInitializerError
+	at B3.<clinit>(InitNested.java:10)
+	at InitNested.g(InitNested.java:4)
+	at InitNested.main(InitNested.java:7)
+Caused by: java.lang.ArithmeticException: / by zero
+	at C3.<clinit>(InitNested.java:16)
+	... 3 more

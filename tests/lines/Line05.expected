@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 127 bytes
+Exception in thread "main" java.lang.ArithmeticException: / by zero
+	at Line05.t(Line05.java:4)
+	at Line05.main(Line05.java:8)

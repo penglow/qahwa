@@ -8,6 +8,8 @@ tools/tests check --compiler COMMAND [path...]    # compare a compiler with them
 python3 tests/selftest/selftest.py                # prove that check reports every verdict
 ```
 
+The folders: `numbers`, `flow` and `lines` (which line a stack trace names) belong to milestone 1, `student` to later ones. `snippets.txt` holds small programs and `javac`'s first error for each; see `tools/snippets`.
+
 A path is a file or a folder. Without one, both commands take everything here except `selftest/`. Both end with status 1 if anything is wrong.
 
 ## What the compiler command must do
