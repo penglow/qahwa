@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 143 bytes
+Pair[first=age, second=19]
+Pair[first=19, second=age]
+20
+11
+plum
+cba
+Pair[first=Pair[first=age, second=19], second=Pair[first=19, second=age]]
+stderr: 0 bytes

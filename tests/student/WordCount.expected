@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 135 bytes
+{the=4, mat=1, log=1, cat=1, sat=2, dog=1, on=2}
+cat=1
+dog=1
+log=1
+mat=1
+on=2
+sat=2
+the=4
+cat the
+log dog
+{cat=1, dog=1, log=1, mat=1}
+stderr: 0 bytes

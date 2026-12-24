@@ -1,0 +1,21 @@
+javac: ok
+exit: 0
+stdout: 169 bytes
+main
+static Base
+static Child
+init block
+Base() 1
+child 0 null
+Child() 9
+child 9 kid
+init block
+Base() 2
+base 2
+init block
+Base() 3
+child 0 null
+Child() 9
+child 9 kid
+3
+stderr: 0 bytes

@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 58 bytes
+Rex says Woof
+(purr) Tom says Meow
+Rex says Woof
+count: 3
+stderr: 0 bytes

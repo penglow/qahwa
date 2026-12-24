@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 95 bytes
+first Task[name=eat, priority=1]
+eat:1
+tea:1
+code:3
+write:3
+sleep:5
+[9, 7, 1, 4, 3]
+9 7 4 3 1 
+stderr: 0 bytes

@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 132 bytes
+1. 90 [ben, eve]
+3. 82 [fay]
+4. 70 [amy, cat]
+6. 55 [dan]
+82 null
+{82=[fay], 90=[ben, eve]}
+[dan]
+{70=[amy, cat], 82=[fay]} 2
+has70
+stderr: 0 bytes

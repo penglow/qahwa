@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 132 bytes
+x -> IDLE
+x -> IDLE
+s -> RUNNING
+a -> RUNNING
+a -> RUNNING
+p -> IDLE
+b -> IDLE
+s -> RUNNING
+q -> DONE
+z -> DONE
+z -> DONE
+[4, 4, 3]
+stderr: 0 bytes

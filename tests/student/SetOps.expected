@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 175 bytes
+[0, 36, 12, 24]
+[0, 32, 33, 3, 36, 4, 6, 39, 8, 9, 12, 15, 16, 18, 20, 21, 24, 27, 28, 30]
+[3, 6, 9, 15, 18, 21, 27, 30, 33, 39]
+true false
+false true
+4 [bob, carl, zed, amy]
+stderr: 0 bytes

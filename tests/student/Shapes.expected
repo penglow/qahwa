@@ -1,0 +1,9 @@
+javac: ok
+exit: 0
+stdout: 73 bytes
+circle 7.069
+rect 7.000
+square/rect 16.000
+total=30.068583470577035
+true
+stderr: 0 bytes

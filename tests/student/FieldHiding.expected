@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 87 bytes
+A B
+show(A) B:B/A
+show(B) B:B/A
+kA kB
+long 5
+Integer 5
+varargs 2
+varargs 0
+cast failed
+stderr: 0 bytes

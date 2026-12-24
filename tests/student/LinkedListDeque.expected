@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 50 bytes
+[z, a, b, c]
+zcz
+z c [a, b]
+[a, A, b, B]
+BbAa
+3 4
+stderr: 0 bytes

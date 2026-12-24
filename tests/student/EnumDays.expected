@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 109 bytes
+MON ugh false
+TUE work1 false
+WED work2 false
+THU work3 false
+FRI yay false
+SAT rest true
+SUN rest true
+34
+2
+stderr: 0 bytes

@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 188 bytes
+ArithmeticException: / by zero
+finally 0
+result -1
+NumberFormatException: For input string: "nope"
+finally 1
+result -1
+finally 2
+Index 2 out of bounds for length 2
+finally 3
+result 30
+5 4
+stderr: 0 bytes

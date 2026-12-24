@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 206 bytes
+{CS=[Lina, Noor], EE=[Sami, Rana], ME=[Fadi]}
+{EE=86.5, CS=79.0, ME=85.0}
+{false=2, true=3}
+Student[name=Rana, dept=EE, score=95]
+Student[name=Lina, dept=CS, score=91]
+Student[name=Fadi, dept=ME, score=85]
+stderr: 0 bytes

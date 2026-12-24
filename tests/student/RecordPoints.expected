@@ -1,0 +1,9 @@
+javac: ok
+exit: 0
+stdout: 47 bytes
+Point[x=1, y=2]
+true false
+7
+2 true
+negative x
+stderr: 0 bytes

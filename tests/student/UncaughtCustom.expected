@@ -1,0 +1,11 @@
+javac: ok
+exit: 1
+stdout: 74 bytes
+took pen, left 1
+took ink, left 0
+took pen, left 0
+closing {ink=0, pen=0}
+stderr: 162 bytes
+Exception in thread "main" UncaughtCustom$OutOfStock: no more ink
+	at UncaughtCustom.take(UncaughtCustom.java:10)
+	at UncaughtCustom.main(UncaughtCustom.java:21)

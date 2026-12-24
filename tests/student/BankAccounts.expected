@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 77 bytes
+ok Amal  |   40.00
+done Amal  |   40.00
+Omar lacks 17.5
+done Omar  |   42.50
+stderr: 0 bytes

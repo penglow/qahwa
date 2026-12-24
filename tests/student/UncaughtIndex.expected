@@ -1,0 +1,14 @@
+javac: ok
+exit: 1
+stdout: 59 bytes
+[6, 1, 7, 2, 8]
+i=0 s=6
+i=1 s=7
+i=2 s=14
+i=3 s=16
+i=4 s=24
+stderr: 240 bytes
+Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 5 out of bounds for length 5
+	at UncaughtIndex.sum(UncaughtIndex.java:7)
+	at UncaughtIndex.mean(UncaughtIndex.java:13)
+	at UncaughtIndex.main(UncaughtIndex.java:21)

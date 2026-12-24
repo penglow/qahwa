@@ -1,0 +1,7 @@
+javac: ok
+exit: 0
+stdout: 223 bytes
+23416728348467685 7540113804746346429
+15 [AB, AC, BC, AB, CA, CB, AB, AC, BC, BA, CA, BC, AB, AC, BC]
+abcd abdc acbd acdb adbc adcb bacd badc bcad bcda bdac bdca cabd cadb cbad cbda cdab cdba dabc dacb dbac dbca dcab dcba 
+stderr: 0 bytes

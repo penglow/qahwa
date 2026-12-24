@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 53 bytes
+|..# ##|
+|#.#...|
+| ...#.|
+| ##x#.|
+|   # E|
+true 23
+stderr: 0 bytes

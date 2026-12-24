@@ -1,0 +1,6 @@
+javac: ok
+exit: 0
+stdout: 94 bytes
+(2+(-3))*-(4+5) = 9
+Mul[l=Add[l=Num[v=2], r=Num[v=-3]], r=Neg[e=Add[l=Num[v=4], r=Num[v=5]]]]
+stderr: 0 bytes

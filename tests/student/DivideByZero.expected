@@ -1,0 +1,11 @@
+javac: ok
+exit: 1
+stdout: 64 bytes
+[[1, 2, 4], [-7, 2], []]
+groups: 3
+[1, 2, 4] -> 2
+[-7, 2] -> -2
+stderr: 158 bytes
+Exception in thread "main" java.lang.ArithmeticException: / by zero
+	at DivideByZero.average(DivideByZero.java:7)
+	at DivideByZero.main(DivideByZero.java:17)

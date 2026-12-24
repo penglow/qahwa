@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 135 bytes
+vend A1
+credit 175
+need 25 more (25)
+credit 175
+vend B2
+credit 95
+bad code: Z9
+credit 95
+vend B2
+credit 15
+need 65 more (65)
+credit 15
+stderr: 0 bytes

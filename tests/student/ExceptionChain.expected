@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 92 bytes
+leaving 0
+leaving 1
+leaving 2
+leaving 3
+wrapped
+bottom
+ExceptionChain$BadInput: wrapped
+end
+stderr: 0 bytes

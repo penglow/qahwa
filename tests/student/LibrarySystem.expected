@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 151 bytes
+Tide (Aziz, 2004) *
+Dune Road (Harb, 1987)
+Sand (Harb, 1998)
+Palm (Saleh, 2015)
+[Tide, Sand, Palm, Dune Road]
+Tide (Aziz, 2004) * / Palm (Saleh, 2015)
+stderr: 0 bytes

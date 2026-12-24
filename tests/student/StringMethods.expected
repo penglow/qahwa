@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 140 bytes
+[Hello, World!]13
+4 8 -1
+World!|Hello
+HELLO, WORLD!hello, world!
+HeLLo, WorLd! true
+true false
+-1 1
+true x/y
+[a, b, , c]
+98
+bz12
+3z12
+-39.5
+stderr: 0 bytes

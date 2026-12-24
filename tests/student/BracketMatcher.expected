@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 57 bytes
+() : -1
+a[b{c}d] : -1
+(] : 1
+(( : 2
+) : 0
+{[()()]}x : -1
+stderr: 0 bytes

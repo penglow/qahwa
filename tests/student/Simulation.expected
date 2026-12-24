@@ -1,0 +1,23 @@
+javac: ok
+exit: 0
+stdout: 584 bytes
+1: start Customer[id=1, arrived=1, need=4]
+4: finish #1
+5: start Customer[id=2, arrived=3, need=1]
+5: finish #2
+10: start Customer[id=3, arrived=10, need=3]
+12: finish #3
+13: start Customer[id=4, arrived=13, need=1]
+13: finish #4
+19: start Customer[id=5, arrived=19, need=4]
+22: finish #5
+23: start Customer[id=6, arrived=20, need=1]
+23: finish #6
+24: start Customer[id=7, arrived=23, need=1]
+24: finish #7
+25: start Customer[id=8, arrived=24, need=1]
+25: finish #8
+28: start Customer[id=9, arrived=28, need=4]
+arrived 9 waiting 0 waited 7
+0.274172600377804 true -7912908803613548926
+stderr: 0 bytes

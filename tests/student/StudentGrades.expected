@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 125 bytes
+Huda   91.33 A
+Maha   85.00 B
+Zaid   70.33 C
+Yusuf   0.00 F
+0.0 91.33333333333333 61.666666666666664
+Huda, Maha, Zaid, Yusuf
+stderr: 0 bytes

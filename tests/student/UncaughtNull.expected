@@ -1,0 +1,11 @@
+javac: ok
+exit: 1
+stdout: 57 bytes
+looking up ali
+1234
+looking up sara
+9876
+looking up mona
+stderr: 156 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot read field "phone" because "<local7>" is null
+	at UncaughtNull.main(UncaughtNull.java:16)

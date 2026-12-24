@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 96 bytes
+dates x1 = 6.75
+milk x3 = 3.75
+unknown soap
+bread x1 = 2.50
+total 13.0
+1.25
+Optional.empty
+10.5
+stderr: 0 bytes
