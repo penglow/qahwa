@@ -1276,10 +1276,7 @@ impl Emitter<'_, '_, '_> {
         (1 << 30) / bytes - 100
     }
     fn check_size(&mut self, size: u32, t: Ty) {
-        self.check_limit(size, self.longest(t))
-    }
-    fn check_limit(&mut self, size: u32, most: i32) {
-        self.int(most);
+        self.int(self.longest(t));
         self.arg(LOCAL_GET, size);
         self.op(I32_LT_U);
         self.leave_if(Cold::Size(size));
@@ -1367,19 +1364,22 @@ impl Emitter<'_, '_, '_> {
     pub fn array_function(&mut self, t: Ty, dims: u32) {
         // The JDK refuses a size at once if it is negative or above its own limit, which an array without elements
         // hides for the arrays in it.
-        let signs = self.open(BLOCK, EMPTY);
+        let most = self.take(I32);
+        self.int(2147483645);
+        self.arg(LOCAL_SET, most);
         for i in 0..dims {
-            self.check_limit(i, 2147483645);
+            self.arg(LOCAL_GET, most);
+            self.arg(LOCAL_GET, i);
+            self.op(I32_LT_U);
+            self.leave_if(Cold::Size(i));
+            self.int(i32::MAX);
+            self.arg(LOCAL_GET, most);
             self.arg(LOCAL_GET, i);
             self.op(I32_EQZ);
-            self.open(IF, EMPTY);
-            for inner in i + 1..dims {
-                self.check_limit(inner, i32::MAX)
-            }
-            self.br(BR, signs);
-            self.end();
+            self.op(SELECT);
+            self.arg(LOCAL_SET, most);
         }
-        self.end();
+        // `most` is not given back: the loop below needs a variable that is still 0.
         // Then come the sizes for which there is no room.
         let checked = self.open(BLOCK, EMPTY);
         let mut part = t;
