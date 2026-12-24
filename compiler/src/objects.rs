@@ -57,7 +57,7 @@ impl Checker<'_, '_> {
         }
         if x.implicit {
             let n = self.p.files[x.file].name;
-            full.extend_from_slice(n.strip_suffix(".java").unwrap_or(n).as_bytes());
+            full.extend_from_slice(n.strip_suffix(b".java").unwrap_or(n));
         } else {
             full.extend_from_slice(self.p.names.get(x.name))
         }
@@ -142,7 +142,7 @@ impl Checker<'_, '_> {
         }
         if let Some(Value::Int(v)) = self.value(n) {
             // Larger numbers come from a table that the message does not look into.
-            return (v == v as i16 as i32).then(|| crate::num::integer(v as i64).as_bytes().to_vec());
+            return (v == v as i16 as i32).then(|| crate::num::integer(v as i64));
         }
         let name = |sym: u32| self.p.names.get(self.var(sym).name);
         let mut text = match self.kind(n) {
@@ -489,7 +489,7 @@ impl Emitter<'_, '_, '_> {
     /// The same for a variable that has no name in the source.
     fn null_place(&mut self, action: &[u8], place: u32) {
         let mut reason = b" because \"<local".to_vec();
-        reason.extend_from_slice(crate::num::integer(place as i64).as_bytes());
+        reason.extend(crate::num::integer(place as i64));
         reason.extend_from_slice(b">\" is null");
         self.null_exit(action, &reason);
     }

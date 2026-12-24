@@ -452,7 +452,14 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
             O_WHOLE => {
                 let ty = self.r.number();
                 let v = self.r.signed();
-                self.constant(ty, if ty > T_INT && ty != T_BOOL { convert(Value::Long(v), ty) } else { Value::Int(v as i32) })
+                self.constant(
+                    ty,
+                    if ty > T_INT && ty != T_BOOL {
+                        convert(Value::Long(v), ty)
+                    } else {
+                        Value::Int(v as i32)
+                    },
+                )
             }
             O_INT => {
                 let v = self.r.signed() as i32;

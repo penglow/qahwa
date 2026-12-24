@@ -65,7 +65,10 @@ impl Names {
     }
     /// The id of bytes that are not in the source.
     pub fn id(&mut self, word: impl AsRef<[u8]>) -> u32 {
-        let word = word.as_ref();
+        self.id_of(word.as_ref())
+    }
+    #[inline(never)]
+    fn id_of(&mut self, word: &[u8]) -> u32 {
         let mut padded = Vec::with_capacity(word.len() + 8);
         padded.extend_from_slice(word);
         padded.resize(word.len() + 8, 0);

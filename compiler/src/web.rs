@@ -116,7 +116,6 @@ extern "C" fn compile_files(input: *const u8, len: usize) -> *const u8 {
         let [a, b, c, d, e, f, g, h] = *head;
         let (name, text) = tail.split_at(u32::from_le_bytes([a, b, c, d]) as usize);
         let (text, tail) = text.split_at(u32::from_le_bytes([e, f, g, h]) as usize);
-        let name = core::str::from_utf8(name).unwrap_or_default();
         files.push(File { name, text });
         rest = tail;
     }

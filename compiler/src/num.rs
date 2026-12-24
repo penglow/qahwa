@@ -1,6 +1,5 @@
 //! Decimal text to `double` and `float` and back, exactly as Java does it, without tables: the one power
 //! of ten needed is computed in 192-bit arithmetic. See `docs/research/f8-printing-numbers.md`.
-use alloc::string::String;
 use alloc::vec::Vec;
 
 /// Mantissa with the top bit set, lowest limb first.
@@ -86,24 +85,24 @@ fn rop(g: (u64, u64), cp: u64) -> i64 {
 }
 
 /// The text of `Double.toString` or `Float.toString` for the given bits.
-pub fn text(v: u64, f: &Format) -> String {
+pub fn text(v: u64, f: &Format) -> Vec<u8> {
     let neg = v >> f.sign & 1 != 0;
     let be = (v >> f.bits) as i32 & f.max;
     let mut c = (v & ((1 << f.bits) - 1)) as i64;
-    let mut out = String::new();
+    let mut out = Vec::new();
     if be == f.max && c != 0 {
-        out.push_str("NaN");
+        out.extend_from_slice(b"NaN");
         return out;
     }
     if neg {
-        out.push('-')
+        out.push(b'-')
     }
     if be == f.max {
-        out.push_str("Infinity");
+        out.extend_from_slice(b"Infinity");
         return out;
     }
     if be == 0 && c == 0 {
-        out.push_str("0.0");
+        out.extend_from_slice(b"0.0");
         return out;
     }
     let irregular = c == 0 && be > 1;
@@ -146,30 +145,30 @@ pub fn text(v: u64, f: &Format) -> String {
     let digits = integer(d);
     let n = digits.len() as i32;
     let e = k + n - 1;
-    let zeros = |out: &mut String, n: i32| (0..n).for_each(|_| out.push('0'));
+    let zeros = |out: &mut Vec<u8>, n: i32| (0..n).for_each(|_| out.push(b'0'));
     if !(-3..=6).contains(&e) {
-        out.push_str(&digits[..1]);
-        out.push('.');
-        out.push_str(if n == 1 { "0" } else { &digits[1..] });
-        out.push('E');
-        out.push_str(&integer(e as i64));
+        out.extend_from_slice(&digits[..1]);
+        out.push(b'.');
+        out.extend_from_slice(if n == 1 { b"0" } else { &digits[1..] });
+        out.push(b'E');
+        out.extend_from_slice(&integer(e as i64));
     } else if e < 0 {
-        out.push_str("0.");
+        out.extend_from_slice(b"0.");
         zeros(&mut out, -e - 1);
-        out.push_str(&digits);
+        out.extend_from_slice(&digits);
     } else if k >= 0 {
-        out.push_str(&digits);
+        out.extend_from_slice(&digits);
         zeros(&mut out, k);
-        out.push_str(".0");
+        out.extend_from_slice(b".0");
     } else {
-        out.push_str(&digits[..e as usize + 1]);
-        out.push('.');
-        out.push_str(&digits[e as usize + 1..]);
+        out.extend_from_slice(&digits[..e as usize + 1]);
+        out.push(b'.');
+        out.extend_from_slice(&digits[e as usize + 1..]);
     }
     out
 }
 
-pub fn integer(v: i64) -> String {
+pub fn integer(v: i64) -> Vec<u8> {
     let mut n = v.unsigned_abs();
     let mut digits = Vec::new();
     loop {
@@ -182,7 +181,8 @@ pub fn integer(v: i64) -> String {
     if v < 0 {
         digits.push(b'-')
     }
-    digits.iter().rev().map(|d| *d as char).collect()
+    digits.reverse();
+    digits
 }
 
 /// The bits of a literal: digits, a point and an exponent, in decimal or after `0x`. Underscores and a
@@ -390,13 +390,13 @@ mod tests {
             let v = f64::from_bits(r.next() >> 1);
             let g = f32::from_bits(r.next() as u32 >> 1);
             if v.is_finite() {
-                let s = text(v.to_bits(), &DOUBLE);
+                let s = String::from_utf8(text(v.to_bits(), &DOUBLE)).unwrap();
                 assert_eq!(s.parse::<f64>().unwrap(), v);
                 // At an exact tie Java takes the even digit and Rust the higher one, so only lengths are compared.
                 assert!(digits(&s).len() <= digits(&format!("{v:e}")).len().max(2), "{s}");
             }
             if g.is_finite() {
-                let s = text(g.to_bits() as u64, &FLOAT);
+                let s = String::from_utf8(text(g.to_bits() as u64, &FLOAT)).unwrap();
                 assert_eq!(s.parse::<f32>().unwrap(), g);
                 assert!(digits(&s).len() <= digits(&format!("{g:e}")).len().max(2), "{s}");
             }
@@ -413,7 +413,7 @@ mod tests {
             (4.9e-324, "4.9E-324"),
             (2e-323, "2.0E-323"),
         ] {
-            assert_eq!(text(v.to_bits(), &DOUBLE), s);
+            assert_eq!(text(v.to_bits(), &DOUBLE), s.as_bytes());
         }
     }
     fn digits(s: &str) -> String {

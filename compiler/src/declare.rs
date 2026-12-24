@@ -334,7 +334,7 @@ impl Checker<'_, '_> {
         let mods = self.head(&mut i);
         let mut flags = Self::flags(mods);
         let member = outer != NONE && !self.classes[outer as usize].implicit;
-        if !member && mods >> PUBLIC & 1 != 0 && !library && self.p.files[file].name.strip_suffix(".java").map(str::as_bytes) != Some(self.p.names.get(name)) {
+        if !member && mods >> PUBLIC & 1 != 0 && !library && self.p.files[file].name.strip_suffix(b".java") != Some(self.p.names.get(name)) {
             self.error(E::PublicFile, tok - 1);
         }
         // A member hides nothing that is around it.
@@ -1128,22 +1128,19 @@ impl Checker<'_, '_> {
     }
     /// The methods of all supertypes, not of the class itself, that `m` would replace in `class`.
     fn replaced(&self, m: u32, class: u32) -> Vec<u32> {
-        let mut found = Vec::new();
+        // Superclasses first.
+        let place = |m: u32| self.above[class as usize].iter().position(|c| *c == self.methods[m as usize].class);
+        let mut found: Vec<u32> = Vec::new();
         let own = self.methods[m as usize].class;
         let mut o = self.method_of[self.methods[m as usize].name as usize];
         while o != NONE {
             let x = &self.methods[o as usize];
             let inherited = self.above[class as usize].contains(&x.class) || self.has(class, FACE) && x.class == OBJECT && x.flags & PUB != 0;
             if x.class != class && x.class != own && inherited && self.same_signature(m, o) && self.replaceable(o, own) {
-                found.push(o)
+                found.insert(found.partition_point(|f| place(*f) <= place(o)), o)
             }
             o = x.next
         }
-        // Superclasses first.
-        found.sort_unstable_by_key(|o| {
-            let c = self.methods[*o as usize].class;
-            self.above[class as usize].iter().position(|x| *x == c)
-        });
         found
     }
     /// Is there a static method like `m` in a superclass of `class`?

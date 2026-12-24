@@ -11,7 +11,7 @@ use alloc::vec::Vec;
 #[derive(Clone, Copy)]
 pub struct File<'a> {
     /// The name as it appears in messages and traces, such as `Main.java`.
-    pub name: &'a str,
+    pub name: &'a [u8],
     pub text: &'a [u8],
 }
 /// Where a file is in the joined text.

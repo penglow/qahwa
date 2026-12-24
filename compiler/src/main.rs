@@ -16,7 +16,7 @@ fn time(text: &[u8]) {
     for round in 0..201 {
         let mut last = Instant::now();
         let mut i = 0;
-        compile(&[File { name: "Main.java", text }], false, |pass| {
+        compile(&[File { name: b"Main.java", text }], false, |pass| {
             let took = last.elapsed().as_secs_f64() * 1e6;
             if round == 0 {
                 first.push((pass, took, took))
@@ -41,8 +41,11 @@ fn main() {
             let texts: Vec<Vec<u8>> = list.lines().map(|f| read(&format!("{lib}/{f}"))).collect();
             let main = read(path);
             let name = path.rsplit('/').next().unwrap_or(path);
-            let mut files = vec![File { name, text: &main }];
-            files.extend(list.lines().zip(&texts).map(|(name, text)| File { name, text }));
+            let mut files = vec![File {
+                name: name.as_bytes(),
+                text: &main,
+            }];
+            files.extend(list.lines().zip(&texts).map(|(name, text)| File { name: name.as_bytes(), text }));
             match compile_with(&files, 1, &[], false, |_| {}) {
                 Outcome::Module(m) => std::fs::write(out, m).unwrap_or_else(|_| exit(3)),
                 _ => exit(1),
@@ -53,11 +56,11 @@ fn main() {
             let texts: Vec<Vec<u8>> = paths.iter().map(|p| read(p)).collect();
             let name = |p: &'_ str| p.rsplit('/').next().unwrap_or(p).to_string();
             let names: Vec<String> = paths.iter().map(|p| name(p)).collect();
-            let files: Vec<File> = names.iter().zip(&texts).map(|(name, text)| File { name, text }).collect();
+            let files: Vec<File> = names.iter().zip(&texts).map(|(name, text)| File { name: name.as_bytes(), text }).collect();
             // The file is only named where it is not clear.
             let place = |file: usize| match files.get(file) {
                 Some(_) if files.len() == 1 => String::new(),
-                Some(f) => format!("{}:", f.name),
+                Some(f) => format!("{}:", String::from_utf8_lossy(f.name)),
                 None => "library:".to_string(),
             };
             match compile(&files, false, |_| {}) {
@@ -91,7 +94,7 @@ fn main() {
     for path in paths {
         let text = read(path);
         let files = [File {
-            name: path.rsplit('/').next().unwrap_or(path),
+            name: path.rsplit('/').next().unwrap_or(path).as_bytes(),
             text: &text,
         }];
         let errors = if mode == "parse" {

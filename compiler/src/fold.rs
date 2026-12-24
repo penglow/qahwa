@@ -152,7 +152,7 @@ pub fn binary(op: u8, a: Value, b: Value) -> Option<Value> {
                 MINUS => $v($a - $b),
                 STAR => $v($a * $b),
                 SLASH => $v($a / $b),
-                PERCENT => $v($a % $b),
+                PERCENT => $v(remainder($a as f64, $b as f64) as _),
                 _ => Int(compare!($a, $b) as i32),
             }
         };
@@ -186,15 +186,36 @@ pub fn binary(op: u8, a: Value, b: Value) -> Option<Value> {
     })
 }
 
+/// `a % b`. Rust's own needs 3 KB. For two `float` values the result is a `float` too.
+fn remainder(a: f64, b: f64) -> f64 {
+    let (mut x, mut y) = (a.abs(), b.abs());
+    if !(x < f64::INFINITY && y > 0.0) {
+        return f64::NAN;
+    }
+    if y == f64::INFINITY {
+        return a;
+    }
+    // Subtracts `y` times powers of two, the largest first. Each step is exact.
+    while y <= x / 2.0 {
+        y *= 2.0
+    }
+    while y >= b.abs() {
+        if x >= y {
+            x -= y
+        }
+        y /= 2.0
+    }
+    x.copysign(a)
+}
 /// Appends the text of a constant, as `+` with a string does.
 pub fn text(v: Value, t: Ty, values: &Values, out: &mut Vec<u8>) {
     match v {
         Value::Int(i) if t == T_BOOL => out.extend_from_slice(if i != 0 { b"true" } else { b"false" }),
         Value::Int(i) if t == T_CHAR => push_utf8(i as u32, out),
-        Value::Int(i) => out.extend_from_slice(num::integer(i as i64).as_bytes()),
-        Value::Long(i) => out.extend_from_slice(num::integer(i).as_bytes()),
-        Value::Float(f) => out.extend_from_slice(num::text(f.to_bits() as u64, &num::FLOAT).as_bytes()),
-        Value::Double(d) => out.extend_from_slice(num::text(d.to_bits(), &num::DOUBLE).as_bytes()),
+        Value::Int(i) => out.extend(num::integer(i as i64)),
+        Value::Long(i) => out.extend(num::integer(i)),
+        Value::Float(f) => out.extend(num::text(f.to_bits() as u64, &num::FLOAT)),
+        Value::Double(d) => out.extend(num::text(d.to_bits(), &num::DOUBLE)),
         Value::Str(s) => out.extend_from_slice(&values.strings[s as usize]),
     }
 }
@@ -212,4 +233,35 @@ pub fn join(mut a: Vec<u8>, b: &[u8]) -> Vec<u8> {
         a.extend_from_slice(b)
     }
     a
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn rests() {
+        let same = |a: f64, b: f64| {
+            let (x, y) = (super::remainder(a, b), a % b);
+            assert!(x.to_bits() == y.to_bits() || x.is_nan() && y.is_nan(), "{a} % {b}")
+        };
+        let some = [0.0, -0.0, 1.0, -7.5, 0.1, 3.0, f64::MAX, f64::MIN_POSITIVE, 5e-324, 1.5e-323, f64::INFINITY, f64::NAN];
+        for a in some {
+            some.iter().for_each(|b| same(a, *b))
+        }
+        let mut r = 88172645463325252u64;
+        for _ in 0..200_000 {
+            let mut next = || {
+                r ^= r << 13;
+                r ^= r >> 7;
+                r ^= r << 17;
+                r
+            };
+            let (a, b) = (f64::from_bits(next()), f64::from_bits(next()));
+            same(a, b);
+            // Close together, where the rest is not always `a`.
+            same(a, a / (next() % 1000) as f64);
+            let (x, y) = (f32::from_bits(next() as u32), f32::from_bits(next() as u32));
+            let (rest, right) = (super::remainder(x as f64, y as f64) as f32, x % y);
+            assert!(rest.to_bits() == right.to_bits() || rest.is_nan() && right.is_nan(), "{x} % {y}");
+        }
+    }
 }

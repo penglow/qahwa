@@ -11,7 +11,6 @@ use crate::tok::{AMP, BANG, EQ, GE, GT, LE, LT, MINUS, NE, PERCENT, PLUS, SHL, S
 use crate::tree::*;
 use crate::types::*;
 use crate::wasm::*;
-use alloc::collections::BinaryHeap;
 use alloc::vec::Vec;
 
 /// Where string constants start; the library's fixed buffers are below.
@@ -266,7 +265,7 @@ impl Emitter<'_, '_, '_> {
         name(&mut b, b"java");
         unsigned(&mut b, self.c.library as u32);
         for f in &self.c.p.files[..self.c.library] {
-            name(&mut b, f.name.as_bytes())
+            name(&mut b, f.name)
         }
         unsigned(&mut b, self.imports);
         unsigned(&mut b, self.l.funcs.len() as u32);
@@ -1020,7 +1019,7 @@ impl Emitter<'_, '_, '_> {
         let outer = core::mem::replace(&mut self.switch_ty, (n, ty));
         let outer_io = core::mem::replace(&mut self.io_switch, io.map_or((usize::MAX, NONE), |p| (n, p)));
         let depth = (self.scope.len(), self.places);
-        let mut cases = BinaryHeap::new();
+        let mut cases = Vec::new();
         let mut default = None;
         let mut texts = Vec::new();
         let mut bodies = Vec::new();
@@ -1031,7 +1030,8 @@ impl Emitter<'_, '_, '_> {
                 if self.c.kind(*l) == CaseDefault {
                     default = Some(i as u32)
                 } else if let Some(Value::Int(v)) = self.c.value(*l) {
-                    cases.push((v, i as u32))
+                    // The library's `sort` would add 9 KB to the compiler.
+                    cases.insert(cases.partition_point(|c| *c < (v, i as u32)), (v, i as u32))
                 } else {
                     texts.push((*l, i as u32))
                 }
@@ -1039,8 +1039,6 @@ impl Emitter<'_, '_, '_> {
             parts.drain(..=mark);
             bodies.push(parts);
         }
-        // The library's `sort` would add 9 KB to the compiler.
-        let cases = cases.into_sorted_vec();
         let count = groups.len() as u32;
         for _ in groups {
             self.open(BLOCK, EMPTY);
