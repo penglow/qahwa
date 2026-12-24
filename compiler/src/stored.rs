@@ -3,7 +3,8 @@
 //!
 //! `compiler/store.rs` writes this form when the compiler is built. Numbers have seven bits per byte, the
 //! lowest first. The code is the tree in prefix order: an operation, then its parts. What follows from the
-//! parts, such as the type of `a + b`, is not stored.
+//! parts, such as the type of `a + b`, is not stored. The bytes that are left over from the operations stand
+//! for the most frequent pairs of an operation and the byte after it, which can be such a pair again.
 use crate::check::*;
 use crate::fold::*;
 use crate::literal::Value;
@@ -18,13 +19,13 @@ pub const STORED: usize = 1 << 31;
 macro_rules! ops {
     ($($n:ident $size:expr;)*) => { ops!(@ 0; $($n $size;)*); };
     (@ $i:expr; $h:ident $s:expr; $($t:tt)*) => { #[allow(dead_code)] pub const $h: u8 = $i; ops!(@ $i + $s; $($t)*); };
-    (@ $i:expr;) => {};
+    (@ $i:expr;) => { pub const O_PAIRS: u8 = $i; };
 }
 // The number behind a name is how many operations it stands for: the lowest is for the first operator or
 // for the number 0.
 ops! {
-    // Constants: of any type below `int`, then one for each larger type.
-    O_SMALL 1; O_INT 1; O_LONG 1; O_FLOAT 1; O_DOUBLE 1; O_STRING 1; O_CHAR 1; O_NULL 1;
+    // Constants: whole numbers of any type, those of type `int`, the others.
+    O_WHOLE 1; O_INT 1; O_FLOAT 1; O_DOUBLE 1; O_STRING 1; O_CHAR 1; O_NULL 1;
     // Small numbers, from -1 on.
     O_NUMBER 18;
     O_LOCAL 1; O_LOCALS 16;
@@ -47,12 +48,33 @@ ops! {
 /// Bits in the first number of `O_CALL_ANY` and `O_NEW_ANY`, whose rest is how many arguments there are.
 pub const WITH_OBJECT: u32 = 4;
 
+#[derive(Default)]
 pub struct Reader<'a> {
     pub all: &'a [u8],
     pub at: usize,
+    /// The bytes that the pairs stand for, two for each, and those of the last ones that are still to be read.
+    pairs: &'a [u8],
+    open: Vec<u8>,
 }
 impl<'a> Reader<'a> {
+    fn new(all: &'a [u8], at: usize) -> Reader<'a> {
+        Reader { all, at, ..Reader::default() }
+    }
+    /// The next operation.
+    fn op(&mut self) -> u8 {
+        let mut b = self.byte();
+        while b >= O_PAIRS
+            && let Some(&[first, second]) = self.pairs.get((b - O_PAIRS) as usize * 2..).and_then(|p| p.first_chunk())
+        {
+            self.open.push(second);
+            b = first
+        }
+        b
+    }
     fn byte(&mut self) -> u8 {
+        if let Some(b) = self.open.pop() {
+            return b;
+        }
         self.at += 1;
         self.all.get(self.at - 1).copied().unwrap_or(0)
     }
@@ -90,16 +112,21 @@ impl<'a> Reader<'a> {
 }
 /// Enters the names of the library, which come first in this form and get the first numbers.
 pub fn names(library: &[u8], names: &mut Names) {
-    let mut r = Reader { all: library, at: 0 };
+    let mut r = Reader::new(library, 0);
     for _ in 0..r.number() {
         names.id(r.text());
     }
 }
 
+// The lowest bits of the first number of a shape.
+pub const CODE: u32 = 1;
+pub const METHOD: u32 = 2;
+pub const PLAIN: u32 = 4;
+
 impl Checker<'_, '_> {
     /// Enters the classes of the library with their members.
     pub fn read_library(&mut self, library: &'static [u8]) {
-        let r = &mut Reader { all: library, at: 0 };
+        let r = &mut Reader::new(library, 0);
         for _ in 0..r.number() {
             r.text();
         }
@@ -131,58 +158,59 @@ impl Checker<'_, '_> {
             let of = r.number();
             self.array(of, 0);
         }
+        // Members with the same flags and types share a shape.
+        let mut shapes = Vec::new();
+        for _ in 0..r.number() {
+            shapes.push(r.at + 1);
+            r.text();
+        }
         // Where the code of the next method or field starts.
         let mut code = STORED;
-        let place = |code: &mut usize, r: &mut Reader| {
-            *code += r.number() as usize;
-            *code
-        };
         for class in 0..count {
             let start = self.members.len();
             for _ in 0..r.number() {
-                let kind = r.number();
-                let flags = (kind >> 2) as u16;
-                let node = code;
-                match kind & 3 {
-                    0 => self.members.push(Member::Class(kind >> 2)),
-                    1 => {
-                        let v = Var {
-                            name: r.number(),
-                            ty: r.number(),
-                            flags,
-                            node,
-                            class,
-                            ..Var::default()
-                        };
-                        if flags & HAS_INIT != 0 {
-                            place(&mut code, r);
-                        }
-                        self.enter_field(v)
-                    }
-                    more => {
-                        let (name, ret) = (r.number(), r.number());
-                        let first = self.params.len();
-                        for _ in 0..r.number() {
-                            self.params.push(r.number())
-                        }
-                        if more == 3 {
-                            place(&mut code, r);
-                        }
-                        self.enter_method(Method {
-                            class,
-                            name,
-                            node: if more == 3 { node } else { NOWHERE },
-                            params: (first, self.params.len()),
-                            ret,
-                            flags,
-                            ..Method::default()
-                        });
-                    }
+                let mut shape = Reader::new(library, shapes[r.number() as usize]);
+                let kind = shape.number();
+                if kind & (CODE | METHOD | PLAIN) == 0 {
+                    self.members.push(Member::Class(r.number()));
+                    continue;
                 }
+                let (name, flags, ty) = (r.number(), (kind >> 3) as u16, shape.number());
+                let mut node = NOWHERE;
+                if kind & CODE != 0 {
+                    node = code;
+                    code += r.number() as usize
+                }
+                if kind & METHOD == 0 {
+                    self.enter_field(Var {
+                        name,
+                        ty,
+                        flags,
+                        node,
+                        class,
+                        ..Var::default()
+                    });
+                    continue;
+                }
+                let first = self.params.len();
+                for _ in 0..shape.number() {
+                    self.params.push(shape.number())
+                }
+                self.enter_method(Method {
+                    class,
+                    name,
+                    node,
+                    params: (first, self.params.len()),
+                    ret: ty,
+                    flags,
+                    ..Method::default()
+                });
             }
             self.classes[class as usize].members = (start, self.members.len());
         }
         self.stored = Stored {
+            texts: r.text(),
+            pairs: r.text(),
             code: library.get(r.at..).unwrap_or(&[]),
             signs: self.p.toks.signs(),
         };
@@ -221,7 +249,9 @@ impl Checker<'_, '_> {
 /// The stored code of the library, and what it needs in the tables of a compilation.
 #[derive(Default, Clone, Copy)]
 pub struct Stored {
-    pub code: &'static [u8],
+    texts: &'static [u8],
+    pairs: &'static [u8],
+    code: &'static [u8],
     /// The first of the tokens that stand for the operators in stored code: one of each kind.
     signs: usize,
 }
@@ -243,8 +273,8 @@ struct Unpacker<'x, 'p, 'a> {
 impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
     fn new(c: &'x mut Checker<'p, 'a>, class: u32, at: usize) -> Self {
         let r = Reader {
-            all: c.stored.code,
-            at: at - STORED,
+            pairs: c.stored.pairs,
+            ..Reader::new(c.stored.code, at - STORED)
         };
         let first_local = c.locals.len() as u32;
         let (first_field, first_method) = c.firsts(class);
@@ -377,6 +407,24 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
         }
         self.push(VarDecl, 0, from, ERR, id as u32);
     }
+    /// A text is made of pieces: new bytes, or some that are there already in another one.
+    fn text(&mut self) -> Vec<u8> {
+        let mut r = Reader::new(self.c.stored.texts, self.r.number() as usize);
+        let mut text = Vec::new();
+        loop {
+            let piece = r.number();
+            let size = (piece >> 2) as usize;
+            text.extend_from_slice(if piece & 1 == 0 {
+                r.bytes(size)
+            } else {
+                let at = r.number() as usize;
+                Reader::new(r.all, at).bytes(size)
+            });
+            if piece & 2 == 0 {
+                return text;
+            }
+        }
+    }
     fn field(&mut self, kind: u8, from: usize) {
         let f = self.near(self.first_field);
         let ty = self.c.fields[f as usize].ty;
@@ -397,14 +445,14 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
     /// Unpacks one operation with its parts, and returns whether it is an expression.
     fn code(&mut self) -> bool {
         let from = self.len();
-        let op = self.r.byte();
+        let op = self.r.op();
         // The operator of a group, or the number that the operation stands for.
         let nth = |first: u8| op - first;
         match op {
-            O_SMALL => {
+            O_WHOLE => {
                 let ty = self.r.number();
-                let v = self.r.signed() as i32;
-                self.constant(ty, Value::Int(v))
+                let v = self.r.signed();
+                self.constant(ty, if ty > T_INT && ty != T_BOOL { convert(Value::Long(v), ty) } else { Value::Int(v as i32) })
             }
             O_INT => {
                 let v = self.r.signed() as i32;
@@ -415,10 +463,6 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
                 let v = self.r.number() as i32;
                 self.constant(T_CHAR, Value::Int(v))
             }
-            O_LONG => {
-                let v = self.r.signed();
-                self.constant(T_LONG, Value::Long(v))
-            }
             O_FLOAT => {
                 let v = self.r.bytes(4).try_into().map_or(0.0, f32::from_le_bytes);
                 self.constant(T_FLOAT, Value::Float(v))
@@ -428,7 +472,7 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
                 self.constant(T_DOUBLE, Value::Double(v))
             }
             O_STRING => {
-                let text = self.r.text().to_vec();
+                let text = self.text();
                 let v = self.c.p.values.string(text);
                 self.constant(T_STRING, v)
             }
@@ -601,7 +645,7 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
             }
             O_VARS => {
                 for _ in 0..self.r.number() {
-                    let op = self.r.byte();
+                    let op = self.r.op();
                     self.variable(op)
                 }
                 self.push(LocalVar, 0, from, ERR, NONE);
