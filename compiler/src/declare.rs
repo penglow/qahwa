@@ -1301,7 +1301,11 @@ impl Checker<'_, '_> {
         let mut o = self.method_of[self.methods[m as usize].name as usize];
         while o != NONE {
             let x = &self.methods[o as usize];
-            let inherited = self.above[class as usize].contains(&x.class) || self.has(class, FACE) && x.class == OBJECT && x.flags & PUB != 0;
+            let inherited = if x.class == OBJECT && self.has(class, FACE) {
+                x.flags & PUB != 0
+            } else {
+                self.above[class as usize].contains(&x.class)
+            };
             if x.class != class && x.class != own && inherited && self.same_signature(m, o) && self.replaceable(o, own) {
                 found.insert(found.partition_point(|f| place(*f) <= place(o)), o)
             }
@@ -1461,7 +1465,7 @@ impl Checker<'_, '_> {
         }
         if whole {
             for &m in &all {
-                if self.methods[m as usize].flags & ABS == 0 || self.static_above(class, m) {
+                if self.methods[m as usize].flags & ABS == 0 {
                     continue;
                 }
                 if self.answered(class, m) {
@@ -1478,6 +1482,26 @@ impl Checker<'_, '_> {
                     self.error(E::NotAbstract, at);
                     return;
                 }
+            }
+        }
+        if !whole {
+            // Two inherited ones whose results do not fit, and no third one that fits both.
+            let clash = |a: u32, b: u32| {
+                self.methods[a as usize].class != class
+                    && self.same_signature(a, b)
+                    && !self.result_fits(a, b)
+                    && !self.result_fits(b, a)
+                    && !all.iter().any(|c| self.same_signature(*c, a) && self.result_fits(*c, a) && self.result_fits(*c, b))
+            };
+            let weak = |m: &&u32| self.methods[**m as usize].flags & ABS != 0 && self.methods[**m as usize].class != class;
+            if all
+                .iter()
+                .filter(weak)
+                .enumerate()
+                .any(|(i, a)| all.iter().filter(weak).take(i).any(|b| clash(*a, *b)))
+            {
+                self.error(E::Clash, at);
+                return;
             }
         }
         // A method of a superclass can meet one of an interface only here.

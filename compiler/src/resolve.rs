@@ -778,7 +778,8 @@ impl Checker<'_, '_> {
         while m != NONE {
             let x = &self.methods[m as usize];
             let inherited = x.class == site
-                || self.above[site as usize].contains(&x.class)
+                || !(x.class == OBJECT && x.flags & PUB == 0 && self.has(site, FACE))
+                    && self.above[site as usize].contains(&x.class)
                     && x.flags & PRIV == 0
                     && !(x.flags & STAT != 0 && self.has(x.class, FACE))
                     && (x.flags & (PUB | PROT) != 0 || self.classes[x.class as usize].package == self.classes[site as usize].package)
