@@ -30,6 +30,8 @@ pub struct Types {
     classes: Vec<u32>,
     raw: [u32; 7],
     arrays: [u32; 7],
+    /// For each type, the class whose struct its values have: see `Links::lowest`.
+    pub lowest: Vec<u32>,
 }
 
 pub fn storage(t: Ty) -> Store {
@@ -70,6 +72,15 @@ impl Types {
         }
         self.classes[class as usize] - 1
     }
+    /// The struct of a value of the type `t`, a class, interface or array.
+    pub fn heap(&mut self, c: &Checker, t: Ty) -> u32 {
+        match (self.lowest.get(t as usize), c.types.get(t as usize)) {
+            (Some(&NONE), _) => NOTHING,
+            (_, Some(Kind::Array(of))) => self.array(c, storage(*of)),
+            (Some(&k), _) => self.class(c, k),
+            _ => self.class(c, OBJECT),
+        }
+    }
     pub fn raw(&mut self, s: Store) -> u32 {
         if self.raw[s] == 0 {
             self.raw[s] = self.add(Def::Raw(s)) + 1
@@ -103,9 +114,7 @@ impl Types {
             _ => {
                 REF | match c.types.get(t as usize) {
                     Some(Kind::Class(k)) if *k == c.chars => self.raw(1),
-                    Some(Kind::Class(k)) if !c.has(*k, FACE) => self.class(c, *k),
-                    Some(Kind::Array(of)) => self.array(c, storage(*of)),
-                    _ => self.class(c, OBJECT),
+                    _ => self.heap(c, t),
                 }
             }
         }

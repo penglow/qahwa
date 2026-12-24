@@ -107,11 +107,12 @@ pub struct Emitter<'c, 'p, 'a> {
 }
 
 pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
-    let s = Shared {
+    let mut s = Shared {
         field: alloc::vec![NONE; c.fields.len()],
         started: alloc::vec![NONE; c.classes.len()],
         ..Shared::default()
     };
+    s.types.lowest = l.lowest.clone();
     let imports = if l.throws { 3 } else { 1 };
     let mut e = Emitter {
         c,
@@ -305,7 +306,7 @@ impl Emitter<'_, '_, '_> {
         for (i, a) in args.iter().enumerate() {
             // Where a type like `null` could stand, the number of a type has a sign.
             if op >= REF_TEST && (op != BR_ON_CAST || i > 1) {
-                signed(&mut self.code, *a as i64)
+                heap_type(&mut self.code, *a)
             } else {
                 unsigned(&mut self.code, *a)
             }
@@ -506,8 +507,8 @@ impl Emitter<'_, '_, '_> {
                 self.begin(m);
                 if !stat {
                     self.this = self.params - 1;
-                    let own = SOLID | REF | self.s.types.class(self.c, class);
-                    if self.l.indirect[m as usize] && !self.c.has(class, FACE) {
+                    let own = SOLID | REF | self.s.types.heap(self.c, self.c.classes[class as usize].ty);
+                    if self.l.indirect[m as usize] && own != SOLID | object {
                         self.arg(LOCAL_GET, self.this);
                         self.this = self.take(own);
                         self.gc(REF_CAST, &[own & !(REF | SOLID)]);
@@ -598,7 +599,12 @@ impl Emitter<'_, '_, '_> {
                 let w = self.wasm(t);
                 sig = (alloc::vec![w | SOLID], alloc::vec![w]);
                 self.params = 1;
-                self.clone_function(t);
+                if w == NULLREF {
+                    // There is no array that it could be called on.
+                    self.op(UNREACHABLE)
+                } else {
+                    self.clone_function(t)
+                }
             }
             Func::Store => {
                 let array = REF | self.s.types.array(self.c, REFS);

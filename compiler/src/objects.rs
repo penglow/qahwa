@@ -295,8 +295,12 @@ impl Emitter<'_, '_, '_> {
     /// The type of the object a method gets.
     pub fn this_type(&mut self, m: u32) -> W {
         let class = self.c.methods[m as usize].class;
-        let object = self.l.indirect[m as usize] || self.c.has(class, FACE);
-        SOLID | REF | self.s.types.class(self.c, if object { OBJECT } else { class })
+        let t = if self.l.indirect[m as usize] {
+            T_OBJECT
+        } else {
+            self.c.classes[class as usize].ty
+        };
+        SOLID | REF | self.s.types.heap(self.c, t)
     }
     fn result_type(&mut self, m: u32) -> W {
         if self.l.wide[m as usize] {
@@ -863,10 +867,10 @@ impl Emitter<'_, '_, '_> {
     }
     /// Calls `to`, found through `m`, on the object of the class `on` on the stack.
     pub fn exact(&mut self, m: u32, to: u32, on: u32) {
-        let class = self.c.methods[to as usize].class;
         let w = self.this_type(to);
-        let object = SOLID | REF | self.s.types.class(self.c, OBJECT);
-        if w != object && (self.c.has(on, FACE) || !self.c.above[on as usize].contains(&class)) {
+        let lowest = |class: u32| self.l.lowest[self.c.classes[class as usize].ty as usize];
+        let (on, class) = (lowest(on), lowest(self.c.methods[to as usize].class));
+        if !self.l.indirect[to as usize] && on != NONE && (class == NONE || !self.c.above[on as usize].contains(&class)) {
             self.gc(REF_CAST, &[w & !(REF | SOLID)]);
         }
         self.call_method(to);
@@ -896,8 +900,7 @@ impl Emitter<'_, '_, '_> {
         if let [(_, to)] = groups[..] {
             return self.exact(m, to, class);
         }
-        let on = if self.c.has(class, FACE) { OBJECT } else { class };
-        let on = REF | self.s.types.class(self.c, on);
+        let on = REF | self.s.types.heap(self.c, self.c.classes[class as usize].ty);
         let object = self.s.types.class(self.c, OBJECT);
         let this = self.take(on);
         self.arg(LOCAL_TEE, this);
@@ -1030,8 +1033,7 @@ impl Emitter<'_, '_, '_> {
     }
     /// The struct type to test for, unless the class number has to tell.
     fn struct_for(&mut self, t: Ty) -> Option<u32> {
-        let c = self.c.class_type(t)?;
-        (!self.c.has(c, FACE)).then(|| self.s.types.class(self.c, c))
+        self.l.whole[t as usize].then(|| self.s.types.heap(self.c, t))
     }
     pub fn instance_of(&mut self, n: usize) {
         let (q, t) = (self.c.p.tree.before(n - 1), self.c.ty[n - 1]);
@@ -1058,7 +1060,7 @@ impl Emitter<'_, '_, '_> {
             let ok = self.open(BLOCK, REF | s);
             self.value(n - 1);
             let label = self.depth - ok;
-            let source = if w & REF != 0 { w & !REF } else { self.s.types.class(self.c, OBJECT) };
+            let source = self.s.types.class(self.c, OBJECT);
             self.gc(BR_ON_CAST, &[3, label, source, s]);
             self.int(name as i32);
             self.needed(Need::Cast);

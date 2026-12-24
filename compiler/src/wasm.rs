@@ -8,8 +8,10 @@ pub const I64: W = 0x7e;
 pub const F32: W = 0x7d;
 pub const F64: W = 0x7c;
 pub const EXTERNREF: W = 0x6f;
+/// Stands for the number of a type that has no objects. Its last byte is its code.
+pub const NOTHING: W = 1 << 28 | 0x71;
 /// The type of `null` alone.
-pub const NULLREF: W = 0x71;
+pub const NULLREF: W = REF | NOTHING;
 /// A block that gives nothing.
 pub const EMPTY: W = 0x40;
 /// A block with the function type of this number.
@@ -79,10 +81,14 @@ impl List {
     }
 }
 
+/// The number of a type where `null` could stand, too.
+pub fn heap_type(out: &mut Vec<u8>, t: u32) {
+    if t == NOTHING { out.push(t as u8) } else { signed(out, t as i64) }
+}
 pub fn value_type(out: &mut Vec<u8>, t: W) {
     if t & REF != 0 {
         out.push(if t & SOLID != 0 { 0x64 } else { 0x63 });
-        signed(out, (t & !(REF | SOLID)) as i64);
+        heap_type(out, t & !(REF | SOLID));
     } else if t & BY_TYPE != 0 {
         signed(out, (t & !BY_TYPE) as i64);
     } else {

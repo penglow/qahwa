@@ -84,6 +84,10 @@ pub struct Links {
     /// The number of each type of which there are objects, or `NONE`, and the types in that order.
     pub number: Vec<u32>,
     pub order: Vec<Ty>,
+    /// For each type the lowest class that all its objects belong to, or `NONE` if there are no objects.
+    pub lowest: Vec<u32>,
+    /// The interfaces that have all objects of that class.
+    pub whole: Vec<bool>,
     /// Methods called through the table; those of them whose result is given as `Object`.
     pub indirect: Vec<bool>,
     pub wide: Vec<bool>,
@@ -307,6 +311,12 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
     k.l.flush = k.library("Out", "flush");
     k.run();
     if k.c.unsupported.is_none() {
+        k.lowest();
+        for t in core::mem::take(&mut k.tests) {
+            if !k.l.whole[t as usize] {
+                k.l.funcs.push(Func::Test(t))
+            }
+        }
         k.numbers();
         k.reach();
         let (class, name) = (k.c.library("Pool"), k.c.p.names.id("intern"));
@@ -600,10 +610,7 @@ impl Linker<'_, '_, '_> {
     }
     fn test(&mut self, t: Ty) {
         if !self.tests.contains(&t) {
-            self.tests.push(t);
-            if self.c.class_type(t).is_none_or(|c| self.c.has(c, FACE)) {
-                self.l.funcs.push(Func::Test(t))
-            }
+            self.tests.push(t)
         }
     }
     /// An array of the type `t` whose first `dims` sizes are given.
@@ -762,6 +769,34 @@ impl Linker<'_, '_, '_> {
 
     // ---- after everything is found ----
 
+    /// Finds the struct that the values of each type have.
+    fn lowest(&mut self) {
+        let count = self.c.types.len();
+        let mut objects = alloc::vec![0; count];
+        self.l.lowest = alloc::vec![NONE; count];
+        for t in &self.created {
+            let class = self.c.class_type(*t).unwrap_or(OBJECT);
+            for on in 0..count {
+                if self.c.subtype(*t, on as Ty) {
+                    objects[on] += 1;
+                    let mut low = self.l.lowest[on];
+                    if low == NONE {
+                        low = class
+                    }
+                    while !self.c.above[class as usize].contains(&low) {
+                        low = self.c.classes[low as usize].sup
+                    }
+                    self.l.lowest[on] = low;
+                }
+            }
+        }
+        self.l.lowest[T_OBJECT as usize] = OBJECT;
+        let whole = |t: usize| match self.l.lowest[t] {
+            NONE => true,
+            k => objects[t] == objects[self.c.classes[k as usize].ty as usize] && self.c.class_type(t as Ty).is_some(),
+        };
+        self.l.whole = (0..count).map(whole).collect();
+    }
     /// Gives the classes numbers, so that each class and those below it are one range.
     fn numbers(&mut self) {
         self.l.number = alloc::vec![NONE; self.c.types.len()];
