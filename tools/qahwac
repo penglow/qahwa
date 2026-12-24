@@ -1,0 +1,9 @@
+#!/bin/sh
+# The compiler command that tools/tests expects: the native build compiles, and Node runs the result with
+# the engine's first compiler only, which is what a short program gets.
+root=$(dirname "$0")/..
+if [ "$1" = run ]; then
+    shift
+    exec mise x -C "$root" node@22 -- node --liftoff-only "$root/host/run.mjs" "$@"
+fi
+exec "$root/compiler/target/release/qahwac" "$@"

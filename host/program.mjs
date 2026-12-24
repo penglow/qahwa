@@ -1,0 +1,81 @@
+// Runs a compiled program. This file knows nothing about files or processes, so it works in any host with
+// WebAssembly: give it the module's bytes and a function that writes bytes to stream 1 or 2.
+
+/** Runs the program and returns its exit status. */
+export function run(bytes, write, args = []) {
+  const module = new WebAssembly.Module(bytes);
+  let memory;
+  const text = (s) => write(2, new TextEncoder().encode(s));
+  const limit = Error.stackTraceLimit;
+  Error.stackTraceLimit = 1024; // as many frames as Java keeps
+  const host = {
+    write: (stream, at, count) => write(stream, new Uint8Array(memory.buffer, at, count)),
+    trace: () => new Error(),
+    frames(error, at, room) {
+      const all = new TextEncoder().encode(frames(module, error));
+      new Uint8Array(memory.buffer, at, Math.min(room, all.length)).set(all.subarray(0, room));
+      return all.length;
+    },
+  };
+  let exports;
+  try {
+    ({ exports } = new WebAssembly.Instance(module, { host }));
+    memory = exports.memory;
+    return exports.run(args.length);
+  } catch (error) {
+    // The engine reports a full stack with this error, which a program cannot catch.
+    if (!(error instanceof RangeError)) throw error;
+    exports.flush();
+    text(`Exception in thread "main" java.lang.StackOverflowError\n${frames(module, error)}`);
+    return 1;
+  } finally {
+    Error.stackTraceLimit = limit;
+  }
+}
+
+/** The Java lines of a stack, from the positions that the compiler left in the section `java`. */
+function frames(module, error) {
+  const [section] = WebAssembly.Module.customSections(module, "java");
+  const bytes = new Uint8Array(section);
+  let p = 0;
+  const number = () => {
+    let value = 0;
+    for (let shift = 0; ; shift += 7) {
+      const b = bytes[p++];
+      value |= (b & 127) << shift;
+      if (b < 128) return value;
+    }
+  };
+  const difference = () => {
+    const start = p;
+    const value = number();
+    const bits = 7 * (p - start);
+    return bits < 32 ? (value << (32 - bits)) >> (32 - bits) : value;
+  };
+  const string = () => {
+    const n = number();
+    p += n;
+    return new TextDecoder().decode(bytes.subarray(p - n, p));
+  };
+  const files = Array.from({ length: number() }, string);
+  const imports = number();
+  const functions = Array.from({ length: number() }, () => {
+    const name = string();
+    return name && { name, file: files[number()] };
+  });
+  const lines = new Map();
+  let offset = 0;
+  let line = 0;
+  for (let n = number(); n > 0; n--) {
+    offset += number();
+    line += difference();
+    lines.set(offset, line);
+  }
+  let out = "";
+  for (const [, index, at] of error.stack.matchAll(/wasm-function\[(\d+)\]:0x([0-9a-f]+)/g)) {
+    const f = functions[index - imports];
+    const line = lines.get(parseInt(at, 16));
+    if (f) out += `\tat ${f.name}(${f.file}${line ? `:${line}` : ""})\n`;
+  }
+  return out;
+}
