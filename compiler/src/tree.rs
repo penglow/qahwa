@@ -34,6 +34,8 @@ nodes! {
 #[derive(Default)]
 pub struct Tree {
     pub n: Vec<[u32; 2]>,
+    /// For a parenthesized expression, the token of its outermost opening parenthesis plus 1.
+    pub paren: Vec<u32>,
 }
 impl Tree {
     #[inline(always)]
@@ -42,12 +44,24 @@ impl Tree {
     }
     #[inline(always)]
     pub fn leaf(&mut self, kind: u8, tok: usize) {
-        self.n.push([kind as u32 | (tok as u32) << 8, 1])
+        self.n.push([kind as u32 | (tok as u32) << 8, 1]);
+        self.paren.push(0);
     }
     /// A node whose children are everything added since `from`.
     #[inline(always)]
     pub fn node(&mut self, kind: u8, tok: usize, from: usize) {
-        self.n.push([kind as u32 | (tok as u32) << 8, (self.n.len() - from) as u32 + 1])
+        self.n.push([kind as u32 | (tok as u32) << 8, (self.n.len() - from) as u32 + 1]);
+        self.paren.push(0);
+    }
+    #[inline(always)]
+    pub fn mark_paren(&mut self, n: usize, tok: usize) {
+        if let Some(p) = self.paren.get_mut(n) {
+            *p = tok as u32 + 1
+        }
+    }
+    #[inline(always)]
+    pub fn open_paren(&self, n: usize) -> Option<usize> {
+        self.paren.get(n).copied().filter(|p| *p != 0).map(|p| p as usize - 1)
     }
     /// Changes the kind of the node added last.
     #[inline(always)]

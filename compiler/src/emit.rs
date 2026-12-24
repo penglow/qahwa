@@ -6,7 +6,7 @@ use crate::link::{Func, Links, initializers, may_throw};
 use crate::literal::Value;
 use crate::names::Names;
 use crate::parse::place;
-use crate::tok::{AMP, BANG, EQ, GE, GT, LE, LPAREN, LT, MINUS, NE, PERCENT, PLUS, PLUSPLUS, SHL, SHR, SLASH, TILDE, USHR};
+use crate::tok::{AMP, BANG, EQ, GE, GT, LE, LT, MINUS, NE, PERCENT, PLUS, PLUSPLUS, SHL, SHR, SLASH, TILDE, USHR};
 use crate::tree::*;
 use crate::wasm::*;
 use alloc::collections::BinaryHeap;
@@ -94,6 +94,8 @@ struct Emitter<'c, 'p, 'a> {
     spine: Vec<usize>,
     /// The switch expression being written, and the type its results are converted to.
     switch_ty: (usize, Ty),
+    /// A switch expression whose results are printed by `IO.print` or `IO.println`, and which one.
+    io_switch: (usize, bool),
 }
 
 pub fn emit(c: &mut Checker, l: &Links) -> Vec<u8> {
@@ -122,6 +124,7 @@ pub fn emit(c: &mut Checker, l: &Links) -> Vec<u8> {
         last_rest: (0, usize::MAX, 0),
         spine: Vec::new(),
         switch_ty: (usize::MAX, T_VOID),
+        io_switch: (usize::MAX, false),
     };
     e.module()
 }
@@ -704,7 +707,7 @@ impl Emitter<'_, '_, '_> {
                 self.end();
                 self.targets.pop();
             }
-            Switch => self.switch(n, T_VOID),
+            Switch => self.switch(n, T_VOID, None),
             Break | Continue => self.jump(self.c.sym[n] as usize, k == Continue),
             Yield => self.give_result(self.c.sym[n] as usize, n - 1),
             Return => {
@@ -716,8 +719,12 @@ impl Emitter<'_, '_, '_> {
         }
     }
     fn give_result(&mut self, switch: usize, n: usize) {
-        let to = if self.switch_ty.0 == switch { self.switch_ty.1 } else { self.c.ty[switch] };
-        self.value_as(n, to);
+        if self.io_switch.0 == switch {
+            self.io_print(n, self.io_switch.1);
+        } else {
+            let to = if self.switch_ty.0 == switch { self.switch_ty.1 } else { self.c.ty[switch] };
+            self.value_as(n, to);
+        }
         self.jump(switch, false);
     }
     fn declare(&mut self, v: usize) {
@@ -784,13 +791,14 @@ impl Emitter<'_, '_, '_> {
         }
     }
     /// A switch statement or expression.
-    fn switch(&mut self, n: usize, ty: Ty) {
+    fn switch(&mut self, n: usize, ty: Ty, io: Option<bool>) {
         let statement = self.c.kind(n) == Switch;
         let kids = self.children(n);
         let groups = &kids[2..];
-        let end = self.open(BLOCK, if statement { EMPTY } else { wasm_type(ty) });
+        let end = self.open(BLOCK, if statement || ty == T_VOID { EMPTY } else { wasm_type(ty) });
         self.target(n, end, 0);
         let outer = core::mem::replace(&mut self.switch_ty, (n, ty));
+        let outer_io = core::mem::replace(&mut self.io_switch, io.map_or((usize::MAX, false), |p| (n, p)));
         let depth = self.scope.len();
         let mut cases = BinaryHeap::new();
         let mut default = None;
@@ -846,6 +854,7 @@ impl Emitter<'_, '_, '_> {
             self.op(UNREACHABLE)
         }
         self.switch_ty = outer;
+        self.io_switch = outer_io;
         self.end();
         self.leave(depth);
         self.targets.pop();
@@ -978,7 +987,7 @@ impl Emitter<'_, '_, '_> {
                 _ => EQ,
             }
         }
-        self.value_as(l, on);
+        self.operand_as(l, on);
         self.compare_with(op, on, n - 1);
     }
     /// The left operand is on the stack.
@@ -990,7 +999,7 @@ impl Emitter<'_, '_, '_> {
         if op == NE && matches!(self.c.value(r), Some(Value::Int(0) | Value::Long(0))) {
             self.only_zero(on)
         }
-        self.value_as(r, on);
+        self.operand_as(r, on);
         self.arithmetic(op, on);
     }
     /// A condition as 0 or 1. Unlike `value`, the parts of `a ? b : c` do not count as new places for the
@@ -1026,10 +1035,14 @@ impl Emitter<'_, '_, '_> {
             return self.constant(convert(v, to));
         }
         if self.c.kind(n) == Cond && primitive(to) {
+            if self.c.p.tree.open_paren(n).is_some() {
+                self.value(n);
+                return self.convert(self.c.ty[n], to);
+            }
             return self.conditional(n, to, true);
         }
         if self.c.kind(n) == SwitchExpr && primitive(to) {
-            return self.switch(n, to);
+            return self.switch(n, to, None);
         }
         self.value(n);
         self.convert(self.c.ty[n], to);
@@ -1116,10 +1129,10 @@ impl Emitter<'_, '_, '_> {
             }
             Assign | AssignOp | PreInc | PostInc => self.assign(n, true),
             Cond => self.conditional(n, self.c.ty[n], true),
-            SwitchExpr => self.switch(n, self.c.ty[n]),
+            SwitchExpr => self.switch(n, self.c.ty[n], None),
             Cast => {
                 let to = self.c.ty[n];
-                if self.c.kind(n - 1) == SwitchExpr {
+                if self.c.kind(n - 1) == SwitchExpr && self.c.p.tree.open_paren(n - 1).is_none() {
                     self.value_as(n - 1, to);
                 } else {
                     self.value(n - 1);
@@ -1130,34 +1143,22 @@ impl Emitter<'_, '_, '_> {
         }
     }
     fn place_mark(&self, n: usize) -> usize {
-        let (tree, toks) = (&self.c.p.tree, &self.c.p.toks);
-        let at = place(tree, n);
-        let start = n + 1 - tree.size(n);
-        let mut first = tree.tok(start);
-        let mut last = 0;
-        for i in start..=n {
-            last = last.max(tree.tok(i))
+        self.c.p.tree.open_paren(n).unwrap_or_else(|| place(&self.c.p.tree, n))
+    }
+    fn operand_as(&mut self, n: usize, to: Ty) {
+        if matches!(self.c.kind(n), Cond | SwitchExpr) && self.c.p.tree.open_paren(n).is_some() {
+            self.value(n);
+            self.convert(self.c.ty[n], to);
+        } else {
+            self.value_as(n, to)
         }
-        let mut wrapped = false;
-        while first > 0 {
-            let open = first - 1;
-            let close = toks.val(open) as usize;
-            if toks.kind(open) == LPAREN && close == last + 1 {
-                first = open;
-                last = close;
-                wrapped = true;
-            } else {
-                break;
-            }
-        }
-        if wrapped { first } else { at }
     }
     fn conditional(&mut self, n: usize, ty: Ty, marks: bool) {
         let (c, a, b) = self.c.arms(n);
         let part = |e: &mut Self, x: usize| {
             if marks {
                 e.mark = e.place_mark(x);
-                e.value_as(x, ty);
+                e.operand_as(x, ty);
             } else {
                 e.truth(x)
             }
@@ -1165,14 +1166,14 @@ impl Emitter<'_, '_, '_> {
         match self.known(c) {
             Some(true) => {
                 if marks {
-                    self.value_as(a, ty)
+                    self.operand_as(a, ty)
                 } else {
                     self.truth(a)
                 }
             }
             Some(false) => {
                 if marks {
-                    self.value_as(b, ty)
+                    self.operand_as(b, ty)
                 } else {
                     self.truth(b)
                 }
@@ -1232,7 +1233,7 @@ impl Emitter<'_, '_, '_> {
             } else {
                 let on = operator(op, left, self.c.ty[r]).map_or(T_INT, |o| o.0);
                 if start {
-                    self.value_as(m, on)
+                    self.operand_as(m, on)
                 } else {
                     self.convert(left, on)
                 }
@@ -1258,14 +1259,14 @@ impl Emitter<'_, '_, '_> {
             SLASH | PERCENT if on == T_INT || on == T_LONG => self.divide(n, op, on, r),
             PERCENT => {
                 self.convert(on, T_DOUBLE);
-                self.value_as(r, on);
+                self.operand_as(r, on);
                 self.convert(on, T_DOUBLE);
                 self.call_method(self.l.remainder);
                 self.convert(T_DOUBLE, on);
             }
             LT..=NE => self.compare_with(op, on, r),
             _ => {
-                self.value_as(r, on);
+                self.operand_as(r, on);
                 self.arithmetic(op, on);
             }
         }
@@ -1284,12 +1285,12 @@ impl Emitter<'_, '_, '_> {
                 self.op(sub);
                 self.give(w, a);
             } else if !self.shifted(op, on, r) {
-                self.value_as(r, on);
+                self.operand_as(r, on);
                 self.arithmetic(op, on);
             }
             return;
         }
-        self.value_as(r, on);
+        self.operand_as(r, on);
         let b = self.take(w);
         self.arg(LOCAL_TEE, b);
         self.op(eqz);
@@ -1440,7 +1441,12 @@ impl Emitter<'_, '_, '_> {
         let m = self.c.sym[n];
         let x = &self.c.methods[m as usize];
         let (class, params, native) = (x.class, x.params, x.body.is_none());
-        for (i, a) in self.children(n - 1).into_iter().enumerate() {
+        let args = self.children(n - 1);
+        if self.c.io[n] && args.len() == 1 {
+            let println = self.c.p.names.get(x.name) == b"println";
+            return self.io_print(args[0], println);
+        }
+        for (i, a) in args.into_iter().enumerate() {
             self.value_as(a, self.c.params[params.0 + i])
         }
         if native {
@@ -1449,6 +1455,27 @@ impl Emitter<'_, '_, '_> {
         self.mark = self.c.tok(n - 1);
         self.first_use(class);
         self.call_method(m);
+    }
+    fn io_print(&mut self, n: usize, println: bool) {
+        if self.c.kind(n) == SwitchExpr {
+            return self.switch(n, T_VOID, Some(println));
+        }
+        self.value(n);
+        let ty = match self.c.ty[n] {
+            T_BYTE | T_SHORT => T_INT,
+            t => t,
+        };
+        let name: &[u8] = if println { b"println" } else { b"print" };
+        let m = self.c.methods.iter().position(|m| {
+            self.c.classes[m.class as usize].library
+                && self.c.p.names.get(m.name) == name
+                && self.c.params[m.params.0..m.params.1] == [ty]
+        });
+        if let Some(m) = m {
+            self.call_method(m as u32)
+        } else {
+            self.op(UNREACHABLE)
+        }
     }
     /// The methods of `Mem`.
     fn built_in(&mut self, m: u32) {

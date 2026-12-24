@@ -133,6 +133,8 @@ pub struct Checker<'p, 'a> {
     pub p: &'p mut Program<'a>,
     pub ty: Vec<Ty>,
     pub sym: Vec<u32>,
+    /// A call to `IO.print` or `IO.println`, which boxes each primitive as `Object` in the JDK.
+    pub io: Vec<bool>,
     /// The number of the constant in `Values`, plus 1.
     pub cst: Vec<u32>,
     pub classes: Vec<Class>,
@@ -191,6 +193,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             p,
             ty: alloc::vec![ERR; nodes],
             sym: alloc::vec![NONE; nodes],
+            io: alloc::vec![false; nodes],
             cst: alloc::vec![0; nodes],
             classes: Vec::new(),
             members: Vec::new(),
@@ -1770,6 +1773,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         let mut at = tok;
         let printing = name == self.words.print || name == self.words.println;
         let mut objects = false;
+        let mut via_io = false;
         let own = self.classes[class as usize].library;
         if !alone {
             at = tok - 1;
@@ -1806,9 +1810,13 @@ impl<'p, 'a> Checker<'p, 'a> {
                         return self.todo("this method", n);
                     }
                     objects = true;
+                    via_io = true;
                     self.print
                 }
             };
+        }
+        if via_io && printing {
+            self.io[n] = true;
         }
         // Widening is the only conversion here, so the first of Java's three phases decides.
         let count = to - from;

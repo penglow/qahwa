@@ -139,6 +139,24 @@ impl Linker<'_, '_, '_> {
             self.l.funcs.push(Func::Method(m));
         }
     }
+    fn io_printing(&mut self) {
+        let class = self.c.library("PrintStream");
+        let ids: Vec<u32> = self
+            .c
+            .methods
+            .iter()
+            .enumerate()
+            .filter(|(_, m)| {
+                m.class == class
+                    && m.params.1 - m.params.0 == 1
+                    && matches!(self.c.p.names.get(m.name), b"print" | b"println")
+            })
+            .map(|(i, _)| i as u32)
+            .collect();
+        for m in ids {
+            self.method(m)
+        }
+    }
     fn library(&mut self, class: &str, name: &str) -> u32 {
         let (class, name) = (self.c.library(class), self.c.p.names.id(name));
         let m = self.c.methods.iter().position(|m| m.class == class && m.name == name).map_or(NONE, |m| m as u32);
@@ -187,6 +205,9 @@ impl Linker<'_, '_, '_> {
                 Call if s != NONE => {
                     self.class(self.c.methods[s as usize].class);
                     self.method(s);
+                    if self.c.io[n] {
+                        self.io_printing()
+                    }
                 }
                 Name | NameLv | FieldGet if s != NONE && s & FIELD != 0 && self.c.cst[n] == 0 => {
                     let f = s & !FIELD;

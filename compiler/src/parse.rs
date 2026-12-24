@@ -1630,11 +1630,13 @@ impl P<'_> {
                 self.bump();
             }
             LPAREN => {
+                let open = self.i;
                 self.bump();
                 let label = core::mem::replace(&mut self.label, false);
                 self.expr();
                 self.label = label;
                 self.want(RPAREN);
+                self.b.mark_paren(self.b.len() - 1, open);
                 // `(x) = 1` is an assignment to x in Java, so the name stays a name.
             }
             THIS | SUPER => {

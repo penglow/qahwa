@@ -34,5 +34,33 @@ class SwitchMixedContext {
             default -> 1.0f;
         };
         System.out.println(f);
+        System.out.println(0.0 + (switch (k) {
+            case 0 -> 16777217;
+            default -> 1.0f;
+        }));
+        System.out.println((long) (switch (k) {
+            case 0 -> 16777217;
+            default -> 1.0f;
+        }));
+        double g = c ? (switch (k) {
+            case 0 -> 16777217;
+            default -> 1.0f;
+        }) : 1.0f;
+        System.out.println(g);
+        double h = (c ? switch (k) {
+            case 0 -> 16777217;
+            default -> 1.0f;
+        } : 1.0f);
+        System.out.println(h);
+        d = 1.0;
+        d += (switch (k) {
+            case 0 -> 16777217;
+            default -> 1.0f;
+        });
+        System.out.println(d);
+        System.out.println((switch (k) {
+            case 0 -> 16777217;
+            default -> 1.0f;
+        }) == 16777217.0);
     }
 }
