@@ -60,6 +60,7 @@ errors! {
     VarArray "restricted.type.not.allowed.array" "var cannot be followed by []";
     RestrictedHere "restricted.type.not.allowed.here" "this word cannot be a type here";
     RestrictedName "restricted.type.not.allowed" "this word cannot name a type";
+    EnumAsIdentifier "enum.as.identifier" "enum cannot be used as a name";
     InvalidYield "invalid.yield" "write the class before a method named yield";
     TooDeep "qahwa.too.deep" "this program is nested too deeply";
     TooLarge "qahwa.too.large" "this program is too large";

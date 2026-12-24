@@ -182,6 +182,8 @@ impl P<'_> {
         let i = self.i;
         if self.k == UNDERSCORE {
             self.bump()
+        } else if self.k == ENUM {
+            self.stop(E::EnumAsIdentifier, self.t.pos(self.i))
         } else {
             self.want(IDENT)
         }
@@ -269,6 +271,29 @@ impl P<'_> {
             }
             _ => false,
         }
+    }
+    /// Does a local variable declaration start here?
+    fn local_decl_ahead(&mut self) -> bool {
+        if self.k == FINAL || self.k == AT {
+            return true;
+        }
+        if self.flag(PRIM) {
+            let next = self.t.kind(self.after_dims(self.i + 1));
+            return matches!(next, IDENT | UNDERSCORE | ENUM | AT);
+        }
+        if self.k != IDENT {
+            return false;
+        }
+        let mut i = self.after_name(self.i);
+        if self.t.kind(i) == LT {
+            let c = self.close_angle(i);
+            if c == 0 {
+                return false;
+            }
+            i = c + 1;
+        }
+        let i = self.after_dims(i);
+        matches!(self.t.kind(i), IDENT | UNDERSCORE | ENUM)
     }
     /// At a name inside an expression: is it a type followed by `::` or `.class`?
     fn type_in_expr(&mut self) -> bool {
@@ -1131,7 +1156,7 @@ impl P<'_> {
             k => {
                 let prim = FLAGS[k as usize] & PRIM != 0;
                 let next = self.t.kind(self.after_dims(t + 1));
-                if prim && !matches!(next, DOT | COLONCOLON | IDENT | UNDERSCORE | LBRACK | AT) {
+                if prim && !matches!(next, DOT | COLONCOLON | IDENT | UNDERSCORE | ENUM | LBRACK | AT) {
                     self.stop(E::NotStmt, self.t.pos(if self.t.kind(t + 1) == LBRACK && self.peek(2) == RBRACK { t + 1 } else { t }))
                 }
                 if prim && !matches!(next, DOT | COLONCOLON) {
@@ -1311,14 +1336,22 @@ impl P<'_> {
                     RETURN | BREAK | CONTINUE | SYNCHRONIZED | ASSERT | SEMI => self.fail(E::RuleStatement),
                     _ => {
                         if kind == Switch {
-                            self.expr_stmt()
+                            self.inner()
+                        } else if self.local_decl_ahead() {
+                            let mark = self.b.len();
+                            self.local_var(mark);
+                            let mut first = self.b.len() - 2;
+                            while first > mark && self.b.kind(self.b.before(first)) == VarDecl {
+                                first = self.b.before(first)
+                            }
+                            self.stop(E::VariableNotAllowed, self.t.pos(self.b.tok(first)));
                         } else {
                             let e = self.b.len();
                             let et = self.i;
                             self.expr();
                             self.node(ExprStmt, et, e);
+                            self.want(SEMI);
                         }
-                        self.want(SEMI);
                     }
                 }
                 self.node(CaseArrow, ct, c);

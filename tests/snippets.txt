@@ -588,3 +588,6 @@ boolean b = 5 >= 1 >> 1 == 3 > 2 >> 1;  =>  ok
 !class A { static { int x = 1 / 0; throw null; } }  =>  1:14: initializer.must.be.able.to.complete.normally
 !class A { { while (true) { } } }  =>  1:14: initializer.must.be.able.to.complete.normally
 !class A { static void main(String[] a) { System.out.println("a" + "b" + ("c" + "d") + 1 + 'x' == "abcd1x"); } }  =>  ok
+int enum = 4;  =>  2:5: enum.as.identifier
+int x = 5 09;  =>  2:10: expected
+switch (args.length) { case 0 -> int x = 3; default -> { } }  =>  2:38: variable.not.allowed

@@ -142,9 +142,17 @@ fn scan(src: &[u8], start: usize, n: usize, u: u8, toks: &mut Toks, names: &mut 
         let c = class(b);
         if c & ID != 0 {
             if c & DIGIT != 0 {
-                let (e, k) = number(src, p)?;
-                toks.push(k, p, 0);
-                p = e;
+                match number(src, p) {
+                    Ok((e, k)) => {
+                        toks.push(k, p, 0);
+                        p = e;
+                    }
+                    Err(Decode) => return Err(Decode),
+                    Err(Bad(e, at)) => {
+                        toks.push(INTLIT, p, 0);
+                        return Err(Bad(e, at));
+                    }
+                }
             } else {
                 let e = skip(src, p + 1, ID);
                 if b >= 0x80 || src[p..e].iter().any(|b| *b >= 0x80) {
