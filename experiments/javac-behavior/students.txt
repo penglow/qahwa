@@ -1,0 +1,481 @@
+# Wrong programs in the style of students. Written for this experiment; one mistake each unless the name says otherwise.
+=== missing semicolon
+class T {
+  static int add(int a, int b) {
+    int c = a + b
+    return c;
+  }
+}
+=== missing semicolon after return
+class T { int f() { return 1 } }
+=== missing closing paren in call
+class T { void f() { System.out.println("hi"; } }
+=== missing opening brace of method
+class T {
+  void f()
+    int x = 1;
+  }
+}
+=== missing closing brace of method
+class T {
+  void f() {
+    int x = 1;
+  void g() { }
+}
+=== missing closing brace of loop
+class T {
+  int f(int[] a) {
+    int s = 0;
+    for (int i = 0; i < a.length; i++) {
+      s += a[i];
+    return s;
+  }
+  int g() { return 1; }
+}
+=== extra closing brace
+class T {
+  void f() { } }
+  void g() { }
+}
+=== missing quote
+class T { void f() { System.out.println("hi); } }
+=== single quotes for string
+class T { void f() { String s = 'hello'; } }
+=== else without if
+class T { void f(int a) { if (a > 1); a++; else a--; } }
+=== if without parentheses
+class T { void f(int a) { if a > 1 { a++; } } }
+=== semicolon after method header
+class T { int f(); { return 1; } }
+=== method inside method
+class T { void f() { int g(int a) { return a; } } }
+=== statement in class body
+class T { int x; x = 5; }
+=== println in class body
+class T { System.out.println("x"); }
+=== missing return type
+class T { public add(int a) { return a; } }
+=== comma instead of semicolon in for
+class T { void f() { for (int i = 0, i < 3, i++) { } } }
+=== expression as statement
+class T { void f(int a) { a + 1; } }
+=== comparison as statement
+class T { void f(int a) { a == 1; } }
+=== string as statement
+class T { void f(int a) { "hello"; } }
+=== assignment to expression
+class T { void f(int a) { a + 1 = 2; } }
+=== variable name is keyword
+class T { void f() { int class = 1; } }
+=== variable starts with digit
+class T { void f() { int 2nd = 1; } }
+=== parameter types in call
+class T { void g(int a) { } void f() { g(int 5); } }
+=== missing parameter type
+class T { void g(a) { } }
+=== equals greater swapped
+class T { boolean f(int a) { return a => 1; } }
+=== and written as word
+class T { boolean f(int a) { return a > 1 and a < 3; } }
+=== not keyword from python
+class T { boolean f(boolean a) { return not a; } }
+=== elif from python
+class T { void f(int a) { if (a == 1) { } elif (a == 2) { } } }
+=== string interpolation
+class T { void f(int a) { String s = f"{a}"; } }
+=== wrong case string
+class T { void f(string s) { } }
+=== wrong case system
+class T { void f() { system.out.println(1); } }
+=== wrong case println
+class T { void f() { System.out.printLn(1); } }
+=== println misspelled out
+class T { void f() { System.Out.println(1); } }
+=== undeclared variable
+class T { void f() { count = 1; } }
+=== undeclared variable used many times
+class T { int f() { cnt = 1; cnt++; if (cnt > 2) { return cnt; } return cnt + 1; } }
+=== variable out of scope after loop
+class T { int f() { for (int i = 0; i < 3; i++) { } return i; } }
+=== misspelled method
+class T { int f(String s) { return s.lenght(); } }
+=== length without parens
+class T { int f(String s) { return s.length; } }
+=== length with parens on array
+class T { int f(int[] s) { return s.length(); } }
+=== size on array
+class T { int f(int[] s) { return s.size(); } }
+=== length on list
+import java.util.*; class T { int f(List<String> s) { return s.length; } }
+=== index a list with brackets
+import java.util.*; class T { String f(List<String> s) { return s[0]; } }
+=== index a string with brackets
+class T { char f(String s) { return s[0]; } }
+=== get on array
+class T { int f(int[] s) { return s.get(0); } }
+=== missing import
+class T { void f() { List<Integer> l = new ArrayList<>(); } }
+=== missing import scanner
+class T { void f() { Scanner s = new Scanner(System.in); int a = s.nextInt(); } }
+=== wrong import
+import java.utils.*; class T { }
+=== string to int
+class T { void f() { int a = "5"; } }
+=== int to string
+class T { void f() { String a = 5; } }
+=== double to int
+class T { void f() { int a = 5.0 / 2; } }
+=== long to int
+class T { int f(long a) { return a; } }
+=== double literal to float
+class T { void f() { float a = 1.5; } }
+=== int to boolean condition
+class T { void f(int a) { if (a) { } } }
+=== assignment in condition
+class T { void f(int a) { if (a = 1) { } } }
+=== int to char
+class T { char f(int a) { return a; } }
+=== char plus int to char
+class T { char f(char a) { return a + 1; } }
+=== char array to string
+class T { String f(char[] a) { return a; } }
+=== int list
+import java.util.*; class T { void f() { List<int> a = new ArrayList<>(); } }
+=== list of wrong type add
+import java.util.*; class T { void f(List<Integer> a) { a.add("x"); } }
+=== list of int assigned array
+import java.util.*; class T { int[] f(List<Integer> a) { return a; } }
+=== list integer to array
+import java.util.*; class T { int[] f(List<Integer> a) { return a.toArray(new Integer[0]); } }
+=== arrays aslist of int array
+import java.util.*; class T { List<Integer> f(int[] a) { return Arrays.asList(a); } }
+=== generic invariance
+import java.util.*; class T { List<Object> f(List<String> a) { return a; } }
+=== raw list get
+import java.util.*; class T { String f(List a) { return a.get(0); } }
+=== string minus
+class T { String f(String a) { return a - "x"; } }
+=== compare string and int
+class T { boolean f(String a) { return a == 5; } }
+=== compare strings with greater
+class T { boolean f(String a, String b) { return a > b; } }
+=== not on int
+class T { boolean f(int a) { return !a; } }
+=== and on ints
+class T { boolean f(int a, int b) { return a && b; } }
+=== increment string
+class T { void f(String a) { a++; } }
+=== null to int
+class T { int f() { return null; } }
+=== call on int
+class T { String f(int a) { return a.toString(); } }
+=== equals on int
+class T { boolean f(int a) { return a.equals(1); } }
+=== missing return
+class T { int f(int a) { if (a > 1) { return 1; } } }
+=== missing return in loop
+class T { int f(int[] a) { for (int x : a) { if (x > 1) return x; } } }
+=== missing return else if
+class T { int f(int a) { if (a > 1) return 1; else if (a <= 1) return 2; } }
+=== return value from void
+class T { void f() { return 1; } }
+=== return nothing from int
+class T { int f() { return; } }
+=== return wrong type
+class T { int f() { return "a"; } }
+=== use void result
+class T { void g() { } void f() { int a = g(); } }
+=== print void result
+class T { void g() { } void f() { System.out.println(g()); } }
+=== return from constructor with void
+class T { int x; void T(int x) { this.x = x; } static T make() { return new T(1); } }
+=== unreachable after return
+class T { int f() { return 1; int a = 2; } }
+=== unreachable after break
+class T { void f() { while (true) { break; int a = 1; } } }
+=== unreachable after infinite loop
+class T { void f() { while (true) { } System.out.println(1); } }
+=== unreachable after throw
+class T { void f() { throw new RuntimeException(); int a = 1; } }
+=== uninitialized variable
+class T { int f() { int a; return a; } }
+=== uninitialized in branch
+class T { int f(boolean b) { int a; if (b) a = 1; return a; } }
+=== uninitialized sum
+class T { int f(int[] x) { int sum; for (int i : x) sum += i; return sum; } }
+=== final reassigned
+class T { void f() { final int a = 1; a = 2; } }
+=== final field not set
+class T { final int a; }
+=== final field assigned in method
+class T { final int a = 1; void f() { a = 2; } }
+=== duplicate variable
+class T { void f() { int a = 1; int a = 2; } }
+=== duplicate parameter
+class T { void f(int a) { int a = 2; } }
+=== duplicate method
+class T { void f(int a) { } void f(int b) { } }
+=== duplicate class
+class T { } class T { }
+=== wrong argument count
+class T { int g(int a) { return a; } int f() { return g(1, 2); } }
+=== wrong argument type
+class T { int g(int a) { return a; } int f() { return g("1"); } }
+=== argument order swapped
+class T { void g(int a, String b) { } void f() { g("a", 1); } }
+=== wrong constructor arguments
+class T { static class P { int x; P(int x) { this.x = x; } } P f() { return new P(); } }
+=== wrong constructor overloads
+class T { static class P { P(int x) { } P(String s) { } } P f() { return new P(1.5); } }
+=== superclass without default constructor
+class T { static class P { P(int x) { } } static class Q extends P { } }
+=== superclass constructor not called
+class T { static class P { P(int x) { } } static class Q extends P { Q() { } } }
+=== super not first
+class T { static class P { P(int x) { } } static class Q extends P { int k; Q() { int y = k; super(1); } } }
+=== call instance method from static
+class T { void g() { } public static void main(String[] a) { g(); } }
+=== use instance field from static
+class T { int n; public static void main(String[] a) { n = 1; } }
+=== this in static
+class T { int n; static void f() { this.n = 1; } }
+=== inner class from static main
+class T { class In { } public static void main(String[] a) { In i = new In(); } }
+=== private field access
+class P { private int x; } class T { int f(P p) { return p.x; } }
+=== private method access
+class P { private void x() { } } class T { void f(P p) { p.x(); } }
+=== abstract instantiation
+abstract class P { } class T { P f() { return new P(); } }
+=== interface instantiation
+import java.util.*; class T { List<Integer> f() { return new List<Integer>(); } }
+=== interface method not implemented
+interface P { void a(); void b(); } class T implements P { public void a() { } }
+=== interface method not public
+interface P { void a(); } class T implements P { void a() { } }
+=== override wrong return type
+class P { int a() { return 1; } } class T extends P { String a() { return ""; } }
+=== override annotation misspelled
+class T { @Override public String tostring() { return ""; } }
+=== override checked exception
+class P { void a() { } } class T extends P { void a() throws Exception { } }
+=== override final
+class P { final void a() { } } class T extends P { void a() { } }
+=== extends final
+class T extends String { }
+=== extends interface
+class T extends Runnable { public void run() { } }
+=== implements class
+class P { } class T implements P { }
+=== compareTo missing
+import java.util.*; class T { static class P { } void f(List<P> l) { Collections.sort(l); } }
+=== comparable wrong signature
+class T implements Comparable<T> { public int compareTo(Object o) { return 0; } }
+=== equals as override with wrong type
+class T { @Override public boolean equals(T o) { return true; } }
+=== unhandled exception
+class T { void f() { throw new Exception("x"); } }
+=== unhandled exception from call
+class T { void g() throws Exception { } void f() { g(); } }
+=== unhandled sleep
+class T { void f() { Thread.sleep(10); } }
+=== catch never thrown
+import java.io.*; class T { void f() { try { int a = 1; } catch (IOException e) { } } }
+=== catch order
+class T { void f() { try { } catch (Exception e) { } catch (RuntimeException e) { } } }
+=== try without catch
+class T { void f() { try { int a = 1; } } }
+=== throw non-throwable
+class T { void f() { throw "error"; } }
+=== throw without new
+class T { void f() { throw RuntimeException("x"); } }
+=== new missing
+class T { static class P { } void f() { P p = P(); } }
+=== break outside loop
+class T { void f() { break; } }
+=== continue in switch
+class T { void f(int a) { switch (a) { case 1: continue; } } }
+=== switch duplicate case
+class T { void f(int a) { switch (a) { case 1: break; case 1: break; } } }
+=== switch on long
+class T { void f(long a) { switch (a) { case 1: break; } } }
+=== switch missing colon
+class T { void f(int a) { switch (a) { case 1 break; } } }
+=== switch expression without default
+class T { int f(int a) { return switch (a) { case 1 -> 1; case 2 -> 2; }; } }
+=== switch mixed arrows and colons
+class T { void f(int a) { switch (a) { case 1 -> a++; case 2: a--; } } }
+=== switch case variable not constant
+class T { void f(int a, int b) { switch (a) { case b: break; } } }
+=== switch enum missing constant
+class T { enum E { A, B } int f(E e) { return switch (e) { case A -> 1; }; } }
+=== switch enum unknown constant
+class T { enum E { A, B } int f(E e) { switch (e) { case C: return 1; default: return 2; } } }
+=== sealed switch missing case
+class T { sealed interface S {} record A(int x) implements S {} record B(int y) implements S {} int f(S s) { return switch (s) { case A a -> a.x(); }; } }
+=== lambda changes local
+import java.util.*; class T { int f(List<Integer> l) { int s = 0; l.forEach(x -> s += x); return s; } }
+=== lambda captures loop variable
+class T { void f() { for (int i = 0; i < 3; i++) { new Thread(() -> System.out.println(i)); } } }
+=== anonymous class captures changed local
+class T { void f() { int n = 0; n++; Runnable r = new Runnable() { public void run() { System.out.println(n); } }; } }
+=== lambda wrong parameter count
+import java.util.*; class T { void f(List<String> l) { l.sort(a -> a.length()); } }
+=== lambda wrong return
+import java.util.*; class T { void f(List<String> l) { l.sort((a, b) -> a.length() > b.length()); } }
+=== lambda body unknown method
+import java.util.*; class T { void f(List<String> l) { l.sort((a, b) -> a.size() - b.size()); } }
+=== lambda to var
+class T { void f() { var x = () -> 1; } }
+=== var without initializer
+class T { void f() { var x; x = 1; } }
+=== var null
+class T { void f() { var x = null; } }
+=== var field
+class T { var x = 1; }
+=== method reference misspelled
+import java.util.*; class T { void f(List<String> l) { l.forEach(System.out::printn); } }
+=== stream collect to wrong type
+import java.util.*; import java.util.stream.*; class T { List<Integer> f(List<String> l) { return l.stream().map(s -> s.trim()).collect(Collectors.toList()); } }
+=== stream toList to arraylist
+import java.util.*; class T { ArrayList<String> f(List<String> l) { return l.stream().toList(); } }
+=== stream missing collect
+import java.util.*; class T { List<String> f(List<String> l) { return l.stream().filter(s -> s.isEmpty()); } }
+=== stream map to int sum
+import java.util.*; class T { int f(List<Integer> l) { return l.stream().map(x -> x * 2).sum(); } }
+=== stream reduce optional
+import java.util.*; class T { int f(List<Integer> l) { return l.stream().reduce((a, b) -> a + b); } }
+=== stream filter wrong type
+import java.util.*; class T { long f(List<Integer> l) { return l.stream().filter(x -> x + 1).count(); } }
+=== comparator on int fields
+import java.util.*; class T { record P(int a) {} void f(List<P> l) { l.sort(Comparator.comparing(p -> p.b())); } }
+=== comparator chain loses type
+import java.util.*; class T { record P(int a, String n) {} void f(List<P> l) { l.sort(Comparator.comparing(p -> p.a()).reversed()); } }
+=== map getOrDefault wrong type
+import java.util.*; class T { void f(Map<String, Integer> m) { m.put("a", m.getOrDefault("a", "0") + 1); } }
+=== map put wrong order
+import java.util.*; class T { void f(Map<String, Integer> m) { m.put(1, "a"); } }
+=== map iteration without entrySet
+import java.util.*; class T { void f(Map<String, Integer> m) { for (Map.Entry<String, Integer> e : m) { } } }
+=== for each over int
+class T { void f(int n) { for (int i : n) { } } }
+=== for each wrong element type
+import java.util.*; class T { void f(List<String> l) { for (int s : l) { } } }
+=== array initializer without new
+class T { int[] f() { return {1, 2}; } }
+=== array size and initializer
+class T { int[] f() { return new int[2]{1, 2}; } }
+=== array declared with size
+class T { void f() { int a[3]; } }
+=== array element wrong type
+class T { void f() { int[] a = {1, "2"}; } }
+=== array length wrong type
+class T { void f(long n) { int[] a = new int[n]; } }
+=== generic array creation
+import java.util.*; class T { void f() { List<String>[] a = new List<String>[3]; } }
+=== generic T array
+class T<E> { E[] a = new E[3]; }
+=== generic new T
+class T<E> { E f() { return new E(); } }
+=== static generic
+class T<E> { static E x; }
+=== type parameter missing
+class T { static E id(E x) { return x; } }
+=== generic bound violated
+class T { static <E extends Comparable<E>> E max(E a, E b) { return a; } void f() { max(new Object(), new Object()); } }
+=== generic wrong number of arguments
+import java.util.*; class T { Map<String> m; }
+=== generic on non generic
+class T { String<Integer> s; }
+=== primitive in map
+import java.util.*; class T { Map<String, int> m = new HashMap<>(); }
+=== cast impossible
+class T { Integer f(String s) { return (Integer) s; } }
+=== cast primitive
+class T { int f(String s) { return (int) s; } }
+=== instanceof impossible
+class T { boolean f(Integer s) { return s instanceof String; } }
+=== pattern variable out of scope
+class T { int f(Object o) { if (o instanceof String s) { } return s.length(); } }
+=== text block one line
+class T { String s = """abc"""; }
+=== big literal
+class T { long x = 3000000000; }
+=== record field assignment
+class T { record P(int a) { void f() { this.a = 1; } } }
+=== record instance field
+class T { record P(int a) { int b; } }
+=== record getter style
+class T { record P(int a) { } int f(P p) { return p.getA(); } }
+=== enum constructor public
+class T { enum E { A; public E() { } } }
+=== enum new
+class T { enum E { A } E f() { return new E(); } }
+=== public class in wrong file
+public class Solution { }
+=== two public modifiers
+class T { public public void f() { } }
+=== private top class
+private class T { }
+=== local variable with modifier
+class T { void f() { public int a = 1; } }
+=== static local
+class T { void f() { static int a = 1; } }
+=== ternary mismatch
+class T { int f(boolean b) { return b ? 1 : "a"; } }
+=== ternary as statement
+class T { void f(boolean b) { b ? f(b) : f(b); } }
+=== string switch return missing quotes
+class T { String f(int a) { return yes; } }
+=== method on null-type chain error
+class T { void f() { foo().bar().baz(); } }
+=== unknown type used three times
+class T { Lst a; Lst g(Lst b) { Lst c = b; return c; } }
+=== unknown field type then use
+class T { Lst a; void f() { a.add(1); int x = a.get(0); for (String s : a) { } } }
+=== broken call as argument
+class T { void g(int a) { } void f() { g(foo()); g(foo(), 1); String s = foo(); } }
+=== broken method in lambda in stream
+import java.util.*; class T { List<Integer> f(List<String> l) { return l.stream().map(s -> s.lenght()).filter(x -> x > 1).toList(); } }
+=== scanner used without instance
+import java.util.*; class T { void f() { int a = Scanner.nextInt(); } }
+=== integer parse missing class
+class T { int f(String s) { return parseInt(s); } }
+=== math without class
+class T { int f(int a) { return max(a, 1); } }
+=== integer division assigned pow
+class T { int f(int a) { return Math.pow(a, 2); } }
+=== xor used as power ok
+class T { int f(int a) { return a ^ 2; } }
+=== charAt returned as string
+class T { String f(String s) { return s.charAt(0); } }
+=== char compared with string
+class T { boolean f(String s) { return s.charAt(0) == "a"; } }
+=== string builder returned as string
+class T { String f() { StringBuilder s = new StringBuilder(); return s; } }
+=== main without class
+void f() { int x = "a"; }
+=== nested generic closing
+import java.util.*; class T { Map<String, List<Integer> m = new HashMap<>(); }
+=== annotation unknown
+class T { @Overide public String toString() { return ""; } }
+=== missing operator
+class T { int f(int a) { return 2a; } }
+=== missing plus in concat
+class T { void f(int a) { System.out.println("a" a); } }
+=== assign to method call
+class T { void f(java.util.List<Integer> l) { l.get(0) = 1; } }
+=== assign to string char
+class T { void f(String s) { s.charAt(0) = 'a'; } }
+=== static reference to type param method
+import java.util.*; class T { void f() { ArrayList.add(1); } }
+=== yield missing in block
+class T { int f(int a) { return switch (a) { case 1 -> { int b = 1; } default -> 0; }; } }
+=== do while without semicolon
+class T { void f(int a) { do { a++; } while (a < 3) } }
+=== empty char
+class T { char c = ''; }
+=== illegal character quote
+class T { String s = “hi”; }
+=== non-ascii semicolon
+class T { int s = 1; int t = 2； }

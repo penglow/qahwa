@@ -1,0 +1,73 @@
+# Follow-ups to spec-diffs.txt: how far each difference reaches. Labels state what JLS 25 says after reading it.
+=== guard throws, arrow rule, switch statement. JLS 11.2.2: guard not listed
+class T { static boolean g() throws Exception { throw new Exception(); } static void f(Object o) { switch (o) { case String s when g() -> { } default -> { } } } }
+=== guard throws, labeled group, switch statement. JLS 11.2.2: guard not listed
+class T { static boolean g() throws Exception { throw new Exception(); } static void f(Object o) { switch (o) { case String s when g(): break; default: } } }
+=== guard throws, arrow rule, switch expression. JLS 11.2.1: guard not listed
+class T { static boolean g() throws Exception { throw new Exception(); } static int f(Object o) { return switch (o) { case String s when g() -> 1; default -> 2; }; } }
+=== guard throws, in a lambda body and in a static initializer
+class T { static boolean g() throws Exception { throw new Exception(); } static { Object o = ""; switch (o) { case String s when g() -> { } default -> { } } } Runnable r = () -> { Object o = ""; switch (o) { case String s when g() -> { } default -> { } } }; }
+=== selector throws. JLS 11.2.2: reject
+class T { static Object g() throws Exception { throw new Exception(); } static void f() { switch (g()) { case String s -> { } default -> { } } } }
+=== same call in an if condition. JLS 11.2.2: reject
+class T { static boolean g() throws Exception { throw new Exception(); } static void f(Object o) { if (o instanceof String s && g()) { } } }
+=== guard throws and so does the rule body, one catch. JLS: accept
+class T { static boolean g() throws java.io.IOException { return true; } static void f(Object o) { try { switch (o) { case String s when g() -> g(); default -> { } } } catch (java.io.IOException e) { } } }
+=== case underscore without a guard. JLS 14.11.1: reject
+class T { static int f(String s) { return switch (s) { case _ -> 1; }; } }
+=== case underscore after constants. JLS 14.11.1: reject
+class T { static int f(String s) { return switch (s) { case "a" -> 1; case _ -> 0; }; } }
+=== pattern variable after while with the same condition. JLS 6.3.2.3: accept
+class T { static String f(Object o) { while (!(o instanceof String s) || s.isEmpty()) { o = "x"; } return s.trim(); } }
+=== pattern variable after for, simple condition. JLS 6.3.2.5: accept
+class T { static String f(Object o) { for (; !(o instanceof String s); o = "x") { } return s.trim(); } }
+=== pattern variable after for, no update. JLS 6.3.2.5: accept
+class T { static String f(Object o) { for (; !(o instanceof String s); ) { o = "x"; } return s.trim(); } }
+=== generic call as condition of if, while, do, for, conditional and guard. JLS: reject each
+class T { static <A> A get() { return null; }
+  static void a() { if (get()) { } }
+  static void b() { while (get()) { } }
+  static void c() { do { } while (get()); }
+  static void d() { for (; get(); ) { } }
+  static int e() { return get() ? 1 : 2; }
+  static void g() { assert get(); }
+  static void h(Object o) { switch (o) { case String s when get() -> { } default -> { } } }
+  static boolean i() { return !get(); }
+  static boolean j() { return get() && true; }
+}
+=== map get with a cast-free generic helper as condition. JLS: reject
+class T { static <A> A id(A a) { return a; } static void a(Boolean b) { if (id(b)) { } while (id(b)) { } boolean c = !id(b); } }
+=== static local class, modifier first. JLS 14.3: reject
+class T { void f() { static class C { } } }
+=== static local record, enum, interface modifiers. JLS 14.3: reject
+class T { void f() { final static class C { } } void g() { static record R() { } } }
+=== local class private. JLS 14.3: reject
+class T { void f() { private class C { } } }
+=== static interface method through a type variable, called on a class. JLS: accept only for classes
+class T { static class I { static void s() { } } static <A extends I> void f() { A.s(); } }
+=== for with or in the condition, no update. JLS 6.3.2.5: accept
+class T { static String f(Object o) { for (; !(o instanceof String s) || s.isEmpty(); ) { o = "x"; } return s.trim(); } }
+=== for with or in the condition, update that does not touch the variable. JLS 6.3.2.5: accept
+class T { static String f(Object o) { int i = 0; for (; !(o instanceof String s) || s.isEmpty(); i++) { o = "x"; } return s.trim(); } }
+=== control-Z only as the last character. JLS 3.5: accept
+class T { }
+=== pattern variable after for, use directly after. JLS 6.3.2.5: accept
+class T { static String f(Object o) { for (; !(o instanceof String s) || s.isEmpty(); o = "x") { } return s.trim(); } }
+=== pattern variable after for, use in a new local's initializer. JLS 6.3.2.5: accept
+class T { static String f(Object o) { for (; !(o instanceof String s) || s.isEmpty(); o = "x") { } String t = s.trim(); return t; } }
+=== the same with a while loop. JLS 6.3.2.3: accept
+class T { static String f(Object o) { while (!(o instanceof String s) || s.isEmpty()) { o = "x"; } String t = s.trim(); return t; } }
+=== the same with a simple condition. JLS 6.3.2.5: accept
+class T { static String f(Object o) { for (; !(o instanceof String s); o = "x") { } String t = s.trim(); return t; } }
+=== the same with a counter update. JLS 6.3.2.5: accept
+class T { static String f(Object o) { for (int i = 0; !(o instanceof String s) || s.isEmpty(); i++) { o = "x"; } String t = s.trim(); return t; } }
+=== catching a guard exception that nothing else throws, as Exception. JLS 11.2.3: accept
+class T { static boolean g() throws Exception { return true; } static void f(Object o) { try { switch (o) { case String s when g() -> { } default -> { } } } catch (Exception e) { } } }
+=== generic call under the or operator and in parentheses. JLS: reject both
+class T { static <A> A get() { return null; }
+  static void a() { if ((get())) { } }
+  static boolean b(boolean c) { return get() || c; }
+  static boolean d(boolean c) { return c || get(); }
+}
+=== generic call as a branch of a conditional used as a condition. JLS: reject
+class T { static <A> A get() { return null; } static void a(boolean c) { if (c ? get() : get()) { } } }

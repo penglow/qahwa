@@ -1,0 +1,179 @@
+# Which errors hide which. One mistake per phase, combined in pairs.
+=== parse+attribute
+class T { int a = "s"; void m() { int x = ; } }
+=== two parse errors
+class T { void m() { int x = ; int y = 1 +; } }
+=== parse error in one file, type error in another
+class T { void m() { int x = ; } }
+--- U.java
+class U { int a = "s"; }
+=== enter+attribute (duplicate class, type error)
+class T { int a = "s"; }
+class T { }
+=== header+attribute (unknown superclass, type error)
+class T extends Missing { int a = "s"; }
+=== member signature+attribute (unknown parameter type, type error)
+class T { void f(Missing m) {} int a = "s"; }
+=== cyclic+attribute
+class A extends B {} class B extends A {} class T { int a = "s"; }
+=== duplicate method+attribute
+class T { void f() {} void f() {} int a = "s"; }
+=== import error+attribute
+import java.util.Lisst; class T { int a = "s"; }
+=== import error+flow
+import java.util.Lisst; class T { int f() { } }
+=== attribute+flow same method
+class T { void m() { int x; int y = "s"; System.out.println(x); } }
+=== attribute+flow different methods
+class T { void a() { int y = "s"; } int b() { } }
+=== attribute in class T, flow in class U, same file, T first
+class T { void a() { int y = "s"; } } class U { int b() { } }
+=== flow in class T, attribute in class U, same file, flow first
+class T { int b() { } } class U { void a() { int y = "s"; } }
+=== flow in class T, attribute in class U, same file, by-todo | -XDcompilePolicy=bytodo
+class T { int b() { } } class U { void a() { int y = "s"; } }
+=== flow in file T, attribute in file U
+class T { int b() { } }
+--- U.java
+class U { void a() { int y = "s"; } }
+=== flow in top class, attribute in nested class
+class T { int b() { } class N { void a() { int y = "s"; } } }
+=== attribute in nested class, flow in top class after it
+class T { class N { void a() { int y = "s"; } } int b() { } }
+=== all four flow kinds in one method
+class T { int m(boolean c) { int x; final int y = 1; y = 2; System.out.println(x); throw new Exception(); } int n() { } void o() { return; int z; } }
+=== flow: missing return and unreachable and uninitialized
+class T { int a() { } void b() { while (true) {} int q = 1; } void c() { int x; x++; } void d() { throw new Exception(); } void e() { int x = 1; Runnable r = () -> System.out.println(x); x = 2; } }
+=== flow: uninitialized and unreported exception
+class T { void c() { int x; x++; } void d() { throw new Exception(); } }
+=== flow: effectively final and unreported exception
+class T { void d() { throw new Exception(); } void e() { int x = 1; Runnable r = () -> System.out.println(x); x = 2; } }
+=== flow: missing return and exception
+class T { int c() { } void d() { throw new Exception(); } }
+=== flow: missing return and uninitialized
+class T { int c() { } void d() { int x; x++; } }
+=== flow inside lambda is reported during attribution
+import java.util.function.*; class T { void m() { Supplier<Integer> s = () -> { int x; if (x > 0) return 1; }; int y = "s"; } }
+=== lambda missing return only
+import java.util.function.*; class T { void m() { Supplier<Integer> s = () -> { if (hashCode() > 0) return 1; }; } }
+=== name clash after erasure
+import java.util.*; class T { void f(List<String> a) {} void f(List<Integer> a) {} }
+=== name clash+attribute
+import java.util.*; class T { void f(List<String> a) {} void f(List<Integer> a) {} int x = "s"; }
+=== missing abstract implementation+attribute
+class T implements Runnable { int x = "s"; }
+=== missing abstract implementation+flow
+class T implements Runnable { int x() { } }
+=== exhaustiveness is a flow error
+sealed interface S permits A, B {} record A() implements S {} record B() implements S {} class T { int m(S s) { return switch (s) { case A a -> 1; }; } }
+=== exhaustiveness+attribute
+sealed interface S permits A, B {} record A() implements S {} record B() implements S {} class T { int q = "s"; int m(S s) { return switch (s) { case A a -> 1; }; } }
+=== dominance is an attribute error
+class T { int m(Object o) { return switch (o) { case CharSequence c -> 1; case String s -> 2; default -> 3; }; } }
+=== duplicate case and default
+class T { void m(int o) { switch (o) { case 1: case 1: default: default: } } }
+=== should-stop.ifError=FLOW lets flow run after attribute | -XDshould-stop.ifError=FLOW
+class T { void a() { int y = "s"; } int b() { } }
+=== should-stop.ifError=FLOW same class different methods with parse error | -XDshould-stop.ifError=FLOW
+class T { void a() { int y = ; } int b() { } int c = "s"; }
+=== should-stop.ifError=ATTR | -XDshould-stop.ifError=ATTR
+class T { void a() { int y = "s"; } int b() { } }
+=== should-stop.ifError=PARSE with enter error | -XDshould-stop.ifError=PARSE
+class T extends Missing { int a = "s"; }
+=== three stages in four classes (flow, attribute, flow, attribute)
+class T { int b() { } } class U { void a() { int y = "s"; } } class V { int c() { } } class W { int z = "w"; }
+=== the same, ifError=INIT | -XDshould-stop.ifError=INIT
+class T { int b() { } } class U { void a() { int y = "s"; } } class V { int c() { } } class W { int z = "w"; }
+=== the same, ifError=PARSE | -XDshould-stop.ifError=PARSE
+class T { int b() { } } class U { void a() { int y = "s"; } } class V { int c() { } } class W { int z = "w"; }
+=== the same, ifError=ENTER | -XDshould-stop.ifError=ENTER
+class T { int b() { } } class U { void a() { int y = "s"; } } class V { int c() { } } class W { int z = "w"; }
+=== the same, ifError=ATTR | -XDshould-stop.ifError=ATTR
+class T { int b() { } } class U { void a() { int y = "s"; } } class V { int c() { } } class W { int z = "w"; }
+=== the same, ifError=FLOW | -XDshould-stop.ifError=FLOW
+class T { int b() { } } class U { void a() { int y = "s"; } } class V { int c() { } } class W { int z = "w"; }
+=== the same, ifError=TRANSTYPES | -XDshould-stop.ifError=TRANSTYPES
+class T { int b() { } } class U { void a() { int y = "s"; } } class V { int c() { } } class W { int z = "w"; }
+=== the same, simple policy | -XDcompilePolicy=simple
+class T { int b() { } } class U { void a() { int y = "s"; } } class V { int c() { } } class W { int z = "w"; }
+=== the same, by-file policy | -XDcompilePolicy=byfile
+class T { int b() { } } class U { void a() { int y = "s"; } } class V { int c() { } } class W { int z = "w"; }
+=== attribute error with flow error, ifError=INIT | -XDshould-stop.ifError=INIT
+class T extends Missing { int a = "s"; int b() { } }
+=== header error only, then flow error in another class
+class T extends Missing { } class U { int b() { } }
+=== annotation error, then flow
+class T { @Override void nope() { } int b() { } }
+=== generate: string constant too long, after another class with a flow error
+class T { static final String A="aaaaaaaaaaaaaaaa", B=A+A+A+A+A+A+A+A, C=B+B+B+B+B+B+B+B, D=C+C+C+C+C+C+C+C, E=D+D+D+D+D+D+D+D; } class U { int b() { } }
+=== generate: string constant too long, after a class without errors
+class T { static final String A="aaaaaaaaaaaaaaaa", B=A+A+A+A+A+A+A+A, C=B+B+B+B+B+B+B+B, D=C+C+C+C+C+C+C+C, E=D+D+D+D+D+D+D+D; } class U { }
+=== order: nested class errors come after the outer body
+class T { class N { int a = "n"; } int b = "outer"; void m() { int c = "body"; new Object() { int d = "anon"; }; class L { int e = "local"; } int f = "after"; } }
+=== order: method bodies, headers and members in two classes
+class T { Missing1 f; int g = "x"; } class U extends Missing2 { Missing3 m(Missing4 p) { return 1; } }
+=== parse: missing semicolon then type error on a later line
+class T {
+  void m() {
+    int x = 1
+    int y = "s";
+  }
+}
+=== parse: missing closing brace at end of file
+class T {
+  void m() {
+    int x = 1;
+  }
+=== parse: extra closing brace
+class T {
+  void m() {
+    int x = 1; }
+  }
+  void n() { }
+}
+=== parse: missing closing parenthesis in if
+class T {
+  void m(int a) {
+    if (a > 1 {
+      a++;
+    }
+    a = ;
+  }
+}
+=== parse: errors on one line are reported once
+class T { void m() { int x = ; ; int = 3; foo( ; } }
+=== parse: two errors at the same position
+class T { int 3x = 1; }
+=== lexer: unclosed string, illegal character, bad escape, unclosed char, empty char, big int
+class T {
+  String a = "abc;
+  int b = 1 # 2;
+  String c = "\q";
+  char d = 'ab';
+  char e = '';
+  int f = 99999999999;
+  double g = 1e999;
+  int h = 0xG;
+  int i = 09;
+}
+=== lexer: unclosed comment
+class T { /* oops
+}
+=== lexer: unclosed text block
+class T { String s = """
+  abc
+}
+=== flow error in two classes
+class T { int f() { } } class U { int f() { } }
+=== duplicate class, then flow error
+class T { int f() { } } class T { }
+=== inheritance cycle, then flow error
+class A extends B { } class B extends A { } class T { int f() { } }
+=== duplicate method, then flow error
+class T { void g() { } void g() { } int f() { } }
+=== flow error, then header error in a later class
+class T { int f() { } } class U extends Missing { }
+=== parse error in the second file, flow error in the first
+class T { int f() { } }
+--- U.java
+class U { int a = ; }
