@@ -21,7 +21,12 @@ export function run(bytes, write, args = []) {
   try {
     ({ exports } = new WebAssembly.Instance(module, { host }));
     memory = exports.memory;
-    return exports.run(args.length);
+    // Each argument ends with a zero byte.
+    const text = new TextEncoder().encode(args.map((a) => `${a}\0`).join(""));
+    const pages = Math.ceil(text.length / 65536);
+    const at = pages && memory.grow(pages) * 65536;
+    new Uint8Array(memory.buffer).set(text, at);
+    return exports.run(at, text.length);
   } catch (error) {
     // The engine reports a full stack with this error, which a program cannot catch.
     if (!(error instanceof RangeError)) throw error;

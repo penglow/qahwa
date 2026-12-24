@@ -2,12 +2,25 @@ package java.lang;
 
 public final class System {
     private System() { }
-    public static final PrintStream out = null;
-    public static final PrintStream err = null;
+    public static final PrintStream out = new PrintStream(1);
+    public static final PrintStream err = new PrintStream(2);
     public static native void arraycopy(Object a, int b, Object c, int d, int e);
     public static native long currentTimeMillis();
     public static native void exit(int a);
-    public static native int identityHashCode(Object a);
+    public static int identityHashCode(Object a) {
+        if (a == null) return 0;
+        int h = Mem.hash(a);
+        if (h == 0) {
+            // Marsaglia's xorshift; it never gives 0. Java's numbers are not known in advance either.
+            seed ^= seed << 13;
+            seed ^= seed >>> 17;
+            seed ^= seed << 5;
+            h = seed & 0x7FFFFFFF;
+            Mem.hash(a, h);
+        }
+        return h;
+    }
+    static int seed = 0x2F6E2B1;
     public static native String lineSeparator();
     public static native long nanoTime();
 }

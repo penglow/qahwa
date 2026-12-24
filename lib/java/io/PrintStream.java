@@ -1,6 +1,13 @@
 package java.io;
 
 public class PrintStream {
+    // 1 or 2
+    final int stream;
+
+    PrintStream(int stream) {
+        this.stream = stream;
+    }
+
     public native PrintStream(String a, String b) { }
     public native PrintStream(String a) { }
     public native PrintStream append(CharSequence a);
@@ -8,28 +15,109 @@ public class PrintStream {
     public native PrintStream append(char a);
     public native boolean checkError();
     public native void close();
-    public native void flush();
+    public void flush() {
+        Out.on(stream);
+        Out.flush();
+    }
     public native PrintStream format(String a, Object... b);
-    public native void print(Object a);
-    public native void print(String a);
-    public native void print(boolean a);
-    public native void print(char a);
+    public void print(Object a) {
+        String s = Text.of(a);
+        Out.on(stream);
+        Out.print(s);
+        if (stream == 2) Out.flush();
+    }
+    public void print(String a) {
+        Out.on(stream);
+        Out.print(a);
+        if (stream == 2) Out.flush();
+    }
+    public void print(boolean a) {
+        Out.on(stream);
+        Out.print(Text.of(a));
+        if (stream == 2) Out.flush();
+    }
+    public void print(char a) {
+        Out.on(stream);
+        Out.print(a);
+        if (stream == 2) Out.flush();
+    }
     public native void print(char[] a);
-    public native void print(double a);
-    public native void print(float a);
-    public native void print(int a);
-    public native void print(long a);
+    public void print(double a) {
+        Out.on(stream);
+        Out.print(a);
+        if (stream == 2) Out.flush();
+    }
+    public void print(float a) {
+        Out.on(stream);
+        Out.print(a);
+        if (stream == 2) Out.flush();
+    }
+    public void print(int a) {
+        Out.on(stream);
+        Out.print(a);
+        if (stream == 2) Out.flush();
+    }
+    public void print(long a) {
+        Out.on(stream);
+        Out.print(a);
+        if (stream == 2) Out.flush();
+    }
     public native PrintStream printf(String a, Object... b);
-    public native void println();
-    public native void println(Object a);
-    public native void println(String a);
-    public native void println(boolean a);
-    public native void println(char a);
+    public void println() {
+        Out.on(stream);
+        Out.line();
+        if (stream == 2) Out.flush();
+    }
+    public void println(Object a) {
+        String s = Text.of(a);
+        Out.on(stream);
+        Out.print(s);
+        Out.line();
+        if (stream == 2) Out.flush();
+    }
+    public void println(String a) {
+        Out.on(stream);
+        Out.print(a);
+        Out.line();
+        if (stream == 2) Out.flush();
+    }
+    public void println(boolean a) {
+        Out.on(stream);
+        Out.print(Text.of(a));
+        Out.line();
+        if (stream == 2) Out.flush();
+    }
+    public void println(char a) {
+        Out.on(stream);
+        Out.print(a);
+        Out.line();
+        if (stream == 2) Out.flush();
+    }
     public native void println(char[] a);
-    public native void println(double a);
-    public native void println(float a);
-    public native void println(int a);
-    public native void println(long a);
+    public void println(double a) {
+        Out.on(stream);
+        Out.print(a);
+        Out.line();
+        if (stream == 2) Out.flush();
+    }
+    public void println(float a) {
+        Out.on(stream);
+        Out.print(a);
+        Out.line();
+        if (stream == 2) Out.flush();
+    }
+    public void println(int a) {
+        Out.on(stream);
+        Out.print(a);
+        Out.line();
+        if (stream == 2) Out.flush();
+    }
+    public void println(long a) {
+        Out.on(stream);
+        Out.print(a);
+        Out.line();
+        if (stream == 2) Out.flush();
+    }
     public native void write(byte[] a);
     public native void write(byte[] a, int b, int c);
     public native void write(int a);

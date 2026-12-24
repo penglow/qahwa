@@ -1,6 +1,6 @@
 //! `qahwac compile FILE.java OUT.wasm`, and for tests `qahwac parse|check FILE.java...`, which print one
 //! line per file, and `qahwac time FILE.java`, which prints how long each pass takes.
-use qahwa::{File, Outcome, Program, compile};
+use qahwa::{File, LIBRARY, Outcome, Program, compile};
 use std::process::exit;
 use std::time::Instant;
 
@@ -35,10 +35,18 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let (mode, paths) = match args[..] {
-        ["compile", path, out] => {
-            let text = read(path);
-            let name = path.rsplit('/').next().unwrap_or(path);
-            match compile(&[File { name, text: &text }], false, |_| {}) {
+        ["compile", ref paths @ .., out] if !paths.is_empty() => {
+            let texts: Vec<Vec<u8>> = paths.iter().map(|p| read(p)).collect();
+            let name = |p: &'_ str| p.rsplit('/').next().unwrap_or(p).to_string();
+            let names: Vec<String> = paths.iter().map(|p| name(p)).collect();
+            let files: Vec<File> = names.iter().zip(&texts).map(|(name, text)| File { name, text }).collect();
+            // The file is only named where it is not clear.
+            let place = |file: usize| match files.get(file) {
+                Some(_) if files.len() == 1 => String::new(),
+                Some(f) => format!("{}:", f.name),
+                None => format!("{}:", LIBRARY[file - files.len()].name),
+            };
+            match compile(&files, false, |_| {}) {
                 Outcome::Module(m) => {
                     if let Err(e) = std::fs::write(out, m) {
                         eprintln!("qahwac: {out}: {e}");
@@ -48,12 +56,12 @@ fn main() {
                 }
                 Outcome::Wrong(errors) => {
                     for d in errors {
-                        eprintln!("{}:{}: compiler.err.{}", d.line, d.column, d.error.key())
+                        eprintln!("{}{}:{}: compiler.err.{}", place(d.file), d.line, d.column, d.error.key())
                     }
                     exit(1)
                 }
-                Outcome::Unsupported(what, _, line, column) => {
-                    eprintln!("{line}:{column}: not supported yet: {what}");
+                Outcome::Unsupported(what, file, line, column) => {
+                    eprintln!("{}{line}:{column}: not supported yet: {what}", place(file));
                     exit(2)
                 }
             }
@@ -61,7 +69,7 @@ fn main() {
         ["time", path] => return time(&read(path)),
         ["parse" | "check", ..] => (args[0], &args[1..]),
         _ => {
-            eprintln!("usage: qahwac compile FILE.java OUT.wasm");
+            eprintln!("usage: qahwac compile FILE.java... OUT.wasm");
             exit(3)
         }
     };

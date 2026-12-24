@@ -1,0 +1,1633 @@
+//! Objects, arrays and strings: creating them, their fields and elements, calls, casts, and the checks that
+//! Java does on the way. A check that fails jumps to a place after the function's code.
+use crate::check::*;
+use crate::emit::*;
+use crate::fold::*;
+use crate::link::{Func, Need, Target, all_initializers, initializers, may_not_fit, text_method};
+use crate::literal::Value;
+use crate::parse::place;
+use crate::tok::{MINUS, PERCENT, PLUS, PLUSPLUS, SLASH};
+use crate::tree::*;
+use crate::types::*;
+use crate::wasm::*;
+use alloc::vec::Vec;
+
+/// A failure, and the locals that its message needs.
+#[derive(Clone, PartialEq)]
+pub enum Cold {
+    /// What was done with null, and why it is null, as texts in memory.
+    Null(u32, u32),
+    /// The index and the raw array.
+    Index(Held, u32),
+    Size(u32),
+    /// The object and the name of the class.
+    Cast(u32, u32),
+    Divide,
+}
+/// A value that is needed later and cannot change before.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Held {
+    Local(u32),
+    /// A local that is given back after its use.
+    Temp(W, u32),
+    Const(i32),
+}
+/// The operations on null, in the words of the JVM.
+enum Act {
+    Read(u32),
+    Assign(u32),
+    Load(Ty),
+    Store(Ty),
+    Length,
+    /// The method, and the class of the value.
+    Call(u32, u32),
+}
+
+impl Checker<'_, '_> {
+    /// The name of a class as `getClass().getName()` gives it.
+    pub fn full_name(&self, class: u32) -> Vec<u8> {
+        let x = &self.classes[class as usize];
+        let mut full = Vec::new();
+        if x.outer != NONE {
+            full = self.full_name(x.outer);
+            full.push(b'$');
+        } else if x.package != NONE {
+            full.extend_from_slice(self.p.names.get(x.package));
+            full.push(b'.');
+        }
+        if x.implicit {
+            let n = self.p.files[x.file].name;
+            full.extend_from_slice(n.strip_suffix(".java").unwrap_or(n).as_bytes());
+        } else {
+            full.extend_from_slice(self.p.names.get(x.name))
+        }
+        full
+    }
+    /// The name of a type as `getName` gives it: `[I`, `[Ljava.lang.String;`, or that of the class.
+    pub fn runtime_name(&self, t: Ty) -> Vec<u8> {
+        if let Some(c) = self.class_type(t) {
+            return self.full_name(c);
+        }
+        let mut name = Vec::new();
+        let mut of = t;
+        while self.element(of) != ERR {
+            name.push(b'[');
+            of = self.element(of)
+        }
+        match self.class_type(of) {
+            Some(c) => {
+                name.push(b'L');
+                name.extend_from_slice(&self.full_name(c));
+                name.push(b';');
+            }
+            None => name.push(b"?BSCIJFDZV"[of.min(T_VOID) as usize]),
+        }
+        name
+    }
+    /// The name of a type in a message of the JVM, which shortens two.
+    fn shown_name(&self, t: Ty) -> Vec<u8> {
+        if let Some(c) = self.class_type(t) {
+            return match c {
+                OBJECT => b"Object".to_vec(),
+                1 => b"String".to_vec(),
+                _ => self.full_name(c),
+            };
+        }
+        let of = self.element(t);
+        if of != ERR {
+            let mut name = self.shown_name(of);
+            name.extend_from_slice(b"[]");
+            return name;
+        }
+        let names: [&[u8]; 9] = [b"?", b"byte", b"short", b"char", b"int", b"long", b"float", b"double", b"boolean"];
+        names[t.min(T_BOOL) as usize].to_vec()
+    }
+    fn shown_class(&self, class: u32) -> Vec<u8> {
+        self.shown_name(self.classes[class as usize].ty)
+    }
+    /// `Main.add(int, String)`, where `class` is the one of the value.
+    fn shown_method(&self, m: u32, class: u32) -> Vec<u8> {
+        let x = &self.methods[m as usize];
+        let mut s = self.shown_class(if x.class == OBJECT { OBJECT } else { class });
+        s.push(b'.');
+        s.extend_from_slice(self.p.names.get(x.name));
+        s.push(b'(');
+        for (i, t) in self.types_of(m).iter().enumerate() {
+            if i > 0 {
+                s.extend_from_slice(b", ")
+            }
+            s.extend_from_slice(&self.shown_name(*t));
+        }
+        s.push(b')');
+        s
+    }
+    /// The class whose method a call names.
+    fn call_class(&self, n: usize, class: u32) -> u32 {
+        match self.qualifier_of(n) {
+            None => {
+                let owner = self.methods[self.sym[n] as usize].class;
+                if self.above[class as usize].contains(&owner) { class } else { owner }
+            }
+            Some(q) => match self.class_type(self.ty[q]) {
+                Some(c) => c,
+                _ => self.methods[self.sym[n] as usize].class,
+            },
+        }
+    }
+    /// The code that makes `n`, as the JVM describes it in the message about a null, with at most `deep`
+    /// parts. `None` where it cannot say.
+    fn describe(&self, n: usize, class: u32, deep: u32) -> Option<Vec<u8>> {
+        if deep == 0 {
+            return None;
+        }
+        if let Some(Value::Int(v)) = self.value(n) {
+            // Larger numbers come from a table that the message does not look into.
+            return (v == v as i16 as i32).then(|| crate::num::integer(v as i64).as_bytes().to_vec());
+        }
+        let name = |sym: u32| self.p.names.get(self.var(sym).name);
+        let mut text = match self.kind(n) {
+            LitNull => return Some(b"null".to_vec()),
+            This => return Some(b"this".to_vec()),
+            Name | NameLv | FieldGet => {
+                let s = self.sym[n];
+                if s >= LENGTH {
+                    return None;
+                }
+                if s & FIELD == 0 {
+                    return Some(name(s).to_vec());
+                }
+                let f = &self.fields[(s & !FIELD) as usize];
+                let mut text = if f.flags & STAT != 0 {
+                    Some(self.shown_class(f.class))
+                } else if self.kind(n) == FieldGet {
+                    if self.kind(n - 1) == Super {
+                        (deep > 1).then(|| b"this".to_vec())
+                    } else {
+                        self.describe(n - 1, class, deep - 1)
+                    }
+                } else {
+                    (deep > 1).then(|| b"this".to_vec())
+                };
+                if let Some(t) = &mut text {
+                    t.push(b'.')
+                }
+                let mut text = text.unwrap_or_default();
+                text.extend_from_slice(name(s));
+                return Some(text);
+            }
+            Index => self.describe(self.p.tree.before(n - 1), class, deep - 1).unwrap_or(b"<array>".to_vec()),
+            Call => return Some(self.shown_method(self.sym[n], self.call_class(n, class))),
+            // A cast of a reference changes nothing that the JVM would mention.
+            Cast if self.ty[n] > T_NULL => return self.describe(n - 1, class, deep),
+            Cast if self.ty[n] == self.ty[n - 1] || self.ty[n] == T_INT && self.ty[n - 1] < T_INT => return self.describe(n - 1, class, deep),
+            Unary if self.p.toks.kind(self.tok(n)) == PLUS => return self.describe(n - 1, class, deep),
+            Assign => return self.describe(n - 1, class, deep),
+            PreInc | PostInc => {
+                // A local `int` is counted in place; from elsewhere the old value is still known.
+                let local = self.sym[n - 1] & FIELD == 0 && self.kind(n - 1) != Index;
+                if if local { self.ty[n] == T_INT } else { self.kind(n) == PostInc } {
+                    return self.describe(n - 1, class, deep);
+                }
+                return None;
+            }
+            AssignOp => {
+                let l = self.p.tree.before(n - 1);
+                let local = matches!(self.kind(l), Name | NameLv) && self.sym[l] & FIELD == 0;
+                let small = matches!(self.value(n - 1), Some(Value::Int(v)) if v == v as i16 as i32);
+                if local && self.ty[l] == T_INT && small && matches!(self.op(n), PLUS | MINUS) {
+                    return self.describe(l, class, deep);
+                }
+                return None;
+            }
+            Cond => {
+                let (c, a, b) = self.arms(n);
+                return match self.value(c) {
+                    Some(Value::Int(v)) => self.describe(if v != 0 { a } else { b }, class, deep),
+                    _ => None,
+                };
+            }
+            SwitchExpr => {
+                let all = self.results(n);
+                return if all.len() == 1 { self.describe(all[0], class, deep) } else { None };
+            }
+            _ => return None,
+        };
+        text.push(b'[');
+        text.extend_from_slice(&self.describe(n - 1, class, deep).unwrap_or(b"...".to_vec()));
+        text.push(b']');
+        Some(text)
+    }
+    /// The methods that `IO.print` or `IO.println` can stand for.
+    pub fn printers(&self, m: u32) -> Vec<u32> {
+        let x = &self.methods[m as usize];
+        (0..self.methods.len() as u32)
+            .filter(|o| self.methods[*o as usize].class == x.class && self.methods[*o as usize].name == x.name && self.types_of(*o).len() == 1)
+            .collect()
+    }
+}
+/// The UTF-16 units of a text in UTF-8, in which half a character has its own form.
+fn units(text: &[u8]) -> Vec<u16> {
+    let mut out = Vec::with_capacity(text.len());
+    let mut i = 0;
+    let more = |i: usize| (text.get(i).copied().unwrap_or(0) & 63) as u32;
+    while i < text.len() {
+        let b = text[i] as u32;
+        let (c, n) = match b {
+            0..0x80 => (b, 1),
+            0x80..0xe0 => ((b & 31) << 6 | more(i + 1), 2),
+            0xe0..0xf0 => ((b & 15) << 12 | more(i + 1) << 6 | more(i + 2), 3),
+            _ => ((b & 7) << 18 | more(i + 1) << 12 | more(i + 2) << 6 | more(i + 3), 4),
+        };
+        if c > 0xffff {
+            out.push((0xd800 + (c - 0x10000 >> 10)) as u16);
+            out.push((0xdc00 + (c & 0x3ff)) as u16);
+        } else {
+            out.push(c as u16)
+        }
+        i += n
+    }
+    out
+}
+
+impl Emitter<'_, '_, '_> {
+    // ---- types ----
+
+    /// The type of the object a method gets.
+    pub fn this_type(&mut self, m: u32) -> W {
+        let class = self.c.methods[m as usize].class;
+        let object = self.l.indirect[m as usize] || self.c.has(class, FACE);
+        SOLID | REF | self.s.types.class(self.c, if object { OBJECT } else { class })
+    }
+    fn result_type(&mut self, m: u32) -> W {
+        if self.l.wide[m as usize] {
+            REF | self.s.types.class(self.c, OBJECT)
+        } else {
+            self.wasm(self.c.methods[m as usize].ret)
+        }
+    }
+    /// The parameters of a method, then its object, and its result.
+    pub fn signature(&mut self, m: u32) -> (Vec<W>, Vec<W>) {
+        let mut params: Vec<W> = self.c.types_of(m).to_vec();
+        for p in &mut params {
+            *p = self.wasm(*p)
+        }
+        let x = &self.c.methods[m as usize];
+        let (stat, ret) = (x.flags & STAT != 0, x.ret);
+        if !stat {
+            params.push(self.this_type(m))
+        }
+        let result = if ret == T_VOID { Vec::new() } else { alloc::vec![self.result_type(m)] };
+        (params, result)
+    }
+    /// The table for calls that reach many methods.
+    pub fn tables(&mut self) -> (List, List) {
+        let (mut tables, mut elements) = (List::default(), List::default());
+        let table = core::mem::take(&mut self.l.table);
+        if let Some(any) = table.iter().find(|m| **m != NONE) {
+            tables.next();
+            tables.bytes.extend_from_slice(&[0x70, 0]);
+            unsigned(&mut tables.bytes, table.len() as u32);
+            elements.next();
+            elements.bytes.extend_from_slice(&[0, I32_CONST, 0, END]);
+            unsigned(&mut elements.bytes, table.len() as u32);
+            for m in &table {
+                // No call looks at the holes.
+                let m = if *m == NONE { any } else { m };
+                let f = self.index(self.l.method[*m as usize]);
+                unsigned(&mut elements.bytes, f);
+            }
+        }
+        (tables, elements)
+    }
+
+    // ---- texts ----
+
+    /// Where a text lies in memory: twice the number of its units, plus 1 if they take two bytes each,
+    /// and the units.
+    pub fn text_address(&mut self, text: &[u8]) -> (u32, u32, usize) {
+        let id = self.s.constants.id(text) as usize;
+        let all = units(text);
+        if id == self.s.addresses.len() {
+            let wide = all.iter().any(|u| *u > 255);
+            let at = CONSTANTS + self.s.data.len() as u32;
+            self.s.data.extend_from_slice(&((all.len() as u32) << 1 | wide as u32).to_le_bytes());
+            for u in &all {
+                let b = u.to_le_bytes();
+                self.s.data.extend_from_slice(if wide { &b } else { &b[..1] })
+            }
+            self.s.data.resize(self.s.data.len().next_multiple_of(4), 0);
+            self.s.addresses.push(at);
+            self.s.strings.push(NONE);
+        }
+        (self.s.addresses[id], all.len() as u32, id)
+    }
+    /// The global with a constant string. Its characters come out of memory when they are first read.
+    pub fn string(&mut self, text: &[u8]) -> u32 {
+        let (at, length, id) = self.text_address(text);
+        if self.s.strings[id] == NONE {
+            let string = self.s.types.class(self.c, 1);
+            let mut code = Vec::new();
+            value_type(&mut code, REF | SOLID | string);
+            code.push(0);
+            for v in [self.l.number[T_STRING as usize], 0] {
+                code.push(I32_CONST);
+                signed(&mut code, v as i32 as i64);
+            }
+            code.extend_from_slice(&[REF_NULL, NULLREF as u8]);
+            for v in [length, at] {
+                code.push(I32_CONST);
+                signed(&mut code, v as i64);
+            }
+            code.extend_from_slice(&[GC, STRUCT_NEW]);
+            unsigned(&mut code, string);
+            code.push(END);
+            self.s.globals.bytes.extend_from_slice(&code);
+            self.s.strings[id] = self.s.globals.next();
+        }
+        self.s.strings[id]
+    }
+    /// Puts `n` on the stack as the string that `+` makes of it.
+    pub fn text(&mut self, n: usize) {
+        let t = self.c.ty[n];
+        if let Some(v) = self.c.value(n) {
+            let mut text = Vec::new();
+            crate::fold::text(v, t, &self.c.p.values, &mut text);
+            let g = self.string(&text);
+            return self.arg(GLOBAL_GET, g);
+        }
+        self.value(n);
+        if t != T_STRING || self.c.kind(n) != Binary {
+            self.to_text(t)
+        }
+    }
+    pub fn to_text(&mut self, t: Ty) {
+        let m = text_method(self.c, t);
+        self.call_method(m)
+    }
+    /// A `switch` on a string, whose value is on the stack: by the hash, then by the text.
+    pub fn choose_text(&mut self, n: usize, cases: Vec<(usize, u32)>, label: u32, other: u32) {
+        let mut all: Vec<(i32, u32, u32)> = Vec::new();
+        for (l, group) in cases {
+            if let Some(Value::Str(s)) = self.c.value(l) {
+                let text = self.c.p.values.strings[s as usize].clone();
+                let hash = units(&text).iter().fold(0i32, |h, u| h.wrapping_mul(31).wrapping_add(*u as i32));
+                let g = self.string(&text);
+                let at = all.partition_point(|x| x.0 <= hash);
+                all.insert(at, (hash, g, group));
+            }
+        }
+        let w = self.wasm(T_STRING);
+        let s = self.take(w);
+        self.arg(LOCAL_TEE, s);
+        if !self.c.never_null(n) {
+            // The JVM sees a hidden variable here.
+            let action = b"Cannot invoke \"String.hashCode()\"";
+            let place = self.places;
+            self.null_place(action, place);
+        }
+        self.needed(Need::Hash);
+        let hash = self.take(I32);
+        self.arg(LOCAL_SET, hash);
+        self.by_hash(s, hash, &all, label, other);
+        self.give(I32, hash);
+        self.give(w, s);
+    }
+    fn by_hash(&mut self, s: u32, hash: u32, cases: &[(i32, u32, u32)], label: u32, other: u32) {
+        let mut half = cases.len() / 2;
+        while half > 0 && cases[half - 1].0 == cases[half].0 {
+            half -= 1
+        }
+        if cases.len() > 3 && half > 0 {
+            self.arg(LOCAL_GET, hash);
+            self.int(cases[half].0);
+            self.op(I32_LT_S);
+            self.open(IF, EMPTY);
+            self.by_hash(s, hash, &cases[..half], label, other);
+            self.op(ELSE);
+            self.by_hash(s, hash, &cases[half..], label, other);
+            self.end();
+            return;
+        }
+        for (h, g, group) in cases {
+            self.arg(LOCAL_GET, hash);
+            self.int(*h);
+            self.op(I32_EQ);
+            self.open(IF, EMPTY);
+            self.arg(LOCAL_GET, s);
+            self.arg(GLOBAL_GET, *g);
+            self.needed(Need::Same);
+            self.br(BR_IF, label - group);
+            self.end();
+        }
+        self.br(BR, other);
+    }
+
+    // ---- failures ----
+
+    /// The number of blocks to leave for this failure. Its place comes after the function's code.
+    fn way_out(&mut self, c: Cold) -> u32 {
+        let entry = (c, self.mark);
+        let i = self.cold.iter().position(|x| *x == entry).unwrap_or(self.cold.len());
+        if i == self.cold.len() {
+            self.cold.push(entry)
+        }
+        self.depth + i as u32
+    }
+    /// Takes a condition from the stack and fails if it is true.
+    pub fn leave_if(&mut self, c: Cold) {
+        let label = self.way_out(c);
+        self.arg(BR_IF, label);
+    }
+    /// The code of a failure.
+    pub fn fail(&mut self, c: &Cold) {
+        let need = match *c {
+            Cold::Null(action, reason) => {
+                self.int(action as i32);
+                self.int(reason as i32);
+                Need::None
+            }
+            Cold::Index(index, raw) => {
+                self.held(index);
+                self.arg(LOCAL_GET, raw);
+                self.gc(ARRAY_LEN, &[]);
+                Need::Index
+            }
+            Cold::Size(n) => {
+                self.arg(LOCAL_GET, n);
+                Need::Size
+            }
+            Cold::Cast(object, name) => {
+                self.arg(LOCAL_GET, object);
+                self.int(name as i32);
+                Need::Cast
+            }
+            Cold::Divide => Need::Divide,
+        };
+        self.needed(need);
+        self.op(UNREACHABLE);
+    }
+    fn null_exit(&mut self, action: &[u8], reason: &[u8]) {
+        let action = self.text_address(action).0;
+        let reason = if reason.is_empty() { 0 } else { self.text_address(reason).0 };
+        let label = self.way_out(Cold::Null(action, reason));
+        self.arg(BR_ON_NULL, label);
+    }
+    /// The same for a variable that has no name in the source.
+    fn null_place(&mut self, action: &[u8], place: u32) {
+        let mut reason = b" because \"<local".to_vec();
+        reason.extend_from_slice(crate::num::integer(place as i64).as_bytes());
+        reason.extend_from_slice(b">\" is null");
+        self.null_exit(action, &reason);
+    }
+    /// The value of `n` is on the stack. Fails if it is null, because of what is done with it.
+    fn not_null(&mut self, n: usize, act: Act) {
+        if self.c.never_null(n) {
+            if !matches!(self.c.kind(n), This | New) && self.c.cst[n] == 0 {
+                self.op(REF_AS_NON_NULL)
+            }
+            return;
+        }
+        let quoted = |start: &str, name: &[u8]| {
+            let mut a = start.as_bytes().to_vec();
+            a.extend_from_slice(name);
+            a.push(b'"');
+            a
+        };
+        let on_array = |start: &str, t: Ty| {
+            let mut a = start.as_bytes().to_vec();
+            a.extend_from_slice(match t {
+                T_BYTE | T_BOOL => b"byte/boolean",
+                T_NULL.. => b"object",
+                _ => match t {
+                    T_SHORT => b"short",
+                    T_CHAR => b"char",
+                    T_INT => b"int",
+                    T_LONG => b"long",
+                    T_FLOAT => b"float",
+                    _ => &b"double"[..],
+                },
+            });
+            a.extend_from_slice(b" array");
+            a
+        };
+        let action = match act {
+            Act::Read(f) => quoted("Cannot read field \"", self.c.p.names.get(self.c.fields[f as usize].name)),
+            Act::Assign(f) => quoted("Cannot assign field \"", self.c.p.names.get(self.c.fields[f as usize].name)),
+            Act::Load(t) => on_array("Cannot load from ", t),
+            Act::Store(t) => on_array("Cannot store to ", t),
+            Act::Length => b"Cannot read the array length".to_vec(),
+            Act::Call(m, class) => quoted("Cannot invoke \"", &self.c.shown_method(m, class)),
+        };
+        let mut reason = Vec::new();
+        if let Some(d) = self.c.describe(n, self.class, 5) {
+            let mut call = n;
+            while self.c.kind(call) == Cast || self.c.kind(call) == Assign {
+                call -= 1
+            }
+            reason.extend_from_slice(if self.c.kind(call) == Call {
+                b" because the return value of \""
+            } else {
+                b" because \""
+            });
+            reason.extend_from_slice(&d);
+            reason.extend_from_slice(b"\" is null");
+        }
+        self.null_exit(&action, &reason);
+    }
+
+    // ---- values that are used later ----
+
+    /// Is this a local variable or `this`, which no code in `until` changes?
+    fn stays(&self, n: usize, until: &[usize]) -> Option<Held> {
+        if self.c.kind(n) == This {
+            return Some(Held::Local(self.this));
+        }
+        if let Some(Value::Int(v)) = self.c.value(n) {
+            return Some(Held::Const(v));
+        }
+        let s = self.c.sym[n];
+        if !matches!(self.c.kind(n), Name | NameLv) || s & FIELD != 0 || self.c.cst[n] != 0 {
+            return None;
+        }
+        let changes = |u: &usize| {
+            (u + 1 - self.c.p.tree.size(*u)..=*u).any(|x| match self.c.kind(x) {
+                Assign | AssignOp => self.c.sym[self.c.p.tree.before(x - 1)] == s,
+                PreInc | PostInc => self.c.sym[x - 1] == s,
+                _ => false,
+            })
+        };
+        (!until.iter().any(changes)).then(|| Held::Local(self.c.locals[s as usize].slot))
+    }
+    /// Works out `n` and keeps it while the code of `until` runs.
+    fn hold(&mut self, n: usize, until: &[usize]) -> Held {
+        if let Some(h) = self.stays(n, until) {
+            return h;
+        }
+        self.value(n);
+        let w = self.wasm(self.c.ty[n]);
+        let t = self.take(w);
+        self.arg(LOCAL_SET, t);
+        Held::Temp(w, t)
+    }
+    fn held(&mut self, h: Held) {
+        match h {
+            Held::Local(l) | Held::Temp(_, l) => self.arg(LOCAL_GET, l),
+            Held::Const(v) => self.int(v),
+        }
+    }
+    fn release(&mut self, h: Held) {
+        if let Held::Temp(w, l) = h {
+            self.give(w, l)
+        }
+    }
+    /// Is this a short expression that changes nothing and cannot fail? Then it does not matter whether a
+    /// check comes before or after it.
+    fn pure(&self, n: usize) -> bool {
+        self.c.value(n).is_some()
+            || self.c.p.tree.size(n) <= 24
+                && (n + 1 - self.c.p.tree.size(n)..=n).all(|x| {
+                    self.c.value(x).is_some()
+                        || match self.c.kind(x) {
+                            Name => {
+                                let s = self.c.sym[x];
+                                s & FIELD == 0 || self.c.fields[(s & !FIELD) as usize].flags & STAT == 0
+                            }
+                            LitNull | This | AndMark | OrMark | CondMark | CondElse | Cond | And | Or | Unary | BinShr | BinUshr | BinGe => true,
+                            Binary => self.c.ty[x] != T_STRING && !matches!(self.c.op(x), SLASH | PERCENT),
+                            _ => false,
+                        }
+                })
+    }
+
+    // ---- objects ----
+
+    /// A new object of the class, with its first values.
+    pub fn allocate(&mut self, class: u32) {
+        self.int(self.l.number[self.c.classes[class as usize].ty as usize] as i32);
+        self.int(0);
+        let mut chain = Vec::new();
+        let mut k = class;
+        while k != NONE {
+            chain.push(k);
+            k = self.c.classes[k as usize].sup
+        }
+        while let Some(k) = chain.pop() {
+            let early = self.set_early(k);
+            for f in instance_fields(self.c, k).collect::<Vec<_>>() {
+                let ty = self.c.fields[f as usize].ty;
+                if early.contains(&f)
+                    && let Some(v) = self.c.value(self.c.fields[f as usize].node - 1)
+                {
+                    self.constant(convert(v, ty))
+                } else {
+                    let w = self.wasm(ty);
+                    self.zero(w)
+                }
+            }
+        }
+        let t = self.s.types.class(self.c, class);
+        self.gc(STRUCT_NEW, &[t]);
+    }
+    /// The fields that `allocate` gives their constants, because no code can see them before that.
+    fn set_early(&self, class: u32) -> Vec<u32> {
+        let sup = self.c.classes[class as usize].sup;
+        if sup == NONE || !self.l.plain[sup as usize] {
+            return Vec::new();
+        }
+        let rest = initializers(self.c, class, false).len();
+        let all: Vec<Member> = all_initializers(self.c, class, false).collect();
+        all[..all.len() - rest]
+            .iter()
+            .filter_map(|m| if let Member::Field(f) = m { Some(*f) } else { None })
+            .collect()
+    }
+    /// The initializers that a constructor runs.
+    pub fn own_initializers(&self, class: u32) -> Vec<Member> {
+        let early = self.set_early(class).len();
+        all_initializers(self.c, class, false).skip(early).collect()
+    }
+    /// The struct of an instance field and its place there.
+    fn place(&mut self, f: u32) -> [u32; 2] {
+        let class = self.c.fields[f as usize].class;
+        if self.s.field[f as usize] == NONE {
+            let mut at = 2;
+            let mut k = self.c.classes[class as usize].sup;
+            while k != NONE {
+                at += instance_fields(self.c, k).count() as u32;
+                k = self.c.classes[k as usize].sup
+            }
+            for (i, f) in instance_fields(self.c, class).collect::<Vec<_>>().into_iter().enumerate() {
+                self.s.field[f as usize] = at + i as u32
+            }
+        }
+        [self.s.types.class(self.c, class), self.s.field[f as usize]]
+    }
+    pub fn set_field(&mut self, f: u32) {
+        let at = self.place(f);
+        self.gc(STRUCT_SET, &at)
+    }
+    fn get_field(&mut self, f: u32) {
+        let at = self.place(f);
+        self.gc(reads(STRUCT_GET, self.c.fields[f as usize].ty), &at)
+    }
+    /// The object in front of a field: `None` for `this`.
+    fn owner(&self, n: usize) -> Option<usize> {
+        (self.c.kind(n) == FieldGet && !matches!(self.c.kind(n - 1), This | Super)).then(|| n - 1)
+    }
+    pub fn read_field(&mut self, n: usize, f: u32) {
+        let v = &self.c.fields[f as usize];
+        let (class, stat) = (v.class, v.flags & STAT != 0);
+        if stat {
+            if self.c.kind(n) == FieldGet && self.c.is_value(n - 1) {
+                self.effect(n - 1)
+            }
+            self.first_use(class);
+            let g = self.field(f);
+            return self.arg(GLOBAL_GET, g);
+        }
+        match self.owner(n) {
+            None => self.arg(LOCAL_GET, self.this),
+            Some(q) => {
+                self.value(q);
+                self.not_null(q, Act::Read(f));
+            }
+        }
+        self.get_field(f);
+    }
+    pub fn length(&mut self, n: usize) {
+        self.value(n - 1);
+        self.not_null(n - 1, Act::Length);
+        self.raw(self.c.ty[n - 1]);
+        self.gc(ARRAY_LEN, &[]);
+    }
+    pub fn create(&mut self, n: usize) {
+        let m = self.c.sym[n];
+        self.first_use(self.c.methods[m as usize].class);
+        self.arguments(n);
+        let f = self.l.create[m as usize];
+        if f == NONE {
+            self.c.todo("this combination", n);
+            return;
+        }
+        self.call(f);
+    }
+    /// Puts the arguments of a call or `new` on the stack.
+    fn arguments(&mut self, n: usize) {
+        let args = self.children(n - 1);
+        let types = self.c.types_of(self.c.sym[n]).to_vec();
+        let spread = self.c.spread(n);
+        let count = spread.map_or(args.len(), |s| s.0);
+        for (a, t) in args.iter().zip(&types).take(count) {
+            self.value_as(*a, *t)
+        }
+        if let Some((_, t)) = spread {
+            self.filled(t, &args[count..])
+        }
+    }
+
+    // ---- calls ----
+
+    pub fn invoke(&mut self, n: usize) {
+        let m = self.c.sym[n];
+        let args = self.children(n - 1);
+        if self.c.marks[n] & IO != 0 && args.len() == 1 {
+            return self.io_print(args[0], m);
+        }
+        let target = self.c.target(n, self.class);
+        let q = self.c.qualifier_of(n).filter(|q| self.c.is_value(*q) && self.c.kind(*q) != Super);
+        if let Target::Static(m) = target {
+            if let Some(q) = q {
+                self.effect(q)
+            }
+            self.arguments(n);
+            if self.c.methods[m as usize].flags & LATER != 0 {
+                return self.built_in(m);
+            }
+            self.mark = self.c.tok(n - 1);
+            self.first_use(self.c.methods[m as usize].class);
+            return self.call_method(m);
+        }
+        // The object goes last, because Java looks at it after the arguments.
+        let object = match q {
+            Some(q) if !args.is_empty() => Some((q, self.hold(q, &args))),
+            Some(q) => {
+                self.value(q);
+                None
+            }
+            None => None,
+        };
+        self.arguments(n);
+        self.mark = self.c.tok(n - 1);
+        let mut on = self.class;
+        if let Some(q) = q {
+            if let Some((_, h)) = object {
+                self.held(h);
+                self.release(h);
+            }
+            on = self.c.class_type(self.c.ty[q]).unwrap_or(OBJECT);
+            // What was in a local may be null for the validator, although it never is.
+            if object.is_some_and(|o| matches!(o.1, Held::Temp(..))) && matches!(self.c.kind(q), New) {
+                self.op(REF_AS_NON_NULL)
+            }
+            self.not_null(q, Act::Call(m, on));
+        } else {
+            self.arg(LOCAL_GET, self.this)
+        }
+        match target {
+            Target::Copy(t) => {
+                let f = self.l.find(Func::Clone(t));
+                self.call(f)
+            }
+            Target::Exact(m) if self.c.methods[m as usize].name == self.c.words.init && self.l.plain[self.c.methods[m as usize].class as usize] => {
+                for _ in 0..=args.len() {
+                    self.op(DROP)
+                }
+            }
+            Target::Exact(to) => self.exact(m, to, on),
+            Target::Virtual(_, class) => self.dispatch(m, class),
+            Target::Static(_) => {}
+        }
+    }
+    /// Calls `to`, found through `m`, on the object of the class `on` on the stack.
+    fn exact(&mut self, m: u32, to: u32, on: u32) {
+        let class = self.c.methods[to as usize].class;
+        let w = self.this_type(to);
+        let object = SOLID | REF | self.s.types.class(self.c, OBJECT);
+        if w != object && (self.c.has(on, FACE) || !self.c.above[on as usize].contains(&class)) {
+            self.gc(REF_CAST, &[w & !(REF | SOLID)]);
+        }
+        self.call_method(to);
+        self.narrow(to, m);
+    }
+    /// The result of `from` is on the stack; the caller expects that of `m`.
+    fn narrow(&mut self, from: u32, m: u32) {
+        let ret = self.c.methods[m as usize].ret;
+        if ret > T_NULL && self.l.wide[from as usize] {
+            let object = REF | self.s.types.class(self.c, OBJECT);
+            let w = self.wasm(ret);
+            if w != object {
+                self.gc(REF_CAST_NULL, &[w & !REF])
+            }
+        }
+    }
+    /// Calls the method that `m` means for the object on the stack.
+    fn dispatch(&mut self, m: u32, class: u32) {
+        let Some((groups, offset)) = self.l.reached(m, class).map(|r| (r.groups.clone(), r.offset)) else {
+            self.c.todo("this combination", self.mark.min(self.c.p.tree.len() - 1));
+            return;
+        };
+        if groups.is_empty() {
+            // There is no object that this could be called on.
+            return self.op(UNREACHABLE);
+        }
+        if let [(_, to)] = groups[..] {
+            return self.exact(m, to, class);
+        }
+        let on = if self.c.has(class, FACE) { OBJECT } else { class };
+        let on = REF | self.s.types.class(self.c, on);
+        let object = self.s.types.class(self.c, OBJECT);
+        let this = self.take(on);
+        self.arg(LOCAL_TEE, this);
+        if offset != NONE {
+            let to = groups[0].1;
+            let (params, result) = self.signature(to);
+            let t = self.s.types.function(&params, &result);
+            self.op(REF_AS_NON_NULL);
+            self.arg(LOCAL_GET, this);
+            self.gc(STRUCT_GET, &[object, 0]);
+            if offset != 0 {
+                self.int(offset as i32);
+                self.op(I32_ADD);
+            }
+            self.site();
+            self.arg(CALL_INDIRECT, t);
+            self.op(0);
+            self.give(on, this);
+            return self.narrow(to, m);
+        }
+        self.op(REF_AS_NON_NULL);
+        let number = self.take(I32);
+        self.arg(LOCAL_GET, this);
+        self.gc(STRUCT_GET, &[object, 0]);
+        self.arg(LOCAL_SET, number);
+        self.give(on, this);
+        let mut params: Vec<W> = self.c.types_of(m).to_vec();
+        for p in &mut params {
+            *p = self.wasm(*p)
+        }
+        params.push(on | SOLID);
+        let ret = self.c.methods[m as usize].ret;
+        let result = if ret == T_VOID { Vec::new() } else { alloc::vec![self.wasm(ret)] };
+        let t = BY_TYPE | self.s.types.function(&params, &result);
+        for (i, (_, to)) in groups.iter().enumerate() {
+            if let Some((next, _)) = groups.get(i + 1) {
+                self.arg(LOCAL_GET, number);
+                self.int(*next as i32);
+                self.op(I32_LT_U);
+                self.open(IF, t);
+                self.exact(m, *to, class);
+                self.op(ELSE);
+            } else {
+                self.exact(m, *to, class)
+            }
+        }
+        for _ in 1..groups.len() {
+            self.end()
+        }
+        self.give(I32, number);
+    }
+    /// `IO.print` or `IO.println`: each result of a switch expression goes to the method for its type.
+    pub fn io_print(&mut self, n: usize, m: u32) {
+        if self.c.kind(n) == SwitchExpr {
+            return self.switch(n, T_VOID, Some(m));
+        }
+        let on = match self.c.ty[n] {
+            T_BYTE | T_SHORT => T_INT,
+            t if t >= T_NULL => T_OBJECT,
+            t => t,
+        };
+        self.value(n);
+        let to = self.c.printers(m).into_iter().find(|m| self.c.types_of(*m) == [on]);
+        self.call_method(to.unwrap_or(NONE));
+    }
+
+    // ---- casts and type tests ----
+
+    /// The groups of class numbers whose objects are of type `t`: the first and the one after the last.
+    fn numbers_of(&self, t: Ty) -> Vec<(u32, u32)> {
+        let mut all: Vec<(u32, u32)> = Vec::new();
+        for (i, o) in self.l.order.iter().enumerate() {
+            if self.c.subtype(*o, t) {
+                match all.last_mut() {
+                    Some(l) if l.1 == i as u32 => l.1 += 1,
+                    _ => all.push((i as u32, i as u32 + 1)),
+                }
+            }
+        }
+        all
+    }
+    /// Puts on the stack whether the class number in a local is one of type `t`.
+    fn is_one_of(&mut self, t: Ty, number: u32) {
+        let groups = self.numbers_of(t);
+        if groups.len() > 3 {
+            let at = CONSTANTS + self.s.data.len() as u32;
+            let table = (0..self.l.order.len() as u32).map(|i| groups.iter().any(|g| g.0 <= i && i < g.1) as u8);
+            self.s.data.extend(table);
+            self.s.data.resize(self.s.data.len().next_multiple_of(4), 0);
+            self.arg(LOCAL_GET, number);
+            self.code.extend_from_slice(&[I32_LOAD8_U, 0]);
+            return unsigned(&mut self.code, at);
+        }
+        if groups.is_empty() {
+            self.int(0)
+        }
+        for (i, (from, to)) in groups.into_iter().enumerate() {
+            self.arg(LOCAL_GET, number);
+            self.int(from as i32);
+            if to - from == 1 {
+                self.op(I32_EQ);
+            } else {
+                self.op(I32_SUB);
+                self.int((to - from) as i32);
+                self.op(I32_LT_U);
+            }
+            if i > 0 {
+                self.op(I32_OR)
+            }
+        }
+    }
+    /// Reads the class number of the object in a local.
+    fn class_number(&mut self, object: u32) -> u32 {
+        let number = self.take(I32);
+        let t = self.s.types.class(self.c, OBJECT);
+        self.arg(LOCAL_GET, object);
+        self.gc(STRUCT_GET, &[t, 0]);
+        self.arg(LOCAL_SET, number);
+        number
+    }
+    pub fn test_function(&mut self, t: Ty) {
+        self.arg(LOCAL_GET, 0);
+        self.op(REF_IS_NULL);
+        self.open(IF, EMPTY);
+        self.int(0);
+        self.op(RETURN);
+        self.end();
+        let number = self.class_number(0);
+        self.is_one_of(t, number);
+    }
+    /// The struct type to test for, unless the class number has to tell.
+    fn struct_for(&mut self, t: Ty) -> Option<u32> {
+        let c = self.c.class_type(t)?;
+        (!self.c.has(c, FACE)).then(|| self.s.types.class(self.c, c))
+    }
+    pub fn instance_of(&mut self, n: usize) {
+        let (q, t) = (self.c.p.tree.before(n - 1), self.c.ty[n - 1]);
+        self.value(q);
+        if self.c.subtype(self.c.ty[q], t) {
+            self.op(REF_IS_NULL);
+            self.op(I32_EQZ);
+        } else if let Some(w) = self.struct_for(t) {
+            self.gc(REF_TEST, &[w])
+        } else {
+            self.call(self.l.test[t as usize])
+        }
+    }
+    pub fn cast(&mut self, n: usize) {
+        let (from, to) = (self.c.ty[n - 1], self.c.ty[n]);
+        if self.c.subtype(from, to) {
+            return self.value_as(n - 1, to);
+        }
+        let name = self.c.runtime_name(to);
+        let name = self.text_address(&name).0;
+        let w = self.wasm(from);
+        let object = self.take(w);
+        if let Some(s) = self.struct_for(to) {
+            let ok = self.open(BLOCK, REF | s);
+            self.value(n - 1);
+            let label = self.depth - ok;
+            let source = if w & REF != 0 { w & !REF } else { self.s.types.class(self.c, OBJECT) };
+            self.gc(BR_ON_CAST, &[3, label, source, s]);
+            self.int(name as i32);
+            self.needed(Need::Cast);
+            self.op(UNREACHABLE);
+            self.end();
+        } else {
+            self.value(n - 1);
+            self.arg(LOCAL_TEE, object);
+            self.op(REF_IS_NULL);
+            self.arg(LOCAL_GET, object);
+            self.call(self.l.test[to as usize]);
+            self.op(I32_OR);
+            self.op(I32_EQZ);
+            self.leave_if(Cold::Cast(object, name));
+            self.arg(LOCAL_GET, object);
+            let t = self.wasm(to);
+            if t != REF | self.s.types.class(self.c, OBJECT) {
+                self.gc(REF_CAST_NULL, &[t & !REF])
+            }
+        }
+        self.give(w, object);
+    }
+
+    // ---- arrays ----
+
+    /// Goes from the Java array on the stack, of type `t`, to its raw array.
+    fn raw(&mut self, t: Ty) {
+        let a = self.s.types.array(self.c, storage(self.c.element(t)));
+        self.gc(STRUCT_GET, &[a, 2]);
+    }
+    /// Makes a Java array of type `t` around what `raw` puts on the stack.
+    fn around(&mut self, t: Ty, raw: impl FnOnce(&mut Self, u32)) {
+        let s = storage(self.c.element(t));
+        self.int(self.l.number[t as usize] as i32);
+        self.int(0);
+        let r = self.s.types.raw(s);
+        raw(self, r);
+        let a = self.s.types.array(self.c, s);
+        self.gc(STRUCT_NEW, &[a]);
+    }
+    /// An array of type `t` with the size on the stack, which is not negative.
+    pub fn new_array(&mut self, t: Ty) {
+        let size = self.take(I32);
+        self.arg(LOCAL_SET, size);
+        self.around(t, |e, raw| {
+            e.arg(LOCAL_GET, size);
+            e.gc(ARRAY_NEW_DEFAULT, &[raw]);
+        });
+        self.give(I32, size);
+    }
+    fn check_size(&mut self, size: u32) {
+        self.arg(LOCAL_GET, size);
+        self.int(0);
+        self.op(I32_LT_S);
+        self.leave_if(Cold::Size(size));
+    }
+    pub fn array_value(&mut self, n: usize) {
+        let t = self.c.ty[n];
+        let kids = self.children(n);
+        if self.c.kind(n) == ArrayInit {
+            return self.filled(t, &kids);
+        }
+        let sizes: Vec<usize> = kids.iter().copied().filter(|k| self.c.kind(*k) == DimExpr).collect();
+        if sizes.is_empty() {
+            return self.array_value(n - 1);
+        }
+        for s in &sizes {
+            self.value_as(s - 1, T_INT)
+        }
+        if sizes.len() > 1 {
+            let f = self.l.find(Func::Array(t, sizes.len() as u32));
+            return self.call(f);
+        }
+        if matches!(self.c.value(sizes[0] - 1), Some(Value::Int(0..))) {
+            return self.new_array(t);
+        }
+        let size = self.take(I32);
+        self.arg(LOCAL_SET, size);
+        self.check_size(size);
+        self.around(t, |e, raw| {
+            e.arg(LOCAL_GET, size);
+            e.gc(ARRAY_NEW_DEFAULT, &[raw]);
+        });
+        self.give(I32, size);
+    }
+    /// An array of type `t` with these elements.
+    fn filled(&mut self, t: Ty, values: &[usize]) {
+        let of = self.c.element(t);
+        let put = |e: &mut Self, v: usize| {
+            if e.c.kind(v) == ArrayInit { e.array_value(v) } else { e.value_as(v, of) }
+        };
+        if values.len() > 32 && primitive(of) && values.iter().all(|v| self.c.value(*v).is_some()) {
+            let from = self.s.values.len() as u32;
+            for v in values {
+                let Some(v) = self.c.value(*v) else { continue };
+                let size = [1, 2, 4, 8, 4, 8][storage(of)];
+                let bytes = match convert(v, of) {
+                    Value::Int(i) => i as i64 as u64,
+                    Value::Long(i) => i as u64,
+                    Value::Float(f) => f.to_bits() as u64,
+                    Value::Double(d) => d.to_bits(),
+                    Value::Str(_) => 0,
+                };
+                self.s.values.extend_from_slice(&bytes.to_le_bytes()[..size]);
+            }
+            return self.around(t, |e, raw| {
+                e.int(from as i32);
+                e.int(values.len() as i32);
+                e.gc(ARRAY_NEW_DATA, &[raw, 1]);
+            });
+        }
+        if values.len() <= 1000 {
+            return self.around(t, |e, raw| {
+                for v in values {
+                    put(e, *v)
+                }
+                e.gc(ARRAY_NEW_FIXED, &[raw, values.len() as u32]);
+            });
+        }
+        let r = self.s.types.raw(storage(of));
+        let data = self.take(REF | r);
+        self.int(values.len() as i32);
+        self.gc(ARRAY_NEW_DEFAULT, &[r]);
+        self.arg(LOCAL_SET, data);
+        for (i, v) in values.iter().enumerate() {
+            self.arg(LOCAL_GET, data);
+            self.int(i as i32);
+            put(self, *v);
+            self.gc(ARRAY_SET, &[r]);
+        }
+        self.around(t, |e, _| {
+            e.arg(LOCAL_GET, data);
+            e.op(REF_AS_NON_NULL);
+        });
+        self.give(REF | r, data);
+    }
+    pub fn array_function(&mut self, t: Ty, dims: u32) {
+        for i in 0..dims {
+            self.check_size(i)
+        }
+        let of = self.c.element(t);
+        let r = self.s.types.raw(REFS);
+        let (data, i) = (self.take(REF | r), self.take(I32));
+        self.arg(LOCAL_GET, 0);
+        self.gc(ARRAY_NEW_DEFAULT, &[r]);
+        self.arg(LOCAL_SET, data);
+        let end = self.open(BLOCK, EMPTY);
+        let top = self.open(LOOP, EMPTY);
+        self.arg(LOCAL_GET, i);
+        self.arg(LOCAL_GET, 0);
+        self.op(I32_EQ);
+        self.br(BR_IF, end);
+        self.arg(LOCAL_GET, data);
+        self.arg(LOCAL_GET, i);
+        for d in 1..dims {
+            self.arg(LOCAL_GET, d)
+        }
+        if dims == 2 {
+            self.new_array(of);
+        } else {
+            let f = self.l.find(Func::Array(of, dims - 1));
+            self.call(f);
+        }
+        self.gc(ARRAY_SET, &[r]);
+        self.arg(LOCAL_GET, i);
+        self.int(1);
+        self.op(I32_ADD);
+        self.arg(LOCAL_SET, i);
+        self.br(BR, top);
+        self.end();
+        self.end();
+        self.around(t, |e, _| {
+            e.arg(LOCAL_GET, data);
+            e.op(REF_AS_NON_NULL);
+        });
+    }
+    pub fn clone_function(&mut self, t: Ty) {
+        let s = storage(self.c.element(t));
+        let (a, r) = (self.s.types.array(self.c, s), self.s.types.raw(s));
+        let (from, to) = (self.take(REF | r), self.take(REF | r));
+        self.arg(LOCAL_GET, 0);
+        self.gc(STRUCT_GET, &[a, 2]);
+        self.arg(LOCAL_TEE, from);
+        self.gc(ARRAY_LEN, &[]);
+        self.gc(ARRAY_NEW_DEFAULT, &[r]);
+        self.arg(LOCAL_SET, to);
+        self.arg(LOCAL_GET, to);
+        self.int(0);
+        self.arg(LOCAL_GET, from);
+        self.int(0);
+        self.arg(LOCAL_GET, from);
+        self.gc(ARRAY_LEN, &[]);
+        self.gc(ARRAY_COPY, &[r, r]);
+        // It may be an array of a type below the one that the code names.
+        self.arg(LOCAL_GET, 0);
+        self.gc(STRUCT_GET, &[a, 0]);
+        self.int(0);
+        self.arg(LOCAL_GET, to);
+        self.op(REF_AS_NON_NULL);
+        self.gc(STRUCT_NEW, &[a]);
+    }
+    /// Fails if the array in the second parameter does not take the value in the first.
+    pub fn store_function(&mut self) {
+        self.arg(LOCAL_GET, 0);
+        self.op(REF_IS_NULL);
+        self.open(IF, EMPTY);
+        self.op(RETURN);
+        self.end();
+        let value = self.class_number(0);
+        let array = self.class_number(1);
+        for (i, t) in self.l.order.clone().into_iter().enumerate() {
+            let of = self.c.element(t);
+            if of > T_NULL && of != T_OBJECT {
+                self.arg(LOCAL_GET, array);
+                self.int(i as i32);
+                self.op(I32_EQ);
+                self.open(IF, EMPTY);
+                self.is_one_of(of, value);
+                self.op(I32_EQZ);
+                self.open(IF, EMPTY);
+                self.arg(LOCAL_GET, 0);
+                self.needed(Need::Store);
+                self.end();
+                self.op(RETURN);
+                self.end();
+            }
+        }
+    }
+    /// Takes the array from the stack and checks it and the index. Returns the local with the raw array.
+    fn checked(&mut self, n: usize, index: Held, store: bool) -> u32 {
+        let a = self.c.p.tree.before(n - 1);
+        let t = self.c.ty[a];
+        let of = self.c.element(t);
+        self.not_null(a, if store { Act::Store(of) } else { Act::Load(of) });
+        self.raw(t);
+        let r = REF | self.s.types.raw(storage(of));
+        let data = self.take(r);
+        self.arg(LOCAL_TEE, data);
+        self.gc(ARRAY_LEN, &[]);
+        self.held(index);
+        self.op(I32_LE_U);
+        self.leave_if(Cold::Index(index, data));
+        data
+    }
+    /// The raw array and the index are on the stack.
+    fn load(&mut self, of: Ty) {
+        let r = self.s.types.raw(storage(of));
+        self.gc(reads(ARRAY_GET, of), &[r]);
+        if of > T_NULL {
+            let w = self.wasm(of);
+            if w != REF | self.s.types.class(self.c, OBJECT) {
+                self.gc(REF_CAST_NULL, &[w & !REF])
+            }
+        }
+    }
+    pub fn element(&mut self, n: usize) {
+        let a = self.c.p.tree.before(n - 1);
+        self.value(a);
+        let index = self.hold(n - 1, &[]);
+        let data = self.checked(n, index, false);
+        self.arg(LOCAL_GET, data);
+        self.held(index);
+        self.load(self.c.ty[n]);
+        self.release(index);
+        let r = REF | self.s.types.raw(storage(self.c.ty[n]));
+        self.give(r, data);
+    }
+    /// `for (T x : array)`.
+    pub fn for_each(&mut self, n: usize) {
+        let depth = (self.scope.len(), self.places);
+        let kids = self.children(n);
+        let (p, values, body) = (kids[0], kids[1], kids[3]);
+        let t = self.c.ty[values];
+        let of = self.c.element(t);
+        self.mark = place(&self.c.p.tree, values);
+        self.value(values);
+        if !self.c.never_null(values) {
+            let place = self.places;
+            self.null_place(b"Cannot read the array length", place);
+        }
+        self.places += 3;
+        self.raw(t);
+        let r = REF | self.s.types.raw(storage(of));
+        let (data, i) = (self.take(r), self.take(I32));
+        self.arg(LOCAL_SET, data);
+        self.int(0);
+        self.arg(LOCAL_SET, i);
+        let v = self.c.sym[p] as usize;
+        let ty = self.c.locals[v].ty;
+        self.new_local(v, ty);
+        let end = self.open(BLOCK, EMPTY);
+        let top = self.open(LOOP, EMPTY);
+        self.arg(LOCAL_GET, i);
+        self.arg(LOCAL_GET, data);
+        self.gc(ARRAY_LEN, &[]);
+        self.op(I32_GE_U);
+        self.br(BR_IF, end);
+        self.arg(LOCAL_GET, data);
+        self.arg(LOCAL_GET, i);
+        self.load(of);
+        self.convert(of, ty);
+        self.arg(LOCAL_SET, self.c.locals[v].slot);
+        let again = self.open(BLOCK, EMPTY);
+        self.target(n, end, again);
+        self.stat(body);
+        self.end();
+        self.arg(LOCAL_GET, i);
+        self.int(1);
+        self.op(I32_ADD);
+        self.arg(LOCAL_SET, i);
+        self.br(BR, top);
+        self.end();
+        self.end();
+        self.targets.pop();
+        self.give(r, data);
+        self.give(I32, i);
+        self.leave(depth.0);
+        self.places = depth.1;
+    }
+
+    // ---- assignments ----
+
+    /// Assignments, `++` and `--`, with or without their value on the stack afterwards.
+    pub fn assign(&mut self, n: usize, keep: bool) {
+        let k = self.c.kind(n);
+        let l = if matches!(k, PreInc | PostInc) { n - 1 } else { self.c.p.tree.before(n - 1) };
+        if self.c.kind(l) == Index {
+            return self.assign_element(n, l, keep);
+        }
+        let s = self.c.sym[l];
+        if s & FIELD != 0 {
+            let f = s & !FIELD;
+            if self.c.fields[f as usize].flags & STAT == 0 {
+                return self.assign_field(n, l, f, keep);
+            }
+            if self.c.kind(l) == FieldGet && self.c.is_value(l - 1) {
+                self.effect(l - 1)
+            }
+            let g = self.field(f);
+            let class = self.c.fields[f as usize].class;
+            if k == Assign {
+                self.value_as(n - 1, self.c.ty[l]);
+                self.first_use(class);
+            } else {
+                self.first_use(class);
+                self.arg(GLOBAL_GET, g);
+                if k == PostInc && keep {
+                    self.arg(GLOBAL_GET, g)
+                }
+                self.change(n, l);
+            }
+            self.arg(GLOBAL_SET, g);
+            if keep && k != PostInc {
+                self.arg(GLOBAL_GET, g)
+            }
+            return;
+        }
+        let place = self.c.locals[s as usize].slot;
+        if k == Assign {
+            self.value_as(n - 1, self.c.ty[l])
+        } else {
+            self.arg(LOCAL_GET, place);
+            if k == PostInc && keep {
+                self.arg(LOCAL_GET, place)
+            }
+            self.change(n, l);
+        }
+        self.arg(if keep && k != PostInc { LOCAL_TEE } else { LOCAL_SET }, place);
+    }
+    /// The old value is on the stack; makes the new one of it.
+    fn change(&mut self, n: usize, l: usize) {
+        let ty = self.c.ty[l];
+        if matches!(self.c.kind(n), PreInc | PostInc) {
+            let on = promote(ty);
+            self.convert(ty, on);
+            self.constant(convert(Value::Int(1), on));
+            self.arithmetic(if self.c.p.toks.kind(self.c.tok(n)) == PLUSPLUS { PLUS } else { MINUS }, on);
+            return self.convert(on, ty);
+        }
+        let op = self.c.op(n);
+        let on = operator(op, ty, self.c.ty[n - 1]).map_or(ty, |o| o.0);
+        if on == T_STRING {
+            self.to_text(ty);
+            self.text(n - 1);
+            return self.needed(Need::Join);
+        }
+        self.convert(ty, on);
+        self.operate(n, op, on, n - 1);
+        self.convert(on, ty);
+    }
+    fn assign_field(&mut self, n: usize, l: usize, f: u32, keep: bool) {
+        let k = self.c.kind(n);
+        let ty = self.c.ty[l];
+        let w = self.wasm(ty);
+        let right: &[usize] = if matches!(k, PreInc | PostInc) { &[] } else { &[n - 1] };
+        let owner = self.owner(l);
+        let mut kept = None;
+        if k == Assign {
+            match owner {
+                None => {
+                    self.arg(LOCAL_GET, self.this);
+                    self.value_as(n - 1, ty);
+                }
+                Some(q) if self.pure(n - 1) => {
+                    self.value(q);
+                    self.not_null(q, Act::Assign(f));
+                    self.value_as(n - 1, ty);
+                }
+                Some(q) => {
+                    let object = self.hold(q, right);
+                    let v = self.take(w);
+                    self.value_as(n - 1, ty);
+                    self.arg(LOCAL_SET, v);
+                    self.held(object);
+                    self.not_null(q, Act::Assign(f));
+                    self.release(object);
+                    self.arg(LOCAL_GET, v);
+                    if keep { kept = Some(v) } else { self.give(w, v) }
+                }
+            }
+        } else {
+            // Unlike `=`, this reads first.
+            let object = match owner {
+                None => Held::Local(self.this),
+                Some(q) => self.hold(q, right),
+            };
+            self.held(object);
+            if let Some(q) = owner {
+                self.not_null(q, Act::Read(f))
+            }
+            self.held(object);
+            self.get_field(f);
+            if k == PostInc && keep {
+                let v = self.take(w);
+                self.arg(LOCAL_TEE, v);
+                kept = Some(v);
+            }
+            self.change(n, l);
+            self.release(object);
+        }
+        if keep && kept.is_none() {
+            let v = self.take(w);
+            self.arg(LOCAL_TEE, v);
+            kept = Some(v);
+        }
+        self.set_field(f);
+        if let Some(v) = kept {
+            self.arg(LOCAL_GET, v);
+            self.give(w, v);
+        }
+    }
+    fn assign_element(&mut self, n: usize, l: usize, keep: bool) {
+        let k = self.c.kind(n);
+        let (a, i) = (self.c.p.tree.before(l - 1), l - 1);
+        let (t, ty) = (self.c.ty[a], self.c.ty[l]);
+        let w = self.wasm(ty);
+        let r = self.s.types.raw(storage(ty));
+        let right: &[usize] = if matches!(k, PreInc | PostInc) { &[] } else { &[n - 1] };
+        let value = match k {
+            Assign => self.c.ty[n - 1],
+            AssignOp if ty >= T_NULL => T_STRING,
+            _ => ty,
+        };
+        let check = ty > T_NULL && may_not_fit(self.c, &self.l.order, t, value);
+        let mut kept = None;
+        let mut keep_new = |e: &mut Self| {
+            let v = e.take(w);
+            e.arg(LOCAL_TEE, v);
+            kept = Some(v);
+        };
+        let (data, index);
+        if k != Assign {
+            let array = if check { Some(self.hold(a, &[i, n - 1])) } else { None };
+            match array {
+                Some(h) => self.held(h),
+                None => self.value(a),
+            }
+            index = self.hold(i, right);
+            data = self.checked(l, index, false);
+            for _ in 0..2 {
+                self.arg(LOCAL_GET, data);
+                self.held(index);
+            }
+            self.load(ty);
+            if k == PostInc && keep {
+                keep_new(self)
+            }
+            self.change(n, l);
+            if let Some(h) = array {
+                let v = self.take(w);
+                self.arg(LOCAL_TEE, v);
+                self.arg(LOCAL_GET, v);
+                self.fits(h);
+                self.give(w, v);
+                self.release(h);
+            }
+            if k != PostInc && keep {
+                keep_new(self)
+            }
+        } else if self.pure(n - 1) && !check {
+            self.value(a);
+            index = self.hold(i, &[]);
+            data = self.checked(l, index, true);
+            self.arg(LOCAL_GET, data);
+            self.held(index);
+            self.value_as(n - 1, ty);
+            if keep {
+                keep_new(self)
+            }
+        } else {
+            let array = self.hold(a, &[i, n - 1]);
+            index = self.hold(i, right);
+            self.value_as(n - 1, ty);
+            keep_new(self);
+            self.op(DROP);
+            self.held(array);
+            data = self.checked(l, index, true);
+            let v = kept.unwrap_or(0);
+            if check {
+                self.arg(LOCAL_GET, v);
+                self.fits(array);
+            }
+            self.release(array);
+            self.arg(LOCAL_GET, data);
+            self.held(index);
+            self.arg(LOCAL_GET, v);
+        }
+        self.gc(ARRAY_SET, &[r]);
+        self.release(index);
+        self.give(REF | r, data);
+        if let Some(v) = kept {
+            if keep {
+                self.arg(LOCAL_GET, v)
+            }
+            self.give(w, v);
+        }
+    }
+    /// Checks that the array takes the value on the stack.
+    fn fits(&mut self, array: Held) {
+        self.held(array);
+        let f = self.l.find(Func::Store);
+        self.call(f);
+    }
+
+    // ---- the methods of `Mem` ----
+
+    /// Where the names of the classes are listed, by class number.
+    fn class_names(&mut self) -> u32 {
+        if let Some(at) = self.s.names {
+            return at;
+        }
+        let mut all = Vec::new();
+        for t in self.l.order.clone() {
+            let name = self.c.runtime_name(t);
+            all.extend_from_slice(&self.text_address(&name).0.to_le_bytes())
+        }
+        let at = CONSTANTS + self.s.data.len() as u32;
+        self.s.data.extend_from_slice(&all);
+        self.s.names = Some(at);
+        at
+    }
+    fn built_in(&mut self, m: u32) {
+        let x = &self.c.methods[m as usize];
+        let first = self.c.params.get(x.params.0).copied();
+        let count = x.params.1 - x.params.0;
+        let object = self.s.types.class(self.c, OBJECT);
+        match self.c.p.names.get(x.name) {
+            b"load8" => self.code.extend_from_slice(&[I32_LOAD8_U, 0, 0]),
+            b"load32" => self.code.extend_from_slice(&[I32_LOAD, 2, 0]),
+            b"store8" => self.code.extend_from_slice(&[I32_STORE8, 0, 0]),
+            b"store32" => self.code.extend_from_slice(&[I32_STORE, 2, 0]),
+            b"copy" if count == 3 => self.code.extend_from_slice(&[0xfc, 10, 0, 0]),
+            b"copy" => {
+                let r = self.s.types.raw(1);
+                self.gc(ARRAY_COPY, &[r, r])
+            }
+            b"chars" => {
+                let r = self.s.types.raw(1);
+                self.gc(ARRAY_NEW_DEFAULT, &[r])
+            }
+            b"get" => {
+                let r = self.s.types.raw(1);
+                self.gc(ARRAY_GET_U, &[r])
+            }
+            b"set" => {
+                let r = self.s.types.raw(1);
+                self.gc(ARRAY_SET, &[r])
+            }
+            b"size" => self.gc(ARRAY_LEN, &[]),
+            b"data" => self.raw(first.unwrap_or(ERR)),
+            b"outside" => self.op(I32_GE_U),
+            b"number" => self.gc(STRUCT_GET, &[object, 0]),
+            b"hash" => {
+                if count == 1 {
+                    self.gc(STRUCT_GET, &[object, 1])
+                } else {
+                    self.gc(STRUCT_SET, &[object, 1])
+                }
+            }
+            b"classes" => self.int(self.l.order.len() as i32),
+            b"name" => {
+                let at = self.class_names();
+                self.int(2);
+                self.op(I32_SHL);
+                self.code.extend_from_slice(&[I32_LOAD, 2]);
+                unsigned(&mut self.code, at);
+            }
+            b"bits" => self.op(if first == Some(T_FLOAT) { I32_REINTERPRET } else { I64_REINTERPRET }),
+            b"real" => self.op(if first == Some(T_INT) { F32_REINTERPRET } else { F64_REINTERPRET }),
+            b"write" => self.arg(CALL, WRITE),
+            b"raise" => {
+                self.arg(CALL, TRACE);
+                self.arg(THROW, FAILED);
+            }
+            b"more" => {
+                // Whole pages; the old end of memory is the address.
+                self.int(0xffff);
+                self.op(I32_ADD);
+                self.int(16);
+                self.op(I32_SHR_U);
+                self.code.extend_from_slice(&[MEMORY_GROW, 0]);
+                self.int(16);
+                self.op(I32_SHL);
+            }
+            b"frames" => {
+                // The number of the trace lies below the other two arguments.
+                let (at, room) = (self.take(I32), self.take(I32));
+                self.arg(LOCAL_SET, room);
+                self.arg(LOCAL_SET, at);
+                let t = self.traces();
+                self.open(IF, EXTERNREF);
+                self.arg(GLOBAL_GET, t + 1);
+                self.op(ELSE);
+                self.arg(GLOBAL_GET, t);
+                self.end();
+                self.arg(LOCAL_GET, at);
+                self.arg(LOCAL_GET, room);
+                self.arg(CALL, FRAMES);
+                self.give(I32, at);
+                self.give(I32, room);
+            }
+            _ => self.op(UNREACHABLE),
+        }
+    }
+}

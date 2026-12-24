@@ -58,7 +58,9 @@ public final class Math {
     public static native double log1p(double a);
     public static native double max(double a, double b);
     public static native float max(float a, float b);
-    public static native int max(int a, int b);
+    public static int max(int a, int b) {
+        return a > b ? a : b;
+    }
     public static native long max(long a, long b);
     public static native double min(double a, double b);
     public static native float min(float a, float b);

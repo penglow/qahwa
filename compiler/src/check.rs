@@ -252,6 +252,8 @@ pub struct Checker<'p, 'a> {
     pub unsupported: Option<(&'static str, u32)>,
     /// The class that `java` would start.
     pub main: Option<u32>,
+    /// The class of the library that stands for a raw array of characters.
+    pub chars: u32,
     /// The number of the first file of the library.
     pub library: usize,
     pub imports: Vec<Imports>,
@@ -305,6 +307,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             yields: Vec::new(),
             unsupported: None,
             main: None,
+            chars: NONE,
             library,
             imports: (0..files).map(|_| Imports::default()).collect(),
             env: Env::default(),
@@ -325,6 +328,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             c.unit(f);
         }
         c.strings = c.array(T_STRING, 0);
+        c.chars = c.library("Chars");
         for f in (library..files).chain(0..library) {
             c.read_imports(f);
             for class in 0..c.classes.len() as u32 {

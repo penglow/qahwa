@@ -59,9 +59,8 @@ class Numbers {
     }
 
     static int put(String constant) {
-        int from = Mem.address(constant);
-        int n = Mem.load32(from);
-        Mem.copy(TEXT, from + 4, n);
+        int n = constant.length;
+        for (int i = 0; i < n; i++) Mem.store8(TEXT + i, Mem.get(constant.chars(), i));
         return n;
     }
 

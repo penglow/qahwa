@@ -248,6 +248,7 @@ impl Checker<'_, '_> {
                     return self.todo("patterns", n);
                 }
                 let to = self.type_of(n - 1);
+                self.ty[n - 1] = to;
                 if t != ERR && to != ERR {
                     if t < T_NULL {
                         self.error_at(if t == T_VOID { E::Incompatible } else { E::Preview }, q);

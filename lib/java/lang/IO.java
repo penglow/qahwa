@@ -2,21 +2,21 @@ package java.lang;
 
 public final class IO {
     private IO() { }
-    public static native void print(Object a);
-    static native void print(boolean a);
-    static native void println(boolean a);
-    static native void print(char a);
-    static native void println(char a);
-    static native void print(int a);
-    static native void println(int a);
-    static native void print(long a);
-    static native void println(long a);
-    static native void print(float a);
-    static native void println(float a);
-    static native void print(double a);
-    static native void println(double a);
-    public static native void println();
-    public static native void println(Object a);
+    public static void print(Object a) { System.out.print(a); }
+    public static void println(Object a) { System.out.println(a); }
+    static void print(boolean a) { System.out.print(a); }
+    static void println(boolean a) { System.out.println(a); }
+    static void print(char a) { System.out.print(a); }
+    static void println(char a) { System.out.println(a); }
+    static void print(int a) { System.out.print(a); }
+    static void println(int a) { System.out.println(a); }
+    static void print(long a) { System.out.print(a); }
+    static void println(long a) { System.out.println(a); }
+    static void print(float a) { System.out.print(a); }
+    static void println(float a) { System.out.println(a); }
+    static void print(double a) { System.out.print(a); }
+    static void println(double a) { System.out.println(a); }
+    public static void println() { System.out.println(); }
     public static native String readln();
     public static native String readln(String a);
 }

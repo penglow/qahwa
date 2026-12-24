@@ -38,7 +38,16 @@ public final class Integer {
     public static native int signum(int a);
     public static native int sum(int a, int b);
     public static native String toBinaryString(int a);
-    public static native String toHexString(int a);
+    public static String toHexString(int a) {
+        int at = Numbers.TEXT + 8;
+        do {
+            at--;
+            int d = a & 15;
+            Mem.store8(at, d < 10 ? '0' + d : 'a' + d - 10);
+            a >>>= 4;
+        } while (a != 0);
+        return Text.ascii(at, Numbers.TEXT + 8 - at);
+    }
     public static native String toOctalString(int a);
     public native String toString();
     public static native String toString(int a);

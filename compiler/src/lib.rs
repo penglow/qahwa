@@ -18,11 +18,13 @@ mod link;
 mod literal;
 mod names;
 mod num;
+mod objects;
 mod parse;
 mod resolve;
 mod source;
 mod tok;
 mod tree;
+mod types;
 mod wasm;
 #[cfg(target_arch = "wasm32")]
 mod web;
@@ -37,11 +39,12 @@ macro_rules! library {
     ($($name:literal)*) => { [$(File { name: $name, text: include_bytes!(concat!(env!("OUT_DIR"), "/", $name)) }),*] };
 }
 /// `Object` and `String` come first; the checker counts on that.
-const LIBRARY: [File; 18] = library!(
+pub const LIBRARY: [File; 22] = library!(
     "java/lang/Object.java" "java/lang/String.java" "java/lang/CharSequence.java" "java/lang/StringBuilder.java"
     "java/lang/Class.java" "java/lang/System.java" "java/lang/IO.java" "java/lang/Math.java" "java/lang/Boolean.java"
     "java/lang/Character.java" "java/lang/Integer.java" "java/lang/Long.java" "java/lang/Double.java" "java/io/PrintStream.java"
-    "qahwa/Mem.java" "qahwa/Numbers.java" "qahwa/Out.java" "qahwa/Uncaught.java"
+    "qahwa/Mem.java" "qahwa/Numbers.java" "qahwa/Out.java" "qahwa/Uncaught.java" "qahwa/Chars.java" "qahwa/Fail.java"
+    "qahwa/Start.java" "qahwa/Text.java"
 );
 
 pub enum Outcome {
@@ -64,13 +67,15 @@ pub fn compile(files: &[File], check_only: bool, mut done: impl FnMut(&'static s
     let mut todo = c.unsupported;
     if c.p.errors.is_empty() && todo.is_none() && !check_only {
         if let Some(entry) = c.entry() {
-            let links = link::link(&mut c, entry);
+            let mut links = link::link(&mut c, entry);
             done("link");
             // Only a mistake in our own library can add an error here.
             if c.p.errors.is_empty() && c.unsupported.is_none() {
-                let module = emit::emit(&mut c, &links);
+                let module = emit::emit(&mut c, &mut links);
                 done("emit");
-                return Outcome::Module(module);
+                if c.unsupported.is_none() {
+                    return Outcome::Module(module);
+                }
             }
             todo = c.unsupported;
         } else {

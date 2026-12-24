@@ -1,15 +1,29 @@
 package qahwa;
 
+// The two output streams. Bytes are collected in a buffer at address BUFFER and written when it is full,
+// when the other stream is used, or when the program ends.
 class Out {
     static final int BUFFER = 16;
     static final int SIZE = 8192;
 
     static int used;
-    
+    static int stream = 1;
+    // The first half of a character that needs two; the second half may come with the next call.
     static int half;
+    // The same for the stream that is not in use.
+    static int other;
+
+    static void on(int s) {
+        if (s == stream) return;
+        flush();
+        stream = s;
+        int h = half;
+        half = other;
+        other = h;
+    }
 
     static void flush() {
-        if (used > 0) Mem.write(1, BUFFER, used);
+        if (used > 0) Mem.write(stream, BUFFER, used);
         used = 0;
     }
 
@@ -19,7 +33,7 @@ class Out {
         used++;
     }
 
-    
+    // A lone half cannot be written; Java prints a question mark.
     static void settle() {
         if (half != 0) {
             half = 0;
@@ -27,16 +41,10 @@ class Out {
         }
     }
 
+    // Text without anything outside ASCII, shorter than the buffer.
     static void copy(int from, int count) {
-        if (count == 0) return;
         settle();
-        if (count > SIZE - used) {
-            flush();
-            if (count > SIZE) {
-                Mem.write(1, from, count);
-                return;
-            }
-        }
+        if (count > SIZE - used) flush();
         Mem.copy(BUFFER + used, from, count);
         used += count;
     }
@@ -69,34 +77,30 @@ class Out {
         }
     }
 
-    
     static void print(String x) {
-        int at = Mem.address(x);
-        if (at == 0) at = Mem.address("null");
-        int n = Mem.load32(at);
-        at += 4;
-        if (n >= 0) {
-            copy(at, n);
-            return;
-        }
-        for (int end = at - n; at < end; ) {
-            int b = Mem.load8(at);
-            int more = b < 0x80 ? 0 : b < 0xE0 ? 1 : b < 0xF0 ? 2 : 3;
-            if (more == 2) {
-                print((char) ((b & 15) << 12 | (Mem.load8(at + 1) & 63) << 6 | Mem.load8(at + 2) & 63));
-                at += 3;
-            } else {
-                settle();
-                for (; more >= 0; more--) {
-                    put(Mem.load8(at));
-                    at++;
-                }
-            }
-        }
+        String s = Text.of(x);
+        print(s.chars(), 0, s.length);
     }
 
-    static void print(boolean x) {
-        print(x ? "true" : "false");
+    static void print(Chars c, int from, int to) {
+        int i = from, end = BUFFER + SIZE;
+        if (half != 0 && i < to) {
+            print(Mem.get(c, i));
+            i++;
+        }
+        int at = BUFFER + used;
+        for (; i < to; i++) {
+            char x = Mem.get(c, i);
+            if (x < 0x80 && at < end && half == 0) {
+                Mem.store8(at, x);
+                at++;
+            } else {
+                used = at - BUFFER;
+                print(x);
+                at = BUFFER + used;
+            }
+        }
+        used = at - BUFFER;
     }
 
     static void print(int x) {
@@ -115,43 +119,8 @@ class Out {
         copy(Numbers.TEXT, Numbers.text(x));
     }
 
-    static void println() {
+    static void line() {
         settle();
         put('\n');
-    }
-
-    static void println(boolean x) {
-        print(x);
-        println();
-    }
-
-    static void println(char x) {
-        print(x);
-        println();
-    }
-
-    static void println(int x) {
-        print(x);
-        println();
-    }
-
-    static void println(long x) {
-        print(x);
-        println();
-    }
-
-    static void println(float x) {
-        print(x);
-        println();
-    }
-
-    static void println(double x) {
-        print(x);
-        println();
-    }
-
-    static void println(String x) {
-        print(x);
-        println();
     }
 }

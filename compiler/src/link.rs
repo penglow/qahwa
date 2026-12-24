@@ -1,41 +1,128 @@
-//! What the program needs, starting from `main`: which methods and class initializers, in which order.
+//! What the program needs, starting from `main`: which methods and class initializers, which classes it
+//! creates, and what each call can reach.
+//!
+//! A method of an object is only needed if some call can reach it on a class that is created. Both lists
+//! grow together until nothing changes.
 use crate::check::*;
 use crate::fold::*;
 use crate::literal::Value;
+use crate::names::Names;
 use crate::tok::*;
 use crate::tree::*;
 use alloc::vec::Vec;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Func {
+    /// A method, or a constructor that works on an object that exists.
     Method(u32),
+    /// `new` with this constructor.
+    Create(u32),
     /// The static initializers of a class.
     Static(u32),
     /// Runs them the first time the class is used.
     First(u32),
-    /// The other initializers of the class that `java` starts.
-    Instance(u32),
-    /// Throws `ArithmeticException`.
-    Divide,
+    /// Is an object of this type? Only for interfaces and arrays.
+    Test(Ty),
+    /// Creates an array of this type with this many sizes, at least two.
+    Array(Ty, u32),
+    /// Copies an array of this type.
+    Clone(Ty),
+    /// May this value be put into this array?
+    Store,
     /// The export that starts everything.
     Run,
 }
+/// A call of `method` on a value of a class, when more than one method can run.
+pub struct Reach {
+    /// The class numbers it can meet, in order: the first of each group, and the method for the group.
+    pub groups: Vec<(u32, u32)>,
+    /// Where the table has the methods, as the distance from the class number, or `NONE` for comparisons.
+    pub offset: u32,
+}
+/// The method of the library that the emitter needs for something Java does by itself.
+#[derive(Clone, Copy)]
+pub enum Need {
+    None,
+    Index,
+    Size,
+    Cast,
+    Store,
+    Divide,
+    Remainder,
+    Join,
+    Hash,
+    Same,
+}
+const NEEDS: [(&str, &str); 10] = [
+    ("Fail", "none"),
+    ("Fail", "index"),
+    ("Fail", "size"),
+    ("Fail", "cast"),
+    ("Fail", "store"),
+    ("Fail", "divide"),
+    ("Numbers", "remainder"),
+    ("Text", "join"),
+    ("Text", "hash"),
+    ("Text", "same"),
+];
+
+#[derive(Default)]
 pub struct Links {
     pub funcs: Vec<Func>,
-    /// The place in `funcs` of every method, of `First` of every class, or `NONE`.
+    /// The place in `funcs` of every method, of the `Create` of every constructor, of the `First` of every
+    /// class, and of the `Test` of every type, or `NONE`.
     pub method: Vec<u32>,
+    pub create: Vec<u32>,
     pub first: Vec<u32>,
-    /// Fields that get their value from code, not from their global's first value.
+    pub test: Vec<u32>,
+    /// Static fields that get their value from code, not from their global's first value.
     pub late: Vec<bool>,
-    seen: Vec<bool>,
+    /// Classes whose constructors do nothing at all.
+    pub plain: Vec<bool>,
+    /// The number of each type of which there are objects, or `NONE`, and the types in that order.
+    pub number: Vec<u32>,
+    pub order: Vec<Ty>,
+    /// Methods called through the table; those of them whose result is given as `Object`.
+    pub indirect: Vec<bool>,
+    pub wide: Vec<bool>,
+    keys: Names,
+    reach: Vec<Reach>,
+    /// The table: methods, or `NONE` where no call looks.
+    pub table: Vec<u32>,
+    pub needs: [u32; NEEDS.len()],
     pub entry: u32,
+    /// The constructor for the object that an instance `main` runs on.
+    pub start: u32,
     pub throws: bool,
-    pub divide: u32,
-    pub arithmetic: u32,
-    pub initializer: u32,
-    pub remainder: u32,
+    pub report: u32,
     pub flush: u32,
-    pub instance_error: u32,
+    pub arguments: u32,
+    pub refused: u32,
+}
+impl Links {
+    fn key(method: u32, class: u32) -> [u8; 8] {
+        ((method as u64) << 32 | class as u64).to_le_bytes()
+    }
+    /// What a call of `method` on a value of `class` can reach.
+    pub fn reached(&mut self, method: u32, class: u32) -> Option<&Reach> {
+        let id = self.keys.id(Self::key(method, class));
+        self.reach.get(id as usize)
+    }
+    pub fn find(&self, f: Func) -> u32 {
+        self.funcs.iter().position(|x| *x == f).map_or(NONE, |i| i as u32)
+    }
+}
+
+/// How a call finds its method.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Target {
+    Static(u32),
+    /// On an object, but always this method.
+    Exact(u32),
+    /// On an object of this class or one below it.
+    Virtual(u32, u32),
+    /// The `clone` of an array.
+    Copy(Ty),
 }
 
 /// Does this initializer need code? Constants are the first value of their global.
@@ -49,108 +136,331 @@ fn needs_code(c: &Checker, m: Member) -> bool {
         _ => false,
     }
 }
-/// The initializers, static or not, that run as code: everything from the first one that needs it.
-pub fn initializers(c: &Checker, class: u32, stat: bool) -> Vec<Member> {
+/// The initializers, static or not, in order.
+pub fn all_initializers(c: &Checker, class: u32, stat: bool) -> impl Iterator<Item = Member> {
     let (from, to) = c.classes[class as usize].members;
-    c.members[from..to]
-        .iter()
-        .copied()
-        .filter(|m| match m {
-            Member::Init(_, s) => *s == stat,
-            Member::Field(f) => (c.fields[*f as usize].flags & STAT != 0) == stat,
-            _ => false,
-        })
-        .skip_while(|m| !needs_code(c, *m))
-        .collect()
+    c.members[from..to].iter().copied().filter(move |m| match m {
+        Member::Init(_, s) => *s == stat,
+        Member::Field(f) => (c.fields[*f as usize].flags & STAT != 0) == stat && c.fields[*f as usize].flags & HAS_INIT != 0,
+        _ => false,
+    })
+}
+/// The initializers that run as code: everything from the first one that needs it.
+pub fn initializers(c: &Checker, class: u32, stat: bool) -> Vec<Member> {
+    all_initializers(c, class, stat).skip_while(|m| !needs_code(c, *m)).collect()
 }
 /// Can this division fail? Only if the divisor is not a constant other than 0.
 pub fn may_throw(c: &Checker, n: usize) -> bool {
     !matches!(c.value(n - 1), Some(Value::Int(1..) | Value::Int(..=-1) | Value::Long(1..) | Value::Long(..=-1)))
 }
 
+impl Checker<'_, '_> {
+    pub fn class_type(&self, t: Ty) -> Option<u32> {
+        match self.types.get(t as usize) {
+            Some(Kind::Class(c)) => Some(*c),
+            _ => None,
+        }
+    }
+    pub fn element(&self, t: Ty) -> Ty {
+        match self.types.get(t as usize) {
+            Some(Kind::Array(of)) => *of,
+            _ => ERR,
+        }
+    }
+    /// What stands in front of the dot of a call, if anything does.
+    pub fn qualifier_of(&self, n: usize) -> Option<usize> {
+        let args = n - 1;
+        (self.p.tree.size(n) > self.p.tree.size(args) + 1).then(|| self.p.tree.before(args))
+    }
+    /// Is `n` a value, not the name of a class?
+    pub fn is_value(&self, n: usize) -> bool {
+        self.ty[n] != ERR
+    }
+    /// How the call `n`, in the code of `class`, finds its method.
+    pub fn target(&self, n: usize, class: u32) -> Target {
+        let m = self.sym[n];
+        let x = &self.methods[m as usize];
+        if x.flags & STAT != 0 {
+            return Target::Static(m);
+        }
+        let mut on = class;
+        if let Some(q) = self.qualifier_of(n)
+            && self.kind(q) != Super
+        {
+            let t = self.ty[q];
+            on = self.class_type(t).unwrap_or(OBJECT);
+            if x.name == self.words.clone && x.class == OBJECT && self.element(t) != ERR {
+                return Target::Copy(t);
+            }
+        }
+        if self.marks[n] & EXACT != 0 || x.name == self.words.init || (x.flags | self.classes[x.class as usize].flags) & (FIN | PRIV) != 0 {
+            return Target::Exact(m);
+        }
+        Target::Virtual(m, on)
+    }
+    /// A value that is never null.
+    pub fn never_null(&self, n: usize) -> bool {
+        match self.kind(n) {
+            This | New | NewArray | ArrayInit => true,
+            Assign => self.never_null(n - 1),
+            Binary | LitStr | LitText => true,
+            Name | FieldGet => {
+                let s = self.sym[n];
+                self.cst[n] != 0
+                    || s & FIELD != 0 && s < LENGTH && {
+                        let v = &self.fields[(s & !FIELD) as usize];
+                        self.classes[v.class as usize].library && v.flags & (STAT | FIN) == STAT | FIN
+                    }
+            }
+            _ => self.cst[n] != 0,
+        }
+    }
+    /// The types that the arguments of a call are converted to, and how many of them stay out of the array
+    /// that a method with any number of arguments gets.
+    pub fn spread(&self, n: usize) -> Option<(usize, Ty)> {
+        if self.marks[n] & SPREAD == 0 {
+            return None;
+        }
+        let p = self.types_of(self.sym[n]);
+        p.last().map(|t| (p.len() - 1, *t))
+    }
+}
+
 struct Linker<'c, 'p, 'a> {
     c: &'c mut Checker<'p, 'a>,
     l: Links,
+    seen: Vec<bool>,
+    /// The types of which objects are created.
+    created: Vec<Ty>,
+    /// The methods called on objects, with the class of the value.
+    calls: Vec<(u32, u32)>,
+    /// The types tested for.
+    tests: Vec<Ty>,
+    /// The types of arrays and values that are put together.
+    stores: Vec<(Ty, Ty)>,
+    /// The class whose code is read.
+    class: u32,
+    /// The newest call in the program itself.
+    at: usize,
 }
 pub fn link(c: &mut Checker, entry: u32) -> Links {
-    let l = Links {
-        funcs: Vec::new(),
+    let mut l = Links {
         method: alloc::vec![NONE; c.methods.len()],
+        create: alloc::vec![NONE; c.methods.len()],
         first: alloc::vec![NONE; c.classes.len()],
         late: alloc::vec![false; c.fields.len()],
-        seen: alloc::vec![false; c.classes.len()],
+        plain: alloc::vec![false; c.classes.len()],
+        indirect: alloc::vec![false; c.methods.len()],
+        wide: alloc::vec![false; c.methods.len()],
+        needs: [NONE; NEEDS.len()],
         entry,
-        throws: false,
-        divide: NONE,
-        arithmetic: NONE,
-        initializer: NONE,
-        remainder: NONE,
-        flush: NONE,
-        instance_error: NONE,
+        start: NONE,
+        refused: NONE,
+        report: NONE,
+        arguments: NONE,
+        ..Links::default()
     };
-    let mut k = Linker { c, l };
-    let class = k.c.methods[entry as usize].class;
-    k.class(class);
-    if k.c.methods[entry as usize].flags & STAT == 0 {
-        if k.c.has(class, ABS) {
-            k.l.instance_error = k.library("Uncaught", "instantiation");
-        } else if k.runs(class, false) {
-            k.l.funcs.push(Func::Instance(class));
+    l.plain[OBJECT as usize] = true;
+    let seen = alloc::vec![false; c.classes.len()];
+    let mut k = Linker {
+        c,
+        l,
+        seen,
+        created: Vec::new(),
+        calls: Vec::new(),
+        tests: Vec::new(),
+        stores: Vec::new(),
+        class: NONE,
+        at: 0,
+    };
+    for class in 0..k.c.classes.len() as u32 {
+        k.plain(class);
+    }
+    let class = k.c.main.unwrap_or(OBJECT);
+    k.use_class(class);
+    let x = &k.c.methods[entry as usize];
+    if x.flags & STAT == 0 {
+        k.start(class);
+    }
+    if k.l.refused == NONE {
+        k.method(entry);
+        if k.reads_arguments(entry) {
+            k.l.arguments = k.library("Start", "arguments");
         }
     }
-    k.method(entry);
     k.l.flush = k.library("Out", "flush");
-    let mut next = 0;
-    while let Some(f) = k.l.funcs.get(next).copied() {
-        next += 1;
-        match f {
-            Func::Method(m) => {
-                k.c.method(m);
-                if let Some(b) = k.c.methods[m as usize].body {
-                    k.scan(b)
-                }
-            }
-            Func::Static(class) => k.members(class, true),
-            Func::Instance(class) => k.members(class, false),
-            _ => {}
-        }
+    k.run();
+    if k.c.unsupported.is_none() {
+        k.numbers();
+        k.reach();
+        k.l.funcs.push(Func::Run);
     }
-    k.l.funcs.push(Func::Run);
     k.l
 }
 impl Linker<'_, '_, '_> {
+    /// The object for an instance `main`.
+    fn start(&mut self, class: u32) {
+        let init = self.c.words.init;
+        let found = (0..self.c.methods.len() as u32).find(|m| {
+            let x = &self.c.methods[*m as usize];
+            x.class == class && x.name == init && x.params.0 == x.params.1 && x.flags & PRIV == 0
+        });
+        if self.c.has(class, ABS) {
+            self.l.refused = self.library("Start", "refused");
+        } else if let Some(m) = found {
+            self.l.start = m;
+            self.create(m);
+        } else {
+            self.l.refused = self.library("Start", "constructor");
+        }
+    }
+    /// Does `main` do anything with its parameter?
+    fn reads_arguments(&self, m: u32) -> bool {
+        let x = &self.c.methods[m as usize];
+        let Some(body) = x.body else { return false };
+        let first = body + 1 - self.c.p.tree.size(body);
+        let param = (x.node + 1 - self.c.p.tree.size(x.node)..first).find(|n| matches!(self.c.kind(*n), Param | VarParam));
+        param.is_some_and(|p| (first..body).any(|n| self.c.kind(n) == Name && self.c.sym[n] == self.c.sym[p]))
+    }
+    /// Follows everything that was found, until nothing new comes up.
+    fn run(&mut self) {
+        let mut next = 0;
+        loop {
+            while let Some(f) = self.l.funcs.get(next).copied() {
+                next += 1;
+                match f {
+                    Func::Method(m) => self.body(m),
+                    // Its own code, unless that is also needed as a method.
+                    Func::Create(m) => self.body(m),
+                    Func::Static(class) => self.members(class, true),
+                    _ => {}
+                }
+            }
+            if self.l.find(Func::Store) == NONE && self.stores.iter().any(|(a, v)| self.may_not_fit(*a, *v)) {
+                self.l.funcs.push(Func::Store);
+                self.need(Need::Store);
+                self.need(Need::None);
+            }
+            if next == self.l.funcs.len() {
+                return;
+            }
+        }
+    }
+    /// Is there an array of the type `a`, or of one below it, that does not take a value of type `v`?
+    fn may_not_fit(&self, a: Ty, v: Ty) -> bool {
+        may_not_fit(self.c, &self.created, a, v)
+    }
+    fn body(&mut self, m: u32) {
+        self.c.method(m);
+        let x = &self.c.methods[m as usize];
+        let (class, body, init, call, sup) = (x.class, x.body, x.name == self.c.words.init, x.call, x.sup);
+        self.class = class;
+        if init {
+            if let Some(s) = sup
+                && !self.l.plain[self.c.methods[s as usize].class as usize]
+            {
+                self.method(s)
+            }
+            if call.is_none_or(|n| self.c.methods.get(self.c.sym[n] as usize).is_none_or(|x| x.class != class)) {
+                self.members(class, false)
+            }
+        }
+        if let Some(b) = body {
+            self.scan(b)
+        }
+    }
     fn members(&mut self, class: u32, stat: bool) {
-        for m in initializers(self.c, class, stat) {
+        self.class = class;
+        let all: Vec<Member> = all_initializers(self.c, class, stat).collect();
+        for m in all {
             match m {
                 Member::Field(f) => {
-                    let v = &self.c.fields[f as usize];
-                    if v.flags & HAS_INIT != 0 {
-                        self.scan(v.node - 1)
-                    }
+                    self.c.initializer(f);
+                    let n = self.c.fields[f as usize].node - 1;
+                    self.scan(n)
                 }
                 Member::Init(n, _) => self.scan(n - 1),
                 _ => {}
             }
         }
     }
+    /// Do the constructors of this class do nothing?
+    fn plain(&mut self, class: u32) -> bool {
+        let x = &self.c.classes[class as usize];
+        if self.l.plain[class as usize] {
+            return true;
+        }
+        let sup = x.sup;
+        if sup == NONE || x.library || !self.plain(sup) || all_initializers(self.c, class, false).any(|m| needs_code(self.c, m)) {
+            return false;
+        }
+        let init = self.c.words.init;
+        let mut m = self.c.method_of[init as usize];
+        while m != NONE {
+            let x = &self.c.methods[m as usize];
+            if x.class == class && x.body.is_some_and(|b| self.c.p.tree.size(b) > 2) {
+                return false;
+            }
+            m = x.next
+        }
+        self.l.plain[class as usize] = true;
+        true
+    }
     fn method(&mut self, m: u32) {
-        if self.l.method[m as usize] == NONE && self.c.methods[m as usize].body.is_some() {
-            self.l.method[m as usize] = self.l.funcs.len() as u32;
-            self.l.funcs.push(Func::Method(m));
+        let x = &self.c.methods[m as usize];
+        if self.l.method[m as usize] != NONE || x.flags & ABS != 0 {
+            return;
+        }
+        if x.flags & LATER != 0 {
+            if self.c.p.names.get(self.c.classes[x.class as usize].name) != b"Mem" {
+                self.l.method[m as usize] = 0;
+                self.c.todo("this method of the library", self.at);
+            }
+            return;
+        }
+        self.l.method[m as usize] = self.l.funcs.len() as u32;
+        self.l.funcs.push(Func::Method(m));
+    }
+    fn create(&mut self, m: u32) {
+        if self.l.create[m as usize] == NONE {
+            let x = &self.c.methods[m as usize];
+            let (class, later) = (x.class, x.flags & LATER != 0);
+            if later {
+                return self.method(m);
+            }
+            self.l.create[m as usize] = self.l.funcs.len() as u32;
+            self.l.funcs.push(Func::Create(m));
+            self.created(self.c.classes[class as usize].ty);
         }
     }
-    fn io_printing(&mut self) {
-        let class = self.c.library("Out");
-        let ids: Vec<u32> = self
-            .c
-            .methods
-            .iter()
-            .enumerate()
-            .filter(|(_, m)| m.class == class && m.params.1 - m.params.0 == 1 && matches!(self.c.p.names.get(m.name), b"print" | b"println"))
-            .map(|(i, _)| i as u32)
-            .collect();
-        for m in ids {
-            self.method(m)
+    /// There are objects of this type.
+    fn created(&mut self, t: Ty) {
+        if self.created.contains(&t) {
+            return;
+        }
+        self.created.push(t);
+        for i in 0..self.calls.len() {
+            let (m, class) = self.calls[i];
+            self.meet(t, m, class)
+        }
+    }
+    /// A call of `m` on a value of `class` may meet an object of the type `t`.
+    fn meet(&mut self, t: Ty, m: u32, class: u32) {
+        let c = self.c.class_type(t).unwrap_or(OBJECT);
+        if self.c.above[c as usize].contains(&class) {
+            let m = self.c.implementation(c, m);
+            if m != NONE {
+                self.method(m)
+            }
+        }
+    }
+    fn call(&mut self, m: u32, class: u32) {
+        let id = self.l.keys.id(Links::key(m, class)) as usize;
+        if id == self.calls.len() {
+            self.calls.push((m, class));
+            for i in 0..self.created.len() {
+                self.meet(self.created[i], m, class)
+            }
         }
     }
     fn library(&mut self, class: &str, name: &str) -> u32 {
@@ -161,24 +471,32 @@ impl Linker<'_, '_, '_> {
         }
         m
     }
-    fn throws(&mut self) {
-        if !self.l.throws {
+    fn need(&mut self, n: Need) {
+        if self.l.needs[n as usize] == NONE {
+            let (class, name) = NEEDS[n as usize];
+            self.l.needs[n as usize] = self.library(class, name);
+        }
+        if (n as usize) < Need::Remainder as usize && !self.l.throws {
             self.l.throws = true;
-            self.l.divide = self.l.funcs.len() as u32;
-            self.l.funcs.push(Func::Divide);
-            self.l.arithmetic = self.library("Uncaught", "arithmetic");
-            self.l.initializer = self.library("Uncaught", "initializer");
+            self.l.report = self.library("Uncaught", "report");
+        }
+    }
+    /// The method of `Text` that turns a value of type `t` into a string.
+    fn text(&mut self, t: Ty) {
+        let m = text_method(self.c, t);
+        if m != NONE {
+            self.method(m)
         }
     }
     /// Notes the fields that code sets, and returns whether there is any code.
-    fn runs(&mut self, class: u32, stat: bool) -> bool {
+    fn runs(&mut self, class: u32) -> bool {
         let (from, to) = self.c.classes[class as usize].members;
         for i in from..to {
             if let Member::Field(f) = self.c.members[i] {
                 self.c.initializer(f)
             }
         }
-        let code = initializers(self.c, class, stat);
+        let code = initializers(self.c, class, true);
         for m in &code {
             if let Member::Field(f) = m {
                 self.l.late[*f as usize] = true
@@ -186,94 +504,356 @@ impl Linker<'_, '_, '_> {
         }
         !code.is_empty()
     }
-    /// A class whose initializers run when it is first used.
-    fn class(&mut self, class: u32) {
-        if self.c.classes[class as usize].sup != OBJECT || self.c.methods.iter().any(|m| m.class == class && m.body.is_some() && m.name == self.c.words.init) {
-            self.c.todo("objects", self.c.classes[class as usize].node.min(self.c.p.tree.len() - 1));
+    /// A class whose initializers run when it is first used, after those of its superclass and of the
+    /// interfaces with default methods. Returns whether there is anything to run.
+    fn use_class(&mut self, class: u32) -> bool {
+        if core::mem::replace(&mut self.seen[class as usize], true) {
+            return self.l.first[class as usize] != NONE;
         }
-        if !core::mem::replace(&mut self.l.seen[class as usize], true) && self.runs(class, true) {
+        let mut before = false;
+        for c in triggers(self.c, class) {
+            before |= self.use_class(c)
+        }
+        let code = self.runs(class);
+        if self.c.classes[class as usize].library {
+            if code {
+                self.l.funcs.push(Func::Static(class))
+            }
+            return false;
+        }
+        if before || code {
             self.l.first[class as usize] = self.l.funcs.len() as u32;
             self.l.funcs.push(Func::First(class));
-            self.l.funcs.push(Func::Static(class));
+            if code {
+                self.l.funcs.push(Func::Static(class))
+            }
+        }
+        before || code
+    }
+    fn test(&mut self, t: Ty) {
+        if !self.tests.contains(&t) {
+            self.tests.push(t);
+            if self.c.class_type(t).is_none_or(|c| self.c.has(c, FACE)) {
+                self.l.funcs.push(Func::Test(t))
+            }
         }
     }
-    /// Until there are objects, the methods of `System.out` and `IO` are static ones of our own.
-    fn stand_in(&mut self, n: usize) {
-        let m = self.c.sym[n] as usize;
-        let class = &self.c.classes[self.c.methods[m].class as usize];
-        if !class.library || class.package == self.c.words.qahwa {
-            return;
-        }
-        let mut types = self.c.types_of(m as u32).to_vec();
-        let q = self.c.p.tree.before(n - 1);
-        if types == [T_OBJECT] && matches!(self.c.ty[n - 2], T_STRING | T_NULL) {
-            types[0] = T_STRING
-        }
-        let ours = self.c.library("Out");
-        let name = self.c.methods[m].name;
-        let printing = matches!(self.c.p.names.get(name), b"print" | b"println");
-        match self.c.methods.iter().position(|x| x.class == ours && x.name == name && x.flags & STAT != 0) {
-            Some(_) if printing => {}
-            _ => {
-                self.c.todo("this method", n);
-                return;
+    /// An array of the type `t` whose first `dims` sizes are given.
+    fn array(&mut self, t: Ty, dims: u32) {
+        let mut inner = t;
+        for d in (1..=dims).rev() {
+            self.created(inner);
+            if d > 1 && self.l.find(Func::Array(inner, d)) == NONE {
+                self.l.funcs.push(Func::Array(inner, d))
             }
+            inner = self.c.element(inner);
         }
-        let found = (0..self.c.methods.len()).find(|i| self.c.methods[*i].class == ours && self.c.methods[*i].name == name && self.c.types_of(*i as u32) == types);
-        match found {
-            Some(i) => {
-                self.c.sym[n] = i as u32;
-                self.c.ty[q] = ERR;
-                self.c.sym[q] = NONE;
-            }
-            None => _ = self.c.todo("printing objects", n),
+    }
+    fn store(&mut self, array: Ty, value: Ty) {
+        if self.c.element(array) > T_NULL && !self.stores.contains(&(array, value)) {
+            self.stores.push((array, value))
         }
     }
     fn scan(&mut self, root: usize) {
         for n in root + 1 - self.c.p.tree.size(root)..=root {
-            if self.c.kind(n) == Call && self.c.sym[n] != NONE {
-                self.stand_in(n)
+            if let Some(v) = self.c.value(n) {
+                if matches!(v, Value::Str(_)) {
+                    self.created(T_STRING)
+                }
+                continue;
             }
-        }
-        for n in root + 1 - self.c.p.tree.size(root)..=root {
-            let (k, t) = (self.c.kind(n), self.c.ty[n]);
-            if matches!(k, This | Super | New | NewArray | Index | ArrayInit | InstanceOf | ForEach) || k >= Name && t > T_STRING && t != T_MIXED && t != self.c.strings {
-                self.c.todo("objects", n);
-            }
-            if matches!(k, Binary | AssignOp) && t == T_STRING && self.c.cst[n] == 0 {
-                self.c.todo("joining strings", n);
-            }
-            if matches!(k, Switch | SwitchExpr) && self.c.ty[self.c.p.tree.before_all(n)] == T_STRING {
-                self.c.todo("switch on strings", n);
-            }
-        }
-        for n in root + 1 - self.c.p.tree.size(root)..=root {
             let s = self.c.sym[n];
+            if !self.c.classes[self.class as usize].library {
+                self.at = n
+            }
             match self.c.kind(n) {
-                Call if s != NONE => {
-                    self.class(self.c.methods[s as usize].class);
-                    self.method(s);
-                    if self.c.marks[n] & IO != 0 {
-                        self.io_printing()
+                Call if s != NONE => self.scan_call(n),
+                New if s != NONE => {
+                    self.use_class(self.c.methods[s as usize].class);
+                    if let Some((_, t)) = self.c.spread(n) {
+                        self.created(t)
+                    }
+                    self.create(s);
+                }
+                Name | NameLv | FieldGet if s == LENGTH => self.object(n - 1),
+                Name | NameLv | FieldGet if s != NONE && s & FIELD != 0 => {
+                    let v = &self.c.fields[(s & !FIELD) as usize];
+                    let (class, stat) = (v.class, v.flags & STAT != 0);
+                    if stat {
+                        self.use_class(class);
+                    } else if self.c.kind(n) == FieldGet {
+                        self.object(n - 1)
                     }
                 }
-                Name | NameLv | FieldGet if s != NONE && s != LENGTH && s & FIELD != 0 && self.c.cst[n] == 0 => {
-                    let f = s & !FIELD;
-                    self.class(self.c.fields[f as usize].class);
+                Index => {
+                    self.need(Need::Index);
+                    self.object(self.c.p.tree.before(n - 1))
                 }
-                Binary | AssignOp if matches!(self.c.op(n), SLASH | PERCENT) && self.c.cst[n] == 0 => {
+                NewArray => {
+                    let t = self.c.ty[n];
+                    let from = self.c.kids.len();
+                    self.c.open(n);
+                    let dims = self.c.kids[from..].iter().filter(|k| self.c.kind(**k) == DimExpr).count();
+                    self.c.done(from);
+                    if dims > 0 {
+                        self.need(Need::Size);
+                        self.array(t, dims as u32)
+                    }
+                }
+                ArrayInit => self.created(self.c.ty[n]),
+                InstanceOf => self.test(self.c.ty[n - 1]),
+                Cast if self.c.ty[n] > T_NULL && !self.c.subtype(self.c.ty[n - 1], self.c.ty[n]) => {
+                    self.need(Need::Cast);
+                    self.test(self.c.ty[n])
+                }
+                ForEach => {
+                    let v = self.c.each_values(n);
+                    self.object(v)
+                }
+                Assign => {
                     let l = self.c.p.tree.before(n - 1);
-                    let t = promote(self.c.ty[l]).max(promote(self.c.ty[n - 1]));
-                    if matches!(t, T_INT | T_LONG) {
-                        if may_throw(self.c, n) {
-                            self.throws()
-                        }
-                    } else if self.c.op(n) == PERCENT {
-                        self.l.remainder = self.library("Numbers", "remainder");
+                    if self.c.kind(l) == Index {
+                        self.store(self.c.ty[self.c.p.tree.before(l - 1)], self.c.ty[n - 1])
                     }
                 }
+                Switch | SwitchExpr if self.c.ty[self.c.p.tree.before_all(n)] == T_STRING => {
+                    self.need(Need::None);
+                    self.need(Need::Hash);
+                    self.need(Need::Same);
+                }
+                Binary | AssignOp => self.scan_binary(n),
                 _ => {}
             }
         }
     }
+    /// Something is done with this value that fails if it is null.
+    fn object(&mut self, n: usize) {
+        if !self.c.never_null(n) {
+            self.need(Need::None)
+        }
+    }
+    fn scan_call(&mut self, n: usize) {
+        if let Some((_, t)) = self.c.spread(n) {
+            self.created(t)
+        }
+        if self.c.marks[n] & IO != 0 {
+            for m in self.c.printers(self.c.sym[n]) {
+                self.method(m)
+            }
+        }
+        match self.c.target(n, self.class) {
+            Target::Static(m) => {
+                self.use_class(self.c.methods[m as usize].class);
+                self.method(m);
+                return;
+            }
+            Target::Exact(m) => {
+                let x = &self.c.methods[m as usize];
+                if x.name != self.c.words.init || !self.l.plain[x.class as usize] {
+                    self.method(m)
+                }
+            }
+            Target::Virtual(m, class) => self.call(m, class),
+            Target::Copy(t) => {
+                if self.l.find(Func::Clone(t)) == NONE {
+                    self.l.funcs.push(Func::Clone(t))
+                }
+            }
+        }
+        if let Some(q) = self.c.qualifier_of(n)
+            && self.c.kind(q) != Super
+        {
+            self.object(q)
+        }
+    }
+    fn scan_binary(&mut self, n: usize) {
+        let l = if self.c.kind(n) == Binary { self.c.left(n) } else { self.c.p.tree.before(n - 1) };
+        let op = self.c.op(n);
+        let (a, b) = (self.c.ty[l], self.c.ty[n - 1]);
+        if matches!(op, SLASH | PERCENT) {
+            if matches!(promote(a).max(promote(b)), T_INT | T_LONG) {
+                if may_throw(self.c, n) {
+                    self.need(Need::Divide)
+                }
+            } else if op == PERCENT {
+                self.need(Need::Remainder)
+            }
+        } else if matches!(operator(op, a, b), Some((_, T_STRING))) {
+            self.created(T_STRING);
+            self.need(Need::Join);
+            for x in [l, n - 1] {
+                if self.c.value(x).is_none() && !(self.c.kind(x) == Binary && self.c.ty[x] == T_STRING) {
+                    self.text(self.c.ty[x])
+                }
+            }
+            if self.c.kind(l) == Index {
+                self.store(self.c.ty[self.c.p.tree.before(l - 1)], T_STRING)
+            }
+        }
+    }
+
+    // ---- after everything is found ----
+
+    /// Gives the classes numbers, so that each class and those below it are one range.
+    fn numbers(&mut self) {
+        self.l.number = alloc::vec![NONE; self.c.types.len()];
+        self.l.test = alloc::vec![NONE; self.c.types.len()];
+        for (i, f) in self.l.funcs.iter().enumerate() {
+            if let Func::Test(t) = f {
+                self.l.test[*t as usize] = i as u32
+            }
+        }
+        // The classes by their superclass, the last one first.
+        let count = self.c.classes.len();
+        let (mut child, mut sibling) = (alloc::vec![NONE; count], alloc::vec![NONE; count]);
+        for c in 0..count as u32 {
+            let sup = self.c.classes[c as usize].sup;
+            if sup != NONE && !self.c.has(c, FACE) {
+                sibling[c as usize] = child[sup as usize];
+                child[sup as usize] = c;
+            }
+        }
+        let mut open = alloc::vec![OBJECT];
+        while let Some(c) = open.pop() {
+            self.give_number(self.c.classes[c as usize].ty);
+            let mut below = child[c as usize];
+            while below != NONE {
+                open.push(below);
+                below = sibling[below as usize]
+            }
+        }
+        for t in self.created.clone() {
+            if self.c.class_type(t).is_none() {
+                self.give_number(t)
+            }
+        }
+    }
+    fn give_number(&mut self, t: Ty) {
+        if self.created.contains(&t) {
+            self.l.number[t as usize] = self.l.order.len() as u32;
+            self.l.order.push(t);
+        }
+    }
+    /// Works out what each call can reach, and builds the table for the calls that reach many methods.
+    fn reach(&mut self) {
+        let mut rows: Vec<Vec<(u32, u32)>> = Vec::new();
+        for i in 0..self.calls.len() {
+            let (m, class) = self.calls[i];
+            let mut row: Vec<(u32, u32)> = Vec::new();
+            for (number, t) in self.l.order.iter().enumerate() {
+                let c = self.c.class_type(*t).unwrap_or(OBJECT);
+                if self.c.above[c as usize].contains(&class) {
+                    let to = self.c.implementation(c, m);
+                    if to != NONE {
+                        row.push((number as u32, to))
+                    }
+                }
+            }
+            let mut groups: Vec<(u32, u32)> = Vec::new();
+            let mut distinct: Vec<u32> = Vec::new();
+            for &(number, to) in &row {
+                if groups.last().is_none_or(|g| g.1 != to) {
+                    groups.push((number, to))
+                }
+                if !distinct.contains(&to) {
+                    distinct.push(to)
+                }
+            }
+            let many = groups.len() > 5 || distinct.len() > 4;
+            for to in distinct {
+                self.l.indirect[to as usize] |= many
+            }
+            self.l.reach.push(Reach {
+                groups,
+                offset: if many { 0 } else { NONE },
+            });
+            rows.push(if many { row } else { Vec::new() });
+        }
+        // Methods that one call can reach have one type, so their results do too.
+        loop {
+            let mut changed = false;
+            for row in &rows {
+                let Some(first) = row.first() else { continue };
+                let ret = self.c.methods[first.1 as usize].ret;
+                if row.iter().any(|(_, m)| self.l.wide[*m as usize] || self.c.methods[*m as usize].ret != ret) {
+                    for (_, m) in row {
+                        changed |= !core::mem::replace(&mut self.l.wide[*m as usize], true)
+                    }
+                }
+            }
+            if !changed {
+                break;
+            }
+        }
+        // The longest rows first; the short ones then fill the holes.
+        let mut places: Vec<usize> = (0..rows.len()).filter(|i| !rows[*i].is_empty()).collect();
+        for i in 1..places.len() {
+            let mut j = i;
+            while j > 0 && rows[places[j]].len() > rows[places[j - 1]].len() {
+                places.swap(j, j - 1);
+                j -= 1
+            }
+        }
+        for i in places {
+            let row = &rows[i];
+            // The offset may not be negative, so that the sum is always a place in the table.
+            let mut offset = 0;
+            while row
+                .iter()
+                .any(|(number, m)| !matches!(self.l.table.get((offset + number) as usize), None | Some(&NONE)) && self.l.table[(offset + number) as usize] != *m)
+            {
+                offset += 1
+            }
+            for (number, m) in row {
+                let at = (offset + number) as usize;
+                if self.l.table.len() <= at {
+                    self.l.table.resize(at + 1, NONE)
+                }
+                self.l.table[at] = *m
+            }
+            self.l.reach[i].offset = offset;
+        }
+    }
+}
+
+/// The classes whose initializers run before those of `class`.
+pub fn triggers(c: &Checker, class: u32) -> Vec<u32> {
+    fn interfaces(c: &Checker, class: u32, all: &mut Vec<u32>) {
+        for i in &c.classes[class as usize].interfaces {
+            interfaces(c, *i, all);
+            let (from, to) = c.classes[*i as usize].members;
+            let default = c.members[from..to]
+                .iter()
+                .any(|m| matches!(m, Member::Method(m) if c.methods[*m as usize].flags & (STAT | ABS) == 0));
+            if default && !all.contains(i) {
+                all.push(*i)
+            }
+        }
+    }
+    let x = &c.classes[class as usize];
+    let mut all = Vec::new();
+    if !c.has(class, FACE) {
+        if x.sup != NONE {
+            all.push(x.sup)
+        }
+        interfaces(c, class, &mut all);
+    }
+    all
+}
+/// Is there a created array of the type `a`, or of one below it, that does not take a value of type `v`?
+pub fn may_not_fit(c: &Checker, created: &[Ty], a: Ty, v: Ty) -> bool {
+    v != T_NULL && created.iter().any(|t| c.element(*t) > T_NULL && c.subtype(*t, a) && !c.subtype(v, c.element(*t)))
+}
+/// The method of `Text` that turns a value of type `t` into a string.
+pub fn text_method(c: &mut Checker, t: Ty) -> u32 {
+    let on = match t {
+        T_BYTE | T_SHORT => T_INT,
+        T_NULL => T_STRING,
+        t if t > T_STRING => T_OBJECT,
+        t => t,
+    };
+    let (class, name) = (c.library("Text"), c.p.names.id("of"));
+    (0..c.methods.len() as u32)
+        .find(|m| c.methods[*m as usize].class == class && c.methods[*m as usize].name == name && c.types_of(*m) == [on])
+        .unwrap_or(NONE)
 }
