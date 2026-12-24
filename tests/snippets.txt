@@ -2080,3 +2080,41 @@ int x = 5; x = 0x + ;  =>  2:16: invalid.hex.number
 !class A { void m(int x) {} void v() {} static void f(A a) { m(a.v()); } }  =>  1:74: void.not.allowed.here
 !class A { void m(int x) {} void v() {} static void f(A a) { A.m(true ? a.v() : 5); } }  =>  1:87: void.not.allowed.here
 !class A { void m(int x) {} void v() {} static void f(A a) { A.m(5 + a.v()); } }  =>  1:84: void.not.allowed.here
+!class A { static void v() {} static void f() { v().foo(); } }  =>  1:55: cant.deref
+!class A { static void v() {} static void f() { ((v())).foo(); } }  =>  1:59: cant.deref
+!class A { static void v() {} static void f(String s) { f((v())); } }  =>  1:64: void.not.allowed.here
+!class A { static void v() {} static void f(String s) { f(((v()))); } }  =>  1:65: void.not.allowed.here
+!class A { static void v() {} static void f(String s) { f("" + (v())); } }  =>  1:67: void.not.allowed.here
+!class A { static void v() {} static void f(String s) { f("" + v()); } }  =>  1:68: void.not.allowed.here
+!class A { static void v() {} static void f(String s) { int x = (v()); } }  =>  1:70: prob.found.req
+!class A { static void v() {} static void f(String s) { int x = (A.v()); } }  =>  1:76: prob.found.req
+!class A { static void v() {} static void f(String s) { f((A.v())); } }  =>  1:70: void.not.allowed.here
+!class A { static void v() {} static void f(String s) { f((int) (A.v())); } }  =>  1:68: prob.found.req
+!class A { static void v() {} static void f(String s) { f((s == null ? A.v() : "")); } }  =>  1:82: void.not.allowed.here
+!class A { static void v() {} static void f(String s) { f((s == null ? (A.v()) : "")); } }  =>  1:83: void.not.allowed.here
+!class A { static void v() {} static void f(String s) { String t = (s == null ? (A.v()) : ""); } }  =>  1:92: prob.found.req
+!class A { static void v() {} static void f(String s) { if ((A.v())) {} } }  =>  1:72: prob.found.req
+!class A { static void v() {} static void f(String s) { while ((A.v()) == 5) {} } }  =>  1:67: void.not.allowed.here
+!class A { static void v() {} static void f(String s) { boolean b = !(A.v()); } }  =>  1:73: void.not.allowed.here
+!class A { static void v() {} static void f(String s) { Object b = (Object) (A.v()); } }  =>  1:80: prob.found.req
+!class A { static void v() {} static void f(int[] s) { f(s[(A.v())]); } }  =>  1:71: prob.found.req
+!class A { static void v() {} static void f(int[] s) { new String((A.v())); } }  =>  1:78: void.not.allowed.here
+!class A { static void v() {} static String f(int[] s) { return (A.v()); } }  =>  1:76: prob.found.req
+!class A { static void v() {} static void f(int[] s) { return (A.v()); } }  =>  1:66: prob.found.req
+!class A { static void v() {} static void f(int[] s) { var x = (A.v()); } }  =>  1:63: cant.infer.local.var.type
+!class A { static void v() {} static void f(int[] s) { int[] x = { (A.v()) }; } }  =>  1:79: prob.found.req
+!class A { static void v() {} static void f(int[] s) { for (int i : (A.v())) {} } }  =>  1:59: void.not.allowed.here
+!class A { static void v() {} static void f(int[] s) { switch ((A.v())) {} } }  =>  1:59: not.exhaustive.statement
+!class A { static void v() {} static void f(int[] s) { for (int i : A.v()) {} } }  =>  1:59: void.not.allowed.here
+!class A { static void v() {} static void f(int[] s) { return s; } }  =>  1:66: prob.found.req
+!class A { static void v() {} static void f(int[] s) { return (s); } }  =>  1:66: prob.found.req
+!class A { static void v() {} static void f(int[] s) { return (5 + 5); } }  =>  1:66: prob.found.req
+!class A { static void v() {} static void f(int[] s) { s[(v())] = 5; } }  =>  1:63: prob.found.req
+!class A { static void v() {} static void f(int[] s) { int i = -(v()); } }  =>  1:68: void.not.allowed.here
+!class A { static void v() {} static void f(int[] s) { boolean i = (v()) && true; } }  =>  1:71: void.not.allowed.here
+!class A { static void v() {} static void f(int[] s) { int[] i = new int[(v())]; } }  =>  1:79: prob.found.req
+!class A { static void v() {} static void f(int[] s) { (v())++; } }  =>  1:61: unexpected.type
+!class A { static void v() {} static void f(int[] s) { int x = 5; x += (v()); } }  =>  1:72: operator.cant.be.applied.1
+!class A { static void v() {} static void f(int[] s) { int x = 5; x = (v()); } }  =>  1:76: prob.found.req
+!class A { static void v() {} static void f(int[] s) { int x = (v()) ? 5 : 6; } }  =>  1:69: prob.found.req
+!class A { static void v() {} static void f(int[] s) { int x = true ? (v()) : 6; } }  =>  1:76: prob.found.req

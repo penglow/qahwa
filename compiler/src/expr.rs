@@ -309,7 +309,10 @@ impl Checker<'_, '_> {
     /// An operand must have a value.
     pub fn operand(&mut self, n: usize) -> Ty {
         match self.known(n) {
-            T_VOID => self.error_at(E::VoidHere, n),
+            T_VOID => {
+                self.error_before(E::VoidHere, n);
+                ERR
+            }
             t => t,
         }
     }

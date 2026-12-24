@@ -983,7 +983,7 @@ impl<'p, 'a> Checker<'p, 'a> {
                         }
                     }
                     Some(T_VOID) if k == Return => {
-                        self.error_at(E::Incompatible, n - 1);
+                        self.error_before(E::Incompatible, n - 1);
                         self.expr(n - 1);
                     }
                     Some(ret) if k == Return => self.assign(n - 1, ret),
@@ -1002,6 +1002,7 @@ impl<'p, 'a> Checker<'p, 'a> {
                 let of = match self.types[t as usize] {
                     Kind::Array(of) => of,
                     _ if t == ERR => ERR,
+                    _ if t == T_VOID => self.error(E::VoidHere, self.tok(n)),
                     _ => self.error_at(E::ForEachType, values),
                 };
                 let (a, b) = self.open(p);
