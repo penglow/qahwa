@@ -14,6 +14,8 @@ class Pattern {
     // Three numbers for each step: what, its argument, and the number of a SPLIT or LAZY.
     int[] code = new int[48];
     int size, splits;
+    // Is there a character of two units, or half of one? Then no match starts inside of a pair that did not match.
+    boolean wide;
 
     Pattern(Chars text, int end) {
         this.text = text;
@@ -47,6 +49,7 @@ class Pattern {
         if (at >= end) refuse();
         int c = Text.codePoint(text, at, end);
         at += c > 0xFFFF ? 2 : 1;
+        wide |= c >>> 11 == 27 || c > 0xFFFF;
         return c;
     }
 
@@ -193,16 +196,27 @@ class Pattern {
         if (c == 'r') return '\r';
         if (c == 'f') return '\f';
         if (c == 'u' || c == 'x') {
-            int x = 0;
-            for (int i = c == 'u' ? 4 : 2; i > 0; i--) {
-                int d = Character.digit(point(), 16);
-                if (d < 0) refuse();
-                x = 16 * x + d;
+            int x = hex(c == 'u' ? 4 : 2), from = at;
+            wide |= x >>> 11 == 27;
+            if (c == 'u' && x >>> 10 == 54 && take('\\') && take('u')) {
+                int y = hex(4);
+                if (y >>> 10 == 55) return Character.toCodePoint((char) x, (char) y);
             }
+            at = from;
             return x;
         }
         if (c < 128 && Character.isLetterOrDigit(c)) refuse();
         return c;
+    }
+
+    int hex(int digits) {
+        int x = 0;
+        for (; digits > 0; digits--) {
+            int d = Character.digit(point(), 16);
+            if (d < 0) refuse();
+            x = 16 * x + d;
+        }
+        return x;
     }
 
     static boolean isKind(int kind, int c) {
@@ -315,7 +329,7 @@ class Pattern {
                     int kind = what - LOOK;
                     boolean found = false;
                     for (int from = i; from >= 0 && !found; from--) {
-                        found = match(p + 3, from, new boolean[(length + 1) * splits], kind < 2 ? -1 : i) >= 0;
+                        found = match(p + 3, from, table(), kind < 2 ? -1 : i) >= 0;
                         if (kind < 2) break;
                     }
                     ok = found == ((kind & 1) == 0);
@@ -336,16 +350,22 @@ class Pattern {
     // The last place in the string with something in `seen`.
     int reach;
 
+    boolean[] table() {
+        if ((length + 1L) * splits > 2147483647) refuse();
+        return new boolean[(length + 1) * splits];
+    }
+
     String[] split(String s, int limit) {
         string = s.chars();
         length = s.length;
+        if (limit == 1) return new String[] { s };
         String[] parts = new String[8];
         int n = 0, from = 0, start = 0;
-        boolean[] seen = new boolean[(length + 1) * splits];
+        boolean[] seen = table();
         while (start <= length && (limit <= 0 || n < limit - 1)) {
             int stop = match(0, start, seen, -1);
             if (stop < 0) {
-                start++;
+                start += wide && start < length && Text.codePoint(string, start, length) > 0xFFFF ? 2 : 1;
                 continue;
             }
             // An empty match at the start gives no empty first part.
