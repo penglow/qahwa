@@ -880,6 +880,9 @@ impl P<'_> {
                 kind = Receiver;
             } else {
                 self.name();
+                if self.k == LBRACK && kind == VarParam {
+                    self.fail(E::VariableOldArray)
+                }
                 if self.k != DOT {
                     self.dims()
                 } else if lambda {

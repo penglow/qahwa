@@ -1232,6 +1232,10 @@ impl Checker<'_, '_> {
                 variable = true;
                 ty = self.array(ty, p)
             }
+            let twice = (from..i).any(|j| self.word(self.tok(self.kids[j])) == self.word(self.tok(p)));
+            if twice && self.p.toks.kind(self.tok(p)) == IDENT {
+                self.error(if variable { E::ArrayAndVariable } else { E::AlreadyDefined }, self.tok(p));
+            }
             self.done(a);
             self.params.push(ty);
         }

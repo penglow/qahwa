@@ -175,6 +175,7 @@ errors! {
     ForEachType "foreach.not.applicable.to.type";
     StringNeeded "string.const.req";
     ArrayAndVariable "array.and.varargs";
+    VariableOldArray "varargs.and.old.array.syntax";
     VariableLast "varargs.must.be.last";
     UnassignedDefault "var.not.initialized.in.default.constructor";
 }
