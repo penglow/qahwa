@@ -92,6 +92,8 @@ struct Emitter<'c, 'p, 'a> {
     /// The newest rest of a division by a power of two: its start and end in `code`, and its lowest bits.
     last_rest: (usize, usize, i64),
     spine: Vec<usize>,
+    /// The switch expression being written, and the type its results are converted to.
+    switch_ty: (usize, Ty),
 }
 
 pub fn emit(c: &mut Checker, l: &Links) -> Vec<u8> {
@@ -119,6 +121,7 @@ pub fn emit(c: &mut Checker, l: &Links) -> Vec<u8> {
         last_set: (0, usize::MAX, 0),
         last_rest: (0, usize::MAX, 0),
         spine: Vec::new(),
+        switch_ty: (usize::MAX, T_VOID),
     };
     e.module()
 }
@@ -692,7 +695,7 @@ impl Emitter<'_, '_, '_> {
                 self.end();
                 self.targets.pop();
             }
-            Switch => self.switch(n),
+            Switch => self.switch(n, T_VOID),
             Break | Continue => self.jump(self.c.sym[n] as usize, k == Continue),
             Yield => self.give_result(self.c.sym[n] as usize, n - 1),
             Return => {
@@ -704,7 +707,8 @@ impl Emitter<'_, '_, '_> {
         }
     }
     fn give_result(&mut self, switch: usize, n: usize) {
-        self.value_as(n, self.c.ty[switch]);
+        let to = if self.switch_ty.0 == switch { self.switch_ty.1 } else { self.c.ty[switch] };
+        self.value_as(n, to);
         self.jump(switch, false);
     }
     fn declare(&mut self, v: usize) {
@@ -771,13 +775,13 @@ impl Emitter<'_, '_, '_> {
         }
     }
     /// A switch statement or expression.
-    fn switch(&mut self, n: usize) {
+    fn switch(&mut self, n: usize, ty: Ty) {
         let statement = self.c.kind(n) == Switch;
         let kids = self.children(n);
         let groups = &kids[2..];
-        let ty = self.c.ty[n];
         let end = self.open(BLOCK, if statement { EMPTY } else { wasm_type(ty) });
         self.target(n, end, 0);
+        let outer = core::mem::replace(&mut self.switch_ty, (n, ty));
         let depth = self.scope.len();
         let mut cases = BinaryHeap::new();
         let mut default = None;
@@ -832,6 +836,7 @@ impl Emitter<'_, '_, '_> {
         if !statement {
             self.op(UNREACHABLE)
         }
+        self.switch_ty = outer;
         self.end();
         self.leave(depth);
         self.targets.pop();
@@ -1014,6 +1019,9 @@ impl Emitter<'_, '_, '_> {
         if self.c.kind(n) == Cond && primitive(to) {
             return self.conditional(n, to, true);
         }
+        if self.c.kind(n) == SwitchExpr && primitive(to) {
+            return self.switch(n, to);
+        }
         self.value(n);
         self.convert(self.c.ty[n], to);
     }
@@ -1099,23 +1107,25 @@ impl Emitter<'_, '_, '_> {
             }
             Assign | AssignOp | PreInc | PostInc => self.assign(n, true),
             Cond => self.conditional(n, self.c.ty[n], true),
-            SwitchExpr => self.switch(n),
+            SwitchExpr => self.switch(n, self.c.ty[n]),
             Cast => {
-                // A cast to a narrower type goes through the type of the operand.
-                self.value(n - 1);
-                self.convert(self.c.ty[n - 1], self.c.ty[n]);
+                let to = self.c.ty[n];
+                if self.c.kind(n - 1) == SwitchExpr {
+                    self.value_as(n - 1, to);
+                } else {
+                    self.value(n - 1);
+                    self.convert(self.c.ty[n - 1], to);
+                }
             }
             _ => self.op(UNREACHABLE),
         }
     }
     fn conditional(&mut self, n: usize, ty: Ty, marks: bool) {
         let (c, a, b) = self.c.arms(n);
-        let own = self.c.ty[n];
         let part = |e: &mut Self, x: usize| {
             if marks {
                 e.mark = place(&e.c.p.tree, x);
-                e.value_as(x, own);
-                e.convert(own, ty);
+                e.value_as(x, ty);
             } else {
                 e.truth(x)
             }
