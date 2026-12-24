@@ -609,7 +609,7 @@ impl Emitter<'_, '_, '_> {
                         || match self.c.kind(x) {
                             Name => {
                                 let s = self.c.sym[x];
-                                s & FIELD == 0 || self.c.fields[(s & !FIELD) as usize].flags & STAT == 0
+                                s & FIELD == 0 || s != NONE && self.c.fields[(s & !FIELD) as usize].flags & STAT == 0
                             }
                             LitNull | This | AndMark | OrMark | CondMark | CondElse | Cond | And | Or | Unary | BinShr | BinUshr | BinGe => true,
                             Binary => self.c.ty[x] != T_STRING && !matches!(self.c.op(x), SLASH | PERCENT),
