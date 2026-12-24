@@ -86,6 +86,11 @@ pub struct Emitter<'c, 'p, 'a> {
     pub raws: Vec<u32>,
     /// The newest place that gives each variable a value.
     changed: Vec<usize>,
+    /// The variables that only get a value where they are declared.
+    pub fixed: Vec<bool>,
+    /// Those of them that were checked for null, and how deep in blocks. A check holds up to the end of its
+    /// block.
+    pub solid: Vec<(usize, u32)>,
     /// The local with `this`.
     pub this: u32,
     /// Whether the function gives `this` back, because it is a `new`.
@@ -134,6 +139,8 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         class: NONE,
         raws: Vec::new(),
         changed: Vec::new(),
+        fixed: Vec::new(),
+        solid: Vec::new(),
         this: 0,
         creates: false,
         places: 0,
@@ -149,6 +156,7 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
     };
     e.raws.resize(e.c.locals.len(), NONE);
     e.changed.resize(e.c.locals.len(), 0);
+    e.fixed.resize(e.c.locals.len(), false);
     e.module()
 }
 
@@ -307,7 +315,10 @@ impl Emitter<'_, '_, '_> {
     // ---- small pieces ----
 
     pub fn op(&mut self, op: u8) {
-        self.code.push(op)
+        self.code.push(op);
+        if op == ELSE {
+            self.solid.retain(|s| s.1 < self.depth)
+        }
     }
     /// An instruction for structs or arrays.
     pub fn gc(&mut self, op: u8, args: &[u32]) {
@@ -350,6 +361,7 @@ impl Emitter<'_, '_, '_> {
     pub fn end(&mut self) {
         self.code.push(END);
         self.depth -= 1;
+        self.solid.retain(|s| s.1 <= self.depth);
     }
     pub fn br(&mut self, op: u8, label: u32) {
         self.arg(op, self.depth - label)
@@ -499,6 +511,7 @@ impl Emitter<'_, '_, '_> {
         self.scope.clear();
         self.sites.clear();
         self.cold.clear();
+        self.solid.clear();
         (self.last_set.1, self.last_rest.1) = (usize::MAX, usize::MAX);
         self.depth = 0;
         self.params = 0;
@@ -671,6 +684,7 @@ impl Emitter<'_, '_, '_> {
         for (i, v) in self.c.parameters(m).into_iter().enumerate() {
             self.c.locals[v].slot = i as u32;
             self.places += places(self.c.locals[v].ty);
+            self.fixed[v] = true;
         }
         if let Some(body) = self.c.methods[m as usize].body {
             self.loops(body)
@@ -976,16 +990,21 @@ impl Emitter<'_, '_, '_> {
         self.places += places(ty);
         self.new_raw(i);
     }
-    /// Notes the variables with arrays that a loop looks into again and again.
+    /// Notes the variables that never change, and those with arrays that a loop looks into again and again.
     fn loops(&mut self, root: usize) {
         for n in root + 1 - self.c.p.tree.size(root)..=root {
             let first = n + 1 - self.c.p.tree.size(n);
             match self.c.kind(n) {
-                VarDecl => self.changed[self.c.sym[n] as usize] = n,
-                Assign => {
+                VarDecl => {
+                    let s = self.c.sym[n] as usize;
+                    self.changed[s] = n;
+                    self.fixed[s] = self.c.locals[s].flags & HAS_INIT != 0;
+                }
+                Assign | AssignOp => {
                     let s = self.c.sym[self.c.p.tree.before(n - 1)];
                     if s & FIELD == 0 {
-                        self.changed[s as usize] = n
+                        self.changed[s as usize] = n;
+                        self.fixed[s as usize] = false;
                     }
                 }
                 For | While | Do | ForEach => {

@@ -555,6 +555,16 @@ impl Emitter<'_, '_, '_> {
             }
             return;
         }
+        let s = self.c.sym[n] as usize;
+        if self.c.kind(n) == Name && self.fixed.get(s) == Some(&true) {
+            if self.solid.iter().any(|v| v.0 == s) {
+                if matches!(act, Act::Call(..)) {
+                    self.op(REF_AS_NON_NULL)
+                }
+                return;
+            }
+            self.solid.push((s, self.depth));
+        }
         let quoted = |start: &str, name: &[u8]| {
             let mut a = start.as_bytes().to_vec();
             a.extend_from_slice(name);
