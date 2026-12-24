@@ -1,0 +1,10 @@
+javac: ok
+exit: 1
+stdout: 20 bytes
+at 1 at 1
+at 1 at 1
+stderr: 264 bytes
+Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0
+	at CovariantBridge$Deep.self(CovariantBridge.java:23)
+	at CovariantBridge$Deep.self(CovariantBridge.java:21)
+	at CovariantBridge.main(CovariantBridge.java:36)

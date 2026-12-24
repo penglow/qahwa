@@ -1,0 +1,9 @@
+javac: ok
+exit: 0
+stdout: 42 bytes
+start Special
+made
+start Same
+start Top
+2
+stderr: 0 bytes

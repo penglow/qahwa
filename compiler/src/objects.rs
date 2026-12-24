@@ -806,7 +806,7 @@ impl Emitter<'_, '_, '_> {
         }
     }
     /// Calls `to`, found through `m`, on the object of the class `on` on the stack.
-    fn exact(&mut self, m: u32, to: u32, on: u32) {
+    pub fn exact(&mut self, m: u32, to: u32, on: u32) {
         let class = self.c.methods[to as usize].class;
         let w = self.this_type(to);
         let object = SOLID | REF | self.s.types.class(self.c, OBJECT);

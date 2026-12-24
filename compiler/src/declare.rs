@@ -1156,7 +1156,7 @@ impl Checker<'_, '_> {
             && (x.flags & (PUB | PROT) != 0 || self.classes[x.class as usize].package == self.classes[by as usize].package)
     }
     /// The methods of all supertypes, not of the class itself, that `m` would replace in `class`.
-    fn replaced(&self, m: u32, class: u32) -> Vec<u32> {
+    pub fn replaced(&self, m: u32, class: u32) -> Vec<u32> {
         // Superclasses first.
         let place = |m: u32| self.above[class as usize].iter().position(|c| *c == self.methods[m as usize].class);
         let mut found: Vec<u32> = Vec::new();

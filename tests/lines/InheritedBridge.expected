@@ -1,0 +1,10 @@
+javac: ok
+exit: 1
+stdout: 20 bytes
+at 1 at 1
+at 1 at 1
+stderr: 227 bytes
+Exception in thread "main" java.lang.ArithmeticException: / by zero
+	at InheritedBridge$Base.get(InheritedBridge.java:9)
+	at InheritedBridge$Joined.get(InheritedBridge.java:13)
+	at InheritedBridge.main(InheritedBridge.java:35)

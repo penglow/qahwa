@@ -518,6 +518,16 @@ impl Emitter<'_, '_, '_> {
                     self.constructor(m)
                 } else if let Some(b) = body {
                     self.stat(b)
+                } else if let Some(&(_, to)) = self.l.bridges.iter().find(|b| b.0 == m) {
+                    for i in 0..self.params - 1 {
+                        self.arg(LOCAL_GET, i)
+                    }
+                    self.arg(LOCAL_GET, self.this);
+                    let x = &self.c.classes[class as usize];
+                    let first = x.node + 1 - self.c.p.tree.size(x.node);
+                    self.mark = self.c.tok(first).min(x.tok - 1);
+                    self.exact(m, to, class);
+                    self.op(RETURN)
                 }
                 if ret != T_VOID {
                     self.op(UNREACHABLE)

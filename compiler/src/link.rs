@@ -87,6 +87,8 @@ pub struct Links {
     /// Methods called through the table; those of them whose result is given as `Object`.
     pub indirect: Vec<bool>,
     pub wide: Vec<bool>,
+    /// The methods that `javac` adds: the number of each, and the method that it calls.
+    pub bridges: Vec<(u32, u32)>,
     keys: Names,
     reach: Vec<Reach>,
     /// The table: methods, or `NONE` where no call looks.
@@ -364,6 +366,9 @@ impl Linker<'_, '_, '_> {
         may_not_fit(self.c, &self.created, a, v)
     }
     fn body(&mut self, m: u32) {
+        if let Some(b) = self.l.bridges.iter().find(|b| b.0 == m) {
+            return self.method(b.1);
+        }
         self.c.method(m);
         let x = &self.c.methods[m as usize];
         let (class, body, init, call, sup) = (x.class, x.body, x.name == self.c.words.init, x.call, x.sup);
@@ -461,11 +466,54 @@ impl Linker<'_, '_, '_> {
     fn meet(&mut self, t: Ty, m: u32, class: u32) {
         let c = self.c.class_type(t).unwrap_or(OBJECT);
         if self.c.above[c as usize].contains(&class) {
-            let m = self.c.implementation(c, m);
+            let m = self.landing(c, m);
             if m != NONE {
                 self.method(m)
             }
         }
+    }
+    /// The method that a call of `m` on an object of exactly this class runs first. If the one of the class
+    /// has another result type, that is a method which `javac` adds; stack traces show it.
+    fn landing(&mut self, class: u32, m: u32) -> u32 {
+        let to = self.c.implementation(class, m);
+        if to == NONE {
+            return NONE;
+        }
+        let (x, y) = (&self.c.methods[m as usize], &self.c.methods[to as usize]);
+        let (wanted, mut on) = (x.class, y.class);
+        if x.ret == y.ret || self.c.classes[on as usize].library {
+            return to;
+        }
+        // It is in the class of the method, or in the first one below that also has `m` above it.
+        if !self.c.above[on as usize].contains(&wanted) {
+            let mut k = class;
+            while k != NONE && self.c.above[k as usize].contains(&wanted) {
+                on = k;
+                k = self.c.classes[k as usize].sup
+            }
+        }
+        let bridge = Method {
+            class: on,
+            name: x.name,
+            node: NOWHERE,
+            body: None,
+            params: x.params,
+            ret: x.ret,
+            flags: y.flags,
+            checked: true,
+            ..Method::default()
+        };
+        let same = |b: &&(u32, u32)| b.1 == to && self.c.methods[b.0 as usize].class == on && self.c.methods[b.0 as usize].ret == bridge.ret;
+        if let Some(b) = self.l.bridges.iter().find(same) {
+            return b.0;
+        }
+        let id = self.c.methods.len() as u32;
+        self.c.methods.push(bridge);
+        self.l.method.push(NONE);
+        self.l.indirect.push(false);
+        self.l.wide.push(false);
+        self.l.bridges.push((id, to));
+        id
     }
     fn call(&mut self, m: u32, class: u32) {
         let id = self.l.keys.id(Links::key(m, class)) as usize;
@@ -753,10 +801,10 @@ impl Linker<'_, '_, '_> {
         for i in 0..self.calls.len() {
             let (m, class) = self.calls[i];
             let mut row: Vec<(u32, u32)> = Vec::new();
-            for (number, t) in self.l.order.iter().enumerate() {
-                let c = self.c.class_type(*t).unwrap_or(OBJECT);
+            for (number, t) in self.l.order.clone().into_iter().enumerate() {
+                let c = self.c.class_type(t).unwrap_or(OBJECT);
                 if self.c.above[c as usize].contains(&class) {
-                    let to = self.c.implementation(c, m);
+                    let to = self.landing(c, m);
                     if to != NONE {
                         row.push((number as u32, to))
                     }
@@ -835,9 +883,11 @@ pub fn triggers(c: &Checker, class: u32) -> Vec<u32> {
         for i in &c.classes[class as usize].interfaces {
             interfaces(c, *i, all);
             let (from, to) = c.classes[*i as usize].members;
+            // An abstract method with another result type than the one it replaces gets a default method, too.
+            let adds = |m: u32| c.replaced(m, *i).iter().any(|o| c.methods[*o as usize].ret != c.methods[m as usize].ret);
             let default = c.members[from..to]
                 .iter()
-                .any(|m| matches!(m, Member::Method(m) if c.methods[*m as usize].flags & (STAT | ABS) == 0));
+                .any(|m| matches!(m, Member::Method(m) if c.methods[*m as usize].flags & STAT == 0 && (c.methods[*m as usize].flags & ABS == 0 || adds(*m))));
             if default && !all.contains(i) {
                 all.push(*i)
             }
