@@ -1,6 +1,6 @@
 # Milestone 1: numbers and control flow
 
-The first working path from Java source to a running module, in both builds. The design is in [design.md](design.md). Nothing here starts before Abdullah approves the design.
+The first working path from Java source to a running module, in both builds. The design is in [design.md](design.md), approved on 23 December 2026.
 
 **In:** `int`, `long`, `double`, `float`, `boolean`, `char`, `byte`, `short`; operators and compound assignment; `if`, loops, labels, old and new `switch` on numbers; static methods, static fields and overloads on primitive types; string constants, only as an argument to `print` and `println`; `main` in a class or in a compact file.
 

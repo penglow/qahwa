@@ -1,6 +1,6 @@
 # Status
 
-**Stage:** research and design are done. Waiting for Abdullah to approve the design. No compiler code exists yet.
+**Stage:** the design is approved. Milestone 1 is in progress; see [its plan](milestone-1.md).
 
 ## Done
 
@@ -11,12 +11,11 @@
 
 ## Next
 
-1. Abdullah approves or changes the design.
-2. Milestone 1: finish step 0, then step 2. Step 1, the test runner, is done.
+1. Milestone 1. Step 1, the test runner, is done.
 
 ## Known problems
 
 - The time to check and link a program, and the size of the whole library's code, are targets or estimates, not measurements.
-- Nothing was measured on Leet70's own server. Its exact Node version is unknown.
+- Nothing was tested on Linux or on a slow server.
 - Timings come from one Mac that was running other work. Repeat the ones a decision depends on when the machine is quiet.
 - The Eclipse compiler used for comparisons is only in `/tmp`; `experiments/javac-behavior/README.md` says how to get it again.

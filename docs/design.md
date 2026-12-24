@@ -1,12 +1,14 @@
 # Design
 
-First version, 23 December 2026. It rests on the notes in [`research/`](research/README.md); each decision links to its note. Three labels mark how sure we are:
+Approved by Abdullah on 23 December 2026. It rests on the notes in [`research/`](research/README.md); each decision links to its note. Three labels mark how sure we are:
 
 - no label: read in a specification or measured, in the linked note. Times are medians unless they say minimum
 - **[idea]**: our own idea, not yet tried
 - **[target]**: a number we aim for, not one we measured
 
-All measurements are from Node 22.24.0 with `--liftoff-only` on an Apple M6, while other work ran on the machine. Leet70's server is much slower.
+All measurements are from Node 22.24.0 with `--liftoff-only` on an Apple M6, while other work ran on the machine.
+
+Qahwa is a general Java compiler. Leet70 is its first user, and nothing in the design may depend on it.
 
 ## In short
 
@@ -165,9 +167,10 @@ From [C1](research/c1-exception-handling.md) and [C2](research/c2-explicit-check
 **Stack overflow** ([C3](research/c3-stack-overflow-and-memory.md)). The engine's own error cannot be caught inside WebAssembly. So:
 
 - If nothing in the program could notice, there is no counter, and the host prints Java's `StackOverflowError` message.
-- If a `finally`, a try-with-resources or a `catch` in the student's code could see it, the whole program is compiled with a depth counter (0.3 to 0.5 ns per call) and a real Java exception. The note proposed skipping `finally` blocks; we do not, because output would silently be missing. There is no exemption for handlers that rethrow, since they may print first. Leet70's generated wrapper has such a handler in every program, so the caller of the compiler can name files whose handlers do not count; the host then prints what they would have.
+- If a `finally`, a try-with-resources or a `catch` in the student's code could see it, the whole program is compiled with a depth counter (0.3 to 0.5 ns per call) and a real Java exception. The note proposed skipping `finally` blocks; we do not, because output would silently be missing. There is no exemption for handlers that rethrow, since they may print first. A caller that adds its own code around a program, as Leet70 does, can name files whose handlers do not count; the host then prints what they would have.
 - Library methods are counted too, since they can call back into the student's code. They are written out per program, so this needs nothing special.
-- The counter adds up estimated frame sizes, not calls. A method with 200 `long` variables runs out at 40,000 levels with a 64 MB stack, long before a plain count would stop it. The host passes the limit, because it depends on the stack it reserved.
+- The counter adds up estimated frame sizes, not calls. A method with 200 `long` variables uses up the stack many times sooner than a small one, so a plain count would be wrong for one of them. The host passes the limit, because it depends on the stack it reserved.
+- **No special stack size is needed.** Programs run on whatever stack the host gives. Our own command-line host uses a worker with Node's default of 4 MB: 82,392 levels of a small method, where Java reached 46,600 to 123,484. Small frames, through reuse of locals, are the way to go deeper.
 
 **Out of memory** is reported by the host from outside the program. An impossible array size throws a real `OutOfMemoryError`.
 
@@ -229,11 +232,11 @@ Pass 5 starts at `main` and follows summaries. A virtual call adds the methods o
 
 The module itself puts a trace together (causes, suppressed exceptions, `... n more`) and sends it to whichever stream the program chose. An uncaught exception goes through the object's own `printStackTrace`, as in Java, so an override is respected. Up to 1,024 frames are kept, Java's default.
 
-Imports that a program does not use are left out. All state is in the instance, so a new instance is a fresh start; Leet70 makes one for each test case.
+Imports that a program does not use are left out. All state is in the instance, so a new instance is a fresh start.
 
 **The compiler as WebAssembly** imports nothing. Exports: `alloc(len)`, and `compile(ptr, len)`, which takes named files and returns either a module or a list of errors with kind, code, file, line, column and message.
 
-Leet70's sandbox cannot start programs, so the WebAssembly build fits it and the native build does not. Leet70 would need one new host file ([I2](research/i2-leet70-interface.md)). That change is Abdullah's decision.
+Leet70's sandbox cannot start programs, so it would use the WebAssembly build and one new host file ([I2](research/i2-leet70-interface.md)). That is a change to Leet70, not to Qahwa.
 
 ## 7. Limits
 
@@ -361,8 +364,8 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 | 3 | Writing library methods from trees is too slow in a cold run | Measured for 100 methods: 0.27 ms cold ([E10](research/e10-emitting-from-trees.md)). Again in milestone 2, with real classes, inlining and numbering |
 | 4 | Checking is slow under Liftoff | Milestone 1: time every pass in both builds from the first working program |
 | 5 | Library behaviour differs from Java in something students see | Each class is compared with the JDK, method by method |
-| 6 | Leet70's Node differs from the tested one | Ask for the deployed version; the support probe runs in seconds |
-| 7 | Deep recursion works in Java but not here | Milestone 1: recursion of 10,000 and 50,000 levels, under Leet70's settings |
+| 6 | An engine we have not tested lacks a feature or behaves differently | Run the tests on Node 22, 24 and 26. Later also on other engines; the support probe runs in seconds |
+| 7 | Deep recursion works in Java but not here | Milestone 1: recursion of 10,000 and 50,000 levels, on Node's default 4 MB worker stack |
 | 8 | The cost of cold code was never measured for calls | Milestone 2: count targets and time first runs of real answers |
 
 ## 11. Rejected
@@ -385,5 +388,5 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 ## Not known yet
 
 - The size of real library code, the time to check and the time to link. No estimate here should be quoted as a result.
-- Anything on Leet70's own server.
+- Speed on Linux and on slow servers.
 - Whether the parts still marked **[idea]** work.

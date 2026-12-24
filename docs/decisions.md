@@ -61,3 +61,15 @@ One entry per decision, newest last. An entry is never rewritten; a later entry 
 - **Choice:** store checked trees, and write WebAssembly for the reachable methods with the same pass as the student's code.
 - **Alternatives:** ready WebAssembly with holes (decision 8); a mix of both.
 - **Reason:** 82 real methods take 104 bytes each as ready code and 31 bytes as trees. For the whole library that means about 200 KB against 65 KB, and the budget for everything is 300 KB. Writing out 100 methods costs 0.27 ms in a fresh process, most of it for compiling an emitter that is needed anyway, so ready code for common methods is not worth a second path. [E9](research/e9-library-code-size.md), [E10](research/e10-emitting-from-trees.md)
+
+## 11. A general compiler that needs no special host settings (2026-12-23)
+
+- **Choice:** Qahwa is not built for one site or one Node version. It is tested on Node 22, 24 and 26, and programs run on the host's default stack.
+- **Alternatives:** tune for Leet70's setup; ask hosts for a 64 MB stack, as [C3](research/c3-stack-overflow-and-memory.md) suggested.
+- **Reason:** Abdullah's decision. The default 4 MB worker stack already reaches 82,392 levels of a small method, within the 46,600 to 123,484 measured for Java.
+
+## 12. The same algorithms as OpenJDK are fine, its code is not (2026-12-23)
+
+- **Choice:** where OpenJDK's algorithm is the best one, or its visible behaviour is what programs rely on, use that algorithm. Write the code ourselves, from papers, documentation and experiments. Its library source stays unopened.
+- **Alternatives:** avoid any method that OpenJDK also uses; read its source.
+- **Reason:** Abdullah does not want to copy OpenJDK but accepts its solutions where they are best. Its source is under the GPL, and Qahwa has no license yet. The provenance notes in [F8](research/f8-printing-numbers.md) and [F9](research/f9-more-library-behaviour.md) are acceptable.
