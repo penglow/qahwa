@@ -242,13 +242,19 @@ pub fn parse(s: &[u8], f: &Format) -> (u64, bool) {
     }
     let two = be.max(1) - f.bias - 1; // the middle is (2c + 1) * 2^two
     let mut left = Big::new(0);
-    let mut fraction = 0;
-    dot = false;
+    // No middle has more than 770 digits, so of the rest only counts whether something follows.
+    let (mut fraction, mut rest) = (0, false);
+    (used, dot) = (0, false);
     for c in digits {
         match c {
             b'.' => dot = true,
             b'_' => {}
+            _ if used == 800 => {
+                rest |= *c != b'0';
+                fraction -= !dot as i32;
+            }
             _ => {
+                used += (used > 0 || *c != b'0') as i32;
                 left.scale(10, (c - b'0') as u32);
                 fraction += dot as i32;
             }
@@ -269,7 +275,7 @@ pub fn parse(s: &[u8], f: &Format) -> (u64, bool) {
     }
     let up = match left.compare(&right) {
         core::cmp::Ordering::Greater => 1,
-        core::cmp::Ordering::Equal => r & 1,
+        core::cmp::Ordering::Equal => r & 1 | rest as u64,
         core::cmp::Ordering::Less => 0,
     };
     (r + up, true)
