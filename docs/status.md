@@ -1,6 +1,6 @@
 # Status
 
-**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestone 2 is being built: steps 1 to 10 and 12 are done; the review of step 13 is under way, and the hour of random programs of step 11 runs again after its fixes. This page is updated after every step.
+**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestone 2 is being built: steps 1 to 10 and 12 are done; the findings of the review of step 13 are fixed, and the hour of random programs of step 11 runs again after its fixes. This page is updated after every step.
 
 ## Milestone 1
 
@@ -33,7 +33,7 @@ The [plan](milestone-2.md) is written.
 | 10 Stored library | done: `tools/compare/stored` compiles all 398 programs of `tests/` and `tools/compare` with the stored library and with its sources; the 225 modules are the same byte for byte. The compiler went from 379 to 271 KB. The first compilation of a small program takes 0.41 ms instead of 2.3, later ones 0.10 instead of 0.69 (native build) |
 | 11 Random programs | `tools/fuzz/objects.py` writes random programs with class families, arrays and strings and compares output, traces and first errors with the JDK. The differences it found are fixed. The run of an hour is repeated after the fixes from the review, because the code changed. With a mistake put into 30% of the programs, about 3 of 5,000 give another first error than `javac`, all for unusual broken syntax |
 | 12 Speed | done: [speed.md](speed.md). Of 18 benchmarks we are faster than TeaVM on 14, level on Digits and Sieve, 8% slower on Mandelbrot, and slower on PrintDoubles, where TeaVM's output is wrong. First compilation of 4.8 KB: 5.1 ms (target 9). Compiler 290 KB |
-| 13 Review | under way: two reviewers, one for the checker, one for the generated code and the library. Fixed so far: a parameter with the name of a type in front of `.this` or `.super` stopped the compiler |
+| 13 Review | the two reviews are answered: one reviewer for the checker (24 findings), one for the generated code and the library (23 findings). All are fixed, each with a test in `tests/snippets.txt` (450 new small programs), `tools/compare/Failures.java` or `tests/`, except the ones listed under "Known problems" (names of classes, two error positions and similar rare cases). Among the serious ones: a constant read through a value started its class; `++` on the length of a counting loop left out a needed check; constructors with any number of arguments in a superclass gave a broken module; types inherited from two interfaces depended on the order of the file; imports accepted missing and private members. The first repair of each group was tried on about 520 variations of the reported programs. A second look at the repairs follows |
 
 ## Done before
 
@@ -53,7 +53,12 @@ The [plan](milestone-2.md) is written.
 
 - A value whose type is a mix of several, such as `x ? a : b` for two classes with a common interface, is "not supported yet" where that mix matters.
 - An array above about 1 GB, or a text above 536 million characters, ends with `OutOfMemoryError: Java heap space`. The JDK may still have room.
-- `new int[a][b]` with a huge `a` and a negative `b` reports the huge size first.
+- Which strings are the same object can differ in rare cases: the names of classes (`getName() == "Main"`), texts of special numbers (`Double.toString(0) == "0.0"`), a dynamic string with the text of a constant in a static field that is interned before anything uses that field, and strings that the JDK has interned for itself, such as `"java"`.
+- `getSimpleName` of a class whose own name has a `$` in it, such as `A$B`, gives only the part behind it.
+- A class with more than 9,998 fields, a method with more than 50,000 variables, or a class with more than 60 superclasses is "not supported yet": the engines allow no more.
+- `split` with a pattern that needs a table of more than 2 billion entries (text length times choices in the pattern) stops with an `UnsupportedOperationException`. A pattern that starts with half of a surrogate pair and goes on with other characters is never found in the middle of a pair; the JDK sometimes finds it.
+- A `CharSequence` that appends more than 14 characters to the same `StringBuilder` it is being inserted into leaves other characters behind the inserted ones than in the JDK.
+- `import java.util.*; import p.A.*;` with a class `A.List`: `javac` calls `List` ambiguous; we take `A.List`, because the JDK's class is not in our library yet. The error about a cycle such as `class T extends A.B {} class A extends T { static class B {} }` names the other class. An error in the members of a class whose types are imported with `import p.U.*` can come after the one for a missing static import. `"\uD83D\\u..."`, a backslash right behind an escaped first half of a pair, is an error in `javac` only.
 - The JVM throws an `AbstractMethodError` when a superclass has a private method like an interface's default method. We call the default method.
 - `javac` rejects a method with more than 64 KB of bytecode. We do not notice it.
 - Where the JDK has an overload that our library lacks, the key of an error can differ (`cant.apply.symbols` instead of `cant.apply.symbol`).

@@ -335,6 +335,8 @@ impl Checker<'_, '_> {
     /// Reports modifiers outside `allowed`, or two that exclude each other, at token `at`.
     fn allow(&mut self, m: u64, allowed: &[u8], at: usize) {
         let both = |a: &[u8], b: &[u8]| a.iter().any(|x| m >> x & 1 != 0) && b.iter().any(|x| m >> x & 1 != 0);
+        // Only classes can be abstract and also private or static.
+        let class = matches!(self.p.toks.kind(at), CLASS | INTERFACE);
         if self.library_file() {
             return;
         }
@@ -342,7 +344,14 @@ impl Checker<'_, '_> {
             self.error(E::ModifierHere, at);
         } else if both(&[PUBLIC], &[PRIVATE, PROTECTED])
             || both(&[PRIVATE], &[PROTECTED])
-            || both(&[ABSTRACT], &[PRIVATE, STATIC, FINAL, NATIVE, SYNCHRONIZED, DEFAULT])
+            || both(
+                &[ABSTRACT],
+                if class {
+                    &[FINAL]
+                } else {
+                    &[PRIVATE, STATIC, FINAL, NATIVE, SYNCHRONIZED, DEFAULT]
+                },
+            )
             || both(&[DEFAULT], &[PRIVATE, STATIC])
             || both(&[FINAL], &[VOLATILE])
         {
@@ -424,16 +433,7 @@ impl Checker<'_, '_> {
         }
         // What an interface is without saying so counts as said.
         let implied = if interface { 1 << ABSTRACT } else { 0 } | if within { 1 << PUBLIC } else { 0 };
-        self.allow(
-            (mods | implied)
-                & if outer != NONE && (mods >> ABSTRACT & 1 != 0 || interface) {
-                    !(1 << STATIC)
-                } else {
-                    !0
-                },
-            &allowed,
-            tok - 1,
-        );
+        self.allow(mods | implied, &allowed, tok - 1);
         if twice {
             if !member {
                 self.error(E::DuplicateClass, tok - 1);
