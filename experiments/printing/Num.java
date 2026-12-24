@@ -117,40 +117,61 @@ final class Num {
     static double parseDouble(String s) { return Double.longBitsToDouble(parse(s, 52, 1075, 0x7FF, 63)); }
     static float parseFloat(String s) { return Float.intBitsToFloat((int) parse(s, 23, 150, 0xFF, 31)); }
 
-    /** Decimal text to IEEE bits. Hexadecimal text is not handled. */
-    private static long parse(String t, int bits, int bias, int max, int signBit) {
-        t = t.trim();
+    /** Java's message repeats the untrimmed text, and shortens it when it is longer than 1,000. */
+    private static NumberFormatException bad(String s) {
+        int n = s.length();
+        if (n > 1000) s = s.substring(0, 497) + " ... " + s.substring(n - 498);
+        return new NumberFormatException("For input string: \"" + s + "\"");
+    }
+
+    /** Decimal or hexadecimal text to IEEE bits. */
+    private static long parse(String s, int bits, int bias, int max, int signBit) {
+        String t = s.trim();
         int i = 0, n = t.length();
+        if (n == 0) throw new NumberFormatException("empty String");
         long sign = 0, inf = (long) max << bits;
-        if (n > 0 && (t.charAt(0) == '-' || t.charAt(0) == '+')) { if (t.charAt(0) == '-') sign = 1L << signBit; i++; }
+        if ((t.charAt(0) == '-' || t.charAt(0) == '+')) { if (t.charAt(0) == '-') sign = 1L << signBit; i++; }
         if (t.startsWith("NaN", i) && n == i + 3) return inf | 1L << bits - 1;
         if (t.startsWith("Infinity", i) && n == i + 8) return sign | inf;
+        boolean hex = i + 1 < n && t.charAt(i) == '0' && (t.charAt(i + 1) | 32) == 'x';
+        if (hex) i += 2;
         long w = 0;
-        int e = 0, used = 0, start = i;
+        int e = 0, used = 0, start = i, keep = hex ? 15 : 18;
         boolean dot = false, any = false, more = false;
         for (; i < n; i++) {
             char ch = t.charAt(i);
-            if (ch == '.' && !dot) { dot = true; continue; }
-            if (ch < '0' || ch > '9') break;
+            if (ch == '.') {
+                if (dot) throw new NumberFormatException("multiple points");
+                dot = true;
+                continue;
+            }
+            int digit = ch >= '0' && ch <= '9' ? ch - '0' : hex && (ch | 32) >= 'a' && (ch | 32) <= 'f' ? (ch | 32) - 'a' + 10 : -1;
+            if (digit < 0) break;
             any = true;
             if (dot) e--;
-            if (used < 18) { w = w * 10 + ch - '0'; if (w != 0) used++; }
-            else { e++; more |= ch != '0'; }
+            if (used < keep) { w = w * (hex ? 16 : 10) + digit; if (w != 0) used++; }
+            else { e++; more |= digit != 0; }
         }
         int end = i;
-        if (!any) throw new NumberFormatException(t);
+        if (!any) throw bad(s);
         int x = 0;
-        if (i < n && (t.charAt(i) | 32) == 'e') {
+        boolean exponent = i < n && (t.charAt(i) | 32) == (hex ? 'p' : 'e');
+        if (hex && !exponent) throw bad(s);
+        if (exponent) {
             boolean neg = ++i < n && t.charAt(i) == '-';
             if (i < n && (neg || t.charAt(i) == '+')) i++;
             int from = i;
             for (; i < n && t.charAt(i) >= '0' && t.charAt(i) <= '9'; i++) x = Math.min(x * 10 + t.charAt(i) - '0', 99999999);
-            if (i == from) throw new NumberFormatException(t);
+            if (i == from) throw bad(s);
             if (neg) x = -x;
         }
         if (i < n && "fFdD".indexOf(t.charAt(i)) >= 0) i++;
-        if (i != n) throw new NumberFormatException(t);
+        if (i != n) throw bad(s);
         if (w == 0) return sign;
+        if (hex) {
+            int z = Long.numberOfLeadingZeros(w);
+            return sign | pack(w << z, more ? 1 : 0, 63 - z + 4 * e + x, bits, bias, inf);
+        }
         long r = round(w, e + x, bits, bias, inf);
         if (more && r != round(w + 1, e + x, bits, bias, inf)) {
             // More than 18 digits next to a rounding boundary: compare exactly.
@@ -177,12 +198,15 @@ final class Num {
         a[5] = (int) (w << z >>> 32);
         a[4] = (int) (w << z);
         int[] m = mul(a, pow10(e));
-        int top = 64 - z + log2p10(e) - shifted;   // value is in [2^top, 2^(top+1))
+        return pack(pair(m, 4), pair(m, 2), 64 - z + log2p10(e) - shifted, bits, bias, inf);
+    }
+
+    /** Rounds the mantissa hi:mid, top bit set, of a value in [2^top, 2^(top+1)). */
+    private static long pack(long hi, long mid, int top, int bits, int bias, long inf) {
         int be = top + bias - bits;
         if (be >= (int) (inf >>> bits)) return inf;
         int drop = 63 - bits + (be < 1 ? 1 - be : 0);
         if (drop > 64) return 0;
-        long hi = pair(m, 4), mid = pair(m, 2);
         long c = drop == 64 ? 0 : hi >>> drop;
         long halfBit = 1L << drop - 1, rest = hi & (halfBit << 1) - 1;
         boolean tie = rest == halfBit && mid == 0 || rest == halfBit - 1 && mid == -1;

@@ -25,6 +25,34 @@ Use the Schubfach method with **no table**: compute the one power of ten it need
 - [measured] Parsing: 0 mismatches as `double` and as `float` over 4 million random texts, the special values above, and almost 60,000 points, most of them exactly halfway between two values, with a text just above and just below each.
 - [measured] The first version of the parser was wrong (it guessed a normalization shift, and missed an overflow). Random printed values alone rarely showed it; mixed `digits e exponent` texts did. Keep that kind of test.
 
+### Hexadecimal text and error messages
+
+- [measured] `CheckText.java`: 0 differences in 55 million calls, comparing the result or the exception with its message; 32 million of them throw. This includes 5.6 million hexadecimal texts with exact halfway points and subnormals (`CheckText 200000`; `run.sh` uses 50,000).
+- [measured] Hexadecimal text needs no power of ten and no exact comparison: 15 digits, one bit for "something follows", and the rounding step that decimal text uses.
+- [measured] Messages when reading `double` and `float`, in this order:
+
+| Case | Message |
+|---|---|
+| null | a `NullPointerException`: `Cannot invoke "String.length()" because "in" is null` |
+| nothing left after `trim()` | `empty String` |
+| a second point, before any other wrong character | `multiple points` |
+| anything else | `For input string: "..."`, with the text before `trim()` |
+
+- [measured] In that last message, a text longer than 1,000 characters becomes its first 497, ` ... `, and its last 498. `Integer.parseInt` and the others never shorten.
+- [measured] Messages when reading integers:
+
+| Case | Message |
+|---|---|
+| null | `Cannot parse null string` (`decode` throws a `NullPointerException`) |
+| wrong radix | `radix 1 less than Character.MIN_RADIX`, `radix 37 greater than Character.MAX_RADIX` |
+| wrong character, or too large for `int` or `long` | `For input string: "x"`, plus ` under radix 16` unless the radix is 10 |
+| too large for `short` or `byte` | `Value out of range. Value:"300" Radix:10`; for `decode`, `Value 300 out of range from input 300` |
+| unsigned, with a minus | `Illegal leading minus sign on unsigned string -1.` |
+| unsigned, too large | `String value 4294967296 exceeds range of unsigned int.`, unless a wrong character comes first |
+| part of a text (`parseInt(s, from, to, radix)`) | `Error at index 2 in: "12x"`, counted from `from` |
+| `decode`, sign after the prefix | `Sign character in wrong position` |
+| `decode`, empty text | `Zero length string` |
+
 ### Size
 
 - [measured] Printing is about 1,150 bytes of JVM bytecode, the power routine included, and has 0 bytes of tables.
@@ -73,12 +101,13 @@ Dragonbox and Schubfach are the fast methods. Match their output, not their spee
 3. Return digits and exponent from one inner routine, so that `%f`, `StringBuilder.append` and `println` share it.
 4. Parsing: the same `pow10`, using the first 18 digits. If digits were dropped, round both `w` and `w + 1`; equal results are final. Only the rest needs an exact comparison.
 5. That exact comparison uses `BigDecimal` in the prototype. Qahwa needs a small big-integer compare for it, included only when `parseDouble` is reachable.
-6. Milestone 1, step 7: reuse `Check.java`'s value sets, and check all 661 powers exactly.
+6. Error messages follow the two tables above; `Ints.java` is the model for integers.
+7. Milestone 1, step 7: reuse `Check.java`'s value sets, and check all 661 powers exactly.
 
 ## Still unknown
 
 - Size and speed in Qahwa's own output. The WebAssembly numbers come from Rust with linear memory, not from WasmGC arrays.
 - WebAssembly size of `float` printing (expected to be small, since the routine is shared) and of parsing.
 - Size of the exact comparison for long inputs.
-- Hexadecimal text (`0x1p3`) and the messages of `NumberFormatException`: not built or probed.
+- The sub-range overloads with a null text or a wrong range, and the messages of the unsigned ones, were probed but are not in the model.
 - All 2^32 `float` values. At the measured rate this takes under 20 minutes on one core; run it once on the ported version.
