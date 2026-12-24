@@ -1,0 +1,209 @@
+ProductName:		macOS
+ProductVersion:		27.2.1
+BuildVersion:		26B7131
+Apple M6
+wasm-tools 1.264.0
+2026.12.5 macos-arm64 (2026-12-07)
+version | WebAssembly.JSTag | legacy catch, GC payload | try_table catch, GC payload | catch_all_ref + throw_ref | try_table with no catch | null exnref in a local | legacy catch JSTag | try_table catch JSTag
+v22.24.0 | yes | yes | yes | yes | yes | yes | yes | yes
+node v22.24.0, V8 12.4.254.21-node.57, arm64, flags: --liftoff-only
+
+  function                                      wasm bytes  machine code
+  call only                                              4           100
+  legacy try, catch by tag                              16           252
+  try_table, catch by tag                               22           248
+  legacy try, catch_all, rethrow                        10           132
+  try_table, catch_all_ref, throw_ref                   15           128
+  try_table, catch by tag, throw                        18           316
+  5 more calls in a plain function                      14           240
+  5 more calls inside the try_table                     32           472
+  finally copied to 3 exits, 5-byte body                54           484
+  finally shared, 5-byte body                           68           532
+  finally copied to 3 exits, 21-byte body              105           628
+  finally shared, 21-byte body                          85           580
+node v22.24.0, V8 12.4.254.21-node.57, arm64, flags: --liftoff-only
+Verified checksums after each catch, rethrow and return-code path at two iteration counts.
+
+Entering, throwing and catching (one step)
+  call, no try                                       median       1.83  min       1.75 ns
+  call in legacy try                                 median       1.87  min       1.79 ns
+  call in try_table                                  median       1.92  min       1.82 ns
+  call in try_table with catch_all_ref               median       1.87  min       1.82 ns
+  new exception object, not thrown                   median       2.19  min       2.07 ns
+  legacy: throw and catch in one function            median      75.60  min      72.00 ns
+  try_table: throw and catch in one function         median      75.77  min      72.57 ns
+  legacy: callee throws                              median      93.36  min      91.19 ns
+  try_table: callee throws                           median      92.98  min      89.24 ns
+  try_table: callee creates and throws               median      96.89  min      90.15 ns
+  try_table: callee records host stack, throws       median    3130.43  min    2929.72 ns
+  try_table: host throws WebAssembly.Exception       median     319.85  min     306.60 ns
+  two catch clauses with tags, second matches        median      99.75  min      92.83 ns
+  one tag, wrong class, rethrown and caught outside  median     155.47  min     147.08 ns
+  host call that does nothing                        median       2.81  min       2.60 ns
+  host call that makes an Error                      median    2994.89  min    2795.54 ns
+
+Throwing or returning a failure through frames: ns, median/min
+  frames                                 1               2               5              10              20              50
+  plain                        129.2/119.2     146.3/136.8     203.3/189.5     289.5/273.4     562.3/521.9   1196.7/1085.3
+  legacyAll                    206.2/194.6     297.2/279.4     537.2/509.7     942.4/873.2   1837.5/1665.7   5001.7/4763.4
+  modernAll                    204.3/192.0     295.3/268.8     541.2/507.1     958.6/854.1   1813.5/1718.5   4954.3/4571.1
+  throwAgain                   228.5/214.4     341.8/314.6     658.7/607.2   1448.7/1368.3   2779.6/2559.4   6716.1/6273.1
+  pending                          4.2/3.9         6.0/5.4       11.5/10.5       21.7/19.9       42.8/38.0     181.7/116.5
+  multi                            3.7/3.3         5.8/5.5       10.8/10.2       20.8/20.0       39.6/36.8     198.2/135.5
+
+The same calls when nothing is thrown: ns, median/min
+  frames                                 1               2               5              10              20              50
+  success, exceptions              3.2/3.0         4.9/4.6        10.6/9.7       21.1/18.4       38.7/31.4     181.1/107.6
+  success, pending                 3.5/3.2         5.6/5.2       11.0/10.5       20.5/18.6       40.1/35.7     190.4/119.4
+  success, multi                   3.5/3.2         5.5/5.3       10.9/10.1       21.5/19.6       40.8/37.2     150.7/123.1
+node v22.24.0, V8 12.4.254.21-node.57, arm64, flags: --liftoff-only
+Verified 27 success-path checksums at two iteration counts.
+
+Per operation. "extra" is the difference from the first line of the group.
+
+null, before struct.get                    ns median/min  extra ns (min)  extra wasm B  extra code B
+  struct.get, engine traps                     0.32/0.30            0.00          0.00          0.00
+  is_null, if, call                            0.45/0.42            0.12         11.00         67.50
+  is_null, br_if to shared exit                0.47/0.42            0.12          5.00         32.50
+  br_on_null to shared exit                    0.33/0.31            0.01          2.00          7.50
+  ref.as_non_null (traps)                      0.32/0.31            0.01          1.00          0.00
+array bounds, before array.get             ns median/min  extra ns (min)  extra wasm B  extra code B
+  array.get, engine traps                      0.45/0.42            0.00          0.00          0.00
+  compare with array.len, if, call             0.78/0.73            0.31         19.00        106.00
+  compare with array.len, br_if                0.77/0.72            0.30          9.00         44.50
+  compare with a cached length, br_if          0.62/0.57            0.15          7.00         24.50
+  index saved in a global                      0.63/0.59            0.17          4.00         12.50
+  null check and bounds check                  0.94/0.87            0.45         30.00        173.50
+int division                               ns median/min  extra ns (min)  extra wasm B  extra code B
+  i32.div_s, engine traps                      0.48/0.46            0.00          0.00          0.00
+  zero check                                   0.50/0.49            0.03         11.00         55.50
+  through i64.div_s, no -1 case                0.48/0.46            0.00          3.00         12.00
+  zero check, separate -1 branch               0.51/0.48            0.02         25.00         94.50
+  one test for 0 and -1                        0.51/0.48            0.02         28.00        102.50
+  constant divisor, no check                   0.46/0.45           -0.01          0.00          0.00
+int remainder                              ns median/min  extra ns (min)  extra wasm B  extra code B
+  i32.rem_s, engine traps                      0.48/0.46            0.00          0.00          0.00
+  zero check                                   0.52/0.50            0.04         11.00         55.50
+long division                              ns median/min  extra ns (min)  extra wasm B  extra code B
+  i64.div_s, engine traps                      0.47/0.46            0.00          0.00          0.00
+  one test for 0 and -1                        0.52/0.49            0.03         29.00        126.50
+cast, then read a field                    ns median/min  extra ns (min)  extra wasm B  extra code B
+  no cast                                      0.30/0.30            0.00          0.00          0.00
+  ref.cast, engine traps                       0.54/0.50            0.20          3.00         53.00
+  br_on_cast_fail to shared exit               0.55/0.51            0.22          6.00         64.00
+  ref.test, if, call, then ref.cast            0.99/0.87            0.58         17.00        164.50
+new int[8]                                 ns median/min  extra ns (min)  extra wasm B  extra code B
+  array.new_default, engine traps              4.82/3.86            0.00          0.00          0.00
+  check for a negative size                    4.67/3.88            0.02         17.00         59.50
+node v22.24.0, V8 12.4.254.21-node.57, arm64, flags: --liftoff-only
+Verified checksums: array sum=3000, matrix multiply=1828224, linked list=499500, sieve=168; all matrix cells checked.
+Verified 46 failure/ordering cases across the checked modes, including positive controls.
+
+one whole run                        us median/min   wasm B   code B
+array sum: traps                         1.09/0.93       75      352
+array sum: inline                        1.63/1.41      121      584
+array sum: cold is_null                  1.61/1.41      117      536
+array sum: cold br_on_null               1.45/1.23      111      476
+array sum: proven                        0.93/0.82       87      372
+matrix multiply: traps                 33.55/27.74      196      776
+matrix multiply: inline                61.62/53.37      406     1800
+matrix multiply: cold is_null          62.00/54.25      370     1488
+matrix multiply: cold br_on_null       53.29/46.63      352     1340
+linked list: traps                       1.05/0.92       61      308
+linked list: inline                      1.42/1.23       83      436
+linked list: cold is_null                1.43/1.26       87      440
+linked list: cold br_on_null             1.13/1.01       81      384
+linked list: proven                      1.13/1.02       62      260
+sieve: traps                             2.40/2.18      129      616
+sieve: inline                            3.29/2.90      196      968
+sieve: cold is_null                      3.30/2.96      184      864
+sieve: cold br_on_null                   3.04/2.57      178      808
+sieve: proven                            2.29/2.04      129      568
+node v22.24.0, V8 12.4.254.21-node.57, arm64, flags: --liftoff-only
+Verified checksums: array sum=3000, matrix multiply=1828224, linked list=499500, sieve=168; all matrix cells checked.
+Verified 46 failure/ordering cases across the checked modes, including positive controls.
+
+one whole run                        us median/min   wasm B   code B
+array sum: traps                         0.92/0.80       75      352
+array sum: inline                        1.46/1.23      121      584
+array sum: cold is_null                  1.44/1.25      117      536
+array sum: cold br_on_null               1.29/1.14      111      476
+array sum: proven                        0.81/0.73       87      372
+matrix multiply: traps                 30.02/25.63      196      776
+matrix multiply: inline                55.93/50.48      406     1800
+matrix multiply: cold is_null          55.72/50.15      370     1488
+matrix multiply: cold br_on_null       47.97/41.04      352     1340
+linked list: traps                       0.96/0.84       61      308
+linked list: inline                      1.32/1.17       83      436
+linked list: cold is_null                1.33/1.16       87      440
+linked list: cold br_on_null             1.02/0.94       81      384
+linked list: proven                      1.17/1.02       62      260
+sieve: traps                             2.14/1.87      129      616
+sieve: inline                            2.89/2.61      196      968
+sieve: cold is_null                      2.89/2.65      184      864
+sieve: cold br_on_null                   2.66/2.41      178      808
+sieve: proven                            2.05/1.85      129      568
+node v22.24.0, V8 12.4.254.21-node.57, arm64, flags: --liftoff-only
+
+Each cell: called directly / through a JS frame / through a JS frame that converts the error
+
+catch_all
+  throw $java            caught / caught / caught
+  divide by zero         escapes / escapes / caught
+  MIN_VALUE / -1         escapes / escapes / caught
+  null dereference       escapes / escapes / caught
+  array index            escapes / escapes / caught
+  failed cast            escapes / escapes / caught
+  array too large        escapes / escapes / caught
+  unreachable            escapes / escapes / caught
+  stack overflow         escapes / escapes / caught
+  stack overflow in JS   escapes / escapes / caught
+  JS throws RangeError   caught / caught / caught
+catch JSTag
+  throw $java            escapes / escapes / escapes
+  divide by zero         escapes / escapes / escapes
+  MIN_VALUE / -1         escapes / escapes / escapes
+  null dereference       escapes / escapes / escapes
+  array index            escapes / escapes / escapes
+  failed cast            escapes / escapes / escapes
+  array too large        escapes / escapes / escapes
+  unreachable            escapes / escapes / escapes
+  stack overflow         escapes / escapes / escapes
+  stack overflow in JS   escapes / escapes / escapes
+  JS throws RangeError   caught / caught / escapes
+try_table catch_all
+  throw $java            caught / caught / caught
+  divide by zero         escapes / escapes / caught
+  MIN_VALUE / -1         escapes / escapes / caught
+  null dereference       escapes / escapes / caught
+  array index            escapes / escapes / caught
+  failed cast            escapes / escapes / caught
+  array too large        escapes / escapes / caught
+  unreachable            escapes / escapes / caught
+  stack overflow         escapes / escapes / caught
+  stack overflow in JS   escapes / escapes / caught
+  JS throws RangeError   caught / caught / caught
+try_table catch_all_ref
+  throw $java            caught / caught / caught
+  divide by zero         escapes / escapes / caught
+  MIN_VALUE / -1         escapes / escapes / caught
+  null dereference       escapes / escapes / caught
+  array index            escapes / escapes / caught
+  failed cast            escapes / escapes / caught
+  array too large        escapes / escapes / caught
+  unreachable            escapes / escapes / caught
+  stack overflow         escapes / escapes / caught
+  stack overflow in JS   escapes / escapes / caught
+  JS throws RangeError   caught / caught / caught
+try_table catch JSTag
+  throw $java            escapes / escapes / escapes
+  divide by zero         escapes / escapes / escapes
+  MIN_VALUE / -1         escapes / escapes / escapes
+  null dereference       escapes / escapes / escapes
+  array index            escapes / escapes / escapes
+  failed cast            escapes / escapes / escapes
+  array too large        escapes / escapes / escapes
+  unreachable            escapes / escapes / escapes
+  stack overflow         escapes / escapes / escapes
+  stack overflow in JS   escapes / escapes / escapes
+  JS throws RangeError   caught / caught / escapes
