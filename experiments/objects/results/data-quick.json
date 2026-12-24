@@ -1,0 +1,838 @@
+{
+ "array read / int[] as bare array": {
+  "n22-liftoff": {
+   "med": 0.12660121917725187,
+   "min": 0.11924934387206744,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.0651776790618883,
+   "min": 0.05524349212646427,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 0.10941457748413015,
+   "min": 0.1128311157226575,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 0.06507825851440324,
+   "min": 0.05895900726318229,
+   "tierOk": true
+  }
+ },
+ "array read / int[] wrapped, data loaded each time": {
+  "n22-liftoff": {
+   "med": 0.18620586395263572,
+   "min": 0.20468235015868957,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.061015129089351874,
+   "min": 0.08088302612305312,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 0.647227287292471,
+   "min": 0.21199417114257424,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 0.024884939193723282,
+   "min": 0.06620073318481699,
+   "tierOk": true
+  }
+ },
+ "array read / byte[]": {
+  "n22-liftoff": {
+   "med": 0.49118232727048855,
+   "min": 0.22379493713379311,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.061362981796263726,
+   "min": 0.061601400375366426,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 0.3125276565551881,
+   "min": 0.24302864074707264,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 0.04292535781861035,
+   "min": 0.03248453140258884,
+   "tierOk": true
+  }
+ },
+ "array read / char[]": {
+  "n22-liftoff": {
+   "med": 0.24068450927732843,
+   "min": 0.22745227813720648,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.06726384162903694,
+   "min": 0.06252527236939025,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 0.3108978271484177,
+   "min": 0.22546386718751882,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 0.08682394027710236,
+   "min": 0.05962467193602525,
+   "tierOk": true
+  }
+ },
+ "array read / double[]": {
+  "n22-liftoff": {
+   "med": 0.26377010345456486,
+   "min": 0.25153064727782254,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.06065750122070121,
+   "min": 0.07502222061158303,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": -0.03703498840332839,
+   "min": -0.5341396331787229,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 0.11523532867432082,
+   "min": 0.12044095993042733,
+   "tierOk": true
+  }
+ },
+ "array read / wrapped length": {
+  "n22-liftoff": {
+   "med": 0.14154148101806155,
+   "min": 0.1299390792846829,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": -0.02001714706420792,
+   "min": -0.019033670425416902,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 0.14579296112060025,
+   "min": 0.17587375640868785,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": -0.009794950485219429,
+   "min": -0.013311862945557685,
+   "tierOk": true
+  }
+ },
+ "array read / A[] as array of Object, no cast": {
+  "n22-liftoff": {
+   "med": 0.44000148773193726,
+   "min": 0.3965301513671974,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.18018484115598699,
+   "min": 0.1385407447815031,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 0.29393100738523165,
+   "min": 0.28061866760254406,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 0.20110607147216938,
+   "min": 0.18169498443602536,
+   "tierOk": true
+  }
+ },
+ "array read / A[] as array of Object, ref.cast, field": {
+  "n22-liftoff": {
+   "med": 0.7433490753173879,
+   "min": 0.7160902023315232,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.4558568000793256,
+   "min": 0.2886652946472348,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 0.919261932373031,
+   "min": 0.8258819580077986,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 0.39223861694338946,
+   "min": 0.3462033271789595,
+   "tierOk": true
+  }
+ },
+ "array read / A[] as its own array type, field": {
+  "n22-liftoff": {
+   "med": 0.3894567489624086,
+   "min": 0.388781547546363,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.14885234832765934,
+   "min": 0.09934139251708,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 0.43253040313720825,
+   "min": 0.4066629409790181,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 0.1608929634094316,
+   "min": 0.15666103363038406,
+   "tierOk": true
+  }
+ },
+ "array write / int[] as bare array": {
+  "n22-liftoff": {
+   "med": 0.2620620727538704,
+   "min": 0.222682952880852,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.06563448905945739,
+   "min": 0.07595610618591062,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 0.20770263671872563,
+   "min": 0.21982288360593358,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 0.0694887638091993,
+   "min": 0.05840277671813831,
+   "tierOk": true
+  }
+ },
+ "array write / Object[], no store check": {
+  "n22-liftoff": {
+   "med": 0.31181144714354564,
+   "min": 0.2518892288207262,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.15135622024535067,
+   "min": 0.1255273818969859,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 0.27958488464354053,
+   "min": 0.24354457855226042,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 0.12300443649290618,
+   "min": 0.09892368316651869,
+   "tierOk": true
+  }
+ },
+ "array write / wrapped, no store check": {
+  "n22-liftoff": {
+   "med": 0.8349819183349569,
+   "min": 0.4367036819458094,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.27902889251709706,
+   "min": 0.24151849746707493,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 0.4770364761352386,
+   "min": 0.4297895431518107,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 0.22210693359378747,
+   "min": 0.20605278015138834,
+   "tierOk": true
+  }
+ },
+ "array write / wrapped, store check by class id range": {
+  "n22-liftoff": {
+   "med": 1.1226348876952532,
+   "min": 1.12294960021974,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.5399379730224702,
+   "min": 0.49304962158202736,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 1.1905040740966795,
+   "min": 1.0507106781004056,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 0.5131359100341764,
+   "min": 0.45742559432983754,
+   "tierOk": true
+  }
+ },
+ "array allocate / int[0] bare": {
+  "n22-liftoff": {
+   "med": 3.5575218200684446,
+   "min": 3.058589935302659,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 2.7246475219726287,
+   "min": 2.5118980407714835,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 3.361545562743972,
+   "min": 3.016155242919864,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 2.9900875091552197,
+   "min": 2.51245498657216,
+   "tierOk": true
+  }
+ },
+ "array allocate / int[0] wrapped": {
+  "n22-liftoff": {
+   "med": 5.069889068603584,
+   "min": 4.381179809570361,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 3.434181213378797,
+   "min": 3.1592063903808887,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 4.5653991699217205,
+   "min": 4.348915100097633,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 3.7374496459961857,
+   "min": 3.356773376464797,
+   "tierOk": true
+  }
+ },
+ "array allocate / int[16] bare": {
+  "n22-liftoff": {
+   "med": 7.323905944824419,
+   "min": 6.683670043945191,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 6.310462951659903,
+   "min": 5.943298339844156,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 7.633522033691827,
+   "min": 7.2549209594726864,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 6.815277099609177,
+   "min": 6.037719726562606,
+   "tierOk": true
+  }
+ },
+ "array allocate / int[16] wrapped": {
+  "n22-liftoff": {
+   "med": 9.662307739258246,
+   "min": 9.05481719970687,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 8.637420654296694,
+   "min": 8.276947021484439,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 8.493743896484386,
+   "min": 8.09446716308615,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 7.884025573730302,
+   "min": 6.732940673828073,
+   "tierOk": true
+  }
+ },
+ "array allocate / int[256] bare": {
+  "n22-liftoff": {
+   "med": 78.64123535156197,
+   "min": 74.84185791015521,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 26.540100097657838,
+   "min": 24.36953735351563,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 77.27813720703053,
+   "min": 75.77264404296999,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 23.683532714842762,
+   "min": 21.4119110107415,
+   "tierOk": true
+  }
+ },
+ "array allocate / int[256] wrapped": {
+  "n22-liftoff": {
+   "med": 79.03540039062504,
+   "min": 76.4541015624981,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 26.594787597655074,
+   "min": 23.99063110351124,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 77.23999023437345,
+   "min": 74.37133789062884,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 23.90798950195269,
+   "min": 22.609710693354685,
+   "tierOk": true
+  }
+ },
+ "array copy / char[8] array.copy": {
+  "n22-liftoff": {
+   "med": 8.71690368652294,
+   "min": 7.222808837890633,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 3.0631999969482364,
+   "min": 2.3130588531494483,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 5.417030334472746,
+   "min": 4.76726150512672,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 2.7306098937987087,
+   "min": 2.1672267913818657,
+   "tierOk": true
+  }
+ },
+ "array copy / char[8] loop": {
+  "n22-liftoff": {
+   "med": 8.96580505371043,
+   "min": 8.009277343749757,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 3.0009002685545476,
+   "min": 2.596694946288558,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 8.473716735839677,
+   "min": 8.34178924560532,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 2.7524642944335915,
+   "min": 2.5705490112304905,
+   "tierOk": true
+  }
+ },
+ "array copy / char[64] array.copy": {
+  "n22-liftoff": {
+   "med": 8.275672912597468,
+   "min": 7.989250183105049,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 2.4166107177735383,
+   "min": 2.416931152343475,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 5.030311584472685,
+   "min": 4.804603576659752,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 2.3380889892575354,
+   "min": 2.3285522460936985,
+   "tierOk": true
+  }
+ },
+ "array copy / char[64] loop": {
+  "n22-liftoff": {
+   "med": 72.1231689453164,
+   "min": 68.42041015624883,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 28.27835083007643,
+   "min": 22.553771972657483,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 86.32922363280976,
+   "min": 73.23962402343287,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 24.884552001953885,
+   "min": 22.115081787109705,
+   "tierOk": true
+  }
+ },
+ "array copy / char[1024] array.copy": {
+  "n22-liftoff": {
+   "med": 8.571304321289276,
+   "min": 8.209861755371396,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 2.314329147338947,
+   "min": 2.1909084320069234,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 5.50238418579093,
+   "min": 5.0142631530759525,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 2.438861846923695,
+   "min": 2.430995941162103,
+   "tierOk": true
+  }
+ },
+ "array copy / char[1024] loop": {
+  "n22-liftoff": {
+   "med": 1244.9541015624454,
+   "min": 1172.9326171875387,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 390.4013671874873,
+   "min": 382.58886718745,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 1112.997070312538,
+   "min": 1090.5761718750239,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 395.7109375000711,
+   "min": 375.16308593754655,
+   "tierOk": true
+  }
+ },
+ "box / Integer always allocated": {
+  "n22-liftoff": {
+   "med": 3.265380859374979,
+   "min": 2.8463973999019734,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 2.5326385498050143,
+   "min": 2.4250335693355893,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 3.4707412719728326,
+   "min": 2.9115676879881702,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 2.590179443359274,
+   "min": 2.4927444458007835,
+   "tierOk": true
+  }
+ },
+ "box / Integer cache, hit": {
+  "n22-liftoff": {
+   "med": 0.35059452056882423,
+   "min": 0.3088321685791335,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.2824063301086065,
+   "min": 0.2622208595275577,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 0.1375675201415469,
+   "min": 0.31010246276863207,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 0.29553985595701276,
+   "min": 0.28993701934812305,
+   "tierOk": true
+  }
+ },
+ "box / Integer cache, miss": {
+  "n22-liftoff": {
+   "med": 3.3839492797850186,
+   "min": 3.170333862304812,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 2.614257812499823,
+   "min": 2.479949951171654,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 3.5715179443366813,
+   "min": 3.066070556639877,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 2.6585235595702645,
+   "min": 2.5404281616208357,
+   "tierOk": true
+  }
+ },
+ "box / i31ref, allocate above 31 bits (breaks ==)": {
+  "n22-liftoff": {
+   "med": 0.07692909240717988,
+   "min": 0.05145931243892999,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.15763378143307483,
+   "min": 0.16317749023433406,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": -0.24724006652838276,
+   "min": 0.002424240112364022,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 0.15262746810916322,
+   "min": 0.15101814270022507,
+   "tierOk": true
+  }
+ },
+ "unbox from Object[] / ref.cast to final Integer + get": {
+  "n22-liftoff": {
+   "med": 0.2834396362304259,
+   "min": 0.27219390869145843,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.035902023315425094,
+   "min": 0.06449222564693839,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 0.23702812194817488,
+   "min": 0.2947645187378889,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 0.28042030334471735,
+   "min": 0.10776519775396003,
+   "tierOk": true
+  }
+ },
+ "unbox from Object[] / class id check, ref.cast + get": {
+  "n22-liftoff": {
+   "med": 0.6693601608276107,
+   "min": 0.511607170105015,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.09115552902219312,
+   "min": 0.12830924987793957,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 0.7635765075684423,
+   "min": 0.6647109985352673,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 0.14746236801148294,
+   "min": 0.11543464660643439,
+   "tierOk": true
+  }
+ },
+ "unbox from Object[] / i31ref with struct fallback": {
+  "n22-liftoff": {
+   "med": 0.588336944580027,
+   "min": 0.26802158355709005,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": -0.06368756294249643,
+   "min": -0.06092572212221801,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 0.4252586364747284,
+   "min": 0.3534946441650661,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": -0.003476619720463401,
+   "min": -0.003973960876460427,
+   "tierOk": true
+  }
+ },
+ "class initialization / static field read, no check": {
+  "n22-liftoff": {
+   "med": 0.02193450927725875,
+   "min": -0.11241436004641187,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.00020837783815076324,
+   "min": 0.0005564689635733505,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": -0.0564260482789191,
+   "min": -0.036001205444406194,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": -0.0015795230865443821,
+   "min": -0.0013608932494910304,
+   "tierOk": true
+  }
+ },
+ "class initialization / static field read, inline flag check": {
+  "n22-liftoff": {
+   "med": -0.2969899177551337,
+   "min": -0.21076202392578472,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.23945188522343613,
+   "min": 0.12600421905515063,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": -0.3452301025390304,
+   "min": -0.12564563751221985,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 0.0028409957885571283,
+   "min": 0.001947164535512358,
+   "tierOk": true
+  }
+ },
+ "class initialization / static field read, call to a guarded clinit (J2CL)": {
+  "n22-liftoff": {
+   "med": 0.41190910339376774,
+   "min": 0.5209445953370094,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.7994174957273379,
+   "min": 0.7817354202271486,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 0.8821487426759547,
+   "min": 1.017810821533037,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": 0.001043081283510789,
+   "min": 0.0021755695342841937,
+   "tierOk": true
+  }
+ },
+ "class initialization / static field read, call_ref redirected to a no-op": {
+  "n22-liftoff": {
+   "med": 1.0748710632323915,
+   "min": 1.2319087982178618,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.8270339965821445,
+   "min": 0.7638130187987476,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 1.8878765106200568,
+   "min": 1.8626060485839746,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": -0.000595808029161312,
+   "min": -0.00021862983705335168,
+   "tierOk": true
+  }
+ },
+ "class initialization / static method call, no check": {
+  "n22-liftoff": {
+   "med": 0.29130744934086245,
+   "min": 0.335018157958931,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.7669525146484536,
+   "min": 0.7614288330078968,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 0.8687171936033398,
+   "min": 0.9427852630614769,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": -0.0014007091522902013,
+   "min": -0.0011920928955338334,
+   "tierOk": true
+  }
+ },
+ "class initialization / static method call, check in callee": {
+  "n22-liftoff": {
+   "med": 0.5360431671143969,
+   "min": 0.4580020904541675,
+   "tierOk": true
+  },
+  "n22-default": {
+   "med": 0.08225440978988294,
+   "min": 0.08376502990715962,
+   "tierOk": true
+  },
+  "n26-liftoff": {
+   "med": 0.2779159545900859,
+   "min": 0.31018257141122474,
+   "tierOk": true
+  },
+  "n26-default": {
+   "med": -0.0028908252715448626,
+   "min": -0.0025730133056188313,
+   "tierOk": true
+  }
+ }
+}

@@ -1,0 +1,16 @@
+# strings — Node v22.24.0, V8 12.4.254.21-node.57, darwin arm64, --liftoff-only
+Raw ns per iteration (median, minimum), 9 samples in each of 3 fresh processes.
+Window includes the Wasm loop and all work done by its body.
+
+charAt, 8 units per input / wrapped packed i16                     2.01 (1.77)
+charAt, 8 units per input / wrapped JS string builtin              4.85 (4.69)
+equals, 8 units per input / wrapped packed i16                     10.10 (8.98)
+equals, 8 units per input / wrapped JS string builtin              6.38 (6.04)
+concat, 8 units per input / wrapped packed i16                     30.03 (25.62)
+concat, 8 units per input / wrapped JS string builtin              10.62 (9.07)
+copy to host string, 8 units per input / fromCharCodeArray         17.88 (14.70)
+equals, 64 units per input / wrapped packed i16                    65.36 (56.91)
+equals, 64 units per input / wrapped JS string builtin             8.68 (8.06)
+concat, 64 units per input / wrapped packed i16                    65.29 (59.80)
+concat, 64 units per input / wrapped JS string builtin             11.06 (8.88)
+copy to host string, 64 units per input / fromCharCodeArray        29.10 (23.99)

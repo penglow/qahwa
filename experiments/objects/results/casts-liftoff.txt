@@ -1,0 +1,12 @@
+# casts — Node v22.24.0, V8 12.4.254.21-node.57, darwin arm64, --liftoff-only
+Raw ns per iteration (median, minimum), 9 samples in each of 3 fresh processes.
+Window includes the Wasm loop and all work done by its body.
+
+checked class cast / br_on_cast to nullable B, then read           2.48 (2.24)
+checked class cast / ref.test then ref.cast, then read             2.58 (2.44)
+instanceof interface / class-id range                              2.00 (1.74)
+checked interface cast / class-id range                            2.02 (1.92)
+instanceof interface / packed slot and ref.test                    2.13 (1.89)
+checked interface cast / packed slot and ref.test                  2.24 (2.17)
+instanceof interface / per-interface bitset                        1.95 (1.73)
+checked interface cast / per-interface bitset                      2.01 (1.93)

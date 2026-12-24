@@ -1,0 +1,13 @@
+no fields                    16.0 bytes
+class id                     24.0 bytes
+class id + hash              24.0 bytes
+vtable ref                   24.0 bytes
+vtable ref + hash            32.0 bytes
+three refs + hash            48.0 bytes
+class id, 1 int              24.0 bytes
+class id + hash, 1 int       32.0 bytes
+class id + hash, 2 ints      32.0 bytes
+class id, 1 ref              32.0 bytes
+class id + hash, 1 ref       32.0 bytes
+vtable ref + hash, 1 int     32.0 bytes
+vtable ref + hash, 1 ref     40.0 bytes
