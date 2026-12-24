@@ -1,6 +1,6 @@
 # Status
 
-**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestone 2 is being built: steps 1 to 10 and 12 are done; the hour of random programs of step 11 is running, and the review of step 13 comes next. This page is updated after every step.
+**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestone 2 is being built: steps 1 to 10 and 12 are done; the review of step 13 is under way, and the hour of random programs of step 11 runs again after its fixes. This page is updated after every step.
 
 ## Milestone 1
 
@@ -31,9 +31,9 @@ The [plan](milestone-2.md) is written.
 | 9 Strings | done: all 12 programs of `tests/strings` pass. `tools/compare/methods Strings` sends random strings through every method of `String` and `StringBuilder` that we have: one million strings from 5 seeds gave the same results as the JDK. `methods Library` does it for the static methods of `Integer`, `Long`, `Double`, `Boolean`, `Character` (all 1,114,112 code points) and `Math`, and for `System.arraycopy`: 1.2 million rounds, no difference. `tools/compare/failures` compares 164 calls that fail: the message and the program's own lines are always the same |
 | Size after step 9 | Abdullah set 400 KB for the finished compiler. The plain estimate is about 515 KB, so each part has a tighter budget and step 10 also shrank other parts; see [the plan](milestone-2.md) |
 | 10 Stored library | done: `tools/compare/stored` compiles all 398 programs of `tests/` and `tools/compare` with the stored library and with its sources; the 225 modules are the same byte for byte. The compiler went from 379 to 271 KB. The first compilation of a small program takes 0.41 ms instead of 2.3, later ones 0.10 instead of 0.69 (native build) |
-| 11 Random programs | `tools/fuzz/objects.py` writes random programs with class families, arrays and strings and compares output, traces and first errors with the JDK. The differences it found are fixed. A run of an hour on the current code is still going. With a mistake put into 30% of the programs, about 3 of 5,000 give another first error than `javac`, all for unusual broken syntax |
+| 11 Random programs | `tools/fuzz/objects.py` writes random programs with class families, arrays and strings and compares output, traces and first errors with the JDK. The differences it found are fixed. The run of an hour is repeated after the fixes from the review, because the code changed. With a mistake put into 30% of the programs, about 3 of 5,000 give another first error than `javac`, all for unusual broken syntax |
 | 12 Speed | done: [speed.md](speed.md). Of 18 benchmarks we are faster than TeaVM on 14, level on Digits and Sieve, 8% slower on Mandelbrot, and slower on PrintDoubles, where TeaVM's output is wrong. First compilation of 4.8 KB: 5.1 ms (target 9). Compiler 290 KB |
-| 13 Review | not started |
+| 13 Review | under way: two reviewers, one for the checker, one for the generated code and the library. Fixed so far: a parameter with the name of a type in front of `.this` or `.super` stopped the compiler |
 
 ## Done before
 
