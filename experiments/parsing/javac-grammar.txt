@@ -1,0 +1,112 @@
+== less-than-args
+     1	class Main {
+     2	  static void g(boolean x, boolean y) {}
+     3	  static void f(int a, int b, int c, int d) { g(a < b, c > (d)); }
+     4	}
+OK
+== cast-minus-prim
+     1	class Main {
+     2	  static void f(int a, int b, int c, int d) {
+     3	    int x = (int) -a;
+     4	  }
+     5	}
+OK
+== cast-minus-ref
+     1	class Main {
+     2	  static void f(int a, int b, int c, int d) {
+     3	    Object x = (Integer) -a;
+     4	  }
+     5	}
+Main.java:3:17: compiler.err.cant.resolve.location: kindname.variable, Integer, , , (compiler.misc.location: kindname.class, Main, null)
+1 error
+== paren-minus
+     1	class Main {
+     2	  static void f(int a, int b, int c, int d) {
+     3	    int x = (a) -b;
+     4	  }
+     5	}
+OK
+== yield-neg
+     1	class Main {
+     2	  static void f(int a, int b, int c, int d) {
+     3	    int x = switch (a) { default -> { yield -1; } };
+     4	    int yield = 0; yield = 1; yield++;
+     5	  }
+     6	}
+OK
+== contextual-names
+     1	class Main {
+     2	  static void f(int a, int b, int c, int d) {
+     3	    int record = 1, sealed = 2, permits = 3, when = 4; int var = record + sealed + permits + when;
+     4	  }
+     5	}
+OK
+== type-named-var
+     1	class var {}
+Main.java:1:7: compiler.err.restricted.type.not.allowed: var, 10
+1 error
+== split-gt
+     1	class Main {
+     2	  static void f(int a, int b, int c, int d) {
+     3	    int x = a > > 1;
+     4	  }
+     5	}
+Main.java:3:17: compiler.err.illegal.start.of.expr
+1 error
+== split-generic
+     1	class Main {
+     2	  static void f(int a, int b, int c, int d) {
+     3	    java.util.List<java.util.List<java.util.List<String> > > x = null; a >>>= 1;
+     4	  }
+     5	}
+OK
+== when-guard
+     1	record P(int when) {}
+     2	class Main {
+     3	  static int f(Object o) { return switch (o) { case P(var when) when when > 0 -> when; default -> 0; }; }
+     4	}
+OK
+== extra-brace-mid
+     1	class Main {
+     2	  static int n;
+     3	  static void f() {
+     4	    n++;
+     5	  }}
+     6	  static void g() { n++; }
+     7	  public static void main(String[] args) { g(); }
+     8	}
+Main.java:8:1: compiler.err.class.method.or.field.expected
+1 error
+== method-in-method
+     1	class Main {
+     2	  void f() {
+     3	    if (true) {
+     4	      f();
+     5	  }
+     6	  void g() {}
+     7	}
+Main.java:6:3: compiler.err.illegal.start.of.expr
+Main.java:6:9: compiler.err.expected: ';'
+Main.java:7:2: compiler.err.premature.eof
+3 errors
+== eq-for-eqeq
+     1	class Main {
+     2	  static void f(int a, int b, int c, int d) {
+     3	    if (a = b) {}
+     4	  }
+     5	}
+Main.java:3:11: compiler.err.prob.found.req: (compiler.misc.inconvertible.types: int, boolean)
+1 error
+== missing-op
+     1	class Main {
+     2	  static void f(int a, int b, int c, int d) {
+     3	    int x = a b;
+     4	  }
+     5	}
+Main.java:3:14: compiler.err.expected: ';'
+Main.java:3:15: compiler.err.not.stmt
+2 errors
+== compact-ok
+     1	int n = 1;
+     2	void main() { IO.println(n); }
+OK
