@@ -786,15 +786,19 @@ impl Emitter<'_, '_, '_> {
     pub fn read_field(&mut self, n: usize, f: u32) {
         let v = &self.c.fields[f as usize];
         let (class, stat) = (v.class, v.flags & STAT != 0);
+        let constant = self.c.constant(v.cst);
         if stat {
             if self.c.kind(n) == FieldGet && self.c.is_value(n - 1) {
                 self.effect(n - 1)
+            }
+            if let Some(v) = constant {
+                return self.constant(v);
             }
             self.first_use(class);
             let g = self.field(f);
             return self.arg(GLOBAL_GET, g);
         }
-        if let Some(v) = self.c.constant(v.cst) {
+        if let Some(v) = constant {
             if let Some(q) = self.owner(n)
                 && !self.c.never_null(q)
             {

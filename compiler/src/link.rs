@@ -662,7 +662,10 @@ impl Linker<'_, '_, '_> {
                     let v = &self.c.fields[(s & !FIELD) as usize];
                     let (class, stat) = (v.class, v.flags & STAT != 0);
                     if stat {
-                        self.use_class(class);
+                        // Reading a constant does not start its class.
+                        if v.cst == 0 {
+                            self.use_class(class);
+                        }
                     } else if self.c.kind(n) == FieldGet {
                         self.object(n - 1)
                     }
