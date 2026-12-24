@@ -296,8 +296,13 @@ impl Emitter<'_, '_, '_> {
     /// An instruction for structs or arrays.
     pub fn gc(&mut self, op: u8, args: &[u32]) {
         self.code.extend_from_slice(&[GC, op]);
-        for a in args {
-            unsigned(&mut self.code, *a)
+        for (i, a) in args.iter().enumerate() {
+            // Where a type like `null` could stand, the number of a type has a sign.
+            if op >= REF_TEST && (op != BR_ON_CAST || i > 1) {
+                signed(&mut self.code, *a as i64)
+            } else {
+                unsigned(&mut self.code, *a)
+            }
         }
     }
     pub fn arg(&mut self, op: u8, v: u32) {

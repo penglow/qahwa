@@ -1,0 +1,15 @@
+javac: ok
+exit: 1
+stdout: 116 bytes
+-449551689
+67 truefalse
+68 truefalse
+69 truefalse
+70 falsefalse
+71 truefalse
+72 truefalse
+73 truefalse
+74 truefalse
+stderr: 223 bytes
+Exception in thread "main" java.lang.ClassCastException: class ManyTypes$C1 cannot be cast to class ManyTypes$C74 (ManyTypes$C1 and ManyTypes$C74 are in unnamed module of loader 'app')
+	at ManyTypes.main(ManyTypes.java:91)

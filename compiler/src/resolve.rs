@@ -706,7 +706,9 @@ impl Checker<'_, '_> {
                 let (a, b) = (self.methods[*m as usize].class, self.methods[*o as usize].class);
                 a != b
                     && self.same_signature(*m, *o)
-                    && (self.above[b as usize].contains(&a) || a == OBJECT || self.has(a, FACE) && !self.has(b, FACE) && self.methods[*o as usize].flags & ABS == 0)
+                    && (self.above[b as usize].contains(&a)
+                        || a == OBJECT
+                        || b != OBJECT && self.has(a, FACE) && !self.has(b, FACE) && self.methods[*o as usize].flags & ABS == 0)
             })
         };
         all.iter().copied().filter(|m| !replaced(m)).collect()
