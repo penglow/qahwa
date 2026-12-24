@@ -1,0 +1,5 @@
+#!/bin/sh
+# Writes compiler/src/identifiers.bin: which characters outside ASCII the real JDK 25 allows in names. See
+# tools/Identifiers.java for the format.
+cd "$(dirname "$0")/.."
+exec mise x java@temurin-25 -- java tools/Identifiers.java compiler/src/identifiers.bin

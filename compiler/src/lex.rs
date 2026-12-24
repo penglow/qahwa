@@ -70,6 +70,7 @@ const WS: u8 = 2; // blank or line end
 const DIGIT: u8 = 4;
 const STR: u8 = 8; // may end a run inside a string or character literal
 const COM: u8 = 16; // may end a run inside a comment
+const CTRL: u8 = 32; // left out of a name
 static CLASS: [u8; 256] = {
     let mut t = [0u8; 256];
     let mut i = 0;
@@ -89,6 +90,9 @@ static CLASS: [u8; 256] = {
         }
         if b == b'*' || b == b'\\' || b == b'\n' || b == b'\r' || b == 0 {
             t[i] |= COM
+        }
+        if b < 9 || b >= 14 && b < 28 || b == 127 {
+            t[i] |= CTRL
         }
         i += 1;
     }
@@ -145,6 +149,8 @@ pub fn lex(src: &[u8], start: usize, end: usize, decoded: bool, toks: &mut Toks,
 fn scan(src: &[u8], start: usize, n: usize, u: u8, toks: &mut Toks, names: &mut Names) -> Result<(), Stop> {
     let mut open: Vec<u32> = Vec::with_capacity(64);
     let mut p = start;
+    // The last answer of `run`.
+    let mut near = (0, 0, 0);
     loop {
         let b = at(src, p);
         let c = class(b);
@@ -162,11 +168,15 @@ fn scan(src: &[u8], start: usize, n: usize, u: u8, toks: &mut Toks, names: &mut 
                     }
                 }
             } else {
-                let e = skip(src, p + 1, ID);
-                if b >= 0x80 || src[p..e].iter().any(|b| *b >= 0x80) {
-                    foreign_name(src, p, e)?
+                let mut e = skip(src, p + 1, ID);
+                while class(at(src, e)) & CTRL != 0 && e < n {
+                    e = skip(src, e + 1, ID)
                 }
-                let id = names.intern(src, p, e);
+                let id = if b >= 0x80 || src[p..e].iter().any(|b| *b >= 0x7f || *b < b' ') {
+                    names.id(foreign_name(src, p, e, &mut near)?)
+                } else {
+                    names.intern(src, p, e)
+                };
                 toks.push(if id < N_KEYWORDS { id as u8 } else { IDENT }, p, id);
                 p = e;
             }
@@ -321,22 +331,52 @@ pub fn utf8(s: &[u8], p: usize) -> (u32, usize) {
     }
 }
 
-/// Names outside ASCII. Rust's letters and digits stand in for Java's identifier characters; signs that
-/// are neither, such as emoji and typographic quotes, are what students paste by mistake.
+/// Which characters from 128 on can be in a name; tools/Identifiers.java describes the format.
+static IDENTIFIERS: &[u8] = include_bytes!("identifiers.bin");
+
+/// The run of characters of one kind around `c`: its start, its end, and the kind.
+fn run(c: u32) -> (u32, u32, u8) {
+    let (mut from, mut v, mut shift) = (128, 0u32, 0);
+    for b in IDENTIFIERS {
+        v |= (*b as u32 & 127) << shift;
+        shift += 7;
+        if *b < 128 {
+            let to = from + v / 5;
+            if c < to {
+                return (from, to, (v % 5) as u8);
+            }
+            (from, v, shift) = (to, 0, 0)
+        }
+    }
+    (from, u32::MAX, 0)
+}
+
+/// A name with characters outside ASCII, or with control characters, without those that Java leaves out.
 #[inline(never)]
-fn foreign_name(src: &[u8], start: usize, end: usize) -> Result<(), Stop> {
+fn foreign_name(src: &[u8], start: usize, end: usize, near: &mut (u32, u32, u8)) -> Result<Vec<u8>, Stop> {
+    let mut name = Vec::new();
     let mut p = start;
     while p < end {
         let (c, len) = utf8(src, p);
-        let ok = c < 0x80
-            || char::from_u32(c)
-                .is_some_and(|c| c.is_alphanumeric() || matches!(c, '\u{20a0}'..='\u{20c0}' | '\u{a2}'..='\u{a5}' | '\u{300}'..='\u{36f}' | '\u{203f}' | '\u{2040}'));
-        if !ok {
-            return Err(Bad(Error::IllegalChar, p));
+        if c >= 128 && !(near.0..near.1).contains(&c) {
+            *near = run(c)
+        }
+        let first = name.is_empty();
+        match near.2 {
+            _ if c < 128 => {
+                if class(c as u8) & ID != 0 {
+                    name.push(c as u8)
+                }
+            }
+            3 if first => return Err(Bad(Error::ForeignDigit, p)),
+            4 if !first => {}
+            1 | 3 if !first => name.extend_from_slice(&src[p..p + len]),
+            2 => name.extend_from_slice(&src[p..p + len]),
+            _ => return Err(Bad(Error::IllegalChar, p)),
         }
         p += len;
     }
-    Ok(())
+    Ok(name)
 }
 
 fn comment(src: &[u8], start: usize, n: usize, u: u8) -> Result<usize, Stop> {

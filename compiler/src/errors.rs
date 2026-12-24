@@ -10,6 +10,7 @@ macro_rules! errors {
 }
 errors! {
     IllegalChar "illegal.char";
+    ForeignDigit "illegal.nonascii.digit";
     UnclosedChar "unclosed.char.lit";
     EmptyChar "empty.char.lit";
     LineEndInChar "illegal.line.end.in.char.lit";
