@@ -1180,7 +1180,7 @@ impl Emitter<'_, '_, '_> {
                     self.end();
                 }
             }
-            Binary if !when && self.compares_whole(n) => {
+            Binary | BinGe if !when && self.compares_whole(n) => {
                 self.compare(n, true);
                 self.br(BR_IF, label);
             }
