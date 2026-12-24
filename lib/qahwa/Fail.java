@@ -120,7 +120,7 @@ class Fail {
         Chars c = name.chars();
         int i = 0, n = Mem.size(c);
         while (i < n && Mem.get(c, i) == '[') i++;
-        if (i == n - 1) return true;
+        if (i > 0 && i == n - 1) return true;
         if (i > 0) i++;
         return i + 5 < n && Mem.get(c, i) == 'j' && Mem.get(c, i + 1) == 'a' && Mem.get(c, i + 2) == 'v' && Mem.get(c, i + 3) == 'a' && Mem.get(c, i + 4) == '.';
     }

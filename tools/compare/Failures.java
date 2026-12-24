@@ -13,6 +13,10 @@ class Failures {
         return null;
     }
 
+    static Object nothing(int n) {
+        return new Object();
+    }
+
     public static void main(String[] args) {
         String s = "abc", w = "\u0400bc", no = nothing();
         StringBuilder b = new StringBuilder("abc"), nob = no == null ? null : b;
@@ -213,6 +217,42 @@ class Failures {
             case 188 -> Counting.run(17, new int[7], new int[3]);
             case 189 -> Counting.run(18, new int[7], new int[3]);
             case 190 -> Counting.run(19, new int[7], new int[3]);
+            case 191 -> Texts.run(0);
+            case 192 -> Texts.run(1);
+            case 193 -> Texts.run(2);
+            case 194 -> Texts.run(3);
+            case 195 -> Texts.run(4);
+            case 196 -> Texts.run(5);
+            case 197 -> Texts.run(6);
+            case 198 -> Texts.run(7);
+            case 199 -> Texts.run(8);
+            case 200 -> Texts.run(9);
+            case 201 -> Texts.run(10);
+            case 202 -> Texts.run(11);
+            case 203 -> Texts.run(12);
+            case 204 -> Texts.run(13);
+            case 205 -> Texts.run(14);
+            case 206 -> Texts.run(15);
+            case 207 -> Texts.run(16);
+            case 208 -> Texts.run(17);
+            case 209 -> Texts.run(18);
+            case 210 -> Texts.run(19);
+            case 211 -> Counting.run(20, new int[0], new int[0]);
+            case 212 -> Counting.run(21, new int[0], new int[0]);
+            case 213 -> System.out.println(Below.text.length());
+            case 214 -> System.out.println((X) nothing(1));
+            case 215 -> System.out.println(new int[2147483647][-1].length);
+            case 216 -> System.out.println(new int[0][2147483647][-3].length);
+            case 217 -> System.out.println(new int[0][2147483647].length / 0);
+            case 218 -> b.repeat(-1, 0).repeat(-1, 1);
+            case 219 -> Integer.parseInt(nocs == null ? "12x" : s, 1, 3, 10);
+            case 220 -> Long.parseLong(b, 0, 2, 10);
+            case 221 -> b.repeat(nocs, 2).repeat(s, -1);
+            case 222 -> System.out.println(((Late) null).LIMIT / 0);
+            case 223 -> Below.other.length();
+            case 224 -> System.out.println(Below.deeper.next.length);
+            case 225 -> System.out.println(new int[3][2147483647][-1].length);
+            case 226 -> System.out.println(new int[3][0][-1].length);
             default -> System.out.println("no such case");
         }
     }
@@ -313,7 +353,65 @@ class Counting {
                 int[] d = b;
                 for (int i = 0, k = (i = -5); i < d.length; i++) d[i] = k;
             }
+            case 20 -> {
+                int m = a.length;
+                ++m;
+                for (int i = 0; i < m; i++) a[i] = 1;
+            }
+            case 21 -> {
+                for (int i = 0, j = --i; i < a.length; i++) a[i] = j;
+            }
             default -> System.out.println("no such loop");
         }
+    }
+}
+
+/** The hidden variables of a `switch` on a string. */
+class Texts {
+    static void run(int w) {
+      String no = null; int k;
+      switch (w) {
+      case 0: switch (no) {} break;
+      case 1: switch (no) { default: } break;
+      case 2: switch (no) { default: break; case "a": } break;
+      case 3: k = switch (no) { default -> 1; }; break;
+      case 4: switch ("") { case "": int z = 1; switch (no) { case "b": } } break;
+      case 5: switch ("") { case "": int z = switch (no) { case "b" -> 1; default -> 2; }; } break;
+      case 6: int j = switch ("") { case "": int z = switch (no) { case "b" -> 1; default -> 2; }; yield 3; default: yield 4; }; break;
+      case 7: int l = 5 + switch ("") { case "": int z = switch (no) { case "b" -> 1; default -> 2; }; yield 3; default: yield 4; }; break;
+      case 8: switch ("") { default: switch (no) { case "b": } } break;
+      case 9: switch ("") { case "": case "c": } switch (no) { case "b": } break;
+      case 10: switch (""){ case "": switch ("") { case "": switch (no) { case "b": } } } break;
+      case 11: switch (""){ case "": int[] q = null; for (int y : q) ; } break;
+      case 12: k = switch (no) { default: yield 1; }; break;
+      case 13: k = switch (""){ default: switch (no) { case "b": } yield 1; }; break;
+      case 14: int r = 5 + switch (no) { case "b" -> 1; default -> 2; }; break;
+      case 15: k = switch ("") { case "" -> switch (no) { case "b" -> 1; default -> 2; }; default -> 2; }; break;
+      case 16: k = 3 * switch (w) { case 16 -> switch (no) { case "b" -> 1; default -> 2; }; default -> 2; }; break;
+      case 17: switch (no) { case "b": case "c": } break;
+      case 18: System.out.println(switch (no) { case "b" -> 1; default -> 2; }); break;
+      case 19: System.out.println(switch (w) { case 1: yield 3; default: switch (no) { case "b": } yield 2; }); break;
+      }
+    }
+}
+
+/** Static fields named through a class below theirs. */
+class Above {
+    static String text;
+    static final String other = Failures.nothing();
+    static Above deeper;
+    int[] next;
+}
+
+class Below extends Above {
+}
+
+class X {
+}
+
+class Late {
+    static final int LIMIT = 7;
+    static {
+        System.err.println("not started");
     }
 }

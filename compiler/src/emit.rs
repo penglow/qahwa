@@ -1247,7 +1247,9 @@ impl Emitter<'_, '_, '_> {
         let other = default.map_or(if statement { end } else { label + 1 - count }, |d| label - d);
         self.value(kids[0]);
         if self.c.ty[kids[0]] == T_STRING {
-            self.choose_text(kids[0], texts, label, other)
+            self.choose_text(kids[0], groups.is_empty(), texts, label, other);
+            // The JVM has two hidden variables here.
+            self.places += 2;
         } else if dense(&cases) {
             self.jump_table(&cases, label, other)
         } else {

@@ -194,6 +194,22 @@ impl Checker<'_, '_> {
             }
         }
     }
+    /// The class through which the code of `class` names the static field `n` of the class `of`.
+    fn named_class(&self, n: usize, of: u32, mut class: u32) -> u32 {
+        let below = |c: u32| self.above[c as usize].contains(&of);
+        if self.kind(n) == FieldGet {
+            let t = self.ty[n - 1];
+            let name = self.p.toks.val(self.tok(n - 1));
+            let found = self
+                .class_type(t)
+                .or_else(|| (0..self.classes.len() as u32).find(|c| self.classes[*c as usize].name == name && below(*c)));
+            return found.unwrap_or(of);
+        }
+        while class != NONE && !below(class) {
+            class = self.classes[class as usize].outer
+        }
+        if class == NONE { of } else { class }
+    }
     /// The code that makes `n`, as the JVM describes it in the message about a null, with at most `deep`
     /// parts. `None` where it cannot say.
     fn describe(&self, n: usize, class: u32, deep: u32) -> Option<Vec<u8>> {
@@ -219,7 +235,7 @@ impl Checker<'_, '_> {
                 }
                 let f = &self.fields[(s & !FIELD) as usize];
                 let mut text = if f.flags & STAT != 0 {
-                    Some(self.shown_class(f.class))
+                    Some(self.shown_class(self.named_class(n, f.class, class)))
                 } else if self.kind(n) == FieldGet {
                     if self.kind(n - 1) == Super {
                         (deep > 1).then(|| b"this".to_vec())
@@ -437,7 +453,7 @@ impl Emitter<'_, '_, '_> {
         self.call_method(m)
     }
     /// A `switch` on a string, whose value is on the stack: by the hash, then by the text.
-    pub fn choose_text(&mut self, n: usize, cases: Vec<(usize, u32)>, label: u32, other: u32) {
+    pub fn choose_text(&mut self, n: usize, empty: bool, cases: Vec<(usize, u32)>, label: u32, other: u32) {
         let mut all: Vec<(i32, u32, u32)> = Vec::new();
         for (l, group) in cases {
             if let Some(Value::Str(s)) = self.c.value(l) {
@@ -453,9 +469,13 @@ impl Emitter<'_, '_, '_> {
         self.arg(LOCAL_TEE, s);
         if !self.c.never_null(n) {
             // The JVM sees a hidden variable here.
-            let action = b"Cannot invoke \"String.hashCode()\"";
-            let place = self.places;
-            self.null_place(action, place);
+            if empty {
+                self.null_exit(b"", b"")
+            } else {
+                let action = b"Cannot invoke \"String.hashCode()\"";
+                let place = self.places;
+                self.null_place(action, place);
+            }
         }
         self.needed(Need::Hash);
         let hash = self.take(I32);
