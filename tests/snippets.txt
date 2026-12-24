@@ -2705,3 +2705,256 @@ b\u00zz";}  =>  2:6: illegal.unicode.esc
 !class T{ T\u200b f(){return this\u200b;} }  =>  ok
 !class T{ void f(){ int va\u200br = 1; va\u200br x = 1; } }  =>  ok
 !import java.\u200blang.*;class T{}  =>  1:13: illegal.char
+!class A { Object m() throws Exception { return super.clone(); } }  =>  ok
+!interface I {} class A implements I { void m() { super.clone(); } }  =>  1:65: unreported.exception.need.to.catch.or.throw
+!interface I {} class A implements I { void m() { A.super.clone(); } }  =>  1:71: unreported.exception.need.to.catch.or.throw
+!class A { void m() { super.clone(); } }  =>  1:37: unreported.exception.need.to.catch.or.throw
+!class A { void m() { super.finalize(); } }  =>  1:40: unreported.exception.need.to.catch.or.throw
+!class B {} class A extends B { void m() { super.clone(); } }  =>  1:58: unreported.exception.need.to.catch.or.throw
+!class B {} class A extends B { void m() { super.wait(); } }  =>  1:57: unreported.exception.need.to.catch.or.throw
+!class A { private abstract static class B {} private interface C {} }  =>  ok
+!class A { private abstract final class B {} }  =>  1:38: illegal.combination.of.modifiers
+!class A { private abstract void f(); }  =>  1:37: illegal.combination.of.modifiers
+!interface A { private abstract void f(); }  =>  1:41: illegal.combination.of.modifiers
+!interface A { static abstract void f(); }  =>  1:40: illegal.combination.of.modifiers
+!interface A { private class B {} }  =>  1:27: illegal.combination.of.modifiers
+!class A { final interface B {} }  =>  1:21: illegal.combination.of.modifiers
+!class A { private public interface B {} }  =>  1:30: illegal.combination.of.modifiers
+!class A { protected private abstract class B {} }  =>  1:42: illegal.combination.of.modifiers
+!interface B { int f(); } interface C { Object f(); } interface A extends B, C { default Object f() { return null; } }  =>  1:54: types.incompatible
+!interface B { int f(); } interface C { Object f(); } interface A extends B, C { String f(); }  =>  1:54: types.incompatible
+!interface B { int f(); } interface C { Object f(); } abstract class D { public Object f() { return null; } } abstract class A extends D implements B, C { }  =>  1:119: override.incompatible.ret
+!interface B { int f(); } interface C { Object f(); } class D { public String f() { return null; } } abstract class A extends D implements B, C { }  =>  1:110: override.incompatible.ret
+!interface B { default int f() { return 1; } } interface C { default Object f() { return 1; } } abstract class A implements B, C { public String f() { return null; } }  =>  1:149: override.incompatible.ret
+!interface B { default int f() { return 1; } } interface C { default Object f() { return 1; } } abstract class A implements B, C { public abstract String f(); }  =>  1:105: types.incompatible
+!class A { static class B { private int x; private int f() { return 1; } private B(int i) {} } static class C extends B { C() { super(1); } int g() { return super.x + super.f(); } } }  =>  ok
+!class A { static class B { private int x; } static class D extends B {} static class C extends D { int g() { return super.x; } } }  =>  1:126: report.access
+!class A { static class B { private int f() { return 1; } } static class D extends B {} static class C extends D { int g() { return super.f(); } } }  =>  1:141: cant.resolve.args
+!class A { static class B { private int x; } static class C extends B { int g() { return x; } } }  =>  1:93: report.access
+!class A { static class B { private int x; } static class C extends B { int g() { return new C().x; } } }  =>  1:100: report.access
+!class A { static class B { private B() { } } B f() { return new B(); } }  =>  ok
+!class B { private B() { } } class A { B f() { return new B(); } }  =>  1:58: report.access
+!class B { private B() { } private B(int i) { } } class A { B f() { return new B(); } }  =>  1:79: cant.apply.symbols
+!class T{void m(boolean a){switch(1){case 0:final boolean x=true;break;case 1:boolean v=true?x:false;}}}  =>  ok
+!class T{void m(boolean a){switch(1){case 0:final boolean x=true;break;case 1:boolean v=true?!x:false;}}}  =>  ok
+!class T{void m(boolean a){switch(1){case 0:final int x=1;break;case 1:boolean v=true?x==1:false;}}}  =>  ok
+!interface P { void p(); } interface Q { void q(); } abstract class T implements P, Q { void p() {} void q() {} }  =>  1:93: override.weaker.access
+!interface P { void p(); } interface Q { void q(); } abstract class T implements P, Q { void q() {} void p() {} }  =>  1:105: override.weaker.access
+!interface P { void p(); } interface Q { void q(); } abstract class T implements Q, P { void p() {} void q() {} }  =>  1:93: override.weaker.access
+!interface P { void p(); } interface Q { void q(); } abstract class T implements Q, P { void q() {} void p() {} }  =>  1:105: override.weaker.access
+!interface Q { void p(); } interface P { void q(); } abstract class T implements Q, P { void q() {} void p() {} }  =>  1:93: override.weaker.access
+!interface Q { void p(); } interface P { void q(); } abstract class T implements P, Q { void q() {} void p() {} }  =>  1:93: override.weaker.access
+!interface Q { void p(); } interface P { void q(); } abstract class T implements P, Q { void p() {} void q() {} }  =>  1:105: override.weaker.access
+!interface P { void p(); } interface Q extends P { void q(); } abstract class T implements P, Q { void p() {} void q() {} }  =>  1:115: override.weaker.access
+!interface P { void p(); } interface Q extends P { void q(); } abstract class T implements P, Q { void q() {} void p() {} }  =>  1:103: override.weaker.access
+!interface P { void p(); } interface Q extends P { default void q() { } } abstract class T implements P, Q { void q() {} void p() {} }  =>  1:114: override.weaker.access
+!interface P { void p(); } interface Q { default void q() { } } abstract class T implements P, Q { void q() {} void p() {} }  =>  1:116: override.weaker.access
+!interface P { void p(); } interface Q { void q(); } abstract class T implements P, Q { void q() {} private void p() {} }  =>  1:113: override.weaker.access
+!interface P { void p(); } interface Q { void q(); } abstract class T implements P, Q { private void p() {} void q() {} }  =>  1:101: override.weaker.access
+!abstract class A { public abstract void p(); } interface Q { void q(); } abstract class T extends A implements Q { void q() {} void p() {} }  =>  1:141: override.weaker.access
+!abstract class A { public abstract void p(); } interface Q { void q(); } abstract class T extends A implements Q { void p() {} void q() {} }  =>  1:129: override.weaker.access
+!abstract class A { public abstract void p(); } interface R {} interface Q extends R { void q(); } abstract class T extends A implements Q { void p() {} void q() {} }  =>  1:166: override.weaker.access
+!abstract class Z { public abstract void p(); } interface Q { void q(); } abstract class T extends Z implements Q { void q() {} void p() {} }  =>  1:121: override.weaker.access
+!abstract class Z { public abstract void p(); } interface Q { void q(); } abstract class T extends Z implements Q { void p() {} void q() {} }  =>  1:133: override.weaker.access
+!abstract class A { void m() {} public abstract Object n(); } interface R {} interface J extends R { void m(); } abstract class T extends A implements J { public int n() { return 1; } }  =>  1:126: override.weaker.access
+!abstract class A { void m() {} public abstract Object n(); } interface J { void m(); } abstract class T extends A implements J { public int n() { return 1; } }  =>  1:149: override.incompatible.ret
+!abstract class A { public void p() {} } interface Q { void q(); int p(); } abstract class T extends A implements Q { void q() {} }  =>  1:89: override.incompatible.ret
+!abstract class A { public void p() {} } interface Q { int p(); void q(); } abstract class T extends A implements Q { void q() {} }  =>  1:131: override.weaker.access
+!interface P { void a(); void b(); void c(); } abstract class T implements P { void a() {} void b() {} void c() {} }  =>  1:108: override.weaker.access
+!interface P { void a(); void b(); void c(); } abstract class T implements P { void c() {} void b() {} void a() {} }  =>  1:84: override.weaker.access
+!abstract class A { public final void p() {} public abstract void z(); } interface Q { default void p() {} } abstract class T extends A implements Q { void z() {} }  =>  1:164: override.weaker.access
+!class A { void p() {} } interface Q { default void p() {} } abstract class T extends A implements Q { public int hashCode(int a) { return ""; } }  =>  1:74: override.weaker.access
+!abstract class A { private void m() {} } interface J { void m(); } abstract class T extends A implements J { }  =>  ok
+!abstract class A { private void m() {} } interface J { void m(); } class T extends A implements J { }  =>  1:72: does.not.override.abstract
+!interface I { int m(); } interface J { void m(); } abstract class A implements I { public abstract int m(); } abstract class T extends A implements J { public abstract int m(); }  =>  1:124: types.incompatible
+!abstract class A { public abstract void f(int[] x); }interface I { default void f(int[] x) {} }abstract class T extends A implements I {  } class U { void m(T t) { t.f(); } }  =>  1:174: cant.apply.symbols
+!abstract class A { public abstract void f(int[] x); }interface I { default void f(int... x) {} }abstract class T extends A implements I {  } class U { void m(T t) { t.f("x","y"); } }  =>  1:175: cant.apply.symbols
+!abstract class A { public abstract void f(int[] x); }interface I { default void f(int[] x) {} } abstract class B extends A implements I{}abstract class T extends B {  } class U { void m(T t) { t.f(); } }  =>  1:203: cant.apply.symbols
+!abstract class A { public abstract void f(int[] x); }interface I { default void f(int... x) {} } interface J extends I{}abstract class T extends A implements J {  } class U { void m(T t) { t.f("x","y"); } }  =>  1:199: cant.apply.symbols
+!abstract class A { public abstract void f(int[] x); }interface I { default void f(int[] x) {} } abstract class B extends A implements I{}abstract class T extends B {  } class U { void m(T t) { t.f("x","y"); } }  =>  1:203: cant.apply.symbols
+!abstract class A { public abstract void f(Object[] x); }interface I { default void f(Object[] x) {} } abstract class B extends A implements I{}abstract class T extends B {  } class U { void m(T t) { t.f("x","y"); } }  =>  1:209: cant.apply.symbols
+!abstract class A { public abstract void f(int[] x); }interface I { default void f(int... x) {} }abstract class T extends A implements I {  } class U { void m(T t) { t.f(); } }  =>  ok
+!abstract class A { public abstract void f(Object[] x); }interface I { default void f(Object... x) {} }abstract class T extends A implements I {  } class U { void m(T t) { t.f("abc"); } }  =>  ok
+!abstract class A { public abstract void f(int[] x); }interface I { default void f(int... x) {} } interface J extends I{}abstract class T extends A implements J {  } class U { void m(T t) { t.f(); } }  =>  ok
+!abstract class A { public abstract void f(Object[] x); }interface I { default void f(Object... x) {} } interface J extends I{}abstract class T extends A implements J {  } class U { void m(T t) { t.f(); } }  =>  ok
+!abstract class A { public abstract void f(Object[] x); }interface I { default void f(Object... x) {} } interface J extends I{}abstract class T extends A implements J {  } class U { void m(T t) { t.f("abc"); } }  =>  ok
+!abstract class A { public abstract void f(Object[] x); }interface I { default void f(Object... x) {} } abstract class B extends A implements I{}abstract class T extends B {  } class U { void m(T t) { t.f("abc"); } }  =>  ok
+!abstract class A { public abstract void f(Object[] x); }interface I { default void f(Object... x) {} }abstract class T extends A implements I { public abstract void f(int... x); } class U { void m(T t) { t.f(); } }  =>  1:214: ref.ambiguous
+!abstract class A { public abstract void f(Object[] x); }interface I { default void f(Object... x) {} } interface J extends I{}abstract class T extends A implements J { public abstract void f(int... x); } class U { void m(T t) { t.f(); } }  =>  1:238: ref.ambiguous
+!abstract class A { public abstract void f(Object[] x); }interface I { default void f(Object... x) {} } abstract class B extends A implements I{}abstract class T extends B { public abstract void f(int... x); } class U { void m(T t) { t.f(); } }  =>  1:243: ref.ambiguous
+!abstract class A { public abstract void f(Object[] x); }interface I { default void f(Object... x) {} }abstract class T extends A implements I { public abstract void f(int[] x); } class U { void m(T t) { t.f(); } }  =>  ok
+!abstract class A { public abstract void f(Object[] x); }interface I { default void f(Object... x) {} }abstract class T extends A implements I { public abstract void f(int[] x); } class U { void m(T t) { t.f("x","y"); } }  =>  ok
+!abstract class A { public abstract void f(Object[] x); }interface I { default void f(Object... x) {} } interface J extends I{}abstract class T extends A implements J { public abstract void f(int[] x); } class U { void m(T t) { t.f("abc"); } }  =>  ok
+!abstract class A { public abstract void f(Object[] x); }interface I { default void f(Object... x) {} } interface J extends I{}abstract class T extends A implements J { public abstract void f(int[] x); } class U { void m(T t) { t.f("x","y"); } }  =>  ok
+!abstract class A { public abstract void f(Object[] x); }interface I { default void f(Object... x) {} } abstract class B extends A implements I{}abstract class T extends B { public abstract void f(int... x); } class U { void m(T t) { t.f("abc"); } }  =>  ok
+!interface X{} interface Y{} interface Z extends X,Y{} interface A{Z f();} interface B{X f();} interface C{Y f();} interface T extends C,B,A{}  =>  ok
+!interface X{} interface Y{} interface Z extends X,Y{} interface A{Y f();} interface B{Z f();} interface C{X f();} interface T extends C,B,A{}  =>  ok
+!interface X{} interface Y{} interface Z extends X,Y{} interface A{X f();} interface B{Z f();} interface C{Y f();} interface T extends B,C,A{}  =>  ok
+!interface X{} interface Y{} interface Z extends X,Y{} interface A{Z f();} interface B{Y f();} interface C{X f();} interface T extends C,B,A{}  =>  ok
+!interface X{} interface Y{} interface Z extends X,Y{} interface A{Z f();} interface B{X f();} interface C{Y f();} interface T extends A,B,C{}  =>  ok
+!interface X{} interface Y{} interface Z extends X,Y{} interface A{Z f();} interface B{Y f();} interface C{X f();} interface T extends B,C,A{}  =>  ok
+!abstract class A{public abstract Object f();}interface I{default String f(){return null;}}abstract class T extends A implements I{String g(){return f();}}  =>  ok
+!interface I{default String f(){return null;}}abstract class A{public abstract Object f();}abstract class T extends A implements I{String g(){return f();}}  =>  ok
+!interface I{default int f(){return 1;}}abstract class A{public abstract Object f();}abstract class T extends A implements I{abstract public String f();int g(){return f();}}  =>  1:98: types.incompatible
+!abstract class A{public abstract int f();}interface I{default Object f(){return null;}}abstract class T extends A implements I{abstract public String f();int g(){return f();}}  =>  1:101: types.incompatible
+!abstract class A{public abstract int f();}interface I{default Object f(){return null;}}abstract class T extends A implements I{abstract public String f();Object g(){return f();}}  =>  1:101: types.incompatible
+!interface I{default String f(){return null;}}abstract class A{public abstract int f();}abstract class T extends A implements I{abstract public String f();int g(){return super.f();}}  =>  1:101: types.incompatible
+!abstract class A{public abstract int f();}interface I{default Object f(){return null;}}abstract class T extends A implements I{abstract public String f();int g(){return I.super.f();}}  =>  1:101: types.incompatible
+!abstract class A{public abstract int f();}interface I{default String f(){return null;}}abstract class T extends A implements I{abstract public String f();String g(){return I.super.f();}}  =>  1:101: types.incompatible
+!interface I{String f();}abstract class A{public abstract int f();}abstract class T extends A implements I{public String f(){return "";}int g(){return f();}}  =>  1:129: override.incompatible.ret
+!interface I{String f();}abstract class A{public abstract int f();}abstract class T extends A implements I{public String f(){return "";}Object g(){return f();}}  =>  1:129: override.incompatible.ret
+!abstract class A{public abstract int f();}interface I{String f();}abstract class T extends A implements I{public String f(){return "";}int g(){return super.f();}}  =>  1:129: override.incompatible.ret
+!abstract class A{public abstract String f();}interface I{int f();}abstract class T extends A implements I{public String f(){return "";}int g(){return I.super.f();}}  =>  1:129: override.incompatible.ret
+!abstract class A{public abstract String f();}interface I{int f();}abstract class T extends A implements I{public String f(){return "";}String g(){return super.f();}}  =>  1:129: override.incompatible.ret
+!abstract class A{public abstract int f();}interface I{Object f();}abstract class T extends A implements I{public String f(){return "";}Object g(){return I.super.f();}}  =>  1:129: override.incompatible.ret
+!class T{char c='a\u  =>  1:20: illegal.unicode.esc
+!class T{char c='a\u";}  =>  1:20: illegal.unicode.esc
+!class T{char c='a\u00*/  =>  1:22: illegal.unicode.esc
+!class T{char c='a\u00";}  =>  1:22: illegal.unicode.esc
+!class T{char c='a\u000x*/  =>  1:23: illegal.unicode.esc
+!class T{char c='a\u000x";}  =>  1:23: illegal.unicode.esc
+!class T{char x='a\u0027;}  =>  ok
+!class T{char x='é\uu0027;}  =>  ok
+!class T{char x='\'\u0027;}  =>  ok
+!class T{char x='\t\uu0027;}  =>  ok
+!class T{char x='\012\u0027;}  =>  ok
+!class T{char x='a\u00xx;}  =>  1:22: illegal.unicode.esc
+!class T{char x='é\u00xx;}  =>  1:22: illegal.unicode.esc
+!class T{char x='\'\u00xx;}  =>  1:23: illegal.unicode.esc
+!class T{char x='\t\u00xx;}  =>  1:23: illegal.unicode.esc
+!class T{char x='\012\u00xx;}  =>  1:25: illegal.unicode.esc
+!class T{double x=0x\u0032;}  =>  ok
+!class T{double x=0x\u0030;}  =>  ok
+!class T{double x=0x\u0031;}  =>  ok
+!class T{double x=0x١;}  =>  1:20: illegal.nonascii.digit
+!class T{double x=0x𝟙;}  =>  1:20: illegal.nonascii.digit
+!class T{double x=0x\u0661;}  =>  1:20: illegal.nonascii.digit
+!class T{double x=0x\u00xx;}  =>  1:24: illegal.unicode.esc
+!class T{double x=0b\u0030;}  =>  ok
+!class T{double x=0b\u0031;}  =>  ok
+!class T{double x=0b\u0032;}  =>  1:18: illegal.digit.in.binary.literal
+!class T{double x=0b𝟙;}  =>  1:20: illegal.nonascii.digit
+!class T{double x=0b١;}  =>  1:20: illegal.nonascii.digit
+!class T{double x=0b\u0661;}  =>  1:20: illegal.nonascii.digit
+!class T{double x=0b\u00xx;}  =>  1:24: illegal.unicode.esc
+!class T{double x=1e\u0031;}  =>  ok
+!class T{double x=1e\u0032;}  =>  ok
+!class T{double x=1e\u0030;}  =>  ok
+!class T{double x=1e+\u0030;}  =>  ok
+!class T{double x=1e+\u0031;}  =>  ok
+!class T{double x=1e+\u0032;}  =>  ok
+!class T{double x=1e𝟙;}  =>  1:20: illegal.nonascii.digit
+!class T{double x=1e١;}  =>  1:20: illegal.nonascii.digit
+!class T{double x=1e+١;}  =>  1:21: illegal.nonascii.digit
+!class T{double x=1e+𝟙;}  =>  1:21: illegal.nonascii.digit
+!class T{double x=0x1p𝟙;}  =>  1:22: illegal.nonascii.digit
+!class T{double x=0x1p١;}  =>  1:22: illegal.nonascii.digit
+!class T{double x=1e\u00xx;}  =>  1:24: illegal.unicode.esc
+!class T{double x=1e+\u00xx;}  =>  1:25: illegal.unicode.esc
+!class T{double x=0x1p\u00xx;}  =>  1:26: illegal.unicode.esc
+!class T{double x=1_\u0032;}  =>  ok
+!class T{double x=1_\u0030;}  =>  ok
+!class T{double x=1_\u0031;}  =>  ok
+!class T{double x=1_١;}  =>  1:20: illegal.nonascii.digit
+!class T{double x=1_𝟙;}  =>  1:20: illegal.nonascii.digit
+!class T{double x=1_\u0661;}  =>  1:20: illegal.nonascii.digit
+!class T{double x=1_\u00xx;}  =>  1:24: illegal.unicode.esc
+!class T{ int a; }  =>  1:13: premature.eof
+!class T{ int x; }  =>  1:13: premature.eof
+!class T{ int ab; }  =>  1:13: premature.eof
+!class T{ int cl; }  =>  1:13: premature.eof
+!class T{ int x1; }  =>  1:13: premature.eof
+!class T{ int a1; }  =>  1:13: premature.eof
+!class T{ int x=0x٢; }  =>  1:18: illegal.nonascii.digit
+!class T{ int x=0x𝟘; }  =>  1:18: illegal.nonascii.digit
+!package p; import p.A.X; import static p.C.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{  } class C extends A {} class T{}  =>  ok
+!package p; import p.A.X; import static p.C.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ int y; } class C extends A {} class T{}  =>  ok
+!package p; import p.A.X; import static p.C.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ static class X{} } class C extends A {} class T{}  =>  ok
+!package p; import p.A.X; import static p.C.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ private static int y; } class C extends A {} class T{}  =>  ok
+!package p; import p.A.X; import static p.C.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ static void f(String s){} } class C extends A {} class T{}  =>  ok
+!package p; import p.A.X; import static p.C.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ private static class X{} } class C extends A {} class T{X x;}  =>  ok
+!package p; import p.A.X; import static p.C.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{  } class C extends A {} class T{int x=y;}  =>  1:186: cant.resolve.location
+!package p; import p.A.X; import static p.C.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ int y; } class C extends A {} class T{int x=y;}  =>  1:192: cant.resolve.location
+!package p; import p.A.X; import static p.C.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ static class X{} } class C extends A {} class T{int x=y;}  =>  1:202: cant.resolve.location
+!package p; import p.A.X; import static p.C.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ private static int y; } class C extends A {} class T{int x=y;}  =>  1:207: cant.resolve.location
+!package p; import p.A.X; import static p.C.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ private static class X{} } class C extends A {} class T{int x=y;}  =>  1:210: cant.resolve.location
+!package p; import p.A.X; import static p.C.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ static void f(String s){} } class C extends A {} class T{int x=y;}  =>  1:211: cant.resolve.location
+!package p; import p.A.X; import static p.C.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{  } class C extends A {} class T{void m(){f(1);}}  =>  1:189: cant.resolve.location.args
+!package p; import p.A.X; import static p.C.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ int y; } class C extends A {} class T{void m(){f(1);}}  =>  1:195: cant.resolve.location.args
+!package p; import p.A.X; import static p.C.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ static class X{} } class C extends A {} class T{void m(){f(1);}}  =>  1:205: cant.resolve.location.args
+!package p; import p.A.X; import static p.C.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ private static int y; } class C extends A {} class T{void m(){f(1);}}  =>  1:210: cant.resolve.location.args
+!package p; import p.A.X; import static p.C.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ private static class X{} } class C extends A {} class T{void m(){f(1);}}  =>  1:213: cant.resolve.location.args
+!package p; import p.A.X; import static p.C.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ static void f(String s){} } class C extends A {} class T{void m(){f(1);}}  =>  1:214: cant.resolve.location.args
+!package p; import static p.B.X; import p.A.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{  } class C extends A {} class T{}  =>  ok
+!package p; import static p.B.X; import p.A.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{  } class C extends A {} class T{X x;}  =>  ok
+!package p; import static p.B.X; import p.A.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ int y; } class C extends A {} class T{}  =>  ok
+!package p; import static p.B.X; import p.A.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ int y; } class C extends A {} class T{X x;}  =>  ok
+!package p; import static p.B.X; import p.A.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ private static int y; } class C extends A {} class T{}  =>  ok
+!package p; import static p.B.X; import p.A.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ private static int y; } class C extends A {} class T{X x;}  =>  ok
+!package p; import static p.B.X; import p.A.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{  } class C extends A {} class T{int x=y;}  =>  1:186: cant.resolve.location
+!package p; import static p.B.X; import p.A.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ int y; } class C extends A {} class T{int x=y;}  =>  1:192: cant.resolve.location
+!package p; import static p.B.X; import p.A.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ private static int y; } class C extends A {} class T{int x=y;}  =>  1:207: cant.resolve.location
+!package p; import static p.B.X; import p.A.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ static void f(String s){} } class C extends A {} class T{int x=y;}  =>  1:211: cant.resolve.location
+!package p; import static p.B.X; import p.A.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{  } class C extends A {} class T{void m(){f(1);}}  =>  1:189: cant.resolve.location.args
+!package p; import static p.B.X; import p.A.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ int y; } class C extends A {} class T{void m(){f(1);}}  =>  1:195: cant.resolve.location.args
+!package p; import static p.B.X; import p.A.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ private static int y; } class C extends A {} class T{void m(){f(1);}}  =>  1:210: cant.resolve.location.args
+!package p; import static p.B.X; import p.A.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ static void f(String s){} } class C extends A {} class T{void m(){f(1);}}  =>  1:214: cant.resolve.location.args
+!package p; import static p.B.y; class A { static class X{} static int y; static void f(int i){} } class B extends A{ int y; } class C extends A {} class T{}  =>  1:12: cant.resolve.location
+!package p; import static p.B.y; import static p.C.f; class A { static class X{} static int y; static void f(int i){} } class B extends A{ int y; } class C extends A {} class T{}  =>  1:12: cant.resolve.location
+!package p; import static p.B.y; import static p.A.y; class A { static class X{} static int y; static void f(int i){} } class B extends A{ int y; } class C extends A {} class T{int x=y;}  =>  1:12: cant.resolve.location
+!package p; import static p.B.y; import static p.A.*; class A { static class X{} static int y; static void f(int i){} } class B extends A{ int y; } class C extends A {} class T{void m(){f(1);}}  =>  1:12: cant.resolve.location
+!package p; import static p.B.y; import static p.A.*; class A { static class X{} static int y; static void f(int i){} } class B extends A{ private static int y; } class C extends A {} class T{X x;}  =>  1:12: cant.resolve.location
+!package p; import static p.B.y; import static p.C.f; class A { static class X{} static int y; static void f(int i){} } class B extends A{ private static int y; } class C extends A {} class T{void m(){f(1);}}  =>  1:12: cant.resolve.location
+!package p; import static p.B.y; class A { static class X{} static int y; static void f(int i){} } class B extends A{ int y; } class C extends A {} class T{X x;}  =>  1:12: cant.resolve.location
+!package p; import static p.B.y; class A { static class X{} static int y; static void f(int i){} } class B extends A{ private static int y; } class C extends A {} class T{int x=y;}  =>  1:12: cant.resolve.location
+!package p; import static p.B.X; import static p.B.y; class A { static class X{} static int y; static void f(int i){} } class B extends A{ int y; } class C extends A {} class T{int x=y;}  =>  1:33: cant.resolve.location
+!package p; import static p.B.y; import p.C.*; class A { static class X{} static int y; static void f(int i){} } class B extends A{ private static int y; } class C extends A {} class T{X x;}  =>  1:12: cant.resolve.location
+!package p; import static p.B.y; import static p.B.f; class A { static class X{} static int y; static void f(int i){} } class B extends A{ private static int y; } class C extends A {} class T{X x;}  =>  1:12: cant.resolve.location
+!package p; import static p.B.y; import static p.B.f; class A { static class X{} static int y; static void f(int i){} } class B extends A{ private static int y; } class C extends A {} class T{int x=y;}  =>  1:12: cant.resolve.location
+!package p; import static p.B.y; class A { static class X{} static int y; static void f(int i){} } class B extends A{ int y; } class C extends A {} class T{void m(){f(1);}}  =>  1:12: cant.resolve.location
+!package p; import p.B.*; import static p.B.y; class A { static class X{} static int y; static void f(int i){} } class B extends A{ int y; } class C extends A {} class T{void m(){f(1);}}  =>  1:26: cant.resolve.location
+!package p; import static p.B.y; import static p.B.y; class A { static class X{} static int y; static void f(int i){} } class B extends A{ int y; } class C extends A {} class T{void m(){f(1);}}  =>  1:12: cant.resolve.location
+!package p; import static p.B.y; import p.A.X; class A { static class X{} static int y; static void f(int i){} } class B extends A{ private static int y; } class C extends A {} class T{void m(){f(1);}}  =>  1:12: cant.resolve.location
+!package p; import static p.A.X; import static p.B.y; class A { static class X{} static int y; static void f(int i){} } class B extends A{ private static int y; } class C extends A {} class T{void m(){f(1);}}  =>  1:37: cant.resolve.location
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{}class T  {X x;}  =>  1:160: cant.resolve.location
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{static class X{}} class B extends A{private static interface X{}}class T  {T.X x;}  =>  1:177: cant.resolve.location
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{} class B extends A{private static interface X{}}class T  {static class N extends X{}}  =>  1:183: cant.resolve.location
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{private static interface X{}}class T  {T.X x;}  =>  1:189: cant.resolve.location
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{static interface X{}} class B extends A{private static interface X{}}class T  {static class N extends X{}}  =>  1:203: cant.resolve.location
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{private static interface X{}}class T  {static class N extends X{}}  =>  1:211: cant.resolve.location
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{}class T extends B {X x;}  =>  1:169: report.access
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{}class T extends B {static class X extends B.X {}}  =>  1:193: report.access
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{} class B extends A{private static interface X{}}class T extends B implements I{static class X extends B.X {}}  =>  1:205: report.access
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{private static class X{}}class T extends B {static class N extends X{}}  =>  1:216: report.access
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{private static class X{}}class T  implements J,K{static class X extends B.X {}}  =>  1:222: report.access
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{private static class X{}}class T extends B implements J,K{static class X extends B.X {}}  =>  1:231: report.access
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{}class T  implements I{X x;}  =>  ok
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{static interface X{}} class B extends A{private static interface X{}}class T  implements I{X x;}  =>  ok
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static class X{}} class B extends A{private static interface X{}}class T  implements I,J{T.X x;}  =>  ok
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{static class X{}}class T  implements I,J{static class N { X x; }}  =>  ok
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static class X{}} class B extends A{private static interface X{}}class T  implements I,J{static class N { X x; }}  =>  ok
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{private static interface X{}}class T extends B implements I,J{static class N { X x; }}  =>  ok
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{}class T  implements J,K{X x;}  =>  1:174: ref.ambiguous
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{static interface X{}}class T  implements J,K{T.X x;}  =>  1:195: ref.ambiguous
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{}class T extends B implements J,K{static class N { X x; }}  =>  1:200: ref.ambiguous
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{static class X{}} class B extends A{private static interface X{}}class T  implements J,K{static class N { X x; }}  =>  1:207: ref.ambiguous
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{static interface X{}}class T extends B implements I{static class N { X x; }}  =>  1:218: ref.ambiguous
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static class X{}} class B extends A{private static interface X{}}class T extends B implements J,K{static class N extends X{}}  =>  1:230: ref.ambiguous
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{static interface X{}}class T  {static class X extends B.X {}}  =>  1:204: no.intf.expected.here
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{static interface X{}}class T extends B {static class N extends X{}}  =>  1:212: no.intf.expected.here
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{static interface X{}}class T extends B {static class X extends B.X {}}  =>  1:213: no.intf.expected.here
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{static interface X{}}class T  implements I{static class X extends B.X {}}  =>  1:216: no.intf.expected.here
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{static interface X{}}class T  implements I,J{static class X extends B.X {}}  =>  1:218: no.intf.expected.here
+!interface I{ class X{} } interface J extends I{} interface K extends I{ class X{} } class A{private static interface X{}} class B extends A{static interface X{}}class T  implements J,K{static class X extends B.X {}}  =>  1:218: no.intf.expected.here
+!class T{void m(boolean a){switch(1){case 0:final boolean x=true;break;case 1:boolean v=(true?x:false);}}}  =>  ok
+!class T{void m(boolean a){switch(1){case 0:final boolean x=true;break;case 1:boolean v=a==(false?true:x);}}}  =>  ok
+!class T{void m(boolean a){switch(1){case 0:final boolean x=true;break;case 1:String v=""+((false?true:x));}}}  =>  ok
+!class T{void m(boolean a){switch(1){case 0:final boolean x=true;break;case 1:boolean v=((true?x:false))&a;}}}  =>  ok
+!class T{void m(boolean a){switch(1){case 0:final boolean x=true;break;case 1:boolean v=a&((true?x:false));}}}  =>  ok
+!class T{void m(boolean a){switch(1){case 0:final boolean x=true;break;case 1:boolean v=((true?x:false))==true;}}}  =>  ok
+!interface I { default void f(){} static void g(){} int x=1; } interface J extends I {} class T implements J { void m(){ super.clone(); }}  =>  1:132: unreported.exception.need.to.catch.or.throw
+!interface I { default void f(){} static void g(){} int x=1; } interface J extends I {} class T implements I,J { void m(){ super.clone(); }}  =>  1:134: unreported.exception.need.to.catch.or.throw
+!interface I { default void f(){} static void g(){} int x=1; } interface J extends I {} class T implements J,I { void m(){ T.super.clone(); }}  =>  1:136: unreported.exception.need.to.catch.or.throw
+!interface I { default void f(){} static void g(){} int x=1; } interface J extends I {} abstract class T implements J { void m(){ super.clone(); }}  =>  1:141: unreported.exception.need.to.catch.or.throw
+!interface I { default void f(){} static void g(){} int x=1; } interface J extends I {} abstract class T implements I { void m(){ T.super.clone(); }}  =>  1:143: unreported.exception.need.to.catch.or.throw
+!interface I { default void f(){} static void g(){} int x=1; } interface J extends I {} abstract class T implements I,J { void m(){ T.super.clone(); }}  =>  1:145: unreported.exception.need.to.catch.or.throw

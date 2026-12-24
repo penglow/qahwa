@@ -21,6 +21,7 @@ GROUPS = [
         "test runner": "python3 tests/selftest/selftest.py",
         "size": f"tools/sizes limit {SIZE_LIMIT}",
         "snippets": "tools/snippets check",
+        "packages": "tools/compare/packages check",
         "compiler reuse": "mise x node@22 -- node tests/host/compiler-reuse.mjs",
         "unused code": "python3 tests/host/unused.py",
         "stored library": "tools/compare/stored",

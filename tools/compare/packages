@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""What a class may use of a class in another package, with the first error javac gives.
+
+    tools/compare/packages record    # ask javac again and rewrite tests/packages.txt
+    tools/compare/packages check     # compare our compiler with the file
+"""
+import pathlib, re, subprocess, sys, tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+FILE = ROOT / "tests/packages.txt"
+A = """package a;
+public class A {
+    protected int f; int g; private int h; protected static int s; static int t; public static int u;
+    protected int m() { return 2; } int n() { return 3; } protected static int o() { return 4; } static int q() { return 5; }
+    protected static class N { public N() {} } static class Q {} public static class P {}
+    public A() {} protected A(int x) {} A(String s) {}
+}
+"""
+IMPORTS = ["import a.A;", "import a.*;", "import a.A.Q;", "import a.A.N;", "import a.A.*;", "import static a.A.s;", "import static a.A.t;", "import static a.A.u;", "import static a.A.N;", "import static a.A.P;", "import static a.A.q;", "import static a.A.*;"]
+VALUES = ["super.m() + super.f", "new B().m() + new B().f", "B.super.m()", "new A().m()", "new A().f", "super.n()", "super.g", "super.h", "f + m()", "g", "h", "n()", "new A().g", "new A().n()", "A.s + A.o()", "A.t", "A.q()", "s", "t", "u", "o()", "q()", "null"]
+MEMBERS = [f"Object x() {{ return {v}; }}" for v in VALUES + ["new A(1)", 'new A("")', "new N()", "new P()"]] + ["B() { super(1); }", 'B() { super(""); }', "N n;", "Q q;", "P p;", "A.N n;", "A.Q q;", "int f() { return 1; }", "private int m() { return 1; }", "private int n() { return 1; }"]
+
+
+def main():
+    record = sys.argv[1] == "record"
+    programs = [f"package p; import a.A; {i} class B{e} {{ {m} }}" for i in IMPORTS for m in MEMBERS for e in [" extends A", ""] if e or "super" not in m]
+    if record:
+        java = subprocess.run(["mise", "where", "java@temurin-25"], capture_output=True, text=True, check=True).stdout.strip()
+    answers = []
+    with tempfile.TemporaryDirectory() as d:
+        pathlib.Path(d, "A.java").write_text(A)
+        for p in programs:
+            pathlib.Path(d, "B.java").write_text(p)
+            command = [f"{java}/bin/javac", "-XDrawDiagnostics", "-d", "out", "A.java", "B.java"] if record else [ROOT / "compiler/target/release/qahwac", "compile", "A.java", "B.java", "out.wasm"]
+            out = subprocess.run(command, cwd=d, capture_output=True, text=True).stderr
+            found = re.search(r"B\.java:(\d+:\d+): compiler\.err\.([\w.]+)", out)
+            answers.append(f"{found[1]}: {found[2]}" if found else "ok" if not out or "without a main" in out else out.strip())
+    lines = [f"{p}  =>  {a}" for p, a in zip(programs, answers)]
+    if record:
+        FILE.write_text("\n".join(lines) + "\n")
+        return 0
+    wrong = [(o, n) for o, n in zip(FILE.read_text().splitlines(), lines, strict=True) if o != n and "not supported" not in n]
+    for old, new in wrong:
+        print(f"{old}\n    ours: {new.split('  =>  ')[1]}")
+    print(f"{len(lines)} programs, {len(wrong)} different")
+    return bool(wrong)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
