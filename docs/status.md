@@ -1,6 +1,6 @@
 # Status
 
-**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestone 2 is next. This page is updated after every step.
+**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestone 2 is being built: steps 1 to 9 are done. This page is updated after every step.
 
 ## Milestone 1
 
@@ -27,7 +27,10 @@ The [plan](milestone-2.md) is written.
 |---|---|
 | 1 Tests first | done: 46 programs in `tests/objects`, `tests/arrays` and `tests/strings`, 167 error cases in `tests/snippets.txt`, and [a table of rules and gaps](../tests/objects/RULES.md) |
 | 2 Types, 3 Declarations, 4 Calls, 5 Flow for fields | the checker is done: `tools/snippets check` gives `javac`'s first error on 1,105 of 1,152 small programs, and the other 47 use later features. `tools/fuzz/calls.py` compares random class families with overloads: of 18,000 programs, 9 gave another error first than `javac`, all with several errors in one class family; the chosen overload was always the same. Missing: programs of several files, `protected` between packages. Names that only the JDK has come from `compiler/src/jdk.bin`, written by `tools/jdk-names` |
-| 6 to 13 | not started. Until step 6, programs with objects are checked but not compiled |
+| 6 Objects, 7 Reachability and calls, 8 Arrays | done: all 36 programs of `tests/objects` and `tests/arrays` pass in Node 22, 24 and 26 with `--liftoff-only`. `tests/host/unused.py` shows that five kinds of unused code add no byte |
+| 9 Strings | done: all 12 programs of `tests/strings` pass. `tools/compare/methods Strings` sends random strings through every method of `String` and `StringBuilder` that we have: one million strings from 5 seeds gave the same results as the JDK. `methods Library` does it for the static methods of `Integer`, `Long`, `Double`, `Boolean`, `Character` (all 1,114,112 code points) and `Math`, and for `System.arraycopy`: 1.2 million rounds, no difference. `tools/compare/failures` compares 164 calls that fail: the message and the program's own lines are always the same |
+| Size after step 9 | **a question for Abdullah.** The compiler has 251 KB without the library, and the estimate for the finished one is about 515 KB instead of 300 KB; see [the plan](milestone-2.md) |
+| 10 to 13 | not started |
 
 ## Done before
 
@@ -36,6 +39,14 @@ The [plan](milestone-2.md) is written.
 - [Decisions](decisions.md).
 
 ## Known problems
+
+- Lines of the JDK's own code in a stack trace are only printed for `charAt`, `substring`, `subSequence`, `StringBuilder`'s `charAt`, `setCharAt` and `deleteCharAt`, `parseInt`, `parseLong`, `parseDouble` and `arraycopy`. For other methods of the library the trace starts with the program's own line.
+- `split` understands the common part of regular expressions. Back references, flags such as `(?i)`, `\p{..}`, possessive loops and `&&` in classes stop the program with an `UnsupportedOperationException` that says so, and so do patterns that are wrong, where Java has a `PatternSyntaxException`. `\b` does not know the marks that stand on top of a letter.
+- `toLowerCase` of a capital sigma decides about the end of a word by a simple rule. Next to Asian or rare scripts the JDK sometimes decides otherwise.
+- `StringBuilder.capacity()` differs once a character above 255 was added.
+- `Math.sin`, `cos` and the like give the results of `StrictMath`. The JDK's `Math` differs from it in the last bit for about 5% of all `sin` and `cos` on this Mac.
+- `System.arraycopy` between two unrelated types of objects has the message for one wrong element.
+- `getBytes`, `String.format`, `new String(bytes, charset)`, `System.nanoTime`, `currentTimeMillis` and `exit` are "not supported yet".
 
 - When a broken variable declaration sits inside a `switch` expression that is itself a method argument, `javac` reports another position (sometimes 1:1) or another error first. We do not copy that.
 - Output is collected in a buffer of 8 KB. If the host kills a program, what is still in the buffer is lost.

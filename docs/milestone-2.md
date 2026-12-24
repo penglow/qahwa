@@ -28,7 +28,22 @@ Each step ends with a command that proves it. Everything from milestone 1 must k
 
 **Order:** 1 first. Then 2 to 5 in the checker and 6 in the emitter side by side, then 7, 8 and 9. Step 10 waits until the emitter's input has settled, because changing a stored form is more work than changing text.
 
-**Size limit:** while steps 2 to 9 are being built, `tools/check` allows 300,000 bytes, the target for the finished compiler. The library lies in the compiler as Java text during these steps, so the size says little. Step 10 removes the text; then this limit gets a tighter number, with its reasons here.
+**Size limit:** until step 10, `tools/check` allows 260,000 bytes for the compiler *without* the text of the library (`tools/sizes limit`). The text is 128 KB of Java that step 10 removes, so counting it would say nothing. The compiler had 251,479 bytes after step 9; the rest is room for steps 10 to 13. Step 10 replaces this by one limit for everything.
+
+**The estimate after step 9** (2026-12-24). The target for the finished compiler is 300 KB. The estimate is about 515 KB, so the target is not reachable with this plan and all planned features.
+
+| Part | Now | Finished, estimate |
+|---|---:|---:|
+| Lexer, parser, sources | 48 KB | 45 to 50 KB |
+| Declarations, checks, flow, constants | 74 KB | 130 to 170 KB, with generics, inference, lambdas, records and patterns |
+| Link and emit | 62 KB | 80 to 100 KB, with exceptions, lambdas, pattern `switch` and inlining |
+| Rust's own library | 39 KB | 25 to 40 KB |
+| Constants | 36 KB | 25 to 35 KB |
+| Library code | 128 KB as text | 100 to 150 KB as trees: about 52 KB for what exists, counted by tokens, not yet stored that way |
+| Library signatures | in the text | about 41 KB, measured in [E9](research/e9-library-code-size.md) for the whole list |
+| **Total** | **379 KB** | **about 515 KB, range 445 to 590 KB** |
+
+What is there now is measured (the parts come from `tools/sizes`, whose build is about 3% larger); the right column is a guess from it. Compressed with gzip, today's module with the text is 148 KB.
 
 **Risks**
 

@@ -186,7 +186,9 @@ impl Emitter<'_, '_, '_> {
             let start = code.bytes.len() as u32;
             code.bytes.extend_from_slice(&self.code);
             starts.push(start);
-            sites.extend(self.sites.iter().map(|s| (start + s.0, s.1)));
+            if self.shown(self.l.funcs[i]).is_some() {
+                sites.extend(self.sites.iter().map(|s| (start + s.0, s.1)))
+            }
         }
 
         let mut out = Vec::with_capacity(code.bytes.len() + self.s.data.len() + 512);
@@ -244,30 +246,35 @@ impl Emitter<'_, '_, '_> {
         self.positions(&mut out, start, &sites);
         out
     }
-    /// The custom section for stack traces. The names of the files; then for every function its name, or
+    /// The class and method that a stack trace names for a function, if it does not leave it out. A static
+    /// initializer has the method `NONE`.
+    fn shown(&self, f: Func) -> Option<(u32, u32)> {
+        let method = |m: u32| (self.c.methods[m as usize].class, self.c.methods[m as usize].name);
+        let (class, name) = match f {
+            Func::Method(m) => method(m),
+            Func::Create(m) if self.l.method[m as usize] == NONE => method(m),
+            Func::Static(c) => (c, NONE),
+            _ => return None,
+        };
+        (!self.c.classes[class as usize].library).then_some((class, name))
+    }
+    /// The custom section for stack traces. The names of the program's files; then for every function its name, or
     /// nothing if a trace leaves it out, and its file; then the offset and line of every call, as
     /// differences to the one before.
     fn positions(&self, out: &mut Vec<u8>, start: u32, sites: &[(u32, u32)]) {
         let mut b = Vec::new();
         name(&mut b, b"java");
-        unsigned(&mut b, self.c.p.files.len() as u32);
-        for f in self.c.p.files {
+        unsigned(&mut b, self.c.library as u32);
+        for f in &self.c.p.files[..self.c.library] {
             name(&mut b, f.name.as_bytes())
         }
         unsigned(&mut b, self.imports);
         unsigned(&mut b, self.l.funcs.len() as u32);
         for f in &self.l.funcs {
-            let init = self.c.words.init;
-            let (class, method) = match f {
-                Func::Method(m) => (self.c.methods[*m as usize].class, self.c.methods[*m as usize].name),
-                Func::Create(m) if self.l.method[*m as usize] == NONE => (self.c.methods[*m as usize].class, init),
-                Func::Static(c) => (*c, NONE),
-                _ => (NONE, NONE),
-            };
-            if class == NONE || self.c.classes[class as usize].library {
+            let Some((class, method)) = self.shown(*f) else {
                 b.push(0);
                 continue;
-            }
+            };
             let mut full = self.c.full_name(class);
             full.push(b'.');
             full.extend_from_slice(if method == NONE { b"<clinit>" } else { self.c.p.names.get(method) });
