@@ -2,7 +2,7 @@
 
 First version, 23 December 2026. It rests on the notes in [`research/`](research/README.md); each decision links to its note. Three labels mark how sure we are:
 
-- no label: read in a specification or measured, in the linked note
+- no label: read in a specification or measured, in the linked note. Times are medians unless they say minimum
 - **[idea]**: our own idea, not yet tried
 - **[target]**: a number we aim for, not one we measured
 
@@ -41,7 +41,7 @@ From [E4](research/e4-few-passes.md). Rules between passes:
 
 - Every token has a byte offset; every tree node points to a token. Lines are computed only when something is printed.
 - Pass 6 records (code offset, method, line) for each call and each place that can throw. This becomes a custom section in the module.
-- When a `Throwable` is created, the host captures its own stack (1 to 8 µs). The offsets are turned into Java lines only if the trace is printed. Running code pays nothing ([C4](research/c4-stack-traces.md)).
+- When a `Throwable` is created, the host captures its own stack (1 to 8 µs with at most 10 frames kept; 56 µs for 1,000). The offsets are turned into Java lines only if the trace is printed. Running code pays nothing ([C4](research/c4-stack-traces.md)).
 - An inlined call maps to the whole chain of methods, so inlining never hides a frame.
 
 ## 3. The type checker
@@ -71,10 +71,10 @@ A lambda body is checked once per set of parameter types, and the result is shar
 
 | Program | What happens |
 |---|---|
-| `words.stream().filter(..).collect(groupingBy(w -> w.length(), TreeMap::new, counting()))` | The receiver fixes `String`. `collect`'s target links `T :> String` and `R = M`. The lambda and `TreeMap::new` wait. The lambda's parameter becomes `String`, its body gives `int`, so `K = Integer`. `counting()` gives `D = Long`. Then `TreeMap::new` is checked against `Supplier<TreeMap<Integer, Long>>`. |
+| `words.stream().filter(..).collect(groupingBy(w -> w.length(), TreeMap::new, counting()))` | The receiver fixes `String`. `collect`'s target links `T :> String` and `R = M`. The lambda waits. The lambda's parameter becomes `String`, its body gives `int`, so `K = Integer`. `counting()` gives `D = Long`. `TreeMap::new` needs no input types, so it contributes `M :> TreeMap<..>` itself. With `M <: Map<K, D>` this gives `M = TreeMap<Integer, Long>`. |
 | `map(ints, String::valueOf)` | `String::valueOf` is overloaded, so it waits. `ints` fixes `A = Integer`. The reference is then resolved for one `Integer`: phase one finds `valueOf(Object)`, so `valueOf(int)` is never considered. |
 | `Integer x = b ? list.get(0) : 0` | Both arms count as numeric, so the type is `int` and a null element throws `NullPointerException`. With `b ? null : 0` it is a reference conditional and null survives. Classification happens before any target type is used. |
-| `Collections.max(List<Timestamp>)`, where `Timestamp` is `Comparable<Date>` | `T extends Object & Comparable<? super T>`: `Timestamp <: Comparable<? super Timestamp>` holds, because `Date` is a supertype. With `Comparable<T>` it would be rejected. |
+| `Collections.max(List<Timestamp>)`, where `Timestamp` is `Comparable<Date>` | `T extends Object & Comparable<? super T>`: `Timestamp <: Comparable<? super Timestamp>` holds, because `Date` is a supertype. If `max` asked for `Comparable<T>` instead, `T` would become `Date`, and assigning the result to a `Timestamp` would be the error. |
 | `static <T> void swapHelper(List<T> l)` called with `List<?>` | The argument is captured once into a fresh type `C1`, and `T = C1`. `same(x, x)` captures twice, so `T` would need to equal two different types: an error, as in Java. |
 
 ### Errors
@@ -96,7 +96,7 @@ From [B1](research/b1-object-layout.md) and [B2](research/b2-interface-calls-and
 - Class numbers are given in pass 5, to concrete classes only, so that every subclass tree is one range.
 - A variable of an interface type has the type `Object` in WebAssembly.
 
-| A call that can reach | Becomes | Fastest time |
+| A call that can reach | Becomes | Time (minimum) |
 |---|---|---:|
 | one method | a direct call | 1.7 ns |
 | 2 to 4 methods | comparisons of the class number, then direct calls | 1.9 to 2.5 ns |
@@ -138,11 +138,11 @@ A lambda or method reference is a class with one method, whose fields are the ca
 
 ### Class initialization
 
-From [B5](research/b5-class-initialization.md). Each class is in one of three groups:
+From [B5](research/b5-class-initialization.md). The order of events is measured on the JDK. The rules for leaving checks out are **[idea]**: always checking is correct, and is what we build first. Each class is in one of three groups:
 
 1. **Nothing to run**, for example only constants. No check.
 2. **Safe to run at program start:** no visible effect and cannot fail. Added later, if profiles ask for it.
-3. **Lazy.** A check exactly where Java requires it. It is dropped when the code is inside the same class, or an earlier check always ran first. It is never moved ahead of code that may not run, such as a loop with no iterations.
+3. **Lazy.** A check exactly where Java requires it. It is dropped when the code is inside the same class, or an earlier check always ran first. A class keeps all its checks if its initializer can fail after letting an object of the class escape. It is never moved ahead of code that may not run, such as a loop with no iterations.
 
 A failed initializer throws `ExceptionInInitializerError` once and `NoClassDefFoundError` afterwards.
 
@@ -150,16 +150,16 @@ A failed initializer throws `ExceptionInInitializerError` once and `NoClassDefFo
 
 From [C1](research/c1-exception-handling.md) and [C2](research/c2-explicit-checks.md):
 
-- One WebAssembly tag carries the Java `Throwable`. `catch` tests the class and rethrows the original if it does not match. The current form (`try_table`) is used; it costs the same as the older one.
-- **Handlers catch only our tag, never everything.** A catch-all would also catch the host's way of stopping the program, and `System.exit` would run `finally` blocks ([D3](research/d3-built-in-operations.md)).
+- One WebAssembly tag carries the Java `Throwable`. `catch` tests the class and rethrows the original if it does not match, using the form that keeps the exception reference. The current form (`try_table`) is used; it costs the same as the older one.
+- **Handlers catch only our tag, never everything.** This overrides C1, which suggested a catch-all for cleanup. A catch-all would also catch the host's way of stopping the program, and `System.exit` would run `finally` blocks ([D3](research/d3-built-in-operations.md)).
 - `finally` is written once. Each way out of the `try` stores a number, and the block ends by jumping to the matching place. The output cannot grow by nesting `finally`.
-- Null: `br_on_null` to a cold exit, 0.01 ns. Bounds: one unsigned comparison, 0.15 to 0.30 ns. Division: test for 0 and, when needed, for -1, 0.02 to 0.04 ns. Each place has its own cold exit, so the failing line is exact.
-- Bounds checks are the expensive ones: a matrix multiply is 1.7 times slower than with engine traps. Proving them away is worth real work.
+- Extra cost, by minimum times: null, `br_on_null` to a cold exit, 0.01 ns; bounds, one unsigned comparison, 0.15 to 0.30 ns; division, a test for 0 and, when needed, for -1, 0.02 to 0.04 ns. Each place has its own cold exit, so the failing line is exact.
+- Bounds checks are the expensive ones: a matrix multiply takes 1.6 times as long (median) as with engine traps. Proving them away is worth real work.
 
 **Stack overflow** ([C3](research/c3-stack-overflow-and-memory.md)). The engine's own error cannot be caught inside WebAssembly. So:
 
 - If nothing in the program could notice, there is no counter, and the host prints Java's `StackOverflowError` message.
-- If a `finally` or a `catch` in the student's code could see it, the whole program is compiled with a depth counter (about 0.3 ns per call) and a real Java exception. The note proposed skipping `finally` blocks; we do not, because output would silently be missing. Only a handler that prints and rethrows the same exception, as Leet70's own wrapper does, is exempt.
+- If a `finally` or a `catch` in the student's code could see it, the whole program is compiled with a depth counter (0.3 to 0.5 ns per call) and a real Java exception. The note proposed skipping `finally` blocks; we do not, because output would silently be missing. Only a handler that prints and rethrows the same exception, as Leet70's own wrapper does, is exempt.
 - Library methods are counted through a small wrapper **[idea]**, so their stored code does not change.
 - The host passes the limit, because it depends on the stack it reserved.
 
@@ -167,7 +167,7 @@ From [C1](research/c1-exception-handling.md) and [C2](research/c2-explicit-check
 
 ### Boxing, arrays and strings in detail
 
-- **Strings** are our own objects around an array of 16-bit units, with a cached hash. `+` does not copy at once: it keeps a link to the left part, and the pieces are joined, in a loop, when the text is first read. Adding one character 1,000 times takes 16 µs this way, 175 µs with plain copying and 15 µs with the host's strings, which are 3 to 4 times slower to read. The price is `charAt`: 3.2 ns instead of 1.9 ns until the test is inlined ([B4](research/b4-strings.md)).
+- **Strings** are our own objects around an array of 16-bit units, with a cached hash. `+` does not copy at once: it keeps a link to the left part, and the pieces are joined, in a loop, when the text is first read. Adding one character 1,000 times takes 16 µs this way, 175 µs with plain copying and 15 µs with the host's strings. Host strings take 4.7 ns for `charAt` and four times as long for `hashCode`. The price of the link is a test in `charAt`: 3.2 ns through a helper, against 1.9 ns without it ([B4](research/b4-strings.md)).
 - **Equal constants** are one object, so `==` on them works as in Java.
 - **Boxes** are real objects, with one shared cache for -128 to 127. WebAssembly's small integers (`i31ref`) are faster, but `==` would then give answers Java does not ([B3](research/b3-generics-boxing-arrays.md)).
 - **Arrays** are objects with the usual header, an element type and the data. All arrays of references share one storage type. Storing a reference checks the element type (about 0.8 ns) unless the value is null, the array was made here, or the element class is final.
@@ -183,7 +183,7 @@ From [C1](research/c1-exception-handling.md) and [C2](research/c2-explicit-check
 
 Two parts, both made when Qahwa is built, and read in place without a startup step ([E2](research/e2-snapshots.md)):
 
-1. **Signature tables** for the checker, in a dense variable-length form with offset indexes. Entries are decoded when looked up. The sampled API (175 types, about 2,700 members) takes 41 KB in a form that still leaves some details out.
+1. **Signature tables** for the checker, in a dense variable-length form with offset indexes. Entries are decoded when looked up. The sampled API (175 types, 2,865 members) takes 41 KB in a form that still leaves some details out.
 2. **Bodies as WebAssembly code with holes.** A hole says what number belongs there: function, type, global, class number, string, table offset. Pass 7 copies the bytes and fills the holes. In a synthetic test this wrote 127 methods 5 to 8 times faster than encoding them ([E3](research/e3-precompiled-library.md)).
 
 Two problems appear when stored code meets whole-program choices. Our answers are untested, so they are the first experiments of milestone 2:
@@ -223,7 +223,7 @@ Leet70's sandbox cannot start programs, so the WebAssembly build fits it and the
 
 ## 7. Limits
 
-`javac` has none: a program of five lines can crash it, and another keeps it busy for over ten seconds ([A2](research/a2-type-representation.md), [A3](research/a3-checker-limits.md)). Ours count work, not time, so the result is the same on every machine.
+`javac` has none: a program of five lines can crash it, and another keeps it busy for over ten seconds ([A2](research/a2-type-representation.md), [A3](research/a3-checker-limits.md)). Ours count work, not time, so the result is the same on every machine. The values are judgment, to be checked once the checker can count its own steps. A2 and A3 proposed different step limits; we use A3's for one question and A2's for a whole call.
 
 | Limit | Value |
 |---|---:|
@@ -240,13 +240,13 @@ Leet70's sandbox cannot start programs, so the WebAssembly build fits it and the
 
 - Reaching a limit stops the compilation with an error that names it. It never counts as "no", because overload resolution might then quietly choose another method.
 - A type question that comes back to itself is not a limit. The answer is "no", as in `javac`.
-- `javac` accepts deeper nesting (1,000 parentheses). The deepest real file we found has 7 levels.
+- `javac` accepts deeper nesting (1,000 parentheses), so this limit rejects some programs that are valid but contrived. Leet70's 25 Java files nest at most 7 levels. [E1](research/e1-fast-front-end.md) suggests about 2,000 with a larger stack. We start at 256, because the checker and the emitter use more stack per level than the parser that was measured, and raise it once they can be measured.
 
 ## 8. Speed and size
 
 ### Where the time goes today
 
-Leet70's current compiler needs 1.0 to 1.6 s for the first program and 118 ms (median) for later ones. `javac` is about 10 ms of that; the rest is TeaVM converting library bytecode ([I1](research/i1-leet70-baseline.md)). Qahwa does that work once, when it is built.
+Leet70's current compiler needs 1.0 to 1.8 s for the first program and 118 ms (median) for later ones. `javac` is about 10 ms of that; the rest is TeaVM converting library bytecode ([I1](research/i1-leet70-baseline.md)). Qahwa does that work once, when it is built.
 
 ### Time budget
 
@@ -270,7 +270,7 @@ For the WebAssembly build, uncompressed.
 
 | Part | Budget | Basis |
 |---|---:|---|
-| Lexer and parser | 45 KB | prototype: 43 to 52 KB |
+| Lexer and parser | 45 KB | prototype: 52 KB, or 43 KB after `wasm-opt`, which we run once on the compiler itself |
 | Declare and check | 85 KB | [target] |
 | Link, emit, assemble | 35 KB | [target] |
 | Messages and the rest | 15 KB | [target] |
@@ -282,7 +282,7 @@ Rust settings: `opt-level = "s"`, one code unit, link-time optimization, stop on
 
 ### Optimizations, in order of expected gain
 
-First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). Load time is included, so these are what a student would notice.
+First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). Load time is included, compile time is not. These are medians on a busy machine.
 
 | # | Optimization | First run | Milestone |
 |---|---|---|---|
@@ -290,7 +290,7 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 | 2 | Inlining small methods, with locals reused | about 1.1x more; the base for the others | 2, 3 |
 | 3 | Proving bounds and null checks away | up to 1.46x (matrix) | 1, 2 |
 | 4 | Numbers without boxes, where proven local | list with 1 to 3: 1.45x | 3, 7 |
-| 5 | Library: digits straight into the buffer, one map lookup instead of two | 1.3 to 1.55x | 2, 4 |
+| 5 | Library: digits straight into the buffer (1.3x with other builder changes), one map lookup instead of two (1.1x) | 1.1 to 1.3x | 2, 4 |
 | 6 | Stream chains into loops | 1.6x | 5, 7 |
 | 7 | Arithmetic rules for constants | 1.1x | 1 |
 
@@ -304,7 +304,7 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 | Java source to WebAssembly, later compile | TeaVM with `javac`: 96 ms or more | target 3 ms |
 | Correct Java failures | TeaVM in strict mode; J2CL drops them | all of them |
 | Interface calls with a simple engine | slots: 3.5 ns or more | 2.5 ns or less |
-| Library code | converted (TeaVM), or optimized for minutes (J2CL) | copied, with program-specific calls filled in |
+| Library code | converted (TeaVM), or optimized by eleven rounds of `wasm-opt` (J2CL) | copied, with program-specific calls filled in |
 
 ## 9. The whole language
 

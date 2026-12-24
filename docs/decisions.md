@@ -30,7 +30,7 @@ One entry per decision, newest last. An entry is never rewritten; a later entry 
 
 - **Choice:** an object around 16-bit units; `+` links its parts and joins them at the first read.
 - **Alternatives:** the host's strings; one byte per character where possible.
-- **Reason:** reading is 3 to 4 times faster than with host strings, repeated `+` is as fast, and no JavaScript is needed. [B4](research/b4-strings.md)
+- **Reason:** `hashCode` is 4 times faster and `charAt` 1.5 times faster than with host strings, repeated `+` is as fast, and no JavaScript is needed. [B4](research/b4-strings.md)
 
 ## 6. Every Java failure is a thrown Java exception (2026-12-23)
 
@@ -42,7 +42,7 @@ One entry per decision, newest last. An entry is never rewritten; a later entry 
 
 - **Choice:** count calls if the student's code has a `finally`, or a `catch` that could receive the error, unless it only prints and rethrows.
 - **Alternatives:** never count and skip those `finally` blocks, as [C3](research/c3-stack-overflow-and-memory.md) suggested; always count.
-- **Reason:** output that silently goes missing breaks the first rule of the project. The cost is about 0.3 ns per call, only in such programs.
+- **Reason:** output that silently goes missing breaks the first rule of the project. The cost is 0.3 to 0.5 ns per call, only in such programs.
 
 ## 8. The library is stored as WebAssembly code with holes (2026-12-23)
 
