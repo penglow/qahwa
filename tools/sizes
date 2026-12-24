@@ -27,7 +27,7 @@ for (at, name), (end, _) in zip(starts, starts[1:]):
     file = re.search(r"5qahwa(?:NtB\w_)?\d+([a-z]+?)(?=Nt|NvB|\d|$)", name)
     ours = file and file[1] in FILES and not re.match(r"_RI?N?v\w*?Cs\w+?_(4core|5alloc|17compiler_builtins)", name)
     sizes[f"{file[1]}.rs" if ours else "Rust's own library"] += end - at
-sizes["constants: library in Java"] = sum(path.stat().st_size for path in (ROOT / "lib").glob("*.java"))
+sizes["constants: library in Java"] = sum(path.stat().st_size for path in (ROOT / "lib").rglob("*.java"))
 data = re.search(r"data\s*\|.*?\|\s*(\d+) bytes", tool("objdump"))
 sizes["constants: the rest"] = int(data[1]) - sizes["constants: library in Java"]
 for name, size in sizes.most_common():
