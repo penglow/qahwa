@@ -351,7 +351,7 @@ impl Assigned<'_, '_, '_> {
     /// Gives every variable declared below `n` a place, and starts with an empty state.
     fn places(&mut self, n: usize, mut next: u32) -> u32 {
         for i in n + 1 - self.c.p.tree.size(n)..n {
-            if matches!(self.c.kind(i), VarDecl | Param) {
+            if matches!(self.c.kind(i), VarDecl | Param | VarParam) {
                 self.c.locals[self.c.sym[i] as usize].slot = next;
                 next += 1;
             }
@@ -750,6 +750,29 @@ impl Assigned<'_, '_, '_> {
         self.state = t.end;
         t.when
     }
+    /// The variables that `javac` sees read in a constant expression, from last to first.
+    fn names(&self, n: usize, all: &mut Vec<usize>) {
+        let end = n - self.c.p.tree.size(n);
+        let mut i = n;
+        while i != end {
+            i -= match self.c.kind(i) {
+                Name => {
+                    all.push(i);
+                    1
+                }
+                // What only decides between ways is not looked at if it is constant.
+                And | Or | FieldGet => self.c.p.tree.size(i),
+                Unary if self.c.ty[i] == T_BOOL => self.c.p.tree.size(i),
+                Cond => {
+                    let (cond, a, b) = self.c.arms(i);
+                    let yes = self.c.value(cond) == Some(Value::Int(1));
+                    self.names(if yes { a } else { b }, all);
+                    self.c.p.tree.size(i)
+                }
+                _ => 1,
+            }
+        }
+    }
     fn expr(&mut self, n: usize) {
         let k = self.c.kind(n);
         if self.simple(n) {
@@ -759,6 +782,11 @@ impl Assigned<'_, '_, '_> {
             return;
         }
         if self.c.cst[n] != 0 {
+            let mut names = Vec::new();
+            self.names(n, &mut names);
+            for x in names.into_iter().rev() {
+                self.expr(x)
+            }
             return;
         }
         match k {
