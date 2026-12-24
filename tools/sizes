@@ -1,11 +1,25 @@
 #!/usr/bin/env python3
-"""List what takes the space in the compiler's WebAssembly build, by source file."""
-import os, pathlib, re, subprocess
+"""List what takes the space in the compiler's WebAssembly build, by source file.
+
+    tools/sizes limit BYTES     only checks compiler/target/qahwa.wasm without the text of the library
+"""
+import os, pathlib, re, subprocess, sys
 from collections import Counter
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TARGET = ROOT / "compiler/target/sizes"
 FILES = {path.stem for path in (ROOT / "compiler/src").glob("*.rs")}
+
+# As compiler/build.rs stores it.
+LIBRARY = 0
+for path in (ROOT / "lib").rglob("*.java"):
+    lines = [line.strip() for line in path.read_text().split("\n")[:-1]]
+    LIBRARY += sum(len(line.encode()) + 1 for line in lines if not line.startswith("//"))
+
+if sys.argv[1:2] == ["limit"]:
+    size = (ROOT / "compiler/target/qahwa.wasm").stat().st_size - LIBRARY
+    print(f"{size} of {sys.argv[2]} bytes, and {LIBRARY} bytes of library")
+    sys.exit(size > int(sys.argv[2]))
 
 subprocess.run(
     "mise x rust -- cargo build --quiet --lib --profile wasm --target wasm32-unknown-unknown".split(),
@@ -27,7 +41,7 @@ for (at, name), (end, _) in zip(starts, starts[1:]):
     file = re.search(r"5qahwa(?:NtB\w_)?\d+([a-z]+?)(?=Nt|NvB|\d|$)", name)
     ours = file and file[1] in FILES and not re.match(r"_RI?N?v\w*?Cs\w+?_(4core|5alloc|17compiler_builtins)", name)
     sizes[f"{file[1]}.rs" if ours else "Rust's own library"] += end - at
-sizes["constants: library in Java"] = sum(path.stat().st_size for path in (ROOT / "lib").rglob("*.java"))
+sizes["constants: library in Java"] = LIBRARY
 data = re.search(r"data\s*\|.*?\|\s*(\d+) bytes", tool("objdump"))
 sizes["constants: the rest"] = int(data[1]) - sizes["constants: library in Java"]
 for name, size in sizes.most_common():
