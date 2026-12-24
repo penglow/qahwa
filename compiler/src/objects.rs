@@ -800,9 +800,14 @@ impl Emitter<'_, '_, '_> {
         self.get_field(f);
     }
     pub fn length(&mut self, n: usize) {
-        self.value(n - 1);
-        self.not_null(n - 1, Act::Length);
-        self.raw(self.c.ty[n - 1]);
+        if let Some(raw) = self.kept_raw(n - 1, &[]) {
+            self.arg(LOCAL_GET, raw);
+            self.not_null(n - 1, Act::Length);
+        } else {
+            self.value(n - 1);
+            self.not_null(n - 1, Act::Length);
+            self.raw(self.c.ty[n - 1]);
+        }
         self.gc(ARRAY_LEN, &[]);
     }
     pub fn create(&mut self, n: usize) {
@@ -1159,6 +1164,30 @@ impl Emitter<'_, '_, '_> {
 
     // ---- arrays ----
 
+    /// The type of a variable with the raw array of a Java array of type `t`.
+    pub fn raw_type(&mut self, t: Ty) -> W {
+        REF | self.s.types.raw(storage(self.c.element(t)))
+    }
+    /// The array variable `v` has a new value; keeps its raw array, too, if that is worth it.
+    pub fn set_raw(&mut self, v: usize) {
+        let raw = self.raws[v];
+        if raw != NONE {
+            self.zero(NULLREF);
+            self.arg(LOCAL_SET, raw);
+            let end = self.open(BLOCK, EMPTY);
+            self.arg(LOCAL_GET, self.c.locals[v].slot);
+            self.br(BR_ON_NULL, end);
+            self.raw(self.c.locals[v].ty);
+            self.arg(LOCAL_SET, raw);
+            self.end();
+        }
+    }
+    /// The local with the raw array of `n`, if `n` is a variable that has one and that no code in `until`
+    /// changes.
+    fn kept_raw(&self, n: usize, until: &[usize]) -> Option<u32> {
+        let raw = *self.raws.get(self.c.sym[n] as usize)?;
+        (self.c.kind(n) == Name && raw != NONE && self.stays(n, until).is_some()).then_some(raw)
+    }
     /// Goes from the Java array on the stack, of type `t`, to its raw array.
     fn raw(&mut self, t: Ty) {
         let a = self.s.types.array(self.c, storage(self.c.element(t)));
@@ -1374,16 +1403,23 @@ impl Emitter<'_, '_, '_> {
             }
         }
     }
-    /// Takes the array from the stack and checks it and the index. Returns the local with the raw array.
-    fn checked(&mut self, n: usize, index: Held, store: bool) -> u32 {
+    /// Checks the array and the index. The array is on the stack, unless its raw array is in the local `raw`.
+    /// Returns the local with the raw array.
+    fn checked(&mut self, n: usize, index: Held, store: bool, raw: Option<u32>) -> u32 {
         let a = self.c.p.tree.before(n - 1);
         let t = self.c.ty[a];
         let of = self.c.element(t);
+        if let Some(r) = raw {
+            self.arg(LOCAL_GET, r)
+        }
         self.not_null(a, if store { Act::Store(of) } else { Act::Load(of) });
-        self.raw(t);
-        let r = REF | self.s.types.raw(storage(of));
-        let data = self.take(r);
-        self.arg(LOCAL_TEE, data);
+        let data = raw.unwrap_or_else(|| {
+            self.raw(t);
+            let r = self.raw_type(t);
+            let data = self.take(r);
+            self.arg(LOCAL_TEE, data);
+            data
+        });
         self.gc(ARRAY_LEN, &[]);
         self.held(index);
         self.op(I32_LE_U);
@@ -1403,15 +1439,20 @@ impl Emitter<'_, '_, '_> {
     }
     pub fn element(&mut self, n: usize) {
         let a = self.c.p.tree.before(n - 1);
-        self.value(a);
+        let raw = self.kept_raw(a, &[n - 1]);
+        if raw.is_none() {
+            self.value(a)
+        }
         let index = self.hold(n - 1, &[]);
-        let data = self.checked(n, index, false);
+        let data = self.checked(n, index, false, raw);
         self.arg(LOCAL_GET, data);
         self.held(index);
         self.load(self.c.ty[n]);
         self.release(index);
-        let r = REF | self.s.types.raw(storage(self.c.ty[n]));
-        self.give(r, data);
+        if raw.is_none() {
+            let r = self.raw_type(self.c.ty[a]);
+            self.give(r, data)
+        }
     }
     /// `for (T x : array)`.
     pub fn for_each(&mut self, n: usize) {
@@ -1448,6 +1489,7 @@ impl Emitter<'_, '_, '_> {
         self.load(of);
         self.convert(of, ty);
         self.arg(LOCAL_SET, self.c.locals[v].slot);
+        self.set_raw(v);
         let again = self.open(BLOCK, EMPTY);
         self.target(n, end, again);
         self.stat(body);
@@ -1514,6 +1556,7 @@ impl Emitter<'_, '_, '_> {
             self.change(n, l);
         }
         self.arg(if keep && k != PostInc { LOCAL_TEE } else { LOCAL_SET }, place);
+        self.set_raw(s as usize);
     }
     /// The old value is on the stack; makes the new one of it.
     fn change(&mut self, n: usize, l: usize) {
@@ -1610,6 +1653,8 @@ impl Emitter<'_, '_, '_> {
             _ => ty,
         };
         let check = ty > T_NULL && may_not_fit(self.c, &self.l.order, t, value);
+        // Checking the value needs the Java array.
+        let raw = if check { None } else { self.kept_raw(a, &[i, n - 1]) };
         let mut kept = None;
         let mut keep_new = |e: &mut Self| {
             let v = e.take(w);
@@ -1621,10 +1666,11 @@ impl Emitter<'_, '_, '_> {
             let array = if check { Some(self.hold(a, &[i, n - 1])) } else { None };
             match array {
                 Some(h) => self.held(h),
-                None => self.value(a),
+                None if raw.is_none() => self.value(a),
+                None => {}
             }
             index = self.hold(i, right);
-            data = self.checked(l, index, false);
+            data = self.checked(l, index, false, raw);
             for _ in 0..2 {
                 self.arg(LOCAL_GET, data);
                 self.held(index);
@@ -1646,9 +1692,11 @@ impl Emitter<'_, '_, '_> {
                 keep_new(self)
             }
         } else if self.pure(n - 1) && !check {
-            self.value(a);
+            if raw.is_none() {
+                self.value(a)
+            }
             index = self.hold(i, &[]);
-            data = self.checked(l, index, true);
+            data = self.checked(l, index, true, raw);
             self.arg(LOCAL_GET, data);
             self.held(index);
             self.value_as(n - 1, ty);
@@ -1661,8 +1709,10 @@ impl Emitter<'_, '_, '_> {
             self.value_as(n - 1, ty);
             keep_new(self);
             self.op(DROP);
-            self.held(array);
-            data = self.checked(l, index, true);
+            if raw.is_none() {
+                self.held(array)
+            }
+            data = self.checked(l, index, true, raw);
             let v = kept.unwrap_or(0);
             if check {
                 self.arg(LOCAL_GET, v);
@@ -1675,7 +1725,9 @@ impl Emitter<'_, '_, '_> {
         }
         self.gc(ARRAY_SET, &[r]);
         self.release(index);
-        self.give(REF | r, data);
+        if raw.is_none() {
+            self.give(REF | r, data)
+        }
         if let Some(v) = kept {
             if keep {
                 self.arg(LOCAL_GET, v)

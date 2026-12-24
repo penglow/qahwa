@@ -81,6 +81,11 @@ pub struct Emitter<'c, 'p, 'a> {
     pub depth: u32,
     pub targets: Vec<Target>,
     pub class: u32,
+    /// For each variable with an array that a loop looks into but does not replace, the local with its raw
+    /// array; else `NONE`.
+    pub raws: Vec<u32>,
+    /// The newest place that gives each variable a value.
+    changed: Vec<usize>,
     /// The local with `this`.
     pub this: u32,
     /// Whether the function gives `this` back, because it is a `new`.
@@ -127,6 +132,8 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         depth: 0,
         targets: Vec::new(),
         class: NONE,
+        raws: Vec::new(),
+        changed: Vec::new(),
         this: 0,
         creates: false,
         places: 0,
@@ -140,6 +147,8 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         switch_ty: (usize::MAX, T_VOID),
         io_switch: (usize::MAX, NONE),
     };
+    e.raws.resize(e.c.locals.len(), NONE);
+    e.changed.resize(e.c.locals.len(), 0);
     e.module()
 }
 
@@ -663,6 +672,13 @@ impl Emitter<'_, '_, '_> {
             self.c.locals[v].slot = i as u32;
             self.places += places(self.c.locals[v].ty);
         }
+        if let Some(body) = self.c.methods[m as usize].body {
+            self.loops(body)
+        }
+        for v in self.c.parameters(m) {
+            self.new_raw(v);
+            self.set_raw(v)
+        }
     }
     /// The code of a constructor, on the object in `this`.
     fn constructor(&mut self, m: u32) {
@@ -704,7 +720,10 @@ impl Emitter<'_, '_, '_> {
     }
     fn initialize(&mut self, m: Member) {
         match m {
-            Member::Init(n, _) => self.stat(n - 1),
+            Member::Init(n, _) => {
+                self.loops(n - 1);
+                self.stat(n - 1)
+            }
             Member::Field(f) => {
                 let v = &self.c.fields[f as usize];
                 let (node, ty, constant, stat) = (v.node, v.ty, v.cst != 0, v.flags & STAT != 0);
@@ -955,6 +974,53 @@ impl Emitter<'_, '_, '_> {
         self.scope.push((w, local));
         self.c.locals[i].slot = local;
         self.places += places(ty);
+        self.new_raw(i);
+    }
+    /// Notes the variables with arrays that a loop looks into again and again.
+    fn loops(&mut self, root: usize) {
+        for n in root + 1 - self.c.p.tree.size(root)..=root {
+            let first = n + 1 - self.c.p.tree.size(n);
+            match self.c.kind(n) {
+                VarDecl => self.changed[self.c.sym[n] as usize] = n,
+                Assign => {
+                    let s = self.c.sym[self.c.p.tree.before(n - 1)];
+                    if s & FIELD == 0 {
+                        self.changed[s as usize] = n
+                    }
+                }
+                For | While | Do | ForEach => {
+                    if self.c.kind(n) == ForEach {
+                        self.changed[self.c.sym[self.c.p.tree.before_all(n)] as usize] = n
+                    }
+                    let mut x = n;
+                    while x > first {
+                        x -= 1;
+                        let a = match self.c.kind(x) {
+                            // A loop in this one has been looked at.
+                            For | While | Do | ForEach => {
+                                x = x + 1 - self.c.p.tree.size(x);
+                                continue;
+                            }
+                            Index => self.c.p.tree.before(x - 1),
+                            FieldGet if self.c.sym[x] == LENGTH => x - 1,
+                            _ => continue,
+                        };
+                        let s = self.c.sym[a] as usize;
+                        if self.c.kind(a) == Name && s < self.changed.len() && self.changed[s] < first {
+                            self.raws[s] = 0
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    fn new_raw(&mut self, v: usize) {
+        if self.raws[v] != NONE {
+            let w = self.raw_type(self.c.locals[v].ty);
+            self.raws[v] = self.take(w);
+            self.scope.push((w, self.raws[v]));
+        }
     }
     fn declare(&mut self, v: usize) {
         self.mark = self.c.tok(v);
@@ -969,7 +1035,8 @@ impl Emitter<'_, '_, '_> {
         let local = self.c.locals[i].slot;
         if init {
             self.value_as(v - 1, ty);
-            self.arg(LOCAL_SET, local)
+            self.arg(LOCAL_SET, local);
+            self.set_raw(i)
         }
     }
     fn if_stat(&mut self, n: usize) {
