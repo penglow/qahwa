@@ -14,7 +14,8 @@ class Pattern {
     // Three numbers for each step: what, its argument, and the number of a SPLIT or LAZY.
     int[] code = new int[48];
     int size, splits;
-    // Is there a character of two units, or half of one? Then no match starts inside of a pair that did not match.
+    // Can something match a character of two units, or half of one? Then no match starts inside of a pair that did not
+    // match.
     boolean wide;
 
     Pattern(Chars text, int end) {
@@ -121,7 +122,10 @@ class Pattern {
         } else if (c == '\\') {
             c = point();
             if (c == 'b' || c == 'B') add(c == 'b' ? WORD : NOT_WORD, 0);
-            else if (kind(c)) add(KIND, c);
+            else if (kind(c)) {
+                add(KIND, c);
+                wide |= c < 'a';
+            }
             else add(CHAR, escape(c));
         } else if (c == '*' || c == '+' || c == '?' || c == '{') {
             refuse();
@@ -229,6 +233,7 @@ class Pattern {
     // Reads a class whose `[` was just taken, and says whether `c` is in it.
     boolean in(int c) {
         boolean not = take('^'), is = false;
+        wide |= not;
         int first = at;
         while (at == first || peek() != ']') {
             int low = point();
@@ -237,6 +242,7 @@ class Pattern {
                 low = point();
                 if (kind(low)) {
                     is |= isKind(low, c);
+                    wide |= low < 'a';
                     continue;
                 }
                 low = escape(low);
