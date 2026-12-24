@@ -9,8 +9,9 @@
 | 0 Rules | tests for numbers and control flow are listed by rule in `tests/*/RULES.md`; gaps are named there |
 | 1 Test runner | done: `tools/tests`, 237 recorded programs, of which 172 are for this milestone |
 | 2 One check command | not started |
-| 3 Lexer and parser | **in progress**, in `compiler/`, starting from the prototype in `experiments/frontend` |
-| 4 to 12 | not started |
+| 3 Lexer and parser | working for the whole grammar: accepts all 222 valid test programs. Of randomly damaged programs, about 97% give the same first syntax error as `javac`, at the same place (`tools/fuzz/syntax.py`). Left: the crash fuzzer, and the rare differences it lists |
+| 5 Checker | **in progress**: names, types, constants and overloads for primitive types, then flow analysis |
+| 4, 6 to 12 | not started |
 
 ## Done before
 
