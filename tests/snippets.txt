@@ -1168,3 +1168,879 @@ int k = args.length; Object v = (k == 0 ? System.out.println() : "b").toString()
 !class A implements I { }\nclass B { int x = no; }\ninterface I { int x = no; }  =>  3:23: cant.resolve.location
 !class A extends D { E e; }\nclass B { int x = no; }\nclass C { int x = no; }\nclass D { C c; }\nclass E { int x = no; }  =>  5:19: cant.resolve.location
 !class A { void f() { D d = null; } }\nclass B { int x = no; }\nclass D { int x = no; }  =>  2:19: cant.resolve.location
+!class A { String m() { return (String) (0 + 1); } }  =>  1:44: prob.found.req
+!class A { boolean m(String s) { return (s + 1) instanceof A; } }  =>  1:44: prob.found.req
+!class A { int m(String s) { int x = (s + 1); return x; } }  =>  1:44: prob.found.req
+!class A extends D { int x = no; }\nclass D { D(int i) { } }  =>  1:1: cant.apply.symbol
+!class A { D d; E e; }\nclass D { F f; }\nclass E { G g; }\nclass F { int x = no; }\nclass G { int x = no; }  =>  5:19: cant.resolve.location
+!class A { D d; E e; }\nclass D { F f; }\nclass E implements I { }\nclass F { int x = no; }\ninterface I { int x = no; }  =>  5:23: cant.resolve.location
+!abstract class A implements I { E e; }\nclass E { int x = no; }\nclass F { int x = no; }\ninterface I { F f(); }  =>  2:19: cant.resolve.location
+int .x = 5;  =>  2:6: expected
+int .class;  =>  2:5: not.stmt
+Object o = int.x;  =>  2:16: expected
+Object o = int. ;  =>  2:16: expected
+Object o = new int[2].default;  =>  2:23: expected
+Object o = args.default();  =>  2:17: expected
+Object o = args.this();  =>  2:21: expected
+Object o = args.length().this();  =>  2:26: this.as.identifier
+Object o = "".trim().this();  =>  2:22: this.as.identifier
+args.trim().this(5);  =>  2:13: this.as.identifier
+"".trim().this(5);  =>  2:11: this.as.identifier
+"".this(5);  =>  2:4: this.as.identifier
+args.this();  =>  2:5: not.stmt
+Object o = new A.default();  =>  2:22: expected
+Object o = new A.this();  =>  2:22: this.as.identifier
+Object o = new A.);  =>  2:22: expected
+Object o = new A."x"();  =>  2:22: expected
+Object o = new A.new();  =>  2:22: expected
+Object o = new A.5;  =>  2:21: expected2
+Object o = args.5;  =>  2:16: expected
+Object o = args."x";  =>  2:17: expected
+Object o = args.new;  =>  2:20: expected
+Object o = args.class;  =>  2:12: cant.resolve.location
+Object o = args.int;  =>  2:17: expected
+Object o = args.;  =>  2:17: expected
+Object o = args.(;  =>  2:17: expected
+Object o = new "x"();  =>  2:15: expected
+Object o = new ();  =>  2:15: expected
+Object o = new 5;  =>  2:15: expected
+Object o = new;  =>  2:15: expected
+Object o = new default();  =>  2:15: expected
+Object o = new this();  =>  2:16: this.as.identifier
+Object o = new int();  =>  2:19: expected
+Object o = new int;  =>  2:19: expected
+Object o = new A;  =>  2:21: expected2
+Object o = new A{};  =>  2:21: expected2
+Object o = new A[];  =>  2:23: array.dimension.missing
+Object o = new A[]();  =>  2:23: array.dimension.missing
+Object o = new A.B.;  =>  2:24: expected
+("0"[]) + 1;  =>  2:6: illegal.start.of.expr
+("0"[]) (new int[3]);  =>  2:6: illegal.start.of.expr
+"0"[];  =>  2:5: illegal.start.of.expr
+("0"[]);  =>  2:6: illegal.start.of.expr
+args[];  =>  2:5: not.stmt
+(args[]);  =>  2:9: illegal.start.of.expr
+int x = args[];  =>  2:15: dot.class.expected
+int x = (args[]);  =>  2:17: illegal.start.of.expr
+int x = "0"[];  =>  2:13: illegal.start.of.expr
+int x = args.length[];  =>  2:22: dot.class.expected
+f(args[]);  =>  2:9: dot.class.expected
+f("a"[]);  =>  2:7: illegal.start.of.expr
+args[] = 5;  =>  2:5: not.stmt
+args.x[] = 5;  =>  2:7: not.stmt
+f()[];  =>  2:5: illegal.start.of.expr
+(f()[]);  =>  2:6: illegal.start.of.expr
+((args)[]);  =>  2:9: illegal.start.of.expr
+new int[2][];  =>  2:1: not.stmt
+int x = new int[2][5][].length;  =>  ok
+int x = (byte int[] {0});  =>  2:15: dot.class.expected
+int x = f((byte int[] {0}));  =>  2:17: dot.class.expected
+int x = (byte 5);  =>  2:15: dot.class.expected
+int x = byte;  =>  2:13: dot.class.expected
+int x = (byte);  =>  2:15: illegal.start.of.expr
+int x = (byte) ;  =>  2:16: illegal.start.of.expr
+int x = (byte boolean);  =>  2:14: expected
+int x = (byte boolean[] {});  =>  2:15: dot.class.expected
+int x = (byte x);  =>  2:17: expected
+int x = (byte[] x);  =>  2:19: expected
+int x = (byte[] 5);  =>  2:17: dot.class.expected
+int x = (byte[]);  =>  2:17: illegal.start.of.expr
+int x = (byte[][] boolean);  =>  2:18: expected
+int x = f(byte);  =>  2:15: dot.class.expected
+int x = f(byte int);  =>  2:16: dot.class.expected
+byte int x;  =>  2:1: not.stmt
+byte byte;  =>  2:1: not.stmt
+byte 5;  =>  2:1: not.stmt
+byte;  =>  2:1: not.stmt
+int x = byte int;  =>  2:14: dot.class.expected
+Object o = "".trim().class;  =>  2:22: expected
+Object o = "".trim().super;  =>  2:27: expected
+Object o = "".class;  =>  2:15: expected
+Object o = "".this;  =>  2:15: this.as.identifier
+Object o = args[0].this;  =>  2:20: this.as.identifier
+Object o = args[0].class;  =>  2:20: expected
+Object o = args[0].super.x;  =>  2:25: expected
+Object o = (args).this;  =>  2:19: this.as.identifier
+Object o = (args).length;  =>  ok
+Object o = (Math).PI;  =>  2:12: illegal.parenthesized.expression
+Object o = (Math).max(1, 2);  =>  2:12: illegal.parenthesized.expression
+(Math).max(1, 2);  =>  2:1: illegal.parenthesized.expression
+Object o = (java).lang.Math.PI;  =>  2:12: illegal.parenthesized.expression
+Object o = (java.lang).Math.PI;  =>  2:12: illegal.parenthesized.expression
+Object o = (java.lang.Math).PI;  =>  2:12: illegal.parenthesized.expression
+Object o = (Math);  =>  2:13: cant.resolve.location
+Object o = (Nope).x;  =>  2:13: cant.resolve.location
+Object o = (Nope).x();  =>  2:13: cant.resolve.location
+int x = (Math) + 1;  =>  2:10: cant.resolve.location
+int x = (Math).PI + no;  =>  2:9: illegal.parenthesized.expression
+(Math)[0] = 1;  =>  2:2: cant.resolve.location
+(Math).x = 1;  =>  2:1: illegal.parenthesized.expression
+f(Math);  =>  2:3: cant.resolve.location
+f((Math));  =>  2:4: cant.resolve.location
+int x = Math;  =>  2:9: cant.resolve.location
+int x = (,);  =>  2:10: illegal.start.of.type
+int x = (;  =>  2:10: illegal.start.of.expr
+int x = ();  =>  2:11: expected
+int x = (+);  =>  2:11: illegal.start.of.expr
+int x = (,).f();  =>  2:10: illegal.start.of.type
+int x = (, 1);  =>  2:10: illegal.start.of.expr
+int x = Math.max((,), 1);  =>  2:19: illegal.start.of.type
+int x = (];  =>  2:10: illegal.start.of.expr
+f((,).compareTo("x"), 1);  =>  2:4: illegal.start.of.type
+int x = f(,);  =>  2:11: illegal.start.of.expr
+int x = f(1,);  =>  2:13: illegal.start.of.expr
+int x = (args, args);  =>  2:21: expected
+int x = (args, 1);  =>  2:15: expected
+int x = (1, 1);  =>  2:11: expected
+int x = (args,);  =>  2:14: expected
+int x = (args, args) + 1;  =>  2:21: expected
+int x = (args, args).x;  =>  2:21: expected
+int x = (args, args, );  =>  2:14: expected
+int x = (args, args[]);  =>  2:14: expected
+int x = (args[], args);  =>  2:16: dot.class.expected
+int x = (args[], 5);  =>  2:16: dot.class.expected
+int x = (a.b, 5);  =>  2:10: expected
+int x = (a.b x, 5);  =>  2:17: illegal.start.of.type
+int x = (a.b[] x);  =>  2:18: expected
+int x = (a.b[][] x, 1);  =>  2:21: illegal.start.of.type
+int x = (a b c);  =>  2:13: expected3
+int x = (a b, c);  =>  2:9: invalid.lambda.parameter.declaration
+int x = (a b) 5;  =>  2:14: expected
+int x = (a b = 5);  =>  2:13: expected3
+int x = (a b.c);  =>  2:16: expected
+int x = (a b[]);  =>  2:16: expected
+int x = (final int);  =>  2:19: expected
+int x = (final x);  =>  2:17: expected
+int x = (a...);  =>  2:14: expected
+int x = (a... b);  =>  2:17: expected
+int x = (a _);  =>  2:14: expected
+int x = (a enum);  =>  2:12: enum.as.identifier
+int x = (a) enum;  =>  2:13: enum.as.identifier
+int x = (a) b;  =>  2:10: cant.resolve.location
+int x = (a) (b) c;  =>  2:10: cant.resolve.location
+int x = (a) {};  =>  2:12: expected
+int x = (a[]) {1};  =>  2:15: illegal.start.of.expr
+int x = (a[]) + 1;  =>  2:10: cant.resolve.location
+int x = (a[]);  =>  2:14: illegal.start.of.expr
+int x = (a<b> c);  =>  2:10: cant.resolve.location
+int x = (a<b>);  =>  2:15: illegal.start.of.expr
+int x = (a<b>) c;  =>  2:10: cant.resolve.location
+int x = (a & b) c;  =>  2:10: cant.resolve.location
+int x = (a & b);  =>  2:10: cant.resolve.location
+int x = (int & b);  =>  2:14: dot.class.expected
+int x = (int & b) c;  =>  2:16: cant.resolve.location
+int x = (int, int);  =>  2:13: expected
+int x = (int, a);  =>  2:13: dot.class.expected
+int x = (int a, b);  =>  2:9: invalid.lambda.parameter.declaration
+int x = (int a) 5;  =>  2:16: expected
+int x = (a.) b;  =>  2:12: expected
+int x = (a.b.);  =>  2:14: expected
+int x = (a.5);  =>  2:11: expected
+int x = (a.int);  =>  2:12: expected
+int x = (a.b int);  =>  2:13: expected
+int x = (int int x);  =>  2:13: expected3
+int x = (@A int x);  =>  2:23: expected
+int x = (a int);  =>  2:11: expected
+int x = (a int x);  =>  2:11: expected3
+int x = (a String[] {1});  =>  2:20: expected3
+int x = (1 a);  =>  2:11: expected
+int x = (this a);  =>  2:14: expected
+int x = ("a" b);  =>  2:13: expected
+double o = (Math).PI;  =>  2:12: illegal.parenthesized.expression
+double o = (java).lang.Math.PI;  =>  2:12: illegal.parenthesized.expression
+double o = (java.lang).Math.PI;  =>  2:12: illegal.parenthesized.expression
+double o = (java.lang.Math).PI;  =>  2:12: illegal.parenthesized.expression
+double o = (Nope).PI;  =>  2:13: cant.resolve.location
+double o = (Nope.x).PI;  =>  2:17: doesnt.exist
+int o = (Math).abs(5);  =>  2:9: illegal.parenthesized.expression
+int o = (java.lang.Math).abs(5);  =>  2:9: illegal.parenthesized.expression
+(System).out.println();  =>  2:1: illegal.parenthesized.expression
+(System.out).println();  =>  ok
+switch ("a") { case A -> {} }  =>  2:21: prob.found.req
+switch ("a") { case A, "b" -> {} }  =>  2:21: prob.found.req
+switch ("a") { case Nope -> {} }  =>  2:21: cant.resolve.location
+switch ("a") { case A.B -> {} }  =>  2:26: cant.resolve.location
+switch ("a") { case String -> {} }  =>  2:21: pattern.expected
+switch ("a") { case java -> {} }  =>  2:21: cant.resolve.location
+switch (5) { case A -> {} }  =>  2:19: prob.found.req
+switch (5) { case (A) -> {} }  =>  2:20: prob.found.req
+int x = switch ("a") { case A -> 5; default -> 6; };  =>  2:29: prob.found.req
+int x = switch ("a") { case "b" -> 5; case default -> 6; };  =>  2:44: default.label.not.allowed
+int x = switch ("a") { case default -> 6; };  =>  2:29: default.label.not.allowed
+int x = switch ("a") { case "b", default -> 6; };  =>  2:34: default.label.not.allowed
+int x = switch ("a") { case default, "b" -> 6; };  =>  2:29: default.label.not.allowed
+int x = switch ("a") { case null, default -> 6; };  =>  ok
+int x = switch ("a") { case default: yield 6; };  =>  2:29: default.label.not.allowed
+int x = switch ("a") { default -> 6; };  =>  ok
+int x = switch ("a") { default, "b" -> 6; };  =>  2:31: expected2
+for (int e : new int]) { }  =>  2:21: expected
+for (int e : new int) { }  =>  2:21: expected
+f(new int]);  =>  2:10: expected
+int[] a = new int];  =>  2:18: expected
+int[] a = new int};  =>  2:18: expected
+int[] a = new int, 5;  =>  2:18: expected
+f(new A]);  =>  2:12: expected2
+Object a = new A];  =>  2:21: expected2
+!class A { static int .(String x) { } }  =>  1:27: expected
+!class A { static int .x(String x) { } }  =>  1:28: expected
+!class A { static int .x; }  =>  1:28: expected
+!class A { static A .x; }  =>  1:30: expected
+!class A { static A .(int x) {} }  =>  1:29: expected
+!class A { static void .x() {} }  =>  1:26: expected
+!class A { int . }  =>  1:20: expected
+!class A { void f(int .x) { } }  =>  1:28: expected
+!class A { void f(int . ) { } }  =>  1:27: expected
+!class A { void f(A .5) { } }  =>  1:27: expected
+!class A { void f(A . ) { } }  =>  1:29: expected
+!class A { int[] .x; }  =>  1:23: expected
+!class A { A.5 x; }  =>  1:20: expected
+!class A { static Object f = (A, null; }  =>  1:40: expected
+!class A { static Object f = (A null); }  =>  1:39: expected
+A.5 x;  =>  2:1: not.stmt
+A. x;  =>  2:6: not.stmt
+A. = 5;  =>  2:7: expected
+int[] .x;  =>  2:8: expected
+int[].x = 5;  =>  2:7: expected
+int[].class;  =>  2:6: not.stmt
+int[].x();  =>  2:7: expected
+int[] a = {,};  =>  ok
+int[] a = {,5};  =>  2:13: expected
+int[] a = {5,};  =>  ok
+int[] a = {5,,};  =>  2:14: illegal.start.of.expr
+int[] a = {5,,6};  =>  2:14: illegal.start.of.expr
+int[][] a = {{,},{,}};  =>  ok
+int[] a = new int[] {,};  =>  ok
+int[] a = new int[] {, 5};  =>  2:23: expected
+int x = 5 & ();  =>  2:15: expected
+int x = 5 & ()+1;  =>  2:15: expected
+int x = 1 + ();  =>  2:15: expected
+int x = 1 + () 44;  =>  2:15: expected
+int x = 1 + () x;  =>  2:15: expected
+f(1 + (), 5);  =>  2:9: expected
+f((), 5);  =>  2:5: expected
+f(5, () 6);  =>  2:8: expected
+int x = 1 + () -> 5;  =>  2:13: unexpected.lambda
+int x = 1 + (a, b);  =>  2:19: expected
+int x = 1 + (a b);  =>  2:18: expected
+int x = 1 + (a b) -> 5;  =>  2:13: unexpected.lambda
+int x = 1 + (int a);  =>  2:20: expected
+int x = 1 + (args, 5);  =>  2:19: expected
+int x = -(a b);  =>  2:15: expected
+int x = -();  =>  2:12: expected
+int x = (int) ();  =>  2:17: expected
+int x = (int) (a b);  =>  2:20: expected
+int x = p ? A A() : 5;  =>  2:18: expected
+int x = (p ? A : 5 B);  =>  2:23: expected
+int x = (p, q ? 5 : 6);  =>  2:14: expected
+int x = (p ? (int a) : 5);  =>  2:21: expected
+switch (5) { case public -> {} }  =>  2:26: mod.not.allowed.here
+switch (5) { case static, 5 -> {} }  =>  2:25: mod.not.allowed.here
+switch (5) { case 5, static -> {} }  =>  2:29: mod.not.allowed.here
+switch (5) { case final -> {} }  =>  2:25: illegal.start.of.type
+switch (5) { case private 5 -> {} }  =>  2:27: mod.not.allowed.here
+switch (5) { case static A a -> {} }  =>  2:26: mod.not.allowed.here
+switch (5) { case class -> {} }  =>  2:19: illegal.start.of.expr
+switch (5) { case void -> {} }  =>  2:19: illegal.start.of.expr
+switch (5) { case int -> {} }  =>  2:23: dot.class.expected
+switch (5) { case return -> {} }  =>  2:19: illegal.start.of.expr
+switch (5) { case , -> {} }  =>  2:19: illegal.start.of.expr
+switch (5) { case -> {} }  =>  2:19: illegal.start.of.expr
+switch (5) { case }  =>  2:19: illegal.start.of.expr
+switch (5) { case else -> {} }  =>  2:19: illegal.start.of.expr
+switch (5) { case abstract: }  =>  2:27: mod.not.allowed.here
+int x = (extends) 5;  =>  2:10: illegal.start.of.type
+int x = (extends);  =>  2:10: illegal.start.of.expr
+int x = (super) 5;  =>  2:10: illegal.start.of.type
+int x = (final) 5;  =>  2:15: illegal.start.of.type
+int x = (static) 5;  =>  2:10: illegal.start.of.expr
+int x = (static);  =>  2:10: illegal.start.of.expr
+int x = (class) 5;  =>  2:10: illegal.start.of.expr
+int x = (public int) 5;  =>  2:10: illegal.start.of.expr
+int x = (.) 5;  =>  2:10: illegal.start.of.type
+int x = (.a) 5;  =>  2:10: illegal.start.of.type
+int x = (&) 5;  =>  2:10: illegal.start.of.type
+int x = (&);  =>  2:10: illegal.start.of.expr
+int x = (extends A);  =>  2:10: illegal.start.of.expr
+int x = (extends A) x;  =>  2:10: illegal.start.of.type
+int x = (?) 5;  =>  2:10: illegal.start.of.type
+int x = (? extends A) x;  =>  2:10: illegal.start.of.type
+int x = (a extends A) x;  =>  2:11: expected
+int x = (a, extends);  =>  2:11: expected
+int x = (void) 5;  =>  2:10: void.not.allowed.here
+int x = (void);  =>  2:15: illegal.start.of.expr
+int x = (if) 5;  =>  2:10: illegal.start.of.expr
+int x = (implements) 5;  =>  2:10: illegal.start.of.expr
+int x = ([]) 5;  =>  2:10: illegal.start.of.type
+int x = (>) 5;  =>  2:10: illegal.start.of.expr
+int x = (@) 5;  =>  2:11: expected
+int x = (@A) 5;  =>  2:16: illegal.start.of.type
+int x = (@A);  =>  2:16: illegal.start.of.type
+int x = (_) 5;  =>  2:10: use.of.underscore.not.allowed.non.variable
+int x = (_);  =>  2:10: use.of.underscore.not.allowed.non.variable
+int x = (enum) 5;  =>  2:10: enum.as.identifier
+int x = (a.b.) 5;  =>  2:14: expected
+int x = (default) 5;  =>  2:10: illegal.start.of.expr
+new A().clone(5);  =>  2:12: cant.apply.symbol
+new A().finalize(5);  =>  2:12: cant.apply.symbol
+new A().wait("");  =>  2:12: cant.apply.symbols
+new A().notify(5);  =>  2:12: cant.apply.symbol
+new A().clone();  =>  2:18: unreported.exception.need.to.catch.or.throw
+!interface I { static void m(I i) { i.clone(); } }  =>  1:37: cant.resolve.location.args
+!interface I { static void m(I i) { i.finalize(); } }  =>  1:37: cant.resolve.location.args
+!interface I { static void m(I i) { i.wait("a"); } }  =>  1:37: cant.apply.symbols
+!interface I { static void m(I i) { i.equals(); } }  =>  1:37: cant.apply.symbol
+!interface I { static void m(I i) { i.nope(); } }  =>  1:37: cant.resolve.location.args
+!class A { void f() { clone(5); super.clone(5); } }  =>  1:26: cant.apply.symbol
+char[] c = "a"; c += "b";  =>  2:12: prob.found.req
+char[] c = null; c += "b";  =>  2:23: prob.found.req
+String[] s = args; s[0] += new String(new A[0]);  =>  2:28: cant.apply.symbols
+String s = "a"; s += new String(new A[0]);  =>  2:22: cant.apply.symbols
+int s = 1; s += new String(new A[0]);  =>  2:17: cant.apply.symbols
+String s = new String(new A[0]);  =>  2:12: cant.apply.symbols
+String s = "a" + new String(new A());  =>  2:18: cant.apply.symbols
+f(new String(new A()));  =>  2:3: cant.apply.symbols
+int x = 5 + new String(5.5);  =>  2:13: cant.apply.symbols
+int x = _;  =>  2:9: use.of.underscore.not.allowed.non.variable
+_ = 5;  =>  2:1: use.of.underscore.not.allowed.non.variable
+_ x;  =>  2:1: use.of.underscore.not.allowed.non.variable
+f(_);  =>  2:3: use.of.underscore.not.allowed.non.variable
+int x = a._;  =>  2:11: use.of.underscore.not.allowed.non.variable
+int x = _.a;  =>  2:9: use.of.underscore.not.allowed.non.variable
+_();  =>  2:1: use.of.underscore.not.allowed.non.variable
+int x = _ + 1;  =>  2:9: use.of.underscore.not.allowed.non.variable
+new _();  =>  2:5: use.of.underscore.not.allowed.non.variable
+A._ x;  =>  2:7: use.of.underscore.not.allowed.non.variable
+int _ = 5;  =>  ok
+int x = new String(new A[] {5}).length();  =>  2:33: prob.found.req
+int x = new String((new A[] {5})).length();  =>  2:9: cant.apply.symbols
+int x = new String(new A[] {no}).length();  =>  2:33: cant.resolve.location
+int x = new String((new A[] {no})).length();  =>  2:9: cant.apply.symbols
+int x = new String((no)).length();  =>  2:21: cant.resolve.location
+int x = new String(no).length();  =>  2:20: cant.resolve.location
+int x = new String(new A(no)).length();  =>  2:30: cant.resolve.location
+int x = new String((new A(no))).length();  =>  2:31: cant.resolve.location
+int x = new String((5 + no)).length();  =>  2:25: cant.resolve.location
+int x = new String(5 + no).length();  =>  2:24: cant.resolve.location
+int x = Math.abs(new A[] {5});  =>  2:31: prob.found.req
+int x = Math.abs((new A[] {5}));  =>  2:13: cant.apply.symbols
+int x = Math.abs((new A[] {no}));  =>  2:13: cant.apply.symbols
+int x = Math.abs((new A[no]));  =>  2:13: cant.apply.symbols
+int x = Math.abs(new A[no]);  =>  2:28: cant.resolve.location
+int x = Math.abs((A) no);  =>  2:26: cant.resolve.location
+int x = Math.abs((args[no]));  =>  2:13: cant.apply.symbols
+int x = Math.abs((args = no));  =>  2:13: cant.apply.symbols
+int x = Math.abs((-no));  =>  2:20: cant.resolve.location
+int x = Math.abs(-args);  =>  2:18: operator.cant.be.applied
+int x = Math.abs((-args));  =>  2:19: operator.cant.be.applied
+int x = Math.abs((args.x));  =>  2:23: cant.resolve.location
+int x = Math.abs((args.x()));  =>  2:23: cant.resolve.location.args
+int x = Math.abs((args instanceof No));  =>  2:13: cant.apply.symbols
+int x = Math.abs((switch (5) { default -> no; }));  =>  2:43: cant.resolve.location
+int x = Math.abs((true ? no : 5));  =>  2:26: cant.resolve.location
+int x = "".compareTo((new A[] {5}));  =>  2:11: cant.apply.symbol
+int x = "".compareTo(new A[] {5});  =>  2:35: prob.found.req
+int x = "".compareTo((new int[] {"a"}));  =>  2:11: cant.apply.symbol
+int x = "".compareTo((new int[] {5}));  =>  2:11: cant.apply.symbol
+int x = "".compareTo((new A[] {5}), 5);  =>  2:11: cant.apply.symbol
+!class A { int x  y; }  =>  1:20: expected
+!class A { int[] x  y; }  =>  1:22: expected
+!class A { int[][] x  y, b) { } }  =>  1:24: expected
+!class A { int x[]  y; }  =>  1:22: expected
+!class A { int x  5; }  =>  1:20: expected
+!class A { int x = 5  y; }  =>  1:24: expected
+!class A { int x, y  z; }  =>  1:23: expected
+!class A { int x  }  =>  1:20: expected
+!class A { int x  { } }  =>  1:20: expected
+!class A { int x  ) { } }  =>  1:20: expected
+!class A { void x  y; }  =>  1:23: expected
+!class A { void x  ; }  =>  1:23: expected
+!class A { void x = 5; }  =>  1:22: expected
+!class A { void x, y; }  =>  1:21: expected
+!class A { static A x  y; }  =>  1:29: expected
+!interface A { int x  y; }  =>  1:26: expected
+!record A(int a) { int x  y; }  =>  1:28: expected
+!int x  y;  =>  1:1: class.method.or.field.expected
+!void main() { } int x  y;   =>  1:17: class.method.or.field.expected
+!class A { <T> int x; }  =>  1:24: expected
+!class A { <T> int x  y; }  =>  1:26: expected
+!class A { int  ; }  =>  1:18: expected
+!class A { int x[  ; }  =>  1:21: expected
+!class A { int x[5]; }  =>  1:21: expected
+!class A { int x[] () { } }  =>  1:22: expected
+!class A { int x[] = {1}  5; }  =>  1:28: expected
+int x  y;  =>  2:6: expected
+int x[]  y;  =>  2:8: expected
+int x = 5  y;  =>  2:10: expected
+new int  int[] {5};  =>  2:8: expected
+new A  A();  =>  2:12: expected2
+Object a = new A  A();  =>  2:23: expected2
+Object a = new A.B  A();  =>  2:25: expected2
+Object a = new A  5;  =>  2:23: expected2
+int x = void;  =>  2:9: illegal.start.of.expr
+int x = void  5;  =>  2:9: illegal.start.of.expr
+int x = (void[]) 5;  =>  2:14: expected
+int x = (void[]);  =>  2:14: expected
+int x = (void x) -> 5;  =>  2:15: already.defined
+int x = (void.class);  =>  2:14: prob.found.req
+f(void);  =>  2:3: illegal.start.of.expr
+f(void x);  =>  2:3: illegal.start.of.expr
+void x;  =>  2:1: illegal.start.of.expr
+void[] x;  =>  2:1: illegal.start.of.expr
+void;  =>  2:1: illegal.start.of.expr
+int x = (int.A);  =>  2:14: expected
+int x = (a b.c[]  );  =>  2:15: expected3
+int x = (a b[] [] );  =>  2:20: expected
+int x = (a b.c  d);  =>  2:15: expected3
+!interface A { int x }  =>  1:25: expected
+!interface A { int x ) }  =>  1:25: expected
+!interface A { int[] x 5; }  =>  1:27: expected
+!interface A { int x[] y; }  =>  1:27: expected
+!interface A { int x = 5 y; }  =>  1:28: expected
+!interface A { int x, y z; }  =>  1:24: expected
+!interface A { void x; }  =>  1:25: expected
+!interface A { int x {} }  =>  1:25: expected
+!record A(int a) { static int x y; }  =>  1:35: expected
+!enum A { B; int x y; }  =>  1:22: expected
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = 1 + nope; }  =>  3:50: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = f(nope); }  =>  1:36: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = 1 + f(nope); }  =>  1:36: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = new C(nope); }  =>  1:36: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = new int[nope]; }  =>  1:36: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = new int[] {nope}; }  =>  1:36: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int[] e = {nope}; }  =>  1:24: prob.found.req
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = (String) nope; }  =>  3:55: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = (int) nope; }  =>  3:52: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = true ? nope : 1; }  =>  3:53: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = nope.x; }  =>  3:46: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = nope[0]; }  =>  1:36: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = i = nope; }  =>  1:36: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = i += nope; }  =>  1:36: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = nope++; }  =>  1:36: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = -nope; }  =>  3:47: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = switch (1) { default -> nope; }; }  =>  1:36: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = nope instanceof C; }  =>  1:36: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = C.class == nope; }  =>  3:57: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = (nope); }  =>  3:47: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = C.nope; }  =>  3:47: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = nope; }  =>  3:46: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = (1 + f(nope)); }  =>  1:36: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = nope + new C(); }  =>  1:36: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int i; static final int e = nope + f(); }  =>  1:36: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static final C e = nope; }  =>  3:30: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static final String e = nope; }  =>  3:35: cant.resolve.location
+!class A { int y = B.e; int z = no; }\nclass C { }\nclass B { static int e = nope; }  =>  1:36: cant.resolve.location
+!class A { int y = new B().e; int z = no; }\nclass C { }\nclass B { final int e = nope; }  =>  3:25: cant.resolve.location
+!class A { static void f() { B.e.x(); final int e = f(no); no2(); int k = e; } }\nclass B { static final B e = no3; }  =>  2:30: cant.resolve.location
+int[] a = new int[4] {1, 2};  =>  2:22: illegal.array.creation.both.dimension.and.initialization
+int[] a = new int[4] {1, 2 3};  =>  2:27: expected
+int[] a = new int[4][] {1, 2};  =>  2:24: illegal.array.creation.both.dimension.and.initialization
+int[] a = new int[4] {}; int b = ;  =>  2:22: illegal.array.creation.both.dimension.and.initialization
+int[] a = new int[4]; {}  =>  ok
+for (e53 : new long[3]) {}  =>  2:6: bad.initializer
+int e = 0; for (e : new long[3]) {}  =>  2:17: bad.initializer
+for (this.x : new long[3]) {}  =>  2:10: not.stmt
+for (5 : new long[3]) {}  =>  2:6: not.stmt
+for (f() : new long[3]) {}  =>  2:9: expected
+for (i++ : new long[3]) {}  =>  2:9: expected
+for (a, b : new long[3]) {}  =>  2:6: not.stmt
+for (int a, b : new long[3]) {}  =>  2:14: expected
+for (int a = 5 : new long[3]) {}  =>  2:15: expected
+for (int a[] : new long[3][3]) {}  =>  2:16: prob.found.req
+for (int a[] = {} : new long[3][3]) {}  =>  2:18: expected
+for (: new long[3]) {}  =>  2:6: illegal.start.of.expr
+for (e 5) {}  =>  2:6: not.stmt
+var v7 = 5, new Object();  =>  2:12: expected
+var v7 = 5, b;  =>  2:1: restricted.type.not.allowed.compound
+var v7 = 5, b, 5;  =>  2:1: restricted.type.not.allowed.compound
+var v7 = 5, b[];  =>  2:1: restricted.type.not.allowed.compound
+var v7[] = 5, b;  =>  2:1: restricted.type.not.allowed.array
+Object o = ""; boolean b = o instanceof public && o == null;  =>  2:48: mod.not.allowed.here
+Object o = ""; boolean b = o instanceof static String s;  =>  2:48: mod.not.allowed.here
+Object o = ""; boolean b = o instanceof static String;  =>  2:48: mod.not.allowed.here
+Object o = ""; boolean b = o instanceof final String;  =>  2:47: mod.not.allowed.here
+Object o = ""; boolean b = o instanceof final String s;  =>  ok
+Object o = ""; boolean b = o instanceof abstract final 5;  =>  2:56: mod.not.allowed.here
+for (static int i = 0; i < 5; i++) {}  =>  2:6: illegal.start.of.expr
+try { } catch (static RuntimeException e) {}  =>  2:23: mod.not.allowed.here
+try { } catch (public 5) {}  =>  2:23: mod.not.allowed.here
+!class A { static void m(abstract[] a) {} }  =>  1:37: mod.not.allowed.here
+!class A { static void m(static int a) {} int b = ; }  =>  1:36: mod.not.allowed.here
+!class A { static void m(static final int a) {} }  =>  1:42: mod.not.allowed.here
+!class A { static void m(int a, public) {} }  =>  1:42: mod.not.allowed.here
+!class A { static void m(private 5) {} }  =>  1:37: mod.not.allowed.here
+!class A { static void m(final 5) {} }  =>  1:35: illegal.start.of.type
+!class A { static void m(default int x) {} }  =>  1:37: mod.not.allowed.here
+!class A { static void m(sealed int x) {} }  =>  1:29: restricted.type.not.allowed.here
+!record A(final int x) {}  =>  1:14: record.cant.declare.field.modifiers
+!interface F { int f(int x); } class A { F f = (static int x) -> 5; }  =>  1:52: illegal.start.of.expr
+!interface F { int f(int x); } class A { F f = (final static int x) -> 5 5; }  =>  1:65: mod.not.allowed.here
+!class A {} var C1 extends A { C1() {} }  =>  1:16: class.method.or.field.expected
+!class A {} var C1 { }  =>  1:16: class.method.or.field.expected
+!class A {} var C1() { }  =>  1:16: restricted.type.not.allowed.here
+!class A {} var C1 = 5;  =>  1:16: restricted.type.not.allowed.here
+!class A {} var x;  =>  1:16: restricted.type.not.allowed.here
+!class A {} yield C1 extends A { }  =>  1:16: class.method.or.field.expected
+!class A {} record C1 extends A { }  =>  1:25: expected
+!class A { record C1 extends A { } }  =>  1:24: expected
+!class A { var C1 extends A { } }  =>  1:15: restricted.type.not.allowed.here
+!class A { var C1 { } }  =>  1:15: restricted.type.not.allowed.here
+!class A { var x; }  =>  1:15: restricted.type.not.allowed.here
+!class A { var m() { } }  =>  1:15: restricted.type.not.allowed.here
+int x = 5; { x = ((void) x); int y = ; }  =>  2:38: illegal.start.of.expr
+for (double : new double[3]) {}  =>  2:6: bad.initializer
+for (double[] : new double[3][3]) {}  =>  2:6: bad.initializer
+for (double 5) {}  =>  2:6: not.stmt
+for (double;;) {}  =>  2:6: not.stmt
+double double v = 5;  =>  2:1: not.stmt
+double[] double v = 5;  =>  2:7: not.stmt
+String double v = 5;  =>  2:1: not.stmt
+double String v = 5;  =>  2:14: expected
+(void) 5;  =>  2:1: not.stmt
+Object x = (void) "";  =>  2:13: void.not.allowed.here
+int x = (void) Main.class;  =>  2:10: void.not.allowed.here
+int x; int y = (void) x;  =>  2:17: void.not.allowed.here
+void x = (void) 5;  =>  2:1: illegal.start.of.expr
+int x = ((void) 5) + no;  =>  2:11: void.not.allowed.here
+int x = no + ((void) 5);  =>  2:9: cant.resolve.location
+!class Z { void f(A a) { a.m("x"); } } interface I { void m(String s); } class A implements I { void m(char c) {} }  =>  1:30: cant.apply.symbol
+!class Z { void f(A a) { a.m("x"); } } interface I { void m(String s); default void d() {} } class A implements I { void m(char c) {} }  =>  1:97: does.not.override.abstract
+!class Z { void f(A a) { a.m("x"); } } interface J { void m(String s); } interface I extends J { default void d() {} } class A implements I { void m(char c) {} }  =>  1:30: cant.apply.symbol
+!class Z { void f(A a) { a.m("x"); } } interface J { void m(String s); default void d() {} } interface I extends J { } class A implements I { void m(char c) {} }  =>  1:123: does.not.override.abstract
+!class Z { void f(A a) { a.m("x"); } } interface I { void m(String s); } abstract class A implements I { void m(char c) {} }  =>  ok
+!class Z { void f(A a) { a.m("x"); } } interface I { void m(String s); } abstract class B implements I {} class A extends B { void m(char c) {} }  =>  1:30: cant.apply.symbol
+!class Z { void f(A a) { a.m("x"); } } interface I { void m(String s); } class B implements I {} abstract class A extends B { void m(char c) {} }  =>  1:30: cant.apply.symbol
+!class Z { void f(A a) { a.m("x"); } } interface I { void m(String s); } class A implements I { }  =>  1:30: cant.resolve.location.args
+!class Z { void f(A a) { a.m(5); } } interface I { void m(String s); } class A implements I { }  =>  1:30: cant.resolve.location.args
+!class Z { void f(A a) { a.m("x"); } } interface I { void m(String s); static void s() {} } class A implements I { }  =>  1:30: cant.resolve.location.args
+!class Z { void f(A a) { a.m("x"); } } interface I { void m(String s); private void s() {} } class A implements I { }  =>  1:30: cant.resolve.location.args
+!class Z { void f(A a) { a.m("x"); } } interface I { void m(String s); } interface K { default void z() {} } class A implements I, K { }  =>  1:30: cant.resolve.location.args
+!class Z { void f(A a) { int x = a.m("x"); } } interface I { void m(String s); } class A implements I { public void m(Object o) {} }  =>  1:40: prob.found.req
+!class Z { void f(A a) { int x = a.m("x"); } } interface I { void m(String s); } abstract class A implements I { public void m(Object o) {} }  =>  1:40: prob.found.req
+!class Z { void f(A a) { int x = a.m("x"); } } abstract class B { abstract void m(String s); } class A extends B { public void m(Object o) {} }  =>  1:40: prob.found.req
+!class Z { void f(A a) { int x = a.m("x"); } } interface I { void m(String s); } class B implements I {} class A extends B { }  =>  1:38: cant.resolve.location.args
+!class Z { void f(E a) { int x = a.m("x"); } } interface I { void m(String s); } enum E implements I { X }  =>  1:36: prob.found.req
+double o = ((Math)).PI;  =>  2:13: illegal.parenthesized.expression
+double o = (((Math))).PI;  =>  2:14: illegal.parenthesized.expression
+double o = ( (Math)).PI;  =>  2:14: illegal.parenthesized.expression
+double o = ((Math)).abs(5);  =>  2:13: illegal.parenthesized.expression
+double o = (Math).abs(5);  =>  2:12: illegal.parenthesized.expression
+double o = ((String)).valueOf(5);  =>  2:13: illegal.parenthesized.expression
+double o = ((java.lang.Math)).PI;  =>  2:13: illegal.parenthesized.expression
+double o = ((Main.Foo)).PI;  =>  2:18: doesnt.exist
+int x = (int.A) 5;  =>  2:13: cant.deref
+int x = (int.A[]) 5;  =>  2:13: cant.deref
+int x = (int[].A) 5;  =>  2:15: cant.resolve.location
+int x = (int.A.B) 5;  =>  2:13: cant.deref
+Object x = (String[].A) null;  =>  2:21: cant.resolve.location
+Object x = (String.A) null;  =>  2:19: cant.resolve.location
+Object x = (int.length) + 5;  =>  2:17: expected
+Object x = (int.length);  =>  2:17: expected
+Object x = (int[].length) + 5;  =>  2:19: expected
+Object x = int.length;  =>  2:16: expected
+Object x = int[].length;  =>  2:18: expected
+Object x = super.new();  =>  2:18: expected
+Object x = super.5;  =>  2:17: expected
+Object x = super.;  =>  2:18: expected
+Object x = super.this;  =>  2:18: this.as.identifier
+Object x = super.class;  =>  2:18: expected
+Object x = super;  =>  2:17: expected
+Object x = super + 5;  =>  2:17: expected
+Object x = super.new Foo();  =>  2:18: expected
+Object x = this.5;  =>  2:16: expected
+Object x = this.new();  =>  2:20: expected
+Object x = this.new Foo(5 5);  =>  2:26: expected2
+Object x = "a".new();  =>  2:19: expected
+Object x = "a".5;  =>  2:15: expected
+Object x = Main.5;  =>  2:16: expected
+Object x = Main.new();  =>  2:20: expected
+Object x = super[5];  =>  2:17: expected
+Object x = super::;  =>  2:19: expected
+Object x = super.<String>;  =>  2:26: expected
+Object x = super.<String>5();  =>  2:26: expected
+int i = 0; switch (i) { case i -= 5: break; }  =>  2:32: const.expr.req
+int i = 0; switch (i) { case i = 5: break; }  =>  2:32: const.expr.req
+int i = 0; switch (i) { case i = 5 6: break; }  =>  2:35: expected2
+int i = 0; switch (i) { case 1, i = 5 -> {} }  =>  2:35: const.expr.req
+int i = 0; switch (i) { case 1, i = 5; }  =>  2:38: expected2
+int i = 0; switch (i) { case i++ -> {} }  =>  2:31: const.expr.req
+int i = 0; switch (i) { case i = i -> {} }  =>  2:32: const.expr.req
+int i = 0; switch (i) { case 1 ? 2 : 3 -> {} }  =>  2:30: prob.found.req
+int i = 0; switch (i) { case true ? 2 : 3 -> {} }  =>  ok
+int i = 0; switch (i) { case true ? 2 : i = 3 -> {} }  =>  2:35: unexpected.type
+int i = 0; switch (i) { case 1 -= 3 -> {} }  =>  2:30: unexpected.type
+for (int x : nope) {}  =>  2:14: cant.resolve.location
+for (int x : 5) {}  =>  2:14: foreach.not.applicable.to.type
+for (nope x : nope) {}  =>  2:15: cant.resolve.location
+Object x = "a".class;  =>  2:16: expected
+Object x = "a".class();  =>  2:16: expected
+Object x = ("a").class;  =>  2:18: expected
+Object x = "a".trim().class.y();  =>  2:23: expected
+Object x = this.class;  =>  2:17: expected
+Object x = (Main).class;  =>  2:19: expected
+Object x = new Object().class;  =>  2:25: expected
+Object x = 5.class;  =>  2:14: expected
+Object x = "a"[0].class;  =>  2:19: expected
+Object x = args[0].class;  =>  2:20: expected
+Object x = args.class;  =>  2:12: cant.resolve.location
+!class A { static void m(int a, String b) {} static void f() { m(5, (false ? (int) null : (A) null)); } }  =>  1:67: cant.apply.symbol
+!class A { static void m(int a, String b) {} static void f() { m(5, false ? (int) null : (A) null); } }  =>  1:67: cant.apply.symbol
+!class A { static void m(int a, String b) {} static void f() { m(5, (false ? nope : 5)); } }  =>  1:67: cant.apply.symbol
+!class A { static void m(int a, String b) {} static void f() { m(5, (int) null); } }  =>  1:78: prob.found.req
+!class A { static void m(int a, String b) {} static void f() { m(5, ((int) null)); } }  =>  1:79: prob.found.req
+!class A { static void m(int a, String b) {} static void f() { m("", (false ? (int) null : 5)); } }  =>  1:67: cant.apply.symbol
+!class A { static void m(int a, String b) {} static void f() { m("", ((int) null)); } }  =>  1:80: prob.found.req
+!class A { static void m(int a, String b) {} static void f() { m("", (5 + (int) null)); } }  =>  1:84: prob.found.req
+!class A { static void m(int a, String b) {} static void f() { m("", (5 + nope)); } }  =>  1:78: cant.resolve.location
+!class A { static void m(int a, String b) {} static void f() { m("", (nope)); } }  =>  1:74: cant.resolve.location
+!class A { static void m(int a, String b) {} static void f() { m("", (nope())); } }  =>  1:74: cant.resolve.location.args
+!class A { static void m(int a, String b) {} static void f() { m("", (new A().nope())); } }  =>  1:85: cant.resolve.location.args
+!class A { static void m(int a, String b) {} static void f() { m("", (new A().toString(5))); } }  =>  1:85: cant.apply.symbol
+!class A { static void m(int a, String b) {} static void f() { m("", (true ? nope : 5)); } }  =>  1:67: cant.apply.symbol
+!class A { static void m(int a, String b) {} static void f() { m("", (nope ? 5 : 5)); } }  =>  1:67: cant.apply.symbol
+!class A { static void m(int a, String b) {} static void f() { m("", ((A) "")); } }  =>  1:82: prob.found.req
+!class A { static void m(int a, String b) {} static void f() { m("", (5 = 6)); } }  =>  1:74: unexpected.type
+!class A { static void m(int a, String b) {} static void f() { m("", (5 - "")); } }  =>  1:76: operator.cant.be.applied.1
+!class A { static void m(int a, String b) {} static void f() { m("", (-"")); } }  =>  1:74: operator.cant.be.applied
+!class A { static void m(int a, String b) {} static void f() { m("", (new int["a"])); } }  =>  1:67: cant.apply.symbol
+!class A { static void m(int a, String b) {} static void f() { m("", (new A(5))); } }  =>  1:74: cant.apply.symbol
+!class A { static void m(int a, String b) {} static void f() { m("", (new Nope())); } }  =>  1:78: cant.resolve.location
+!class A { static void m(int a, String b) {} static void f() { m("", (f() instanceof String)); } }  =>  1:67: cant.apply.symbol
+!class A { static void m(int a, String b) {} static void f() { m("", ((Nope) null)); } }  =>  1:75: cant.resolve.location
+!class A { static void m(int a, String b) {} static void f() { m("", (true ? (Nope) null : 5)); } }  =>  1:67: cant.apply.symbol
+!class A { static void m(int a, String b) {} static void f() { m("", (true ? new A(5) : 5)); } }  =>  1:67: cant.apply.symbol
+!class A { static void m(int a, String b) {} static void f() { m("", (true ? 5 : A.nope)); } }  =>  1:67: cant.apply.symbol
+!class A { static void m(int a, String b) {} static void f() { m("", (true ? "".nope() : 5)); } }  =>  1:67: cant.apply.symbol
+!class A { static void m(int a, String b) {} static void f() { m("", (true ? 5 - "" : 5)); } }  =>  1:67: cant.apply.symbol
+!class A { static void m(int a, String b) {} static void f() { m("", (true ? (int) "" : (A) null)); } }  =>  1:67: cant.apply.symbol
+!class A { static void m(int a, String b) {} static void f() { m("", (true ? (int) "" : (String) null)); } }  =>  1:67: cant.apply.symbol
+Object x = int[].class;  =>  ok
+Object x = void.class;  =>  ok
+Object x = String[].class;  =>  ok
+Object x = java.lang.String[][].class;  =>  ok
+Object x = f(String[].class);  =>  2:12: cant.resolve.location.args
+!class B { void m(int x) {} int f() { return 5; } } interface I { void m(int x); int f(); } class A extends B implements I { public String m(int x) { return ""; } }  =>  1:92: override.weaker.access
+!interface I { void m(int x); } class A implements I { public String m(int x) { return ""; } }  =>  1:32: does.not.override.abstract
+!class B { public void m(int x) {} } interface I { void m(int x); } class C extends B implements I { } class A extends C { public String m(int x) { return ""; } }  =>  1:141: override.incompatible.ret
+!interface I { void m(int x); } class B implements I { public void m(int x) {} } class A extends B { public String m(int x) { return ""; } }  =>  1:119: override.incompatible.ret
+!interface I { void m(int x); } class B implements I { public void m(int x) {} } class A extends B { void m(int x) { } }  =>  1:110: override.weaker.access
+!interface I { void m(int x); } class A implements I { void m(int x) { } }  =>  1:64: override.weaker.access
+!interface I { void m(int x); } class A implements I { public static void m(int x) { } }  =>  1:78: override.static
+!interface I { void m(int x); } class A implements I { private void m(int x) { } }  =>  1:72: override.weaker.access
+!interface I { void m(int x); } class B implements I { public void m(int x) {} } class A extends B { private void m(int x) { } }  =>  1:118: override.weaker.access
+!interface I { void m(int x); } class B implements I { public void m(int x) {} } class A extends B { static void m(int x) { } }  =>  1:117: override.static
+!interface I { int m(int x); } interface J { String m(int x); } class A implements I, J { public int m(int x) { return 5; } }  =>  1:64: does.not.override.abstract
+!interface I { char[] m(); } class B implements I { public char[] m() { return null; } } interface J extends I {} interface K { private char[] m() { return null; } } class A extends B implements K, J { public A[] m() { return null; } }  =>  1:221: override.incompatible.ret
+!interface I { char[] m(); } class B implements I { public char[] m() { return null; } } class A extends B implements I { public A[] m() { return null; } }  =>  1:141: override.incompatible.ret
+!interface I { char[] m(); } abstract class B implements I { } class A extends B implements I { public A[] m() { return null; } }  =>  1:63: does.not.override.abstract
+!interface I { char[] m(); } abstract class B implements I { public abstract char[] m(); } class A extends B implements I { public A[] m() { return null; } }  =>  1:91: does.not.override.abstract
+!abstract class B { public abstract char[] m(); } class A extends B { public A[] m() { return null; } }  =>  1:50: does.not.override.abstract
+!abstract class B { public char[] m() { return null; } } abstract class C extends B { public abstract char[] m(); } class A extends C { public A[] m() { return null; } }  =>  1:116: does.not.override.abstract
+!abstract class B { public abstract char[] m(); } class A extends B { private char[] m() { return null; } }  =>  1:89: override.weaker.access
+!abstract class B { public abstract char[] m(); } class A extends B { static char[] m() { return null; } }  =>  1:88: override.static
+!abstract class B { public abstract char[] m(); } class A extends B { char[] m() { return null; } }  =>  1:81: override.weaker.access
+!class B { private void m() {} } interface I { void m(); } class A extends B implements I { }  =>  1:59: does.not.override.abstract
+!class B { static void m() {} } interface I { void m(); } class A extends B implements I { }  =>  1:58: override.static
+!class B { public static void m() {} } interface I { void m(); } class A extends B implements I { }  =>  1:65: override.static
+!class B { private void m() {} } interface I { default void m() {} } class A extends B implements I { }  =>  ok
+!abstract class B { private void m() {} } interface I { void m(); } class A extends B implements I { }  =>  1:68: does.not.override.abstract
+!abstract class B { abstract void m(); } abstract class C extends B { private void m() {} } class A extends C { }  =>  1:83: override.weaker.access
+!abstract class B { public abstract int m(); } abstract class C extends B { public String m() { return null; } } class A extends C { }  =>  1:90: override.incompatible.ret
+!interface I { int m(); } class B { public String m() { return null; } } class A extends B implements I { }  =>  1:73: does.not.override.abstract
+!interface I { int m(); } class C { public int m() { return 5; } } class B extends C { public String m() { return null; } } class A extends B implements I { }  =>  1:101: override.incompatible.ret
+!interface I { int m(); } interface J { default int m() { return 5; } } class A implements I, J { }  =>  1:72: does.not.override.abstract
+!interface I { int m(); } interface J extends I { default int m() { return 5; } } class A implements I, J { }  =>  ok
+!interface I { int m(); } interface J extends I { default int m() { return 5; } } class A implements J { public String m() { return null; } }  =>  1:82: does.not.override.abstract
+!interface I { int m(); } interface J extends I { default int m() { return 5; } } class A implements J { static int m() { return 0; } }  =>  1:120: override.static
+!interface I { int m(); } interface J extends I { default int m() { return 5; } } class A implements J { private int m() { return 0; } }  =>  1:121: override.weaker.access
+!interface I { int m(); } interface J extends I { int m(); } class A implements J { private int m() { return 0; } }  =>  1:100: override.weaker.access
+!abstract class B { abstract Object m(); } class A extends B { String m() { return null; } }  =>  ok
+!abstract class B { abstract String m(); } class A extends B { Object m() { return null; } }  =>  1:43: does.not.override.abstract
+!abstract class C2 extends Main.C1 { C5 m2() { return null; } } class Main { static class C0 { C4 c; } static class C1 { } } class C4 { int x = no; } class C5 { int y = f(); }  =>  1:169: cant.resolve.location.args
+!abstract class C2 extends Main.C1 { C5 m2() { return null; } } class Main { static class C0 { static C4 c = (C4) null; } static class C1 { } } class C4 { int x = no; } class C5 { int y = f(); }  =>  1:188: cant.resolve.location.args
+!abstract class C2 extends Main.C1 { C5 m2() { return null; } } class Main { static class C0 { static C4 c = (C4) null; } static class C1 { } } class C4 { void m() { x(no); } } class C5 { int y = f(); }  =>  1:196: cant.resolve.location.args
+!class C2 extends C1 { C5 m2() { return null; } } class C1 { C4 c; }  class C4 { int x = no; } class C5 { int y = f(); }  =>  1:114: cant.resolve.location.args
+!class C2 extends Main.C1 { C5 m2() { return null; } } class Main { C4 c; static class C1 { } } class C4 { int x = no; } class C5 { int y = f(); }  =>  1:140: cant.resolve.location.args
+!class C2 extends Main.C1 { C5 m2() { return null; } } class Main { static class C1 { C4 c; } } class C4 { int x = no; } class C5 { int y = f(); }  =>  1:140: cant.resolve.location.args
+!class C2 { C5 m2() { return null; } static class C1 { C4 c; } } class C4 { int x = no; } class C5 { int y = f(); }  =>  1:109: cant.resolve.location.args
+!class C2 { static class C1 { C4 c; } C5 m2() { return null; } } class C4 { int x = no; } class C5 { int y = f(); }  =>  1:109: cant.resolve.location.args
+!class C2 { static class C1 { C5 c; } C4 m2() { return null; } } class C4 { int x = no; } class C5 { int y = f(); }  =>  1:84: cant.resolve.location
+!class Main { static class C0 { C4 c; } static class C1 { C5 c; } } class C4 { int x = no; } class C5 { int y = f(); }  =>  1:87: cant.resolve.location
+!class Main { static class C0 { C5 c; } static class C1 { C4 c; } } class C4 { int x = no; } class C5 { int y = f(); }  =>  1:112: cant.resolve.location.args
+!class Main { static class C0 { static class C1 { C5 c; } C4 c; }  } class C4 { int x = no; } class C5 { int y = f(); }  =>  1:88: cant.resolve.location
+!class Main { static class C0 extends C1 { C5 c; } static class C1 { C4 c; } } class C4 { int x = no; } class C5 { int y = f(); }  =>  1:123: cant.resolve.location.args
+!class Main { static class C0 extends C1 { C4 c; } static class C1 { C5 c; } } class C4 { int x = no; } class C5 { int y = f(); }  =>  1:98: cant.resolve.location
+!interface I { C3 m(); } class C2 { Y m; } class C3 extends C1 { } class C1 { X c; } class X { int x = no; } class Y { int y = f(); }  =>  1:103: cant.resolve.location
+!interface I { C3 m(); } class C2 { Y m; } class C3 { X c; } class X { int x = no; } class Y { int y = f(); }  =>  1:79: cant.resolve.location
+!class I { C3 m; } class C2 { Y m; } class C3 { X c; } class X { int x = no; } class Y { int y = f(); }  =>  1:73: cant.resolve.location
+!class I { C3 m; } class C2 { Y m; } class C3 { static class D { X c; } } class X { int x = no; } class Y { int y = f(); }  =>  1:116: cant.resolve.location.args
+!interface I { C3 m(); } class C2 { Y m; } class C3 extends M.C1 { } class M { static class C1 { } X x; } class X { int x = no; } class Y { int y = f(); }  =>  1:124: cant.resolve.location
+!interface I { C3 m(); } class C2 extends M.C1 { Y m; } class C3 extends M.C1 { } class M { static class C1 { } X x; } class X { int x = no; } class Y { int y = f(); }  =>  1:137: cant.resolve.location
+!interface I { C3 m(); } class C2 extends C1 { Y m; } class C3 extends C1 { } class C1 { X x; } class X { int x = no; } class Y { int y = f(); }  =>  1:114: cant.resolve.location
+!interface I { C3 m(); } class C2 extends M.C1 { Y m() { return null; } } class M { static class C0 { static X x; } static class C1 { } } class C3 extends M.C1 { } class X { int x = no; } class Y { int y = f(); }  =>  1:206: cant.resolve.location.args
+!class I { C3 m; } class C2 extends M.C1 { Y m() { return null; } } class M { static class C0 { static X x; } static class C1 { } } class C3 extends M.C1 { } class X { int x = no; } class Y { int y = f(); }  =>  1:200: cant.resolve.location.args
+!class I { C3 m; } class C2 { Y m() { return null; } } class M { static class C0 { static X x; } static class C1 { } } class C3 extends M.C1 { } class X { int x = no; } class Y { int y = f(); }  =>  1:187: cant.resolve.location.args
+!class I { C3 m; } class C2 { Y m() { return null; } } class M { static class C1 { X x; } } class C3 extends M.C1 { } class X { int x = no; } class Y { int y = f(); }  =>  1:136: cant.resolve.location
+!class I { C3 m; } class C2 { Y m() { return null; } } class M { X x; } class C3 extends M { } class X { int x = no; } class Y { int y = f(); }  =>  1:113: cant.resolve.location
+!class I { C3 m; } class C2 { Y m() { return null; } } class M { M2 x; } class M2 { X x; } class C3 extends M { } class X { int x = no; } class Y { int y = f(); }  =>  1:132: cant.resolve.location
+!class I { C3 m; } class C2 { Y m() { return null; } } class M2 { X x; } class C3 { M2 m; } class X { int x = no; } class Y { int y = f(); }  =>  1:110: cant.resolve.location
+!class I { C3 m; } class C2 { Y m() { return null; } } class M2 { M3 x; } class M3 { X x; } class C3 { M2 m; } class X { int x = no; } class Y { int y = f(); }  =>  1:129: cant.resolve.location
+!class I { C3 m; } class C3 { static class D { Y c; } } class X { int x = no; } class Y { int y = f(); }  =>  1:98: cant.resolve.location.args
+!class C2 extends M.C1 { } class M { static class C0 { Y x; } static class C1 { } } class X { int x = no; } class Y { int y = f(); }  =>  1:126: cant.resolve.location.args
+!class C2 extends M.C1 { } class M { static class C0 { Y x; } static class C1 { } } class D { X d; } class X { int x = no; } class Y { int y = f(); }  =>  1:143: cant.resolve.location.args
+!class C2 { static class C0 { Y x; static class C1 { } } } class X { int x = no; } class Y { int y = f(); }  =>  1:101: cant.resolve.location.args
+!class C2 { static class C0 { static class C1 { Y x; } } } class X { int x = no; } class Y { int y = f(); }  =>  1:101: cant.resolve.location.args
+!class C2 { static class C0 { X x; static class C1 { Y y; } } } class X { int x = no; } class Y { int y = f(); }  =>  1:82: cant.resolve.location
+!class C2 { static class C0 { static class C1 { Y y; } } static class E { X x; } } class X { int x = no; } class Y { int y = f(); }  =>  1:125: cant.resolve.location.args
+!class I { M.C0 c; } class M { static class C0 { Y y; } } class X { int x = no; } class Y { int y = f(); }  =>  1:100: cant.resolve.location.args
+!class I { M.C0 c; } class C2 { Y y; } class M { static class C0 { X y; } } class X { int x = no; } class Y { int y = f(); }  =>  1:94: cant.resolve.location
+!class I { M.C0 c; } class C2 { Y y; } class M { static class C0 { } X y; } class X { int x = no; } class Y { int y = f(); }  =>  1:94: cant.resolve.location
+!class I { M.C0 c; } class C2 { Y y; } class M { static class C0 { } static class C1 { X y; } } class X { int x = no; } class Y { int y = f(); }  =>  1:138: cant.resolve.location.args
+!class I { M.C0 c; } class C2 { Y y; } class M { static class C0 { static class C1 { X y; } } } class X { int x = no; } class Y { int y = f(); }  =>  1:138: cant.resolve.location.args
+!class C2 { static class C0 implements F { } } interface F { Y y(); } class X { int x = no; } class Y { int y = f(); }  =>  1:19: does.not.override.abstract
+!class I { C3 c; } class C2 { Y y; } class C3 { static class C0 implements F { } } interface F { X y(); } class X { int x = no; } class Y { int y = f(); }  =>  1:55: does.not.override.abstract
+!class I { C3 c; } class C2 { Y y; } class C3 implements F { } interface F { X y(); } class X { int x = no; } class Y { int y = f(); }  =>  1:37: does.not.override.abstract
+!class I { C3 c; } class C2 { Y y; } class C3 extends B { } class B implements F { } interface F { X y(); } class X { int x = no; } class Y { int y = f(); }  =>  1:60: does.not.override.abstract
+!class C2 extends B { } class B { static class N { Y y; } } class X { int x = no; } class Y { int y = f(); }  =>  1:102: cant.resolve.location.args
+!class C2 implements B { } interface B { static class N { Y y; } } class X { int x = no; } class Y { int y = f(); }  =>  1:109: cant.resolve.location.args
+!class I { B b; } class C2 implements B { Y z; } interface B { static class N { X y; } } class X { int x = no; } class Y { int y = f(); }  =>  1:131: cant.resolve.location.args
+!class C2 implements B { } class D { X x; } interface B { static class N { Y y; } } class X { int x = no; } class Y { int y = f(); }  =>  1:102: cant.resolve.location
+!class C2 extends B { } class D { X x; } class B { static class N { Y y; } } class X { int x = no; } class Y { int y = f(); }  =>  1:95: cant.resolve.location
+!class I { M m; } class C2 extends M.C1 { } class D { Y y; } class M { static class C0 { X x; } static class C1 { } } class X { int x = no; } class Y { int y = f(); }  =>  1:160: cant.resolve.location.args
+!class I { M m; } class D { Y y; } class M { static class C0 { static class E { X x; } } } class X { int x = no; } class Y { int y = f(); }  =>  1:133: cant.resolve.location.args
+!class I { M m; } class D { Y y; } class M { static class C0 extends K { } } class K { X x; } class X { int x = no; } class Y { int y = f(); }  =>  1:136: cant.resolve.location.args
+!class I { M m; } class D { Y y; } class M { static class C0 implements K { } } interface K { X x = null; } class X { int x = no; } class Y { int y = f(); }  =>  1:150: cant.resolve.location.args
+!class I { M m; } class D { M.C0 y; } class E { Y e; } class M { static class C0 { X x; } } class X { int x = no; } class Y { int y = f(); }  =>  1:110: cant.resolve.location
+!class I { M m; } class D { K y; } class E { Y e; } class M { static class C0 extends K { } } class K { X x; } class X { int x = no; } class Y { int y = f(); }  =>  1:129: cant.resolve.location
+Object[][] return = 5;  =>  2:7: not.stmt
+Object[] return = 5;  =>  2:7: not.stmt
+Object[][];  =>  2:7: not.stmt
+int[][] return = 5;  =>  2:4: not.stmt
+int[][];  =>  2:4: not.stmt
+int[];  =>  2:4: not.stmt
+int;  =>  2:1: not.stmt
+java.util.List[][] return;  =>  2:15: not.stmt
+Object return = 5;  =>  2:1: not.stmt
+Object[] 5;  =>  2:7: not.stmt
+Object[].x;  =>  2:10: expected
+int x = ((C0) ((C5 Main.C3.f).e).d);  =>  2:30: expected
+int x = (a b.c.d).e;  =>  2:18: expected
+int x = (a b);  =>  2:14: expected
+int x = (a b, c d);  =>  2:19: expected
+int x = (int b.c);  =>  2:18: expected
+if (true) default 5;  =>  2:11: illegal.start.of.stmt
+if (true) default -> 5;  =>  2:11: illegal.start.of.stmt
+if (true) default: 5;  =>  2:11: illegal.start.of.stmt
+if (true) case 5: 5;  =>  2:11: illegal.start.of.stmt
+default 5;  =>  2:1: orphaned
+default int x = 5;  =>  2:1: orphaned
+default: ;  =>  2:1: orphaned
+case 5;  =>  2:1: orphaned
+case 5: ;  =>  2:1: orphaned
+if (true) default int x = 5;  =>  2:11: illegal.start.of.stmt
+for (;;) default x;  =>  2:10: illegal.start.of.stmt
+while (true) default;  =>  2:14: illegal.start.of.stmt
+if (true) case;  =>  2:11: illegal.start.of.stmt
+if (true) case 5 6;  =>  2:11: illegal.start.of.stmt
+!class A { public char.C0 m0(int p) { return 5; } }  =>  1:26: cant.deref
+!class A { public char.C0 m0; }  =>  1:26: cant.deref
+!class A { public char.C0[] m0; }  =>  1:26: cant.deref
+!class A { public char[].C0 m0; }  =>  1:28: cant.resolve.location
+!class A { char.C0 m0; }  =>  1:19: cant.deref
+!class A { void f(char.C0 x) {} }  =>  1:26: cant.deref
+!class A { char. m0; }  =>  1:23: expected
+!class A { char.5 m0; }  =>  1:19: expected
+!class A { char.x; }  =>  1:21: expected
+!class A { char.C0.D x; }  =>  1:19: cant.deref
+!class A { char.C0 x( }  =>  1:26: illegal.start.of.type
+Object o = ""; boolean b = o instanceof String s;  =>  ok
+Object o = ""; boolean b = o instanceof String o;  =>  2:48: already.defined
+int[] a = {1}; for (Object x : (a.length > 0 ? a : new String[1])) {}  =>  2:32: foreach.not.applicable.to.type
+!class A { void m(int x) {} static void f() { m(no); } }  =>  1:52: cant.resolve.location
+!class A { void m(int x) {} static void f() { m("".no()); } }  =>  1:54: cant.resolve.location.args
+!class A { void m(int x) {} static void f() { A.m("".no()); } }  =>  1:55: non-static.cant.be.ref
+!class A { void m(int x) {} static void f() { A.m(no); } }  =>  1:58: cant.resolve.location
+!class A { void m(int x) {} void m(String x) {} static void f() { A.m("".no()); } }  =>  1:75: non-static.cant.be.ref
+!class A { void m(int x) {} void m(String x) {} static void f() { A.m("".no(), 5); } }  =>  1:80: cant.resolve.location.args
+!class A { void m(int x) {} void m(String x, int y) {} static void f() { A.m("".no(), 5); } }  =>  1:82: non-static.cant.be.ref
+!class A { void m(int x) {} void m(String x, int y) {} static void f() { A.m(no, 5); } }  =>  1:85: cant.resolve.location
+!class A { void m(int x) {} static void f() { A.m("".no(), 5); } }  =>  1:60: cant.resolve.location.args
+!class A { static void m(int x) {} static void f() { int y = A.m("".no()); } }  =>  1:75: cant.resolve.location.args
+!class A { static void m(int x) {} static void f() { String y = A.m("".no(), 5); } }  =>  1:78: cant.resolve.location.args
+!class A { static int m(int x) { return 5; } static void f() { String y = A.m("".no()); } }  =>  1:88: cant.resolve.location.args
+!class A { static int m(int x) { return 5; } static void f() { String y = A.m(no); } }  =>  1:86: cant.resolve.location
+!class A { static int m(int x) { return 5; } static void f() { A.m("".no()).foo(); } }  =>  1:77: cant.resolve.location.args
+!class A { static int m(int x) { return 5; } static void f() { A.m(no).foo(); } }  =>  1:75: cant.resolve.location
+!class A { static A m(int x) { return null; } static void f() { A.m("".no()).foo(); } }  =>  1:82: cant.resolve.location.args
+!class A { static A m(int x) { return null; } static void f() { A.m(no).foo(); } }  =>  1:80: cant.resolve.location
+!class A { private static void m(int x) { } } class B { static void f() { A.m("".no()); } }  =>  1:88: cant.resolve.location.args
+!class A { private static void m(int x) { } } class B { static void f() { A.m(no); } }  =>  1:86: cant.resolve.location
+!class A { A(int x) { } } class B { static void f() { String s = new A("".no()); } }  =>  1:85: cant.resolve.location.args
+!class A { A(int x) { } } class B { static void f() { String s = new A(no); } }  =>  1:83: cant.resolve.location
+!class A { private A(int x) { } } class B { static void f() { new A("".no()); } }  =>  1:82: cant.resolve.location.args
+!abstract class A { A(int x) { } } class B { static void f() { new A("".no()); } }  =>  1:71: abstract.cant.be.instantiated
+!class A { static int m(int x) { return 5; } static void f() { A.m("".no()).foo; } }  =>  1:83: not.stmt
+!class A { static int m(int x) { return 5; } static void f() { boolean b = A.m("".no()) && true; } }  =>  1:89: cant.resolve.location.args
+!class A { static int m(int x) { return 5; } static void f() { boolean b = A.m(no) && true; } }  =>  1:87: cant.resolve.location
+int x = switch (5) { default -> ; };  =>  2:33: illegal.start.of.expr
+switch (5) { default -> ; }  =>  2:25: switch.case.unexpected.statement
+int x = switch (5) { default -> return 5; };  =>  2:33: illegal.start.of.expr
+switch (5) { default -> return 5; }  =>  2:25: switch.case.unexpected.statement
+int x = switch (5) { default -> if (true) 5; };  =>  2:33: illegal.start.of.expr
+switch (5) { default -> if (true) 5; }  =>  2:35: not.stmt
+int x = switch (5) { default -> break; };  =>  2:33: illegal.start.of.expr
+switch (5) { default -> break; }  =>  2:25: switch.case.unexpected.statement
+int x = switch (5) { default -> int x = 5; };  =>  2:37: dot.class.expected
+switch (5) { default -> int x = 5; }  =>  2:29: variable.not.allowed
+int x = switch (5) { default -> final int x = 5; };  =>  2:33: illegal.start.of.expr
+switch (5) { default -> final int x = 5; }  =>  2:35: variable.not.allowed
+int x = switch (5) { default -> class B {} };  =>  2:33: illegal.start.of.expr
+switch (5) { default -> class B {} }  =>  2:25: class.not.allowed
+int x = switch (5) { default -> } };  =>  2:33: illegal.start.of.expr
+switch (5) { default -> } }  =>  2:25: illegal.start.of.stmt
+int x = switch (5) { default -> while (true); };  =>  2:33: illegal.start.of.expr
+switch (5) { default -> while (true); }  =>  2:25: switch.case.unexpected.statement
+int x = switch (5) { default -> continue; };  =>  2:33: illegal.start.of.expr
+switch (5) { default -> continue; }  =>  2:25: switch.case.unexpected.statement
+int x = switch (5) { default -> yield 5; };  =>  2:38: expected
+switch (5) { default -> yield 5; }  =>  2:25: switch.case.unexpected.statement
+int x = switch (5) { default -> 5 };  =>  2:34: expected
+switch (5) { default -> 5 }  =>  2:25: not.stmt
+int x = switch (5) { default -> = 5; };  =>  2:33: illegal.start.of.expr
+switch (5) { default -> = 5; }  =>  2:25: illegal.start.of.expr
+int x = switch (5) { default -> assert true; };  =>  2:33: assert.as.identifier
+switch (5) { default -> assert true; }  =>  2:25: switch.case.unexpected.statement
+int x = switch (5) { default -> synchronized (x) {} };  =>  2:33: illegal.start.of.expr
+switch (5) { default -> synchronized (x) {} }  =>  2:25: switch.case.unexpected.statement
+int x = switch (5) { default -> x: 5; };  =>  2:34: expected
+switch (5) { default -> x: 5; }  =>  2:28: not.stmt
+int x = switch (5) { default -> int[] y; };  =>  2:39: dot.class.expected
+switch (5) { default -> int[] y; }  =>  2:31: variable.not.allowed
+int x = switch (5) { default -> else; };  =>  2:33: illegal.start.of.expr
+switch (5) { default -> else; }  =>  2:25: else.without.if
+int x = switch (5) { default -> ) 5; };  =>  2:33: illegal.start.of.expr
+switch (5) { default -> ) 5; }  =>  2:25: illegal.start.of.expr
+int x = switch (5) { default -> String s; };  =>  2:39: expected
+switch (5) { default -> String s; }  =>  2:32: variable.not.allowed
+int x = switch (5) { default -> case 5 -> 5; };  =>  2:33: illegal.start.of.expr
+switch (5) { default -> case 5 -> 5; }  =>  2:25: illegal.start.of.stmt
+int x = switch (5) { default -> do; };  =>  2:33: illegal.start.of.expr
+switch (5) { default -> do; }  =>  2:28: expected
+int assert = 5;  =>  2:5: assert.as.identifier
+int x = assert;  =>  2:9: assert.as.identifier
+int x = 5 + assert 5;  =>  2:13: assert.as.identifier
+assert = 5;  =>  2:8: illegal.start.of.expr
+x.assert();  =>  2:3: assert.as.identifier
+assert x = 5;  =>  2:8: cant.resolve.location
+int x, assert;  =>  2:8: assert.as.identifier
+f(assert);  =>  2:3: assert.as.identifier
+!class assert {}  =>  1:7: assert.as.identifier
+!class A { assert x; }  =>  1:15: statement.not.expected
+!class A { int assert; }  =>  1:19: assert.as.identifier
+!class A { void assert() {} }  =>  1:20: assert.as.identifier
+!class A { void f(int assert) {} }  =>  1:26: assert.as.identifier
+Object o = (assert) 5;  =>  2:13: assert.as.identifier
+Object o = new assert();  =>  2:16: assert.as.identifier
+Object o = new int[assert];  =>  2:20: assert.as.identifier
+for (assert : x) {}  =>  2:6: assert.as.identifier
+Object o = (assert) -> 5;  =>  2:13: assert.as.identifier
+Object o = assert -> 5;  =>  2:12: assert.as.identifier
