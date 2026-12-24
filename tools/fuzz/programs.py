@@ -324,12 +324,12 @@ class Program:
         groups = self.groups(labels, True)
         for i, g in enumerate(groups):
             head = "default" if g is None else "case " + ", ".join(self.label(n, kind) for n in g)
-            value = self.expr(scope, depth - 2, type)[0]
             if arrow and self.chance(0.7):
-                out.append(f"{head} -> {value};")
+                out.append(f"{head} -> {self.expr(scope, depth - 2, type)[0]};")
             else:
                 inner = dict(scope)
                 body = " ".join(self.block(inner, 1, self.r.randrange(3)))
+                value = self.expr(inner, depth - 2, type)[0]
                 last = f"yield {value};" if not value.startswith(("(", "+", "-", "~")) else f"yield ({value});"
                 if self.chance(0.2):
                     last = f"if ({self.boolean(inner, 1)[0]}) {{ {last} }} {last}"

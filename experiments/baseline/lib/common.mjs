@@ -11,11 +11,13 @@ export const leet70 = realpathSync(process.env.LEET70 ?? '/tmp/qahwa-leet70-new'
 /** Scratch for Qahwa's own probes and workloads only. */
 export const scratch = path.join(here, '../../.tools/baseline');
 
-/** The flags of Leet70's code-runner.ts, with one more readable folder: ours. */
+/** The flags of Leet70's code-runner.ts, with our own folders readable too. */
 export const leet70Flags = [
   '--permission',
   `--allow-fs-read=${leet70}/code-runner/`,
   `--allow-fs-read=${here}/`,
+  `--allow-fs-read=${path.resolve(here, '../../host')}/`,
+  `--allow-fs-read=${path.resolve(here, '../../compiler/target/qahwa.wasm')}`,
   '--allow-worker',
   '--liftoff-only',
   '--wasm-max-mem-pages=1024',

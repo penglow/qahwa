@@ -1,0 +1,780 @@
+{
+ "machine": {
+  "date": "2026-12-24T07:09:12.326Z",
+  "cpu": "Apple M6",
+  "cores": 12,
+  "os": "darwin 27.2.0",
+  "load": [
+   4.63,
+   12.15,
+   11.82
+  ],
+  "node": "v22.24.0",
+  "v8": "12.4.254.21-node.57",
+  "java": [
+   "openjdk 25.0.5.1 2026-11-17 LTS",
+   "OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)",
+   "OpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode, sharing)"
+  ],
+  "javac": "javac 25.0.5.1"
+ },
+ "rounds": 5,
+ "rows": {
+  "Collatz": {
+   "jdk": {
+    "withStartup": {
+     "median": 98.55,
+     "min": 98.16,
+     "max": 98.84,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 85.52,
+     "min": 85.31,
+     "max": 87.32,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 81.12,
+     "min": 81,
+     "max": 81.35,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 20142,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.17,
+      "min": 0.16,
+      "max": 0.18,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.24,
+      "min": 0.24,
+      "max": 0.25,
+      "n": 5
+     },
+     "run": {
+      "median": 185.23,
+      "min": 185.01,
+      "max": 185.4,
+      "n": 5
+     },
+     "again": {
+      "median": 185.02,
+      "min": 184.64,
+      "max": 185.17,
+      "n": 5
+     },
+     "cpu": {
+      "median": 185.06,
+      "min": 184.82,
+      "max": 185.2,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 44.19,
+      "min": 44.06,
+      "max": 44.3,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "size": 678,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.1,
+      "min": 0.09,
+      "max": 0.1,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.05,
+      "min": 0.05,
+      "max": 0.05,
+      "n": 5
+     },
+     "run": {
+      "median": 186.6,
+      "min": 186.22,
+      "max": 186.92,
+      "n": 5
+     },
+     "again": {
+      "median": 186.3,
+      "min": 185.59,
+      "max": 187.67,
+      "n": 5
+     },
+     "cpu": {
+      "median": 186.24,
+      "min": 185.86,
+      "max": 186.45,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 43.77,
+      "min": 43.72,
+      "max": 43.89,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   }
+  },
+  "Fib": {
+   "jdk": {
+    "withStartup": {
+     "median": 33.98,
+     "min": 33.56,
+     "max": 34.29,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 22.12,
+     "min": 21.74,
+     "max": 23.92,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 18.79,
+     "min": 18.53,
+     "max": 19.88,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 19995,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.17,
+      "min": 0.16,
+      "max": 0.18,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.24,
+      "min": 0.24,
+      "max": 0.25,
+      "n": 5
+     },
+     "run": {
+      "median": 187.63,
+      "min": 179.73,
+      "max": 190.93,
+      "n": 5
+     },
+     "again": {
+      "median": 184.24,
+      "min": 168.13,
+      "max": 188.71,
+      "n": 5
+     },
+     "cpu": {
+      "median": 187.38,
+      "min": 179.57,
+      "max": 190.78,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 44.28,
+      "min": 44.19,
+      "max": 44.31,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "size": 598,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.09,
+      "min": 0.09,
+      "max": 0.13,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.05,
+      "min": 0.04,
+      "max": 0.06,
+      "n": 5
+     },
+     "run": {
+      "median": 58.4,
+      "min": 58.39,
+      "max": 58.85,
+      "n": 5
+     },
+     "again": {
+      "median": 58.41,
+      "min": 58.33,
+      "max": 59.05,
+      "n": 5
+     },
+     "cpu": {
+      "median": 58.34,
+      "min": 58.31,
+      "max": 58.63,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 43.8,
+      "min": 43.77,
+      "max": 43.83,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   }
+  },
+  "LongMix": {
+   "jdk": {
+    "withStartup": {
+     "median": 63.41,
+     "min": 62.46,
+     "max": 63.52,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 51.05,
+     "min": 50.8,
+     "max": 51.22,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 47.06,
+     "min": 47.02,
+     "max": 47.12,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 20352,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.17,
+      "min": 0.16,
+      "max": 0.17,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.24,
+      "min": 0.23,
+      "max": 0.24,
+      "n": 5
+     },
+     "run": {
+      "median": 58.06,
+      "min": 56.36,
+      "max": 59.01,
+      "n": 5
+     },
+     "again": {
+      "median": 57.21,
+      "min": 55.21,
+      "max": 59.96,
+      "n": 5
+     },
+     "cpu": {
+      "median": 58.14,
+      "min": 56.42,
+      "max": 59.08,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 44.17,
+      "min": 44.16,
+      "max": 44.33,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "size": 1677,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.11,
+      "min": 0.1,
+      "max": 0.13,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.06,
+      "min": 0.05,
+      "max": 0.07,
+      "n": 5
+     },
+     "run": {
+      "median": 57.75,
+      "min": 54.3,
+      "max": 60.78,
+      "n": 5
+     },
+     "again": {
+      "median": 59.19,
+      "min": 55.66,
+      "max": 65.37,
+      "n": 5
+     },
+     "cpu": {
+      "median": 57.63,
+      "min": 54.21,
+      "max": 60.63,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 43.83,
+      "min": 43.75,
+      "max": 43.91,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   }
+  },
+  "Mandelbrot": {
+   "jdk": {
+    "withStartup": {
+     "median": 38.54,
+     "min": 38.46,
+     "max": 38.79,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 26.51,
+     "min": 26.28,
+     "max": 26.67,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 21.51,
+     "min": 21.39,
+     "max": 21.58,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 20214,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.16,
+      "min": 0.16,
+      "max": 0.17,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.24,
+      "min": 0.23,
+      "max": 0.26,
+      "n": 5
+     },
+     "run": {
+      "median": 56.56,
+      "min": 56.42,
+      "max": 56.78,
+      "n": 5
+     },
+     "again": {
+      "median": 56.27,
+      "min": 55.75,
+      "max": 56.45,
+      "n": 5
+     },
+     "cpu": {
+      "median": 56.67,
+      "min": 56.52,
+      "max": 56.79,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 44.23,
+      "min": 44.13,
+      "max": 44.25,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "size": 1021,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.1,
+      "min": 0.1,
+      "max": 0.11,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.05,
+      "min": 0.04,
+      "max": 0.05,
+      "n": 5
+     },
+     "run": {
+      "median": 60.71,
+      "min": 60.64,
+      "max": 60.82,
+      "n": 5
+     },
+     "again": {
+      "median": 60.4,
+      "min": 60.24,
+      "max": 60.56,
+      "n": 5
+     },
+     "cpu": {
+      "median": 60.62,
+      "min": 60.51,
+      "max": 60.72,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 43.81,
+      "min": 43.64,
+      "max": 43.83,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   }
+  },
+  "PrintNumbers": {
+   "jdk": {
+    "withStartup": {
+     "median": 66.61,
+     "min": 66.34,
+     "max": 67.59,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 19,
+     "min": 18.69,
+     "max": 19.72,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 3.29,
+     "min": 3.27,
+     "max": 3.3,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 35585,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.17,
+      "min": 0.17,
+      "max": 0.19,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.25,
+      "min": 0.24,
+      "max": 0.26,
+      "n": 5
+     },
+     "run": {
+      "median": 24.62,
+      "min": 24.52,
+      "max": 24.87,
+      "n": 5
+     },
+     "again": {
+      "median": 23.01,
+      "min": 22.67,
+      "max": 23.18,
+      "n": 5
+     },
+     "cpu": {
+      "median": 29.24,
+      "min": 29.14,
+      "max": 29.39,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 98.67,
+      "min": 96.67,
+      "max": 98.75,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 10
+    }
+   },
+   "qahwa": {
+    "size": 2890,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.11,
+      "min": 0.1,
+      "max": 0.11,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.05,
+      "min": 0.05,
+      "max": 0.06,
+      "n": 5
+     },
+     "run": {
+      "median": 16.76,
+      "min": 16.51,
+      "max": 16.84,
+      "n": 5
+     },
+     "again": {
+      "median": 13.03,
+      "min": 12.97,
+      "max": 13.22,
+      "n": 5
+     },
+     "cpu": {
+      "median": 20.75,
+      "min": 20.58,
+      "max": 20.86,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 81.55,
+      "min": 81.48,
+      "max": 81.58,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   }
+  },
+  "Statics": {
+   "jdk": {
+    "withStartup": {
+     "median": 66.69,
+     "min": 64.77,
+     "max": 67.55,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 54.76,
+     "min": 54.6,
+     "max": 54.97,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 27.24,
+     "min": 27.21,
+     "max": 27.29,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 20117,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.17,
+      "min": 0.15,
+      "max": 0.19,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.24,
+      "min": 0.23,
+      "max": 0.24,
+      "n": 5
+     },
+     "run": {
+      "median": 208.94,
+      "min": 204.27,
+      "max": 213.27,
+      "n": 5
+     },
+     "again": {
+      "median": 208.11,
+      "min": 203.07,
+      "max": 209.75,
+      "n": 5
+     },
+     "cpu": {
+      "median": 208.71,
+      "min": 203.89,
+      "max": 213.02,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 44.25,
+      "min": 44.03,
+      "max": 44.31,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "size": 716,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.1,
+      "min": 0.08,
+      "max": 0.1,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.05,
+      "min": 0.05,
+      "max": 0.05,
+      "n": 5
+     },
+     "run": {
+      "median": 122.99,
+      "min": 120.7,
+      "max": 123.26,
+      "n": 5
+     },
+     "again": {
+      "median": 122.91,
+      "min": 120.86,
+      "max": 123.26,
+      "n": 5
+     },
+     "cpu": {
+      "median": 122.77,
+      "min": 120.42,
+      "max": 123.01,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 43.77,
+      "min": 43.63,
+      "max": 43.84,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   }
+  },
+  "SwitchLoop": {
+   "jdk": {
+    "withStartup": {
+     "median": 29.13,
+     "min": 28.7,
+     "max": 29.81,
+     "n": 5
+    },
+    "firstCall": {
+     "median": 17.59,
+     "min": 17.18,
+     "max": 20.73,
+     "n": 5
+    },
+    "warmedUp": {
+     "median": 13.52,
+     "min": 12.46,
+     "max": 14.87,
+     "n": 5
+    }
+   },
+   "teavm": {
+    "size": 20201,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.16,
+      "min": 0.15,
+      "max": 0.19,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.24,
+      "min": 0.23,
+      "max": 0.25,
+      "n": 5
+     },
+     "run": {
+      "median": 29.79,
+      "min": 26.09,
+      "max": 30.39,
+      "n": 5
+     },
+     "again": {
+      "median": 27.84,
+      "min": 26.99,
+      "max": 28.45,
+      "n": 5
+     },
+     "cpu": {
+      "median": 29.93,
+      "min": 26.27,
+      "max": 30.58,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 44.2,
+      "min": 44.19,
+      "max": 44.3,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   },
+   "qahwa": {
+    "size": 731,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.1,
+      "min": 0.09,
+      "max": 0.11,
+      "n": 5
+     },
+     "instantiate": {
+      "median": 0.06,
+      "min": 0.05,
+      "max": 0.06,
+      "n": 5
+     },
+     "run": {
+      "median": 42.88,
+      "min": 42.42,
+      "max": 43.88,
+      "n": 5
+     },
+     "again": {
+      "median": 42.51,
+      "min": 37.21,
+      "max": 50.5,
+      "n": 5
+     },
+     "cpu": {
+      "median": 42.82,
+      "min": 42.39,
+      "max": 43.8,
+      "n": 5
+     },
+     "rssMb": {
+      "median": 43.84,
+      "min": 43.73,
+      "max": 43.86,
+      "n": 5
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   }
+  }
+ }
+}
