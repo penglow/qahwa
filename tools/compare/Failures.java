@@ -193,7 +193,122 @@ class Failures {
             case 168 -> System.out.println(new int[2147483647].length);
             case 169 -> System.out.println(new char[2147483646][5].length);
             case 170 -> w.repeat(1).repeat(715827883);
+            case 171 -> Counting.run(0, new int[7], new int[3]);
+            case 172 -> Counting.run(1, new int[7], new int[3]);
+            case 173 -> Counting.run(2, new int[7], new int[3]);
+            case 174 -> Counting.run(3, new int[7], new int[3]);
+            case 175 -> Counting.run(4, new int[7], new int[3]);
+            case 176 -> Counting.run(5, new int[7], new int[3]);
+            case 177 -> Counting.run(6, new int[7], new int[3]);
+            case 178 -> Counting.run(7, new int[7], new int[3]);
+            case 179 -> Counting.run(8, new int[7], new int[3]);
+            case 180 -> Counting.run(9, new int[7], new int[3]);
+            case 181 -> Counting.run(10, new int[7], new int[3]);
+            case 182 -> Counting.run(11, new int[7], new int[3]);
+            case 183 -> Counting.run(12, new int[7], new int[3]);
+            case 184 -> Counting.run(13, new int[7], new int[3]);
+            case 185 -> Counting.run(14, new int[7], new int[3]);
+            case 186 -> Counting.run(15, new int[7], new int[3]);
+            case 187 -> Counting.run(16, new int[7], new int[3]);
+            case 188 -> Counting.run(17, new int[7], new int[3]);
+            case 189 -> Counting.run(18, new int[7], new int[3]);
             default -> System.out.println("no such case");
+        }
+    }
+}
+
+/** Loops that look as if their counter always fits the array. */
+class Counting {
+    static int[] own = new int[2];
+
+    static void run(int which, int[] a, int[] b) {
+        int n = a.length;
+        int moved = a.length;
+        int[] c = b;
+        c = a;
+        switch (which) {
+            case 0 -> {
+                for (int i = 0; i < n; i++) b[i] = i;
+            }
+            case 1 -> {
+                for (int i = 0; i < a.length; i++) {
+                    i += 2;
+                    a[i] = i;
+                }
+            }
+            case 2 -> {
+                for (int i = -1; i < n; i++) a[i] = i;
+            }
+            case 3 -> {
+                for (int i = 0; i < a.length; i--) a[i] = i;
+            }
+            case 4 -> {
+                for (int i = 0; i <= n; i++) a[i] = i;
+            }
+            case 5 -> {
+                for (int i = 0; i < a.length; i++) {
+                    a = b;
+                    a[i + 1] = a[i];
+                }
+            }
+            case 6 -> {
+                c = b;
+                for (int i = 0; i < n; i++) c[i]++;
+            }
+            case 7 -> {
+                moved += 5;
+                for (int i = 0; i < moved; i++) c[i] += i;
+            }
+            case 8 -> {
+                for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) System.out.print(c[j] + c[i] + b[j]);
+            }
+            case 9 -> {
+                for (int i = 0, k = n - 9; i < n; i++, k++) System.out.print(c[i] + c[k]);
+            }
+            case 10 -> {
+                for (int i = 0; i < n || i < 99; i++) c[i] = i;
+            }
+            case 11 -> {
+                for (int i = 0; i < own.length; i++) {
+                    own = new int[1];
+                    own[i] = 1;
+                }
+            }
+            case 12 -> {
+                int[] d = b;
+                int m = d.length;
+                for (int i = 0; i < m; i++) {
+                    for (int j = 0; j < m; j++) d[j] = i;
+                    for (int j = i; j < m + 1; j++) d[j] = i;
+                }
+            }
+            case 13 -> {
+                int[] d = b;
+                int m = d.length;
+                for (int i = 0; i < m; i += Integer.MAX_VALUE) d[i] = i;
+            }
+            case 14 -> {
+                int[] none = which > 0 ? null : c;
+                if (n < 0) System.out.println(none.length);
+                System.out.println(none[0]);
+            }
+            case 15 -> {
+                int[] none = which > 0 ? null : c;
+                for (int i = 0; i < n; i++) if (c[i] > 5 && none.length > 3 || i > 1) System.out.println(none[i]);
+            }
+            case 16 -> {
+                int[] d = b;
+                for (int i = 0; i < d.length && (i = i + 4) > 0; i++) d[i] = i;
+            }
+            case 17 -> {
+                int[] d = b;
+                for (int i = 0; i < d.length; i++) for (int j = i - 1; j < d.length; j++) d[j] = i;
+            }
+            case 18 -> {
+                int[] d = b, e = c;
+                for (int i = 0; i < e.length; i++) for (int j = i + 1; j < d.length; j++) e[j] = d[i + j];
+            }
+            default -> System.out.println("no such loop");
         }
     }
 }

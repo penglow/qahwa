@@ -65,6 +65,16 @@ pub struct Shared {
     /// Where the names of the classes are listed.
     pub names: Option<u32>,
 }
+/// A loop that counts through an array.
+struct Count {
+    node: usize,
+    /// The first value of the counter.
+    start: usize,
+    /// The variable with the limit, or `NONE` if it is the length itself.
+    limit: u32,
+    array: u32,
+    counter: u32,
+}
 pub struct Emitter<'c, 'p, 'a> {
     pub c: &'c mut Checker<'p, 'a>,
     pub l: &'c mut Links,
@@ -91,6 +101,11 @@ pub struct Emitter<'c, 'p, 'a> {
     /// Those of them that were checked for null, and how deep in blocks. A check holds up to the end of its
     /// block.
     pub solid: Vec<(usize, u32)>,
+    /// For each variable that starts as the length of an array variable, that variable.
+    sizes: Vec<u32>,
+    counts: Vec<Count>,
+    /// The arrays and counters of the loops around the code: such a counter fits the array.
+    pub fits: Vec<(u32, u32)>,
     /// The local with `this`.
     pub this: u32,
     /// Whether the function gives `this` back, because it is a `new`.
@@ -141,6 +156,9 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         changed: Vec::new(),
         fixed: Vec::new(),
         solid: Vec::new(),
+        sizes: Vec::new(),
+        counts: Vec::new(),
+        fits: Vec::new(),
         this: 0,
         creates: false,
         places: 0,
@@ -157,6 +175,7 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
     e.raws.resize(e.c.locals.len(), NONE);
     e.changed.resize(e.c.locals.len(), 0);
     e.fixed.resize(e.c.locals.len(), false);
+    e.sizes.resize(e.c.locals.len(), NONE);
     e.module()
 }
 
@@ -512,6 +531,7 @@ impl Emitter<'_, '_, '_> {
         self.sites.clear();
         self.cold.clear();
         self.solid.clear();
+        self.counts.clear();
         (self.last_set.1, self.last_rest.1) = (usize::MAX, usize::MAX);
         self.depth = 0;
         self.params = 0;
@@ -936,7 +956,11 @@ impl Emitter<'_, '_, '_> {
                 }
                 let next = if again { self.open(BLOCK, EMPTY) } else { 0 };
                 self.target(n, end, next);
+                let fits = self.fits.len();
+                let fit = self.counted(n);
+                self.fits.extend(fit);
                 self.stat(n - 1);
+                self.fits.truncate(fits);
                 if again {
                     self.end()
                 }
@@ -999,7 +1023,11 @@ impl Emitter<'_, '_, '_> {
                     let s = self.c.sym[n] as usize;
                     self.changed[s] = n;
                     self.fixed[s] = self.c.locals[s].flags & HAS_INIT != 0;
+                    if self.fixed[s] {
+                        self.sizes[s] = self.length_of(n - 1)
+                    }
                 }
+                PreInc | PostInc if self.c.sym[n - 1] & FIELD == 0 => self.changed[self.c.sym[n - 1] as usize] = n,
                 Assign | AssignOp => {
                     let s = self.c.sym[self.c.p.tree.before(n - 1)];
                     if s & FIELD == 0 {
@@ -1010,6 +1038,9 @@ impl Emitter<'_, '_, '_> {
                 For | While | Do | ForEach => {
                     if self.c.kind(n) == ForEach {
                         self.changed[self.c.sym[self.c.p.tree.before_all(n)] as usize] = n
+                    }
+                    if self.c.kind(n) == For {
+                        self.count(n)
                     }
                     let mut x = n;
                     while x > first {
@@ -1033,6 +1064,68 @@ impl Emitter<'_, '_, '_> {
                 _ => {}
             }
         }
+    }
+    /// The array variable whose length `n` is, or `NONE`.
+    fn length_of(&self, n: usize) -> u32 {
+        if self.c.kind(n) == FieldGet && self.c.sym[n] == LENGTH && self.c.kind(n - 1) == Name && self.c.sym[n - 1] & FIELD == 0 {
+            self.c.sym[n - 1]
+        } else {
+            NONE
+        }
+    }
+    /// Is `n` a loop like `for (int i = 0; i < a.length; i++)` that changes `i` nowhere else?
+    fn count(&mut self, n: usize) {
+        let kids = self.children(n);
+        let mark = kids.iter().position(|x| self.c.kind(*x) == LoopMark).unwrap_or(0);
+        let (start, mut cond, update, body) = (kids[0], kids[mark + 1], kids[mark + 3], n - 1);
+        while self.c.kind(cond) == And {
+            cond = self.c.left(cond)
+        }
+        if self.c.kind(start) != LocalVar || self.c.kind(cond) != Binary || self.c.op(cond) != LT || self.c.kind(self.c.left(cond)) != Name {
+            return;
+        }
+        let i = self.c.sym[self.c.left(cond)];
+        let from = self.children(start).into_iter().find(|v| self.c.kind(*v) == VarDecl && self.c.sym[*v] == i);
+        let from = from.filter(|_| self.c.ty[self.c.left(cond)] == T_INT && self.c.locals[i as usize].flags & HAS_INIT != 0);
+        let Some(from) = from else { return };
+        let steps = |x: usize| matches!(self.c.kind(x), PreInc | PostInc) && self.c.p.toks.kind(self.c.tok(x)) == crate::tok::PLUSPLUS;
+        let first = |x: usize| x + 1 - self.c.p.tree.size(x);
+        let changes = (first(kids[mark + 1])..first(body))
+            .filter(|x| match self.c.kind(*x) {
+                PreInc | PostInc => self.c.sym[x - 1] == i,
+                Assign | AssignOp => self.c.sym[self.c.p.tree.before(x - 1)] == i,
+                _ => false,
+            })
+            .collect::<Vec<_>>();
+        if self.changed[i as usize] >= first(body) || changes.len() != 1 || !steps(changes[0]) || changes[0] < first(update) {
+            return;
+        }
+        let limit = cond - 1;
+        let (mut array, mut held) = (self.length_of(limit), NONE);
+        if array == NONE && self.c.kind(limit) == Name && self.c.sym[limit] & FIELD == 0 {
+            held = self.c.sym[limit];
+            array = self.sizes[held as usize];
+        }
+        if array != NONE {
+            self.counts.push(Count {
+                node: n,
+                start: from - 1,
+                limit: held,
+                array,
+                counter: i,
+            })
+        }
+    }
+    /// If the loop `n` counts through an array: the array, and the counter, which always fits it.
+    fn counted(&self, n: usize) -> Option<(u32, u32)> {
+        let c = self.counts.iter().find(|c| c.node == n)?;
+        let small = |x: usize| matches!(self.c.value(x), Some(Value::Int(0..=0xffff)));
+        // Another counter is far from the largest number, because no array is that long.
+        let counter = |x: usize| self.c.kind(x) == Name && self.fits.iter().any(|f| f.1 == self.c.sym[x]);
+        let s = c.start;
+        let start = small(s) || counter(s) || self.c.kind(s) == Binary && self.c.op(s) == PLUS && counter(self.c.left(s)) && small(s - 1);
+        let fixed = |v: u32| self.fixed[v as usize];
+        (start && fixed(c.array) && (c.limit == NONE || fixed(c.limit))).then_some((c.array, c.counter))
     }
     fn new_raw(&mut self, v: usize) {
         if self.raws[v] != NONE {

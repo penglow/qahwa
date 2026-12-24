@@ -1430,6 +1430,11 @@ impl Emitter<'_, '_, '_> {
             self.arg(LOCAL_TEE, data);
             data
         });
+        let names = (self.c.sym[a], self.c.sym[n - 1]);
+        if self.c.kind(a) == Name && self.c.kind(n - 1) == Name && self.fits.contains(&names) {
+            self.op(DROP);
+            return data;
+        }
         self.gc(ARRAY_LEN, &[]);
         self.held(index);
         self.op(I32_LE_U);
