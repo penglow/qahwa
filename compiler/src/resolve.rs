@@ -471,8 +471,14 @@ impl Checker<'_, '_> {
             }
             let parts = matches!(self.kind(a), Cond | SwitchExpr);
             wrong |= t == ERR && !parts;
-            if parts || self.kind(a) == Call {
-                held.extend(self.p.errors.drain(before..))
+            let calls = parts || self.kind(a) == Call;
+            if calls || t != ERR && self.kind(a) != New && self.p.tree.open_paren(a).is_some() {
+                // `javac` reports an impossible cast at once.
+                let casts: Vec<u32> = (a + 1 - self.p.tree.size(a)..=a)
+                    .filter(|n| !calls && self.kind(*n) == Cast)
+                    .map(|n| self.pos(self.p.tree.open_paren(n - 1).unwrap_or(crate::parse::place(&self.p.tree, n - 1))))
+                    .collect();
+                held.extend(self.p.errors.extract_if(before.., |x| x.0 != E::Incompatible || !casts.contains(&x.1)))
             }
         }
         let nodes = self.kids[from..to].to_vec();
@@ -599,7 +605,7 @@ impl Checker<'_, '_> {
         let t = self.ty[n];
         match self.kind(n) {
             SwitchExpr => least(&self.results(n)),
-            Cond if !(primitive(t) || t == ERR) => {
+            Cond if !primitive(t) => {
                 let (_, a, b) = self.arms(n);
                 least(&[a, b])
             }
@@ -785,6 +791,14 @@ impl Checker<'_, '_> {
             all = self.methods_in(class, name);
         }
         if wrong {
+            // `javac` still sees that the only methods which could be meant need an object.
+            let mut fit = all
+                .iter()
+                .filter(|m| [false, true].iter().any(|s| self.applies(**m, args, *s) != Fits::No))
+                .peekable();
+            if matches!(place, Place::Class(_)) && fit.peek().is_some() && fit.all(|m| self.methods[*m as usize].flags & STAT == 0) {
+                self.error(E::NonStatic, at);
+            }
             return ERR;
         }
         if all.is_empty() {
