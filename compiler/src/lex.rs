@@ -136,20 +136,20 @@ use Stop::*;
 
 /// Appends the tokens of `src[start..end]`. After decoding, a backslash and `u` are ordinary characters.
 /// Whatever happens, end-of-file tokens follow, so the parser can run up to the place of an error.
-pub fn lex(src: &[u8], start: usize, end: usize, decoded: bool, toks: &mut Toks, names: &mut Names) -> Result<(), Stop> {
+pub fn lex(src: &[u8], start: usize, end: usize, decoded: bool, toks: &mut Toks, names: &mut Names) -> Result<usize, Stop> {
     toks.t.reserve((end - start) / 3 + 16);
     let mut r = scan(src, start, end, if decoded { 0xff } else { b'u' }, toks, names);
     if !decoded && r.is_err() && src[start..end].windows(2).any(|w| w == b"\\u") {
         r = Err(Decode)
     }
-    let p = if let Err(Bad(_, p)) = r { p } else { end };
+    let p = if let Ok(p) | Err(Bad(_, p)) = r { p } else { end };
     for _ in 0..EOFS {
         toks.push(EOF, p, 0)
     }
     r
 }
 
-fn scan(src: &[u8], start: usize, n: usize, u: u8, toks: &mut Toks, names: &mut Names) -> Result<(), Stop> {
+fn scan(src: &[u8], start: usize, n: usize, u: u8, toks: &mut Toks, names: &mut Names) -> Result<usize, Stop> {
     let mut open: Vec<u32> = Vec::with_capacity(64);
     let mut p = start;
     // The last answer of `run`.
@@ -299,9 +299,9 @@ fn scan(src: &[u8], start: usize, n: usize, u: u8, toks: &mut Toks, names: &mut 
                 continue;
             }
             b'\\' if d == u => return Err(Decode),
-            0 if p >= n => return Ok(()),
+            0 if p >= n => return Ok(p),
             // Control-Z ends a file.
-            26 => return Ok(()),
+            26 => return Ok(p),
             _ => return Err(Bad(Error::IllegalChar, p)),
         };
         let (k, w) = if d == b'=' && eq != BAD {
@@ -493,9 +493,28 @@ pub fn token_end(src: &[u8], p: usize, kind: u8) -> usize {
     }
 }
 
-/// Can all this text belong to one broken number?
-pub fn number_goes_on(rest: &[u8]) -> bool {
-    rest.iter().all(|b| class(*b) & ID != 0 || matches!(b, b'.' | b'+' | b'-'))
+/// Is there more after the first character of the character literal at `start`?
+pub fn character_ends(src: &[u8], start: usize, end: usize) -> bool {
+    let p = start + 1;
+    let q = if src[p] == b'\\' {
+        escape(src, p, 0xff, false).unwrap_or(p)
+    } else {
+        p + utf8(src, p).1
+    };
+    q < end
+}
+
+/// Can all this text belong to one broken number, whose error at `at` only shows after its end?
+pub fn number_goes_on(text: &[u8], at: usize) -> bool {
+    let hex = text.get(1).is_some_and(|b| b | 32 == b'x');
+    let early = if text[at] == b'_' {
+        // In front of the digits.
+        let before = text[at - 1] | 32;
+        matches!(before, b'x' | b'.' | b'+' | b'-' | b'p') || !hex && matches!(before, b'b' | b'e')
+    } else {
+        text.starts_with(b"0x.p")
+    };
+    !early && text.iter().all(|b| class(*b) & ID != 0 || matches!(b, b'.' | b'+' | b'-'))
 }
 
 /// Finds the end and kind of a number. Its value is worked out later, in `literal`.

@@ -167,7 +167,13 @@ impl P<'_> {
         } else {
             e
         };
-        if self.k == EOF { self.missing(e) } else { self.stop(e, self.t.pos(self.i)) }
+        if self.k == EOF && matches!(e, E::StartOfExpr | E::StartOfType) {
+            self.stop(E::PrematureEof, self.t.pos(self.i))
+        } else if self.k == EOF {
+            self.missing(e)
+        } else {
+            self.stop(e, self.t.pos(self.i))
+        }
     }
     #[cold]
     #[inline(never)]

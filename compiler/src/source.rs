@@ -122,9 +122,14 @@ impl<'a> Program<'a> {
                     use Error::*;
                     let line = |q: usize| self.src[q..end].iter().any(|b| matches!(b, b'\n' | b'\r'));
                     let cut = match r {
-                        Ok(()) | Err(Stop::Bad(UnclosedComment | UnclosedText, _)) => true,
-                        Err(Stop::Bad(UnclosedString | UnclosedChar, q)) => !line(q),
-                        Err(Stop::Bad(HexNumber | BinaryNumber | MalformedFloat | Underscore, q)) => lex::number_goes_on(&self.src[q..end]),
+                        Ok(p) => p >= end,
+                        Err(Stop::Bad(UnclosedComment | UnclosedText, _)) => true,
+                        Err(Stop::Bad(UnclosedString, q)) => !line(q),
+                        Err(Stop::Bad(UnclosedChar, q)) => !line(q) && !lex::character_ends(&self.src, q, end),
+                        Err(Stop::Bad(HexNumber | BinaryNumber | BinaryDigit | MalformedFloat | Underscore, q)) => {
+                            let start = self.toks.pos(self.toks.len() - lex::EOFS - 1) as usize;
+                            lex::number_goes_on(&self.src[start..end], q - start)
+                        }
                         Err(Stop::Bad(_, q)) => q >= end,
                         Err(Stop::Decode) => false,
                     };
