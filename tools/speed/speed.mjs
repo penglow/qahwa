@@ -60,7 +60,7 @@ if (process.argv[2] === "child") {
   run("tools/build", [], { cwd: root });
   run("mise", "x rust -- cargo build --quiet --lib --profile wasm --features clock --target wasm32-unknown-unknown".split(" "), {
     cwd: join(root, "compiler"),
-    env: { ...process.env, CARGO_TARGET_DIR: target },
+    env: { ...process.env, CARGO_TARGET_DIR: target, RUSTC_BOOTSTRAP: "1", RUSTFLAGS: "-Zlocation-detail=none" },
   });
   run(join(root, ".tools/binaryen/bin/wasm-opt"), ["-Oz", "--all-features", join(target, "wasm32-unknown-unknown/wasm/qahwa.wasm"), "-o", module]);
   const median = (list) => list.sort((a, b) => a - b)[list.length >> 1];
