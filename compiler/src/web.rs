@@ -86,6 +86,18 @@ fn panic(_: &core::panic::PanicInfo) -> ! {
     unreachable()
 }
 
+/// Only for measurements: the feature `clock` adds this one import.
+#[cfg(feature = "clock")]
+fn done(pass: &'static str) {
+    #[link(wasm_import_module = "clock")]
+    unsafe extern "C" {
+        safe fn done(name: *const u8, len: usize);
+    }
+    done(pass.as_ptr(), pass.len())
+}
+#[cfg(not(feature = "clock"))]
+fn done(_: &'static str) {}
+
 #[unsafe(no_mangle)]
 extern "C" fn alloc(len: usize) -> *mut u8 {
     unsafe {
@@ -109,7 +121,7 @@ extern "C" fn compile_files(input: *const u8, len: usize) -> *const u8 {
         rest = tail;
     }
     let mut out = Vec::new();
-    let status = match compile(&files, false) {
+    let status = match compile(&files, false, done) {
         Outcome::Module(module) => {
             out = module;
             0u32

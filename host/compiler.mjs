@@ -7,8 +7,8 @@
  * `module`, the bytes of the program, or `errors`, a list with `file`, `line`, `column`, `key` and
  * `message`. With `unsupported: true`, the program may be correct, but Qahwa cannot compile it yet.
  */
-export function load(bytes) {
-  const { exports } = new WebAssembly.Instance(new WebAssembly.Module(bytes));
+export function load(bytes, imports = {}) {
+  const { exports } = new WebAssembly.Instance(new WebAssembly.Module(bytes), imports);
   const encoder = new TextEncoder();
   return (files) => {
     const parts = files.flatMap(({ name, text }) => {

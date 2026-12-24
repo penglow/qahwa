@@ -41,22 +41,27 @@ pub enum Outcome {
     /// What is not supported yet, and where: file, line, column.
     Unsupported(&'static str, usize, u32, u32),
 }
-/// Compiles a program of one or more files.
-pub fn compile(files: &[File], check_only: bool) -> Outcome {
+/// Compiles a program of one or more files. `done` is called with the name of each pass at its end.
+pub fn compile(files: &[File], check_only: bool, mut done: impl FnMut(&'static str)) -> Outcome {
     let mut all: Vec<File> = files.to_vec();
     all.extend(LIBRARY);
     let mut p = Program::read(&all);
+    done("lex and parse");
     if !p.errors.is_empty() {
         return Outcome::Wrong(p.diagnostics());
     }
     let mut c = Checker::new(&mut p, files.len());
+    done("check");
     let mut todo = c.unsupported;
     if c.p.errors.is_empty() && todo.is_none() && !check_only {
         if let Some(entry) = c.entry() {
             let links = link::link(&mut c, entry);
+            done("link");
             // Only a mistake in our own library can add an error here.
             if c.p.errors.is_empty() && c.unsupported.is_none() {
-                return Outcome::Module(emit::emit(&mut c, &links));
+                let module = emit::emit(&mut c, &links);
+                done("emit");
+                return Outcome::Module(module);
             }
             todo = c.unsupported;
         } else {

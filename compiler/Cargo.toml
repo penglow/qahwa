@@ -7,6 +7,10 @@ publish = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+# Only for tools/speed: the WebAssembly build tells its host when a pass ends.
+clock = []
+
 [[bin]]
 name = "qahwac"
 path = "src/main.rs"

@@ -1,13 +1,35 @@
 //! `qahwac compile FILE.java OUT.wasm`, and for tests `qahwac parse|check FILE.java...`, which print one
-//! line per file.
+//! line per file, and `qahwac time FILE.java`, which prints how long each pass takes.
 use qahwa::{File, Outcome, Program, compile};
 use std::process::exit;
+use std::time::Instant;
 
 fn read(path: &str) -> Vec<u8> {
     std::fs::read(path).unwrap_or_else(|e| {
         eprintln!("qahwac: {path}: {e}");
         exit(3)
     })
+}
+/// Prints for each pass its microseconds in the first compilation, and the least in 200 more.
+fn time(text: &[u8]) {
+    let mut first: Vec<(&str, f64, f64)> = Vec::new();
+    for round in 0..201 {
+        let mut last = Instant::now();
+        let mut i = 0;
+        compile(&[File { name: "Main.java", text }], false, |pass| {
+            let took = last.elapsed().as_secs_f64() * 1e6;
+            if round == 0 {
+                first.push((pass, took, took))
+            } else {
+                first[i].2 = first[i].2.min(took)
+            }
+            i += 1;
+            last = Instant::now();
+        });
+    }
+    for (pass, cold, warm) in first {
+        println!("{pass}\t{cold:.1}\t{warm:.1}")
+    }
 }
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -16,7 +38,7 @@ fn main() {
         ["compile", path, out] => {
             let text = read(path);
             let name = path.rsplit('/').next().unwrap_or(path);
-            match compile(&[File { name, text: &text }], false) {
+            match compile(&[File { name, text: &text }], false, |_| {}) {
                 Outcome::Module(m) => {
                     if let Err(e) = std::fs::write(out, m) {
                         eprintln!("qahwac: {out}: {e}");
@@ -36,6 +58,7 @@ fn main() {
                 }
             }
         }
+        ["time", path] => return time(&read(path)),
         ["parse" | "check", ..] => (args[0], &args[1..]),
         _ => {
             eprintln!("usage: qahwac compile FILE.java OUT.wasm");
@@ -52,7 +75,7 @@ fn main() {
         let errors = if mode == "parse" {
             Program::read(&files).diagnostics()
         } else {
-            match compile(&files, true) {
+            match compile(&files, true, |_| {}) {
                 Outcome::Module(_) => Vec::new(),
                 Outcome::Wrong(e) => e,
                 Outcome::Unsupported(what, ..) => {
