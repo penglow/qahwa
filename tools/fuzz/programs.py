@@ -186,7 +186,7 @@ class Program:
                 a, b, type = self.expr(scope, depth - 1, r.choice(NUMERIC)), b, ANY
             return self.choice(scope, depth, a, b, type)
         if pick < 0.95 and depth > 1:
-            return self.switch_value(scope, depth, type)
+            return self.switch_value(scope, depth, type, mixed=self.chance(0.35))
         return self.leaf(scope, type)
 
     def choice(self, scope, depth, a, b, type):
@@ -291,8 +291,10 @@ class Program:
             return self.choice(scope, depth, self.boolean(scope, depth - 1), self.boolean(scope, depth - 1), "boolean")
         if pick < 0.90:
             return self.call(scope, depth, "boolean") or self.leaf(scope, "boolean")
-        if pick < 0.95:
+        if pick < 0.90:
             return self.change(scope, depth, "boolean") or self.leaf(scope, "boolean")
+        if depth > 1 and self.chance(0.5):
+            return self.switch_value(scope, depth, "boolean")
         return self.leaf(scope, "boolean")
 
     # Switches
@@ -327,20 +329,25 @@ class Program:
             out.insert(self.r.randint(0, len(out)), None)
         return out
 
-    def switch_value(self, scope, depth, type):
+    def switch_value(self, scope, depth, type, mixed=False):
         selector, kind, labels = self.selector(scope, depth)
         arrow = self.chance(0.6)
         saved, self.jumps, self.can_return = (self.jumps, self.can_return), [], False
         out = []
+        results = []
+        kinds = self.r.sample(NUMERIC, 2) if mixed else [type]
         groups = self.groups(labels, True)
         for i, g in enumerate(groups):
+            arm_type = kinds[i % len(kinds)]
             head = "default" if g is None else "case " + ", ".join(self.label(n, kind) for n in g)
             if arrow and self.chance(0.7):
-                out.append(f"{head} -> {self.expr(scope, depth - 2, type)[0]};")
+                out.append(f"{head} -> {self.expr(scope, depth - 2, arm_type)[0]};")
+                results.append(arm_type)
             else:
                 inner = dict(scope)
                 body = " ".join(self.block(inner, 1, self.r.randrange(3)))
-                value = self.expr(inner, depth - 2, type)[0]
+                value = self.expr(inner, depth - 2, arm_type)[0]
+                results.append(arm_type)
                 last = f"yield {value};" if not value.startswith(("(", "+", "-", "~")) else f"yield ({value});"
                 if self.chance(0.2):
                     last = f"if ({self.boolean(inner, 1)[0]}) {{ {last} }} {last}"
@@ -351,7 +358,8 @@ class Program:
                 else:
                     out.append(f"{head}: {{ {body} {last} }}")
         self.jumps, self.can_return = saved
-        return f"(switch ({selector}) {{ {' '.join(out)} }})", PRIMARY, type
+        result = promote(*results) if mixed else type
+        return f"(switch ({selector}) {{ {' '.join(out)} }})", PRIMARY, result
 
     def switch_statement(self, scope, depth):
         selector, kind, labels = self.selector(scope, depth)
@@ -536,7 +544,25 @@ class Program:
         members["Main"] += ["public static void main(String[] args) {", *("    " + l for l in body), "}"]
         order = self.classes[:]
         self.r.shuffle(order)
-        return "\n".join("\n".join([f"class {c} {{", *("    " + l for l in members[c]), "}"]) for c in order) + "\n"
+        text = "\n".join("\n".join([f"class {c} {{", *("    " + l for l in members[c]), "}"]) for c in order) + "\n"
+        out, quote, esc = [], None, False
+        for ch in text:
+            if quote:
+                out.append(ch)
+                if esc:
+                    esc = False
+                elif ch == "\\":
+                    esc = True
+                elif ch == quote:
+                    quote = None
+            elif ch in "\"'":
+                quote = ch
+                out.append(ch)
+            elif ch == " " and self.chance(0.025):
+                out.append("\n")
+            else:
+                out.append(ch)
+        return "".join(out)
 
 
 def batch(seed):
@@ -560,6 +586,10 @@ def batch(seed):
             problem = None if got.get("error") == first else f"javac says {first}, ours {got.get('error') or 'ok'}"
         elif kind != "ran":
             problem = f"the JDK server says {kind}"
+        elif b"VerifyError" in err[:200]:
+            # Rarely javac writes bytecode its own JVM refuses; there is nothing to compare.
+            counts["jdk verify error"] = counts.get("jdk verify error", 0) + 1
+            continue
         else:
             counts["exceptions"] += status != 0
             counts["lines"] += want.count(b"\n")
