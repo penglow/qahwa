@@ -253,6 +253,12 @@ class Failures {
             case 224 -> System.out.println(Below.deeper.next.length);
             case 225 -> System.out.println(new int[3][2147483647][-1].length);
             case 226 -> System.out.println(new int[3][0][-1].length);
+            case 227 -> new Lowest().run(0);
+            case 228 -> new Lowest().run(1);
+            case 229 -> Inner.Below.text.length();
+            case 230 -> Lowest.get().length();
+            case 231 -> Below.get().length();
+            case 232 -> new Lowest().get(1).length();
             default -> System.out.println("no such case");
         }
     }
@@ -404,6 +410,24 @@ class Above {
 }
 
 class Below extends Above {
+    static String get() {
+        return text;
+    }
+    String get(int i) {
+        return null;
+    }
+}
+
+class Lowest extends Below {
+    void run(int w) {
+        if (w == 0) super.text.length();
+        super.get(1).length();
+    }
+}
+
+class Inner {
+    static class Below extends Above {
+    }
 }
 
 class X {

@@ -334,6 +334,11 @@ impl Checker<'_, '_> {
                 Place::Value(t)
             }
         };
+        if let Place::Class(c) | Place::Super(c) = place {
+            // For messages about null.
+            let at = self.sites.partition_point(|s| s.0 < n);
+            self.sites.insert(at, (n, c))
+        }
         match place {
             Place::Class(_) | Place::Package(_) | Place::Later if self.p.tree.open_paren(n).is_some() => {
                 // At the innermost parenthesis.

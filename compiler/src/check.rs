@@ -237,6 +237,8 @@ pub struct Checker<'p, 'a> {
     pub marks: Vec<u8>,
     /// The number of the constant in `Values`, plus 1.
     pub cst: Vec<u32>,
+    /// Nodes that stand for a class in front of a dot, in their order, for messages about null.
+    pub sites: Vec<(usize, u32)>,
     pub types: Vec<Kind>,
     /// The type of an array of each type, once there is one.
     pub arrays: Vec<Ty>,
@@ -307,6 +309,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             ty: alloc::vec![ERR; nodes],
             sym: alloc::vec![NONE; nodes],
             marks: alloc::vec![0; nodes],
+            sites: Vec::new(),
             cst: alloc::vec![0; nodes],
             types: alloc::vec![Kind::Basic; T_OBJECT as usize],
             arrays: alloc::vec![0; T_OBJECT as usize],

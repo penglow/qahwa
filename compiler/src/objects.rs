@@ -129,13 +129,18 @@ impl Checker<'_, '_> {
         s.push(b')');
         s
     }
+    /// The class that the name or the `super` at `n` stands for.
+    fn site_at(&self, n: usize) -> Option<u32> {
+        self.sites.get(self.sites.partition_point(|s| s.0 < n)).filter(|s| s.0 == n).map(|s| s.1)
+    }
     /// The type whose method a call names.
     fn call_type(&self, n: usize, class: u32) -> Ty {
         let owner = self.methods[self.sym[n] as usize].class;
         let on = match self.qualifier_of(n) {
             None if self.above[class as usize].contains(&owner) => class,
-            Some(q) if self.ty[q] > T_NULL => return self.ty[q],
-            _ => owner,
+            Some(q) if self.is_value(q) => return self.ty[q],
+            Some(q) => self.site_at(q).unwrap_or(owner),
+            None => owner,
         };
         self.classes[on as usize].ty
     }
@@ -198,12 +203,7 @@ impl Checker<'_, '_> {
     fn named_class(&self, n: usize, of: u32, mut class: u32) -> u32 {
         let below = |c: u32| self.above[c as usize].contains(&of);
         if self.kind(n) == FieldGet {
-            let t = self.ty[n - 1];
-            let name = self.p.toks.val(self.tok(n - 1));
-            let found = self
-                .class_type(t)
-                .or_else(|| (0..self.classes.len() as u32).find(|c| self.classes[*c as usize].name == name && below(*c)));
-            return found.unwrap_or(of);
+            return self.class_type(self.ty[n - 1]).or_else(|| self.site_at(n - 1)).unwrap_or(of);
         }
         while class != NONE && !below(class) {
             class = self.classes[class as usize].outer
