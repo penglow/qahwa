@@ -6,7 +6,7 @@
 use crate::errors::Error as E;
 use crate::flow;
 use crate::fold::*;
-use crate::literal::Value;
+use crate::literal::{Value, modified_len, utf16_len};
 use crate::parse::place;
 use crate::source::Program;
 use crate::tok::*;
@@ -38,6 +38,7 @@ pub struct Class {
     pub implicit: bool,
     /// The class around this one.
     pub outer: u32,
+    pub abstract_class: bool,
 }
 #[derive(Clone, Copy)]
 pub enum Member {
@@ -268,6 +269,11 @@ impl<'p, 'a> Checker<'p, 'a> {
         let tok = place(&self.p.tree, n);
         self.error(e, tok)
     }
+    fn error_at_pos(&mut self, e: E, at: u32) {
+        if self.p.errors.len() < 100 && !self.p.errors.iter().any(|x| x.1 == at) {
+            self.p.errors.push((e, at))
+        }
+    }
     #[cold]
     pub fn todo(&mut self, what: &'static str, n: usize) -> Ty {
         let at = self.pos(self.tok(n));
@@ -340,6 +346,7 @@ impl<'p, 'a> Checker<'p, 'a> {
                 library,
                 implicit: true,
                 outer: NONE,
+                abstract_class: false,
             });
             self.outer = implicit as u32;
         }
@@ -470,6 +477,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             library,
             implicit: false,
             outer: self.outer,
+            abstract_class: mods >> ABSTRACT & 1 != 0,
         });
         let body = self.kids[to - 1];
         let mut nodes = Vec::new();
@@ -682,6 +690,17 @@ impl<'p, 'a> Checker<'p, 'a> {
         if m.body.is_none() && !self.classes[m.class as usize].library {
             self.error(E::MissingBody, tok);
         }
+        let slots: usize = self.params[m.params.0..m.params.1]
+            .iter()
+            .map(|&t| match t {
+                T_LONG | T_DOUBLE => 2,
+                _ => 1,
+            })
+            .sum::<usize>()
+            + usize::from(m.flags & STAT == 0);
+        if slots > 255 {
+            self.error(E::LimitParameters, tok);
+        }
         let id = self.methods.len() as u32;
         self.method_of[m.name as usize] = id;
         self.sym[m.node] = id;
@@ -764,7 +783,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             field: f + 1,
             ..Env::default()
         };
-        if self.waiting == 100 {
+        if self.waiting == 256 {
             self.todo("a chain of this many constants", node);
             return;
         }
@@ -817,6 +836,25 @@ impl<'p, 'a> Checker<'p, 'a> {
         self.done(from);
         self.stmt(body);
         self.leave(0);
+        let mut bytes = 0usize;
+        for i in body + 1 - self.p.tree.size(body)..=body {
+            bytes += match self.kind(i) {
+                Name => 1,
+                LitInt..=LitNull => 1,
+                FieldGet => 2,
+                Call => 3,
+                Unary | Binary | BinShr | BinUshr | BinGe | Cond | Assign | Cast => 1,
+                AssignOp | PreInc | PostInc => 3,
+                Return | ReturnVoid => 1,
+                If | While | Do | For => 4,
+                Switch | SwitchExpr => 5,
+                Break | Continue | Yield => 2,
+                _ => 0,
+            };
+        }
+        if bytes > 65535 {
+            self.error(E::LimitCode, self.tok(node));
+        }
     }
     /// Declares a local variable or parameter.
     fn local(&mut self, node: usize, ty: Ty, flags: u8) -> u32 {
@@ -1477,9 +1515,19 @@ impl<'p, 'a> Checker<'p, 'a> {
                 _ => text(x, a, &self.p.values, &mut s),
             }
             text(y, b, &self.p.values, &mut u);
-            if s.len() + u.len() >= 65535 {
+            let units = utf16_len(&s) + utf16_len(&u);
+            if units > 65534 || modified_len(&s) + modified_len(&u) > 65534 {
+                if units > 65534 {
+                    let mut p = l;
+                    while is_binary(self.kind(p)) {
+                        p = self.left(p);
+                    }
+                    let tok = if matches!(self.kind(p), LitStr | LitText) { self.tok(p) } else { at };
+                    self.error(E::LongString, tok);
+                } else {
+                    self.error_at_pos(E::StringOverflow, 0);
+                }
                 // The value stays short, or fields that double each other would fill the memory.
-                self.error(E::LongString, at);
                 u.clear();
             }
             let v = self.p.values.string(join(s, &u));

@@ -57,12 +57,23 @@ pub fn read(src: &[u8], toks: &mut Toks, tree: &Tree, from: usize, values: &mut 
                 unescape(s, 1, s.len() - 1, &mut out);
                 Ok(Value::Int(utf8(&out, 0).0 as i32))
             }
-            LitStr => {
-                let mut out = Vec::with_capacity(s.len());
-                unescape(s, 1, s.len() - 1, &mut out);
+            LitStr | LitText => {
+                let mut out = Vec::new();
+                if kind == LitStr {
+                    out.reserve(s.len());
+                    unescape(s, 1, s.len() - 1, &mut out);
+                } else {
+                    out = text_block(s)
+                }
+                if utf16_len(&out) > 65534 {
+                    return Some((Error::LongString, pos));
+                }
+                if modified_len(&out) > 65534 {
+                    return Some((Error::StringOverflow, 0));
+                }
                 Ok(values.string(out))
             }
-            _ => Ok(values.string(text_block(s))),
+            _ => unreachable!(),
         };
         match v {
             Ok(v) => {
@@ -103,6 +114,15 @@ fn float(s: &[u8], f: &num::Format) -> Result<u64, Error> {
     } else {
         Ok(v)
     }
+}
+
+/// Length in Java's UTF-16 units.
+pub fn utf16_len(data: &[u8]) -> usize {
+    data.iter().filter(|b| (**b & 0xc0) != 0x80).count() + data.iter().filter(|b| **b >= 0xf0).count()
+}
+/// Length in the modified UTF-8 bytes that a class file's constant pool holds.
+pub fn modified_len(data: &[u8]) -> usize {
+    data.len() + data.iter().filter(|b| **b == 0).count() + 2 * data.iter().filter(|b| **b >= 0xf0).count()
 }
 
 pub fn push_utf8(c: u32, out: &mut Vec<u8>) {
