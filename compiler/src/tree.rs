@@ -3,7 +3,7 @@
 use alloc::vec::Vec;
 
 macro_rules! nodes {
-    ($($n:ident)*) => { nodes!(@ 0u8; $($n)*); #[cfg(not(target_arch = "wasm32"))] pub const NODE_NAMES: &[&str] = &[$(stringify!($n)),*]; };
+    ($($n:ident)*) => { nodes!(@ 0u8; $($n)*); };
     (@ $i:expr; $h:ident $($t:ident)*) => { #[allow(non_upper_case_globals)] pub const $h: u8 = $i; nodes!(@ $i + 1; $($t)*); };
     (@ $i:expr;) => {};
 }

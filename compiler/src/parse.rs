@@ -28,6 +28,7 @@ const fn flags() -> [u8; 256] {
     t
 }
 static FLAGS: [u8; 256] = flags();
+const SHIFT: u8 = 8;
 /// Precedence of binary operators, 0 for everything else. `>` is handled apart.
 const fn precs() -> [u8; 256] {
     let mut t = [0u8; 256];
@@ -39,7 +40,7 @@ const fn precs() -> [u8; 256] {
     set!(5; AMP);
     set!(6; EQ NE);
     set!(7; LT GT LE INSTANCEOF);
-    set!(8; SHL);
+    set!(SHIFT; SHL);
     set!(9; PLUS MINUS);
     set!(10; STAR SLASH PERCENT);
     t
@@ -349,7 +350,11 @@ impl P<'_> {
         if next { n } else { 0 }
     }
     fn record_ahead(&self) -> bool {
-        self.word(W_RECORD) && self.peek(1) == IDENT && matches!(self.peek(2), LPAREN | LT)
+        self.word(W_RECORD) && self.peek(1) == IDENT
+    }
+    /// The current token is a word that cannot name a type.
+    fn restricted(&self) -> bool {
+        self.k == IDENT && matches!(self.t.val(self.i), W_VAR | W_YIELD | W_RECORD | W_SEALED | W_PERMITS)
     }
 
     // ---- declarations ----
@@ -407,6 +412,7 @@ impl P<'_> {
     /// Annotations become nodes; the plain modifiers become one leaf at the first of them, and the
     /// checker reads the words from the token array.
     fn modifiers(&mut self) {
+        let from = self.i;
         let mut first = usize::MAX;
         let mut seen = 0u64;
         loop {
@@ -432,6 +438,9 @@ impl P<'_> {
             } else {
                 break;
             }
+        }
+        if self.k == EOF && self.i > from {
+            self.stop(E::PrematureEof, self.t.pos(self.i))
         }
         if first != usize::MAX {
             self.b.leaf(Mods, first)
@@ -522,7 +531,7 @@ impl P<'_> {
                 return self.fail(E::MethodName);
             }
             self.bump();
-            self.params();
+            self.params(false);
             self.throws();
             if self.k != LBRACE {
                 self.missing(E::Expected2)
@@ -554,7 +563,7 @@ impl P<'_> {
             return self.fail(E::StartOfType);
         }
         if ctx == Ctx::Top && (self.k != IDENT || !matches!(self.peek(1), LPAREN | ASSIGN | SEMI | COMMA | LBRACK)) && self.err.is_none() {
-            let lone = self.k == EOF;
+            let lone = self.k == EOF && self.t.kind(start) == IDENT;
             return self.stop(if lone { E::PrematureEof } else { E::Member }, self.t.pos(start));
         }
         let void = self.b.top() == TyVoid;
@@ -565,7 +574,7 @@ impl P<'_> {
         if self.k == IDENT && self.peek(1) == LPAREN {
             let t = self.i;
             self.bump();
-            self.params();
+            self.params(false);
             if !void {
                 self.dims()
             }
@@ -583,7 +592,7 @@ impl P<'_> {
             self.node(kind, t, m);
         } else {
             let t = self.i;
-            self.declarators();
+            self.declarators(0);
             self.want(SEMI);
             self.node(Field, t, m);
         }
@@ -606,13 +615,16 @@ impl P<'_> {
         }
         self.bump();
         let t = self.i;
+        if self.restricted() {
+            self.fail(E::RestrictedName)
+        }
         self.want(IDENT);
         let class = core::mem::replace(&mut self.class, self.t.val(t));
         if self.k == LT {
             self.type_params()
         }
         if kind == Record {
-            self.params()
+            self.params(false)
         }
         if self.k == EXTENDS {
             self.types(Extends, COMMA)
@@ -684,6 +696,9 @@ impl P<'_> {
             let p = self.b.len();
             self.annotations();
             let n = self.i;
+            if self.restricted() {
+                self.fail(E::RestrictedName)
+            }
             self.want(IDENT);
             if self.k == EXTENDS {
                 self.types(Extends, AMP)
@@ -696,7 +711,7 @@ impl P<'_> {
         self.want(GT);
         self.node(TypeParams, t, m);
     }
-    fn params(&mut self) {
+    fn params(&mut self, lambda: bool) {
         let m = self.b.len();
         let t = self.i;
         self.want(LPAREN);
@@ -706,6 +721,8 @@ impl P<'_> {
             if self.k == VOID {
                 self.leaf(TyVoid);
                 self.bump();
+            } else if lambda {
+                self.local_ty();
             } else {
                 self.ty()
             }
@@ -763,10 +780,14 @@ impl P<'_> {
             }
         }
     }
-    fn declarators(&mut self) {
+    /// `infer` is the token of `var`, or 0.
+    fn declarators(&mut self, infer: usize) {
         loop {
             let m = self.b.len();
             let t = self.name();
+            if infer != 0 && self.k == LBRACK {
+                self.stop(E::VarArray, self.t.pos(infer))
+            }
             self.dims();
             if self.eat(ASSIGN) {
                 if self.k == LBRACE { self.array_init() } else { self.expr() }
@@ -775,12 +796,36 @@ impl P<'_> {
             if !self.eat(COMMA) {
                 break;
             }
+            if infer != 0 {
+                self.stop(E::VarCompound, self.t.pos(infer))
+            }
         }
     }
 
     // ---- types ----
 
     fn ty(&mut self) {
+        let restricted = self.restricted() && !matches!(self.peek(1), DOT | LT);
+        self.any_ty();
+        if restricted && self.err.is_none() {
+            self.stop(E::RestrictedHere, self.t.pos(self.b.tok(self.b.len() - 1)))
+        }
+    }
+    /// The type of a local variable, lambda parameter or part of a pattern, where `var` is allowed.
+    /// Returns the token of that word, or 0.
+    fn local_ty(&mut self) -> usize {
+        if !self.word(W_VAR) || self.peek(1) == DOT {
+            self.ty();
+            return 0;
+        }
+        let infer = self.i;
+        self.any_ty();
+        if self.b.top() == TyArray {
+            self.stop(E::VarArray, self.t.pos(infer))
+        }
+        infer
+    }
+    fn any_ty(&mut self) {
         let m = self.b.len();
         self.ty_no_dims();
         while self.k == LBRACK && self.peek(1) == RBRACK || self.k == AT && self.t.kind(self.after_annotations(self.i)) == LBRACK {
@@ -886,8 +931,8 @@ impl P<'_> {
     }
     fn local_var(&mut self, m: usize) {
         let t = self.i;
-        self.ty();
-        self.declarators();
+        let infer = self.local_ty();
+        self.declarators(infer);
         self.node(LocalVar, t, m);
     }
     fn expr_stmt(&mut self) {
@@ -932,6 +977,7 @@ impl P<'_> {
         self.word(W_YIELD)
             && match self.peek(1) {
                 PLUSPLUS | MINUSMINUS => self.peek(2) != SEMI,
+                SEMI => true,
                 k => FLAGS[k as usize] & OPERAND != 0 || matches!(k, PLUS | MINUS | UNDERSCORE),
             }
     }
@@ -1034,7 +1080,6 @@ impl P<'_> {
             TRY => self.try_stmt(),
             SWITCH => self.switch(Switch),
             CLASS | INTERFACE | ENUM | FINAL | ABSTRACT | STRICTFP | AT => self.declaration(m),
-            STATIC if matches!(self.peek(1), CLASS | INTERFACE | ENUM | FINAL | ABSTRACT | STRICTFP) => self.declaration(m),
             RBRACE => self.fail(E::StartOfStmt),
             // These are read as if they had a partner, so that an error inside comes first.
             ELSE | FINALLY => {
@@ -1053,6 +1098,8 @@ impl P<'_> {
                     self.bump();
                     self.inner();
                     self.node(Label, t, m);
+                } else if self.word(W_YIELD) && self.peek(1) == LPAREN && self.peek(2) == RPAREN {
+                    self.fail(E::InvalidYield)
                 } else if self.yield_ahead() {
                     self.bump();
                     self.expr();
@@ -1109,7 +1156,7 @@ impl P<'_> {
             if self.flag(PRIM) && !matches!(self.t.kind(self.after_dims(v + 1)), IDENT | UNDERSCORE | LBRACK | AT) {
                 return self.fail(E::NotStmt);
             }
-            self.ty();
+            let infer = self.local_ty();
             if self.peek(1) == COLON {
                 let n = self.name();
                 self.node(Param, n, d);
@@ -1120,7 +1167,7 @@ impl P<'_> {
                 self.inner();
                 return self.node(ForEach, t, m);
             }
-            self.declarators();
+            self.declarators(infer);
             self.node(LocalVar, v, d);
         } else {
             self.expr_stmts()
@@ -1287,7 +1334,7 @@ impl P<'_> {
                 self.leaf(CaseDefault);
                 self.bump();
             } else if self.pattern_ahead() {
-                self.pattern()
+                self.pattern(false)
             } else {
                 self.ternary()
             }
@@ -1304,7 +1351,7 @@ impl P<'_> {
         }
         self.label = false;
     }
-    fn pattern(&mut self) {
+    fn pattern(&mut self, nested: bool) {
         if !self.enter() {
             return;
         }
@@ -1314,7 +1361,11 @@ impl P<'_> {
         } else {
             let m = self.b.len();
             self.modifiers();
-            self.ty();
+            if nested {
+                self.local_ty();
+            } else {
+                self.ty()
+            }
             self.pattern_rest(m);
         }
         self.leave();
@@ -1324,7 +1375,7 @@ impl P<'_> {
         let t = self.i;
         if self.eat(LPAREN) {
             while self.k != RPAREN && self.k != EOF {
-                self.pattern();
+                self.pattern(true);
                 if !self.eat(COMMA) {
                     break;
                 }
@@ -1420,7 +1471,8 @@ impl P<'_> {
         loop {
             let k = self.k;
             let mut prec = PREC[k as usize];
-            if prec <= min {
+            // A `>` may be the start of a shift, which binds tighter.
+            if prec <= min && (k != GT || min >= SHIFT) {
                 return;
             }
             let t = self.i;
@@ -1432,8 +1484,8 @@ impl P<'_> {
                 match op {
                     GT => {}
                     GE => kind = BinGe,
-                    SHR => (kind, prec) = (BinShr, 8),
-                    USHR => (kind, prec) = (BinUshr, 8),
+                    SHR => (kind, prec) = (BinShr, SHIFT),
+                    USHR => (kind, prec) = (BinUshr, SHIFT),
                     _ => return, // an assignment
                 }
                 if prec <= min {
@@ -1796,7 +1848,7 @@ impl P<'_> {
                 self.want(RPAREN);
                 self.node(Params, t, p);
             } else {
-                self.params()
+                self.params(true)
             }
         } else {
             self.leaf(Param);

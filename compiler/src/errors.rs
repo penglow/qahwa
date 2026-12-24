@@ -57,9 +57,18 @@ errors! {
     ArrayDimension "array.dimension.missing" "the array needs a size or an initializer";
     VariableNotAllowed "variable.not.allowed" "a variable cannot be declared here";
     ClassNotAllowed "class.not.allowed" "a class cannot be declared here";
+    VarCompound "restricted.type.not.allowed.compound" "var can declare only one variable at a time";
+    VarArray "restricted.type.not.allowed.array" "var cannot be followed by [] after the name";
+    RestrictedHere "restricted.type.not.allowed.here" "this word cannot be used as a type here";
+    RestrictedName "restricted.type.not.allowed" "this word cannot be the name of a type";
+    InvalidYield "invalid.yield" "to call a method named yield, write its class in front";
     TooDeep "qahwa.too.deep" "this program is nested too deeply";
     TooLarge "qahwa.too.large" "this program is too large";
     // Names and types
+    ImplicitPackage "implicit.class.should.not.have.package.declaration" "a file without a class cannot have a package";
+    DoesNotExist "doesnt.exist" "this package does not exist";
+    CannotDeref "cant.deref" "a value of this type has no fields or methods";
+    Access "report.access" "this is private to its class";
     CannotResolve "cant.resolve.location" "this name is not known here";
     CannotResolveArgs "cant.resolve.location.args" "no method has this name";
     AlreadyDefined "already.defined" "this name is already defined";
@@ -94,6 +103,7 @@ errors! {
     ContinueOutOfSwitch "continue.outside.switch.expression" "a continue cannot leave a switch expression";
     ReturnOutOfSwitch "return.outside.switch.expression" "a return cannot leave a switch expression";
     YieldOutside "no.switch.expression" "this yield is not inside a switch expression";
+    YieldParen "no.switch.expression.qualify" "this yield is not inside a switch expression; a method with this name needs its class in front";
     ConstantNeeded "const.expr.req" "a case label must be a constant";
     ConstantLabel "constant.label.not.compatible" "this label does not fit the value of the switch";
     DuplicateCase "duplicate.case.label" "this case is already there";

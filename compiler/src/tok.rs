@@ -2,8 +2,8 @@
 //! name table answers both "is it a keyword" and "which name is it".
 macro_rules! kinds {
     ($($n:ident)*) => { kinds!(@ 0u8; $($n)*); };
-    (@ $i:expr; $h:ident $($t:ident)*) => { pub const $h: u8 = $i; kinds!(@ $i + 1; $($t)*); };
-    (@ $i:expr;) => { pub const COUNT: u8 = $i; };
+    (@ $i:expr; $h:ident $($t:ident)*) => { #[allow(dead_code)] pub const $h: u8 = $i; kinds!(@ $i + 1; $($t)*); };
+    (@ $i:expr;) => {};
 }
 kinds! {
     ABSTRACT ASSERT BOOLEAN BREAK BYTE CASE CATCH CHAR CLASS CONST CONTINUE DEFAULT DO DOUBLE ELSE ENUM
@@ -33,4 +33,3 @@ pub const W_PERMITS: u32 = W_VAR + 4;
 pub const W_WHEN: u32 = W_VAR + 5;
 pub const W_NON: u32 = W_VAR + 6;
 pub const W_MODULE: u32 = W_VAR + 7;
-pub const W_OPEN: u32 = W_VAR + 8;
