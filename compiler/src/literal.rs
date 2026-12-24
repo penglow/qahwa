@@ -69,7 +69,7 @@ pub fn read(src: &[u8], toks: &mut Toks, tree: &Tree, from: usize, values: &mut 
                 let i = values.add(v);
                 toks.set_val(tok, i)
             }
-            Err(e) => return Some((e, if negated { toks.pos(tok - 1) } else { pos })),
+            Err(e) => return Some((e, pos)),
         }
     }
     None
