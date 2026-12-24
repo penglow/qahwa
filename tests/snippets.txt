@@ -2159,3 +2159,26 @@ int x = 5; x = 0x + ;  =>  2:16: invalid.hex.number
 !class A { int f(String A) { return foo.super.hashCode(); } }  =>  1:44: cant.resolve.location
 !class A { int A; int f() { return A.this.A; } }  =>  ok
 !class A { int f() { return "".this.hashCode(); } }  =>  1:35: this.as.identifier
+!class T{/*\u00zz*/ int x;}  =>  1:15: illegal.unicode.esc
+!class T{/*\u00zz */ int x;}  =>  1:15: illegal.unicode.esc
+!class T{/*\u00zzab */ int x;}  =>  1:15: illegal.unicode.esc
+!class T{String s="\u00zz";}  =>  1:23: illegal.unicode.esc
+!class T{//\u00zz  =>  1:15: illegal.unicode.esc
+!class T{int \u00zz;}  =>  1:17: illegal.unicode.esc
+!class T{/*\u00z*/}  =>  1:15: illegal.unicode.esc
+!class T{/*\u*/}  =>  1:13: illegal.unicode.esc
+!class T{/*\u0*/ }  =>  1:14: illegal.unicode.esc
+!class T{//\u0  =>  1:14: illegal.unicode.esc
+!class T{//\u  =>  1:13: illegal.unicode.esc
+!class T{String s="\u00z";}  =>  1:23: illegal.unicode.esc
+!class T{String s="\u";}  =>  1:21: illegal.unicode.esc
+!class T{/*\u00*/ int x = "";}  =>  1:15: illegal.unicode.esc
+!class T{/** \user */ int x = "";}  =>  1:15: illegal.unicode.esc
+!class T{// \user  =>  1:14: illegal.unicode.esc
+!class T{String s="a  =>  1:18: unclosed.str.lit
+b\u00zz";}  =>  2:6: illegal.unicode.esc
+!class T{String s="""  =>  1:18: unclosed.text.block
+!b\u00zz""";}  =>  1:6: illegal.unicode.esc
+!class T{char c='\u00zz';}  =>  1:21: illegal.unicode.esc
+!class T{char c='\u0041\u00zz';}  =>  1:27: illegal.unicode.esc
+!class T{String s="\q\u00zz";}  =>  1:20: illegal.esc.char

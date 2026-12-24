@@ -117,8 +117,17 @@ impl<'a> Program<'a> {
                 self.src.resize(end + PAD, 0);
                 r = lex::lex(&self.src, start, end, true, &mut self.toks, &mut self.names);
                 if let Some(p) = bad {
-                    // Everything before the broken escape was read; an earlier error counts first.
-                    if r.is_ok() || matches!(r, Err(Stop::Bad(_, q)) if q >= end) {
+                    // Everything before the broken escape was read; an earlier error counts first. A comment or
+                    // text that only ends here is none.
+                    use Error::*;
+                    let line = |q: usize| self.src[q..end].iter().any(|b| matches!(b, b'\n' | b'\r'));
+                    let cut = match r {
+                        Ok(()) | Err(Stop::Bad(UnclosedComment | UnclosedText, _)) => true,
+                        Err(Stop::Bad(UnclosedString | UnclosedChar, q)) => !line(q),
+                        Err(Stop::Bad(_, q)) => q >= end,
+                        Err(Stop::Decode) => false,
+                    };
+                    if cut {
                         map.push((end as u32, p as u32));
                         r = Err(Stop::Bad(Error::UnicodeEscape, end));
                     }
