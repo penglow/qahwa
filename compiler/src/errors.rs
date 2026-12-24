@@ -58,7 +58,15 @@ errors! {
     RestrictedHere "restricted.type.not.allowed.here";
     RestrictedName "restricted.type.not.allowed";
     RestrictedUse "illegal.ref.to.restricted.type";
+    AssertAsIdentifier "assert.as.identifier";
     EnumAsIdentifier "enum.as.identifier";
+    ThisAsIdentifier "this.as.identifier";
+    UnexpectedLambda "unexpected.lambda";
+    LambdaParameter "invalid.lambda.parameter.declaration";
+    DefaultLabel "default.label.not.allowed";
+    PatternExpected "pattern.expected";
+    UnderscoreUse "use.of.underscore.not.allowed.non.variable";
+    ParenType "illegal.parenthesized.expression";
     InvalidYield "invalid.yield";
     TooDeep "qahwa.too.deep";
     TooLarge "qahwa.too.large";
@@ -86,6 +94,8 @@ errors! {
     SelfReference "illegal.self.ref";
     CannotInfer "cant.infer.local.var.type";
     MissingBody "missing.meth.body.or.decl.abstract";
+    BadInitializer "bad.initializer";
+    SizeAndValues "illegal.array.creation.both.dimension.and.initialization";
     ModifierHere "mod.not.allowed.here";
     ModifierPair "illegal.combination.of.modifiers";
     NoMain "implicit.class.does.not.have.main.method";

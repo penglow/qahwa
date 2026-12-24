@@ -635,6 +635,11 @@ impl Checker<'_, '_> {
                 Named::None => Place::Package(name),
             };
         }
+        if self.kind(n) == TyQual && matches!(self.kind(n - 1), TyPrim | TyArray) {
+            self.type_of(n - 1);
+            self.error(if self.kind(n - 1) == TyPrim { E::CannotDeref } else { E::CannotResolve }, tok - 1);
+            return Place::Wrong;
+        }
         if self.kind(n) != TyQual || !matches!(self.kind(n - 1), TyName | TyQual) || self.p.tree.size(n) != self.p.tree.size(n - 1) + 1 {
             self.todo("this type", n);
             return Place::Wrong;
@@ -1082,11 +1087,8 @@ impl Checker<'_, '_> {
             for j in a..b {
                 let c = self.kids[j];
                 ty = match self.kind(c) {
-                    Mods => {
-                        let m = self.modifiers(self.tok(c));
-                        self.allow(m, &[FINAL], self.tok(p));
-                        ty
-                    }
+                    // The parser allows only `final`.
+                    Mods => ty,
                     Dims => self.with_dims(ty, c),
                     Anno => self.todo("annotations on parameters", c),
                     TyVoid => self.error(E::VoidHere, self.tok(c)),

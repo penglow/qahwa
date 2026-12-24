@@ -416,6 +416,13 @@ impl<'p, 'a> Checker<'p, 'a> {
         let tok = place(&self.p.tree, n);
         self.error(e, tok)
     }
+    /// The same, but at the parenthesis around the value if there is one.
+    pub fn error_before(&mut self, e: E, n: usize) {
+        match self.p.tree.open_paren(n) {
+            Some(tok) => _ = self.error(e, tok),
+            None => _ = self.error_at(e, n),
+        }
+    }
     pub fn error_at_pos(&mut self, e: E, at: u32) {
         if self.p.errors.len() < 100 && !self.p.errors.iter().any(|x| x.1 == at) {
             self.p.errors.push((e, at))
@@ -1182,6 +1189,17 @@ impl<'p, 'a> Checker<'p, 'a> {
         self.sym[switch] & 1 != 0
     }
     fn case(&mut self, l: usize, sel: Ty, seen: &mut Vec<i32>) {
+        if self.kind(l) == Name
+            && self.lookup(l).is_none()
+            && let crate::declare::Named::Class(c) = self.find_class(self.word(self.tok(l)))
+        {
+            let t = self.classes[c as usize].ty;
+            if sel != ERR {
+                let fits = sel > T_NULL && self.castable(sel, t);
+                self.error_at(if fits { E::PatternExpected } else { E::Incompatible }, l);
+            }
+            return;
+        }
         let t = self.expr(l);
         if t == ERR || sel == ERR {
             return;

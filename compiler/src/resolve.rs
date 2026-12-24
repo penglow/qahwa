@@ -161,7 +161,7 @@ impl Checker<'_, '_> {
         found
     }
     /// The variable a simple name stands for, or `None` if there is none; `NONE` after an error.
-    fn lookup(&mut self, n: usize) -> Option<u32> {
+    pub fn lookup(&mut self, n: usize) -> Option<u32> {
         let tok = self.tok(n);
         let name = self.word(tok);
         let l = self.local_of[name as usize];
@@ -311,6 +311,11 @@ impl Checker<'_, '_> {
             }
         };
         match place {
+            Place::Class(_) | Place::Package(_) | Place::Later if self.p.tree.open_paren(n).is_some() => {
+                // At the innermost parenthesis.
+                self.error(E::ParenType, self.tok(n + 1 - self.p.tree.size(n)) - 1);
+                Place::Wrong
+            }
             Place::Later => {
                 self.todo("this class of the library", n);
                 Place::Wrong

@@ -23,7 +23,7 @@ const fn flags() -> [u8; 256] {
     set!(PRIM | OPERAND | IN_TYPE_ARGS; BOOLEAN BYTE CHAR DOUBLE FLOAT INT LONG SHORT);
     set!(MODIFIER; ABSTRACT FINAL NATIVE PRIVATE PROTECTED PUBLIC STATIC STRICTFP SYNCHRONIZED TRANSIENT VOLATILE DEFAULT);
     set!(LITERAL | OPERAND; INTLIT LONGLIT FLOATLIT DOUBLELIT CHARLIT STRLIT TEXTBLOCK TRUE FALSE NULL);
-    set!(OPERAND; IDENT LPAREN BANG TILDE THIS SUPER NEW SWITCH VOID);
+    set!(OPERAND; IDENT ENUM UNDERSCORE LPAREN BANG TILDE THIS SUPER NEW SWITCH VOID);
     set!(IN_TYPE_ARGS; IDENT DOT COMMA QUESTION EXTENDS SUPER AMP AT);
     t
 }
@@ -55,6 +55,16 @@ pub enum Ctx {
     Record,
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Paren {
+    Value,
+    Cast,
+    /// The parameters of a lambda without types.
+    Names,
+    /// And with types, or none at all.
+    Params,
+}
+
 struct P<'a> {
     src: &'a [u8],
     t: &'a mut Toks,
@@ -74,6 +84,8 @@ struct P<'a> {
     /// Every `<` before this token index already knows its partner.
     angles: usize,
     stack: Vec<u32>,
+    /// The last `(` that was looked into, and what it starts.
+    paren: (usize, Paren),
     marks: Vec<(usize, usize)>,
 }
 
@@ -96,6 +108,7 @@ pub fn parse(src: &[u8], t: &mut Toks, b: &mut Tree, first: usize, eof: usize) -
         label: false,
         angles: first,
         stack: Vec::new(),
+        paren: (usize::MAX, Paren::Value),
         marks: Vec::new(),
     };
     p.unit();
@@ -126,7 +139,13 @@ impl P<'_> {
     }
     #[inline(always)]
     fn want_or(&mut self, k: u8, e: E) {
-        if self.k == k { self.bump() } else { self.missing(e) }
+        if self.k == k {
+            self.bump()
+        } else if k == IDENT {
+            self.no_name()
+        } else {
+            self.missing(e)
+        }
     }
     /// Something should have followed the previous token; that is where `javac` points.
     #[cold]
@@ -143,6 +162,11 @@ impl P<'_> {
     #[cold]
     #[inline(never)]
     fn fail(&mut self, e: E) {
+        let e = if self.k == UNDERSCORE && matches!(e, E::StartOfExpr | E::StartOfType) {
+            E::UnderscoreUse
+        } else {
+            e
+        };
         if self.k == EOF { self.missing(e) } else { self.stop(e, self.t.pos(self.i)) }
     }
     #[cold]
@@ -183,12 +207,26 @@ impl P<'_> {
         let i = self.i;
         if self.k == UNDERSCORE {
             self.bump()
-        } else if self.k == ENUM {
-            self.stop(E::EnumAsIdentifier, self.t.pos(self.i))
         } else {
             self.want(IDENT)
         }
         i
+    }
+    /// There is no name where one must be.
+    #[cold]
+    #[inline(never)]
+    fn no_name(&mut self) {
+        match self.k {
+            THIS => self.fail(E::ThisAsIdentifier),
+            UNDERSCORE => self.fail(E::UnderscoreUse),
+            ENUM => self.fail(E::EnumAsIdentifier),
+            ASSERT => self.fail(E::AssertAsIdentifier),
+            _ => self.missing(E::Expected),
+        }
+    }
+    /// Is everything since the node `m` a name like `a.b`?
+    fn dotted_name(&self, m: usize) -> bool {
+        (m..self.b.len()).all(|n| matches!(self.b.kind(n), Name | FieldGet | TyName | TyQual | TyArgs)) && self.b.open_paren(self.b.len() - 1).is_none()
     }
     #[inline(always)]
     fn node(&mut self, k: u8, t: usize, m: usize) {
@@ -273,29 +311,6 @@ impl P<'_> {
             _ => false,
         }
     }
-    /// Does a local variable declaration start here?
-    fn local_decl_ahead(&mut self) -> bool {
-        if self.k == FINAL || self.k == AT {
-            return true;
-        }
-        if self.flag(PRIM) {
-            let next = self.t.kind(self.after_dims(self.i + 1));
-            return matches!(next, IDENT | UNDERSCORE | ENUM | AT);
-        }
-        if self.k != IDENT {
-            return false;
-        }
-        let mut i = self.after_name(self.i);
-        if self.t.kind(i) == LT {
-            let c = self.close_angle(i);
-            if c == 0 {
-                return false;
-            }
-            i = c + 1;
-        }
-        let i = self.after_dims(i);
-        matches!(self.t.kind(i), IDENT | UNDERSCORE | ENUM)
-    }
     /// At a name inside an expression: is it a type followed by `::` or `.class`?
     fn type_in_expr(&mut self) -> bool {
         let mut i = self.after_name(self.i);
@@ -310,32 +325,100 @@ impl P<'_> {
         }
         self.t.kind(i) == LBRACK && self.t.kind(i + 1) == RBRACK
     }
+    /// Does a lambda start here?
     #[inline(always)]
-    fn lambda_ahead(&self) -> bool {
+    fn lambda_ahead(&mut self) -> bool {
         match self.k {
             IDENT | UNDERSCORE => self.peek(1) == ARROW && !self.label,
-            LPAREN => {
-                let c = self.t.val(self.i) as usize;
-                let next = self.peek(1);
-                c != 0 && self.t.kind(c + 1) == ARROW && !self.label || next == RPAREN || FLAGS[next as usize] & PRIM != 0 && self.peek(2) == IDENT
-            }
+            LPAREN => matches!(self.paren_ahead(), Paren::Names | Paren::Params),
             _ => false,
         }
     }
-    fn cast_ahead(&self) -> bool {
-        let c = self.t.val(self.i) as usize;
-        let k = self.peek(1);
-        if FLAGS[k as usize] & PRIM != 0 {
-            // `(int[]) x` and `(int) -x`; `(int[]::new)` and `(int.class)` are not casts.
-            let next = self.t.kind(self.after_dims(self.i + 2));
-            return matches!(next, RPAREN | AMP | COMMA) || FLAGS[next as usize] & PRIM != 0;
+    /// What `(` starts, as `javac` decides it: by the tokens up to the first one that settles it.
+    fn paren_ahead(&mut self) -> Paren {
+        if self.paren.0 == self.i {
+            return self.paren.1;
         }
-        if c == 0 || k != IDENT && k != AT || FLAGS[self.t.kind(c + 1) as usize] & OPERAND == 0 {
-            return false;
+        let found = self.look_inside();
+        self.paren = (self.i, found);
+        found
+    }
+    fn look_inside(&mut self) -> Paren {
+        let name = |k: u8| matches!(k, IDENT | UNDERSCORE | ENUM | ASSERT);
+        let mut i = self.i + 1;
+        if self.t.kind(i) == RPAREN {
+            return Paren::Params;
         }
-        // Between the parentheses there must be a type: `(a == b) c` is no cast.
-        let j = self.after_dims(if k == AT { c } else { self.after_name(self.i + 1) });
-        j == c || matches!(self.t.kind(j), LT | AMP | AT)
+        // What it is if nothing settles it, and whether the last part can only be a type.
+        let mut other = Paren::Value;
+        let mut a_type = false;
+        loop {
+            let k = self.t.kind(i);
+            let next = self.t.kind(i + 1);
+            match k {
+                IDENT | UNDERSCORE => {
+                    if name(next) {
+                        return Paren::Params;
+                    }
+                    if next == RPAREN && self.t.kind(i + 2) == ARROW && !self.label {
+                        return Paren::Names;
+                    }
+                    if next == COMMA {
+                        other = Paren::Names
+                    }
+                    a_type = false;
+                }
+                LBRACK if next == RBRACK => {
+                    let after = self.t.kind(i + 2);
+                    if name(after) {
+                        return Paren::Params;
+                    }
+                    if matches!(after, RPAREN | AMP) {
+                        return Paren::Cast;
+                    }
+                    a_type = true;
+                    i += 1;
+                }
+                LT => match self.close_angle(i) {
+                    0 => return other,
+                    c => {
+                        let after = self.t.kind(c + 1);
+                        if matches!(after, RPAREN | AMP) {
+                            return Paren::Cast;
+                        }
+                        let end = self.t.kind(c + 2);
+                        if after == ELLIPSIS || name(after) && (end == COMMA || end == RPAREN && self.t.kind(c + 3) == ARROW) {
+                            return Paren::Params;
+                        }
+                        a_type = true;
+                        i = c;
+                    }
+                },
+                COMMA => a_type = true,
+                QUESTION if matches!(next, EXTENDS | SUPER) => a_type = true,
+                DOT | AMP | QUESTION | EXTENDS | SUPER => {}
+                AT => {
+                    let after = self.after_annotations(i);
+                    if after == i {
+                        return other;
+                    }
+                    a_type = true;
+                    i = after - 1;
+                }
+                FINAL | ELLIPSIS => return Paren::Params,
+                RPAREN => return if a_type || FLAGS[next as usize] & OPERAND != 0 { Paren::Cast } else { other },
+                _ if k == VOID || FLAGS[k as usize] & PRIM != 0 => {
+                    if next == RPAREN {
+                        return Paren::Cast;
+                    }
+                    if name(next) {
+                        return Paren::Params;
+                    }
+                }
+                _ => return other,
+            }
+            i += 1
+        }
     }
     /// In a case label: does a pattern start here, not a constant?
     fn pattern_ahead(&mut self) -> bool {
@@ -472,6 +555,14 @@ impl P<'_> {
             self.b.leaf(Mods, first)
         }
     }
+    /// The modifiers of a parameter or of a variable of a pattern.
+    fn only_final(&mut self) {
+        let from = self.i;
+        self.modifiers();
+        if (from..self.i).any(|i| self.t.kind(i) != FINAL && FLAGS[self.t.kind(i) as usize] & MODIFIER != 0) {
+            self.fail(E::ModifierHere)
+        }
+    }
     fn annotations(&mut self) {
         while self.k == AT {
             self.annotation()
@@ -583,7 +674,10 @@ impl P<'_> {
             if self.k == IDENT && self.peek(1) == LPAREN {
                 return self.fail(E::MethodName);
             }
-            self.ty()
+            if ctx == Ctx::Top && self.k == IDENT && self.peek(1) == IDENT && !matches!(self.t.kind(start + 2), LPAREN | ASSIGN | SEMI | COMMA | LBRACK) {
+                return self.fail(E::Member);
+            }
+            self.long_ty()
         } else if matches!(self.k, IF | WHILE | FOR | DO | TRY | SWITCH | RETURN | THROW | BREAK | CONTINUE | ASSERT) {
             // `javac` reads the statement first, and reports what is wrong inside it.
             self.stmt();
@@ -623,7 +717,7 @@ impl P<'_> {
             self.node(kind, t, m);
         } else {
             let t = self.i;
-            self.declarators(0);
+            self.declarators(0, ctx == Ctx::Interface);
             self.want(SEMI);
             self.node(Field, t, m);
         }
@@ -752,14 +846,20 @@ impl P<'_> {
         self.want(LPAREN);
         while self.k != RPAREN && self.k != EOF {
             let p = self.b.len();
-            self.modifiers();
+            if lambda && self.k == IDENT && matches!(self.peek(1), COMMA | RPAREN) {
+                return self.stop(E::LambdaParameter, self.t.pos(t));
+            }
+            self.only_final();
             if self.k == VOID {
                 self.leaf(TyVoid);
                 self.bump();
             } else if lambda {
                 self.local_ty();
+                if self.flag(PRIM) {
+                    self.missing(E::Expected3)
+                }
             } else {
-                self.ty()
+                self.long_ty()
             }
             let mut kind = Param;
             if self.k == AT {
@@ -780,10 +880,16 @@ impl P<'_> {
                 kind = Receiver;
             } else {
                 self.name();
-                if self.eat(DOT) {
+                if self.k != DOT {
+                    self.dims()
+                } else if lambda {
+                    while self.eat(DOT) {
+                        self.want(IDENT)
+                    }
+                } else {
+                    self.bump();
                     self.missing(E::Expected)
                 }
-                self.dims();
             }
             self.node(kind, n, p);
             if !self.eat(COMMA) {
@@ -827,24 +933,27 @@ impl P<'_> {
             }
         }
     }
-    /// `infer` is the token of `var`, or 0.
-    fn declarators(&mut self, infer: usize) {
+    /// `infer` is the token of the word `var`, or 0. `constants`: each must have a value.
+    fn declarators(&mut self, infer: usize, constants: bool) {
+        let first = self.i;
         loop {
             let m = self.b.len();
             let t = self.name();
+            if infer != 0 && t != first {
+                self.stop(E::VarCompound, self.t.pos(infer))
+            }
             if infer != 0 && self.k == LBRACK {
                 self.stop(E::VarArray, self.t.pos(infer))
             }
             self.dims();
             if self.eat(ASSIGN) {
                 if self.k == LBRACE { self.array_init() } else { self.expr() }
+            } else if constants {
+                return self.fail(E::Expected);
             }
             self.node(VarDecl, t, m);
             if !self.eat(COMMA) {
                 break;
-            }
-            if infer != 0 {
-                self.stop(E::VarCompound, self.t.pos(infer))
             }
         }
     }
@@ -875,6 +984,10 @@ impl P<'_> {
     fn any_ty(&mut self) {
         let m = self.b.len();
         self.ty_no_dims();
+        self.array_dims(m)
+    }
+    /// `[]` after a type; the nodes wrap everything since `m`.
+    fn array_dims(&mut self, m: usize) {
         while self.k == LBRACK && self.peek(1) == RBRACK || self.k == AT && self.t.kind(self.after_annotations(self.i)) == LBRACK {
             self.annotations();
             let t = self.i;
@@ -912,6 +1025,25 @@ impl P<'_> {
             let t = self.i;
             self.want(IDENT);
             self.node(TyQual, t, m);
+        }
+        if self.k == DOT && self.peek(1) != CLASS {
+            self.bump();
+            self.no_name()
+        }
+    }
+    /// The type of a member, parameter or cast. There is no type like `int.A` or `A[].B`, but that is not an
+    /// error of the syntax.
+    fn long_ty(&mut self) {
+        let m = self.b.len();
+        self.ty();
+        while self.k == DOT && self.peek(1) == IDENT {
+            self.bump();
+            self.node(TyQual, self.i, m);
+            self.bump();
+            self.array_dims(m)
+        }
+        if self.eat(DOT) {
+            self.missing(E::Expected)
         }
     }
     /// `<...>`; the node wraps everything since `m`.
@@ -979,7 +1111,7 @@ impl P<'_> {
     fn local_var(&mut self, m: usize) {
         let t = self.i;
         let infer = self.local_ty();
-        self.declarators(infer);
+        self.declarators(infer, false);
         self.node(LocalVar, t, m);
     }
     fn expr_stmt(&mut self) {
@@ -1003,6 +1135,9 @@ impl P<'_> {
     /// A statement that belongs to an `if`, loop or label, where a declaration makes no sense.
     fn inner(&mut self) {
         let t = self.i;
+        if matches!(self.k, CASE | DEFAULT) {
+            return self.fail(E::StartOfStmt);
+        }
         self.stmt();
         if self.err.is_none() {
             match self.b.top() {
@@ -1166,7 +1301,7 @@ impl P<'_> {
             k => {
                 let prim = FLAGS[k as usize] & PRIM != 0;
                 let next = self.t.kind(self.after_dims(t + 1));
-                if prim && !matches!(next, DOT | COLONCOLON | IDENT | UNDERSCORE | ENUM | LBRACK | AT) {
+                if prim && !matches!(next, DOT | COLONCOLON | IDENT | UNDERSCORE | ENUM | ASSERT | LBRACK | AT) {
                     self.stop(E::NotStmt, self.t.pos(if self.t.kind(t + 1) == LBRACK && self.peek(2) == RBRACK { t + 1 } else { t }))
                 }
                 if prim && !matches!(next, DOT | COLONCOLON) {
@@ -1200,12 +1335,17 @@ impl P<'_> {
         } else if self.k == FINAL || self.k == AT || self.flag(PRIM) || self.k == IDENT && self.declares() {
             self.modifiers();
             let v = self.i;
-            if self.flag(PRIM) && !matches!(self.t.kind(self.after_dims(v + 1)), IDENT | UNDERSCORE | LBRACK | AT) {
-                return self.fail(E::NotStmt);
+            if self.flag(PRIM) {
+                match self.t.kind(self.after_dims(v + 1)) {
+                    IDENT | UNDERSCORE | LBRACK | AT => {}
+                    COLON => return self.fail(E::BadInitializer),
+                    _ => return self.fail(E::NotStmt),
+                }
             }
             let infer = self.local_ty();
-            if self.peek(1) == COLON {
+            if self.t.kind(self.after_dims(self.i + 1)) == COLON {
                 let n = self.name();
+                self.dims();
                 self.node(Param, n, d);
                 self.bump();
                 self.expr();
@@ -1214,8 +1354,10 @@ impl P<'_> {
                 self.inner();
                 return self.node(ForEach, t, m);
             }
-            self.declarators(infer);
+            self.declarators(infer, false);
             self.node(LocalVar, v, d);
+        } else if self.k == IDENT && self.peek(1) == COLON {
+            return self.fail(E::BadInitializer);
         } else {
             self.expr_stmts()
         }
@@ -1293,7 +1435,7 @@ impl P<'_> {
         self.bump();
         self.want(LPAREN);
         let p = self.b.len();
-        self.modifiers();
+        self.only_final();
         let u = self.b.len();
         let ut = self.i;
         self.ty();
@@ -1342,26 +1484,19 @@ impl P<'_> {
                 self.bump();
                 match self.k {
                     LBRACE | THROW => self.stmt(),
-                    IF | WHILE | FOR | DO | TRY | SWITCH if kind == Switch => self.fail(E::RuleStatement),
-                    RETURN | BREAK | CONTINUE | SYNCHRONIZED | ASSERT | SEMI => self.fail(E::RuleStatement),
-                    _ => {
-                        if kind == Switch {
-                            self.inner()
-                        } else if self.local_decl_ahead() {
-                            let mark = self.b.len();
-                            self.local_var(mark);
-                            let mut first = self.b.len() - 2;
-                            while first > mark && self.b.kind(self.b.before(first)) == VarDecl {
-                                first = self.b.before(first)
-                            }
-                            self.stop(E::VariableNotAllowed, self.t.pos(self.b.tok(first)));
-                        } else {
-                            let e = self.b.len();
-                            let et = self.i;
-                            self.expr();
-                            self.node(ExprStmt, et, e);
-                            self.want(SEMI);
+                    _ if kind == Switch => {
+                        let at = self.t.pos(self.i);
+                        self.inner();
+                        if self.b.top() != ExprStmt {
+                            self.stop(E::RuleStatement, at)
                         }
+                    }
+                    _ => {
+                        let e = self.b.len();
+                        let et = self.i;
+                        self.expr();
+                        self.node(ExprStmt, et, e);
+                        self.want(SEMI);
                     }
                 }
                 self.node(CaseArrow, ct, c);
@@ -1386,12 +1521,16 @@ impl P<'_> {
         self.label = true;
         loop {
             if self.k == DEFAULT {
+                // Only `case null, default` may say it.
+                if self.t.kind(self.i - 1) != COMMA || self.b.top() != LitNull {
+                    return self.fail(E::DefaultLabel);
+                }
                 self.leaf(CaseDefault);
                 self.bump();
-            } else if self.pattern_ahead() {
+            } else if self.flag(MODIFIER) || self.pattern_ahead() {
                 self.pattern(false)
             } else {
-                self.ternary()
+                self.expr()
             }
             if !self.eat(COMMA) {
                 break;
@@ -1415,7 +1554,7 @@ impl P<'_> {
             self.bump();
         } else {
             let m = self.b.len();
-            self.modifiers();
+            self.only_final();
             if nested {
                 self.local_ty();
             } else {
@@ -1555,7 +1694,7 @@ impl P<'_> {
             } else if k == INSTANCEOF {
                 self.bump();
                 let p = self.b.len();
-                self.modifiers();
+                self.only_final();
                 self.ty();
                 if matches!(self.k, IDENT | UNDERSCORE | LPAREN) {
                     self.pattern_rest(p)
@@ -1576,7 +1715,7 @@ impl P<'_> {
             IDENT => return self.primary(),
             PLUSPLUS | MINUSMINUS => PreInc,
             MINUS | PLUS | BANG | TILDE => Unary,
-            LPAREN if self.cast_ahead() => Cast,
+            LPAREN if self.paren_ahead() == Paren::Cast => Cast,
             SWITCH => return self.switch(SwitchExpr),
             _ => return self.primary(),
         };
@@ -1587,7 +1726,12 @@ impl P<'_> {
         let t = self.i;
         self.bump();
         if kind == Cast {
-            self.ty();
+            if self.k == VOID {
+                self.leaf(TyVoid);
+                self.bump()
+            } else {
+                self.long_ty()
+            }
             if self.k == AMP {
                 while self.eat(AMP) {
                     self.ty()
@@ -1617,8 +1761,16 @@ impl P<'_> {
                 }
                 DOT | LT | LBRACK if self.type_in_expr() => {
                     self.ty();
+                    if self.k == DOT && self.peek(1) != CLASS && self.b.top() == TyArray {
+                        self.bump();
+                        return self.missing(E::Expected);
+                    }
                     if self.k != COLONCOLON && self.k != DOT && self.b.top() == TyArray {
-                        let array = self.b.tok(self.b.len() - 1);
+                        let mut n = self.b.len() - 1;
+                        while self.b.kind(n - 1) == TyArray {
+                            n -= 1
+                        }
+                        let array = self.b.tok(n);
                         return if t == self.start {
                             self.stop(E::NotStmt, self.t.pos(array))
                         } else {
@@ -1640,6 +1792,11 @@ impl P<'_> {
                 self.bump();
             }
             LPAREN => {
+                if self.lambda_ahead() {
+                    // `javac` reads it here, too, and complains later.
+                    self.lambda();
+                    return self.stop(E::UnexpectedLambda, self.t.pos(t));
+                }
                 let open = self.i;
                 self.bump();
                 let label = core::mem::replace(&mut self.label, false);
@@ -1652,6 +1809,10 @@ impl P<'_> {
             THIS | SUPER => {
                 let k = if self.k == THIS { This } else { Super };
                 self.bump();
+                if k == Super && self.k == DOT && matches!(self.peek(1), NEW | CLASS) {
+                    self.bump();
+                    return self.missing(E::Expected);
+                }
                 if k == Super && !matches!(self.k, LPAREN | DOT | COLONCOLON) {
                     return self.missing(E::Expected);
                 }
@@ -1699,6 +1860,8 @@ impl P<'_> {
                     return self.fail(E::DotClass);
                 }
             }
+            ENUM => return self.fail(E::EnumAsIdentifier),
+            ASSERT => return self.fail(E::AssertAsIdentifier),
             _ => return self.fail(E::StartOfExpr),
         }
         loop {
@@ -1729,12 +1892,16 @@ impl P<'_> {
                             self.node(Call, t, m);
                         }
                         NEW => self.creator(m),
+                        THIS if !self.dotted_name(m) => return self.stop(E::ThisAsIdentifier, self.t.pos(self.i)),
                         THIS => {
                             self.bump();
                             self.node(This, t, m);
                         }
                         SUPER => {
                             self.bump();
+                            if self.k != LPAREN && !self.dotted_name(m) {
+                                return self.missing(E::Expected);
+                            }
                             if self.k == LPAREN {
                                 self.args();
                                 self.node(Call, t, m);
@@ -1742,18 +1909,16 @@ impl P<'_> {
                                 self.node(Super, t, m)
                             }
                         }
+                        CLASS if !matches!(self.b.top(), TyPrim | TyVoid | TyArray) && !self.dotted_name(m) => return self.missing(E::Expected),
                         CLASS => {
                             self.bump();
                             self.node(ClassLit, t, m);
                         }
-                        _ => return self.missing(E::Expected),
+                        _ => return self.no_name(),
                     }
                 }
                 LBRACK => {
                     let t = self.i;
-                    if self.peek(1) == RBRACK {
-                        return self.fail(E::NotStmt);
-                    }
                     self.bump();
                     let label = core::mem::replace(&mut self.label, false);
                     self.expr();
@@ -1815,7 +1980,7 @@ impl P<'_> {
             self.type_args(a);
         }
         if self.k != IDENT && self.k != AT && !self.flag(PRIM) {
-            return self.missing(E::Expected);
+            return self.no_name();
         }
         self.ty_no_dims();
         if self.k == LPAREN {
@@ -1865,10 +2030,18 @@ impl P<'_> {
         }
         if self.k == LBRACE && !sized && open {
             self.array_init()
+        } else if self.k == LBRACE && sized {
+            let at = self.t.pos(self.i);
+            self.array_init();
+            self.stop(E::SizeAndValues, at)
         } else if !sized && open {
             self.fail(E::ArrayDimension)
         } else if !sized {
-            self.fail(E::Expected2)
+            if self.b.top() == TyPrim {
+                self.missing(E::Expected)
+            } else {
+                self.fail(E::Expected2)
+            }
         }
         self.node(NewArray, t, m);
     }
@@ -1879,6 +2052,9 @@ impl P<'_> {
         let m = self.b.len();
         let t = self.i;
         self.bump();
+        if self.eat(COMMA) && self.k != RBRACE {
+            self.missing(E::Expected)
+        }
         while self.k != RBRACE && self.k != EOF {
             if self.k == LBRACE {
                 self.array_init()
@@ -1896,13 +2072,15 @@ impl P<'_> {
     fn lambda(&mut self) {
         let m = self.b.len();
         if self.k == LPAREN {
-            let k = self.peek(2);
-            if (self.peek(1) == IDENT || self.peek(1) == UNDERSCORE) && (k == COMMA || k == RPAREN) {
+            if self.paren_ahead() == Paren::Names {
                 let p = self.b.len();
                 let t = self.i;
                 self.bump();
                 loop {
                     self.leaf(Param);
+                    if self.k == IDENT && self.peek(1) == DOT {
+                        return self.missing(E::Expected);
+                    }
                     self.name();
                     if !self.eat(COMMA) {
                         break;

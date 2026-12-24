@@ -225,7 +225,9 @@ impl Checker<'_, '_> {
             Cast => {
                 let to = self.type_of(self.p.tree.before(n - 1));
                 let t = self.known(n - 1);
-                if t == ERR || to == ERR {
+                if to == T_VOID {
+                    self.error(E::VoidHere, self.tok(self.p.tree.before(n - 1)))
+                } else if t == ERR || to == ERR {
                     ERR
                 } else if primitive(t) != primitive(to) && (t == T_OBJECT || to == T_OBJECT) {
                     self.todo("boxes such as Integer", n)
@@ -237,7 +239,7 @@ impl Checker<'_, '_> {
                     }
                     to
                 } else {
-                    self.error_at(E::Incompatible, n - 1);
+                    self.error_before(E::Incompatible, n - 1);
                     to
                 }
             }
@@ -255,7 +257,7 @@ impl Checker<'_, '_> {
                     } else if to < T_NULL {
                         self.error(E::Preview, self.tok(n - 1));
                     } else if !self.castable(t, to) {
-                        self.error_at(E::Incompatible, q);
+                        self.error_before(E::Incompatible, q);
                     }
                 }
                 T_BOOL
