@@ -1,0 +1,11 @@
+lub N=5 quiet
+  analyze 124.84 ms OK diagnostics=0
+  analyze median=124.84 ms min=124.84 ms
+lub N=6 quiet
+  analyze 594.82 ms OK diagnostics=0
+  analyze median=594.82 ms min=594.82 ms
+lub N=7 quiet
+  analyze 6159.20 ms OK diagnostics=0
+  analyze median=6159.20 ms min=6159.20 ms
+lub N=8 quiet
+TIMEOUT quiet-analyze 10000 ms
