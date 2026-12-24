@@ -1,6 +1,7 @@
 //! The files of one compilation, read into one text, one token array and one tree.
 use crate::errors::Error;
 use crate::lex::{self, PAD, Stop, Toks, at};
+use crate::literal::{self, Values};
 use crate::names::Names;
 use crate::parse;
 use crate::tree::Tree;
@@ -33,6 +34,7 @@ pub struct Program<'a> {
     pub toks: Toks,
     pub names: Names,
     pub tree: Tree,
+    pub values: Values,
     /// The `Unit` node of each file.
     pub units: Vec<usize>,
     pub errors: Vec<(Error, u32)>,
@@ -51,6 +53,7 @@ impl<'a> Program<'a> {
             toks: Toks::default(),
             names: Names::new(),
             tree: Tree::default(),
+            values: Values::default(),
             units: Vec::new(),
             errors: Vec::new(),
         };
@@ -91,15 +94,25 @@ impl<'a> Program<'a> {
                 error = Some((e, p as u32));
             }
             let eof = self.toks.len() - lex::EOFS;
+            let nodes = self.tree.len();
             // The parser may stop before the place where the lexer gave up.
             if let Some((e, p, ran_out)) = parse::parse(&self.src, &mut self.toks, &mut self.tree, first, eof)
                 && error.is_none_or(|x| !ran_out && p < x.1)
             {
                 error = Some((e, p));
             }
+            if let Some((e, p)) = literal::read(&self.src, &mut self.toks, &self.tree, nodes, &mut self.values)
+                && error.is_none_or(|x| p < x.1)
+            {
+                error = Some((e, p));
+            }
         }
         self.units.push(self.tree.len().wrapping_sub(1));
-        self.spans.push(Span { start: start as u32, end: self.src.len() as u32, map });
+        self.spans.push(Span {
+            start: start as u32,
+            end: self.src.len() as u32,
+            map,
+        });
         self.errors.extend(error);
     }
 
@@ -150,7 +163,12 @@ impl<'a> Program<'a> {
             .iter()
             .map(|(error, pos)| {
                 let (file, line, column) = self.locate(*pos);
-                Diagnostic { error: *error, file, line, column }
+                Diagnostic {
+                    error: *error,
+                    file,
+                    line,
+                    column,
+                }
             })
             .collect()
     }

@@ -25,7 +25,10 @@ pub struct Toks {
 impl Toks {
     #[inline(always)]
     fn push(&mut self, k: u8, pos: usize, v: u32) {
-        self.t.push(Tok { w: k as u32 | (pos as u32) << 8, v })
+        self.t.push(Tok {
+            w: k as u32 | (pos as u32) << 8,
+            v,
+        })
     }
     #[inline(always)]
     pub fn len(&self) -> usize {
@@ -165,12 +168,28 @@ fn scan(src: &[u8], start: usize, n: usize, u: u8, toks: &mut Toks, names: &mut 
         let (one, eq, dbl) = match b {
             b'(' | b'[' | b'{' => {
                 open.push(toks.len() as u32);
-                toks.push(if b == b'(' { LPAREN } else if b == b'[' { LBRACK } else { LBRACE }, p, 0);
+                toks.push(
+                    if b == b'(' {
+                        LPAREN
+                    } else if b == b'[' {
+                        LBRACK
+                    } else {
+                        LBRACE
+                    },
+                    p,
+                    0,
+                );
                 p += 1;
                 continue;
             }
             b')' | b']' | b'}' => {
-                let k = if b == b')' { RPAREN } else if b == b']' { RBRACK } else { RBRACE };
+                let k = if b == b')' {
+                    RPAREN
+                } else if b == b']' {
+                    RBRACK
+                } else {
+                    RBRACE
+                };
                 // On a mismatch the partner stays 0; the parser then reports the place.
                 let mut partner = 0;
                 if let Some(o) = open.last().copied()
@@ -197,6 +216,9 @@ fn scan(src: &[u8], start: usize, n: usize, u: u8, toks: &mut Toks, names: &mut 
                     toks.push(ELLIPSIS, p, 0);
                     p += 3;
                     continue;
+                }
+                if d == b'.' {
+                    return Err(Bad(Error::IllegalDot, p + 1));
                 }
                 (DOT, BAD, BAD)
             }
@@ -287,7 +309,9 @@ fn foreign_name(src: &[u8], start: usize, end: usize) -> Result<(), Stop> {
     let mut p = start;
     while p < end {
         let (c, len) = utf8(src, p);
-        let ok = c < 0x80 || char::from_u32(c).is_some_and(|c| c.is_alphanumeric() || matches!(c, '\u{20a0}'..='\u{20c0}' | '\u{a2}'..='\u{a5}' | '\u{300}'..='\u{36f}' | '\u{203f}' | '\u{2040}'));
+        let ok = c < 0x80
+            || char::from_u32(c)
+                .is_some_and(|c| c.is_alphanumeric() || matches!(c, '\u{20a0}'..='\u{20c0}' | '\u{a2}'..='\u{a5}' | '\u{300}'..='\u{36f}' | '\u{203f}' | '\u{2040}'));
         if !ok {
             return Err(Bad(Error::IllegalChar, p));
         }
@@ -355,7 +379,11 @@ fn text_block(src: &[u8], start: usize, n: usize, u: u8) -> Result<usize, Stop> 
         p += 1
     }
     if !matches!(at(src, p), b'\n' | b'\r') {
-        return Err(if at(src, p) == b'\\' && at(src, p + 1) == u { Decode } else { Bad(Error::TextOpen, p) });
+        return Err(if at(src, p) == b'\\' && at(src, p + 1) == u {
+            Decode
+        } else {
+            Bad(Error::TextOpen, p)
+        });
     }
     loop {
         p = until(src, p, STR);
@@ -414,7 +442,11 @@ fn number(src: &[u8], start: usize) -> Result<(usize, u8), Stop> {
         let mut p = from;
         loop {
             let b = at(src, p);
-            if b.is_ascii_digit() || b == b'_' || hex && (b | 32).wrapping_sub(b'a') < 6 { p += 1 } else { break }
+            if b.is_ascii_digit() || b == b'_' || hex && (b | 32).wrapping_sub(b'a') < 6 {
+                p += 1
+            } else {
+                break;
+            }
         }
         if p > from && at(src, from) == b'_' {
             return Err(Bad(Error::Underscore, from));
@@ -474,7 +506,11 @@ fn number(src: &[u8], start: usize) -> Result<(usize, u8), Stop> {
         _ if float => return Ok((p, DOUBLELIT)),
         _ => {}
     }
-    if zero && !hex && !bin && let Some(i) = src[from..p].iter().position(|b| *b > b'7' && *b != b'_') {
+    if zero
+        && !hex
+        && !bin
+        && let Some(i) = src[from..p].iter().position(|b| *b > b'7' && *b != b'_')
+    {
         return Err(Bad(Error::OctalDigit, start + digits_before(src, from, from + i)));
     }
     Ok(if at(src, p) | 32 == b'l' { (p + 1, LONGLIT) } else { (p, INTLIT) })
@@ -503,7 +539,9 @@ pub fn decode(raw: &[u8], out: &mut Vec<u8>, map: &mut Vec<(u32, u32)>) -> Resul
         }
         let mut v = 0u32;
         for k in 0..4 {
-            let Some(d) = (at(raw, p + 1 + k) as char).to_digit(16) else { return Err(p + 1 + k) };
+            let Some(d) = (at(raw, p + 1 + k) as char).to_digit(16) else {
+                return Err(p + 1 + k);
+            };
             v = v * 16 + d;
         }
         p += 5;

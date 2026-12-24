@@ -27,7 +27,11 @@ fn mix(a: u64) -> u64 {
 
 impl Names {
     pub fn new() -> Names {
-        let mut n = Names { table: alloc::vec![0; 1024], ents: Vec::with_capacity(512), text: Vec::with_capacity(4096) };
+        let mut n = Names {
+            table: alloc::vec![0; 1024],
+            ents: Vec::with_capacity(512),
+            text: Vec::with_capacity(4096),
+        };
         // The padding lets the eight-byte loads run past the last word.
         let mut buf = [0u8; 512];
         let k = KEYWORDS.as_bytes();
@@ -99,7 +103,13 @@ impl Names {
     #[inline(never)]
     fn insert(&mut self, src: &[u8], start: usize, len: usize, head: u64, tail: u64, hash: u32, slot: usize) -> u32 {
         let id = self.ents.len() as u32;
-        self.ents.push(Ent { head, tail, pos: self.text.len() as u32, len: len as u32, hash });
+        self.ents.push(Ent {
+            head,
+            tail,
+            pos: self.text.len() as u32,
+            len: len as u32,
+            hash,
+        });
         self.text.extend_from_slice(src.get(start..start + len).unwrap_or(&[]));
         if let Some(s) = self.table.get_mut(slot) {
             *s = id + 1

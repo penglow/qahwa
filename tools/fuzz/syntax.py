@@ -3,11 +3,12 @@
 
     tools/fuzz/syntax.py [count] [seed]
 
-Prints each kind of difference with its number of cases and one example file, kept in target/fuzz-syntax.
+Prints each kind of difference with its number of cases and a few example files, kept in target/fuzz-syntax.
 """
 import collections, pathlib, random, re, shutil, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+SHOW = 3  # examples for each kind of difference
 OUT = ROOT / "target/fuzz-syntax"
 TOKEN = re.compile(r'"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|//[^\n]*|/\*[\s\S]*?\*/|[A-Za-z_$][\w$]*|\d[\w.]*|\s+|>>>?=?|<<=?|->|::|\+\+|--|&&|\|\||[-+*/%&|^!=<>]=|.')
 EXTRA = "; , . ( ) { } [ ] = + - * / < > ? : -> :: ++ -- ! ~ @ if else while for do switch case default return break continue int long void class static final new this x 1 2.5 'a' \"s\" true null try catch finally throw yield var".split()
@@ -69,9 +70,13 @@ def main():
             a, b = want.split(": ")[-1], got.split(": ")[-1]
             kind = f"javac {a}, ours {b}" if a != b else f"{a}: other position"
             kinds[kind] += 1
-            examples.setdefault(kind, f"{path}  javac {want.split(': ')[0]}, ours {got.split(': ')[0]}")
+            examples.setdefault(kind, []).append((path, want.split(": ")[0], got.split(": ")[0]))
     for kind, n in kinds.most_common():
-        print(f"{n:5}  {kind}\n       {examples[kind]}")
+        print(f"{n:5}  {kind}")
+        for path, want, got in examples[kind][:SHOW]:
+            line = int((want if want != "ok" else got).split(":")[0])
+            shown = pathlib.Path(path).read_text().split("\n")[line - 1].strip()
+            print(f"       {shown}\n         javac {want}, ours {got}, {pathlib.Path(path).relative_to(ROOT)}")
     print(f"{count} programs, {rejected} with a syntax error, {sum(kinds.values())} differences")
     return bool(kinds)
 
