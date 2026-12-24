@@ -9,9 +9,10 @@
 | 0 Rules | tests for numbers and control flow are listed by rule in `tests/*/RULES.md`; gaps are named there |
 | 1 Test runner | done: `tools/tests`, 237 recorded programs, of which 172 are for this milestone |
 | 2 One check command | not started |
-| 3 Lexer and parser | working for the whole grammar: accepts all 222 valid test programs. Of randomly damaged programs, about 97% give the same first syntax error as `javac`, at the same place (`tools/fuzz/syntax.py`). Left: the crash fuzzer, and the rare differences it lists |
-| 5 Checker | **in progress**: names, types, constants and overloads for primitive types, then flow analysis |
-| 4, 6 to 12 | not started |
+| 3 Lexer and parser | working for the whole grammar: accepts all 222 valid test programs. Of 2,500 randomly damaged programs, 36 gave another first syntax error than `javac` (`tools/fuzz/errors.py syntax`). Left: the crash fuzzer, and the rare differences it lists |
+| 5 Checker | done for this milestone: all 172 tests give `javac`'s answer; `tools/snippets check` compares 413 small programs (1 different, 31 use later features); `tools/fuzz/errors.py meaning` changed 10,000 programs at random and found 7 differences, all rare syntax errors but one. Unknown class names are "not supported yet" until the library's names exist |
+| 4, 6, 7, 8 Writer, code, printing, traces | **in progress**, together, because a program needs all of them to print its first number |
+| 9 to 12 | not started |
 
 ## Done before
 
