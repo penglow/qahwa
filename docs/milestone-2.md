@@ -28,6 +28,8 @@ Each step ends with a command that proves it. Everything from milestone 1 must k
 
 **Order:** 1 first. Then 2 to 5 in the checker and 6 in the emitter side by side, then 7, 8 and 9. Step 10 waits until the emitter's input has settled, because changing a stored form is more work than changing text.
 
+**Size limit:** while steps 2 to 9 are being built, `tools/check` allows 300,000 bytes, the target for the finished compiler. The library lies in the compiler as Java text during these steps, so the size says little. Step 10 removes the text; then this limit gets a tighter number, with its reasons here.
+
 **Risks**
 
 | Risk | Plan |

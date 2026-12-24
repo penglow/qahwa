@@ -51,6 +51,7 @@ static PREC: [u8; 256] = precs();
 pub enum Ctx {
     Top,
     Class,
+    Interface,
     Record,
 }
 
@@ -552,16 +553,21 @@ impl P<'_> {
         }
         if ctx != Ctx::Top && self.k == IDENT && self.peek(1) == LPAREN {
             let t = self.i;
+            if ctx == Ctx::Interface {
+                self.bump();
+                return self.missing(E::Expected);
+            }
             if self.t.val(t) != self.class {
                 return self.fail(E::MethodName);
             }
             self.bump();
             self.params(false);
             self.throws();
-            if self.k != LBRACE {
-                self.missing(E::Expected2)
+            if self.k == LBRACE {
+                self.block()
+            } else {
+                self.want_or(SEMI, E::Expected2)
             }
-            self.block();
             return self.node(Ctor, t, m);
         }
         if ctx == Ctx::Record && self.k == IDENT && self.peek(1) == LBRACE {
@@ -704,7 +710,11 @@ impl P<'_> {
                 self.want_or(SEMI, E::Expected3)
             }
         }
-        let ctx = if kind == Record { Ctx::Record } else { Ctx::Class };
+        let ctx = match kind {
+            Record => Ctx::Record,
+            Interface => Ctx::Interface,
+            _ => Ctx::Class,
+        };
         while self.k != RBRACE && self.k != EOF {
             if !self.eat(SEMI) {
                 self.member(ctx)
@@ -1642,6 +1652,9 @@ impl P<'_> {
             THIS | SUPER => {
                 let k = if self.k == THIS { This } else { Super };
                 self.bump();
+                if k == Super && !matches!(self.k, LPAREN | DOT | COLONCOLON) {
+                    return self.missing(E::Expected);
+                }
                 if self.k == LPAREN {
                     self.args();
                     self.node(Call, t, m);
@@ -1806,6 +1819,9 @@ impl P<'_> {
         }
         self.ty_no_dims();
         if self.k == LPAREN {
+            if self.b.top() == TyPrim {
+                return self.missing(E::Expected);
+            }
             self.args();
             if self.k == LBRACE {
                 let label = core::mem::replace(&mut self.label, false);

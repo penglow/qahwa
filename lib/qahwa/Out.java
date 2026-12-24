@@ -1,4 +1,6 @@
-class PrintStream {
+package qahwa;
+
+class Out {
     static final int BUFFER = 16;
     static final int SIZE = 8192;
 

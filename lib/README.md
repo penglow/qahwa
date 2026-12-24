@@ -8,8 +8,8 @@ These comments moved out of the library sources, which are embedded in the compi
 - `Numbers.java`: the smallest int has no positive partner
 - `Numbers.java`: so that at least two digits come out
 - `Numbers.java`: The digits, then the text around them.
-- `PrintStream.java`: System.out: bytes are collected in a buffer at address BUFFER and written when it is full or the
-- `PrintStream.java`: program ends. Until there are objects, everything here is static.
+- `Out.java`: System.out: bytes are collected in a buffer at address BUFFER and written when it is full or the
+- `Out.java`: program ends. Until there are objects, everything here is static.
 - `Uncaught.java`: What Java prints when an exception reaches the end of the program.
 
 ## Doc comments
@@ -24,7 +24,7 @@ These comments moved out of the library sources, which are embedded in the compi
 - `Numbers.java`: Puts the upper 192 bits of 10^e at POWER, by repeated squaring of 10 or 1/10.
 - `Numbers.java`: Multiplies the number at `a` by the one at BASE, keeping the upper 192 bits with the top bit set.
 - `Numbers.java`: `a % b` for floating-point numbers, exactly.
-- `PrintStream.java`: The first half of a character that needs two; the second half may come with the next call.
-- `PrintStream.java`: A lone half cannot be written; Java prints a question mark.
-- `PrintStream.java`: A constant is its length in bytes, then its text. The length is negative if a lone half is inside.
+- `Out.java`: The first half of a character that needs two; the second half may come with the next call.
+- `Out.java`: A lone half cannot be written; Java prints a question mark.
+- `Out.java`: A constant is its length in bytes, then its text. The length is negative if a lone half is inside.
 - `Uncaught.java`: The same inside a static initializer. Lines that both stacks end with are only counted.

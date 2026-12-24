@@ -1090,13 +1090,15 @@ impl Emitter<'_, '_, '_> {
             LitNull => self.int(0),
             Name | NameLv | FieldGet => {
                 let s = self.c.sym[n];
-                if s & FIELD != 0 {
+                if s == LENGTH {
+                    // The array of `main` is kept as its length.
+                    self.value(n - 1);
+                } else if s & FIELD != 0 {
                     let f = s & !FIELD;
                     self.first_use(self.c.fields[f as usize].class);
                     let g = self.field(f);
                     self.arg(GLOBAL_GET, g);
                 } else {
-                    // `args.length` is the only one with a dot: the array is kept as its length.
                     self.arg(LOCAL_GET, self.c.locals[s as usize].slot);
                 }
             }
@@ -1446,7 +1448,7 @@ impl Emitter<'_, '_, '_> {
         let x = &self.c.methods[m as usize];
         let (class, params, native) = (x.class, x.params, x.body.is_none());
         let args = self.children(n - 1);
-        if self.c.io[n] && args.len() == 1 {
+        if self.c.marks[n] & IO != 0 && args.len() == 1 {
             let println = self.c.p.names.get(x.name) == b"println";
             return self.io_print(args[0], println);
         }
@@ -1470,11 +1472,12 @@ impl Emitter<'_, '_, '_> {
             t => t,
         };
         let name: &[u8] = if println { b"println" } else { b"print" };
-        let m = self
-            .c
-            .methods
-            .iter()
-            .position(|m| self.c.classes[m.class as usize].library && self.c.p.names.get(m.name) == name && self.c.params[m.params.0..m.params.1] == [ty]);
+        let m = self.c.methods.iter().position(|m| {
+            m.flags & STAT != 0
+                && self.c.classes[m.class as usize].package == self.c.words.qahwa
+                && self.c.p.names.get(m.name) == name
+                && self.c.params[m.params.0..m.params.1] == [ty]
+        });
         if let Some(m) = m { self.call_method(m as u32) } else { self.op(UNREACHABLE) }
     }
     /// The methods of `Mem`.

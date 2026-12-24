@@ -92,14 +92,14 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
     let class = k.c.methods[entry as usize].class;
     k.class(class);
     if k.c.methods[entry as usize].flags & STAT == 0 {
-        if k.c.classes[class as usize].abstract_class {
+        if k.c.has(class, ABS) {
             k.l.instance_error = k.library("Uncaught", "instantiation");
         } else if k.runs(class, false) {
             k.l.funcs.push(Func::Instance(class));
         }
     }
     k.method(entry);
-    k.l.flush = k.library("PrintStream", "flush");
+    k.l.flush = k.library("Out", "flush");
     let mut next = 0;
     while let Some(f) = k.l.funcs.get(next).copied() {
         next += 1;
@@ -140,7 +140,7 @@ impl Linker<'_, '_, '_> {
         }
     }
     fn io_printing(&mut self) {
-        let class = self.c.library("PrintStream");
+        let class = self.c.library("Out");
         let ids: Vec<u32> = self
             .c
             .methods
@@ -188,24 +188,76 @@ impl Linker<'_, '_, '_> {
     }
     /// A class whose initializers run when it is first used.
     fn class(&mut self, class: u32) {
+        if self.c.classes[class as usize].sup != OBJECT || self.c.methods.iter().any(|m| m.class == class && m.body.is_some() && m.name == self.c.words.init) {
+            self.c.todo("objects", self.c.classes[class as usize].node.min(self.c.p.tree.len() - 1));
+        }
         if !core::mem::replace(&mut self.l.seen[class as usize], true) && self.runs(class, true) {
             self.l.first[class as usize] = self.l.funcs.len() as u32;
             self.l.funcs.push(Func::First(class));
             self.l.funcs.push(Func::Static(class));
         }
     }
+    /// Until there are objects, the methods of `System.out` and `IO` are static ones of our own.
+    fn stand_in(&mut self, n: usize) {
+        let m = self.c.sym[n] as usize;
+        let class = &self.c.classes[self.c.methods[m].class as usize];
+        if !class.library || class.package == self.c.words.qahwa {
+            return;
+        }
+        let mut types = self.c.types_of(m as u32).to_vec();
+        let q = self.c.p.tree.before(n - 1);
+        if types == [T_OBJECT] && matches!(self.c.ty[n - 2], T_STRING | T_NULL) {
+            types[0] = T_STRING
+        }
+        let ours = self.c.library("Out");
+        let name = self.c.methods[m].name;
+        let printing = matches!(self.c.p.names.get(name), b"print" | b"println");
+        match self.c.methods.iter().position(|x| x.class == ours && x.name == name && x.flags & STAT != 0) {
+            Some(_) if printing => {}
+            _ => {
+                self.c.todo("this method", n);
+                return;
+            }
+        }
+        let found = (0..self.c.methods.len()).find(|i| self.c.methods[*i].class == ours && self.c.methods[*i].name == name && self.c.types_of(*i as u32) == types);
+        match found {
+            Some(i) => {
+                self.c.sym[n] = i as u32;
+                self.c.ty[q] = ERR;
+                self.c.sym[q] = NONE;
+            }
+            None => _ = self.c.todo("printing objects", n),
+        }
+    }
     fn scan(&mut self, root: usize) {
+        for n in root + 1 - self.c.p.tree.size(root)..=root {
+            if self.c.kind(n) == Call && self.c.sym[n] != NONE {
+                self.stand_in(n)
+            }
+        }
+        for n in root + 1 - self.c.p.tree.size(root)..=root {
+            let (k, t) = (self.c.kind(n), self.c.ty[n]);
+            if matches!(k, This | Super | New | NewArray | Index | ArrayInit | InstanceOf | ForEach) || k >= Name && t > T_STRING && t != T_MIXED && t != self.c.strings {
+                self.c.todo("objects", n);
+            }
+            if matches!(k, Binary | AssignOp) && t == T_STRING && self.c.cst[n] == 0 {
+                self.c.todo("joining strings", n);
+            }
+            if matches!(k, Switch | SwitchExpr) && self.c.ty[self.c.p.tree.before_all(n)] == T_STRING {
+                self.c.todo("switch on strings", n);
+            }
+        }
         for n in root + 1 - self.c.p.tree.size(root)..=root {
             let s = self.c.sym[n];
             match self.c.kind(n) {
                 Call if s != NONE => {
                     self.class(self.c.methods[s as usize].class);
                     self.method(s);
-                    if self.c.io[n] {
+                    if self.c.marks[n] & IO != 0 {
                         self.io_printing()
                     }
                 }
-                Name | NameLv | FieldGet if s != NONE && s & FIELD != 0 && self.c.cst[n] == 0 => {
+                Name | NameLv | FieldGet if s != NONE && s != LENGTH && s & FIELD != 0 && self.c.cst[n] == 0 => {
                     let f = s & !FIELD;
                     self.class(self.c.fields[f as usize].class);
                 }

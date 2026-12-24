@@ -1,11 +1,12 @@
-//! Types of milestone 1, the conversions between them, and arithmetic on constants.
+//! The basic types, the conversions between them, and arithmetic on constants.
 use crate::literal::{Value, Values, push_utf8};
 use crate::num;
 use crate::tok::*;
 use alloc::vec::Vec;
 
-/// A type is a number. The numeric ones are ordered so that a wider type is never smaller.
-pub type Ty = u8;
+/// A type is a number: a place in the checker's table of types. The basic types come first. The numeric ones
+/// are ordered so that a wider type is never smaller.
+pub type Ty = u32;
 /// The type of something wrong that has been reported; it fits everywhere.
 pub const ERR: Ty = 0;
 pub const T_BYTE: Ty = 1;
@@ -17,12 +18,13 @@ pub const T_FLOAT: Ty = 6;
 pub const T_DOUBLE: Ty = 7;
 pub const T_BOOL: Ty = 8;
 pub const T_VOID: Ty = 9;
+/// From here on, every type is one of references.
 pub const T_NULL: Ty = 10;
-pub const T_STRING: Ty = 11;
-/// `String[]`, only as the parameter of `main`.
-pub const T_ARGS: Ty = 12;
-/// Some class that is not supported yet.
-pub const T_OTHER: Ty = 13;
+/// The first two classes of the library.
+pub const T_OBJECT: Ty = 11;
+pub const T_STRING: Ty = 12;
+/// A type that Java can work out but not name, such as that of `b ? 1 : "x"`. It is not in the table.
+pub const T_MIXED: Ty = u32::MAX;
 
 pub fn numeric(t: Ty) -> bool {
     (T_BYTE..=T_DOUBLE).contains(&t)
@@ -37,9 +39,9 @@ pub fn primitive(t: Ty) -> bool {
 pub fn promote(t: Ty) -> Ty {
     if t < T_INT { T_INT } else { t }
 }
-/// Is `a` the same as `b`, or widened to it without a cast?
+/// Is `a` the same as `b`, or a number that is widened to it without a cast?
 pub fn widens(a: Ty, b: Ty) -> bool {
-    a == b || a == T_NULL && (b == T_STRING || b == T_ARGS) || numeric(a) && numeric(b) && a < b && b != T_CHAR
+    a == b || numeric(a) && numeric(b) && a < b && b != T_CHAR
 }
 /// Does an `int` constant fit into a narrower type without a cast?
 pub fn fits(v: i32, t: Ty) -> bool {
@@ -63,7 +65,7 @@ pub fn operator(op: u8, a: Ty, b: Ty) -> Option<(Ty, Ty)> {
         AMP | BAR | CARET | ANDAND | OROR if a == T_BOOL && b == T_BOOL => Some((T_BOOL, T_BOOL)),
         LT | GT | LE | GE if numeric(a) && numeric(b) => Some((both, T_BOOL)),
         EQ | NE if numeric(a) && numeric(b) => Some((both, T_BOOL)),
-        EQ | NE if primitive(a) == primitive(b) && a != T_VOID && b != T_VOID => Some((a.max(b), T_BOOL)),
+        EQ | NE if primitive(a) == primitive(b) && a != T_VOID && b != T_VOID => Some((if a == T_BOOL { a } else { T_OBJECT }, T_BOOL)),
         _ => None,
     }
 }

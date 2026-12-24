@@ -1,3 +1,5 @@
+package qahwa;
+
 class Uncaught {
     static void print(String constant) {
         int at = Mem.address(constant);
@@ -5,12 +7,12 @@ class Uncaught {
     }
 
     static void instantiation() {
-        PrintStream.flush();
+        Out.flush();
         print("Exception in thread \"main\" java.lang.InstantiationException\n");
     }
 
     static void arithmetic() {
-        PrintStream.flush();
+        Out.flush();
         print("Exception in thread \"main\" java.lang.ArithmeticException: / by zero\n");
         int n = Mem.frames(0, 0, 0);
         int at = Mem.more(n);
@@ -20,7 +22,7 @@ class Uncaught {
 
     
     static void initializer() {
-        PrintStream.flush();
+        Out.flush();
         print("Exception in thread \"main\" java.lang.ExceptionInInitializerError\n");
         int n = Mem.frames(0, 0, 0), m = Mem.frames(1, 0, 0);
         int cause = Mem.more(n + m);

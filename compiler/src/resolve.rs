@@ -1,0 +1,811 @@
+//! What names stand for: variables, fields, and the method a call means.
+use crate::check::*;
+use crate::declare::Named;
+use crate::errors::Error as E;
+use crate::fold::*;
+use crate::tok::*;
+use crate::tree::*;
+use alloc::vec::Vec;
+
+/// What the part in front of a dot stands for.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Place {
+    Value(Ty),
+    Class(u32),
+    Package(u32),
+    /// `super`: the object itself, seen as this class.
+    Super(u32),
+    /// The JDK has it, but we do not yet.
+    Later,
+    /// Reported already.
+    Wrong,
+}
+/// The result of looking for a field.
+enum Found {
+    One(u32),
+    Denied,
+    Many,
+    None,
+}
+/// The result of choosing a method.
+enum Pick {
+    /// The last arguments go into an array if the second value is true.
+    One(u32, bool),
+    Many,
+    Denied,
+    /// None fits; this many have the name.
+    Wrong(usize),
+    /// One fits if a primitive becomes an object.
+    Boxed,
+}
+/// Can a value be given to a type?
+#[derive(Clone, Copy, PartialEq, PartialOrd)]
+enum Fits {
+    No,
+    Boxed,
+    Yes,
+}
+
+impl Checker<'_, '_> {
+    // ---- types ----
+
+    /// Is every value of the reference type `a` also one of `b`?
+    pub fn subtype(&self, a: Ty, b: Ty) -> bool {
+        if a == b || a <= T_NULL || b <= T_NULL {
+            return a == b || a == ERR || b == ERR || a == T_NULL && b > T_NULL;
+        }
+        match (self.types[a as usize], self.types[b as usize]) {
+            (_, Kind::Class(OBJECT)) => true,
+            (Kind::Class(a), Kind::Class(b)) => self.above[a as usize].contains(&b),
+            (Kind::Array(a), Kind::Array(b)) => self.subtype(a, b),
+            _ => false,
+        }
+    }
+    /// Without boxes, and without narrowing a constant.
+    pub fn assignable(&self, a: Ty, b: Ty) -> bool {
+        widens(a, b) || self.subtype(a, b)
+    }
+    /// Can a cast turn a value of one reference type into the other?
+    pub fn castable(&self, a: Ty, b: Ty) -> bool {
+        if self.subtype(a, b) || self.subtype(b, a) {
+            return true;
+        }
+        match (self.types[a as usize], self.types[b as usize]) {
+            (Kind::Class(a), Kind::Class(b)) => {
+                let (a_interface, b_interface) = (self.has(a, FACE), self.has(b, FACE));
+                (a_interface || b_interface) && !(self.has(a, FIN) || self.has(b, FIN))
+            }
+            (Kind::Array(a), Kind::Array(b)) => a > T_NULL && b > T_NULL && self.castable(a, b),
+            _ => false,
+        }
+    }
+    /// Reports a value that Java would put into a box, which we cannot yet.
+    pub fn boxing(&mut self, a: Ty, b: Ty, n: usize) -> bool {
+        let boxed = primitive(a) && b == T_OBJECT;
+        if boxed {
+            self.todo("boxes such as Integer", n);
+        }
+        boxed
+    }
+    fn outermost(&self, mut class: u32) -> u32 {
+        while class != NONE && self.classes[class as usize].outer != NONE {
+            class = self.classes[class as usize].outer
+        }
+        class
+    }
+    /// May the current class use a member with these flags of `class`, through a value of the class `site`?
+    pub fn accessible(&self, flags: u16, class: u32, site: u32) -> bool {
+        let here = self.env.class;
+        if flags & PUB != 0 || self.env.file >= self.library || here == NONE {
+            return true;
+        }
+        if flags & PRIV != 0 {
+            return self.outermost(class) == self.outermost(here) && (site == NONE || site == class);
+        }
+        if self.classes[class as usize].package == self.classes[here as usize].package {
+            return true;
+        }
+        let mut c = here;
+        while flags & PROT != 0 && c != NONE {
+            if self.above[c as usize].contains(&class) && (flags & STAT != 0 || site == NONE || self.above[site as usize].contains(&c)) {
+                return true;
+            }
+            c = self.classes[c as usize].outer
+        }
+        false
+    }
+    /// Members of the library that only the library sees.
+    fn hidden(&self, class: u32, flags: u16) -> bool {
+        flags & (PUB | PROT | PRIV) == 0 && self.classes[class as usize].library && self.env.file < self.library
+    }
+
+    // ---- variables ----
+
+    /// The field `name` that `class` has or inherits, used through a value of the class `site`.
+    fn field_in(&self, class: u32, name: u32, site: u32) -> Found {
+        let first = self.field_of.get(name as usize).copied().unwrap_or(NONE);
+        if first == NONE {
+            return Found::None;
+        }
+        // A class hides the fields of its supertypes, but only on the way through it.
+        let mut classes = alloc::vec![class];
+        let mut next = 0;
+        let mut found = Found::None;
+        while let Some(&c) = classes.get(next) {
+            next += 1;
+            let mut f = first;
+            while f != NONE && self.fields[f as usize].class != c {
+                f = self.fields[f as usize].next
+            }
+            if f != NONE && !self.hidden(c, self.fields[f as usize].flags) {
+                found = match found {
+                    _ if !self.accessible(self.fields[f as usize].flags, c, site) => {
+                        if matches!(found, Found::None) {
+                            Found::Denied
+                        } else {
+                            found
+                        }
+                    }
+                    Found::One(_) | Found::Many => Found::Many,
+                    _ => Found::One(f),
+                };
+                continue;
+            }
+            let x = &self.classes[c as usize];
+            for s in core::iter::once(x.sup).chain(x.interfaces.iter().copied()) {
+                if s != NONE && !classes.contains(&s) {
+                    classes.push(s)
+                }
+            }
+        }
+        found
+    }
+    /// The variable a simple name stands for, or `None` if there is none; `NONE` after an error.
+    fn lookup(&mut self, n: usize) -> Option<u32> {
+        let tok = self.tok(n);
+        let name = self.word(tok);
+        let l = self.local_of[name as usize];
+        if l != NONE {
+            return Some(l);
+        }
+        let mut class = self.env.class;
+        let mut stat = self.env.stat;
+        let mut denied = false;
+        while class != NONE {
+            match self.field_in(class, name, class) {
+                Found::One(f) => {
+                    self.use_here(f, class, stat, tok, n);
+                    return Some(f | FIELD);
+                }
+                Found::Many => {
+                    self.error(E::Ambiguous, tok);
+                    return Some(NONE);
+                }
+                Found::Denied => denied = true,
+                Found::None => {}
+            }
+            stat |= self.has(class, STAT);
+            class = self.classes[class as usize].outer;
+        }
+        for all in [false, true] {
+            let mut found = NONE;
+            for i in 0..self.imports[self.env.file].members.len() {
+                let (class, member) = self.imports[self.env.file].members[i];
+                if member == if all { NONE } else { name }
+                    && let Found::One(f) = self.field_in(class, name, class)
+                    && self.fields[f as usize].flags & STAT != 0
+                    && f != found
+                {
+                    if found != NONE {
+                        self.error(E::Ambiguous, tok);
+                        return Some(NONE);
+                    }
+                    found = f
+                }
+            }
+            if found != NONE {
+                return Some(found | FIELD);
+            }
+        }
+        if denied {
+            self.error(E::Access, tok);
+            return Some(NONE);
+        }
+        None
+    }
+    /// Reports what is wrong with using this field, found in `class`, by its simple name.
+    fn use_here(&mut self, f: u32, class: u32, stat: bool, tok: usize, n: usize) {
+        let v = &self.fields[f as usize];
+        let (flags, own) = (v.flags, self.env.field == f + 1);
+        // `x = 1` may come before the declaration of `x`; `x += 1` may not.
+        let written = self.written == n;
+        if flags & STAT == 0 && class != self.env.class && self.classes[class as usize].implicit {
+            self.todo("inner classes", n);
+        } else if flags & STAT == 0 && stat {
+            self.error(E::NonStatic, tok);
+        } else if flags & STAT == 0 && self.env.early && class == self.env.class {
+            self.early(f, tok, n);
+        } else if self.env.init && v.class == self.env.class && !written && (flags & STAT != 0) == self.env.stat && (own || v.tok > tok) {
+            self.error(if own { E::SelfReference } else { E::ForwardReference }, tok);
+        }
+    }
+    /// Before `super(...)` a field of the class itself can only be given a value, once.
+    fn early(&mut self, f: u32, tok: usize, n: usize) {
+        let v = &self.fields[f as usize];
+        if self.written != n || v.class != self.env.class {
+            self.error(E::EarlyUse, tok);
+        } else if v.flags & HAS_INIT != 0 {
+            self.error(E::EarlyAssign, tok);
+        }
+    }
+    /// The type of a field. A constant must know its value before it is used.
+    fn use_field(&mut self, f: u32) -> Ty {
+        let v = &self.fields[f as usize];
+        if v.flags & FIN != 0 && !self.classes[v.class as usize].library {
+            self.initializer(f)
+        } else if v.flags & FIN != 0 && v.flags & HAS_INIT != 0 && plain(v.ty) {
+            self.initializer(f)
+        }
+        self.fields[f as usize].ty
+    }
+    /// The type of the variable that the name `n` stands for, or `None` if there is no such variable.
+    fn variable_named(&mut self, n: usize) -> Option<Ty> {
+        let s = self.lookup(n)?;
+        if s == NONE {
+            return Some(ERR);
+        }
+        self.sym[n] = s;
+        if s & FIELD != 0 {
+            let t = self.use_field(s & !FIELD);
+            return Some(t);
+        }
+        let l = &self.locals[s as usize];
+        if l.flags & PENDING != 0 {
+            return Some(self.error(E::CannotInfer, l.tok));
+        }
+        Some(l.ty)
+    }
+    pub fn name(&mut self, n: usize) -> Ty {
+        let t = self.variable_named(n).unwrap_or_else(|| self.error(E::CannotResolve, self.tok(n)));
+        let s = self.sym[n];
+        if s != NONE && t != ERR && self.kind(n) == Name {
+            self.cst[n] = self.var(s).cst
+        }
+        t
+    }
+    /// What `n`, which stands before a dot, means. If `package`, it may be a package.
+    pub fn site(&mut self, n: usize, package: bool) -> Place {
+        let place = match self.kind(n) {
+            _ if self.deep > 500 => {
+                self.error(E::TooDeep, self.tok(n));
+                Place::Wrong
+            }
+            Name => match self.variable_named(n) {
+                Some(t) => {
+                    self.ty[n] = t;
+                    Place::Value(t)
+                }
+                None => match self.find_class(self.word(self.tok(n))) {
+                    Named::Class(c) => Place::Class(c),
+                    Named::Later => Place::Later,
+                    Named::None if package => Place::Package(self.word(self.tok(n))),
+                    Named::None => Place::Value(self.error(E::CannotResolve, self.tok(n))),
+                },
+            },
+            FieldGet => {
+                self.deep += 1;
+                let before = self.site(n - 1, true);
+                self.deep -= 1;
+                let place = self.select(n, before, true, package);
+                if let Place::Value(t) = place {
+                    self.ty[n] = t
+                }
+                place
+            }
+            Super => self.super_site(n),
+            _ => {
+                self.deep += 1;
+                let t = self.known(n);
+                self.deep -= 1;
+                Place::Value(t)
+            }
+        };
+        match place {
+            Place::Later => {
+                self.todo("this class of the library", n);
+                Place::Wrong
+            }
+            Place::Value(ERR) => Place::Wrong,
+            p => p,
+        }
+    }
+    /// `super` or `I.super`.
+    fn super_site(&mut self, n: usize) -> Place {
+        let class = self.env.class;
+        let tok = self.tok(n);
+        if self.p.tree.size(n) == 1 {
+            if self.env.stat {
+                self.error(E::NonStatic, tok);
+            } else if self.env.early {
+                self.error(E::EarlyUse, tok);
+            } else if self.has(class, FACE) {
+                self.error(E::CannotResolve, tok);
+            } else {
+                return Place::Super(self.classes[class as usize].sup);
+            }
+            return Place::Wrong;
+        }
+        let Place::Class(c) = self.site(n - 1, false) else {
+            return Place::Wrong;
+        };
+        let x = &self.classes[class as usize];
+        if self.has(c, FACE) {
+            if !x.interfaces.contains(&c) || self.env.stat {
+                self.error(E::NotEnclosing, tok - 1);
+            } else if x.sup != c && core::iter::once(&x.sup).chain(&x.interfaces).any(|o| *o != c && self.above[*o as usize].contains(&c)) {
+                self.error(E::DefaultCall, tok - 1);
+            } else {
+                return Place::Super(c);
+            }
+            return Place::Wrong;
+        }
+        match self.this_of(c, tok - 1) {
+            ERR => Place::Wrong,
+            _ => Place::Super(self.classes[c as usize].sup),
+        }
+    }
+    /// The type of `this`, or of `A.this` for the class `c`.
+    pub fn this_of(&mut self, c: u32, tok: usize) -> Ty {
+        let mut class = self.env.class;
+        let mut stat = self.env.stat;
+        while class != NONE && class != c {
+            stat |= self.has(class, STAT);
+            class = self.classes[class as usize].outer
+        }
+        if class == NONE {
+            self.error(E::NotEnclosing, tok)
+        } else if stat {
+            self.error(E::NonStatic, tok)
+        } else if self.env.early && class == self.env.class {
+            self.error(E::EarlyUse, tok)
+        } else if class != self.env.class {
+            let n = self.classes[self.env.class as usize].node;
+            self.todo("inner classes", n)
+        } else {
+            self.classes[c as usize].ty
+        }
+    }
+    /// The name after a dot: a field, or if `types` also a class, or if `package` a package.
+    fn select(&mut self, n: usize, before: Place, types: bool, package: bool) -> Place {
+        let tok = self.tok(n);
+        let name = self.word(tok);
+        let (class, site) = match before {
+            Place::Later => {
+                self.todo("this class of the library", n);
+                return Place::Wrong;
+            }
+            Place::Wrong => return Place::Wrong,
+            Place::Package(_) => return self.inside(before, name, tok - 1, package),
+            Place::Class(c) | Place::Super(c) => (c, c),
+            Place::Value(t) => match self.types[t as usize] {
+                Kind::Class(c) => (c, c),
+                Kind::Array(_) if name == self.words.length => {
+                    self.sym[n] = LENGTH;
+                    return Place::Value(T_INT);
+                }
+                Kind::Array(_) => return Place::Value(self.error(E::CannotResolve, tok - 1)),
+                Kind::Basic => return Place::Value(self.error(E::CannotDeref, tok - 1)),
+            },
+        };
+        match self.field_in(class, name, site) {
+            Found::One(f) => {
+                if before == Place::Class(class) && self.fields[f as usize].flags & STAT == 0 {
+                    self.error(E::NonStatic, tok - 1);
+                }
+                self.sym[n] = f | FIELD;
+                let t = self.use_field(f);
+                // Only a name, not the field of a value, is a constant.
+                if matches!(before, Place::Class(_)) {
+                    self.cst[n] = self.fields[f as usize].cst
+                }
+                Place::Value(t)
+            }
+            Found::Many => Place::Value(self.error(E::Ambiguous, tok - 1)),
+            Found::Denied => Place::Value(self.error(E::Access, tok - 1)),
+            Found::None if types && matches!(before, Place::Class(_)) => self.inside(before, name, tok - 1, false),
+            Found::None if self.known_member(class, name) => Place::Value(self.todo("this member of the library", n)),
+            Found::None => {
+                let q = n - 1;
+                let bare = matches!(self.kind(q), This | Super) && self.p.tree.size(q) == 1;
+                Place::Value(self.error(if bare { E::ResolveType } else { E::CannotResolve }, tok - 1))
+            }
+        }
+    }
+    pub fn field_get(&mut self, n: usize) -> Ty {
+        let q = n - 1;
+        // `this.x = 1` is allowed where `this` is not.
+        if self.env.early && self.written == n && self.kind(q) == This && self.p.tree.size(q) == 1 {
+            let name = self.word(self.tok(n));
+            let class = self.env.class;
+            if let Found::One(f) = self.field_in(class, name, class) {
+                self.ty[q] = self.classes[class as usize].ty;
+                self.sym[n] = f | FIELD;
+                self.early(f, if self.fields[f as usize].class == class { self.tok(n) - 1 } else { self.tok(q) }, n);
+                return self.fields[f as usize].ty;
+            }
+        }
+        let before = self.site(q, false);
+        match self.select(n, before, false, false) {
+            Place::Value(t) => t,
+            _ => ERR,
+        }
+    }
+
+    // ---- calls ----
+
+    pub fn call(&mut self, n: usize) -> Ty {
+        let args = n - 1;
+        let (from, to) = self.open(args);
+        let mut wrong = false;
+        let constructor = self.is_constructor_call(n);
+        let early = self.env.early;
+        let allowed = !constructor || self.constructor_call_allowed(n);
+        for i in from..to {
+            let a = self.kids[i];
+            let t = self.expr(a);
+            wrong |= if t == T_VOID { self.error_at(E::VoidHere, a) } else { t } == ERR;
+        }
+        let nodes = self.kids[from..to].to_vec();
+        self.done(from);
+        let t = if constructor {
+            if allowed && !wrong {
+                self.call_constructor(n, &nodes);
+            }
+            T_VOID
+        } else {
+            self.call_method(n, &nodes, wrong)
+        };
+        self.env.early = early;
+        t
+    }
+    /// `this(...)` and `super(...)` are statements of a constructor's body, and only one of them.
+    fn constructor_call_allowed(&mut self, n: usize) -> bool {
+        let e = if self.env.call == Some(n) {
+            return true;
+        } else if !self.env.ctor {
+            E::CallInConstructor
+        } else if self.env.top == n + 1 {
+            E::SecondCall
+        } else {
+            E::CallHere
+        };
+        self.error_at(e, n);
+        false
+    }
+    fn call_constructor(&mut self, n: usize, args: &[usize]) {
+        let tok = self.tok(n);
+        if self.p.tree.size(n) != self.p.tree.size(n - 1) + 1 {
+            self.todo("a constructor call with an outer object", n);
+            return;
+        }
+        let class = self.env.class;
+        let class = if self.p.toks.kind(tok) == THIS { class } else { self.classes[class as usize].sup };
+        if class != NONE {
+            self.find_constructor(class, args, tok, n);
+        }
+    }
+    /// The constructor of `class` for these arguments; errors are reported at `tok`.
+    pub fn find_constructor(&mut self, class: u32, args: &[usize], tok: usize, n: usize) -> Option<u32> {
+        let init = self.words.init;
+        let mut all = Vec::new();
+        let mut m = self.method_of[init as usize];
+        while m != NONE {
+            let x = &self.methods[m as usize];
+            if x.class == class && !self.hidden(class, x.flags) {
+                all.push(m)
+            }
+            m = x.next
+        }
+        let picked = self.pick(&all, args, class);
+        self.settle(picked, args, tok, n)
+    }
+    /// Reports a failed choice, or completes a good one.
+    fn settle(&mut self, picked: Pick, args: &[usize], tok: usize, n: usize) -> Option<u32> {
+        let e = match picked {
+            Pick::One(m, spread) => {
+                for (i, a) in args.iter().enumerate() {
+                    // A switch expression now learns its type.
+                    let t = self.parameter(m, i, spread);
+                    self.fit(*a, t);
+                }
+                if n != NOWHERE {
+                    self.sym[n] = m;
+                    if spread {
+                        self.marks[n] |= SPREAD
+                    }
+                }
+                return Some(m);
+            }
+            Pick::Boxed => {
+                self.unsupported.get_or_insert(("boxes such as Integer", self.p.toks.pos(tok)));
+                return None;
+            }
+            Pick::Many => E::Ambiguous,
+            Pick::Denied => E::Access,
+            Pick::Wrong(1) => E::CannotApply,
+            Pick::Wrong(_) => E::CannotApplyAny,
+        };
+        self.error(e, tok);
+        None
+    }
+    /// The type of the parameter for argument `i`.
+    fn parameter(&self, m: u32, i: usize, spread: bool) -> Ty {
+        let p = self.types_of(m);
+        match p.last() {
+            Some(last) if spread && i + 1 >= p.len() => match self.types[*last as usize] {
+                Kind::Array(of) => of,
+                _ => ERR,
+            },
+            _ => p.get(i).copied().unwrap_or(ERR),
+        }
+    }
+    /// Does an argument fit a parameter? Constants are not narrowed here.
+    fn accepts(&self, n: usize, to: Ty) -> Fits {
+        let least = |parts: &[usize]| parts.iter().map(|v| self.accepts(*v, to)).fold(Fits::Yes, |a, b| if b < a { b } else { a });
+        let t = self.ty[n];
+        match self.kind(n) {
+            SwitchExpr => least(&self.results(n)),
+            Cond if !(primitive(t) || t == ERR) => {
+                let (_, a, b) = self.arms(n);
+                least(&[a, b])
+            }
+            _ if t == ERR || to == ERR || self.assignable(t, to) => Fits::Yes,
+            _ if primitive(t) && to == T_OBJECT => Fits::Boxed,
+            _ => Fits::No,
+        }
+    }
+    /// Can `m` be called with these arguments?
+    fn applies(&self, m: u32, args: &[usize], spread: bool) -> Fits {
+        let count = self.types_of(m).len();
+        if spread && (self.methods[m as usize].flags & VARIABLE == 0 || args.len() + 1 < count) || !spread && args.len() != count {
+            return Fits::No;
+        }
+        let mut all = Fits::Yes;
+        for (i, a) in args.iter().enumerate() {
+            let f = self.accepts(*a, self.parameter(m, i, spread));
+            if f < all {
+                all = f
+            }
+        }
+        all
+    }
+    /// Is `a` at least as special as `b` for this many arguments?
+    fn special(&self, a: u32, b: u32, count: usize, spread: bool) -> bool {
+        let count = if spread {
+            count.max(self.types_of(a).len()).max(self.types_of(b).len())
+        } else {
+            count
+        };
+        (0..count).all(|i| self.assignable(self.parameter(a, i, spread), self.parameter(b, i, spread)))
+    }
+    /// Chooses one of the methods: first without boxes or arrays for extra arguments, then with them.
+    fn pick(&self, all: &[u32], args: &[usize], site: u32) -> Pick {
+        let mut denied = false;
+        for spread in [false, true] {
+            let mut fit = Vec::new();
+            let mut boxed = false;
+            for &m in all {
+                let f = self.applies(m, args, spread);
+                let x = &self.methods[m as usize];
+                if f == Fits::No {
+                } else if !self.accessible(x.flags, x.class, if x.name == self.words.init { NONE } else { site }) {
+                    denied = true
+                } else if f == Fits::Boxed {
+                    boxed = true
+                } else {
+                    fit.push(m)
+                }
+            }
+            if fit.is_empty() {
+                if boxed {
+                    return Pick::Boxed;
+                }
+                continue;
+            }
+            let best: Vec<u32> = fit.iter().copied().filter(|a| fit.iter().all(|b| self.special(*a, *b, args.len(), spread))).collect();
+            // Several with the same parameters come from different supertypes.
+            let Some(&first) = best.first() else { return Pick::Many };
+            if best.iter().any(|m| self.types_of(*m) != self.types_of(first)) {
+                return Pick::Many;
+            }
+            let rank = |m: u32| {
+                let x = &self.methods[m as usize];
+                (x.flags & ABS != 0, self.has(x.class, FACE))
+            };
+            let mut one = first;
+            for &m in &best[1..] {
+                let (a, b) = (rank(m), rank(one));
+                let narrower =
+                    self.methods[m as usize].ret != self.methods[one as usize].ret && self.subtype(self.methods[m as usize].ret, self.methods[one as usize].ret);
+                if a.0 < b.0 || a.0 == b.0 && (narrower || a.1 < b.1 && self.methods[m as usize].ret == self.methods[one as usize].ret) {
+                    one = m
+                }
+            }
+            return Pick::One(one, spread);
+        }
+        if denied { Pick::Denied } else { Pick::Wrong(all.len()) }
+    }
+    /// The methods with a name that `site` has or inherits. Static ones of interfaces are not inherited.
+    fn methods_in(&self, site: u32, name: u32) -> Vec<u32> {
+        let mut all = Vec::new();
+        let mut m = self.method_of.get(name as usize).copied().unwrap_or(NONE);
+        while m != NONE {
+            let x = &self.methods[m as usize];
+            let inherited = x.class == site
+                || self.above[site as usize].contains(&x.class)
+                    && x.flags & PRIV == 0
+                    && !(x.flags & STAT != 0 && self.has(x.class, FACE))
+                    && (x.flags & (PUB | PROT) != 0 || self.classes[x.class as usize].package == self.classes[site as usize].package);
+            if inherited && !self.hidden(x.class, x.flags) {
+                all.push(m)
+            }
+            m = x.next
+        }
+        // Leave out those that another one replaces.
+        let replaced = |m: &u32| {
+            all.iter().any(|o| {
+                let (a, b) = (self.methods[*m as usize].class, self.methods[*o as usize].class);
+                a != b
+                    && self.same_signature(*m, *o)
+                    && (self.above[b as usize].contains(&a) || a == OBJECT || self.has(a, FACE) && !self.has(b, FACE) && self.methods[*o as usize].flags & ABS == 0)
+            })
+        };
+        all.iter().copied().filter(|m| !replaced(m)).collect()
+    }
+    /// The static methods with a name that the file imports.
+    fn imported(&self, name: u32) -> Vec<u32> {
+        for all in [false, true] {
+            let mut found: Vec<u32> = Vec::new();
+            for &(class, member) in &self.imports[self.env.file].members {
+                if member == if all { NONE } else { name } {
+                    for m in self.methods_in(class, name) {
+                        if self.methods[m as usize].flags & STAT != 0 && !found.contains(&m) {
+                            found.push(m)
+                        }
+                    }
+                }
+            }
+            if !found.is_empty() {
+                return found;
+            }
+        }
+        Vec::new()
+    }
+    fn call_method(&mut self, n: usize, args: &[usize], wrong: bool) -> Ty {
+        let tok = self.tok(n);
+        let name = self.word(tok);
+        let mut q = self.p.tree.before(n - 1);
+        let alone = self.p.tree.size(n) == self.p.tree.size(n - 1) + 1;
+        if !alone && self.kind(q) == TyArgs {
+            self.todo("generic methods", n);
+            return ERR;
+        }
+        let mut stat = self.env.stat;
+        let mut at = tok;
+        let mut class = self.env.class;
+        let mut place = Place::Wrong;
+        let mut array = ERR;
+        let mut all;
+        if alone {
+            q = NOWHERE;
+            // The innermost class with a method of this name counts, whatever its parameters are.
+            loop {
+                all = self.methods_in(class, name);
+                if !all.is_empty() {
+                    break;
+                }
+                stat |= self.has(class, STAT);
+                class = self.classes[class as usize].outer;
+                if class == NONE {
+                    all = self.imported(name);
+                    break;
+                }
+            }
+        } else {
+            at = tok - 1;
+            place = self.site(q, false);
+            class = match place {
+                Place::Class(c) | Place::Super(c) => c,
+                Place::Value(t) => match self.types[t as usize] {
+                    Kind::Class(c) => c,
+                    Kind::Array(_) => {
+                        array = t;
+                        OBJECT
+                    }
+                    Kind::Basic => return self.error(E::CannotDeref, at),
+                },
+                _ => return ERR,
+            };
+            all = self.methods_in(class, name);
+        }
+        if wrong {
+            return ERR;
+        }
+        if all.is_empty() {
+            let site = if class == NONE { self.env.class } else { class };
+            if self.known_member(site, name) {
+                return self.todo("this method of the library", n);
+            }
+            let plain = matches!(self.kind(q.min(n)), This | Super) && q != NOWHERE && self.p.tree.size(q) == 1;
+            return self.error(if plain { E::ResolveArgs } else { E::CannotResolveArgs }, at);
+        }
+        // An array's own `clone` is public.
+        let copies = array != ERR && name == self.words.clone && args.is_empty();
+        let picked = if copies {
+            Pick::One(all[0], false)
+        } else {
+            self.pick(&all, args, if class == NONE { self.env.class } else { class })
+        };
+        if matches!(picked, Pick::Boxed) && class != NONE && self.print_boxed(n, class, name, args) {
+            return T_VOID;
+        }
+        let Some(m) = self.settle(picked, args, at, n) else {
+            return ERR;
+        };
+        let x = &self.methods[m as usize];
+        let (flags, ret, owner) = (x.flags, x.ret, x.class);
+        if owner == OBJECT && !copies && matches!(self.p.names.get(name), b"clone" | b"finalize" | b"wait") {
+            return self.todo("exceptions", n); // each declares one that has to be caught
+        }
+        let e = match place {
+            Place::Class(_) if flags & STAT == 0 => E::NonStatic,
+            Place::Super(_) if flags & ABS != 0 => E::AbstractCall,
+            Place::Value(_) if flags & STAT != 0 && self.has(owner, FACE) => E::StaticInterfaceCall,
+            _ if alone && flags & STAT == 0 && class != NONE => {
+                if class != self.env.class && self.classes[class as usize].implicit {
+                    return self.todo("inner classes", n);
+                }
+                if stat {
+                    E::NonStatic
+                } else if self.env.early {
+                    E::EarlyUse
+                } else {
+                    return ret;
+                }
+            }
+            _ => {
+                if matches!(place, Place::Super(_)) {
+                    self.marks[n] |= EXACT
+                }
+                return if copies { array } else { ret };
+            }
+        };
+        if e == E::StaticInterfaceCall {
+            self.error_at(e, n)
+        } else {
+            self.error(e, at)
+        };
+        ret
+    }
+    /// `IO.print` and `IO.println` take an object; for a primitive we call our own method for its type. The
+    /// results of a switch expression can each need another one.
+    fn print_boxed(&mut self, n: usize, class: u32, name: u32, args: &[usize]) -> bool {
+        let t = match args {
+            [a] if self.kind(*a) == SwitchExpr => T_INT,
+            [a] => self.ty[*a],
+            _ => return false,
+        };
+        let on = if t < T_INT && t != T_CHAR { T_INT } else { t };
+        let mut m = self.method_of[name as usize];
+        while m != NONE {
+            let x = &self.methods[m as usize];
+            if x.class == class && self.hidden(class, x.flags) && self.types_of(m) == [on] {
+                self.marks[n] |= IO;
+                self.sym[n] = m;
+                return true;
+            }
+            m = x.next
+        }
+        false
+    }
+}

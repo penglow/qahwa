@@ -25,7 +25,7 @@ nodes! {
     TypePat RecPat AnyPat
     // Expressions
     Name NameLv LitInt LitLong LitFloat LitDouble LitChar LitStr LitText LitTrue LitFalse LitNull
-    This Super FieldGet Index Args Call New NewArray DimExpr ArrayInit AnonBody
+    This Super FieldGet Index Args Call New NewArray DimExpr ArrayInit
     Unary PreInc PostInc Binary BinShr BinUshr BinGe AndMark OrMark And Or CondMark CondElse Cond
     Assign AssignOp Cast InstanceOf Lambda LambdaMark MethodRef NewRef ClassLit
     Error
@@ -97,6 +97,15 @@ impl Tree {
             c = c + 1 - self.size(c);
         }
         to[from..].reverse();
+    }
+    /// The first child of `n`.
+    pub fn before_all(&self, n: usize) -> usize {
+        let first = n + 1 - self.size(n);
+        let mut c = n - 1;
+        while c + 1 - self.size(c) > first {
+            c = self.before(c)
+        }
+        c
     }
     /// The last child of `n`, or the one before the subtree at `next`.
     #[inline(always)]

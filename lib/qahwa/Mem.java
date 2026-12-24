@@ -1,3 +1,5 @@
+package qahwa;
+
 class Mem {
     static native int load8(int at);
     static native int load32(int at);

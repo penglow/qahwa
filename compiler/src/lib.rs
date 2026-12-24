@@ -7,8 +7,10 @@ extern crate alloc;
 extern crate std;
 
 mod check;
+mod declare;
 mod emit;
 mod errors;
+mod expr;
 mod flow;
 mod fold;
 mod lex;
@@ -17,6 +19,7 @@ mod literal;
 mod names;
 mod num;
 mod parse;
+mod resolve;
 mod source;
 mod tok;
 mod tree;
@@ -33,7 +36,13 @@ pub use source::{Diagnostic, File, Program};
 macro_rules! library {
     ($($name:literal)*) => { [$(File { name: $name, text: include_bytes!(concat!(env!("OUT_DIR"), "/", $name)) }),*] };
 }
-const LIBRARY: [File; 4] = library!("Mem.java" "Numbers.java" "PrintStream.java" "Uncaught.java");
+/// `Object` and `String` come first; the checker counts on that.
+const LIBRARY: [File; 18] = library!(
+    "java/lang/Object.java" "java/lang/String.java" "java/lang/CharSequence.java" "java/lang/StringBuilder.java"
+    "java/lang/Class.java" "java/lang/System.java" "java/lang/IO.java" "java/lang/Math.java" "java/lang/Boolean.java"
+    "java/lang/Character.java" "java/lang/Integer.java" "java/lang/Long.java" "java/lang/Double.java" "java/io/PrintStream.java"
+    "qahwa/Mem.java" "qahwa/Numbers.java" "qahwa/Out.java" "qahwa/Uncaught.java"
+);
 
 pub enum Outcome {
     Module(Vec<u8>),
