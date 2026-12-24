@@ -94,11 +94,18 @@ impl Checker<'_, '_> {
         }
         class
     }
+    /// Can an import of the current file bring a member with these flags of `class`?
+    fn importable(&self, flags: u16, class: u32) -> bool {
+        flags & PUB != 0 || flags & PRIV == 0 && self.classes[class as usize].package == self.imports[self.env.file].package
+    }
     /// May the current class use a member with these flags of `class`, through a value of the class `site`?
     pub fn accessible(&self, flags: u16, class: u32, site: u32) -> bool {
         let here = self.env.class;
-        if flags & PUB != 0 || self.env.file >= self.library || here == NONE {
-            return flags & PRIV == 0 || self.env.file >= self.library;
+        if flags & PUB != 0 || self.env.file >= self.library {
+            return true;
+        }
+        if here == NONE {
+            return self.importable(flags, class);
         }
         if flags & PRIV != 0 {
             return self.outermost(class) == self.outermost(here) && (site == NONE || site == class);
@@ -845,7 +852,8 @@ impl Checker<'_, '_> {
             for &(class, member) in &self.imports[self.env.file].members {
                 if member == if all { NONE } else { name } {
                     for m in self.methods_in(class, name) {
-                        if self.methods[m as usize].flags & (STAT | PRIV) == STAT && !found.contains(&m) {
+                        let x = &self.methods[m as usize];
+                        if x.flags & STAT != 0 && self.importable(x.flags, x.class) && !found.contains(&m) {
                             found.push(m)
                         }
                     }

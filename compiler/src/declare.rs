@@ -507,9 +507,12 @@ impl Checker<'_, '_> {
                 continue;
             }
             let clash = |stat: bool| {
-                self.imports[file].single[..i]
-                    .iter()
-                    .any(|s| s.name == name && (s.of != NONE) == stat && s.whole != whole && matches!(s.found, Named::Class(_) | Named::Later))
+                self.imports[file].single[..i].iter().any(|s| {
+                    s.name == name
+                        && (s.of != NONE) == stat
+                        && matches!(s.found, Named::Class(_) | Named::Later)
+                        && (s.found != found || found == Named::Later && s.whole != whole)
+                })
             };
             let own = self.top_class(self.imports[file].package, name, false);
             if clash(false) {
@@ -621,11 +624,14 @@ impl Checker<'_, '_> {
     }
     /// Can `import static` name this member?
     fn static_member(&mut self, class: u32, name: u32) -> bool {
-        let fits = |flags: u16| flags & (STAT | PRIV) == STAT;
-        self.fields
-            .iter()
-            .any(|f| f.name == name && fits(f.flags) && self.above[class as usize].contains(&f.class))
-            || self.methods_in(class, name).iter().any(|m| fits(self.methods[*m as usize].flags))
+        let fits = |flags: u16, of: u32| flags & STAT != 0 && self.accessible(flags, of, class);
+        let above = |a: u32, b: u32| self.above[a as usize].contains(&b);
+        let fields = || self.fields.iter().filter(|f| f.name == name && above(class, f.class));
+        fields().any(|f| fits(f.flags, f.class) && !fields().any(|g| g.class != f.class && above(g.class, f.class)))
+            || self
+                .methods_in(class, name)
+                .iter()
+                .any(|m| fits(self.methods[*m as usize].flags, self.methods[*m as usize].class))
             || self.imported_class(class, name, true) != Named::None
     }
     /// Does the JDK have a member of this name in a class of the library, or in one it extends?
