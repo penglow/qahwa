@@ -153,6 +153,11 @@ pub fn all_initializers(c: &Checker, class: u32, stat: bool) -> impl Iterator<It
 pub fn initializers(c: &Checker, class: u32, stat: bool) -> Vec<Member> {
     all_initializers(c, class, stat).skip_while(|m| !needs_code(c, *m)).collect()
 }
+/// The static initializers that run as code. A field that is seen before its class starts needs code, too.
+pub fn static_code(c: &Checker, late: &[bool], class: u32) -> Vec<Member> {
+    let early = |m: &Member| !needs_code(c, *m) && !matches!(m, Member::Field(f) if late[*f as usize]);
+    all_initializers(c, class, true).skip_while(early).collect()
+}
 /// Can this division fail? Only if the divisor is not a constant other than 0.
 pub fn may_throw(c: &Checker, n: usize) -> bool {
     !matches!(c.value(n - 1), Some(Value::Int(1..) | Value::Int(..=-1) | Value::Long(1..) | Value::Long(..=-1)))
@@ -549,15 +554,17 @@ impl Linker<'_, '_, '_> {
             self.method(m)
         }
     }
-    /// Notes the fields that code sets, and returns whether there is any code.
-    fn runs(&mut self, class: u32) -> bool {
+    /// Notes the fields that code sets, and returns whether there is any code. The code that runs `before`
+    /// this class starts can already look at its fields.
+    fn runs(&mut self, class: u32, before: bool) -> bool {
         let (from, to) = self.c.classes[class as usize].members;
         for i in from..to {
             if let Member::Field(f) = self.c.members[i] {
-                self.c.initializer(f)
+                self.c.initializer(f);
+                self.l.late[f as usize] = before && self.c.fields[f as usize].cst == 0
             }
         }
-        let code = initializers(self.c, class, true);
+        let code = static_code(self.c, &self.l.late, class);
         for m in &code {
             if let Member::Field(f) = m {
                 self.l.late[*f as usize] = true
@@ -575,7 +582,7 @@ impl Linker<'_, '_, '_> {
         for c in triggers(self.c, class) {
             before |= self.use_class(c)
         }
-        let code = self.runs(class);
+        let code = self.runs(class, before);
         if self.c.classes[class as usize].library {
             if code {
                 self.l.funcs.push(Func::Static(class))

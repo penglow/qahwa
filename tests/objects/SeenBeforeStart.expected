@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 62 bytes
+Sup: null 0 6 null
+First: null 0 6 null
+main: text 5 6 name
+2
+stderr: 0 bytes

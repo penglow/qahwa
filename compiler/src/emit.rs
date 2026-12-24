@@ -2,7 +2,7 @@
 //! and branches directly.
 use crate::check::*;
 use crate::fold::*;
-use crate::link::{Func, Links, Need, initializers, may_throw, triggers};
+use crate::link::{Func, Links, Need, may_throw, static_code, triggers};
 use crate::literal::Value;
 use crate::names::Names;
 use crate::objects::Cold;
@@ -558,7 +558,7 @@ impl Emitter<'_, '_, '_> {
             }
             Func::Static(class) => {
                 self.class = class;
-                for m in initializers(self.c, class, true) {
+                for m in static_code(self.c, &self.l.late, class) {
                     self.initialize(m)
                 }
             }
