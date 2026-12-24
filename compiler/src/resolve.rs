@@ -21,7 +21,7 @@ pub enum Place {
     Wrong,
 }
 /// The result of looking for a field.
-enum Found {
+pub enum Found {
     One(u32),
     Denied(E),
     Many,
@@ -122,6 +122,18 @@ impl Checker<'_, '_> {
         }
         false
     }
+    /// Does a member with these flags of `class` reach `site` through its superclasses? One without any of
+    /// `public`, `protected` and `private` is lost in a class of another package.
+    fn passes(&self, flags: u16, class: u32, site: u32) -> bool {
+        let mut c = site;
+        while flags & (PUB | PROT | PRIV) == 0 && c != class && c != NONE {
+            if self.classes[c as usize].package != self.classes[class as usize].package {
+                return false;
+            }
+            c = self.classes[c as usize].sup
+        }
+        true
+    }
     /// Members of the library that only the library sees.
     fn hidden(&self, class: u32, flags: u16) -> bool {
         flags & (PUB | PROT | PRIV) == 0 && self.classes[class as usize].library && self.env.file < self.library
@@ -131,6 +143,10 @@ impl Checker<'_, '_> {
 
     /// The field `name` that `class` has or inherits, used through a value of the class `site`, or `NONE` for `super`.
     fn field_in(&self, class: u32, name: u32, site: u32) -> Found {
+        self.find_field(class, name, site, 0)
+    }
+    /// The same, but only a field with the flags `need` counts.
+    pub fn find_field(&self, class: u32, name: u32, site: u32, need: u16) -> Found {
         let first = self.field_of.get(name as usize).copied().unwrap_or(NONE);
         if first == NONE {
             return Found::None;
@@ -149,7 +165,7 @@ impl Checker<'_, '_> {
                 let flags = self.fields[f as usize].flags;
                 let site = if flags & PRIV != 0 { class } else { site };
                 found = match found {
-                    _ if !self.accessible(flags, c, site) => {
+                    _ if flags & need != need || !self.accessible(flags, c, site) || !self.passes(flags, c, class) => {
                         if matches!(found, Found::None) {
                             Found::Denied(denied(flags))
                         } else {
@@ -201,17 +217,19 @@ impl Checker<'_, '_> {
             let mut found = NONE;
             for i in 0..self.imports[self.env.file].members.len() {
                 let (class, member) = self.imports[self.env.file].members[i];
-                if member == if all { NONE } else { name }
-                    && let Found::One(f) = self.field_in(class, name, class)
-                    && self.fields[f as usize].flags & (STAT | PRIV) == STAT
-                    && f != found
-                {
-                    if found != NONE {
-                        self.error(E::Ambiguous, tok);
-                        return Some(NONE);
-                    }
-                    found = f
+                if member != if all { NONE } else { name } {
+                    continue;
                 }
+                let f = match self.find_field(class, name, class, STAT) {
+                    Found::One(f) if self.fields[f as usize].flags & PRIV == 0 => f,
+                    Found::Many => NONE,
+                    _ => continue,
+                };
+                if f == NONE || found != NONE && f != found {
+                    self.error(E::Ambiguous, tok);
+                    return Some(NONE);
+                }
+                found = f
             }
             if found != NONE {
                 return Some(found | FIELD);
@@ -803,7 +821,7 @@ impl Checker<'_, '_> {
                     && self.above[site as usize].contains(&x.class)
                     && x.flags & PRIV == 0
                     && !(x.flags & STAT != 0 && self.has(x.class, FACE))
-                    && (x.flags & (PUB | PROT) != 0 || self.classes[x.class as usize].package == self.classes[site as usize].package)
+                    && self.passes(x.flags, x.class, site)
                     && (x.flags & ABS == 0 || self.promises(site, x.class));
             if inherited && !self.hidden(x.class, x.flags) {
                 all.push(m)

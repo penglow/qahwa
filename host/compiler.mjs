@@ -56,6 +56,7 @@ const MESSAGES = {
   "compiler.err.qahwa.too.deep": "this program is nested too deeply",
   "compiler.err.qahwa.too.large": "this program is too large",
   "compiler.err.implicit.class.should.not.have.package.declaration": "a file without a class cannot have a package",
+  "compiler.err.import.requires.canonical": "import this class from the class that declares it",
   "compiler.err.doesnt.exist": "this package does not exist",
   "compiler.err.cant.deref": "this type has no fields or methods",
   "compiler.err.report.access": "this is private to its class",

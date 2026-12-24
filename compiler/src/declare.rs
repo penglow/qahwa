@@ -2,7 +2,7 @@
 use crate::check::*;
 use crate::errors::Error as E;
 use crate::fold::*;
-use crate::resolve::Place;
+use crate::resolve::{Found, Place};
 use crate::tok::*;
 use crate::tree::*;
 use alloc::vec::Vec;
@@ -631,9 +631,7 @@ impl Checker<'_, '_> {
     /// Can `import static` name this member?
     fn static_member(&mut self, class: u32, name: u32) -> bool {
         let fits = |flags: u16, of: u32| flags & STAT != 0 && self.accessible(flags, of, class);
-        let above = |a: u32, b: u32| self.above[a as usize].contains(&b);
-        let fields = || self.fields.iter().filter(|f| f.name == name && above(class, f.class));
-        fields().any(|f| fits(f.flags, f.class) && !fields().any(|g| g.class != f.class && above(g.class, f.class)))
+        matches!(self.find_field(class, name, class, STAT), Found::One(_) | Found::Many)
             || self
                 .methods_in(class, name)
                 .iter()
@@ -660,15 +658,20 @@ impl Checker<'_, '_> {
             if let Named::Class(mut c) = found {
                 at += 2;
                 while at < end {
-                    let e = match self.member_class(c, self.word(at + 1)) {
-                        Named::Class(m) if self.classes[m as usize].outer == c => {
+                    let name = self.word(at + 1);
+                    let own = |x: &Class| x.outer == c && x.name == name;
+                    // Inherited classes are only seen if the file with this one comes before.
+                    let known = self.classes[c as usize].file < self.env.file || self.classes.iter().any(own);
+                    let e = match self.member_class(c, name) {
+                        Named::Class(m) if own(&self.classes[m as usize]) || known && at + 2 < end => {
                             c = m;
                             at += 2;
                             continue;
                         }
-                        Named::None => return Named::None,
-                        Named::Wrong(e @ (E::Access | E::NotPublic)) => e,
                         // Only the class that declares a type can be in its full name.
+                        Named::Class(_) if known => E::NotCanonical,
+                        Named::Wrong(e @ (E::Access | E::NotPublic)) if known => e,
+                        _ if self.known_member(c, name) => return Named::Later,
                         _ => E::CannotResolve,
                     };
                     self.error(e, at);

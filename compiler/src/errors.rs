@@ -76,6 +76,7 @@ errors! {
     CannotDeref "cant.deref";
     Access "report.access";
     NotPublic "not.def.public.cant.access";
+    NotCanonical "import.requires.canonical";
     CannotResolve "cant.resolve.location";
     CannotResolveArgs "cant.resolve.location.args";
     AlreadyDefined "already.defined";

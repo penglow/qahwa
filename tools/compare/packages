@@ -5,6 +5,7 @@
     tools/compare/packages check     # compare our compiler with the file
 """
 import pathlib, re, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FILE = ROOT / "tests/packages.txt"
@@ -21,21 +22,46 @@ VALUES = ["super.m() + super.f", "new B().m() + new B().f", "B.super.m()", "new 
 MEMBERS = [f"Object x() {{ return {v}; }}" for v in VALUES + ["new A(1)", 'new A("")', "new N()", "new P()"]] + ["B() { super(1); }", 'B() { super(""); }', "N n;", "Q q;", "P p;", "A.N n;", "A.Q q;", "int f() { return 1; }", "private int m() { return 1; }", "private int n() { return 1; }"]
 
 
+def inherited():
+    """What a class of another package may use of PA through its subclass PB. Four files; their order matters for imports."""
+    face = "package p; public interface PI { int f = 100; }"
+    show = "public class Main { public static void main(String[] a) { System.out.println(f); } }"
+    for field in ["protected static int f = 5;", "public int f = 5;", "public static int f = 5;", "int f = 5;", "private static int f = 5;", "private int f;"]:
+        for also in ["", " implements PI"]:
+            yield [face, f"package p; public class PA implements PI {{ {field} }}", f"package p; public class PB extends PA{also} {{}}", f"package m; import static p.PB.f; {show}"]
+    for access in ["", "protected ", "public ", "private "]:
+        for name in ["p.PB.N", "p.PA.N", "p.PA.X", "p.PA.N.Y", "p.PB.N.Y"]:
+            for sup in ["", " extends p.PB"]:
+                pa, pb = f"package p; public class PA {{ {access}static class N {{}} }}", "package p; public class PB extends PA {}"
+                user = f"package m; import {name}; public class Main{sup} {{ N n = null; }}"
+                yield from ([pa, pb, user], [user, pa, pb], [pb, user, pa])
+    for value in ["new b.B().f", "new b.B().m()", "new a.D().f", "new a.D().m()", "b.B.s", "b.B.t()", "((A) new b.B()).f"]:
+        a = f"package a; public class A {{ int f = 1; int m() {{ return 2; }} static int s; static int t() {{ return 3; }} public static void main(String[] x) {{ System.out.println({value}); }} }}"
+        yield [a, "package b; public class B extends a.A {}", "package a; public class D extends b.B {}"]
+
+
 def main():
     record = sys.argv[1] == "record"
     programs = [f"package p; import a.A; {i} class B{e} {{ {m} }}" for i in IMPORTS for m in MEMBERS for e in [" extends A", ""] if e or "super" not in m]
+    programs = [(p, {"A.java": A, "B.java": p}) for p in programs]
+    for texts in inherited():
+        programs.append((" | ".join(texts), {re.search(r"public (?:class|interface) (\w+)", t)[1] + ".java": t for t in texts}))
     if record:
         java = subprocess.run(["mise", "where", "java@temurin-25"], capture_output=True, text=True, check=True).stdout.strip()
-    answers = []
-    with tempfile.TemporaryDirectory() as d:
-        pathlib.Path(d, "A.java").write_text(A)
-        for p in programs:
-            pathlib.Path(d, "B.java").write_text(p)
-            command = [f"{java}/bin/javac", "-XDrawDiagnostics", "-d", "out", "A.java", "B.java"] if record else [ROOT / "compiler/target/release/qahwac", "compile", "A.java", "B.java", "out.wasm"]
+
+    def answer(program):
+        files = program[1]
+        with tempfile.TemporaryDirectory() as d:
+            for name, text in files.items():
+                pathlib.Path(d, name).write_text(text)
+            command = [f"{java}/bin/javac", "-XDrawDiagnostics", "-d", "out", *files] if record else [ROOT / "compiler/target/release/qahwac", "compile", *files, "out.wasm"]
             out = subprocess.run(command, cwd=d, capture_output=True, text=True).stderr
-            found = re.search(r"B\.java:(\d+:\d+): compiler\.err\.([\w.]+)", out)
-            answers.append(f"{found[1]}: {found[2]}" if found else "ok" if not out or "without a main" in out else out.strip())
-    lines = [f"{p}  =>  {a}" for p, a in zip(programs, answers)]
+        found = re.search(r"\.java:(\d+:\d+): compiler\.err\.([\w.]+)", out)
+        return f"{found[1]}: {found[2]}" if found else "ok" if not out or "without a main" in out else out.strip()
+
+    with ThreadPoolExecutor(6) as pool:
+        answers = list(pool.map(answer, programs))
+    lines = [f"{p}  =>  {a}" for (p, _), a in zip(programs, answers)]
     if record:
         FILE.write_text("\n".join(lines) + "\n")
         return 0
