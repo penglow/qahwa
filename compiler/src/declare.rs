@@ -404,12 +404,19 @@ impl Checker<'_, '_> {
         self.classes[id as usize].body = body;
         self.done(from);
     }
+    /// Reads the imports of a file, once.
     pub fn read_imports(&mut self, file: usize) {
-        self.env = Env {
-            class: NONE,
-            file,
-            ..Env::default()
-        };
+        if !self.imports[file].stars.is_empty() {
+            return;
+        }
+        let env = core::mem::replace(
+            &mut self.env,
+            Env {
+                class: NONE,
+                file,
+                ..Env::default()
+            },
+        );
         let lang = self.words.lang;
         self.imports[file].stars.push(lang);
         let (from, to) = self.open(self.p.units[file]);
@@ -420,6 +427,7 @@ impl Checker<'_, '_> {
             }
         }
         self.done(from);
+        self.env = env;
     }
     fn import(&mut self, n: usize, file: usize) {
         let k = self.kind(n);
@@ -563,6 +571,9 @@ impl Checker<'_, '_> {
     pub fn named(&mut self, found: Named, n: usize) -> Ty {
         match found {
             Named::Class(c) => {
+                if self.classes[c as usize].state == 0 && !self.env.header {
+                    self.header(c)
+                }
                 let x = &self.classes[c as usize];
                 let boxes: [&[u8]; 5] = [b"Integer", b"Long", b"Double", b"Character", b"Boolean"];
                 if x.library && !self.library_file() && boxes.contains(&self.p.names.get(x.name)) {
@@ -683,10 +694,12 @@ impl Checker<'_, '_> {
             return;
         }
         self.deep += 1;
+        self.read_imports(file);
         if outer != NONE && self.classes[outer as usize].state == 0 {
             self.header(outer);
         }
         self.classes[class as usize].state = 1;
+        let after = self.fresh.len();
         let mut sup = if class == OBJECT { NONE } else { OBJECT };
         let mut interfaces = Vec::new();
         let errors = self.p.errors.len();
@@ -771,6 +784,15 @@ impl Checker<'_, '_> {
         self.above[class as usize] = above;
         self.classes[class as usize].state = 2;
         self.deep -= 1;
+        // `javac` reads the members of a class, then those of its supertypes, then goes on with what waited.
+        if !self.classes[class as usize].library {
+            self.fresh.insert(after, class)
+        }
+        if self.deep == 0 {
+            while let Some(c) = self.fresh.pop() {
+                self.unread.push(c)
+            }
+        }
     }
     /// The class, its superclasses, then every interface once.
     pub fn all_above(&self, class: u32) -> Vec<u32> {
@@ -848,11 +870,11 @@ impl Checker<'_, '_> {
                     let mut flags = Self::flags(mods);
                     let mut ret = T_VOID;
                     let mut name = self.words.init;
+                    let result = self.kids[i];
                     if k == Ctor {
                         constructor = true;
                         self.allow(mods, &[PUBLIC, PRIVATE, PROTECTED], tok);
                     } else {
-                        ret = self.type_of(self.kids[i]);
                         name = self.word(tok);
                         i += 1;
                         if interface {
@@ -876,7 +898,12 @@ impl Checker<'_, '_> {
                     for j in i..to {
                         let c = self.kids[j];
                         match self.kind(c) {
-                            Params => variable = self.param_types(c),
+                            Params => {
+                                variable = self.param_types(c);
+                                if k == Method {
+                                    ret = self.type_of(result)
+                                }
+                            }
                             Block => body = Some(c),
                             Throws => _ = self.todo("a throws clause", c),
                             Dims => ret = self.with_dims(ret, c),

@@ -14,7 +14,7 @@ use crate::source::Program;
 use crate::stored::{STORED, Stored};
 use crate::tok::*;
 use crate::tree::*;
-use alloc::vec::Vec;
+use alloc::{collections::VecDeque, vec::Vec};
 
 pub const NONE: u32 = u32::MAX;
 /// No tree node.
@@ -264,6 +264,11 @@ pub struct Checker<'p, 'a> {
     waiting: u32,
     /// How many class headers, or names and calls joined by dots, are being read inside each other.
     pub deep: u32,
+    /// Classes whose header is read: during the outermost `header`, and those whose members are next, last first.
+    pub fresh: Vec<u32>,
+    pub unread: Vec<u32>,
+    /// Classes that the members of a checked class name. `javac` checks them before the next one of the file.
+    used: VecDeque<u32>,
     pub words: Words,
     /// The annotations of the declaration being read.
     pub notes: Vec<usize>,
@@ -317,6 +322,9 @@ impl<'p, 'a> Checker<'p, 'a> {
             env: Env::default(),
             waiting: 0,
             deep: 0,
+            fresh: Vec::new(),
+            unread: Vec::new(),
+            used: VecDeque::new(),
             words,
             notes: Vec::new(),
             written: NOWHERE,
@@ -339,8 +347,15 @@ impl<'p, 'a> Checker<'p, 'a> {
         for f in (library..files).chain(0..library) {
             c.read_imports(f);
             for class in 0..c.classes.len() as u32 {
-                if c.classes[class as usize].file == f && c.classes[class as usize].outer == NONE {
-                    c.complete(class)
+                if c.classes[class as usize].file == f {
+                    c.header(class);
+                    // Without errors the order does not matter, and the stored form wants this one.
+                    if c.classes[class as usize].library {
+                        c.members(class)
+                    }
+                    while let Some(class) = c.unread.pop() {
+                        c.members(class)
+                    }
                 }
             }
         }
@@ -348,6 +363,9 @@ impl<'p, 'a> Checker<'p, 'a> {
             let x = &c.classes[class as usize];
             if !x.library && x.outer == NONE {
                 c.class(class);
+                while let Some(class) = c.used.pop_front() {
+                    c.class(class)
+                }
                 if c.p.errors.is_empty() && c.unsupported.is_none() {
                     flow::class(&mut c, class)
                 }
@@ -355,17 +373,6 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         c.start();
         c
-    }
-    /// Reads the supertypes and members of a class, then those of the classes in it.
-    fn complete(&mut self, class: u32) {
-        self.header(class);
-        self.members(class);
-        let (from, to) = self.classes[class as usize].members;
-        for i in from..to {
-            if let Member::Class(c) = self.members[i] {
-                self.complete(c)
-            }
-        }
     }
 
     // ---- helpers ----
@@ -495,6 +502,8 @@ impl<'p, 'a> Checker<'p, 'a> {
         if x.checked || x.library {
             return;
         }
+        self.uses(class);
+        let x = &self.classes[class as usize];
         for c in [x.sup, x.outer] {
             if c != NONE && !self.classes[c as usize].checked {
                 self.class(c)
@@ -528,6 +537,30 @@ impl<'p, 'a> Checker<'p, 'a> {
         if c.implicit && self.main_of(class) == NONE {
             self.error(E::NoMain, c.tok);
         }
+    }
+    /// Notes the classes in the header of a class and in the types of its members.
+    fn uses(&mut self, class: u32) {
+        let x = &self.classes[class as usize];
+        let mut used = x.interfaces.clone();
+        for i in x.members.0..x.members.1 {
+            let (params, last) = match self.members[i] {
+                Member::Field(f) => (&[][..], self.fields[f as usize].ty),
+                Member::Method(m) => (self.types_of(m), self.methods[m as usize].ret),
+                _ => continue,
+            };
+            for &t in params.iter().chain(&[last]) {
+                let mut t = t;
+                while let Kind::Array(of) = self.types[t as usize] {
+                    t = of
+                }
+                if let Kind::Class(c) = self.types[t as usize]
+                    && !self.classes[c as usize].checked
+                {
+                    used.push(c)
+                }
+            }
+        }
+        self.used.extend(used)
     }
     /// Reports constructors that call each other in a circle.
     fn endless(&mut self, class: u32) {
