@@ -146,11 +146,7 @@ impl Linker<'_, '_, '_> {
             .methods
             .iter()
             .enumerate()
-            .filter(|(_, m)| {
-                m.class == class
-                    && m.params.1 - m.params.0 == 1
-                    && matches!(self.c.p.names.get(m.name), b"print" | b"println")
-            })
+            .filter(|(_, m)| m.class == class && m.params.1 - m.params.0 == 1 && matches!(self.c.p.names.get(m.name), b"print" | b"println"))
             .map(|(i, _)| i as u32)
             .collect();
         for m in ids {

@@ -1466,16 +1466,12 @@ impl Emitter<'_, '_, '_> {
             t => t,
         };
         let name: &[u8] = if println { b"println" } else { b"print" };
-        let m = self.c.methods.iter().position(|m| {
-            self.c.classes[m.class as usize].library
-                && self.c.p.names.get(m.name) == name
-                && self.c.params[m.params.0..m.params.1] == [ty]
-        });
-        if let Some(m) = m {
-            self.call_method(m as u32)
-        } else {
-            self.op(UNREACHABLE)
-        }
+        let m = self
+            .c
+            .methods
+            .iter()
+            .position(|m| self.c.classes[m.class as usize].library && self.c.p.names.get(m.name) == name && self.c.params[m.params.0..m.params.1] == [ty]);
+        if let Some(m) = m { self.call_method(m as u32) } else { self.op(UNREACHABLE) }
     }
     /// The methods of `Mem`.
     fn built_in(&mut self, m: u32) {
