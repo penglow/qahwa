@@ -125,6 +125,10 @@ With `Circle` as the only shape created, `twice` is:
 
 The cast cannot fail: only `Circle` was ever created among the shapes, and a value of another class cannot reach `s`, because casts to interfaces are checked. It is only there for the validator.
 
+**When the null check happens.** Java evaluates the arguments first and only then notices a null receiver, so `x.f(say())` runs `say()` even if `x` is null. The same holds for the value in `x.f = say()` and for `a[i] = say()`. So the receiver goes into a local, the arguments are evaluated, and the check comes last, just before the call or store. It may come first only when the arguments are constants or locals, as in `twice`, which has none.
+
+**Function types.** Two interfaces can declare the same method with different result types, and one method can implement both. WebAssembly's function types have a single parent, so such a method could not fit both. All selectors that share an implementing method therefore form one family with one function type, using the common result type. A caller that needs more casts the result.
+
 ### Generics, boxing, arrays, strings
 
 - **Generics** are erased. A bridge method is a method of its own in the table.
@@ -142,9 +146,9 @@ From [B5](research/b5-class-initialization.md). The order of events is measured 
 
 1. **Nothing to run**, for example only constants. No check.
 2. **Safe to run at program start:** no visible effect and cannot fail. Added later, if profiles ask for it.
-3. **Lazy.** A check exactly where Java requires it. It is dropped when the code is inside the same class, or an earlier check always ran first. A class keeps all its checks if its initializer can fail after letting an object of the class escape. It is never moved ahead of code that may not run, such as a loop with no iterations.
+3. **Lazy.** A check exactly where Java requires it. It is dropped when an earlier check on every path **completed normally**; one that threw inside a `try` does not count. It is dropped inside the class itself only if the initializer cannot fail. Creating a lambda is also a trigger, for an interface that has default methods and something to run. It is never moved ahead of code that may not run, such as a loop with no iterations.
 
-A failed initializer throws `ExceptionInInitializerError` once and `NoClassDefFoundError` afterwards.
+A failed initializer throws `ExceptionInInitializerError` once, or the original object if it was already an `Error`, and `NoClassDefFoundError` afterwards.
 
 ### Exceptions and checks
 
@@ -159,9 +163,9 @@ From [C1](research/c1-exception-handling.md) and [C2](research/c2-explicit-check
 **Stack overflow** ([C3](research/c3-stack-overflow-and-memory.md)). The engine's own error cannot be caught inside WebAssembly. So:
 
 - If nothing in the program could notice, there is no counter, and the host prints Java's `StackOverflowError` message.
-- If a `finally` or a `catch` in the student's code could see it, the whole program is compiled with a depth counter (0.3 to 0.5 ns per call) and a real Java exception. The note proposed skipping `finally` blocks; we do not, because output would silently be missing. Only a handler that prints and rethrows the same exception, as Leet70's own wrapper does, is exempt.
+- If a `finally`, a try-with-resources or a `catch` in the student's code could see it, the whole program is compiled with a depth counter (0.3 to 0.5 ns per call) and a real Java exception. The note proposed skipping `finally` blocks; we do not, because output would silently be missing. Only a handler that prints and rethrows the same exception, as Leet70's own wrapper does, is exempt.
 - Library methods are counted through a small wrapper **[idea]**, so their stored code does not change.
-- The host passes the limit, because it depends on the stack it reserved.
+- The counter adds up estimated frame sizes, not calls. A method with 200 `long` variables runs out at 40,000 levels with a 64 MB stack, long before a plain count would stop it. The host passes the limit, because it depends on the stack it reserved.
 
 **Out of memory** is reported by the host from outside the program. An impossible array size throws a real `OutOfMemoryError`.
 
@@ -170,8 +174,8 @@ From [C1](research/c1-exception-handling.md) and [C2](research/c2-explicit-check
 - **Strings** are our own objects around an array of 16-bit units, with a cached hash. `+` does not copy at once: it keeps a link to the left part, and the pieces are joined, in a loop, when the text is first read. Adding one character 1,000 times takes 16 µs this way, 175 µs with plain copying and 15 µs with the host's strings. Host strings take 4.7 ns for `charAt` and four times as long for `hashCode`. The price of the link is a test in `charAt`: 3.2 ns through a helper, against 1.9 ns without it ([B4](research/b4-strings.md)).
 - **Equal constants** are one object, so `==` on them works as in Java.
 - **Boxes** are real objects, with one shared cache for -128 to 127. WebAssembly's small integers (`i31ref`) are faster, but `==` would then give answers Java does not ([B3](research/b3-generics-boxing-arrays.md)).
-- **Arrays** are objects with the usual header, an element type and the data. All arrays of references share one storage type. Storing a reference checks the element type (about 0.8 ns) unless the value is null, the array was made here, or the element class is final.
-- **Bridges** are needed only where a parameter type gets narrower. WebAssembly's function types allow a narrower result as they are.
+- **Arrays** are objects with the usual header, an element type and the data. All arrays of references share one storage type. Storing a reference checks the element type (about 0.8 ns) unless the value is null, the element class is final, or the array was made here and the value fits the type it was made with.
+- **Bridges** are needed only where the Java erasure of a parameter gets narrower. This compares Java types, not WebAssembly types: `Consumer<Runnable>` needs a bridge that casts to `Runnable`, although both are `Object` in the output. A narrower result needs none, because of the families above.
 
 ## 5. The library
 
@@ -213,7 +217,7 @@ Pass 5 starts at `main` and follows summaries. A virtual call adds the methods o
 | Export | Meaning |
 |---|---|
 | `memory` | the buffer |
-| `run(args_len, depth_limit) -> status` | runs `main` with the arguments found in the buffer; an uncaught exception is printed as Java prints it, and gives status 1 |
+| `run(args_len, stack_limit) -> status` | runs `main` with the arguments found in the buffer; an uncaught exception is printed as Java prints it, and gives status 1 |
 
 Imports that a program does not use are left out. All state is in the instance, so a new instance is a fresh start; Leet70 makes one for each test case.
 
@@ -317,7 +321,7 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 | Overloads, boxing, varargs, promotion, constants | pass 4 decides, one conversion routine writes them; constants are computed on demand with a cycle check |
 | Lambdas, method references, captures | section 4 |
 | Exceptions, `finally`, try-with-resources, suppressed | section 4; try-with-resources is written out as nested `try` during emission |
-| `switch`, patterns, exhaustiveness, dominance | dense numbers use `br_table`, strings use hash then `equals`, patterns are tests in order; `MatchException` when nothing fits |
+| `switch`, patterns, exhaustiveness, dominance | dense numbers use `br_table`, strings use hash then `equals`, patterns are tests in order; `MatchException` when nothing fits, and around an exception from a record's accessor during matching |
 | `_`, module imports, compact files, instance `main` | parser and pass 3; a compact file is a class without a name |
 | `var`, for-each, labels, text blocks, concatenation, Unicode escapes | escapes in the lexer; the rest in passes 2 and 4 |
 | Definite assignment, unreachable code, checked exceptions | in pass 4, on the same walk, held back if there are errors |
