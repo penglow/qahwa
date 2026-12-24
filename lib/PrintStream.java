@@ -26,6 +26,7 @@ class PrintStream {
     }
 
     static void copy(int from, int count) {
+        if (count == 0) return;
         settle();
         if (count > SIZE - used) {
             flush();

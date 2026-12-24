@@ -279,8 +279,11 @@ fn scan(src: &[u8], start: usize, n: usize, u: u8, toks: &mut Toks, names: &mut 
             }
             b'\\' if d == u => return Err(Decode),
             0 if p >= n => return Ok(()),
-            // Control-Z is ignored as the last character.
-            26 if p + 1 == n => return Ok(()),
+            // Control-Z is ignored, as javac does.
+            26 => {
+                p += 1;
+                continue;
+            }
             _ => return Err(Bad(Error::IllegalChar, p)),
         };
         let (k, w) = if d == b'=' && eq != BAD {
