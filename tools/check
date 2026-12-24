@@ -21,6 +21,7 @@ GROUPS = [
         "test runner": "python3 tests/selftest/selftest.py",
         "size": f'size=$(wc -c < compiler/target/qahwa.wasm); echo "$size of {SIZE_LIMIT} bytes"; [ "$size" -le {SIZE_LIMIT} ]',
         "snippets": "tools/snippets check",
+        "compiler reuse": "mise x node@22 -- node tests/host/compiler-reuse.mjs",
         "both builds": "tools/both-builds",
         **{f"tests, Node {v}": f"QAHWA_NODE={v} tools/tests check --compiler tools/qahwac {AREAS}" for v in (22, 24, 26)},
         "printing": f"tools/compare/run tools/compare/Printing.java {200 if LONG else 2}",
