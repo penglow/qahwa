@@ -46,6 +46,11 @@ def stable(stderr):
     return re.sub(rb"(java\.lang\.StackOverflowError[^\n]*\n)(?:\tat [^\n]*\n)+", rb"\1", stderr)
 
 
+def app(text):
+    """The message of a ClassCastException names the class loader, which is the application's own in `java Main`."""
+    return re.sub(rb"loader qahwa\.oracle\.Oracle\$Loader @[0-9a-f]+", b"loader 'app'", text)
+
+
 def write_expected(path, errors, status, out, err):
     if errors:
         text = b"".join(error + b"\n" for error in errors)
@@ -84,7 +89,7 @@ def record(paths):
             problem = f"not recorded, the JDK server says '{kind}': {err.decode(errors='replace').strip()[:300]}"
             path.with_suffix(".expected").unlink(missing_ok=True)
         else:
-            write_expected(path, errors, status, out, stable(err))
+            write_expected(path, errors, status, app(out), stable(app(err)))
             if bool(errors) != path.name.startswith("Bad"):
                 problem = f"the name does not fit, javac says: {b', '.join(errors).decode() or 'ok'}"
             elif len(errors) > 1:

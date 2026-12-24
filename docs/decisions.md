@@ -88,3 +88,9 @@ One entry per decision, newest last. An entry is never rewritten; a later entry 
   | `z` | 176 KB | 2.6 ms | 0.30 ms |
 
   For a 33 KB program `z` is 0.2 ms slower than `s` the first time. Measure again when the checker handles generics, because it will do more work for each program. The sizes are from before the standard sort and maps were replaced, which saved another 9 KB.
+
+## 14. Null pointer messages name the variables (2026-12-23)
+
+- **Choice:** the text that `javac -g` leads to: `because "node.next" is null`. Variables that the compiler adds itself stay `<local9>`, with Java's numbers.
+- **Alternatives:** the text of plain `javac` (`because "<local3>.next" is null`); a shorter message of our own.
+- **Reason:** Java prints both, depending on one option, and the names are what helps a student. Tests are recorded with `-g`.

@@ -1,6 +1,6 @@
 # Status
 
-**Stage:** the design is approved. Milestone 1 is in progress; see [its plan](milestone-1.md). This page is updated after every step.
+**Stage:** the design is approved. Milestone 1 is built and in review; see [its plan](milestone-1.md). This page is updated after every step.
 
 ## Milestone 1
 
@@ -17,7 +17,11 @@
 | 9 Host files | done: `host/program.mjs` runs a module, `host/run.mjs` is the command line for it, `host/compiler.mjs` runs the compiler's WebAssembly build. Both builds give the same bytes for all 312 Java files here (`tools/both-builds`) |
 | 10 Program generator | done: `tools/fuzz/programs.py` writes random programs and compares output, exit status, traces and first errors with the JDK. After one fix (a variable read in its own initializer), 47,700 programs with 9.7 million lines of output gave no difference. `tools/fuzz/reduce.py` shrinks a program that differs. Left: the hour of running that the plan asks for |
 | 11 Speed history | done: [speed.md](speed.md). First compilation of 4.8 KB: 2.9 ms (budget 5). Compiled programs are faster than TeaVM's on 5 of 8 benchmarks, equal on 2, and 8% slower on one. Size 169 KB, over the first budget of 110 KB; see [the plan](milestone-1.md) |
-| 12 Review | not started |
+| 12 Review | running: one independent reviewer in a separate checkout |
+
+## Milestone 2
+
+The [plan](milestone-2.md) is written. No step has started.
 
 ## Done before
 

@@ -66,7 +66,7 @@ public final class Oracle {
     static long timeout = 10_000;
     static long stack = 0; // 0: the JVM's default, as for a real main thread
     static boolean alwaysIsolate = false;
-    static List<String> options = new ArrayList<>(List.of("-proc:none", "-Xlint:none", "-nowarn", "-implicit:none", "-XDrawDiagnostics"));
+    static List<String> options = new ArrayList<>(List.of("-g", "-proc:none", "-Xlint:none", "-nowarn", "-implicit:none", "-XDrawDiagnostics"));
     static final PrintStream REAL_ERR = System.err;
 
     record Program(String id, String main, LinkedHashMap<String, String> files, byte[] input) {}

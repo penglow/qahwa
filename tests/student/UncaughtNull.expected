@@ -6,6 +6,6 @@ looking up ali
 looking up sara
 9876
 looking up mona
-stderr: 156 bytes
-Exception in thread "main" java.lang.NullPointerException: Cannot read field "phone" because "<local7>" is null
+stderr: 149 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot read field "phone" because "c" is null
 	at UncaughtNull.main(UncaughtNull.java:16)
