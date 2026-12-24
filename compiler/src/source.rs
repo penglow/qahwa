@@ -4,6 +4,7 @@ use crate::lex::{self, PAD, Stop, Toks, at};
 use crate::literal::{self, Values};
 use crate::names::Names;
 use crate::parse;
+use crate::stored;
 use crate::tree::Tree;
 use alloc::vec::Vec;
 
@@ -75,7 +76,8 @@ impl Lines<'_, '_> {
 const MAX_SOURCE: usize = 1 << 23;
 
 impl<'a> Program<'a> {
-    pub fn read(files: &'a [File<'a>]) -> Program<'a> {
+    /// `stored` is the library if that is not among the files, or nothing.
+    pub fn read(files: &'a [File<'a>], stored: &[u8]) -> Program<'a> {
         let size = files.iter().map(|f| f.text.len() + PAD).sum::<usize>();
         let mut p = Program {
             files,
@@ -88,6 +90,7 @@ impl<'a> Program<'a> {
             units: Vec::new(),
             errors: Vec::new(),
         };
+        stored::names(stored, &mut p.names);
         for f in files {
             p.file(f, size > MAX_SOURCE);
         }

@@ -217,6 +217,13 @@ impl Checker<'_, '_> {
             _ => self.cst[n] != 0,
         }
     }
+    /// The methods that `IO.print` or `IO.println` can stand for.
+    pub fn printers(&self, m: u32) -> Vec<u32> {
+        let x = &self.methods[m as usize];
+        (0..self.methods.len() as u32)
+            .filter(|o| self.methods[*o as usize].class == x.class && self.methods[*o as usize].name == x.name && self.types_of(*o).len() == 1)
+            .collect()
+    }
     /// The types that the arguments of a call are converted to, and how many of them stay out of the array
     /// that a method with any number of arguments gets.
     pub fn spread(&self, n: usize) -> Option<(usize, Ty)> {

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """List what takes the space in the compiler's WebAssembly build, by source file.
 
-    tools/sizes limit BYTES     only checks compiler/target/qahwa.wasm without the text of the library
+    tools/sizes limit BYTES     only checks compiler/target/qahwa.wasm
 """
 import os, pathlib, re, subprocess, sys
 from collections import Counter
@@ -10,15 +10,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 TARGET = ROOT / "compiler/target/sizes"
 FILES = {path.stem for path in (ROOT / "compiler/src").glob("*.rs")}
 
-# As compiler/build.rs stores it.
-LIBRARY = 0
-for path in (ROOT / "lib").rglob("*.java"):
-    lines = [line.strip() for line in path.read_text().split("\n")[:-1]]
-    LIBRARY += sum(len(line.encode()) + 1 for line in lines if not line.startswith("//"))
-
 if sys.argv[1:2] == ["limit"]:
-    size = (ROOT / "compiler/target/qahwa.wasm").stat().st_size - LIBRARY
-    print(f"{size} of {sys.argv[2]} bytes, and {LIBRARY} bytes of library")
+    size = (ROOT / "compiler/target/qahwa.wasm").stat().st_size
+    print(f"{size} of {sys.argv[2]} bytes")
     sys.exit(size > int(sys.argv[2]))
 
 subprocess.run(
@@ -41,9 +35,11 @@ for (at, name), (end, _) in zip(starts, starts[1:]):
     file = re.search(r"5qahwa(?:NtB\w_)?\d+([a-z]+?)(?=Nt|NvB|\d|$)", name)
     ours = file and file[1] in FILES and not re.match(r"_RI?N?v\w*?Cs\w+?_(4core|5alloc|17compiler_builtins)", name)
     sizes[f"{file[1]}.rs" if ours else "Rust's own library"] += end - at
-sizes["constants: library in Java"] = LIBRARY
+# The stored library of the newest build.
+stored = max(TARGET.rglob("library.bin"), key=lambda path: path.stat().st_mtime).stat().st_size
+sizes["constants: the library"] = stored
 data = re.search(r"data\s*\|.*?\|\s*(\d+) bytes", tool("objdump"))
-sizes["constants: the rest"] = int(data[1]) - sizes["constants: library in Java"]
+sizes["constants: the rest"] = int(data[1]) - stored
 for name, size in sizes.most_common():
     print(f"{size:7}  {name}")
 print(f"{sum(sizes.values()):7}  total")

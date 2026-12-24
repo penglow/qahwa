@@ -37,6 +37,14 @@ impl Toks {
     pub fn truncate(&mut self, n: usize) {
         self.t.truncate(n)
     }
+    /// Adds a token of each kind, for code that has no source, and returns the first.
+    pub fn signs(&mut self) -> usize {
+        let first = self.len();
+        for k in 0..=BAD {
+            self.push(k, 0, 0)
+        }
+        first
+    }
     #[inline(always)]
     pub fn kind(&self, i: usize) -> u8 {
         self.t.get(i).map_or(EOF, |t| t.w as u8)

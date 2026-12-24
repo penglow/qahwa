@@ -1,22 +1,26 @@
-use std::{env, fs, path::Path, path::PathBuf};
-
-/// Copies the library without indentation and comments, which only cost space in the compiler.
-fn copy(from: &Path, to: &Path) {
-    println!("cargo:rerun-if-changed={}", from.display());
-    for entry in fs::read_dir(from).unwrap() {
-        let path = entry.unwrap().path();
-        let target = to.join(path.file_name().unwrap());
-        if path.is_dir() {
-            fs::create_dir_all(&target).unwrap();
-            copy(&path, &target);
-        } else if path.extension().is_some_and(|e| e == "java") {
-            println!("cargo:rerun-if-changed={}", path.display());
-            let text = fs::read_to_string(&path).unwrap();
-            let compact: String = text.lines().map(str::trim).filter(|l| !l.starts_with("//")).map(|l| format!("{l}\n")).collect();
-            fs::write(target, compact).unwrap();
-        }
-    }
+//! Checks the library with the compiler's own checker and stores the result for the compiler.
+#![allow(dead_code, non_upper_case_globals)]
+#![recursion_limit = "512"]
+extern crate alloc;
+macro_rules! modules {
+    ($($name:ident $path:literal)*) => { $(#[path = $path] mod $name;)* };
 }
+modules! {
+    check "src/check.rs" declare "src/declare.rs" errors "src/errors.rs" expr "src/expr.rs" flow "src/flow.rs"
+    fold "src/fold.rs" lex "src/lex.rs" link "src/link.rs" literal "src/literal.rs" names "src/names.rs" num "src/num.rs"
+    parse "src/parse.rs" resolve "src/resolve.rs" source "src/source.rs" store "store.rs" stored "src/stored.rs"
+    tok "src/tok.rs" tree "src/tree.rs"
+}
+use source::{File, Program};
+
 fn main() {
-    copy(Path::new("../lib"), &PathBuf::from(env::var("OUT_DIR").unwrap()));
+    println!("cargo:rerun-if-changed=../lib");
+    println!("cargo:rerun-if-changed=src");
+    println!("cargo:rerun-if-changed=store.rs");
+    let list = std::fs::read_to_string("../lib/files").unwrap();
+    let texts: Vec<Vec<u8>> = list.lines().map(|f| std::fs::read(format!("../lib/{f}")).unwrap()).collect();
+    let files: Vec<File> = list.lines().zip(&texts).map(|(name, text)| File { name, text }).collect();
+    let mut p = Program::read(&files, &[]);
+    let library = store::store(&mut check::Checker::new(&mut p, 0, &[]));
+    std::fs::write(format!("{}/library.bin", std::env::var("OUT_DIR").unwrap()), library).unwrap();
 }

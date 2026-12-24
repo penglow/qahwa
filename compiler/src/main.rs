@@ -1,6 +1,6 @@
 //! `qahwac compile FILE.java OUT.wasm`, and for tests `qahwac parse|check FILE.java...`, which print one
 //! line per file, and `qahwac time FILE.java`, which prints how long each pass takes.
-use qahwa::{File, LIBRARY, Outcome, Program, compile};
+use qahwa::{File, Outcome, Program, compile, compile_with};
 use std::process::exit;
 use std::time::Instant;
 
@@ -35,6 +35,20 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let (mode, paths) = match args[..] {
+        // With the library from its sources in the folder LIB, to check the stored one.
+        ["compile-with", lib, path, out] => {
+            let list = String::from_utf8(read(&format!("{lib}/files"))).unwrap_or_default();
+            let texts: Vec<Vec<u8>> = list.lines().map(|f| read(&format!("{lib}/{f}"))).collect();
+            let main = read(path);
+            let name = path.rsplit('/').next().unwrap_or(path);
+            let mut files = vec![File { name, text: &main }];
+            files.extend(list.lines().zip(&texts).map(|(name, text)| File { name, text }));
+            match compile_with(&files, 1, &[], false, |_| {}) {
+                Outcome::Module(m) => std::fs::write(out, m).unwrap_or_else(|_| exit(3)),
+                _ => exit(1),
+            }
+            return;
+        }
         ["compile", ref paths @ .., out] if !paths.is_empty() => {
             let texts: Vec<Vec<u8>> = paths.iter().map(|p| read(p)).collect();
             let name = |p: &'_ str| p.rsplit('/').next().unwrap_or(p).to_string();
@@ -44,7 +58,7 @@ fn main() {
             let place = |file: usize| match files.get(file) {
                 Some(_) if files.len() == 1 => String::new(),
                 Some(f) => format!("{}:", f.name),
-                None => format!("{}:", LIBRARY[file - files.len()].name),
+                None => "library:".to_string(),
             };
             match compile(&files, false, |_| {}) {
                 Outcome::Module(m) => {
@@ -81,7 +95,7 @@ fn main() {
             text: &text,
         }];
         let errors = if mode == "parse" {
-            Program::read(&files).diagnostics()
+            Program::read(&files, &[]).diagnostics()
         } else {
             match compile(&files, true, |_| {}) {
                 Outcome::Module(_) => Vec::new(),

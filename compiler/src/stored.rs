@@ -1,0 +1,676 @@
+//! The library in the compiler: the signatures of all its classes, which every compilation reads first,
+//! and the checked code of its methods, which is unpacked when a program needs it.
+//!
+//! `compiler/store.rs` writes this form when the compiler is built. Numbers have seven bits per byte, the
+//! lowest first. The code is the tree in prefix order: an operation, then its parts. What follows from the
+//! parts, such as the type of `a + b`, is not stored.
+use crate::check::*;
+use crate::fold::*;
+use crate::literal::Value;
+use crate::names::Names;
+use crate::tok::*;
+use crate::tree::*;
+use alloc::vec::Vec;
+
+/// In the place of a node: the rest is where its code is stored.
+pub const STORED: usize = 1 << 31;
+
+macro_rules! ops {
+    ($($n:ident $size:expr;)*) => { ops!(@ 0; $($n $size;)*); };
+    (@ $i:expr; $h:ident $s:expr; $($t:tt)*) => { #[allow(dead_code)] pub const $h: u8 = $i; ops!(@ $i + $s; $($t)*); };
+    (@ $i:expr;) => {};
+}
+// The number behind a name is how many operations it stands for: the lowest is for the first operator or
+// for the number 0.
+ops! {
+    // Constants: of any type below `int`, then one for each larger type.
+    O_SMALL 1; O_INT 1; O_LONG 1; O_FLOAT 1; O_DOUBLE 1; O_STRING 1; O_CHAR 1; O_NULL 1;
+    // Small numbers, from -1 on.
+    O_NUMBER 18;
+    O_LOCAL 1; O_LOCALS 16;
+    O_FIELD 1; O_OF 1; O_LENGTH 1; O_INDEX 1; O_THIS 1; O_SUPER 1;
+    O_CALL 1; O_ON 1; O_CALL_ANY 1; O_CONSTRUCT 2; O_NEW 1; O_NEW_ANY 1;
+    O_ARRAY 1; O_ARRAYS 1; O_FILLED 1;
+    // + - ! ~
+    O_UNARY 4;
+    // ++x --x x++ x--
+    O_COUNT 4;
+    O_BINARY 19; O_ASSIGN 12;
+    // Without and with parentheses around them.
+    O_COND 2; O_CHOOSE 2;
+    O_CAST 1; O_IS 1;
+    // Statements. An expression in the place of one is a statement too.
+    O_BLOCK 1; O_VAR 1; O_VAR_SET 1; O_VAR_CONST 1; O_VARS 1;
+    O_IF 1; O_IF_ELSE 1; O_WHILE 1; O_DO 1; O_FOR 1; O_EACH 1; O_LABEL 1;
+    O_BREAK 1; O_CONTINUE 1; O_YIELD 1; O_RETURN 1; O_LEAVE 1; O_SWITCH 1; O_DEFAULT 1; O_EMPTY 1;
+}
+/// Bits in the first number of `O_CALL_ANY` and `O_NEW_ANY`, whose rest is how many arguments there are.
+pub const WITH_OBJECT: u32 = 4;
+
+pub struct Reader<'a> {
+    pub all: &'a [u8],
+    pub at: usize,
+}
+impl<'a> Reader<'a> {
+    fn byte(&mut self) -> u8 {
+        self.at += 1;
+        self.all.get(self.at - 1).copied().unwrap_or(0)
+    }
+    fn long(&mut self) -> u64 {
+        let (mut v, mut shift) = (0, 0);
+        loop {
+            let b = self.byte();
+            v |= ((b & 127) as u64) << (shift & 63);
+            shift += 7;
+            if b < 128 {
+                return v;
+            }
+        }
+    }
+    fn number(&mut self) -> u32 {
+        self.long() as u32
+    }
+    /// A number with a sign, which is its lowest bit.
+    fn signed(&mut self) -> i64 {
+        let v = self.long();
+        (v >> 1) as i64 ^ -((v & 1) as i64)
+    }
+    fn bytes(&mut self, n: usize) -> &'a [u8] {
+        self.at += n;
+        self.all.get(self.at - n..self.at).unwrap_or(&[])
+    }
+    fn text(&mut self) -> &'a [u8] {
+        let n = self.number() as usize;
+        self.bytes(n)
+    }
+    /// 0 for `NONE`.
+    fn maybe(&mut self) -> u32 {
+        self.number().wrapping_sub(1)
+    }
+}
+/// Enters the names of the library, which come first in this form and get the first numbers.
+pub fn names(library: &[u8], names: &mut Names) {
+    let mut r = Reader { all: library, at: 0 };
+    for _ in 0..r.number() {
+        names.id(r.text());
+    }
+}
+
+impl Checker<'_, '_> {
+    /// Enters the classes of the library with their members.
+    pub fn read_library(&mut self, library: &'static [u8]) {
+        let r = &mut Reader { all: library, at: 0 };
+        for _ in 0..r.number() {
+            r.text();
+        }
+        let count = r.number();
+        for id in 0..count {
+            let (name, package) = (r.maybe(), r.maybe());
+            let (flags, outer, sup) = (r.number() as u16, r.maybe(), r.maybe());
+            let interfaces: Vec<u32> = (0..r.number()).map(|_| r.number()).collect();
+            self.new_class(Class {
+                name,
+                package,
+                flags,
+                outer,
+                sup,
+                interfaces,
+                library: true,
+                file: self.library,
+                state: 2,
+                checked: true,
+                next: self.class_of[name as usize],
+                ..Class::default()
+            });
+            self.class_of[name as usize] = id;
+        }
+        for id in 0..count {
+            self.above[id as usize] = self.all_above(id);
+        }
+        for _ in 0..r.number() {
+            let of = r.number();
+            self.array(of, 0);
+        }
+        // Where the code of the next method or field starts.
+        let mut code = STORED;
+        let place = |code: &mut usize, r: &mut Reader| {
+            *code += r.number() as usize;
+            *code
+        };
+        for class in 0..count {
+            let start = self.members.len();
+            for _ in 0..r.number() {
+                let kind = r.number();
+                let flags = (kind >> 2) as u16;
+                let node = code;
+                match kind & 3 {
+                    0 => self.members.push(Member::Class(kind >> 2)),
+                    1 => {
+                        let v = Var {
+                            name: r.number(),
+                            ty: r.number(),
+                            flags,
+                            node,
+                            class,
+                            ..Var::default()
+                        };
+                        if flags & HAS_INIT != 0 {
+                            place(&mut code, r);
+                        }
+                        self.enter_field(v)
+                    }
+                    more => {
+                        let (name, ret) = (r.number(), r.number());
+                        let first = self.params.len();
+                        for _ in 0..r.number() {
+                            self.params.push(r.number())
+                        }
+                        if more == 3 {
+                            place(&mut code, r);
+                        }
+                        self.enter_method(Method {
+                            class,
+                            name,
+                            node: if more == 3 { node } else { NOWHERE },
+                            params: (first, self.params.len()),
+                            ret,
+                            flags,
+                            ..Method::default()
+                        });
+                    }
+                }
+            }
+            self.classes[class as usize].members = (start, self.members.len());
+        }
+        self.stored = Stored {
+            code: library.get(r.at..).unwrap_or(&[]),
+            signs: self.p.toks.signs(),
+        };
+    }
+    /// Unpacks the first value of a field.
+    pub fn unpack_field(&mut self, f: u32) {
+        let v = &self.fields[f as usize];
+        let (class, from) = (v.class, self.p.tree.len());
+        let mut u = Unpacker::new(self, class, v.node);
+        u.code();
+        u.push(VarDecl, 0, from, ERR, f | FIELD);
+        self.fields[f as usize].node = self.p.tree.len() - 1;
+    }
+    /// Unpacks a method: its parameters, its body, and the declaration.
+    pub fn unpack_method(&mut self, m: u32) {
+        let x = &self.methods[m as usize];
+        let (class, params, ctor, from) = (x.class, x.params, x.name == self.words.init, self.p.tree.len());
+        let mut u = Unpacker::new(self, class, x.node);
+        if ctor {
+            let sup = u.r.maybe();
+            u.c.methods[m as usize].sup = (sup != NONE).then_some(sup);
+        }
+        for i in params.0..params.1 {
+            let (name, ty) = (u.r.number(), u.c.params[i]);
+            let from = u.c.p.tree.len();
+            u.local(Param, name, ty, 0, from);
+        }
+        u.code();
+        let call = u.call;
+        u.push(Method, 0, from, ERR, m);
+        let end = self.p.tree.len() - 1;
+        let x = &mut self.methods[m as usize];
+        (x.node, x.body, x.call) = (end, Some(end - 1), call);
+    }
+}
+/// The stored code of the library, and what it needs in the tables of a compilation.
+#[derive(Default, Clone, Copy)]
+pub struct Stored {
+    pub code: &'static [u8],
+    /// The first of the tokens that stand for the operators in stored code: one of each kind.
+    signs: usize,
+}
+
+/// Turns the stored form of one method or value into nodes at the end of the tree.
+struct Unpacker<'x, 'p, 'a> {
+    c: &'x mut Checker<'p, 'a>,
+    r: Reader<'static>,
+    class: u32,
+    first_field: u32,
+    first_method: u32,
+    first_local: u32,
+    /// How many statements are open that `break`, `continue` or `yield` can name.
+    depth: u32,
+    /// Those statements that name one: their nodes, and how many others lie around it.
+    jumps: Vec<(usize, u32)>,
+    call: Option<usize>,
+}
+impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
+    fn new(c: &'x mut Checker<'p, 'a>, class: u32, at: usize) -> Self {
+        let r = Reader {
+            all: c.stored.code,
+            at: at - STORED,
+        };
+        let first_local = c.locals.len() as u32;
+        let (first_field, first_method) = c.firsts(class);
+        Unpacker {
+            c,
+            r,
+            class,
+            first_field,
+            first_method,
+            first_local,
+            depth: 0,
+            jumps: Vec::new(),
+            call: None,
+        }
+    }
+    fn push(&mut self, kind: u8, sign: u8, from: usize, ty: Ty, sym: u32) -> usize {
+        let c = &mut *self.c;
+        c.p.tree.node(kind, c.stored.signs + sign as usize, from);
+        c.ty.push(ty);
+        c.sym.push(sym);
+        c.marks.push(0);
+        c.cst.push(0);
+        c.p.tree.len() - 1
+    }
+    fn leaf(&mut self, kind: u8) {
+        let from = self.len();
+        self.push(kind, 0, from, ERR, NONE);
+    }
+    fn len(&self) -> usize {
+        self.c.p.tree.len()
+    }
+    /// The type of the node that ends before `end`.
+    fn ty(&self, end: usize) -> Ty {
+        self.c.ty[end - 1]
+    }
+    fn constant(&mut self, ty: Ty, v: Value) {
+        let from = self.len();
+        let n = self.push(if ty == T_STRING { LitStr } else { LitInt }, 0, from, ty, NONE);
+        self.c.set(n, v)
+    }
+    fn local(&mut self, kind: u8, name: u32, ty: Ty, flags: u16, from: usize) {
+        let id = self.c.locals.len() as u32;
+        self.c.locals.push(Var {
+            name,
+            ty,
+            flags,
+            ..Var::default()
+        });
+        self.push(kind, 0, from, ERR, id);
+    }
+    /// Members of the class itself are close.
+    fn near(&mut self, first: u32) -> u32 {
+        (first as i64 + self.r.signed()) as u32
+    }
+    fn many(&mut self, count: u32) {
+        for _ in 0..count {
+            self.code();
+        }
+    }
+    fn args(&mut self, count: u32) {
+        let from = self.len();
+        self.many(count);
+        self.push(Args, 0, from, ERR, NONE);
+    }
+    fn params(&self, m: u32) -> u32 {
+        self.c.types_of(m).len() as u32
+    }
+    /// The parts of a statement that can be left, and then the statement.
+    fn target(&mut self, kind: u8, from: usize, ty: Ty, sym: u32, parts: impl FnOnce(&mut Self)) {
+        self.depth += 1;
+        parts(self);
+        self.depth -= 1;
+        let n = self.push(kind, 0, from, ty, sym);
+        for (jump, to) in core::mem::take(&mut self.jumps) {
+            if to != self.depth {
+                self.jumps.push((jump, to));
+                continue;
+            }
+            self.c.sym[jump] = n as u32;
+            if self.c.kind(jump) == Continue {
+                self.c.sym[n] = 1 // the loop needs a place to continue at
+            }
+        }
+    }
+    fn switch(&mut self, kind: u8, from: usize, ty: Ty) {
+        self.code();
+        self.leaf(SwitchMark);
+        self.target(kind, from, ty, 0, |u| {
+            for _ in 0..u.r.number() {
+                let from = u.len();
+                let labels = u.r.number();
+                u.many(labels >> 1);
+                u.leaf(CaseMark);
+                let arrow = labels & 1 != 0;
+                let count = if arrow { 1 } else { u.r.number() };
+                u.statements(count);
+                u.push(if arrow { CaseArrow } else { CaseGroup }, 0, from, ERR, NONE);
+            }
+        });
+    }
+    fn statements(&mut self, count: u32) {
+        for _ in 0..count {
+            self.statement()
+        }
+    }
+    fn statement(&mut self) {
+        let from = self.len();
+        if self.code() {
+            self.push(ExprStmt, 0, from, ERR, NONE);
+        }
+    }
+    fn variable(&mut self, op: u8) {
+        let from = self.len();
+        let (name, ty) = (self.r.number(), self.r.number());
+        // It gets its number before those in its first value.
+        let id = self.c.locals.len();
+        self.c.locals.push(Var {
+            name,
+            ty,
+            flags: if op == O_VAR { 0 } else { HAS_INIT },
+            ..Var::default()
+        });
+        if op != O_VAR {
+            self.code();
+        }
+        if op == O_VAR_CONST
+            && let Some(v) = self.c.value(self.len() - 1)
+        {
+            self.c.locals[id].cst = self.c.p.values.add(convert(v, ty)) + 1
+        }
+        self.push(VarDecl, 0, from, ERR, id as u32);
+    }
+    fn field(&mut self, kind: u8, from: usize) {
+        let f = self.near(self.first_field);
+        let ty = self.c.fields[f as usize].ty;
+        self.push(kind, 0, from, ty, f | FIELD);
+    }
+    /// The type of a call's result. The `clone` of an array gives the type of the array.
+    fn call(&mut self, from: usize, m: u32, object: Ty, marks: u8) -> usize {
+        let x = &self.c.methods[m as usize];
+        let ty = if x.name == self.c.words.clone && self.c.element(object) != ERR {
+            object
+        } else {
+            x.ret
+        };
+        let n = self.push(Call, 0, from, ty, m);
+        self.c.marks[n] = marks;
+        n
+    }
+    /// Unpacks one operation with its parts, and returns whether it is an expression.
+    fn code(&mut self) -> bool {
+        let from = self.len();
+        let op = self.r.byte();
+        // The operator of a group, or the number that the operation stands for.
+        let nth = |first: u8| op - first;
+        match op {
+            O_SMALL => {
+                let ty = self.r.number();
+                let v = self.r.signed() as i32;
+                self.constant(ty, Value::Int(v))
+            }
+            O_INT => {
+                let v = self.r.signed() as i32;
+                self.constant(T_INT, Value::Int(v))
+            }
+            O_NUMBER..O_LOCAL => self.constant(T_INT, Value::Int(nth(O_NUMBER) as i32 - 1)),
+            O_CHAR => {
+                let v = self.r.number() as i32;
+                self.constant(T_CHAR, Value::Int(v))
+            }
+            O_LONG => {
+                let v = self.r.signed();
+                self.constant(T_LONG, Value::Long(v))
+            }
+            O_FLOAT => {
+                let v = self.r.bytes(4).try_into().map_or(0.0, f32::from_le_bytes);
+                self.constant(T_FLOAT, Value::Float(v))
+            }
+            O_DOUBLE => {
+                let v = self.r.bytes(8).try_into().map_or(0.0, f64::from_le_bytes);
+                self.constant(T_DOUBLE, Value::Double(v))
+            }
+            O_STRING => {
+                let text = self.r.text().to_vec();
+                let v = self.c.p.values.string(text);
+                self.constant(T_STRING, v)
+            }
+            O_NULL => _ = self.push(LitNull, 0, from, T_NULL, NONE),
+            O_LOCAL..O_FIELD => {
+                let l = self.first_local + if op == O_LOCAL { self.r.number() } else { nth(O_LOCALS) as u32 };
+                let ty = self.c.locals[l as usize].ty;
+                self.push(Name, 0, from, ty, l);
+            }
+            O_FIELD => self.field(Name, from),
+            O_OF => {
+                self.code();
+                self.field(FieldGet, from)
+            }
+            O_LENGTH => {
+                self.code();
+                self.push(FieldGet, 0, from, T_INT, LENGTH);
+            }
+            O_INDEX => {
+                self.code();
+                let ty = self.c.element(self.ty(self.len()));
+                self.code();
+                self.push(Index, 0, from, ty, NONE);
+            }
+            O_THIS => {
+                let ty = self.c.classes[self.class as usize].ty;
+                self.push(This, 0, from, ty, NONE);
+            }
+            O_SUPER => self.leaf(Super),
+            O_CALL | O_ON => {
+                let m = self.near(self.first_method);
+                let mut object = ERR;
+                if op == O_ON {
+                    self.code();
+                    object = self.ty(self.len())
+                }
+                self.args(self.params(m));
+                self.call(from, m, object, 0);
+            }
+            O_CALL_ANY => {
+                let (m, how) = (self.near(self.first_method), self.r.number());
+                let mut object = ERR;
+                if how & WITH_OBJECT != 0 {
+                    self.code();
+                    object = self.ty(self.len())
+                }
+                self.args(how >> 3);
+                self.call(from, m, object, SPREAD * (how & 1) as u8 | EXACT * (how >> 1 & 1) as u8);
+            }
+            // `this(...)`, `super(...)`
+            O_CONSTRUCT..O_NEW => {
+                let m = self.near(self.first_method);
+                self.args(self.params(m));
+                let sign = if op == O_CONSTRUCT { THIS } else { SUPER };
+                self.call = Some(self.push(Call, sign, from, T_VOID, m));
+            }
+            O_NEW | O_NEW_ANY => {
+                let m = self.near(self.first_method);
+                let count = if op == O_NEW { self.params(m) } else { self.r.number() };
+                self.args(count);
+                let ty = self.c.classes[self.c.methods[m as usize].class as usize].ty;
+                let n = self.push(New, 0, from, ty, m);
+                self.c.marks[n] = if op == O_NEW { 0 } else { SPREAD };
+            }
+            O_ARRAY | O_ARRAYS => {
+                let ty = self.r.number();
+                for _ in 0..if op == O_ARRAY { 1 } else { self.r.number() } {
+                    let from = self.len();
+                    self.code();
+                    self.push(DimExpr, 0, from, ERR, NONE);
+                }
+                self.push(NewArray, 0, from, ty, NONE);
+            }
+            O_FILLED => {
+                let (ty, count) = (self.r.number(), self.r.number());
+                self.many(count);
+                self.push(ArrayInit, 0, from, ty, NONE);
+            }
+            O_UNARY..O_COUNT => {
+                self.code();
+                let sign = [PLUS, MINUS, BANG, TILDE][nth(O_UNARY) as usize];
+                let ty = self.ty(self.len());
+                self.push(Unary, sign, from, if ty == T_BOOL { ty } else { promote(ty) }, NONE);
+            }
+            O_COUNT..O_BINARY => {
+                self.code();
+                let ty = self.ty(self.len());
+                let kind = if nth(O_COUNT) < 2 { PreInc } else { PostInc };
+                self.push(kind, PLUSPLUS + nth(O_COUNT) % 2, from, ty, NONE);
+            }
+            O_BINARY..O_ASSIGN => {
+                let sign = PLUS + nth(O_BINARY);
+                self.code();
+                let left = self.ty(self.len());
+                match sign {
+                    ANDAND => self.leaf(AndMark),
+                    OROR => self.leaf(OrMark),
+                    _ => {}
+                }
+                self.code();
+                let ty = operator(sign, left, self.ty(self.len())).map_or(ERR, |t| t.1);
+                let kind = match sign {
+                    ANDAND => And,
+                    OROR => Or,
+                    SHR => BinShr,
+                    USHR => BinUshr,
+                    GE => BinGe,
+                    _ => Binary,
+                };
+                self.push(kind, sign, from, ty, NONE);
+            }
+            O_ASSIGN..O_COND => {
+                self.code();
+                let ty = self.ty(self.len());
+                self.code();
+                let kind = if op == O_ASSIGN { Assign } else { AssignOp };
+                self.push(kind, ASSIGN + nth(O_ASSIGN), from, ty, NONE);
+            }
+            O_COND..O_CHOOSE => {
+                let ty = self.r.number();
+                self.code();
+                self.leaf(CondMark);
+                self.code();
+                self.leaf(CondElse);
+                self.code();
+                let n = self.push(Cond, 0, from, ty, NONE);
+                if op != O_COND {
+                    self.c.p.tree.mark_paren(n, 0)
+                }
+            }
+            O_CHOOSE..O_CAST => {
+                let ty = self.r.number();
+                self.switch(SwitchExpr, from, ty);
+                if op != O_CHOOSE {
+                    let n = self.len() - 1;
+                    self.c.p.tree.mark_paren(n, 0)
+                }
+            }
+            O_CAST => {
+                let ty = self.r.number();
+                self.code();
+                self.push(Cast, 0, from, ty, NONE);
+            }
+            O_IS => {
+                let ty = self.r.number();
+                self.code();
+                let end = self.len();
+                self.push(TyName, 0, end, ty, NONE);
+                self.push(InstanceOf, 0, from, T_BOOL, NONE);
+            }
+            _ => {
+                self.other(op, from);
+                return false;
+            }
+        }
+        true
+    }
+    /// The statements.
+    fn other(&mut self, op: u8, from: usize) {
+        match op {
+            O_BLOCK => {
+                self.leaf(BlockMark);
+                let count = self.r.number();
+                self.statements(count);
+                self.push(Block, 0, from, ERR, NONE);
+            }
+            O_VAR..=O_VAR_CONST => {
+                self.variable(op);
+                self.push(LocalVar, 0, from, ERR, NONE);
+            }
+            O_VARS => {
+                for _ in 0..self.r.number() {
+                    let op = self.r.byte();
+                    self.variable(op)
+                }
+                self.push(LocalVar, 0, from, ERR, NONE);
+            }
+            O_IF | O_IF_ELSE => {
+                self.code();
+                self.leaf(ThenMark);
+                self.statement();
+                if op == O_IF_ELSE {
+                    self.leaf(ElseMark);
+                    self.statement()
+                }
+                self.push(If, 0, from, ERR, NONE);
+            }
+            O_WHILE => self.target(While, from, ERR, NONE, |u| {
+                u.leaf(LoopMark);
+                u.code();
+                u.leaf(BodyMark);
+                u.statement()
+            }),
+            O_DO => self.target(Do, from, ERR, NONE, |u| {
+                u.leaf(LoopMark);
+                u.statement();
+                u.leaf(BodyMark);
+                u.code();
+            }),
+            O_FOR => self.target(For, from, ERR, NONE, |u| {
+                let head = u.r.number();
+                if head < 2 {
+                    u.leaf(ForNone)
+                }
+                u.statements(head >> 1);
+                u.leaf(LoopMark);
+                if head & 1 == 0 {
+                    u.leaf(ForNone)
+                } else {
+                    u.code();
+                }
+                u.leaf(BodyMark);
+                let from = u.len();
+                let count = u.r.number();
+                u.statements(count);
+                u.push(ForUpdate, 0, from, ERR, NONE);
+                u.statement()
+            }),
+            O_EACH => self.target(ForEach, from, ERR, NONE, |u| {
+                let (name, ty) = (u.r.number(), u.r.number());
+                u.local(Param, name, ty, 0, from);
+                u.code();
+                u.leaf(BodyMark);
+                u.statement()
+            }),
+            O_LABEL => self.target(Label, from, ERR, NONE, |u| u.statement()),
+            O_BREAK | O_CONTINUE | O_YIELD => {
+                let to = self.depth - 1 - self.r.number();
+                if op == O_YIELD {
+                    self.code();
+                }
+                let n = self.push([Break, Continue, Yield][(op - O_BREAK) as usize], 0, from, ERR, NONE);
+                self.jumps.push((n, to))
+            }
+            O_RETURN => {
+                self.code();
+                self.push(Return, 0, from, ERR, NONE);
+            }
+            O_LEAVE => self.leaf(ReturnVoid),
+            O_SWITCH => self.switch(Switch, from, ERR),
+            O_DEFAULT => self.leaf(CaseDefault),
+            _ => self.leaf(Empty),
+        }
+    }
+}

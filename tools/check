@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LONG = sys.argv[1:] == ["long"]
-SIZE_LIMIT = 260_000  # bytes of compiler/target/qahwa.wasm without the text of the library; the reasons are in docs/milestone-2.md
+SIZE_LIMIT = 330_000  # bytes of compiler/target/qahwa.wasm; the reasons are in docs/milestone-2.md
 AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings"
 
 # Checks in one group run at the same time. A search uses all processors, so it is alone.
@@ -23,7 +23,8 @@ GROUPS = [
         "snippets": "tools/snippets check",
         "compiler reuse": "mise x node@22 -- node tests/host/compiler-reuse.mjs",
         "unused code": "python3 tests/host/unused.py",
-**{f"library, {name}": f"tools/compare/methods {name} {seed} {n}" for name, seed, n in (("Strings", 1, 40000), ("Library", 1, 20000))},
+        "stored library": "tools/compare/stored",
+        **{f"library, {name}": f"tools/compare/methods {name} {seed} {n}" for name, seed, n in (("Strings", 1, 40000), ("Library", 1, 20000))},
         "failures": "tools/compare/failures",
         "both builds": "tools/both-builds",
         **{f"tests, Node {v}": f"QAHWA_NODE={v} tools/tests check --compiler tools/qahwac {AREAS}" for v in (22, 24, 26)},

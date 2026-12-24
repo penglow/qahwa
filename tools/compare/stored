@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Compile programs with the stored library and with its sources; the modules must be the same byte for byte.
+
+    tools/compare/stored [FILE.java...]     # without files: all tests, and the programs that call every method
+"""
+import pathlib, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
+QAHWAC = ROOT / "compiler/target/release/qahwac"
+files = [pathlib.Path(f) for f in sys.argv[1:]] or [*(ROOT / "tests").rglob("*.java"), *(ROOT / "tools/compare").glob("*.java")]
+
+
+def compile(folder, *arguments):
+    out = folder / f"{arguments[0]}.wasm"
+    done = subprocess.run([QAHWAC, *arguments, out], capture_output=True)
+    return out.read_bytes() if done.returncode == 0 else b""
+
+
+def differs(file):
+    with tempfile.TemporaryDirectory() as folder:
+        folder = pathlib.Path(folder)
+        stored = compile(folder, "compile", file)
+        return (len(stored) > 0, stored != compile(folder, "compile-with", ROOT / "lib", file))
+
+
+with ThreadPoolExecutor() as pool:
+    results = list(zip(files, pool.map(differs, files)))
+bad = [str(f) for f, (_, different) in results if different]
+print("\n".join(bad[:20]))
+print(f"{len(files)} programs, {sum(ok for _, (ok, _) in results)} modules, {len(bad)} different")
+sys.exit(bool(bad))

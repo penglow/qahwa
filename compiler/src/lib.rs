@@ -22,6 +22,7 @@ mod objects;
 mod parse;
 mod resolve;
 mod source;
+mod stored;
 mod tok;
 mod tree;
 mod types;
@@ -34,19 +35,8 @@ pub use check::Checker;
 pub use errors::Error;
 pub use source::{Diagnostic, File, Program};
 
-/// The part of the library written in Java, which is compiled together with each program.
-macro_rules! library {
-    ($($name:literal)*) => { [$(File { name: $name, text: include_bytes!(concat!(env!("OUT_DIR"), "/", $name)) }),*] };
-}
-/// `Object` and `String` come first; the checker counts on that.
-pub const LIBRARY: [File; 32] = library!(
-    "java/lang/Object.java" "java/lang/String.java" "java/lang/CharSequence.java" "java/lang/StringBuilder.java"
-    "java/lang/Class.java" "java/lang/System.java" "java/lang/IO.java" "java/lang/Math.java" "java/lang/Boolean.java"
-    "java/lang/Character.java" "java/lang/Integer.java" "java/lang/Long.java" "java/lang/Double.java" "java/io/PrintStream.java"
-    "qahwa/Mem.java" "qahwa/Numbers.java" "qahwa/Out.java" "qahwa/Uncaught.java" "qahwa/Chars.java" "qahwa/Fail.java"
-    "qahwa/Start.java" "qahwa/Text.java" "qahwa/Pool.java" "qahwa/Parse.java" "qahwa/Pattern.java" "qahwa/Unicode.java" "qahwa/Tables.java"
-    "qahwa/Utf8.java" "qahwa/Real.java" "qahwa/Sun.java" "qahwa/Angle.java" "qahwa/Copy.java"
-);
+/// The library, as `stored.rs` describes it. The build script makes it from the sources in `lib`.
+static LIBRARY: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/library.bin"));
 
 pub enum Outcome {
     Module(Vec<u8>),
@@ -55,15 +45,17 @@ pub enum Outcome {
     Unsupported(&'static str, usize, u32, u32),
 }
 /// Compiles a program of one or more files. `done` is called with the name of each pass at its end.
-pub fn compile(files: &[File], check_only: bool, mut done: impl FnMut(&'static str)) -> Outcome {
-    let mut all: Vec<File> = files.to_vec();
-    all.extend(LIBRARY);
-    let mut p = Program::read(&all);
+pub fn compile(files: &[File], check_only: bool, done: impl FnMut(&'static str)) -> Outcome {
+    compile_with(files, files.len(), LIBRARY, check_only, done)
+}
+/// The same for a library in Java, which is all files from the number `library` on, if there are any.
+pub fn compile_with(files: &[File], library: usize, stored: &'static [u8], check_only: bool, mut done: impl FnMut(&'static str)) -> Outcome {
+    let mut p = Program::read(files, stored);
     done("lex and parse");
     if !p.errors.is_empty() {
         return Outcome::Wrong(p.diagnostics());
     }
-    let mut c = Checker::new(&mut p, files.len());
+    let mut c = Checker::new(&mut p, library, stored);
     done("check");
     let mut todo = c.unsupported;
     if c.p.errors.is_empty() && todo.is_none() && !check_only {

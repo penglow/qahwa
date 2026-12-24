@@ -246,7 +246,7 @@ impl Checker<'_, '_> {
         }
         self.done(from);
     }
-    fn new_class(&mut self, mut c: Class) -> u32 {
+    pub fn new_class(&mut self, mut c: Class) -> u32 {
         let id = self.classes.len() as u32;
         c.ty = self.new_type(Kind::Class(id));
         self.classes.push(c);
@@ -755,15 +755,9 @@ impl Checker<'_, '_> {
         if self.p.errors.len() > errors {
             (sup, interfaces) = (OBJECT, Vec::new())
         }
-        // The class, its superclasses, then every interface once.
-        let mut above = alloc::vec![class];
-        for s in core::iter::once(sup).chain(interfaces.iter().copied()).filter(|s| *s != NONE) {
-            for x in &self.above[s as usize] {
-                if !above.contains(x) {
-                    above.push(*x)
-                }
-            }
-        }
+        let c = &mut self.classes[class as usize];
+        (c.sup, c.interfaces) = (sup, interfaces);
+        let mut above = self.all_above(class);
         let mut links = 0;
         let mut s = sup;
         while s != NONE {
@@ -775,9 +769,21 @@ impl Checker<'_, '_> {
             above.truncate(1);
         }
         self.above[class as usize] = above;
-        let c = &mut self.classes[class as usize];
-        (c.sup, c.interfaces, c.state) = (sup, interfaces, 2);
+        self.classes[class as usize].state = 2;
         self.deep -= 1;
+    }
+    /// The class, its superclasses, then every interface once.
+    pub fn all_above(&self, class: u32) -> Vec<u32> {
+        let x = &self.classes[class as usize];
+        let mut above = alloc::vec![class];
+        for s in core::iter::once(x.sup).chain(x.interfaces.iter().copied()).filter(|s| *s != NONE) {
+            for x in &self.above[s as usize] {
+                if !above.contains(x) {
+                    above.push(*x)
+                }
+            }
+        }
+        above
     }
     /// Is `class` the same as `outer` or inside it, with the header of `outer` done?
     fn around(&self, outer: u32, class: u32) -> bool {
@@ -1008,20 +1014,28 @@ impl Checker<'_, '_> {
             self.error(E::AlreadyDefined, tok);
             return;
         }
-        let id = self.fields.len() as u32;
-        self.fields.push(Var {
+        self.sym[v] = self.fields.len() as u32 | FIELD;
+        self.enter_field(Var {
             name,
             tok,
             ty,
             flags,
             node: v,
             class,
-            next: self.field_of[name as usize],
             ..Var::default()
         });
-        self.field_of[name as usize] = id;
-        self.sym[v] = id | FIELD;
+    }
+    pub fn enter_field(&mut self, mut v: Var) {
+        let id = self.fields.len() as u32;
+        v.next = core::mem::replace(&mut self.field_of[v.name as usize], id);
+        self.fields.push(v);
         self.members.push(Member::Field(id));
+    }
+    pub fn enter_method(&mut self, mut m: Method) {
+        let id = self.methods.len() as u32;
+        m.next = core::mem::replace(&mut self.method_of[m.name as usize], id);
+        self.methods.push(m);
+        self.members.push(Member::Method(id));
     }
     /// Adds the types of the parameters, and returns whether the last one takes any number of arguments.
     fn param_types(&mut self, params: usize) -> bool {
@@ -1062,11 +1076,10 @@ impl Checker<'_, '_> {
         self.done(from);
         variable
     }
-    fn method_decl(&mut self, mut m: Method) {
+    fn method_decl(&mut self, m: Method) {
         let tok = if m.node == NOWHERE { 0 } else { self.tok(m.node) };
         self.grow(m.name);
         let mut o = self.method_of[m.name as usize];
-        m.next = o;
         while o != NONE {
             let other = &self.methods[o as usize];
             if other.class == m.class && self.params[other.params.0..other.params.1] == self.params[m.params.0..m.params.1] {
@@ -1091,13 +1104,10 @@ impl Checker<'_, '_> {
         if slots > 255 {
             self.error(E::LimitParameters, tok);
         }
-        let id = self.methods.len() as u32;
-        self.method_of[m.name as usize] = id;
         if m.node != NOWHERE && self.kind(m.node) != Class {
-            self.sym[m.node] = id;
+            self.sym[m.node] = self.methods.len() as u32;
         }
-        self.methods.push(m);
-        self.members.push(Member::Method(id));
+        self.enter_method(m)
     }
 
     // ---- what a class owes its supertypes ----

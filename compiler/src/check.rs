@@ -11,6 +11,7 @@ use crate::fold::*;
 use crate::literal::Value;
 use crate::parse::place;
 use crate::source::Program;
+use crate::stored::{STORED, Stored};
 use crate::tok::*;
 use crate::tree::*;
 use alloc::vec::Vec;
@@ -256,6 +257,7 @@ pub struct Checker<'p, 'a> {
     pub chars: u32,
     /// The number of the first file of the library.
     pub library: usize,
+    pub stored: Stored,
     pub imports: Vec<Imports>,
     pub env: Env,
     /// How many constants wait for each other.
@@ -284,8 +286,9 @@ pub fn plain(t: Ty) -> bool {
 }
 
 impl<'p, 'a> Checker<'p, 'a> {
-    /// Checks the whole program. The files from `library` on are ours; their methods wait for `method`.
-    pub fn new(p: &'p mut Program<'a>, library: usize) -> Self {
+    /// Checks the whole program. The library is stored, or for the build of the compiler itself it is the files from
+    /// `library` on. Its methods wait for `method`.
+    pub fn new(p: &'p mut Program<'a>, library: usize, stored: &'static [u8]) -> Self {
         let words = Words::new(p);
         let (nodes, names, files) = (p.tree.len(), p.names.len(), p.units.len());
         let mut c = Checker {
@@ -309,6 +312,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             main: None,
             chars: NONE,
             library,
+            stored: Stored::default(),
             imports: (0..files).map(|_| Imports::default()).collect(),
             env: Env::default(),
             waiting: 0,
@@ -324,6 +328,9 @@ impl<'p, 'a> Checker<'p, 'a> {
             spine: Vec::new(),
         };
         // The library goes first, so that its classes have the first numbers.
+        if library == files {
+            c.read_library(stored)
+        }
         for f in (library..files).chain(0..library) {
             c.unit(f);
         }
@@ -465,6 +472,15 @@ impl<'p, 'a> Checker<'p, 'a> {
     pub fn each_values(&self, n: usize) -> usize {
         self.p.tree.before(n - 1) - 1
     }
+    /// The first field and method that belong to a class, or 0.
+    pub fn firsts(&self, class: u32) -> (u32, u32) {
+        let (from, to) = self.classes[class as usize].members;
+        let of = |f: fn(&Member) -> Option<u32>| self.members[from..to].iter().find_map(f).unwrap_or(0);
+        (
+            of(|m| if let Member::Field(f) = m { Some(*f) } else { None }),
+            of(|m| if let Member::Method(m) = m { Some(*m) } else { None }),
+        )
+    }
     /// The types of a method's parameters.
     pub fn types_of(&self, m: u32) -> &[Ty] {
         let p = self.methods[m as usize].params;
@@ -579,7 +595,11 @@ impl<'p, 'a> Checker<'p, 'a> {
             return;
         }
         v.busy = true;
-        let (node, ty, flags) = (v.node, v.ty, v.flags);
+        if v.node & STORED != 0 {
+            self.unpack_field(f);
+            return self.keep_constant(f);
+        }
+        let (node, ty) = (v.node, v.ty);
         let env = Env {
             class: v.class,
             file: self.classes[v.class as usize].file,
@@ -599,17 +619,23 @@ impl<'p, 'a> Checker<'p, 'a> {
             self.local_of[self.locals[*l as usize].name as usize] = NONE
         }
         self.first_value(node - 1, ty);
-        if flags & FIN != 0
-            && plain(ty)
-            && let Some(x) = self.value(node - 1)
-        {
-            self.fields[f as usize].cst = self.p.values.add(convert(x, ty)) + 1
-        }
+        self.keep_constant(f);
         for l in &env.scope {
             self.local_of[self.locals[*l as usize].name as usize] = *l
         }
         self.env = env;
         self.waiting -= 1;
+    }
+    /// Is this field a constant? Then every use has its value.
+    fn keep_constant(&mut self, f: u32) {
+        let v = &self.fields[f as usize];
+        let ty = v.ty;
+        if v.flags & FIN != 0
+            && plain(ty)
+            && let Some(x) = self.value(v.node - 1)
+        {
+            self.fields[f as usize].cst = self.p.values.add(convert(x, ty)) + 1
+        }
     }
     /// The value a variable is declared with, which can be `{ ... }`.
     pub fn first_value(&mut self, n: usize, ty: Ty) {
@@ -619,6 +645,9 @@ impl<'p, 'a> Checker<'p, 'a> {
         let x = &mut self.methods[m as usize];
         if core::mem::replace(&mut x.checked, true) {
             return;
+        }
+        if x.node != NOWHERE && x.node & STORED != 0 {
+            return self.unpack_method(m);
         }
         let (class, node, body, ret, flags, params) = (x.class, x.node, x.body, x.ret, x.flags, x.params);
         let ctor = x.name == self.words.init;

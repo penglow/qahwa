@@ -217,13 +217,6 @@ impl Checker<'_, '_> {
         text.push(b']');
         Some(text)
     }
-    /// The methods that `IO.print` or `IO.println` can stand for.
-    pub fn printers(&self, m: u32) -> Vec<u32> {
-        let x = &self.methods[m as usize];
-        (0..self.methods.len() as u32)
-            .filter(|o| self.methods[*o as usize].class == x.class && self.methods[*o as usize].name == x.name && self.types_of(*o).len() == 1)
-            .collect()
-    }
 }
 /// The UTF-16 units of a text in UTF-8, in which half a character has its own form.
 fn units(text: &[u8]) -> Vec<u16> {
