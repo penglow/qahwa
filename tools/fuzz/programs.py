@@ -6,7 +6,7 @@
 Every program ends, because loops and methods use up `Main.fuel`. A program that differs is kept in
 target/programs/. Programs that javac rejects are compared too, by their first error, but should be rare.
 """
-import json, os, pathlib, random, subprocess, sys, time
+import json, os, pathlib, random, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -16,6 +16,7 @@ import oracle
 
 KEEP = ROOT / "target/programs"
 BATCH = 150
+OPTIONS = ()  # for the JDK server
 INTEGRAL = ["byte", "short", "char", "int", "long"]
 NUMERIC = INTEGRAL + ["float", "double"]
 TYPES = NUMERIC + ["boolean"]
@@ -50,6 +51,9 @@ class Method:
 
 
 class Program:
+    expected = ()  # what the program may use although it is not supported yet
+    mistaken = False  # then it may use anything
+
     def __init__(self, seed):
         self.r = random.Random(seed)
         self.count = 0
@@ -567,9 +571,10 @@ class Program:
 
 def batch(seed):
     """Run some programs both ways. Returns the counts and the differences."""
-    texts = {f"p{seed}_{i}": Program(f"{seed}/{i}").text().encode() for i in range(BATCH)}
+    made = {f"p{seed}_{i}": Program(f"{seed}/{i}") for i in range(BATCH)}
+    texts = {name: program.text().encode() for name, program in made.items()}
     ours = subprocess.Popen(["mise", "x", "-C", str(ROOT), "node@22", "--", "node", "--liftoff-only", str(ROOT / "tools/fuzz/programs.mjs")], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-    java = oracle.ask([oracle.request(name, {"Main.java": text}, main="Main") for name, text in texts.items()])
+    java = oracle.ask([oracle.request(name, {"Main.java": text}, main="Main") for name, text in texts.items()], *OPTIONS)
     out, _ = ours.communicate(json.dumps({n: t.decode() for n, t in texts.items()}).encode(), timeout=120)
     results = [json.loads(line) for line in out.splitlines()]
     counts = dict(programs=len(texts), rejected=0, unsupported=0, exceptions=0, lines=0)
@@ -577,23 +582,52 @@ def batch(seed):
     for name, text in texts.items():
         kind, status, want, err, diagnostics = java[name]
         got = next((r for r in results if r["name"] == name), {"crash": "no answer, perhaps an endless loop"})
-        if "unsupported" in got:
+        if got.get("crash", "").startswith("the compiler"):
+            problem = got["crash"]
+        elif "unsupported" in got:
             counts["unsupported"] += 1
+            if got["unsupported"].split(": ")[1] in made[name].expected or made[name].mistaken:
+                continue
             problem = f"not supported yet: {got['unsupported']}"
         elif kind == "rejected":
             counts["rejected"] += 1
             first = oracle_error(diagnostics)
+            if first and first.endswith("limit.code"):
+                # Java's class files have a limit for the size of a method, and WebAssembly has another one.
+                counts["too large"] = counts.get("too large", 0) + 1
+                continue
+            if first and first.endswith("cant.apply.symbols") and got.get("error") == first[:-1]:
+                # The JDK has another method with that name which the library does not have yet.
+                counts["missing overload"] = counts.get("missing overload", 0) + 1
+                continue
             problem = None if got.get("error") == first else f"javac says {first}, ours {got.get('error') or 'ok'}"
+        elif kind == "output" or len(want) == 4 << 20:
+            counts["too much output"] = counts.get("too much output", 0) + 1
+            continue
+        elif kind == "timeout":
+            # A program that is too slow for the JDK, for example with a mistake in the condition of a loop.
+            counts["too slow"] = counts.get("too slow", 0) + 1
+            continue
         elif kind != "ran":
             problem = f"the JDK server says {kind}"
         elif b"VerifyError" in err[:200]:
             # Rarely javac writes bytecode its own JVM refuses; there is nothing to compare.
             counts["jdk verify error"] = counts.get("jdk verify error", 0) + 1
             continue
+        elif b"java.lang.AbstractMethodError" in err:
+            # The JVM does not find a default method if a superclass has a private method like it.
+            counts["abstract method error"] = counts.get("abstract method error", 0) + 1
+            continue
+        elif b"OutOfMemoryError: Java heap space" in err or "OutOfMemoryError: Java heap space" in got.get("err", ""):
+            # How much fits depends on the engine and the machine.
+            counts["too much memory"] = counts.get("too much memory", 0) + 1
+            continue
         else:
             counts["exceptions"] += status != 0
             counts["lines"] += want.count(b"\n")
-            mine = {"status": status, "out": want.decode("utf-8", "replace"), "err": err.decode("utf-8", "replace")}
+            mine = {"status": status, "out": want.decode("utf-8", "replace"), "err": same_trace(err.decode("utf-8", "replace"))}
+            if "err" in got:
+                got["err"] = same_trace(got["err"])
             problem = next((f"{k}: java {show(v, got.get(k))}" for k, v in mine.items() if got.get(k) != v), None)
             if problem and len(got) == 2:
                 problem = f"javac accepts it, ours: {got}"
@@ -602,8 +636,17 @@ def batch(seed):
     return counts, different
 
 
+def same_trace(text):
+    """Without the lines inside the JDK, which `tools/compare/failures` compares, and the JDK server's class loader."""
+    text = re.sub(r"loader qahwa\.oracle\.\S+ @\w+", "loader 'app'", text)
+    # How deep the stack is depends on the machine.
+    if "java.lang.StackOverflowError" in text:
+        return "".join(l for l in text.splitlines(True) if l[0] != "\t")
+    # The JDK shows 1,024 lines, and some of them can be its own.
+    return "".join([l for l in text.splitlines(True) if not l.startswith("\tat java.base/")][:1000])
+
+
 def oracle_error(diagnostics):
-    import re
     m = re.search(rb"^(?:.+?:(\d+:\d+)|-): (compiler\.err\.[\w.-]+)", diagnostics, re.M)
     return f"{(m[1] or b'-').decode()}: {m[2].decode()}" if m else None
 

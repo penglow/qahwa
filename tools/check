@@ -32,6 +32,7 @@ GROUPS = [
     },
     {"crashes": f"tools/fuzz/crash {600 if LONG else 5}"},
     {"programs": f"tools/fuzz/programs.py {600 if LONG else 5}"},
+    {"objects": f"tools/fuzz/objects.py {600 if LONG else 5}"},
 ]
 
 
