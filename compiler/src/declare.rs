@@ -1415,6 +1415,11 @@ impl Checker<'_, '_> {
     fn apart(&self, all: &[u32], a: u32, b: u32) -> bool {
         !self.result_fits(a, b) && !self.result_fits(b, a) && !all.iter().any(|c| self.same_signature(*c, a) && self.result_fits(*c, a) && self.result_fits(*c, b))
     }
+    /// Is the class of one method above that of the other?
+    fn related(&self, a: u32, b: u32) -> bool {
+        let (a, b) = (self.methods[a as usize].class, self.methods[b as usize].class);
+        self.above[a as usize].contains(&b) || self.above[b as usize].contains(&a)
+    }
     /// Reports at `at` what is wrong with `m` as a replacement of `other`.
     fn check_override(&mut self, m: u32, other: u32, at: usize) -> bool {
         let rank = |f: u16| match f & (PUB | PROT | PRIV) {
@@ -1521,10 +1526,21 @@ impl Checker<'_, '_> {
             }
         }
         if !whole {
-            let clash = |a: u32, b: u32| self.same_signature(a, b) && self.apart(&all, a, b);
+            // `javac` compares what two of the types after `extends` and `implements` bring.
+            let x = &self.classes[class as usize];
+            let direct: Vec<u32> = core::iter::once(x.sup).chain(x.interfaces.iter().copied()).filter(|c| *c != NONE).collect();
+            let from = |s: u32, m: u32| self.above[s as usize].contains(&self.methods[m as usize].class);
+            let above = |a: u32, b: u32| self.above[self.methods[a as usize].class as usize].contains(&self.methods[b as usize].class);
+            let meet = |a: u32, b: u32| {
+                let mut pairs = direct.iter().enumerate().flat_map(|(i, s)| direct[i + 1..].iter().map(move |t| (*s, *t)));
+                // One from a supertype of the other's class only counts if it comes later.
+                pairs.any(|(s, t)| from(s, a) && from(t, b) && !above(b, a) || from(s, b) && from(t, a) && !above(a, b))
+            };
+            let clash = |a: u32, b: u32| self.same_signature(a, b) && self.apart(&all, a, b) && meet(a, b);
             let weak = |m: &&u32| {
                 let i = self.implementation(class, **m);
                 self.methods[**m as usize].flags & (ABS | DEFAULTS) != 0
+                    && matches!(self.own(class, **m), o if o == NONE || self.methods[o as usize].flags & (STAT | PRIV) == 0)
                     && self.methods[**m as usize].class != class
                     && (i == NONE || self.has(self.methods[i as usize].class, FACE) || self.methods[i as usize].flags & ABS != 0)
             };
@@ -1534,6 +1550,23 @@ impl Checker<'_, '_> {
                 .enumerate()
                 .any(|(i, a)| all.iter().filter(weak).take(i).any(|b| clash(*a, *b)))
             {
+                self.error(E::Clash, at);
+                return;
+            }
+        }
+        // Two interfaces, neither above the other.
+        for &m in &all {
+            let i = self.implementation(class, m);
+            if i == NONE || i == m || self.own(class, m) != NONE || self.related(i, m) || self.static_above(class, m) {
+                continue;
+            }
+            let (a, b) = (self.methods[i as usize].class, self.methods[m as usize].class);
+            let defaults = (self.methods[i as usize].flags | self.methods[m as usize].flags) & DEFAULTS != 0;
+            let hidden = || {
+                all.iter()
+                    .any(|x| *x != m && *x != i && self.same_signature(*x, m) && self.above[self.methods[*x as usize].class as usize].contains(&b))
+            };
+            if self.has(a, FACE) && !hidden() && (defaults || self.apart(&all, i, m)) {
                 self.error(E::Clash, at);
                 return;
             }
@@ -1571,19 +1604,17 @@ impl Checker<'_, '_> {
                         self.error(E::Clash, at);
                         return;
                     }
+                    // `javac` looks for one with a body, also behind the abstract one.
+                    let mut c = self.classes[a as usize].sup;
+                    while c != NONE && matches!(self.own(c, m), o if o == NONE || self.methods[o as usize].flags & ABS != 0) {
+                        c = self.classes[c as usize].sup
+                    }
+                    if c != NONE && self.has(b, FACE) && !self.check_override(self.own(c, m), m, at) {
+                        return;
+                    }
                 } else if self.has(b, FACE) && !self.check_override(i, m, at) {
                     return;
                 }
-                continue;
-            }
-            // Two interfaces, neither above the other.
-            let defaults = (self.methods[i as usize].flags | self.methods[m as usize].flags) & DEFAULTS != 0;
-            let hidden = all
-                .iter()
-                .any(|x| *x != m && *x != i && self.same_signature(*x, m) && self.above[self.methods[*x as usize].class as usize].contains(&b));
-            if !hidden && (defaults || self.apart(&all, i, m)) {
-                self.error(E::Clash, at);
-                return;
             }
         }
     }
