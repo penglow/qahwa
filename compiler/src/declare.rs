@@ -937,6 +937,7 @@ impl Checker<'_, '_> {
             above.truncate(1);
         }
         self.above[class as usize] = above;
+        self.classes[class as usize].rank = self.rank(class);
         self.classes[class as usize].state = 2;
         self.deep -= 1;
         // `javac` reads the members of a class, then those of its supertypes, then goes on with what waited.
@@ -948,6 +949,11 @@ impl Checker<'_, '_> {
                 self.unread.push(c)
             }
         }
+    }
+    pub fn rank(&self, class: u32) -> u32 {
+        let x = &self.classes[class as usize];
+        let above = core::iter::once(&x.sup).chain(&x.interfaces).filter(|s| **s != NONE);
+        above.map(|s| self.classes[*s as usize].rank + 1).max().unwrap_or(0)
     }
     /// The class, its superclasses, then every interface once.
     pub fn all_above(&self, class: u32) -> Vec<u32> {
@@ -1465,10 +1471,16 @@ impl Checker<'_, '_> {
         }
         let whole = x.flags & ABS == 0;
         let mut all = Vec::new();
-        for c in self.above[class as usize].clone() {
-            if c == OBJECT {
-                continue;
-            }
+        // `javac` takes those with the longest way up first, then goes by name.
+        let place = |c: u32| {
+            let x = &self.classes[c as usize];
+            (u32::MAX - x.rank, self.p.names.get(x.name))
+        };
+        let mut above: Vec<u32> = Vec::new();
+        for &c in self.above[class as usize].iter().filter(|c| **c != OBJECT) {
+            above.insert(above.partition_point(|a| place(*a) <= place(c)), c)
+        }
+        for c in above {
             let (from, to) = self.classes[c as usize].members;
             // `javac` goes through the members of a class from last to first.
             for i in (from..to).rev() {

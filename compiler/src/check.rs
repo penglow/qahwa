@@ -82,6 +82,8 @@ pub struct Class {
     pub ty: Ty,
     pub sup: u32,
     pub interfaces: Vec<u32>,
+    /// The number of steps on the longest way up to `Object`.
+    pub rank: u32,
     /// Whether the supertypes are being read (1) or known (2).
     pub state: u8,
     pub checked: bool,
@@ -99,6 +101,7 @@ impl Default for Class {
             body: Vec::new(),
             members: (0, 0),
             flags: 0,
+            rank: 0,
             library: false,
             implicit: false,
             outer: NONE,

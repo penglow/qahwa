@@ -153,6 +153,7 @@ impl Checker<'_, '_> {
         }
         for id in 0..count {
             self.above[id as usize] = self.all_above(id);
+            self.classes[id as usize].rank = self.rank(id);
         }
         for _ in 0..r.number() {
             let of = r.number();
