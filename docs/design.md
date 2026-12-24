@@ -11,7 +11,7 @@ All measurements are from Node 22.24.0 with `--liftoff-only` on an Apple M6, whi
 ## In short
 
 1. Seven passes. Each method of the student's program is walked twice after parsing: once to check it, once to write its code.
-2. The library is compiled when Qahwa itself is built. At run time it is copied into the output with numbers filled in, never compiled.
+2. The library is parsed and checked when Qahwa itself is built, and stored as compact trees. At run time only the methods a program reaches are turned into WebAssembly, by the same code that handles the student's program.
 3. The whole program is known, so most calls become direct calls. The rest go through one shared table indexed by class number.
 4. Every Java failure is a real Java exception, thrown by explicit checks. Engine traps are never relied on.
 5. The checker is built for the full language from the start, with limits that turn hostile input into an ordinary error.
@@ -25,8 +25,8 @@ All measurements are from Node 22.24.0 with `--liftoff-only` on an Apple M6, whi
 | 3 | Declare | declarations, library tables | classes, members, supertypes | no cyclic inheritance; every signature resolved |
 | 4 | Check | every method body | a type and a symbol per node, constants, errors, a summary per method | no errors, or no output |
 | 5 | Link | summaries only | what is reachable, class numbers, call targets, inlining choices, all indices | every index is final |
-| 6 | Emit | tree and pass 4 results, for reachable methods | code bytes, positions | valid WebAssembly |
-| 7 | Assemble | library code with holes, section buffers | the module | same input, same bytes |
+| 6 | Emit | trees and pass 4 results, for reachable methods of the program and the library | code bytes, positions | valid WebAssembly |
+| 7 | Assemble | section buffers | the module | same input, same bytes |
 
 From [E4](research/e4-few-passes.md). Rules between passes:
 
@@ -129,7 +129,7 @@ The cast cannot fail: only `Circle` was ever created among the shapes, and a val
 
 **When the null check happens.** Java evaluates the arguments first and only then notices a null receiver, so `x.f(say())` runs `say()` even if `x` is null. The same holds for the value in `x.f = say()` and for `a[i] = say()`. So the receiver goes into a local, the arguments are evaluated, and the check comes last, just before the call or store. It may come first only when the arguments are constants or locals, as in `twice`, which has none. Three cases go the other way, because Java checks before evaluating the rest: compound assignment (`q.f += say()`, `a[i] += say()`), which reads the old value first; `outer.new Inner(say())`; and `x::method`, which checks `x` when the reference is created.
 
-**Function types.** Two interfaces can declare the same method with different result types, and one method can implement both. WebAssembly's function types have a single parent, so such a method could not fit both. All selectors that share an implementing method therefore form one family with one function type, using the common result type. A caller that needs more casts the result. Stored library code has fixed types, so when a student's interface joins a library method into a family with a different type, the table gets a small adapter instead. A class can also reach a call without having the method, when unchecked code or separate defaults leave it abstract; its row then throws `AbstractMethodError`, after the arguments.
+**Function types.** Two interfaces can declare the same method with different result types, and one method can implement both. WebAssembly's function types have a single parent, so such a method could not fit both. All selectors that share an implementing method therefore form one family with one function type, using the common result type. A caller that needs more casts the result. Families can include library methods, for example when a student's interface declares `Object getMessage()`. That works because library methods are written out after the families are known. A class can also reach a call without having the method, when unchecked code or separate defaults leave it abstract; its row then throws `AbstractMethodError`, after the arguments.
 
 ### Generics, boxing, arrays, strings
 
@@ -166,7 +166,7 @@ From [C1](research/c1-exception-handling.md) and [C2](research/c2-explicit-check
 
 - If nothing in the program could notice, there is no counter, and the host prints Java's `StackOverflowError` message.
 - If a `finally`, a try-with-resources or a `catch` in the student's code could see it, the whole program is compiled with a depth counter (0.3 to 0.5 ns per call) and a real Java exception. The note proposed skipping `finally` blocks; we do not, because output would silently be missing. There is no exemption for handlers that rethrow, since they may print first. Leet70's generated wrapper has such a handler in every program, so the caller of the compiler can name files whose handlers do not count; the host then prints what they would have.
-- Library methods are counted through a small wrapper **[idea]**, so their stored code does not change.
+- Library methods are counted too, since they can call back into the student's code. They are written out per program, so this needs nothing special.
 - The counter adds up estimated frame sizes, not calls. A method with 200 `long` variables runs out at 40,000 levels with a 64 MB stack, long before a plain count would stop it. The host passes the limit, because it depends on the stack it reserved.
 
 **Out of memory** is reported by the host from outside the program. An impossible array size throws a real `OutOfMemoryError`.
@@ -190,16 +190,18 @@ From [C1](research/c1-exception-handling.md) and [C2](research/c2-explicit-check
 Two parts, both made when Qahwa is built, and read in place without a startup step ([E2](research/e2-snapshots.md)):
 
 1. **Signature tables** for the checker, in a dense variable-length form with offset indexes. Entries are decoded when looked up. The sampled API (175 types, 2,865 members) takes 41 KB in a form that still leaves some details out.
-2. **Bodies as WebAssembly code with holes.** A hole says what number belongs there: function, type, global, class number, string, table offset. Pass 7 copies the bytes and fills the holes. In a synthetic test this wrote 127 methods 5 to 8 times faster than encoding them ([E3](research/e3-precompiled-library.md)).
+2. **Bodies as compact checked trees.** They hold what pass 4 produces, so nothing in the library is parsed or checked at run time. Pass 6 reads them like the student's own code.
 
-Two problems appear when stored code meets whole-program choices. A throwaway linker showed that both answers below work, over 36 modules and 1,464 checks ([E8](research/e8-holes-in-stored-code.md)):
+**Why trees and not ready WebAssembly.** The first version of this design stored ready code with holes for the numbers. Measuring 82 real methods changed that ([E9](research/e9-library-code-size.md)):
 
-- **Virtual calls inside library code.** Their best form depends on the program. Stored code keeps the receiver in a local, and leaves one "call this method" hole after the arguments. The linker writes a direct call, comparisons, or a table call there. One stored `indexOf` took 2.7 ns per element with one target, 3.2 with four and 3.9 through the table (minimum times).
-- **Inlining library code.** `ArrayList.get` and `String.charAt` must be inlined to be fast. Since a stored body is structured, inlining is: put the arguments in locals, wrap the body in a block, turn `return` into a branch to its end, and add an offset to its local numbers. So local numbers are holes too, in methods small enough to inline. A stored `get` went from 2.1 to 1.3 ns. Two rules follow: stored code must set every local before reading it, and all targets of a virtual call share one signature and cast the receiver on entry.
+| Form | Per method | Estimate for the whole library, about 1,700 methods |
+|---|---:|---:|
+| Ready WebAssembly with holes | 104 bytes | 200 KB (110 to 310) |
+| Compact tree | 31 bytes | 65 KB (40 to 110) |
 
-A hole costs 2.1 bytes on average. With holes for locals the stored form was 20% bigger than plain code, about 5% without them (calculated). So only small methods get them. Holes for globals, strings and interface tests were not tried.
+Ready code alone could use up the whole 300 KB. Trees also need no special treatment for virtual calls and inlining, because they are written out after all choices are known. That leaves one path for all code, which is simpler.
 
-If the holes make the library too big or too slow, the fallback is to store checked trees for the small methods and code for the rest.
+**What trees cost** is the time to write out the reachable methods. In a synthetic test, encoding took about 115 ns per method as WebAssembly, against 15 ns for copying ([E3](research/e3-precompiled-library.md)), so 300 methods would be far below a millisecond when warm. A cold first run on real trees is being measured. If it is too slow, a few very common methods can be stored as ready code as well. A prototype showed that this works, including virtual calls and inlining ([E8](research/e8-holes-in-stored-code.md)).
 
 ### What ends up in the output
 
@@ -281,7 +283,7 @@ For a 5 KB program, WebAssembly build, on the development Mac, first compile in 
 | Lex and parse | 0.5 ms | 1.15 ms for 60 KB, first run |
 | Declare and check | 4 ms | [target], not measured |
 | Link | 1 ms | [target], not measured |
-| Emit and assemble | 1.5 ms | [target]; stored code alone is far faster |
+| Emit and assemble | 1.5 ms | [target] |
 | **Total** | **9 ms** | [target], over 100 times faster than today |
 | Later compiles | 3 ms | [target], against 96 ms at best today |
 
@@ -298,8 +300,8 @@ For the WebAssembly build, uncompressed.
 | Link, emit, assemble | 35 KB | [target] |
 | Messages and the rest | 15 KB | [target] |
 | Library signatures | 45 KB | 41 KB measured, without some details |
-| Library code | 75 KB | [target], **the least certain number here** |
-| **Total** | **300 KB** | |
+| Library code | 75 KB | estimate 65 KB, range 40 to 110 KB |
+| **Total** | **300 KB** | with the library at its worst, 335 KB |
 
 Rust settings: `opt-level = "s"`, one code unit, link-time optimization, stop on panic. Compiling the parser for three tree types made it 4.3 times bigger, so no large generic code ([E6](research/e6-small-fast-rust.md)).
 
@@ -327,7 +329,7 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 | Java source to WebAssembly, later compile | TeaVM with `javac`: 96 ms or more | target 3 ms |
 | Correct Java failures | TeaVM in strict mode; J2CL drops them | all of them |
 | Interface calls with a simple engine | slots: 3.5 ns or more | 2.5 ns or less |
-| Library code | converted (TeaVM), or optimized by eleven rounds of `wasm-opt` (J2CL) | copied, with program-specific calls filled in |
+| Library code | converted from bytecode for each program (TeaVM), or optimized by eleven rounds of `wasm-opt` (J2CL) | checked in advance, written out only where reached |
 
 ## 9. The whole language
 
@@ -352,9 +354,9 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 
 | # | Risk | Earliest test |
 |---|---|---|
-| 1 | The library does not fit in 75 KB | Milestone 2: store `String`, `StringBuilder` and `ArrayList` both as code with holes and as compact trees, and compare sizes |
+| 1 | The library does not fit in 75 KB, or the checker in 85 KB | The size check from milestone 1 on. Milestone 2 stores the first real classes and updates the estimate |
 | 2 | The checker is wrong in rare mixes of overloads, generics and lambdas | Milestone 3: the traces of A1 and A2 as tests, then generated programs against `javac` |
-| 3 | Holes work in a prototype, but not for everything the library needs (globals, strings, interface tests, handlers) | Start of milestone 2: one real library class, two programs, compare with a normal compile |
+| 3 | Writing library methods from trees is too slow in a cold run | Being measured now; then milestone 2 with real classes |
 | 4 | Checking is slow under Liftoff | Milestone 1: time every pass in both builds from the first working program |
 | 5 | Library behaviour differs from Java in something students see | Each class is compared with the JDK, method by method |
 | 6 | Leet70's Node differs from the tested one | Ask for the deployed version; the support probe runs in seconds |
@@ -365,7 +367,8 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 
 | Idea | Why |
 |---|---|
-| Compile the library from source each time | this is the cost we want to remove |
+| Compile the library from source each time | parsing and checking it again is wasted work, and source is bigger |
+| Store the whole library as ready WebAssembly | about three times the size of trees ([E9](research/e9-library-code-size.md)) |
 | Snapshot of a started compiler | saves 0.1 ms and stores twice the bytes ([E2](research/e2-snapshots.md)) |
 | A separate library module shared by programs | whole-program calls and inlining would be lost at the border |
 | Method tables in objects, interface slots | slower here and bigger objects ([B2](research/b2-interface-calls-and-type-tests.md)) |
