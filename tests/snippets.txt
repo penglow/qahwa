@@ -2071,3 +2071,12 @@ int x = 5; x() 99999999999;  =>  2:15: expected
 int x = 5 0e;  =>  2:11: malformed.fp.lit
 int x = 0e;  =>  2:9: malformed.fp.lit
 int x = 5; x = 0x + ;  =>  2:16: invalid.hex.number
+!class A { void m(int x) {} void v() {} static void f(A a) { A.m(a.v()); } }  =>  1:80: void.not.allowed.here
+!class A { void m(int x) {} void v() {} static void f(A a) { a.m(a.v()); } }  =>  1:76: void.not.allowed.here
+!class A { void m(int x) {} void v() {} static void f(A a) { A.m("".no(), a.v()); } }  =>  1:89: void.not.allowed.here
+!class A { void m(int x, int y) {} void v() {} static void f(A a) { A.m("".no(), a.v()); } }  =>  1:96: void.not.allowed.here
+!class A { void m(int x, int y) {} void v() {} static void f(A a) { A.m(a.v(), "".no()); } }  =>  1:87: void.not.allowed.here
+!class A { void m(int x) {} void v() {} static void f(A a) { A.m(v()); } }  =>  1:78: void.not.allowed.here
+!class A { void m(int x) {} void v() {} static void f(A a) { m(a.v()); } }  =>  1:74: void.not.allowed.here
+!class A { void m(int x) {} void v() {} static void f(A a) { A.m(true ? a.v() : 5); } }  =>  1:87: void.not.allowed.here
+!class A { void m(int x) {} void v() {} static void f(A a) { A.m(5 + a.v()); } }  =>  1:84: void.not.allowed.here

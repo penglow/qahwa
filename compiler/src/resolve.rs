@@ -478,10 +478,6 @@ impl Checker<'_, '_> {
             let a = self.kids[i];
             let before = self.p.errors.len();
             let t = self.expr(a);
-            if let Some(v) = self.void_part(a) {
-                self.error_at(E::VoidHere, v);
-                wrong = true;
-            }
             let parts = matches!(self.kind(a), Cond | SwitchExpr);
             wrong |= t == ERR && !parts;
             let calls = parts || self.kind(a) == Call;
@@ -492,6 +488,10 @@ impl Checker<'_, '_> {
                     .map(|n| self.pos(self.p.tree.open_paren(n - 1).unwrap_or(crate::parse::place(&self.p.tree, n - 1))))
                     .collect();
                 held.extend(self.p.errors.extract_if(before.., |x| x.0 != E::Incompatible || !casts.contains(&x.1)))
+            }
+            if let Some(v) = self.void_part(a) {
+                self.error_at(E::VoidHere, v);
+                wrong = true;
             }
         }
         let nodes = self.kids[from..to].to_vec();
