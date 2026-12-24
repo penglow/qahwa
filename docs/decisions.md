@@ -13,3 +13,45 @@ One entry per decision, newest last. An entry is never rewritten; a later entry 
 - **Choice:** every timing command runs through `tools/bench`, which holds a lock.
 - **Alternatives:** measure whenever convenient and repeat the noisy ones.
 - **Reason:** agents work in parallel on one machine and would otherwise time each other. Builds by other agents can still add noise, so notes report the minimum as well as the median.
+
+## 3. Seven passes, no separate form for method bodies (2026-12-23)
+
+- **Choice:** lex, parse, declare, check, link, emit, assemble. WebAssembly is written directly from the checked tree.
+- **Alternatives:** SSA or an e-graph for every method; checking and writing in one walk.
+- **Reason:** Java's control flow is already structured, and call targets are known only once the whole program is checked. [E4](research/e4-few-passes.md), [F4](research/f4-internal-form.md)
+
+## 4. Objects carry a class number, and calls go through one shared table (2026-12-23)
+
+- **Choice:** the header is a class number and an identity hash. One target: direct call. Two to four: comparisons. More: one table for the program.
+- **Alternatives:** method tables and interface slots in objects, as J2CL and TeaVM do; hashing; custom descriptors.
+- **Reason:** 2.5 ns against 3.5 to 4.6 ns for an interface call under Liftoff in Node 22, and half the size of the largest alternative header. Node 26 removes the speed difference, so the choice stays behind one function. [B1](research/b1-object-layout.md), [B2](research/b2-interface-calls-and-type-tests.md)
+
+## 5. Our own strings, with delayed joining (2026-12-23)
+
+- **Choice:** an object around 16-bit units; `+` links its parts and joins them at the first read.
+- **Alternatives:** the host's strings; one byte per character where possible.
+- **Reason:** reading is 3 to 4 times faster than with host strings, repeated `+` is as fast, and no JavaScript is needed. [B4](research/b4-strings.md)
+
+## 6. Every Java failure is a thrown Java exception (2026-12-23)
+
+- **Choice:** explicit checks with cold exits, one tag, handlers that catch only that tag.
+- **Alternatives:** engine traps; catching everything.
+- **Reason:** traps cannot be caught, and catching everything would also catch `System.exit`. [C1](research/c1-exception-handling.md), [C2](research/c2-explicit-checks.md), [D3](research/d3-built-in-operations.md)
+
+## 7. A depth counter whenever the program could notice a stack overflow (2026-12-23)
+
+- **Choice:** count calls if the student's code has a `finally`, or a `catch` that could receive the error, unless it only prints and rethrows.
+- **Alternatives:** never count and skip those `finally` blocks, as [C3](research/c3-stack-overflow-and-memory.md) suggested; always count.
+- **Reason:** output that silently goes missing breaks the first rule of the project. The cost is about 0.3 ns per call, only in such programs.
+
+## 8. The library is stored as WebAssembly code with holes (2026-12-23)
+
+- **Choice:** compile the library when Qahwa is built; copy it and fill in numbers for each program. Dense constant tables hold its signatures.
+- **Alternatives:** source, checked trees, a startup snapshot, a separate module.
+- **Reason:** converting the library is nearly all of today's compile time. Its real size, and holes for calls and inlining, are still being tested; checked trees are the fallback. [E2](research/e2-snapshots.md), [E3](research/e3-precompiled-library.md)
+
+## 9. Follow `javac`, but do not copy its wrong rejections (2026-12-23)
+
+- **Choice:** accept what it accepts and mean what it means. Accept valid programs that it rejects by mistake. Keep a list of the differences.
+- **Alternatives:** follow the specification to the letter; copy every bug.
+- **Reason:** students' programs are judged against `javac`, and accepting a valid program harms nobody. [A5](research/a5-javac-vs-spec.md)
