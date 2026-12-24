@@ -4,11 +4,12 @@ use crate::check::*;
 use crate::fold::*;
 use crate::link::{Func, Links, initializers, may_throw};
 use crate::literal::Value;
+use crate::names::Names;
 use crate::parse::place;
 use crate::tok::{BANG, EQ, GE, GT, LE, LT, MINUS, NE, PERCENT, PLUS, PLUSPLUS, SHL, SHR, SLASH, TILDE, USHR};
 use crate::tree::*;
 use crate::wasm::*;
-use alloc::collections::BTreeMap;
+use alloc::collections::BinaryHeap;
 use alloc::vec::Vec;
 
 /// Where string constants start; the library's fixed buffers are below.
@@ -52,7 +53,9 @@ struct Shared {
     started: Vec<u32>,
     /// The two stacks of an uncaught exception.
     traces: Option<u32>,
-    constants: BTreeMap<Vec<u8>, u32>,
+    /// The string constants, and where each is.
+    constants: Names,
+    addresses: Vec<u32>,
     data: Vec<u8>,
 }
 struct Emitter<'c, 'p, 'a> {
@@ -336,7 +339,8 @@ impl Emitter<'_, '_, '_> {
     /// The address of a string constant: its length, negative if half a character is inside, and its text.
     fn string(&mut self, s: u32) -> u32 {
         let text = &self.c.p.values.strings[s as usize];
-        if let Some(at) = self.s.constants.get(text) {
+        let id = self.s.constants.id(text) as usize;
+        if let Some(at) = self.s.addresses.get(id) {
             return *at;
         }
         let half = text.windows(2).any(|w| w[0] == 0xed && w[1] >= 0xa0);
@@ -345,7 +349,7 @@ impl Emitter<'_, '_, '_> {
         self.s.data.extend_from_slice(&if half { -n } else { n }.to_le_bytes());
         self.s.data.extend_from_slice(text);
         self.s.data.resize(self.s.data.len().next_multiple_of(4), 0);
-        self.s.constants.insert(text.clone(), at);
+        self.s.addresses.push(at);
         at
     }
     /// A new global variable with a first value, or zero.
@@ -756,7 +760,7 @@ impl Emitter<'_, '_, '_> {
         let end = self.open(BLOCK, if statement { EMPTY } else { wasm_type(ty) });
         self.target(n, end, 0);
         let depth = self.scope.len();
-        let mut cases: Vec<(i32, u32)> = Vec::new();
+        let mut cases = BinaryHeap::new();
         let mut default = None;
         let mut bodies = Vec::new();
         for (i, g) in groups.iter().enumerate() {
@@ -772,7 +776,8 @@ impl Emitter<'_, '_, '_> {
             parts.drain(..=mark);
             bodies.push(parts);
         }
-        cases.sort_unstable();
+        // The library's `sort` would add 9 KB to the compiler.
+        let cases = cases.into_sorted_vec();
         let count = groups.len() as u32;
         for _ in groups {
             self.open(BLOCK, EMPTY);

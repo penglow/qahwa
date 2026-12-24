@@ -25,7 +25,18 @@ fn mix(a: u64) -> u64 {
     m ^ (m >> 32)
 }
 
+/// A table without any names.
+impl Default for Names {
+    fn default() -> Names {
+        Names {
+            table: alloc::vec![0; 64],
+            ents: Vec::new(),
+            text: Vec::new(),
+        }
+    }
+}
 impl Names {
+    /// A table in which the id of each keyword is its token.
     pub fn new() -> Names {
         let mut n = Names {
             table: alloc::vec![0; 1024],
@@ -52,11 +63,13 @@ impl Names {
     pub fn len(&self) -> usize {
         self.ents.len()
     }
-    /// The id of a word the compiler itself needs, of at most 24 bytes.
-    pub fn id(&mut self, word: &str) -> u32 {
-        let mut buf = [0u8; 32];
-        buf[..word.len()].copy_from_slice(word.as_bytes());
-        self.intern(&buf, 0, word.len())
+    /// The id of bytes that are not in the source.
+    pub fn id(&mut self, word: impl AsRef<[u8]>) -> u32 {
+        let word = word.as_ref();
+        let mut padded = Vec::with_capacity(word.len() + 8);
+        padded.extend_from_slice(word);
+        padded.resize(word.len() + 8, 0);
+        self.intern(&padded, 0, word.len())
     }
     pub fn get(&self, id: u32) -> &[u8] {
         match self.ents.get(id as usize) {

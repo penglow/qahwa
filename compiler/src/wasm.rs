@@ -1,5 +1,5 @@
 //! Writes WebAssembly: numbers, sections, and the opcodes we use.
-use alloc::collections::BTreeMap;
+use crate::names::Names;
 use alloc::vec::Vec;
 
 pub const I32: u8 = 0x7f;
@@ -67,7 +67,7 @@ impl List {
 #[derive(Default)]
 pub struct Types {
     list: List,
-    known: BTreeMap<Vec<u8>, u32>,
+    known: Names,
 }
 impl Types {
     pub fn get(&mut self, params: &[u8], results: &[u8]) -> u32 {
@@ -75,12 +75,11 @@ impl Types {
         t.push(0x60);
         name(&mut t, params);
         name(&mut t, results);
-        if let Some(i) = self.known.get(&t) {
-            return *i;
+        let i = self.known.id(&t);
+        if i == self.list.count {
+            self.list.next();
+            self.list.bytes.extend_from_slice(&t);
         }
-        let i = self.list.next();
-        self.list.bytes.extend_from_slice(&t);
-        self.known.insert(t, i);
         i
     }
     pub fn section(&self, out: &mut Vec<u8>) {
