@@ -1,5 +1,13 @@
 class Builder {
     public static void main(String[] args) {
+        for (int size : new int[] {3, 9, 200}) {
+            StringBuilder b = new StringBuilder("qahwa");
+            b.setLength(2);
+            b.setLength(size);
+            int sum = 0;
+            for (int k = 2; k < size; k++) sum += b.charAt(k);
+            System.out.println(b.length() + " " + sum + " " + b.append('x').indexOf("x"));
+        }
         StringBuilder b = new StringBuilder();
         b.append(1).append('c').append("s").append(2.5).append(true).append(7L).append(1.5f).append((Object) null).append((String) null).append(new char[] { 'x', 'y' });
         System.out.println(b);

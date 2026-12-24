@@ -1,6 +1,9 @@
 javac: ok
 exit: 0
-stdout: 84 bytes
+stdout: 106 bytes
+3 0 3
+9 0 9
+200 0 200
 1cs2.5true71.5nullnullxy
 24 c 6
 <<421cs2>>
