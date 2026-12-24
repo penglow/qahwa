@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write random programs with classes, arrays and strings, and compare what they do with the JDK.
 
-    tools/fuzz/objects.py [seconds] [seed]
+    tools/fuzz/objects.py [seconds] [seed] [share of programs with a mistake]
 
 It works like programs.py, which looks at numbers and statements. About a third of the programs end with
 an exception, whose message and trace must be the same too.
@@ -597,7 +597,7 @@ class Program:
                 "    public static void main(String[] args) {", *("        " + l for l in body), "    }", "}"]
         parts.insert(r.randint(0, len(parts)), main)
         text = "\n".join("\n".join(p) for p in parts) + "\n"
-        return self.mistake(text) if self.chance(0.3) else text
+        return self.mistake(text) if self.chance(MISTAKES) else text
 
     def mistake(self, text):
         """Changes one or two words, so that there is probably an error."""
@@ -628,6 +628,7 @@ class Program:
         return line
 
 
+MISTAKES = float(sys.argv[3]) if len(sys.argv) > 3 else 0.3  # this share of the programs gets a mistake
 programs.Program = Program
 # Messages about null name the variables only with this option.
 programs.OPTIONS = ("--javac", "-g")

@@ -4,7 +4,7 @@
     tools/check           # about 20 seconds
     tools/check long      # the random searches run for ten minutes each
 """
-import pathlib, subprocess, sys, time
+import pathlib, random, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -32,7 +32,7 @@ GROUPS = [
     },
     {"crashes": f"tools/fuzz/crash {600 if LONG else 5}"},
     {"programs": f"tools/fuzz/programs.py {600 if LONG else 5}"},
-    {"objects": f"tools/fuzz/objects.py {600 if LONG else 5}"},
+    {"objects": f"tools/fuzz/objects.py {600 if LONG else 5} {random.randrange(10**6)} 0"},
 ]
 
 
