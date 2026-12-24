@@ -19,12 +19,12 @@ class Uncaught {
         }
     }
 
-    // In a static initializer, there are two stacks: of the exception, and of the error it became.
+    // In a static initializer, there are two stacks: of the exception, and of the error it became. An error stays as it is.
     static void report(boolean first) {
         String m = Fail.message;
         String what = m == null ? Fail.name : Text.join(Text.join(Fail.name, ": "), m);
         int n = Mem.frames(0, 0, 0);
-        if (!first) {
+        if (!first || Fail.name.endsWith("Error")) {
             print("Exception in thread \"main\" ");
             print(what);
             print("\n");
