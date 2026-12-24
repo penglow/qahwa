@@ -138,7 +138,10 @@ use Stop::*;
 /// Whatever happens, end-of-file tokens follow, so the parser can run up to the place of an error.
 pub fn lex(src: &[u8], start: usize, end: usize, decoded: bool, toks: &mut Toks, names: &mut Names) -> Result<(), Stop> {
     toks.t.reserve((end - start) / 3 + 16);
-    let r = scan(src, start, end, if decoded { 0xff } else { b'u' }, toks, names);
+    let mut r = scan(src, start, end, if decoded { 0xff } else { b'u' }, toks, names);
+    if !decoded && r.is_err() && src[start..end].windows(2).any(|w| w == b"\\u") {
+        r = Err(Decode)
+    }
     let p = if let Err(Bad(_, p)) = r { p } else { end };
     for _ in 0..EOFS {
         toks.push(EOF, p, 0)
@@ -297,11 +300,8 @@ fn scan(src: &[u8], start: usize, n: usize, u: u8, toks: &mut Toks, names: &mut 
             }
             b'\\' if d == u => return Err(Decode),
             0 if p >= n => return Ok(()),
-            // Control-Z is ignored, as javac does.
-            26 => {
-                p += 1;
-                continue;
-            }
+            // Control-Z ends a file.
+            26 => return Ok(()),
             _ => return Err(Bad(Error::IllegalChar, p)),
         };
         let (k, w) = if d == b'=' && eq != BAD {
@@ -493,6 +493,11 @@ pub fn token_end(src: &[u8], p: usize, kind: u8) -> usize {
     }
 }
 
+/// Can all this text belong to one broken number?
+pub fn number_goes_on(rest: &[u8]) -> bool {
+    rest.iter().all(|b| class(*b) & ID != 0 || matches!(b, b'.' | b'+' | b'-'))
+}
+
 /// Finds the end and kind of a number. Its value is worked out later, in `literal`.
 #[inline(never)]
 fn number(src: &[u8], start: usize) -> Result<(usize, u8), Stop> {
@@ -506,6 +511,9 @@ fn number(src: &[u8], start: usize) -> Result<(usize, u8), Stop> {
             } else {
                 break;
             }
+        }
+        if at(src, p) >= 0x80 && run(utf8(src, p).0).2 == 3 {
+            return Err(Bad(Error::ForeignDigit, p));
         }
         if p > from && at(src, from) == b'_' {
             return Err(Bad(Error::Underscore, from));

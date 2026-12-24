@@ -124,6 +124,7 @@ impl<'a> Program<'a> {
                     let cut = match r {
                         Ok(()) | Err(Stop::Bad(UnclosedComment | UnclosedText, _)) => true,
                         Err(Stop::Bad(UnclosedString | UnclosedChar, q)) => !line(q),
+                        Err(Stop::Bad(HexNumber | BinaryNumber | MalformedFloat | Underscore, q)) => lex::number_goes_on(&self.src[q..end]),
                         Err(Stop::Bad(_, q)) => q >= end,
                         Err(Stop::Decode) => false,
                     };
