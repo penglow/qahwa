@@ -135,7 +135,7 @@ impl Checker<'_, '_> {
                     let c = self.env.class;
                     self.this_of(c, self.tok(n))
                 } else {
-                    match self.site(n - 1, false) {
+                    match self.type_site(n - 1, false) {
                         Place::Class(c) => self.this_of(c, self.tok(n) - 1),
                         _ => ERR,
                     }

@@ -2133,3 +2133,29 @@ int x = 5; x = 0x + ;  =>  2:16: invalid.hex.number
 !class A { interface I { void m(C a, long b); } static class C implements I { public void m(C a, long b) {} public String m(I a, int b) { return ""; } } void t() { System.out.println(new C().m(new C(), 1)); } }  =>  1:196: void.not.allowed.here
 !class A { static class C implements I { public String m(I a, int b) { return ""; } public void m(C a, long b) {} } interface I { void m(C a, long b); } void t() { System.out.println(new C().m(new C(), 1)); } }  =>  1:194: ref.ambiguous
 !class A { interface I {} static class C implements I {} int m(I a, int b) { return 1; } void m(C a, long b) {} void m(C a, I x, int c) {} void t() { boolean x = m(new C(), 1); } }  =>  1:166: ref.ambiguous
+!class A { int x = 3; int f(int A) { return A.this.x + A; } }  =>  ok
+!interface I { default int g() { return 1; } } class A implements I { int f(int I) { return I.super.g() + I; } }  =>  ok
+!class A { int x = 3; int f(String A) { return A.this.x + A.length(); } }  =>  ok
+!class A { int f(int B) { return B.y; } } class B { static int y; }  =>  1:38: cant.deref
+!class A { static class A2 { int v; } int f(A2 A2) { return A2.v; } }  =>  ok
+!class A { int f(int String) { return String.valueOf(1).length(); } }  =>  1:48: cant.deref
+!class A { int String; int f() { return String.this.hashCode(); } }  =>  1:50: not.encl.class
+!class A { int f(int B) { return B.this.x; } }  =>  1:37: cant.resolve.location
+!class A { int x; int f(int B) { return B.x.this.hashCode(); } }  =>  1:45: doesnt.exist
+!class A { static class B { int v; int f(int A) { return A.B.this.v; } } }  =>  ok
+!class A { static int B; static class B { int v; int f(int A) { return A.B.this.v; } } }  =>  ok
+!class A { int f() { return foo.this.hashCode(); } }  =>  1:32: cant.resolve.location
+!class A { int f() { return foo.bar.this.hashCode(); } }  =>  1:35: doesnt.exist
+!class A { int f() { return A.bar.this.hashCode(); } }  =>  1:37: cant.resolve.location
+!class A { int f(String s) { return s.this.hashCode(); } }  =>  1:40: cant.resolve.location
+!class A { int f(String s) { return s.super.hashCode(); } }  =>  1:40: cant.resolve.location
+!class A { int f(String s) { return (A).this.hashCode(); } }  =>  1:48: this.as.identifier
+!class A { int f(String s) { return f(s).this.hashCode(); } }  =>  1:45: this.as.identifier
+!class A { int f(String s) { return java.lang.String.this.hashCode(); } }  =>  1:56: not.encl.class
+!class A { int f(String s) { return java.lang.String.super.hashCode(); } }  =>  1:56: not.encl.class
+!class A { int f(String A) { return A.super.hashCode(); } }  =>  ok
+!class A { int f(String A) { return int.this; } }  =>  1:48: expected
+!class A { int f(String A) { return A[].this; } }  =>  1:52: expected
+!class A { int f(String A) { return foo.super.hashCode(); } }  =>  1:44: cant.resolve.location
+!class A { int A; int f() { return A.this.A; } }  =>  ok
+!class A { int f() { return "".this.hashCode(); } }  =>  1:35: this.as.identifier

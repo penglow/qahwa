@@ -338,6 +338,35 @@ impl Checker<'_, '_> {
             p => p,
         }
     }
+    /// What `n`, which stands before `.this` or `.super`, means: only a type counts there.
+    pub fn type_site(&mut self, n: usize, package: bool) -> Place {
+        let place = match self.kind(n) {
+            _ if self.deep > 500 => return self.site(n, package),
+            Name => match self.find_class(self.word(self.tok(n))) {
+                Named::Class(c) => Place::Class(c),
+                Named::Later => Place::Later,
+                Named::None if package => Place::Package(self.word(self.tok(n))),
+                Named::None => Place::Value(self.error(E::CannotResolve, self.tok(n))),
+            },
+            FieldGet => {
+                self.deep += 1;
+                let before = self.type_site(n - 1, true);
+                self.deep -= 1;
+                if let Place::Class(_) | Place::Package(_) = before {
+                    let tok = self.tok(n);
+                    self.inside(before, self.word(tok), tok - 1, package)
+                } else {
+                    before
+                }
+            }
+            _ => return self.site(n, package),
+        };
+        if place == Place::Later {
+            self.todo("this class of the library", n);
+            return Place::Wrong;
+        }
+        place
+    }
     /// `super` or `I.super`.
     fn super_site(&mut self, n: usize) -> Place {
         let class = self.env.class;
@@ -356,7 +385,7 @@ impl Checker<'_, '_> {
                 sup => Place::Super(sup),
             };
         }
-        let Place::Class(c) = self.site(n - 1, false) else {
+        let Place::Class(c) = self.type_site(n - 1, false) else {
             return Place::Wrong;
         };
         let x = &self.classes[class as usize];
