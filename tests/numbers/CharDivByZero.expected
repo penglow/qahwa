@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 7 bytes
+before
+stderr: 113 bytes
+Exception in thread "main" java.lang.ArithmeticException: / by zero
+	at CharDivByZero.main(CharDivByZero.java:7)
