@@ -1,5 +1,5 @@
 class Numbers {
-    /** The text, then room for three numbers of 192 bits, their product of 384 bits, and the digits. */
+    
     static final int TEXT = 8208;
     static final int POWER = 8240;
     static final int BASE = 8264;
@@ -63,7 +63,7 @@ class Numbers {
         return n;
     }
 
-    /** `bits` of fraction, the exponent bias including them, the largest exponent, the place of the sign. */
+    
     static int real(long v, int bits, int bias, int max, int sign, int tiny) {
         boolean negative = (v >>> sign & 1) != 0;
         int exponent = (int) (v >>> bits) & max;
@@ -151,7 +151,7 @@ class Numbers {
         return (long) Mem.load32(at + 4) << 32 | Mem.load32(at) & 0xFFFFFFFFL;
     }
 
-    /** The upper half of the product of two unsigned numbers. */
+    
     static long upper(long a, long b) {
         long a0 = a & 0xFFFFFFFFL, a1 = a >>> 32, b0 = b & 0xFFFFFFFFL, b1 = b >>> 32;
         long middle = a1 * b0 + (a0 * b0 >>> 32);
@@ -159,7 +159,7 @@ class Numbers {
         return a1 * b1 + (middle >>> 32) + (other >>> 32);
     }
 
-    /** `g * c / 2^127`, where the last bit also says whether anything was lost. */
+    
     static long scaled(long g1, long g0, long c) {
         long low = g1 * c;
         long sum = low + upper(g0, c);
@@ -168,7 +168,7 @@ class Numbers {
         return high << 1 | sum >>> 63 | ((sum & 0x7FFFFFFFFFFFFFFFL) != 0 ? 1 : 0);
     }
 
-    /** Puts the upper 192 bits of 10^e at POWER, by repeated squaring of 10 or 1/10. */
+    
     static void power(int e) {
         for (int i = 0; i < 24; i += 4) {
             Mem.store32(BASE + i, e < 0 ? 0xCCCCCCCC : 0);
@@ -185,7 +185,7 @@ class Numbers {
         }
     }
 
-    /** Multiplies the number at `a` by the one at BASE, keeping the upper 192 bits with the top bit set. */
+    
     static void multiply(int a) {
         for (int i = 0; i < 24; i += 4) Mem.store32(PRODUCT + i, 0);
         for (int i = 0; i < 24; i += 4) {
@@ -206,7 +206,7 @@ class Numbers {
         }
     }
 
-    /** `a % b` for floating-point numbers, exactly. */
+    
     static double remainder(double a, double b) {
         long x = Mem.bits(a) & 0x7FFFFFFFFFFFFFFFL, y = Mem.bits(b) & 0x7FFFFFFFFFFFFFFFL;
         long infinity = 0x7FF0000000000000L;

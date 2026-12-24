@@ -3,7 +3,7 @@ class PrintStream {
     static final int SIZE = 8192;
 
     static int used;
-    /** The first half of a character that needs two; the second half may come with the next call. */
+    
     static int half;
 
     static void flush() {
@@ -17,7 +17,7 @@ class PrintStream {
         used++;
     }
 
-    /** A lone half cannot be written; Java prints a question mark. */
+    
     static void settle() {
         if (half != 0) {
             half = 0;
@@ -67,7 +67,7 @@ class PrintStream {
         }
     }
 
-    /** A constant is its length in bytes, then its text. The length is negative if a lone half is inside. */
+    
     static void print(String x) {
         int at = Mem.address(x);
         if (at == 0) at = Mem.address("null");

@@ -18,7 +18,7 @@ class Uncaught {
         Mem.write(2, at, n);
     }
 
-    /** The same inside a static initializer. Lines that both stacks end with are only counted. */
+    
     static void initializer() {
         PrintStream.flush();
         print("Exception in thread \"main\" java.lang.ExceptionInInitializerError\n");
