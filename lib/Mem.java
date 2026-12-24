@@ -1,4 +1,3 @@
-// Operations that the compiler writes out itself. Addresses are into the module's small linear memory.
 class Mem {
     static native int load8(int at);
     static native int load32(int at);

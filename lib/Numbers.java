@@ -1,5 +1,3 @@
-// Numbers to text, exactly as Java writes them, without tables: the one power of ten needed is computed in
-// 192-bit arithmetic. See docs/research/f8-printing-numbers.md.
 class Numbers {
     /** The text, then room for three numbers of 192 bits, their product of 384 bits, and the digits. */
     static final int TEXT = 8208;
@@ -10,7 +8,7 @@ class Numbers {
 
     static int text(int x) {
         int at = DIGITS + 24;
-        int rest = x < 0 ? x : -x; // the smallest int has no positive partner
+        int rest = x < 0 ? x : -x;
         do {
             at--;
             Mem.store8(at, '0' - rest % 10);
@@ -78,7 +76,7 @@ class Numbers {
         if (exponent != 0) {
             c |= 1L << bits;
         } else if (c < tiny) {
-            c *= 10; // so that at least two digits come out
+            c *= 10;
             extra = -1;
         }
         int k = q * 315653 - (irregular ? 131008 : 0) >> 20;
@@ -109,7 +107,6 @@ class Numbers {
             d /= 10;
             k++;
         }
-        // The digits, then the text around them.
         int from = DIGITS;
         int n = text(d);
         Mem.copy(from, TEXT, n);

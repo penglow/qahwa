@@ -1,4 +1,3 @@
-// What Java prints when an exception reaches the end of the program.
 class Uncaught {
     static void print(String constant) {
         int at = Mem.address(constant);

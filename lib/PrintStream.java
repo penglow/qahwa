@@ -1,5 +1,3 @@
-// System.out: bytes are collected in a buffer at address BUFFER and written when it is full or the
-// program ends. Until there are objects, everything here is static.
 class PrintStream {
     static final int BUFFER = 16;
     static final int SIZE = 8192;
