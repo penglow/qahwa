@@ -394,6 +394,8 @@ impl Checker<'_, '_> {
         if self.has(c, FACE) {
             if !x.interfaces.contains(&c) || self.env.stat {
                 self.error(E::NotEnclosing, tok - 1);
+            } else if self.env.early {
+                self.error(E::EarlyUse, tok - 1);
             } else if x.sup != c && core::iter::once(&x.sup).chain(&x.interfaces).any(|o| *o != c && self.above[*o as usize].contains(&c)) {
                 self.error(E::DefaultCall, tok - 1);
             } else {
@@ -455,6 +457,7 @@ impl Checker<'_, '_> {
             },
         };
         match self.field_in(class, name, site) {
+            Found::One(_) if matches!(before, Place::Super(c) if self.has(c, FACE)) => Place::Value(self.error(E::NotEnclosing, self.tok(n - 1) - 1)),
             Found::One(f) => {
                 if before == Place::Class(class) && self.fields[f as usize].flags & STAT == 0 {
                     self.error(E::NonStatic, tok - 1);
@@ -472,8 +475,7 @@ impl Checker<'_, '_> {
             Found::None if types && matches!(before, Place::Class(_)) => self.inside(before, name, tok - 1, false),
             Found::None if self.known_member(class, name) => Place::Value(self.todo("this member of the library", n)),
             Found::None => {
-                let q = n - 1;
-                let bare = matches!(self.kind(q), This | Super) && self.p.tree.size(q) == 1;
+                let bare = matches!(self.kind(n - 1), This | Super);
                 Place::Value(self.error(if bare { E::ResolveType } else { E::CannotResolve }, tok - 1))
             }
         }
@@ -481,18 +483,18 @@ impl Checker<'_, '_> {
     pub fn field_get(&mut self, n: usize) -> Ty {
         let q = n - 1;
         // `this.x = 1` is allowed where `this` is not.
-        if self.env.early && self.written == n && self.kind(q) == This && self.p.tree.size(q) == 1 {
-            let name = self.word(self.tok(n));
-            let class = self.env.class;
-            if let Found::One(f) = self.field_in(class, name, class) {
-                self.ty[q] = self.classes[class as usize].ty;
-                self.sym[n] = f | FIELD;
-                self.early(f, if self.fields[f as usize].class == class { self.tok(n) - 1 } else { self.tok(q) }, n);
-                return self.fields[f as usize].ty;
+        let early = self.env.early && self.written == n && matches!(self.kind(q), This | Super);
+        self.env.early &= !early;
+        let before = self.site(q, false);
+        let place = self.select(n, before, false, false);
+        if early {
+            self.env.early = true;
+            let f = self.sym[n] & !FIELD;
+            if matches!(place, Place::Value(t) if t != ERR) && self.fields[f as usize].flags & STAT == 0 {
+                self.early(f, self.tok(n) - 1, n)
             }
         }
-        let before = self.site(q, false);
-        match self.select(n, before, false, false) {
+        match place {
             Place::Value(t) => t,
             _ => ERR,
         }
@@ -802,6 +804,21 @@ impl Checker<'_, '_> {
         };
         all.iter().copied().filter(|m| !replaced(m)).collect()
     }
+    /// Does the current class inherit another method instead of `m`, which the interface `c` has?
+    fn replaced_for(&self, m: u32, c: u32) -> bool {
+        let x = &self.classes[self.env.class as usize];
+        let owner = self.methods[m as usize].class;
+        core::iter::once(&x.sup).chain(&x.interfaces).any(|s| {
+            *s != c && *s != NONE && {
+                let above = &self.above[*s as usize];
+                above.contains(&owner)
+                    && self.methods_in(*s, self.methods[m as usize].name).iter().any(|o| {
+                        let k = self.methods[*o as usize].class;
+                        k != owner && self.above[k as usize].contains(&owner) && self.same_signature(*o, m)
+                    })
+            }
+        })
+    }
     /// Does `javac` look for abstract methods of `class` in `site`? Not in an interface without default methods
     /// that only a class which must implement everything, or one above it, names.
     fn promises(&self, mut site: u32, class: u32) -> bool {
@@ -903,7 +920,7 @@ impl Checker<'_, '_> {
             if self.known_member(site, name) {
                 return self.todo("this method of the library", n);
             }
-            let plain = matches!(self.kind(q.min(n)), This | Super) && q != NOWHERE && self.p.tree.size(q) == 1;
+            let plain = matches!(self.kind(q.min(n)), This | Super) && q != NOWHERE;
             return self.error(if plain { E::ResolveArgs } else { E::CannotResolveArgs }, at);
         }
         // An array's own `clone` is public.
@@ -927,7 +944,8 @@ impl Checker<'_, '_> {
         let e = match place {
             Place::Class(_) if flags & STAT == 0 => E::NonStatic,
             Place::Super(_) if flags & ABS != 0 => E::AbstractCall,
-            Place::Value(_) if flags & STAT != 0 && self.has(owner, FACE) => E::StaticInterfaceCall,
+            Place::Value(_) | Place::Super(_) if flags & STAT != 0 && self.has(owner, FACE) => E::StaticInterfaceCall,
+            Place::Super(c) if self.has(c, FACE) && self.replaced_for(m, c) => E::DefaultCall,
             _ if alone && flags & STAT == 0 && class != NONE => {
                 if class != self.env.class && self.classes[class as usize].implicit {
                     return self.todo("inner classes", n);
@@ -947,7 +965,7 @@ impl Checker<'_, '_> {
                 return if copies { array } else { ret };
             }
         };
-        if e == E::StaticInterfaceCall {
+        if matches!(e, E::StaticInterfaceCall | E::DefaultCall) {
             self.error_at(e, n)
         } else {
             self.error(e, at)
