@@ -1,0 +1,413 @@
+int x = f();  =>  2:9: cant.resolve.location.args
+Math.foo(1);  =>  2:5: cant.resolve.location.args
+int x = 1; x.foo();  =>  2:13: cant.deref
+int x = 1; int y = x.length;  =>  2:21: cant.deref
+args.foo();  =>  2:5: cant.resolve.location.args
+int y = args.size;  =>  2:13: cant.resolve.location
+int y = args.length();   =>  2:13: cant.resolve.location.args
+args.length = 5;  =>  2:5: cant.assign.val.to.var
+var x;  =>  2:5: cant.infer.local.var.type
+var x = main(null);  =>  2:5: cant.infer.local.var.type
+var x = null;  =>  2:5: cant.infer.local.var.type
+var x = {1};  =>  2:5: cant.infer.local.var.type
+int x = x + 1;  =>  2:9: var.might.not.have.been.initialized
+int x = true ? 1 : 2.0;  =>  2:14: prob.found.req
+int x = args.length > 0 ? 1.5 : 2;  =>  2:25: prob.found.req
+byte b = true ? 1 : 2;  =>  ok
+byte b = args.length > 0 ? 1 : 2;  =>  2:26: prob.found.req
+byte b = switch (args.length) { case 0 -> 1; default -> 2; };  =>  ok
+byte b = switch (args.length) { case 0 -> 1; default -> 200; };  =>  2:57: prob.found.req
+byte b = (byte) switch (args.length) { case 0 -> 1; default -> 2.5; };  =>  ok
+System.out.println(args.length > 0 ? 1 : true);  =>  ok
+switch (args.length) { case 1.0: }  =>  2:29: prob.found.req
+switch (args.length) { case true: }  =>  2:29: prob.found.req
+switch (args.length) { case 1L: }  =>  2:29: prob.found.req
+switch (args.length) { case "a": }  =>  2:29: prob.found.req
+switch (1.5) { case 1: }  =>  2:8: preview.feature.disabled.plural
+switch (true) { case true: }  =>  2:8: preview.feature.disabled.plural
+long l = 1; switch (l) { }  =>  2:20: preview.feature.disabled.plural
+if (1) { }  =>  2:5: prob.found.req
+while (args.length) { }  =>  2:12: prob.found.req
+if (args.length = 1) { }  =>  2:9: cant.assign.val.to.var
+int x = 1; if (x = 2) { }  =>  2:18: prob.found.req
+boolean b = 1 < 2 < 3;  =>  2:19: operator.cant.be.applied.1
+boolean b = 1 == 2 == true;  =>  ok
+boolean b = 1 == 2 == 3;  =>  2:20: incomparable.types
+int x = 1 + "a";  =>  2:11: prob.found.req
+System.out.println(main2(1));  =>  2:20: cant.resolve.location.args
+int x = 5; x = "a";  =>  2:16: prob.found.req
+int x = "a";  =>  2:9: prob.found.req
+String s = 1;  =>  2:12: prob.found.req
+int x = null;  =>  2:9: prob.found.req
+char c = 'a' + 1; char d = c + 1;  =>  2:30: prob.found.req
+byte b = 1; b = b + 1;  =>  2:19: prob.found.req
+float f = 1.0 * 2;  =>  2:15: prob.found.req
+long l = 1 << 40; int i = l << 1;  =>  2:29: prob.found.req
+int i = 1; i += true;  =>  2:14: operator.cant.be.applied.1
+int i = 1; i += "a";  =>  2:17: prob.found.req
+int i = 1; i <<= 1.5;  =>  2:14: operator.cant.be.applied.1
+boolean b = true; b++;  =>  2:20: operator.cant.be.applied
+boolean b = -true;  =>  2:13: operator.cant.be.applied
+int i = ~1.5;  =>  2:9: operator.cant.be.applied
+int i = 1; i =+ 5;  =>  ok
+final int x; x = 1; x = 2;  =>  2:21: var.might.already.be.assigned
+final int x = 1; x += 2;  =>  2:18: cant.assign.val.to.var
+int x = 1; { int x = 2; }  =>  2:18: already.defined
+for (int i = 0; i < 1; i++) { int i = 5; }  =>  2:35: already.defined
+int i = 1; for (int i = 0; ; ) { }  =>  2:21: already.defined
+switch (1) { case 1: int a = 1; case 2: int a = 2; }  =>  2:45: already.defined
+switch (1) { case 1: int a = 1; case 2: a = 2; System.out.println(a); }  =>  ok
+switch (1) { case 1: int a = 1; case 2: System.out.println(a); }  =>  2:60: var.might.not.have.been.initialized
+switch (1) { case 1 -> { int a = 1; } case 2 -> { int a = 2; } }  =>  ok
+int v = switch (1) { case 1 -> { } default -> 2; };  =>  2:34: rule.completes.normally
+int v = switch (1) { case 1: default: };  =>  2:9: switch.expression.no.result.expressions
+int v = switch (1) { case 1 -> throw null; default -> throw null; };  =>  2:9: switch.expression.no.result.expressions
+int v = switch (1) { default -> { while (true) { } } };  =>  2:9: switch.expression.no.result.expressions
+int v = switch (1) { default -> { yield 1; System.out.println(); } };  =>  2:44: unreachable.stmt
+while (true) { }   =>  ok
+while (true) { } ;  =>  2:18: unreachable.stmt
+for (;;) { }  =>  ok
+do { continue; } while (true);   =>  ok
+a: while (true) { break a; } System.out.println();  =>  ok
+a: { break a; }  =>  ok
+a: { while (true) { break a; } } int x = 1;  =>  ok
+if (true) return; int x = 1;  =>  ok
+return; ;  =>  2:9: unreachable.stmt
+return; {}  =>  2:9: unreachable.stmt
+throw null;   =>  ok
+{ return; } int x;  =>  2:17: unreachable.stmt
+int x; if (true) x = 1; System.out.println(x);  =>  ok
+int x; while (true) { x = 1; break; } System.out.println(x);  =>  ok
+int x; for (;;) { break; } System.out.println(x);  =>  2:47: var.might.not.have.been.initialized
+int x; do { x = 1; } while (false); System.out.println(x);  =>  ok
+int x; x++;  =>  2:8: var.might.not.have.been.initialized
+int x; x = x + 1;  =>  2:12: var.might.not.have.been.initialized
+int x; int y = (x = 1) + x;  =>  ok
+int x; int y = x + (x = 1);  =>  2:16: var.might.not.have.been.initialized
+int x; boolean b = true && (x = 1) == 1; System.out.println(x);  =>  ok
+int x; boolean b = false && x == 1;  =>  ok
+int x; if (args.length == 0 & (x = 1) == 1) System.out.println(x);  =>  ok
+int x; switch (1) { case 1: x = 1; break; } System.out.println(x);  =>  2:64: var.might.not.have.been.initialized
+int x; switch (1) { case 1 -> x = 1; default -> x = 2; } System.out.println(x);  =>  ok
+final int x; while (true) { x = 1; break; } System.out.println(x);  =>  ok
+final int x; for (;;) { x = 1; }  =>  2:25: var.might.be.assigned.in.loop
+final int x; do { x = 1; } while (args.length > 5);  =>  2:19: var.might.be.assigned.in.loop
+yield(1);  =>  2:1: no.switch.expression.qualify
+foo();  =>  2:1: cant.resolve.location.args
+foo;  =>  2:1: not.stmt
+foo.bar();  =>  2:1: cant.resolve.location
+foo.bar.baz();  =>  2:4: doesnt.exist
+int foo = bar;  =>  2:11: cant.resolve.location
+int i = foo.bar;  =>  2:9: cant.resolve.location
+Foo f;  =>  2:1: cant.resolve.location
+Foo f = new Foo();  =>  2:1: cant.resolve.location
+C000.x = 1;  =>  2:1: cant.resolve.location
+1 = 2;  =>  2:1: unexpected.type
+main(args) = 2;  =>  2:5: unexpected.type
+int i = main(args);  =>  2:13: prob.found.req
+System.out.println(System.out.println());  =>  2:38: void.not.allowed.here
+System.out.println(1, 2);  =>  2:11: cant.apply.symbols
+System.out.print();  =>  2:11: cant.apply.symbols
+System.out.foo(1);  =>  2:11: cant.resolve.location.args
+System.foo.println(1);  =>  2:7: cant.resolve.location
+System.out = null;  =>  2:7: cant.assign.val.to.var
+!class A { static void f(int a) { } static void f(int b) { } }  =>  1:51: already.defined
+!class A { static void f(int a) { } static int f(int b) { return 1; } }  =>  1:50: already.defined
+!class A { static void f(int a, int a) { } }  =>  1:39: already.defined
+!class A { static int x; static int x; }  =>  1:39: already.defined
+!class A { } class A { }  =>  1:16: duplicate.class
+!public class Foo { }  =>  1:8: class.public.should.be.in.file
+!class A { } public class Foo { }  =>  1:23: class.public.should.be.in.file
+!class A { static int x = y; static int y = 1; }  =>  1:29: illegal.forward.ref
+!class A { static int x = A.y; static int y = 1; public static void main(String[] a) { System.out.println(x); } }  =>  ok
+!class A { static int x = x + 1; }  =>  1:29: illegal.self.ref
+!class A { static final int x = y; static final int y = 1; }  =>  1:35: illegal.forward.ref
+!class A { static final int x = A.y; static final int y = A.x; }  =>  ok
+!class A { static { x = 1; int z = x; } static int x; }  =>  1:38: illegal.forward.ref
+!class A { static { x += 1; } static int x; }  =>  1:23: illegal.forward.ref
+!class A { static final int x; }  =>  1:31: var.might.not.have.been.initialized
+!class A { static final int x; static { x = 1; } }  =>  ok
+!class A { static final int x; static { x = 1; x = 2; } }  =>  1:50: var.might.already.be.assigned
+!class A { static final int x; static { System.out.println(x); x = 1; } }  =>  1:62: var.might.not.have.been.initialized
+!class A { static final int x; static { A.x = 1; } }  =>  1:47: cant.assign.val.to.var
+!class A { static final int x; static void f() { x = 1; } }  =>  1:52: cant.assign.val.to.var
+!class A { static final int x = 1; static void f() { x = 2; } }  =>  1:56: cant.assign.val.to.var
+!class A { static void f(final int x) { x = 2; } }  =>  1:43: final.parameter.may.not.be.assigned
+!class A { static void f(final int x) { x++; } }  =>  1:43: final.parameter.may.not.be.assigned
+!class A { int x; static void f() { x = 2; } }  =>  1:39: non-static.cant.be.ref
+!class A { int x; static void f() { A.x = 2; } }  =>  1:43: non-static.cant.be.ref
+!class A { int x() { return 1; } static void f() { A.x(); } }  =>  1:58: non-static.cant.be.ref
+!class A { static { while (true) { } } }  =>  1:14: initializer.must.be.able.to.complete.normally
+!class A { static { throw null; } }  =>  1:14: initializer.must.be.able.to.complete.normally
+!class A { static int f() { } }  =>  1:31: missing.ret.stmt
+!class A { static int f(int x) { while (x > 0) { } } }  =>  1:54: missing.ret.stmt
+!class A { static int f(int x) { while (true) { } } }  =>  ok
+!class A { static int f(int x) { for (;;) { break; } } }  =>  1:56: missing.ret.stmt
+!class A { static void f() { return 1; } static int g() { return; } }  =>  1:39: prob.found.req
+!class A { static int f() { return 1.5; } static int g() { return true; } }  =>  1:38: prob.found.req
+!class A { static void f(byte b) { } static void g() { f(1); f((byte) 1); } }  =>  1:58: cant.apply.symbol
+!class A { static void f(byte b) { } static void f(short b) { } static void g() { f(1); } }  =>  1:85: cant.apply.symbols
+!class A { static void f(int a, long b) { } static void f(long a, int b) { } static void g() { f(1, 1); } }  =>  1:98: ref.ambiguous
+!class A { static void g() { B.f(); } }  =>  1:32: cant.resolve.location
+!class B { static void f() { } } class A { static void g() { B.f(1); B.g(); B.x = 1; } }  =>  1:65: cant.apply.symbol
+!class A { static void g() { int x; int y; { x = y; } } static void h() { int z = zz; } }  =>  1:85: cant.resolve.location
+!class A { static void g() { while (true) { } int y; } static void h() { int z = zz; } }  =>  1:84: cant.resolve.location
+!class A { static void g() { int x; x++; while (true) { } int y; } }  =>  1:65: unreachable.stmt
+!class A { static void g() { int x; x++; } static void h() { return; int y; } }  =>  1:76: unreachable.stmt
+!class A { static void g() { int x; x++; } } class B { static void h() { return; int y; } }  =>  1:39: var.might.not.have.been.initialized
+!class A { static void g() { int x; x++; } } class B { static void h() { int y = z; } }  =>  1:39: var.might.not.have.been.initialized
+!class A { static void g() { int y = z; } static int x = zz; }  =>  1:40: cant.resolve.location
+!static void f() { }\nvoid g() { f(); }  =>  1:1: implicit.class.does.not.have.main.method
+!void main() { }\nstatic void f() { main(); }  =>  2:19: non-static.cant.be.ref
+!int x = 1;\nstatic void main() { System.out.println(x); }  =>  2:41: non-static.cant.be.ref
+!class A { static void main() { } }\nvoid f() { }  =>  1:1: implicit.class.does.not.have.main.method
+!void f() { int x = y; }  =>  1:20: cant.resolve.location
+!class A { void f() { int x = 1; } static void main(String[] a) { this.f(); } }  =>  1:69: non-static.cant.be.ref
+!class A { private public static int x; }  =>  1:40: illegal.combination.of.modifiers
+!class A { abstract void f(); }  =>  1:1: does.not.override.abstract
+!class A { abstract static void f(); }  =>  1:35: illegal.combination.of.modifiers
+!class A { native int f(); }  =>  ok
+!class A { static void f() { } static void main(String[] a) { int f = f(); } }  =>  1:74: prob.found.req
+!class A { static void f() { static int x = 1; } }  =>  1:32: illegal.start.of.expr
+!class A { static final void f() { final final int x = 1; } }  =>  1:44: repeated.modifier
+!private class A { }  =>  1:9: mod.not.allowed.here
+!static class A { }  =>  1:8: mod.not.allowed.here
+!class A { transient void f() { } }  =>  1:29: mod.not.allowed.here
+!class A { synchronized int x; }  =>  1:31: mod.not.allowed.here
+!class A { static void f() { private int x; } }  =>  1:32: illegal.start.of.expr
+!class A { static int x, x; }  =>  1:28: already.defined
+!class A { static void f(int... x) { } static void g() { f(); } }  =>  ok
+!class A { static void f(void x) { } }  =>  1:28: void.not.allowed.here
+!class A { void x; }  =>  1:20: expected
+!class A { static void f() { int x = 1, x = 2; } }  =>  1:43: already.defined
+!class A { static void f() { final int x; x = 1; x++; } }  =>  1:52: var.might.already.be.assigned
+!class A { static int f(boolean b) { if (b) return 1; else { while (true) { } } } }  =>  ok
+!class A { static int f(int x) { switch (x) { default: return 1; } } }  =>  ok
+!class A { static int f(int x) { switch (x) { default: return 1; case 2: } } }  =>  1:78: missing.ret.stmt
+!class A { static int f(int x) { switch (x) { default -> { return 1; } case 2 -> { break; } } } }  =>  1:97: missing.ret.stmt
+!class A { static int f(int x) { return switch (x) { default -> { if (x > 1) yield 1; } }; } }  =>  1:89: rule.completes.normally
+!class A { static int f(int x) { return switch (x) { default: if (x > 1) yield 1; }; } }  =>  1:85: switch.expression.completes.normally
+!class A { static int f(int x) { return switch (x) { case 1 -> 1; }; } }  =>  1:43: not.exhaustive
+!class A { static int f(int x) { final int y; if (x > 1) { y = 1; } y = 2; return y; } }  =>  1:71: var.might.already.be.assigned
+int k = args.length; var v = switch (k) { case 1 -> 'a'; case 2 -> 'b'; default -> 99; }; System.out.println(v);  =>  ok
+int k = args.length; var v = switch (k) { case 1 -> 'a'; case 2 -> k; default -> 99; }; System.out.println(v);  =>  ok
+int k = args.length; System.out.println(switch (k) { case 1 -> 'a'; default -> 99; });  =>  ok
+int k = args.length; System.out.println(switch (k) { case 1 -> 'a'; default -> 'b'; });  =>  ok
+int k = args.length; System.out.println(switch (k) { case 1 -> 1.5; default -> 99; });  =>  ok
+int k = args.length; System.out.println(k == 0 ? 99 : 'a');  =>  ok
+int k = args.length; System.out.println(k == 0 ? k : 'a');  =>  ok
+int k = args.length; System.out.println(1 + switch (k) { case 1 -> 'a'; default -> 'b'; });  =>  ok
+int k = args.length; byte b = 1; var v = k == 0 ? b : 'a'; System.out.println(v);  =>  ok
+int k = args.length; short b = 1; var v = k == 0 ? b : 'a'; v = 70000;  =>  ok
+int k = args.length; int v = switch (k) { default -> System.out.println(); };  =>  2:72: prob.found.req
+int k = args.length; var v = switch (k) { default -> System.out.println(); };  =>  2:26: cant.infer.local.var.type
+int k = args.length; int v = k == 0 ? System.out.println() : 1;  =>  2:57: prob.found.req
+int k = args.length; int v = k == 0 ? true : 1;  =>  2:37: prob.found.req
+int k = args.length; int v = k == 0 ? "a" : 1;  =>  2:39: prob.found.req
+int k = args.length; int v = k == 0 ? "a" : null;  =>  2:39: prob.found.req
+int k = args.length; int v = 1 + (k == 0 ? true : 1);  =>  2:32: operator.cant.be.applied.1
+int k = args.length; int v = switch (k) { default -> true; };  =>  2:54: prob.found.req
+var x = x + 1;  =>  2:5: cant.infer.local.var.type
+var x = 1, y = 2;  =>  2:1: restricted.type.not.allowed.compound
+var x[] = 1;  =>  2:1: restricted.type.not.allowed.array
+var x = args; int k = x.length;  =>  ok
+boolean b = 1 == null;  =>  2:15: operator.cant.be.applied.1
+boolean b = 1 == "a";  =>  2:15: operator.cant.be.applied.1
+boolean b = "a" == args;  =>  2:17: incomparable.types
+boolean b = null == null;  =>  ok
+if (!1) { }  =>  2:5: operator.cant.be.applied
+int x = (int) true;  =>  2:15: prob.found.req
+int x = (int) "a";  =>  2:15: prob.found.req
+int x = (int) null;  =>  2:15: prob.found.req
+String s = (String) 1;  =>  2:21: prob.found.req
+int x = (int) System.out.println();  =>  2:33: prob.found.req
+x = 1;  =>  2:1: cant.resolve.location
+x++;  =>  2:1: cant.resolve.location
+int x = 1; (x) = 2; (x)++;  =>  ok
+int x = 1; x++ ++;  =>  2:13: unexpected.type
+int x = 1; ++x++;  =>  2:15: unexpected.type
+int x = 1; int y = -x++ + ++x;  =>  ok
+System.out.println(System.out);  =>  ok
+System = 1;  =>  2:1: cant.resolve.location
+int System = 1; System.out.println(1);  =>  2:23: cant.deref
+A = 1;  =>  2:1: cant.resolve.location
+int y = String;  =>  2:9: cant.resolve.location
+switch (System.out.println()) { }  =>  2:1: not.exhaustive.statement
+switch (1) { default: default: }  =>  2:23: duplicate.default.label
+switch (1) { case 1, 1: }  =>  2:14: duplicate.case.label
+switch (1) { case (1): case (1): }  =>  2:24: duplicate.case.label
+switch (1) { case 1 + 1: case 2 * 1: }  =>  2:26: duplicate.case.label
+int k = 1; switch (1) { case k: }  =>  2:30: const.expr.req
+int k = 1; switch (1) { case k + 1: }  =>  2:32: const.expr.req
+final int k = 1; switch (1) { case k: case 1: }  =>  2:39: duplicate.case.label
+byte b = 1; switch (b) { case 200: }  =>  2:31: prob.found.req
+switch ('a') { case 97: case 'a': }  =>  2:25: duplicate.case.label
+switch (1) { case foo: }  =>  2:19: cant.resolve.location
+switch (1) { case true ? 1 : 2: }  =>  ok
+boolean b = true; switch (b) { default: }  =>  2:26: preview.feature.disabled.plural
+int v = switch (1) { };  =>  2:9: switch.expression.empty
+int v = switch (1) { case 1 -> 1; };  =>  2:9: not.exhaustive
+int v = switch (true) { case true -> 1; case false -> 2; };  =>  2:16: preview.feature.disabled.plural
+a: a: ;  =>  2:4: label.already.in.use
+a: { a: ; }  =>  2:6: label.already.in.use
+a: ; a: ;  =>  ok
+break;  =>  2:1: break.outside.switch.loop
+continue;  =>  2:1: cont.outside.loop
+yield 1;  =>  2:1: no.switch.expression
+int v = switch (1) { default -> { return; } };  =>  2:35: return.outside.switch.expression
+int v = switch (1) { default -> { return 1; } };  =>  2:35: return.outside.switch.expression
+while (true) { int v = switch (1) { default -> { break; } }; }  =>  2:50: break.outside.switch.expression
+while (true) { int v = switch (1) { default -> { continue; } }; }  =>  2:50: continue.outside.switch.expression
+a: while (true) { int v = switch (1) { default -> { continue a; } }; }  =>  2:53: continue.outside.switch.expression
+a: while (true) { int v = switch (1) { default -> { break b; } }; }  =>  2:53: undef.label
+int v = switch (1) { default -> { while (true) { break; } yield 1; } };  =>  ok
+int v = switch (1) { default: while (true) { yield 1; } };  =>  ok
+return 1;  =>  2:8: prob.found.req
+return foo;  =>  2:8: prob.found.req
+int x = 09;  =>  2:10: illegal.digit.in.octal.literal
+Integer x = 1;  =>  ok
+string s = "a";  =>  2:1: cant.resolve.location
+int[] a = {1};  =>  ok
+final int k; k = 1; switch (1) { case k: }  =>  2:39: const.expr.req
+final int a = 1; byte b = a; final byte c = a; final char d = c; byte e = d;  =>  ok
+final int a = 200; byte b = a;  =>  2:29: prob.found.req
+final long a = 1; int b = a;  =>  2:27: prob.found.req
+char c = 1; c += 1; c = c++; c = +c;  =>  2:34: prob.found.req
+byte b = (byte) 1 + 1; b = -1; b = ~1; b = -128; b = -(-128);  =>  2:54: prob.found.req
+int x = 'a' + 'b'; char y = 'a' + 'b'; char z = 'a' * 1000;  =>  2:53: prob.found.req
+float f = 1; double d = 1L; float g = 1L; long l = 1.0f;  =>  2:52: prob.found.req
+int i = 1; i = i / 0; i = 1 / 0;  =>  ok
+final int z = 1 / 0; byte b = z;  =>  2:31: prob.found.req
+!import java.util.*;\n\nstatic void f() { }  =>  3:1: implicit.class.does.not.have.main.method
+!import java.util.*;\n\nstatic int x;\nclass A { }  =>  3:1: implicit.class.does.not.have.main.method
+!import foo.Bar;\nvoid main() { }  =>  1:11: doesnt.exist
+!package foo;\nvoid main() { }  =>  1:1: implicit.class.should.not.have.package.declaration
+!class A { static int f; static void f() { } static void main(String[] a) { f = 1; f(); a = null; } }  =>  ok
+!class A { static void main(String[] a) { int f = main; } }  =>  1:53: cant.resolve.location
+!class A { static void main(String[] a) { int f = String.x; } }  =>  1:59: cant.resolve.location
+!class A { static void main(String[] a) { int f = Strng.x; } }  =>  1:53: cant.resolve.location
+!class A { static void main(String[] a) { Sytem.out.println(1); } }  =>  1:50: doesnt.exist
+!class A { static void main(String[] a) { System.ot.println(1); } }  =>  1:51: cant.resolve.location
+!class A { static void main(String[] a) { System.out.printn(1); } }  =>  1:55: cant.resolve.location.args
+!class A { static void main(String[] a) { IO.printn(1); } }  =>  1:47: cant.resolve.location.args
+!class A { static void main(String[] a) { IO.println(1, 2); } }  =>  1:47: cant.apply.symbols
+!class A { static void main(String[] a) { IO.print(); } }  =>  1:47: cant.apply.symbol
+!class A { static void main(String[] a) { int x = IO.println(); } }  =>  1:63: prob.found.req
+!class A { static void f(int x); static void main(String[] a) { } }  =>  1:26: missing.meth.body.or.decl.abstract
+!class A { static void main(String[] a) { } } class B { private static int x; private static void f() { } static void g() { x = 1; } } class C { static void h() { B.x = 1; B.f(); } }  =>  1:167: report.access
+!class B { static int x; static final int y = 5; static final int z; static { z = 2; } } class A { static void g() { B.x = 1; B.y = 1; B.z = 2; B.x++; } }  =>  1:130: cant.assign.val.to.var
+!class A { static final int K = 5; static byte b = K; static void main(String[] a) { switch (5) { case K: case 5: } } }  =>  1:109: duplicate.case.label
+!class A { static void main(String[] a) { switch (5) { case K: case 5: } } static final int K = 5; }  =>  1:66: duplicate.case.label
+!class A { static byte b = K; static final int K = 5; static void main(String[] a) { } }  =>  1:30: illegal.forward.ref
+!class A { static void main(String[] a) { byte b = K; int c = L; } static final int K = 500 + zz; static final int L = "a"; }  =>  1:97: cant.resolve.location
+!class A { static final int K; static { while (true) { K = 1; break; } } static { K = 2; } static void main(String[] a) { } }  =>  1:85: var.might.already.be.assigned
+!class A { static final int K = L + 1; static final int L = 2; static void main(String[] a) { } }  =>  1:35: illegal.forward.ref
+!class A { static int f(int a) { return 1; } static int f(long a) { return 2; } static void main(String[] a) { System.out.println(f(switch (1) { case 1 -> 'a'; default -> 2; })); } }  =>  ok
+!class A { static void f(int a) { int a = 1; } static void main(String[] a) { } }  =>  1:41: already.defined
+!class A { static int f(int a) { return; } static int g(int a) { return f(true); } }  =>  1:36: prob.found.req
+!class A { static int f(int a) { return g(a, b); } static int g(int a, boolean c) { return 1; } }  =>  1:48: cant.resolve.location
+!class A { static void main(String[] a) { { int x; x = 1; } int x = 2; { int y = x; } } }  =>  ok
+!class A { int x = 1; void f() { x = 2; g(); } static void g() { } static void main(String[] a) { } }  =>  ok
+!void main() { helper(3); }\nint n = 4;\nvoid helper(int x) { IO.println(x + n); }  =>  ok
+!class A { void main() { IO.println(1); f(); } void f() { IO.println(x); } int x = 7; }  =>  ok
+!class A { static int x = 1; int x = 2; }  =>  1:36: already.defined
+!class A { static int f() { while (true); } static void g() { for (;;) ; } static void h() { for (;false;) ; } static void i() { for (;false;) { } } }  =>  1:110: unreachable.stmt
+!class A { static void h() { if (false) { return; } else return; } static int k() { do { return 1; } while (true); } static int l() { do { continue; } while (false); } }  =>  1:169: missing.ret.stmt
+!class A { static void g() { final int x; if (g2() && (x = 1) == 1) { int y = x; } else { x = 2; } } static boolean g2() { return true; } }  =>  1:93: var.might.already.be.assigned
+static class B { }  =>  2:1: illegal.start.of.expr
+static final class B { }  =>  2:1: illegal.start.of.expr
+static int x = 1;  =>  2:1: illegal.start.of.expr
+static final int x = 1;  =>  2:1: illegal.start.of.expr
+static abstract class B { }  =>  2:1: illegal.start.of.expr
+static enum B { X }  =>  2:1: illegal.start.of.expr
+static interface B { }  =>  2:1: illegal.start.of.expr
+static record B() { }  =>  2:1: illegal.start.of.expr
+static final static class B { }  =>  2:1: illegal.start.of.expr
+var[] x = null;  =>  2:1: restricted.type.not.allowed.array
+final var x = 1; System.out.println(x);  =>  ok
+int y = (var) 1;  =>  2:10: restricted.type.not.allowed.here
+var.foo();  =>  2:1: cant.resolve.location
+var = 1;  =>  2:1: cant.resolve.location
+yield x = 1;  =>  2:1: no.switch.expression
+record x = 1;  =>  2:9: expected
+sealed x = 1;  =>  2:1: restricted.type.not.allowed.here
+permits x = 1;  =>  2:1: restricted.type.not.allowed.here
+List<var> x = null;  =>  2:6: restricted.type.not.allowed.here
+for (var i = 0; i < 2; i++) { }  =>  ok
+for (var x : args) { }  =>  ok
+for (var x = 0, y = 1; ; ) { }  =>  2:6: restricted.type.not.allowed.compound
+Object o = new var();  =>  2:16: illegal.ref.to.restricted.type
+Object o = new var[3];  =>  2:16: illegal.ref.to.restricted.type
+if (args instanceof var x) { }  =>  2:21: restricted.type.not.allowed.here
+boolean b = args instanceof var;  =>  2:29: restricted.type.not.allowed.here
+java.util.function.Function<String, String> f = (var x) -> x;  =>  ok
+try { } catch (var e) { }  =>  2:16: restricted.type.not.allowed.here
+{} yield 1;  =>  2:4: no.switch.expression
+yield;  =>  2:6: illegal.start.of.expr
+yield = 1;  =>  2:1: cant.resolve.location
+yield ++;  =>  2:1: cant.resolve.location
+yield + 1;  =>  2:1: no.switch.expression
+int yield = 1; yield = 2;  =>  ok
+int var = 1; var = 2; var++;  =>  ok
+int record = 1; record = 2;  =>  ok
+foo x; var y;  =>  2:1: cant.resolve.location
+!class A { var x = 1; }  =>  1:14: restricted.type.not.allowed.here
+!class A { var f() { return 1; } }  =>  1:14: restricted.type.not.allowed.here
+!class A { void f(var x) { } }  =>  1:21: restricted.type.not.allowed.here
+!class A { yield x; }  =>  1:14: restricted.type.not.allowed.here
+!class A { record x; }  =>  1:22: expected
+!class A { sealed x; }  =>  1:14: restricted.type.not.allowed.here
+!class A { permits x; }  =>  1:14: restricted.type.not.allowed.here
+!class A { static var x; void f() { } }  =>  1:21: restricted.type.not.allowed.here
+!class var { }  =>  1:7: restricted.type.not.allowed
+!class yield { }  =>  1:7: restricted.type.not.allowed
+!class record { }  =>  1:7: restricted.type.not.allowed
+!class A<var> { }  =>  1:12: restricted.type.not.allowed
+!class A { void var() { } void yield() { } void f() { var(); } }  =>  ok
+!class A { void yield() { } void f() { yield(); } }  =>  1:42: invalid.yield
+!class A extends var { }  =>  1:20: restricted.type.not.allowed.here
+!class A { var[] x; }  =>  1:17: restricted.type.not.allowed.here
+!class A { int f() throws var { return 1; } }  =>  1:29: illegal.ref.to.restricted.type
+!final  =>  2:1: premature.eof
+!class A { } static  =>  2:1: premature.eof
+!class A { } public final  =>  2:1: premature.eof
+!class A { } @Foo  =>  2:1: premature.eof
+!class A { } int  =>  1:16: class.method.or.field.expected
+!class A { static final  =>  2:1: premature.eof
+!class A { static final int  =>  1:30: premature.eof
+!class A { void f() { final  =>  2:1: premature.eof
+!class A { void f() { int  =>  1:25: not.stmt
+!class A { static void main(String[] a) { f(1); x = 1; g(1); } static void f() { } } static void f(int a) { } int x; static void g(long a) { } static void main() { }  =>  1:45: cant.apply.symbol
+!class A { static void main(String[] a) { int y = "a"; } } static void f(int a) { int z = 1.5; }  =>  1:53: prob.found.req
+!static void f(int a) { int z = 1.5; } class A { static void main(String[] a) { int y = "a"; } }  =>  1:32: prob.found.req
+!class A { static void main(String[] a) { x++; f(1); int z; z++; } static void f() { } } static int x; static void f(int a) { int z; z++; } void main() { f(1); }  =>  1:50: cant.apply.symbol
+!void main() { B.f(); } class B { static void f() { g(); h(); } } void g() { } static void h() { }  =>  1:52: non-static.cant.be.ref
+!class A { } foo\n\n  =>  1:16: premature.eof
+!class A { } int\n\n  =>  1:16: class.method.or.field.expected
+!class A { } static int\n\n  =>  1:23: class.method.or.field.expected
+!class A { } static foo\n\n  =>  1:23: premature.eof
+!class A { static final\n\n  =>  4:1: premature.eof
+!class A { static\n\n  =>  4:1: premature.eof
+!class A { static int\n\n  =>  1:24: premature.eof
+!class A { int\n\n  =>  1:17: premature.eof
+!class A { foo\n\n  =>  1:17: premature.eof
+!class A { void f() { final\n\n  =>  4:1: premature.eof
+!class A { void f() { final int\n\n  =>  1:34: premature.eof
+!class A { void f() { foo\n\n  =>  1:25: not.stmt
+!foo\n\n  =>  1:1: premature.eof
+!int\n\n  =>  1:1: class.method.or.field.expected
+!static\n\n  =>  4:1: premature.eof
+!static final\n\n  =>  4:1: premature.eof
+!class A { } @Foo\n\n  =>  4:1: premature.eof
+!class A { } int x\n\n  =>  1:16: class.method.or.field.expected
+!class A { } void\n\n  =>  1:16: class.method.or.field.expected
+!class A { } void f\n\n  =>  1:16: class.method.or.field.expected
+!class A { } class\n\n  =>  1:21: premature.eof
+!import\n\n  =>  1:7: premature.eof
+!class A { public class\n\n  =>  1:26: premature.eof
+System.out.println(100 > 50 >> 1);  =>  ok
+System.out.println(1 + 100 >> 1 > 2);  =>  ok
+System.out.println(7 & 100 >>> 2 >= 3 == true ? 1 : 2);  =>  2:22: operator.cant.be.applied.1
+boolean b = 5 > 1 >>> 1 & true;  =>  ok
+int x = 1 << 100 >> 2 >>> 1;  =>  ok
+boolean b = 5 >= 1 >> 1 == 3 > 2 >> 1;  =>  ok

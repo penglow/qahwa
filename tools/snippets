@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Many small programs, one per line, with the first error javac gives for each.
+
+    tools/snippets record    # ask javac again and rewrite tests/snippets.txt
+    tools/snippets check     # compare compiler/target/release/qahwac with the file
+
+A line is `SNIPPET  =>  ANSWER`. The snippet is the body of `main`, or a whole file after a leading `!`; `\\n` is
+a line end. The class of snippet 17 is called C017 instead of A. The answer is `ok` or `line:column: key`.
+"""
+import pathlib, re, subprocess, sys, tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+FILE = ROOT / "tests/snippets.txt"
+
+
+def answers(command, paths):
+    run = subprocess.run([*command, *paths], capture_output=True, text=True)
+    if run.returncode not in (0, 1):
+        sys.exit(f"{command[0]} ended with status {run.returncode}\n{run.stderr[-2000:]}")
+    return [line.split(" ", 1)[1].replace("compiler.err.", "") for line in run.stdout.splitlines()]
+
+
+def main():
+    lines = [l for l in FILE.read_text().splitlines() if l]
+    snippets = [l.split("  =>  ")[0] for l in lines]
+    with tempfile.TemporaryDirectory() as d:
+        paths = []
+        for i, s in enumerate(snippets):
+            name = f"C{i:03}"
+            text = s[1:] if s[0] == "!" else "class A { static void main(String[] args) {\n" + s + "\n} }"
+            text = re.sub(r"\bA\b", name, text.replace("\\n", "\n")) + "\n"
+            path = pathlib.Path(d, name + ".java")
+            path.write_text(text)
+            paths.append(str(path))
+        if sys.argv[1] == "record":
+            java = subprocess.run(["mise", "where", "java@temurin-25"], capture_output=True, text=True, check=True).stdout.strip()
+            got = answers([f"{java}/bin/java", str(ROOT / "tools/fuzz/Javac.java")], paths)
+            FILE.write_text("".join(f"{s}  =>  {a}\n" for s, a in zip(snippets, got, strict=True)))
+            return 0
+        got = answers([str(ROOT / "compiler/target/release/qahwac"), "check"], paths)
+    wrong = later = 0
+    for line, answer in zip(lines, got, strict=True):
+        if answer.startswith("not supported"):
+            later += 1
+        elif answer != line.split("  =>  ")[1]:
+            wrong += 1
+            print(f"{line}\n    ours: {answer}")
+    print(f"{len(lines)} snippets, {later} not supported yet, {wrong} different")
+    return wrong > 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
