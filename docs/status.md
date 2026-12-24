@@ -1,6 +1,6 @@
 # Status
 
-**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestone 2 is being built: steps 1 to 9 are done. This page is updated after every step.
+**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestone 2 is being built: steps 1 to 10 and 12 are done; the hour of random programs of step 11 is running, and the review of step 13 comes next. This page is updated after every step.
 
 ## Milestone 1
 
@@ -8,7 +8,7 @@
 |---|---|
 | 0 Rules | tests for numbers and control flow are listed by rule in `tests/*/RULES.md`; gaps are named there |
 | 1 Test runner | done: `tools/tests`, 376 recorded programs, of which 265 are for this milestone |
-| 2 One check command | done: `tools/check` takes about 20 seconds; it was shown to fail for a wrong result and for a size over the limit |
+| 2 One check command | done: `tools/check` takes about 50 seconds; it was shown to fail for a wrong result and for a size over the limit |
 | 3 Lexer and parser | done for the whole grammar: accepts all valid test programs. `tools/fuzz/crash` compiled 30 million damaged programs in 10 minutes on 10 threads without a crash, a hang or an invalid module, and it does find faults planted on purpose. Of 2,500 randomly damaged programs, 36 gave another first syntax error than `javac` (`tools/fuzz/errors.py syntax`) |
 | 5 Checker | done for this milestone: all 265 tests give `javac`'s answer; `tools/snippets check` compares 593 small programs (all the same, 167 use later features); the review fixes below added tests for definite assignment, switch typing, limits and error positions. A class that the JDK has and we do not is "not supported yet" |
 | 4 WebAssembly writer, 6 Emit | done for this milestone: all 265 tests pass in Node 22, 24 and 26 with `--liftoff-only`; `tests/lines` has 65 programs about stack traces |
@@ -31,7 +31,9 @@ The [plan](milestone-2.md) is written.
 | 9 Strings | done: all 12 programs of `tests/strings` pass. `tools/compare/methods Strings` sends random strings through every method of `String` and `StringBuilder` that we have: one million strings from 5 seeds gave the same results as the JDK. `methods Library` does it for the static methods of `Integer`, `Long`, `Double`, `Boolean`, `Character` (all 1,114,112 code points) and `Math`, and for `System.arraycopy`: 1.2 million rounds, no difference. `tools/compare/failures` compares 164 calls that fail: the message and the program's own lines are always the same |
 | Size after step 9 | Abdullah set 400 KB for the finished compiler. The plain estimate is about 515 KB, so each part has a tighter budget and step 10 also shrank other parts; see [the plan](milestone-2.md) |
 | 10 Stored library | done: `tools/compare/stored` compiles all 398 programs of `tests/` and `tools/compare` with the stored library and with its sources; the 225 modules are the same byte for byte. The compiler went from 379 to 271 KB. The first compilation of a small program takes 0.41 ms instead of 2.3, later ones 0.10 instead of 0.69 (native build) |
-| 11 to 13 | not started |
+| 11 Random programs | `tools/fuzz/objects.py` writes random programs with class families, arrays and strings and compares output, traces and first errors with the JDK. The differences it found are fixed. A run of an hour on the current code is still going. With a mistake put into 30% of the programs, about 3 of 5,000 give another first error than `javac`, all for unusual broken syntax |
+| 12 Speed | done: [speed.md](speed.md). Of 18 benchmarks we are faster than TeaVM on 14, level on Digits and Sieve, 8% slower on Mandelbrot, and slower on PrintDoubles, where TeaVM's output is wrong. First compilation of 4.8 KB: 5.1 ms (target 9). Compiler 290 KB |
+| 13 Review | not started |
 
 ## Done before
 
@@ -49,6 +51,13 @@ The [plan](milestone-2.md) is written.
 - `System.arraycopy` between two unrelated types of objects has the message for one wrong element.
 - `getBytes`, `String.format`, `new String(bytes, charset)`, `System.nanoTime`, `currentTimeMillis` and `exit` are "not supported yet".
 
+- A value whose type is a mix of several, such as `x ? a : b` for two classes with a common interface, is "not supported yet" where that mix matters.
+- An array above about 1 GB, or a text above 536 million characters, ends with `OutOfMemoryError: Java heap space`. The JDK may still have room.
+- `new int[a][b]` with a huge `a` and a negative `b` reports the huge size first.
+- The JVM throws an `AbstractMethodError` when a superclass has a private method like an interface's default method. We call the default method.
+- `javac` rejects a method with more than 64 KB of bytecode. We do not notice it.
+- Where the JDK has an overload that our library lacks, the key of an error can differ (`cant.apply.symbols` instead of `cant.apply.symbol`).
+- The first error can differ from `javac`'s for broken syntax such as `args.this`, `(p ? A A() : 5)`, `for (int.class : x)`, `(void) no`, `int 0e` or a stray `abstract` inside a method. Modifiers in the header of a record are not checked, because records come later. Neither are the initializers of a field that is declared twice.
 - When a broken variable declaration sits inside a `switch` expression that is itself a method argument, `javac` reports another position (sometimes 1:1) or another error first. We do not copy that.
 - Output is collected in a buffer of 8 KB. If the host kills a program, what is still in the buffer is lost.
 - The time to check and link a program, and the size of the whole library's code, are targets or estimates, not measurements.

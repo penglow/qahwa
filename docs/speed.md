@@ -5,6 +5,60 @@ Measured on the development Mac (Apple M6) with Node 22.24.0 and `--liftoff-only
 - Compile time and size: `tools/bench tools/speed/speed.mjs`. The input is `tools/speed/Main.java`, 4.8 KB. Cold means the first compilation in a fresh process, without starting Node: the median of 21 processes. Warm is the fastest of 200 later ones.
 - Run time: `RESULT=bench-qahwa ENGINES=teavm,qahwa ROUNDS=5 tools/bench mise x node@22.24.0 java@temurin-25 -- node --liftoff-only experiments/baseline/bench.mjs` and the names of the programs. It needs a copy of Leet70 for TeaVM; see `experiments/baseline/README.md`.
 
+## 2026-12-24, milestone 2: classes, arrays, strings
+
+Quiet machine, commit `d9ce205`. The library is now stored as checked trees, and the whole check of a program covers classes.
+
+| Compile time, ms | WebAssembly cold | warm | native cold | warm |
+|---|---:|---:|---:|---:|
+| Load the compiler | 0.49 | | | |
+| Lex and parse | 1.51 | 0.09 | 0.06 | 0.03 |
+| Check | 1.64 | 0.31 | 0.13 | 0.07 |
+| Link | 0.54 | 0.17 | 0.06 | 0.04 |
+| Emit | 1.25 | 0.29 | 0.11 | 0.07 |
+| **Whole compilation** | **5.05** | **0.87** | **0.36** | **0.21** |
+
+The targets of the [design](design.md) are 9 ms for the first compilation and 3 ms for later ones. Storing the library as trees (step 10) took the first compilation of a very small program from 2.28 to 0.41 ms and later ones from 0.69 to 0.10 ms, in the native build.
+
+Size: **290,025 bytes** for the WebAssembly build, 700,080 for the native one. Step 10 took it from 379,220 to 271,084; the errors like `javac` of step 11 and the faster code below added the rest. A program that prints one line is a module of 5,436 bytes.
+
+| Run time, ms, median of 5 | Qahwa | TeaVM | JDK, first call | Module: Qahwa | TeaVM |
+|---|---:|---:|---:|---:|---:|
+| BinaryTrees | **57** | 83 | 33 | 6,215 | 20,408 |
+| Collatz | **111** | 186 | 86 | 779 | 20,142 |
+| CommonSubsequence | **154** | 190 | 28 | 8,315 | 21,002 |
+| Digits | 32 | **30** | 20 | 957 | 20,891 |
+| DispatchMany | **94** | 170 | 38 | 7,695 | 22,216 |
+| DispatchOne | **87** | 89 | 47 | 5,898 | 20,360 |
+| Fib | **73** | 184 | 22 | 681 | 19,995 |
+| LongMix | **56** | 58 | 51 | 5,857 | 20,352 |
+| Mandelbrot | 60 | **56** | 26 | 1,094 | 20,214 |
+| MatrixMultiply | **127** | 145 | 22 | 7,289 | 21,071 |
+| PrintDoubles | 182 | 103, wrong output | 34 | 9,262 | 35,105 |
+| PrintLines | **1.0** | 1.2 | 7 | 5,485 | 19,861 |
+| PrintNumbers | **18** | 25, wrong output | 19 | 7,894 | 35,585 |
+| Sieve | 50 | **49** | 23 | 6,026 | 20,358 |
+| Statics | **124** | 213 | 55 | 814 | 20,117 |
+| StringBuild | **61** | 143 | 26 | 8,435 | 21,271 |
+| StringCompare | **49** | 95 | 15 | 9,580 | 22,695 |
+| SwitchLoop | **28** | 29 | 18 | 809 | 20,201 |
+
+The other eight programs use generics, collections, lambdas or `catch`, which come later.
+
+What made the difference in this step. The times before are from a busier machine, so they only compare with each other:
+
+- **Small methods.** A method that only returns a value and cannot fail is put in place of its call. No stack trace could show it. DispatchOne went from 358 to 107 ms.
+- **Narrower types.** A variable of an interface or class type gets the struct type of the lowest class that covers all objects the program creates for it. Most casts in front of calls disappear.
+- **Arrays in loops.** A variable with an array that a loop looks into also keeps the raw array inside it. A variable that never changes is checked for null once per block. In `for (int i = 0; i < a.length; i++)`, also with the length in a variable, `a[i]` needs no check if nothing changes `a` or `i`. Sieve went from 88 to 69 ms, next to TeaVM's 70.
+
+Where TeaVM is faster:
+
+- **Mandelbrot**, 8%. TeaVM works out `a * a` and `b * b` once per round, we do it twice. With two more variables in the Java source our time fell from 68 to 56 ms in a test of its own, so this is all of the difference. Finding repeated expressions is left for later.
+- **PrintDoubles.** TeaVM prints wrong digits here. We print the shortest digits that give the same number back, like the JDK, which is more work.
+- **Digits and Sieve** differ by less than 2 ms, and the fastest runs by 0.4 and 1.3 ms. That is about the noise between runs.
+
+**Fib was 58 ms in milestone 1.** The code of `fib` is the same. Node 22 makes every call slower as soon as a module has a struct type: adding one unused struct to the old module gives the new time. In Node 24 both take the new time. Every program that prints now contains strings, so this cannot be avoided.
+
 ## 2026-12-23, milestone 1
 
 | Compile time, ms | WebAssembly cold | warm | native cold | warm |
