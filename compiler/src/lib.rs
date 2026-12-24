@@ -31,7 +31,7 @@ pub use source::{Diagnostic, File, Program};
 
 /// The part of the library written in Java, which is compiled together with each program.
 macro_rules! library {
-    ($($name:literal)*) => { [$(File { name: $name, text: include_bytes!(concat!("../../lib/", $name)) }),*] };
+    ($($name:literal)*) => { [$(File { name: $name, text: include_bytes!(concat!(env!("OUT_DIR"), "/", $name)) }),*] };
 }
 const LIBRARY: [File; 4] = library!("Mem.java" "Numbers.java" "PrintStream.java" "Uncaught.java");
 
