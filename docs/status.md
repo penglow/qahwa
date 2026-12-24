@@ -10,7 +10,7 @@
 | 1 Test runner | done: `tools/tests`, 376 recorded programs, of which 265 are for this milestone |
 | 2 One check command | done: `tools/check` takes about 20 seconds; it was shown to fail for a wrong result and for a size over the limit |
 | 3 Lexer and parser | done for the whole grammar: accepts all valid test programs. `tools/fuzz/crash` compiled 30 million damaged programs in 10 minutes on 10 threads without a crash, a hang or an invalid module, and it does find faults planted on purpose. Of 2,500 randomly damaged programs, 36 gave another first syntax error than `javac` (`tools/fuzz/errors.py syntax`) |
-| 5 Checker | done for this milestone: all 265 tests give `javac`'s answer; `tools/snippets check` compares 593 small programs (all the same, 167 use later features); the review fixes below added tests for definite assignment, switch typing, limits and error positions. Unknown class names are "not supported yet" until the library's names exist |
+| 5 Checker | done for this milestone: all 265 tests give `javac`'s answer; `tools/snippets check` compares 593 small programs (all the same, 167 use later features); the review fixes below added tests for definite assignment, switch typing, limits and error positions. A class that the JDK has and we do not is "not supported yet" |
 | 4 WebAssembly writer, 6 Emit | done for this milestone: all 265 tests pass in Node 22, 24 and 26 with `--liftoff-only`; `tests/lines` has 65 programs about stack traces |
 | 7 Printing numbers | done, by library code written in Java: 5.25 million lines from 8 runs of `tools/compare/Printing.java`, a million each of `double`, `float`, `long` and `int` among them, are the same as the JDK's |
 | 8 Uncaught exceptions | done for division by zero, also inside static initializers, with traces; `StackOverflowError` comes from the host |
@@ -26,7 +26,8 @@ The [plan](milestone-2.md) is written.
 | Step | State |
 |---|---|
 | 1 Tests first | done: 46 programs in `tests/objects`, `tests/arrays` and `tests/strings`, 167 error cases in `tests/snippets.txt`, and [a table of rules and gaps](../tests/objects/RULES.md) |
-| 2 to 13 | not started |
+| 2 Types, 3 Declarations, 4 Calls, 5 Flow for fields | the checker is done: `tools/snippets check` gives `javac`'s first error on 1,105 of 1,152 small programs, and the other 47 use later features. Missing: random programs that compare overloads (part of step 4), programs of several files, `protected` between packages. Names that only the JDK has come from `compiler/src/jdk.bin`, written by `tools/jdk-names` |
+| 6 to 13 | not started. Until step 6, programs with objects are checked but not compiled |
 
 ## Done before
 
@@ -42,4 +43,5 @@ The [plan](milestone-2.md) is written.
 - Nothing was tested on Linux or on a slow server.
 - Timings come from one Mac that was running other work. Repeat the ones a decision depends on when the machine is quiet.
 - The Eclipse compiler used for comparisons is only in `/tmp`; `experiments/javac-behavior/README.md` says how to get it again.
+- `"a".value`: the JDK has a private field there, so `javac` says it is private; we say it does not exist.
 - Plain error sentences are in `host/compiler.mjs`, not in the WebAssembly compiler module, to keep the module small; the module gives keys and the loader adds the sentences. The library Java sources are trimmed of indentation and comments when built; the comments are in `lib/README.md`.

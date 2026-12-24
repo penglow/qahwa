@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Random class families with overloaded methods and calls of them, checked by javac and by our compiler.
+
+    tools/fuzz/calls.py [programs] [seed]
+
+Each overload has a result class of its own, and the program expects one of them, so choosing another overload
+than javac shows up as an error on one side only. Programs that differ are kept in target/calls.
+"""
+import pathlib, random, subprocess, sys, tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+COUNT = int(sys.argv[1]) if len(sys.argv) > 1 else 3000
+SEED = int(sys.argv[2]) if len(sys.argv) > 2 else random.randrange(10**6)
+PRIMITIVES = ["byte", "short", "char", "int", "long", "float", "double", "boolean"]
+VALUES = ["1", "'c'", "1L", "2.5", "2.5f", "true", "null", '"s"', "(byte) 1", "(short) 1", "1 + 1", "new int[1]", "new String[1]", "new B()", "new C()", "new Object()", "(I) null", "(J) null", "(A) null", "(Object) null", "new B[1]", "new A[0]", "new int[1][1]", "new StringBuilder()", "true ? 1 : 'c'", 'x ? "a" : null', "x ? new B() : new C()", "x ? 1 : 2L", "null + \"\"", "(CharSequence) \"a\"", "this", "super.toString()", "switch (k) { case 1 -> 1; default -> 'c'; }", 'switch (k) { case 1 -> "a"; default -> null; }']
+
+
+def program(r, name):
+    types = [*PRIMITIVES, "Object", "String", "CharSequence", "A", "B", "C", "I", "J", "int[]", "Object[]", "String[]", "A[]", "B[]", "I[]", "int[][]", "StringBuilder"]
+    few = r.sample(types, r.randint(2, 7))
+    results = []
+    # Most programs replace methods without a mistake, so that the call decides.
+    clean = r.random() < 0.7
+    known = {}
+
+    def method(place, k):
+        params = [r.choice(few) for _ in range(r.choice([0, 1, 1, 1, 2, 2, 3]))]
+        parts = [f"{t} p{i}" for i, t in enumerate(params)]
+        if params and r.random() < 0.2:
+            parts[-1] = f"{params[-1]}... p{len(params) - 1}"
+        name = r.choice(["m", "m", "m", "n"])
+        result = f"R{k}"
+        if clean:
+            result, home = known.setdefault((name, *params), (result, place))
+            if home == place and result != f"R{k}":
+                return ""
+            if result == f"R{k}":
+                results.append(result)
+            return f"  {'default' if place in 'IJ' else 'public'} {result} {name}({', '.join(parts)}) {{ return null; }}\n"
+        results.append(result)
+        if place == "I":
+            head = r.choice(["", "", "default ", "static ", "private "])
+        elif place == "A":
+            head = r.choice(["public ", "public ", "", "protected ", "private ", "static ", "public static ", "public abstract ", "final "])
+        else:
+            head = r.choice(["public ", "public ", "public ", "", "protected ", "private ", "static ", "final "])
+        body = ";" if "abstract" in head or place == "I" and not head else f" {{ return null; }}"
+        return f"  {head}{result} {name}({', '.join(parts)}){body}\n"
+
+    k = 0
+    bodies = {}
+    for place in "IJABCD":
+        text = ""
+        for _ in range(r.choice([0, 1, 2, 3]) if place != "D" else r.randint(0, 3)):
+            text += method("I" if place in "IJ" else place, k)
+            k += 1
+        bodies[place] = text
+    concrete = " abstract" if r.random() < 0.9 else ""
+    text = f"interface I {{\n{bodies['I']}}}\ninterface J extends I {{\n{bodies['J']}}}\n"
+    text += f"abstract class A {r.choice(['', 'implements I '])}{{\n{bodies['A']}}}\n"
+    text += f"class B {{\n}}\nclass C extends B implements CharSequence {{ public int length() {{ return 0; }} public char charAt(int i) {{ return 'a'; }} public CharSequence subSequence(int a, int b) {{ return this; }} }}\n"
+    text += f"abstract class E extends A {r.choice(['', 'implements J '])}{{\n{bodies['B']}}}\nabstract class F extends E {r.choice(['', 'implements I ', 'implements J '])}{{\n{bodies['C']}}}\n"
+    args = ", ".join(r.choice(VALUES) for _ in range(r.choice([0, 1, 1, 1, 2, 2, 3])))
+    site = r.choice(["", "", "", "this.", "super.", "a.", "e.", "i.", "j.", "f.", "E.", "I.", "((A) this).", "J.super."])
+    want = r.choice(results or ["Object"])
+    text += f"{concrete} class {name} extends F {{\n{bodies['D']}  {r.choice(['', '', 'static '])}void run(boolean x, int k, A a, E e, F f, I i, J j) {{\n    {want} v = {site}{r.choice(['m', 'm', 'm', 'n'])}({args});\n  }}\n}}\n"
+    # The result classes are related, so that covariant results occur too.
+    text += "class R { }\n" + "".join(f"class {x} extends {r.choice(['R', *results[:i]])} {{ }}\n" for i, x in enumerate(results))
+    return text
+
+
+def answers(command, paths):
+    run = subprocess.run([*command, *paths], capture_output=True, text=True)
+    if run.returncode not in (0, 1):
+        sys.exit(f"{command[0]} ended with status {run.returncode}\n{run.stderr[-2000:]}")
+    return [line.split(" ", 1)[1].replace("compiler.err.", "") for line in run.stdout.splitlines()]
+
+
+r = random.Random(SEED)
+keep = ROOT / "target/calls"
+keep.mkdir(parents=True, exist_ok=True)
+with tempfile.TemporaryDirectory() as d:
+    paths = []
+    for i in range(COUNT):
+        path = pathlib.Path(d, f"T{i}.java")
+        path.write_text(program(r, f"T{i}"))
+        paths.append(str(path))
+    java = subprocess.run(["mise", "where", "java@temurin-25"], capture_output=True, text=True, check=True).stdout.strip()
+    theirs = answers([f"{java}/bin/java", str(ROOT / "tools/fuzz/Javac.java")], paths)
+    ours = answers([str(ROOT / "compiler/target/release/qahwac"), "check"], paths)
+    different = later = fine = 0
+    for path, a, b in zip(paths, theirs, ours, strict=True):
+        fine += a == "ok"
+        if b.startswith("not supported"):
+            later += 1
+        elif a != b:
+            different += 1
+            if different <= 10:
+                kept = keep / pathlib.Path(path).name
+                kept.write_text(pathlib.Path(path).read_text())
+                print(f"{kept}\n    javac {a}\n    ours  {b}")
+print(f"seed {SEED}: {COUNT} programs, {fine} correct, {later} not supported yet, {different} different")
+sys.exit(different > 0)
