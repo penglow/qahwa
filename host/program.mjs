@@ -7,7 +7,7 @@ export function run(bytes, write, args = []) {
   let memory;
   const text = (s) => write(2, new TextEncoder().encode(s));
   const limit = Error.stackTraceLimit;
-  Error.stackTraceLimit = 1024; // as many frames as Java keeps
+  Error.stackTraceLimit = 2048; // room for the host frames; Java keeps the first 1024
   const host = {
     write: (stream, at, count) => write(stream, new Uint8Array(memory.buffer, at, count)),
     trace: () => new Error(),
@@ -72,10 +72,15 @@ function frames(module, error) {
     lines.set(offset, line);
   }
   let out = "";
+  let shown = 0;
   for (const [, index, at] of error.stack.matchAll(/wasm-function\[(\d+)\]:0x([0-9a-f]+)/g)) {
     const f = functions[index - imports];
     const line = lines.get(parseInt(at, 16));
-    if (f) out += `\tat ${f.name}(${f.file}${line ? `:${line}` : ""})\n`;
+    if (f) {
+      if (shown === 1024) break;
+      shown++;
+      out += `\tat ${f.name}(${f.file}${line ? `:${line}` : ""})\n`;
+    }
   }
   return out;
 }
