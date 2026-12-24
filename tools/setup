@@ -1,0 +1,14 @@
+#!/bin/sh
+# Install the test-only tools into .tools/ (ignored by git). The compiler itself does not need them.
+set -e
+cd "$(dirname "$0")/.."
+mkdir -p .tools
+[ -x .tools/bin/wasm-tools ] || cargo install wasm-tools --locked --root .tools
+if [ ! -x .tools/binaryen/bin/wasm-opt ]; then
+  version=version_134.a
+  curl -fsSL "https://github.com/WebAssembly/binaryen/releases/download/$version/binaryen-$version-arm64-macos.tar.gz" | tar -xz -C .tools
+  rm -rf .tools/binaryen
+  mv ".tools/binaryen-$version" .tools/binaryen
+fi
+.tools/bin/wasm-tools --version
+.tools/binaryen/bin/wasm-opt --version
