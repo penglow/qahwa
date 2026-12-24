@@ -790,11 +790,14 @@ impl Checker<'_, '_> {
         let replaced = |m: &u32| {
             all.iter().any(|o| {
                 let (a, b) = (self.methods[*m as usize].class, self.methods[*o as usize].class);
+                // An interface does not hide one with any number of arguments from its own subtypes.
+                let open = self.has(a, FACE) && self.has(b, FACE) && b != site && self.methods[*m as usize].flags & !self.methods[*o as usize].flags & VARIABLE != 0;
                 a != b
+                    && !open
                     && self.same_signature(*m, *o)
                     && (self.above[b as usize].contains(&a)
                         || a == OBJECT
-                        || b != OBJECT && self.has(a, FACE) && !self.has(b, FACE) && self.methods[*o as usize].flags & ABS == 0)
+                        || b != OBJECT && self.has(a, FACE) && !self.has(b, FACE) && self.methods[*o as usize].flags & self.methods[*m as usize].flags & ABS == 0)
             })
         };
         all.iter().copied().filter(|m| !replaced(m)).collect()
