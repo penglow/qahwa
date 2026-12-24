@@ -1,0 +1,157 @@
+//! The files of one compilation, read into one text, one token array and one tree.
+use crate::errors::Error;
+use crate::lex::{self, PAD, Stop, Toks, at};
+use crate::names::Names;
+use crate::parse;
+use crate::tree::Tree;
+use alloc::vec::Vec;
+
+pub struct File<'a> {
+    /// The name as it appears in messages and traces, such as `Main.java`.
+    pub name: &'a str,
+    pub text: &'a [u8],
+}
+/// Where a file is in the joined text.
+struct Span {
+    start: u32,
+    end: u32,
+    /// (position in the joined text, position in the file) after each Unicode escape.
+    map: Vec<(u32, u32)>,
+}
+pub struct Diagnostic {
+    pub error: Error,
+    pub file: usize,
+    /// Both count from 1. Columns count UTF-16 units, with tabs to the next multiple of 8, as `javac` does.
+    pub line: u32,
+    pub column: u32,
+}
+
+pub struct Program<'a> {
+    pub files: &'a [File<'a>],
+    spans: Vec<Span>,
+    pub src: Vec<u8>,
+    pub toks: Toks,
+    pub names: Names,
+    pub tree: Tree,
+    /// The `Unit` node of each file.
+    pub units: Vec<usize>,
+    pub errors: Vec<(Error, u32)>,
+}
+
+/// Positions are 24 bits wide.
+const MAX_SOURCE: usize = 1 << 23;
+
+impl<'a> Program<'a> {
+    pub fn read(files: &'a [File<'a>]) -> Program<'a> {
+        let size = files.iter().map(|f| f.text.len() + PAD).sum::<usize>();
+        let mut p = Program {
+            files,
+            spans: Vec::new(),
+            src: Vec::with_capacity(size),
+            toks: Toks::default(),
+            names: Names::new(),
+            tree: Tree::default(),
+            units: Vec::new(),
+            errors: Vec::new(),
+        };
+        for f in files {
+            p.file(f, size > MAX_SOURCE);
+        }
+        p
+    }
+
+    fn file(&mut self, f: &File, too_large: bool) {
+        let start = self.src.len();
+        let first = self.toks.len();
+        let mut map = Vec::new();
+        let mut error = None;
+        if too_large {
+            error = Some((Error::TooLarge, start as u32));
+        } else {
+            self.src.extend_from_slice(f.text);
+            self.src.resize(start + f.text.len() + PAD, 0);
+            let mut end = start + f.text.len();
+            let mut r = lex::lex(&self.src, start, end, false, &mut self.toks, &mut self.names);
+            if let Err(Stop::Decode) = r {
+                self.toks.truncate(first);
+                self.src.truncate(start);
+                let bad = lex::decode(f.text, &mut self.src, &mut map).err();
+                end = self.src.len();
+                self.src.resize(end + PAD, 0);
+                r = lex::lex(&self.src, start, end, true, &mut self.toks, &mut self.names);
+                if let Some(p) = bad {
+                    // Everything before the broken escape was read; an earlier error counts first.
+                    if r.is_ok() || matches!(r, Err(Stop::Bad(_, q)) if q >= end) {
+                        map.push((end as u32, p as u32));
+                        r = Err(Stop::Bad(Error::UnicodeEscape, end));
+                    }
+                }
+            }
+            if let Err(Stop::Bad(e, p)) = r {
+                error = Some((e, p as u32));
+            }
+            let eof = self.toks.len() - lex::EOFS;
+            // The parser may stop before the place where the lexer gave up.
+            if let Some((e, p, ran_out)) = parse::parse(&self.src, &mut self.toks, &mut self.tree, first, eof)
+                && error.is_none_or(|x| !ran_out && p < x.1)
+            {
+                error = Some((e, p));
+            }
+        }
+        self.units.push(self.tree.len().wrapping_sub(1));
+        self.spans.push(Span { start: start as u32, end: self.src.len() as u32, map });
+        self.errors.extend(error);
+    }
+
+    /// Index of the file that holds a position.
+    pub fn file_of(&self, pos: u32) -> usize {
+        self.spans.iter().position(|s| pos < s.end).unwrap_or(0)
+    }
+    pub fn locate(&self, pos: u32) -> (usize, u32, u32) {
+        let f = self.file_of(pos);
+        let span = &self.spans[f];
+        let raw = match span.map.iter().rev().find(|m| m.0 <= pos) {
+            Some(m) => pos - m.0 + m.1,
+            None => pos - span.start,
+        };
+        let text = self.files[f].text;
+        let raw = (raw as usize).min(text.len());
+        let (mut line, mut start, mut p) = (1, 0, 0);
+        while p < raw {
+            let b = text[p];
+            p += 1;
+            if b == b'\r' && at(text, p) == b'\n' {
+                if p == raw {
+                    break;
+                }
+                p += 1;
+            }
+            if b == b'\n' || b == b'\r' {
+                line += 1;
+                start = p;
+            }
+        }
+        let mut column = 0;
+        for b in &text[start..raw.max(start)] {
+            column = match b {
+                b'\t' => column / 8 * 8 + 8,
+                0x80..0xc0 => column,
+                0xf0.. => column + 2,
+                _ => column + 1,
+            }
+        }
+        (f, line, column + 1)
+    }
+    pub fn line(&self, pos: u32) -> u32 {
+        self.locate(pos).1
+    }
+    pub fn diagnostics(&self) -> Vec<Diagnostic> {
+        self.errors
+            .iter()
+            .map(|(error, pos)| {
+                let (file, line, column) = self.locate(*pos);
+                Diagnostic { error: *error, file, line, column }
+            })
+            .collect()
+    }
+}

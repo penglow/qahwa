@@ -1,17 +1,22 @@
 # Status
 
-**Stage:** the design is approved. Milestone 1 is in progress; see [its plan](milestone-1.md).
+**Stage:** the design is approved. Milestone 1 is in progress; see [its plan](milestone-1.md). This page is updated after every step.
 
-## Done
+## Milestone 1
+
+| Step | State |
+|---|---|
+| 0 Rules | tests for numbers and control flow are listed by rule in `tests/*/RULES.md`; gaps are named there |
+| 1 Test runner | done: `tools/tests`, 237 recorded programs, of which 172 are for this milestone |
+| 2 One check command | not started |
+| 3 Lexer and parser | **in progress**, in `compiler/`, starting from the prototype in `experiments/frontend` |
+| 4 to 12 | not started |
+
+## Done before
 
 - Research: one note for every question in the original research list, plus the ones we added. Start at the [index](research/README.md).
-- [Design](design.md), first version, corrected after four reviews: Java it got wrong (twice), inputs that could make it slow or hang, and claims its sources did not support. The cases are kept in [reviews](reviews/) and become tests.
-- 237 test programs in [tests](../tests/README.md), with results recorded from JDK 25, and the tool that compares a compiler with them.
-- [Decisions](decisions.md) and the [plan for milestone 1](milestone-1.md).
-
-## Next
-
-1. Milestone 1. Step 1, the test runner, is done.
+- [Design](design.md), corrected after four reviews. The cases are kept in [reviews](reviews/) and become tests.
+- [Decisions](decisions.md).
 
 ## Known problems
 
