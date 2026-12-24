@@ -238,11 +238,24 @@ impl Checker<'_, '_> {
             self.error(E::EarlyAssign, tok);
         }
     }
+    /// Does this expression have only parts that a constant can have? Otherwise `javac` checks it in its place.
+    fn may_be_constant(&self, n: usize) -> bool {
+        let part = |k: u8| {
+            matches!(
+                k,
+                Name | FieldGet | This | Super | Unary | Binary | BinShr | BinUshr | BinGe | And | Or | Cast | ClassLit
+            ) || matches!(k, AndMark | OrMark | Cond | CondMark | CondElse | TyPrim | TyName | TyQual | TyArray)
+                || (LitInt..=LitNull).contains(&k)
+        };
+        (n + 1 - self.p.tree.size(n)..=n).rev().all(|x| part(self.kind(x)))
+    }
     /// The type of a field. A constant must know its value before it is used.
     fn use_field(&mut self, f: u32) -> Ty {
         let v = &self.fields[f as usize];
         if v.flags & FIN != 0 && !self.classes[v.class as usize].library {
-            self.initializer(f)
+            if !v.busy && self.may_be_constant(v.node - 1) {
+                self.initializer(f)
+            }
         } else if v.flags & FIN != 0 && v.flags & HAS_INIT != 0 && plain(v.ty) {
             self.initializer(f)
         }
