@@ -29,7 +29,7 @@ public final class StringBuilder implements CharSequence {
         int old = Mem.size(value);
         if (n > old) {
             Chars c = Text.room(n > 2 * old + 2 || old > 200000000 ? n : 2 * old + 2);
-            Mem.copy(c, 0, value, 0, count);
+            Mem.copy(c, 0, value, 0, old);
             value = c;
         }
     }
@@ -65,12 +65,19 @@ public final class StringBuilder implements CharSequence {
         if (s == null) s = "null";
         int n = s.length();
         if (start < 0 || start > end || end > n) Fail.raise("java.lang.IndexOutOfBoundsException", Fail.between(start, end, n), "");
-        room(count + end - start);
-        for (int i = start; i < end; i++) {
-            Mem.set(value, count, s.charAt(i));
-            count++;
-        }
+        int at = count;
+        room(at + end - start);
+        put(at, s, start, end, at + end - start);
         return this;
+    }
+
+    // Writes at `at`, where there is room. `charAt` can change this builder, too; it still ends up with `size` characters.
+    void put(int at, CharSequence s, int start, int end, int size) {
+        for (int i = start; i < end; i++) {
+            char c = s.charAt(i);
+            Mem.set(value, at + i - start, c);
+        }
+        count = size;
     }
 
     public StringBuilder append(Object obj) {
@@ -206,7 +213,12 @@ public final class StringBuilder implements CharSequence {
         Chars old = value;
         gap(dstOffset, end - start);
         // If `s` is this builder, it changes while it is read, unless it had to grow. The JDK does the same.
-        for (int i = start; i < end; i++) Mem.set(value, dstOffset + i - start, s == this ? Mem.get(old, i) : s.charAt(i));
+        if (s == this) for (int i = start; i < end; i++) Mem.set(value, dstOffset + i - start, Mem.get(old, i));
+        else {
+            int size = count;
+            count -= end - start;
+            put(dstOffset, s, start, end, size);
+        }
         return this;
     }
 
@@ -273,15 +285,19 @@ public final class StringBuilder implements CharSequence {
 
     public StringBuilder repeat(CharSequence cs, int count) {
         if (count < 0) Fail.argument("count is negative: " + count);
-        String s = Text.of(cs);
-        room(this.count + count * s.length);
-        for (; count > 0; count--) append(s);
+        if (count == 0) return this;
+        if (cs == null) cs = "null";
+        int n = cs.length(), at = this.count;
+        if (n > 0 && count > 2147483647 / n) room(-1);
+        room(at + n * count);
+        put(at, cs, 0, n, at + n * count);
+        for (int i = 1; i < count; i++) Mem.copy(value, at + i * n, value, at, n);
         return this;
     }
 
     public StringBuilder repeat(int codePoint, int count) {
         if (count < 0) Fail.argument("count is negative: " + count);
-        if (!Character.isValidCodePoint(codePoint)) Fail.codePoint(codePoint);
+        if (count > 0 && !Character.isValidCodePoint(codePoint)) Fail.codePoint(codePoint);
         room(this.count + count * Character.charCount(codePoint));
         for (; count > 0; count--) appendCodePoint(codePoint);
         return this;

@@ -77,9 +77,10 @@ class Parse {
         if (from < 0 || from > to || to > n) Fail.raise("java.lang.IndexOutOfBoundsException", Fail.between(from, to, n), "");
         if (radix < 2 || radix > 36) number(radix(radix), "");
         if (from == to) number("For input string: \"\"", "");
-        String t = s.subSequence(from, to).toString();
-        long x = digits(t.chars(), 0, t.length, radix, wide);
-        if (wrong >= 0) number("Error at index " + wrong + " in: \"" + t + "\"", "");
+        Chars c = Mem.chars(to - from);
+        for (int i = from; i < to; i++) Mem.set(c, i - from, s.charAt(i));
+        long x = digits(c, 0, to - from, radix, wide);
+        if (wrong >= 0) number("Error at index " + wrong + " in: \"" + s.subSequence(from, to) + "\"", "");
         return x;
     }
 

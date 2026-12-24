@@ -1,0 +1,61 @@
+// A CharSequence whose methods write, and change the builder that reads it.
+class TextThatWrites implements CharSequence {
+    static StringBuilder b;
+    static int mode;
+    int n;
+
+    TextThatWrites(int n) {
+        this.n = n;
+    }
+
+    public int length() {
+        System.out.print("L");
+        return n;
+    }
+
+    public char charAt(int i) {
+        System.out.print("C" + i);
+        if (mode == 1) b.append("x");
+        if (mode == 2) b.setLength(0);
+        if (mode == 3) b.append("0123456789012345678901234567890123456789");
+        return (char) ((mode == 4 ? '\u263a' : '1') + i);
+    }
+
+    public CharSequence subSequence(int from, int to) {
+        System.out.print("S" + from + "," + to);
+        return "123456789".substring(from, to);
+    }
+
+    public String toString() {
+        System.out.print("T");
+        return "text";
+    }
+
+    static void run(int which) {
+        b = new StringBuilder("zz");
+        switch (which) {
+            case 0 -> b.append(new TextThatWrites(3));
+            case 1 -> b.append(new TextThatWrites(3), 1, 2);
+            case 2 -> b.repeat(new TextThatWrites(2), 3);
+            case 3 -> b.repeat(new TextThatWrites(2), 0);
+            case 4 -> b.repeat(new TextThatWrites(0), 3);
+            case 5 -> b.repeat((CharSequence) null, 2);
+            case 6 -> b.repeat(b, 3);
+            case 7 -> b.append((Object) new TextThatWrites(3));
+            case 8 -> b = new StringBuilder(new TextThatWrites(3));
+            case 9 -> b.insert(1, new TextThatWrites(mode == 3 ? 0 : 3));
+            default -> b.insert(1, new TextThatWrites(3), 1, mode == 3 ? 1 : 3);
+        }
+        System.out.print(" " + b.length() + " ");
+        for (int i = 0; i < b.length(); i++) System.out.print(Integer.toHexString(b.charAt(i)) + ".");
+        System.out.println();
+    }
+
+    public static void main(String[] args) {
+        for (mode = 0; mode < 5; mode++) for (int which = 0; which < 11; which++) run(which);
+        mode = 0;
+        System.out.println(Integer.parseInt(new TextThatWrites(4), 1, 3, 10));
+        System.out.println(Long.parseLong(new TextThatWrites(4), 0, 4, 16));
+        System.out.println(new StringBuilder("a").repeat(-1, 0).length());
+    }
+}
