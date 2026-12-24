@@ -52,6 +52,12 @@ impl Names {
     pub fn len(&self) -> usize {
         self.ents.len()
     }
+    /// The id of a word the compiler itself needs, of at most 24 bytes.
+    pub fn id(&mut self, word: &str) -> u32 {
+        let mut buf = [0u8; 32];
+        buf[..word.len()].copy_from_slice(word.as_bytes());
+        self.intern(&buf, 0, word.len())
+    }
     pub fn get(&self, id: u32) -> &[u8] {
         match self.ents.get(id as usize) {
             Some(e) => self.text.get(e.pos as usize..(e.pos + e.len) as usize).unwrap_or(&[]),
