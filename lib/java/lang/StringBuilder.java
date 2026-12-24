@@ -208,16 +208,16 @@ public final class StringBuilder implements CharSequence {
     public StringBuilder insert(int dstOffset, CharSequence s, int start, int end) {
         if (s == null) s = "null";
         if (Mem.outside(dstOffset, count + 1)) Fail.range(dstOffset, count, count, null);
-        int n = s.length();
+        int size = count, n = s.length(), now = count;
         if (start < 0 || start > end || end > n) Fail.raise("java.lang.IndexOutOfBoundsException", Fail.between(start, end, n), "");
         Chars old = value;
+        count = size;
         gap(dstOffset, end - start);
         // If `s` is this builder, it changes while it is read, unless it had to grow. The JDK does the same.
         if (s == this) for (int i = start; i < end; i++) Mem.set(value, dstOffset + i - start, Mem.get(old, i));
         else {
-            int size = count;
-            count -= end - start;
-            put(dstOffset, s, start, end, size);
+            count = now;
+            put(dstOffset, s, start, end, size + end - start);
         }
         return this;
     }
@@ -288,7 +288,9 @@ public final class StringBuilder implements CharSequence {
         if (count == 0) return this;
         if (cs == null) cs = "null";
         int n = cs.length(), at = this.count;
-        if (n > 0 && count > 2147483647 / n) room(-1);
+        if (n == 0) return this;
+        if (n == 1) return repeat(cs.charAt(0), count);
+        if (count > 2147483647 / n) room(-1);
         room(at + n * count);
         put(at, cs, 0, n, at + n * count);
         for (int i = 1; i < count; i++) Mem.copy(value, at + i * n, value, at, n);

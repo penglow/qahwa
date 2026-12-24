@@ -10,6 +10,7 @@ class TextThatWrites implements CharSequence {
 
     public int length() {
         System.out.print("L");
+        if (mode == 5) b.append("!");
         return n;
     }
 
@@ -18,6 +19,7 @@ class TextThatWrites implements CharSequence {
         if (mode == 1) b.append("x");
         if (mode == 2) b.setLength(0);
         if (mode == 3) b.append("0123456789012345678901234567890123456789");
+        if (mode == 5) b.append("y");
         return (char) ((mode == 4 ? '\u263a' : '1') + i);
     }
 
@@ -44,7 +46,9 @@ class TextThatWrites implements CharSequence {
             case 7 -> b.append((Object) new TextThatWrites(3));
             case 8 -> b = new StringBuilder(new TextThatWrites(3));
             case 9 -> b.insert(1, new TextThatWrites(mode == 3 ? 0 : 3));
-            default -> b.insert(1, new TextThatWrites(3), 1, mode == 3 ? 1 : 3);
+            case 10 -> b.insert(1, new TextThatWrites(3), 1, mode == 3 ? 1 : 3);
+            case 11 -> b.repeat(new TextThatWrites(1), 3);
+            default -> b.insert(1, new TextThatWrites(1));
         }
         System.out.print(" " + b.length() + " ");
         for (int i = 0; i < b.length(); i++) System.out.print(Integer.toHexString(b.charAt(i)) + ".");
@@ -52,10 +56,11 @@ class TextThatWrites implements CharSequence {
     }
 
     public static void main(String[] args) {
-        for (mode = 0; mode < 5; mode++) for (int which = 0; which < 11; which++) run(which);
+        for (mode = 0; mode < 6; mode++) for (int which = 0; which < 13; which++) if (mode != 3 || which < 12) run(which);
         mode = 0;
         System.out.println(Integer.parseInt(new TextThatWrites(4), 1, 3, 10));
         System.out.println(Long.parseLong(new TextThatWrites(4), 0, 4, 16));
         System.out.println(new StringBuilder("a").repeat(-1, 0).length());
+        System.out.println(new StringBuilder("a").repeat("", 2147483647).length());
     }
 }
