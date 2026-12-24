@@ -1,0 +1,113 @@
+{
+ "machine": {
+  "date": "2026-12-24T04:37:19.175Z",
+  "cpu": "Apple M6",
+  "cores": 12,
+  "os": "darwin 27.2.0",
+  "load": [
+   4.79,
+   4.26,
+   3.91
+  ],
+  "node": "v22.24.0",
+  "v8": "12.4.254.21-node.57",
+  "java": [
+   "openjdk 25.0.5.1 2026-11-17 LTS",
+   "OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)",
+   "OpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode, sharing)"
+  ],
+  "javac": "javac 25.0.5.1"
+ },
+ "report": [
+  {
+   "name": "ArrayStore",
+   "same": false,
+   "jdk": {
+    "stdout": "java.lang.ArrayStoreException: java.lang.Integer\n",
+    "stderr": "",
+    "status": 0
+   },
+   "teavm": {
+    "stdout": "",
+    "stderr": "",
+    "ended": "normally",
+    "size": 19888
+   }
+  },
+  {
+   "name": "ListIndex",
+   "same": false,
+   "jdk": {
+    "stdout": "java.lang.IndexOutOfBoundsException: Index 5 out of bounds for length 2\n",
+    "stderr": "",
+    "status": 0
+   },
+   "teavm": {
+    "stdout": "java.lang.IndexOutOfBoundsException\n",
+    "stderr": "",
+    "ended": "normally",
+    "size": 22600
+   }
+  },
+  {
+   "name": "StringIndex",
+   "same": false,
+   "jdk": {
+    "stdout": "java.lang.StringIndexOutOfBoundsException: Index 5 out of bounds for length 3\n",
+    "stderr": "",
+    "status": 0
+   },
+   "teavm": {
+    "stdout": "java.lang.StringIndexOutOfBoundsException\n",
+    "stderr": "",
+    "ended": "normally",
+    "size": 19839
+   }
+  },
+  {
+   "name": "Substring",
+   "same": false,
+   "jdk": {
+    "stdout": "java.lang.StringIndexOutOfBoundsException: Range [2, 9) out of bounds for length 3\n",
+    "stderr": "",
+    "status": 0
+   },
+   "teavm": {
+    "stdout": "java.lang.IndexOutOfBoundsException\n",
+    "stderr": "",
+    "ended": "normally",
+    "size": 20008
+   }
+  },
+  {
+   "name": "ParseInt",
+   "same": false,
+   "jdk": {
+    "stdout": "java.lang.NumberFormatException: For input string: \"12x\"\n",
+    "stderr": "",
+    "status": 0
+   },
+   "teavm": {
+    "stdout": "java.lang.NumberFormatException: String contains digits out of radix 10: 12x\n",
+    "stderr": "",
+    "ended": "normally",
+    "size": 22982
+   }
+  },
+  {
+   "name": "EmptyIterator",
+   "same": false,
+   "jdk": {
+    "stdout": "java.util.NoSuchElementException\n",
+    "stderr": "",
+    "status": 0
+   },
+   "teavm": {
+    "stdout": "java.lang.IndexOutOfBoundsException\n",
+    "stderr": "",
+    "ended": "normally",
+    "size": 21220
+   }
+  }
+ ]
+}

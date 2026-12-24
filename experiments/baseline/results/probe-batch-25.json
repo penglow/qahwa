@@ -1,0 +1,113 @@
+{
+ "machine": {
+  "date": "2026-12-24T04:37:27.373Z",
+  "cpu": "Apple M6",
+  "cores": 12,
+  "os": "darwin 27.2.0",
+  "load": [
+   4.89,
+   4.3,
+   3.92
+  ],
+  "node": "v22.24.0",
+  "v8": "12.4.254.21-node.57",
+  "java": [
+   "openjdk 25.0.5.1 2026-11-17 LTS",
+   "OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)",
+   "OpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode, sharing)"
+  ],
+  "javac": "javac 25.0.5.1"
+ },
+ "report": [
+  {
+   "name": "ConcurrentModification",
+   "same": true,
+   "jdk": {
+    "stdout": "java.util.ConcurrentModificationException\n",
+    "stderr": "",
+    "status": 0
+   },
+   "teavm": {
+    "stdout": "java.util.ConcurrentModificationException\n",
+    "stderr": "",
+    "ended": "normally",
+    "size": 23878
+   }
+  },
+  {
+   "name": "ImmutableList",
+   "same": true,
+   "jdk": {
+    "stdout": "java.lang.UnsupportedOperationException\n",
+    "stderr": "",
+    "status": 0
+   },
+   "teavm": {
+    "stdout": "java.lang.UnsupportedOperationException\n",
+    "stderr": "",
+    "ended": "normally",
+    "size": 22866
+   }
+  },
+  {
+   "name": "EmptyDeque",
+   "same": true,
+   "jdk": {
+    "stdout": "java.util.NoSuchElementException\n",
+    "stderr": "",
+    "status": 0
+   },
+   "teavm": {
+    "stdout": "java.util.NoSuchElementException\n",
+    "stderr": "",
+    "ended": "normally",
+    "size": 20638
+   }
+  },
+  {
+   "name": "EmptyOptional",
+   "same": false,
+   "jdk": {
+    "stdout": "java.util.NoSuchElementException: No value present\n",
+    "stderr": "",
+    "status": 0
+   },
+   "teavm": {
+    "stdout": "java.util.NoSuchElementException\n",
+    "stderr": "",
+    "ended": "normally",
+    "size": 20367
+   }
+  },
+  {
+   "name": "CatchStackOverflow",
+   "same": false,
+   "jdk": {
+    "stdout": "caught java.lang.StackOverflowError\n",
+    "stderr": "",
+    "status": 0
+   },
+   "teavm": {
+    "stdout": "",
+    "stderr": "",
+    "ended": "RangeError: Maximum call stack size exceeded",
+    "size": 19565
+   }
+  },
+  {
+   "name": "UncaughtException",
+   "same": false,
+   "jdk": {
+    "stdout": "",
+    "stderr": "Exception in thread \"main\" java.lang.IllegalStateException: broken\n\tat ProbeUncaughtException.main(ProbeUncaughtException.java:3)\n",
+    "status": 1
+   },
+   "teavm": {
+    "stdout": "",
+    "stderr": "",
+    "ended": "exception",
+    "size": 18210
+   }
+  }
+ ]
+}

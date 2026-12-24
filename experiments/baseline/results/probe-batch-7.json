@@ -1,0 +1,113 @@
+{
+ "machine": {
+  "date": "2026-12-24T04:37:04.323Z",
+  "cpu": "Apple M6",
+  "cores": 12,
+  "os": "darwin 27.2.0",
+  "load": [
+   5.6,
+   4.38,
+   3.94
+  ],
+  "node": "v22.24.0",
+  "v8": "12.4.254.21-node.57",
+  "java": [
+   "openjdk 25.0.5.1 2026-11-17 LTS",
+   "OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)",
+   "OpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode, sharing)"
+  ],
+  "javac": "javac 25.0.5.1"
+ },
+ "report": [
+  {
+   "name": "GroupingBy",
+   "same": true,
+   "jdk": {
+    "stdout": "{1=[a, e], 2=[bb, cc], 3=[ddd]}\n",
+    "stderr": "",
+    "status": 0
+   },
+   "teavm": {
+    "stdout": "{1=[a, e], 2=[bb, cc], 3=[ddd]}\n",
+    "stderr": "",
+    "ended": "normally",
+    "size": 38519
+   }
+  },
+  {
+   "name": "MapOf",
+   "same": true,
+   "jdk": {
+    "stdout": "{a=1}\n[1, 2, 3]\n",
+    "stderr": "",
+    "status": 0
+   },
+   "teavm": {
+    "stdout": "{a=1}\n[1, 2, 3]\n",
+    "stderr": "",
+    "ended": "normally",
+    "size": 25019
+   }
+  },
+  {
+   "name": "DivideByZero",
+   "same": false,
+   "jdk": {
+    "stdout": "java.lang.ArithmeticException: / by zero\n",
+    "stderr": "",
+    "status": 0
+   },
+   "teavm": {
+    "stdout": "java.lang.ArithmeticException\n",
+    "stderr": "",
+    "ended": "normally",
+    "size": 21232
+   }
+  },
+  {
+   "name": "RemainderByZero",
+   "same": false,
+   "jdk": {
+    "stdout": "java.lang.ArithmeticException: / by zero\n",
+    "stderr": "",
+    "status": 0
+   },
+   "teavm": {
+    "stdout": "java.lang.ArithmeticException\n",
+    "stderr": "",
+    "ended": "normally",
+    "size": 21190
+   }
+  },
+  {
+   "name": "MinDividedByMinusOne",
+   "same": true,
+   "jdk": {
+    "stdout": "-2147483648 0 -9223372036854775808\n",
+    "stderr": "",
+    "status": 0
+   },
+   "teavm": {
+    "stdout": "-2147483648 0 -9223372036854775808\n",
+    "stderr": "",
+    "ended": "normally",
+    "size": 21048
+   }
+  },
+  {
+   "name": "ArrayIndex",
+   "same": false,
+   "jdk": {
+    "stdout": "java.lang.ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2\n",
+    "stderr": "",
+    "status": 0
+   },
+   "teavm": {
+    "stdout": "java.lang.ArrayIndexOutOfBoundsException\n",
+    "stderr": "",
+    "ended": "normally",
+    "size": 19397
+   }
+  }
+ ]
+}

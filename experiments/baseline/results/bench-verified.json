@@ -1,0 +1,219 @@
+{
+ "machine": {
+  "date": "2026-12-24T04:37:42.163Z",
+  "cpu": "Apple M6",
+  "cores": 12,
+  "os": "darwin 27.2.0",
+  "load": [
+   4.59,
+   4.27,
+   3.92
+  ],
+  "node": "v22.24.0",
+  "v8": "12.4.254.21-node.57",
+  "java": [
+   "openjdk 25.0.5.1 2026-11-17 LTS",
+   "OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)",
+   "OpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode, sharing)"
+  ],
+  "javac": "javac 25.0.5.1"
+ },
+ "rounds": 3,
+ "rows": {
+  "ArrayListSum": {
+   "jdk": {
+    "withStartup": {
+     "median": 39.62,
+     "min": 38.31,
+     "max": 40.03,
+     "n": 3
+    },
+    "firstCall": {
+     "median": 25.79,
+     "min": 25.42,
+     "max": 26.02,
+     "n": 3
+    },
+    "warmedUp": {
+     "median": 10.62,
+     "min": 10.27,
+     "max": 10.93,
+     "n": 3
+    }
+   },
+   "teavm": {
+    "size": 23565,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.18,
+      "min": 0.18,
+      "max": 0.19,
+      "n": 3
+     },
+     "instantiate": {
+      "median": 0.25,
+      "min": 0.25,
+      "max": 0.26,
+      "n": 3
+     },
+     "run": {
+      "median": 103.86,
+      "min": 102.27,
+      "max": 106.07,
+      "n": 3
+     },
+     "again": {
+      "median": 98.34,
+      "min": 98.2,
+      "max": 101.71,
+      "n": 3
+     },
+     "cpu": {
+      "median": 191.82,
+      "min": 183.64,
+      "max": 201.48,
+      "n": 3
+     },
+     "rssMb": {
+      "median": 115.56,
+      "min": 111.95,
+      "max": 118.34,
+      "n": 3
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   }
+  },
+  "Fib": {
+   "jdk": {
+    "withStartup": {
+     "median": 35.04,
+     "min": 34.64,
+     "max": 35.43,
+     "n": 3
+    },
+    "firstCall": {
+     "median": 23.99,
+     "min": 23.85,
+     "max": 25.14,
+     "n": 3
+    },
+    "warmedUp": {
+     "median": 20.56,
+     "min": 20.38,
+     "max": 21.62,
+     "n": 3
+    }
+   },
+   "teavm": {
+    "size": 19995,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.17,
+      "min": 0.17,
+      "max": 0.18,
+      "n": 3
+     },
+     "instantiate": {
+      "median": 0.25,
+      "min": 0.25,
+      "max": 0.25,
+      "n": 3
+     },
+     "run": {
+      "median": 194.09,
+      "min": 191.78,
+      "max": 194.36,
+      "n": 3
+     },
+     "again": {
+      "median": 188.18,
+      "min": 183.95,
+      "max": 189.69,
+      "n": 3
+     },
+     "cpu": {
+      "median": 194.22,
+      "min": 191.76,
+      "max": 194.51,
+      "n": 3
+     },
+     "rssMb": {
+      "median": 44.19,
+      "min": 44.17,
+      "max": 44.23,
+      "n": 3
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   }
+  },
+  "StringBuild": {
+   "jdk": {
+    "withStartup": {
+     "median": 41.8,
+     "min": 41.74,
+     "max": 41.81,
+     "n": 3
+    },
+    "firstCall": {
+     "median": 27.6,
+     "min": 27.52,
+     "max": 38.1,
+     "n": 3
+    },
+    "warmedUp": {
+     "median": 11.34,
+     "min": 10.96,
+     "max": 11.5,
+     "n": 3
+    }
+   },
+   "teavm": {
+    "size": 21271,
+    "liftoff": {
+     "makeModule": {
+      "median": 0.18,
+      "min": 0.17,
+      "max": 0.18,
+      "n": 3
+     },
+     "instantiate": {
+      "median": 0.24,
+      "min": 0.24,
+      "max": 0.26,
+      "n": 3
+     },
+     "run": {
+      "median": 154.8,
+      "min": 153.55,
+      "max": 155.67,
+      "n": 3
+     },
+     "again": {
+      "median": 151.79,
+      "min": 151.69,
+      "max": 187.55,
+      "n": 3
+     },
+     "cpu": {
+      "median": 154.96,
+      "min": 153.65,
+      "max": 155.72,
+      "n": 3
+     },
+     "rssMb": {
+      "median": 55.34,
+      "min": 55.25,
+      "max": 55.34,
+      "n": 3
+     },
+     "ended": "normally",
+     "mismatches": 0
+    }
+   }
+  }
+ }
+}
