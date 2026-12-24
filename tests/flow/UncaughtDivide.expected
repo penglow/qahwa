@@ -1,0 +1,9 @@
+javac: ok
+exit: 1
+stdout: 2 bytes
+3
+stderr: 211 bytes
+Exception in thread "main" java.lang.ArithmeticException: / by zero
+	at UncaughtDivide.inner(UncaughtDivide.java:4)
+	at UncaughtDivide.outer(UncaughtDivide.java:5)
+	at UncaughtDivide.main(UncaughtDivide.java:8)
