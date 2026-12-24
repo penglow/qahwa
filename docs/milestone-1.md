@@ -26,4 +26,6 @@ Each step ends with a command that proves it.
 
 **Order:** 0, 1 and 2 first. Then 3 and 4 side by side. Then 5, 6, 7 and 8, with one owner for the checker. Steps 9 to 11 start as soon as step 6 prints its first number.
 
-**Budget for this milestone:** the compiler's WebAssembly build stays under 110 KB, and a first compile of a 5 KB program takes under 5 ms on the development Mac.
+**Budget for this milestone:** the compiler's WebAssembly build stays under 170 KB, and a first compile of a 5 KB program takes under 5 ms on the development Mac.
+
+The first size budget was 110 KB, and it was missed: the build has 168 KB. That number was a guess that forgot the library (15 KB, stored as Java text until milestone 2 stores trees) and the parts of Rust's own library that we use (about 30 KB, with the texts of its error messages). The parts that the design has a budget for are inside it: lexer and parser 40 of 45 KB, checker 38 of 85 KB, link and emit 15 of 35 KB. But the design's total of 300 KB forgot Rust's own library too, so that target is in danger. `tools/sizes` lists what takes the space, and `tools/check` fails above 170 KB.

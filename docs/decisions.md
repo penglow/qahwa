@@ -73,3 +73,18 @@ One entry per decision, newest last. An entry is never rewritten; a later entry 
 - **Choice:** where OpenJDK's algorithm is the best one, or its visible behaviour is what programs rely on, use that algorithm. Write the code ourselves, from papers, documentation and experiments. Its library source stays unopened.
 - **Alternatives:** avoid any method that OpenJDK also uses; read its source.
 - **Reason:** Abdullah does not want to copy OpenJDK but accepts its solutions where they are best. Its source is under the GPL, and Qahwa has no license yet. The provenance notes in [F8](research/f8-printing-numbers.md) and [F9](research/f9-more-library-behaviour.md) are acceptable.
+
+## 13. The WebAssembly build is optimized for size (2026-12-23)
+
+- **Choice:** `opt-level = "z"` for the compiler's WebAssembly build, then `wasm-opt -Oz`. The native build keeps `"s"`.
+- **Alternatives:** `"s"` or `3`; `"s"` with less inlining.
+- **Reason:** Node compiles each function when it first runs, so less code also means a faster first compilation, and that is the one a user waits for. A 5 KB program, fresh process, `--liftoff-only`, medians of 15:
+
+  | Setting | Size | First compilation | Later ones |
+  |---|---:|---:|---:|
+  | `3` | 265 KB | about 3.6 ms (1 KB program) | not measured |
+  | `s` | 216 KB (timed without the source positions in panics: 209 KB) | 2.8 ms | 0.17 ms |
+  | `s`, less inlining | 191 KB | 2.7 ms | 0.19 ms |
+  | `z` | 176 KB | 2.6 ms | 0.30 ms |
+
+  For a 33 KB program `z` is 0.2 ms slower than `s` the first time. Measure again when the checker handles generics, because it will do more work for each program. The sizes are from before the standard sort and maps were replaced, which saved another 9 KB.
