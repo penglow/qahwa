@@ -1,0 +1,114 @@
+#!/usr/bin/env -S mise x node@22 -- node
+// Damages programs at random and compiles them, to find inputs that crash the compiler, keep it busy, or
+// make it write an invalid module. What the compiler says about a program is not checked here.
+// Usage: tools/fuzz/crash [seconds] [seed]
+//
+// It uses a WebAssembly build with overflow checks: there a panic or a full stack is an exception, so the
+// search goes on. Each kind of failure is kept once, as target/crash/KIND.java.
+import { execFileSync } from "node:child_process";
+import { globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
+import { join } from "node:path";
+import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
+import { load } from "../../host/compiler.mjs";
+
+const root = join(import.meta.dirname, "../..");
+const SLOW = 1000; // milliseconds for one program
+
+if (isMainThread) {
+  const seconds = Number(process.argv[2] ?? 10);
+  const seed = Number(process.argv[3] ?? Date.now() % 1e6);
+  const target = join(root, "compiler/target/fuzz");
+  execFileSync("mise", "x rust -- cargo build --quiet --lib --profile wasm --target wasm32-unknown-unknown".split(" "), {
+    cwd: join(root, "compiler"),
+    stdio: "inherit",
+    env: { ...process.env, CARGO_TARGET_DIR: target, CARGO_PROFILE_WASM_STRIP: "none", CARGO_PROFILE_WASM_OVERFLOW_CHECKS: "true" },
+  });
+  const compiler = readFileSync(join(target, "wasm32-unknown-unknown/wasm/qahwa.wasm"));
+  const texts = [
+    ...globSync(join(root, "{tests,lib,experiments,tools}/**/*.java")).map((f) => readFileSync(f, "latin1")),
+    ...readFileSync(join(root, "tests/snippets.txt"), "latin1").split("\n").filter(Boolean).map((l) => {
+      const s = l.split("  =>  ")[0].replaceAll("\\n", "\n");
+      return s[0] === "!" ? s.slice(1) : `class A { static void main(String[] args) {\n${s}\n} }`;
+    }),
+  ];
+  mkdirSync(join(root, "target/crash"), { recursive: true });
+  const found = new Set();
+  const total = { programs: 0, modules: 0 };
+  const count = Math.max(1, availableParallelism() - 2);
+  await Promise.all(Array.from({ length: count }, (_, i) => new Promise((done) => {
+    const worker = new Worker(new URL(import.meta.url), { workerData: { compiler, texts, seconds, seed: seed * 1000 + i } });
+    worker.on("message", (m) => {
+      if (!m.kind) {
+        total.programs += m.programs;
+        total.modules += m.modules;
+      } else if (!found.has(m.kind)) {
+        found.add(m.kind);
+        const path = join(root, "target/crash", `${m.kind.replace(/[^\w.-]+/g, "_").slice(0, 100)}.java`);
+        writeFileSync(path, m.text, "latin1");
+        console.log(`${m.kind}\n    ${path}`);
+      }
+    });
+    worker.on("error", (e) => { console.log(e); found.add(String(e)); });
+    worker.on("exit", done);
+  })));
+  console.log(`seed ${seed}: ${total.programs} programs, ${total.modules} modules, ${found.size} kinds of failure`);
+  process.exitCode = found.size || !total.modules ? 1 : 0;
+} else {
+  const { compiler, texts, seconds, seed } = workerData;
+  let state = BigInt(seed) * 0x9e3779b97f4a7c15n + 1n;
+  const random = (n) => {
+    state = BigInt.asUintN(64, state + 0x9e3779b97f4a7c15n);
+    let z = state;
+    z = BigInt.asUintN(64, (z ^ (z >> 30n)) * 0xbf58476d1ce4e5b9n);
+    return Number((z ^ (z >> 31n)) % BigInt(n));
+  };
+  const pick = (list) => list[random(list.length)];
+  const token = /"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\/[^\n]*|\/\*[\s\S]*?\*\/|[A-Za-z_$][\w$]*|\d[\w.]*|\s+|>>>?=?|<<=?|->|::|\+\+|--|&&|\|\||[-+*/%&|^!=<>]=|[\s\S]/g;
+  const corpus = texts.map((t) => t.match(token) ?? []);
+  const odd = ["\\u", "\\u007b", "\\ud800", "\0", "\xff", "\xf0\x9f\x98\x80", "\xed\xa0\x80", "\x1a", "\r", "\"\"\"", "'", "\"", "/*", "0x", "0x1p", "1e999", "2147483648", "9223372036854775808L", "-2147483648", "0b", "08", "1__0", "@", "#"];
+  const opening = ["(", "{", "[", "(int)", "-", "!", "a+(", "x?", "if(b)", "else if(b)", "for(;;)", "while(b)", "a.", "f(", "A<", "()->", "class A{", "switch(1){default->", "x=", "1+", "do ", "l:", "new int[", "\"a\"+", "case 1:", "@A("];
+  const damage = () => {
+    const t = pick(corpus).slice();
+    if (random(8) === 0) t.push("\n", ...pick(corpus));
+    for (let k = 1 + random(1 + random(4)); k > 0 && t.length; k--) {
+      const i = random(t.length + 1);
+      switch (random(12)) {
+        case 0: t.splice(i, 1 + random(3)); break;
+        case 1: t.splice(i, 0, t[random(t.length)] ?? ""); break;
+        case 2: { const from = pick(corpus); t[i] = from[random(from.length + 1)] ?? ""; } break;
+        case 3: { const from = pick(corpus), at = random(from.length + 1); t.splice(i, random(10), ...from.slice(at, at + random(30))); break; }
+        case 4: t.splice(i, 0, pick(odd)); break;
+        case 5: t.length = i; break;
+        case 6: { const at = random(t.length + 1); t.splice(i, 0, ...t.slice(at, at + random(40))); break; }
+        case 7: { const s = t[i] ?? "", at = random(s.length + 1); t[i] = s.slice(0, at) + String.fromCharCode(random(256)) + s.slice(at + random(2)); break; }
+        case 8: case 9: case 10: t[i] = t[random(t.length)]; break;
+        case 11: if (random(20) === 0) t.splice(i, 0, pick(opening).repeat(1 << random(15))); break;
+      }
+    }
+    return t.join("");
+  };
+  let compile = load(compiler);
+  let programs = 0, modules = 0;
+  const end = performance.now() + seconds * 1000;
+  while (performance.now() < end) {
+    const text = damage();
+    const start = performance.now();
+    let kind;
+    try {
+      const { module } = compile([{ name: "Main.java", text: Buffer.from(text, "latin1") }]);
+      if (module) {
+        modules++;
+        if (!WebAssembly.validate(module)) kind = "invalid module";
+      }
+    } catch (error) {
+      const where = [...error.stack.matchAll(/at (?:qahwa\.wasm\.)?(\S*5qahwa\S*)/g)].map((m) => m[1].replace(/^.*?5qahwa/, "")).slice(0, 2);
+      kind = `${error.message} ${where.join(" ")}`;
+      compile = load(compiler);
+    }
+    if (performance.now() - start > SLOW) kind = "slow";
+    if (kind) parentPort.postMessage({ kind, text });
+    programs++;
+  }
+  parentPort.postMessage({ programs, modules });
+}
