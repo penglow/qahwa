@@ -1,0 +1,20 @@
+#!/bin/sh
+# Runs one of these programs with the JDK and with Qahwa and shows the first differences.
+#   tools/compare/methods Strings SEED COUNT        (or Library)
+# Java leaves the last bit of some functions of Math open; Qahwa gives the results of StrictMath.
+cd "$(dirname "$0")/../.."
+name=$1
+shift
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+sed -E 's/[^t]Math\.(sin|cos|tan|asin|acos|atan|atan2|exp|expm1|log|log10|log1p|pow|sinh|cosh|tanh|cbrt|hypot)\(/ StrictMath.\1(/g' "tools/compare/$name.java" > "$out/$name.java"
+mise x java@temurin-25 -- java --source 25 "$out/$name.java" "$@" > "$out/jdk" 2> "$out/errors" &
+tools/qahwac compile "tools/compare/$name.java" "$out/program.wasm" && tools/qahwac run "$out/program.wasm" "$@" > "$out/qahwa"
+wait
+if cmp -s "$out/jdk" "$out/qahwa" && [ -s "$out/jdk" ]; then
+    echo "$name $*: the same $(wc -l < "$out/jdk" | tr -d ' ') lines"
+else
+    [ -s "$out/jdk" ] || cat "$out/errors"
+    diff "$out/jdk" "$out/qahwa" | head -20
+    exit 1
+fi
