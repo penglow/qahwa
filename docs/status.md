@@ -1,22 +1,21 @@
 # Status
 
-**Stage:** research, before the design. No compiler code exists yet.
+**Stage:** research and design are done. Waiting for Abdullah to approve the design. No compiler code exists yet.
 
-## Works
+## Done
 
-Research prototypes exist locally. No compiler is ready to run.
-
-## Paused
-
-See the [research handoff](research/handoff.md) for partial results and the next check for each topic.
+- Research: one note for every question in the original research list, plus the ones we added. Start at the [index](research/README.md).
+- [Design](design.md), first version, corrected after four reviews: Java it got wrong (twice), inputs that could make it slow or hang, and claims its sources did not support. The cases are kept in [reviews](reviews/) and become tests.
+- [Decisions](decisions.md) and the [plan for milestone 1](milestone-1.md).
 
 ## Next
 
-1. Finish the notes and their experiments.
-2. Write `docs/design.md`.
-3. Have it attacked by three reviewers, and fix what they find.
-4. Plan milestone 1, then report to Abdullah and wait.
+1. Abdullah approves or changes the design.
+2. Milestone 1, step 0.
 
 ## Known problems
 
-None recorded.
+- The time to check and link a program, and the size of the whole library's code, are targets or estimates, not measurements.
+- Nothing was measured on Leet70's own server. Its exact Node version is unknown.
+- Timings come from one Mac that was running other work. Repeat the ones a decision depends on when the machine is quiet.
+- The Eclipse compiler used for comparisons is only in `/tmp`; `experiments/javac-behavior/README.md` says how to get it again.
