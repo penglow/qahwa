@@ -2444,3 +2444,264 @@ b\u00zz";}  =>  2:6: illegal.unicode.esc
 !class T{static class T2{int x;T2(){T.T2.this.x=1;super();}}}  =>  ok
 !class T{int x;T(){this.x++;super();}}  =>  1:19: cant.ref.before.ctor.called
 !interface A{int x=1;}class T implements A{T(){this.x=1;super();}}  =>  1:59: cant.assign.val.to.var
+!interface I{default Object f(){return null;}}abstract class A{public abstract String f();}abstract class B extends A implements I{int g(String s){return 1;}int g(Object o){return 2;}int h(){return g(f());}}class T extends B{public String f(){return "";}void main(){System.out.println(h());}}  =>  ok
+!interface I{default Object f(){return null;}}abstract class A{public abstract String f();}abstract class T extends A implements I{String s=f();}  =>  ok
+!class B extends A{static class X{static int i=2;}}class A{static class X{static int i=1;}}class T extends B{void main(){System.out.println(X.i);}}  =>  ok
+!interface I{class X{}}interface J{class X{}}class T implements I,J{X x;}  =>  1:68: ref.ambiguous
+!class A{private static class X{}}class T extends A{X x;}  =>  1:60: report.access
+!class T{void main(String[] T){T.this.toString();}}  =>  ok
+!interface I{default void f(){}}class T implements I{void main(String[] I){I.super.f();}}  =>  ok
+!class A{A(int...x){System.out.println(x.length);}}class T extends A{static void main(){new T();}}  =>  ok
+!interface I{void f(int...x);}interface J extends I{void f(int[]x);}interface T extends J{default void g(){f();}}  =>  ok
+!interface T{void clone();}  =>  ok
+!interface T{@Override Object clone();}  =>  1:13: method.does.not.override.superclass
+!class T{int x;T(){T.this.x=1;super();}}  =>  ok
+!interface I{default void f(){}}class T implements I{T(){I.super.f();super();}}  =>  1:58: cant.ref.before.ctor.called
+!package p;import static p.A.a;class A{static int a;static class String{}}class T{String s="";}  =>  ok
+!package p;import static p.A.a;class A{static int a;static class X{}}class T{X x;}  =>  1:85: cant.resolve.location
+!package p;import static p.A.T;class A{static class T{}}class T{}  =>  1:11: already.defined.this.unit
+!package p;import static p.T.x;class T{}  =>  1:11: cant.resolve.location
+!package p;import static p.T.x;class T{int x;}  =>  1:11: cant.resolve.location
+!package p;import static p.T.x;class T{private static int x;}  =>  1:11: cant.resolve.location
+!package p;import p.T.X;class T{private static class X{}}  =>  1:21: report.access
+!package p;import p.T.X;class A{static class X{}}class T extends A{}  =>  1:21: cant.resolve.location
+!package p;import p.A.*;class A{static class String{}}class T{String s;}  =>  1:70: ref.ambiguous
+!package p;import static p.A.*;import static p.B.*;class A{static void f(){}}class B{static void f(){}}class T{void g(){f();}}  =>  1:128: ref.ambiguous
+!class T{void f(){switch(0){case 0:final int x=1;case 1:int y=+x;}}}  =>  1:63: var.might.not.have.been.initialized
+!class T{void f(final int...x){x=null;}}  =>  1:31: final.parameter.may.not.be.assigned
+!class T{void f(int...x[]){}}  =>  1:23: varargs.and.old.array.syntax
+!interface T{void f(int x,int x);}  =>  1:30: already.defined
+!interface I{String f();}interface J{T f();}interface K{Object f();}interface T extends I,J,K{}  =>  1:68: types.incompatible
+!interface I{static void f(){}}class T implements I{void g(){I.super.f();}}  =>  1:70: illegal.static.intf.meth.call
+!interface I{int x=1;}class T implements I{int y=I.super.x;}  =>  1:50: not.encl.class
+!static interface T{}  =>  1:8: mod.not.allowed.here
+!abstract static class T{}  =>  1:17: mod.not.allowed.here
+!class T{void f(int i){switch(i){case (i):}}}  =>  1:38: const.expr.req
+!class T{void f(int x,int...x){}}  =>  1:28: array.and.varargs
+!interface I{Object f();}class A{static int f(){return 0;}}class T extends A implements I{}  =>  1:63: does.not.override.abstract
+!interface T{int clone();}  =>  ok
+!interface T{Object clone();} class U implements T{}  =>  1:30: override.weaker.access
+!interface T{Object clone();} class U implements T{public Object clone(){return null;}}  =>  ok
+!interface T{void clone();} class U implements T{public void clone(){}}  =>  1:61: override.incompatible.ret
+!interface T{void finalize();}  =>  ok
+!interface T{int finalize();}  =>  ok
+!interface T{@Override void finalize();}  =>  1:13: method.does.not.override.superclass
+!interface T{@Override String toString();}  =>  ok
+!interface T{int toString();}  =>  1:17: override.incompatible.ret
+!interface T{default Object clone(){return null;}}  =>  ok
+!interface T{default void finalize(){}}  =>  ok
+!interface T{default int hashCode(){return 1;}}  =>  1:25: default.overrides.object.member
+!interface T{void notify();}  =>  1:18: override.meth
+!interface T{void wait();}  =>  1:18: override.meth
+!interface T{Class getClass();}  =>  1:19: override.meth
+!interface T{private int hashCode(){return 1;}}  =>  1:25: override.weaker.access
+!interface T{static int hashCode(){return 1;}}  =>  1:24: override.static
+!interface T{int clone();} class U{int f(T t){return t.clone();}}  =>  ok
+!interface T{} class U{Object f(T t){return t.clone();}}  =>  1:45: cant.resolve.location.args
+!abstract class A{abstract int f(int x, int x);}  =>  1:48: already.defined
+!interface T{void f(int x,String x);}  =>  1:33: already.defined
+!interface T{void f(int x,int...x);}  =>  1:32: array.and.varargs
+!class T{void f(int...x){int x;}}  =>  1:29: already.defined
+!class T{void f(int[] x,int...x){}}  =>  1:30: array.and.varargs
+!class T{void f(int x,int x,int...x){}}  =>  1:26: already.defined
+!class T{T(int x,int...x){}}  =>  1:23: array.and.varargs
+!class T{native void f(int x,int x);}  =>  1:33: already.defined
+!class T{void f(int x,int x);}  =>  1:26: already.defined
+!interface T{void f(int x,int x){}}  =>  1:30: already.defined
+!interface T{void f(int x,int x);int g(){return "";}}  =>  1:30: already.defined
+!interface I{String f();}interface J{T f();}interface T extends I,J{}  =>  1:44: types.incompatible
+!interface I{String f();}interface J{T f();}interface K{Object f();}interface T extends K,I,J{}  =>  1:68: types.incompatible
+!interface I{String f();}interface J{T f();}interface K{Object f();}interface T extends J,K,I{}  =>  1:68: types.incompatible
+!interface I{String f();}interface J{T f();}interface K{Object f();}abstract class T implements I,J,K{}  =>  1:77: types.incompatible
+!interface I{String f();}interface J{T f();}interface K{Object f();}abstract class T implements K,I,J{}  =>  1:77: types.incompatible
+!interface I{String f();}interface J{int f();}interface K{Object f();}abstract class T implements K,I,J{}  =>  1:79: types.incompatible
+!interface I{String f();}interface J{T f();}interface K{Object f();}interface T extends I,J,K{String f();}  =>  1:68: types.incompatible
+!interface I{String f();}interface J{StringBuilder f();}interface K extends I,J{}  =>  1:56: types.incompatible
+!interface I{String f();}interface J{StringBuilder f();}interface M{CharSequence f();}interface N{Object f();}interface K extends N,M,I,J{}  =>  1:110: types.incompatible
+!interface I{String f();}interface J{StringBuilder f();}interface M{CharSequence f();}interface N extends M,I{}interface K extends N,J{}  =>  1:111: types.incompatible
+!interface I{Object f();}class A{static int f(){return 0;}}abstract class T extends A implements I{}  =>  1:72: override.static
+!interface I{int f();}class A{static int f(){return 0;}}class T extends A implements I{}  =>  1:60: override.static
+!interface I{Object f();}class A{static String f(){return "";}}class T extends A implements I{}  =>  1:67: override.static
+!interface I{Object f();}class A{public static String f(){return "";}}class T extends A implements I{}  =>  1:74: override.static
+!interface I{Object f();}class A{public static int f(){return 1;}}class T extends A implements I{}  =>  1:70: does.not.override.abstract
+!interface I{default Object f(){return 1;}}class A{public static int f(){return 1;}}class T extends A implements I{}  =>  1:88: override.static
+!static class T{}  =>  1:8: mod.not.allowed.here
+!static abstract interface T{}  =>  1:17: mod.not.allowed.here
+!private interface T{}  =>  1:9: mod.not.allowed.here
+!protected abstract class T{}  =>  1:20: mod.not.allowed.here
+!private static interface T{}  =>  1:16: mod.not.allowed.here
+!class T{static interface I{} abstract static class A{}}  =>  ok
+!static abstract final class T{}  =>  1:23: mod.not.allowed.here
+!static public class T{}  =>  1:15: class.public.should.be.in.file
+!void main(){} static interface T{}  =>  ok
+!void main(){} static abstract class T{}  =>  ok
+!void main(){} static class T{}  =>  ok
+!void main(){} private class T{}  =>  ok
+!interface T{static interface I{} static abstract class J{} private class K{}}  =>  1:68: illegal.combination.of.modifiers
+!class T{void f(int x,int x){} Q y;}  =>  1:26: already.defined
+!class T{void f(int x,int x){} void g(){Q y;}}  =>  1:26: already.defined
+!class T{int z="";void f(int x,int x){} }  =>  1:35: already.defined
+!class T{void f(int x,int x){} void f(int a,int b){}}  =>  1:26: already.defined
+!class T{void f(int x,int...x){} Q y;}  =>  1:28: array.and.varargs
+!class T{void f(int x,int x){} static class U extends Q{}}  =>  1:26: already.defined
+!class T extends A{void f(int x,int x){}} class A{int f(int x,int y){return 1;}}  =>  1:40: already.defined
+!class T implements I{void f(int x,int x){}} interface I{void f(int x,int y);void g();}  =>  1:39: already.defined
+!abstract class T {abstract void f(int x,Q x);}  =>  1:41: cant.resolve.location
+!abstract class T {abstract void f(int x,int x);Q y;}  =>  1:45: already.defined
+!class T{@Override void f(int x,int x){}}  =>  1:36: already.defined
+!class T{@Override void f(int x,int x);}  =>  1:36: already.defined
+!class T{T(int x,int x);}  =>  1:21: already.defined
+!class T{T(int x,int x){int z="";}}  =>  1:21: already.defined
+!class T{int f(int x,int x){}}  =>  1:25: already.defined
+!class T{void f(int x,int x,int x){}}  =>  1:26: already.defined
+!interface T{void f(int...x[]);}  =>  1:27: varargs.and.old.array.syntax
+!class T{void f(int...x[]){Q y;}}  =>  1:23: varargs.and.old.array.syntax
+!class T{Q y;void f(int...x[]){}}  =>  1:27: varargs.and.old.array.syntax
+!class T{void f(int[]...x[]){} int g}  =>  1:25: varargs.and.old.array.syntax
+!class T{void f(int...x[][]){}}  =>  1:23: varargs.and.old.array.syntax
+!class T{T(int...x[]){}}  =>  1:18: varargs.and.old.array.syntax
+!class T{void f(int...x[], int y){}}  =>  1:23: varargs.and.old.array.syntax
+!class T{void f(int...x[] y){}}  =>  1:23: varargs.and.old.array.syntax
+!class T{void f(int...[] x){}}  =>  1:22: expected
+!class T{void f(int[]...x){}}  =>  ok
+!class T{void f(final int...x){x[0]=1;}}  =>  ok
+!class T{void f(final int...x){x+=null;}}  =>  1:32: operator.cant.be.applied.1
+!class T{T(final int...x){x=null;}}  =>  1:26: final.parameter.may.not.be.assigned
+!class T{void f(int...x){x=null;}}  =>  ok
+!class T{void f(){switch(0){case 0:final int x=1;case 1:int y=x+1;}}}  =>  1:62: var.might.not.have.been.initialized
+!class T{void f(){switch(0){case 0:final int x=1;case 1:int y=x;}}}  =>  1:62: var.might.not.have.been.initialized
+!class T{void f(){switch(0){case 0:final int x=1;case 1:int y=(int)x;}}}  =>  1:67: var.might.not.have.been.initialized
+!class T{void f(){switch(0){case 0:final int x=1;case 1:int y=(x);}}}  =>  1:63: var.might.not.have.been.initialized
+!class T{void f(){switch(0){case 0:final int x=1;case 1:String y="a"+x;}}}  =>  1:69: var.might.not.have.been.initialized
+!class T{void f(){switch(0){case 0:final int x=1;break;case 1:int y=true?1:x;}}}  =>  ok
+!class T{void f(){switch(0){case 0:final int x=1;break;case 1:int y=true?x:1;}}}  =>  1:73: var.might.not.have.been.initialized
+!class T{void f(){switch(0){case 0:final int x=1;break;case 1:int y=false?x:1;}}}  =>  ok
+!class T{void f(){switch(0){case 0:final int x=1;break;case 1:boolean y=false&&x==1;}}}  =>  ok
+!class T{void f(){switch(0){case 0:final int x=1;break;case 1:boolean y=x==1&&true;}}}  =>  ok
+!class T{void f(){switch(0){case 0:final int x=1;break;case 1:while(x==1){}}}}  =>  ok
+!class T{void f(){switch(0){case 0:final int x=1;break;case 1:if(x==1){}}}}  =>  ok
+!class T{void f(int i){switch(0){case 0:final int x=1;break;case 1:switch(i){case x:}}}}  =>  1:82: var.might.not.have.been.initialized
+!class T{void f(int i){switch(0){case 0:final int x=1;break;case 1:switch(i){case x+1:}}}}  =>  1:82: var.might.not.have.been.initialized
+!class T{void f(int i){switch(0){case 0:final int x=1;break;case 1:switch(i){case 1->{} case x->{}}}}}  =>  1:88: duplicate.case.label
+!class T{void f(int i){int z; if(false&(z=1)==1){}}}  =>  ok
+!class T{void f(int i){int z; if(false&&z==1){}}}  =>  ok
+!class T{void f(int i){int z; int y=true?1:z;}}  =>  ok
+!class T{void f(int i){int z; for(;false&&z==1;){}}}  =>  ok
+!class T{void f(int i){switch(0){case 0:final int x=1;break;case 1:for(;x==1;){}}}}  =>  ok
+!class T{void f(int i){switch(0){case 0:final int x=1;break;case 1:do{}while(x==1);}}}  =>  ok
+!class T{final int a=1;{int b=a+1;}}  =>  ok
+!class T{final int a=b+1;static final int b=1;}  =>  ok
+!class T{void f(int i){switch(i){case ((i)):}}}  =>  1:38: const.expr.req
+!class T{void f(int i){switch(i){case (i+1):}}}  =>  1:38: const.expr.req
+!class T{void f(int i){switch(i){case (i)+1:}}}  =>  1:41: const.expr.req
+!class T{void f(String i){switch(i){case (i):}}}  =>  1:41: string.const.req
+!class T{void f(int i){switch(i){case ("a"):}}}  =>  1:39: prob.found.req
+!class T{void f(int i){switch(i){case 1:case (1):}}}  =>  1:40: duplicate.case.label
+!class T{void f(int i){switch(i){case (1L):}}}  =>  1:39: prob.found.req
+!class T{void f(int i){switch(i){case (x):}}}  =>  1:39: cant.resolve.location
+!class T{void f(int i){switch(i){case i+1:}}}  =>  1:39: const.expr.req
+!class T{void f(int i){switch(i){case (T):}}}  =>  1:39: prob.found.req
+!class T{void f(int i){switch(i){case 1,(i):}}}  =>  1:40: const.expr.req
+!class T{void f(int i){switch(i){case (int)i:}}}  =>  1:38: const.expr.req
+!class T{void f(int i){switch(i){case (int)(i):}}}  =>  1:38: const.expr.req
+!class T{int f(int i){return switch(i){case (i)->1;default->2;};}}  =>  1:44: const.expr.req
+!interface I{String f();}interface J{StringBuilder f();}interface T extends I,J{String f();}  =>  1:56: types.incompatible
+!interface I{String f();}interface J{StringBuilder f();}abstract class T implements I,J{public abstract String f();}  =>  1:65: types.incompatible
+!interface I{String f();}interface J{StringBuilder f();}class T implements I,J{public String f(){return "";}}  =>  1:56: does.not.override.abstract
+!interface I{String f();}interface J{StringBuilder f();}class T implements I,J{}  =>  1:56: does.not.override.abstract
+!interface I{String f();}interface J{StringBuilder f();}interface K{Object f();}class T implements I,J,K{}  =>  1:80: does.not.override.abstract
+!interface I{String f();}interface J{Object f();}abstract class T implements I,J{public abstract Object f();}  =>  1:104: override.incompatible.ret
+!interface I{String f();}interface J{Object f();}interface T extends I,J{Object f();}  =>  1:80: override.incompatible.ret
+!interface I{String f();}interface J{Object f();}interface K extends I,J{}interface L{StringBuilder f();} interface T extends K,L{}  =>  1:106: types.incompatible
+!interface I{String f();}abstract class A{public StringBuilder f(){return null;}}abstract class T extends A implements I{}  =>  1:94: override.incompatible.ret
+!interface I{String f();}abstract class A{public StringBuilder f(){return null;}}class T extends A implements I{}  =>  1:85: does.not.override.abstract
+!interface I{String f();}abstract class A{abstract StringBuilder f();}abstract class T extends A implements I{}  =>  1:83: types.incompatible
+!interface I{String f();}abstract class A{private StringBuilder f(){return null;}}abstract class T extends A implements I{}  =>  ok
+!interface I{int f();}interface J{long f();}interface T extends I,J{}  =>  1:44: types.incompatible
+!interface I{String f();}interface J extends I{String f();}interface K{StringBuilder f();}interface T extends J,K{}  =>  1:90: types.incompatible
+!interface I{String f();String g();}interface J{StringBuilder f();StringBuilder g();}interface T extends I,J{}  =>  1:85: types.incompatible
+!interface I{default String f(){return "";}}interface J{StringBuilder f();}interface T extends I,J{}  =>  1:75: types.incompatible
+!interface I{default String f(){return "";}}interface J{Object f();}interface T extends I,J{}  =>  1:68: types.incompatible
+!interface I{default String f(){return "";}}interface J{Object f();}abstract class T implements I,J{}  =>  1:77: types.incompatible
+!interface I{default String f(){return "";}}interface J{Object f();}abstract class T implements I,J{public abstract String f();}  =>  ok
+!interface I{Object f();}class A{public static int f(){return 1;}}class T extends A implements I{int g(){return "";}}  =>  1:70: does.not.override.abstract
+!interface I{Object f();}class A{public static int f(){return 1;}}abstract class T extends A implements I{}  =>  1:79: override.static
+!interface I{Object f();}class A{public static int f(){return 1;}}class B extends A{}class T extends B implements I{}  =>  1:93: does.not.override.abstract
+!interface I{int f();}class A{public static int f(){return 1;}}class B extends A{}class T extends B implements I{}  =>  1:90: override.static
+!interface I{Object f();}class A{public static int f(){return 1;}}class T extends A implements I{public Object f(){return 1;}}  =>  1:119: override.meth
+!interface I{Object f();}abstract class A implements I{}class B extends A{static int f(){return 1;}}  =>  1:60: does.not.override.abstract
+!interface I{Object f();}class A{private static int f(){return 1;}}class T extends A implements I{}  =>  1:71: does.not.override.abstract
+!class T{void f(String s){}void f(T t){}void g(){f(true?x:y);}}  =>  1:49: ref.ambiguous
+!class T{void f(String s){}void f(T t){}void g(){f(true?x:null);}}  =>  1:49: ref.ambiguous
+!class T{void f(String s){}void f(T t){}void g(){f(true?null:null);}}  =>  1:49: ref.ambiguous
+!class T{void f(String s){}void f(T t){}void g(){f(x?null:null);}}  =>  1:49: ref.ambiguous
+!class T{void f(String s){}void f(T t){}void g(){f(true?x:"");}}  =>  1:56: cant.resolve.location
+!class T{void f(String s){}void f(T t){}void g(){f(true?1:x);}}  =>  1:49: cant.apply.symbols
+!class T{void f(int s){}void f(long t){}void g(){f(true?1:x);}}  =>  1:58: cant.resolve.location
+!class T{void f(int s){}void f(long t){}void g(){f(true?y:x);}}  =>  1:56: cant.resolve.location
+!class T{void f(int s,long y){}void f(long t,int y){}void g(){f(true?1:x,1);}}  =>  1:62: ref.ambiguous
+!class T{void f(int s,long y){}void f(long t,int y){}void g(){f(true?1:x,y);}}  =>  1:73: cant.resolve.location
+!class T{void f(String s){}void f(T t){}void g(){f(true?null:g());}}  =>  1:62: void.not.allowed.here
+!class T{void f(String s){}void f(T t){}void g(){f(true?null:h());}}  =>  1:49: ref.ambiguous
+!class T{void f(String s){}void f(T t){}void g(){f(true?null:(x));}}  =>  1:49: ref.ambiguous
+!class T{void f(String s){}void f(T t){}void g(){f((true?null:x));}}  =>  1:49: ref.ambiguous
+!class T{void f(String s){}void f(T t){}void g(){f(switch(1){default->null;});}}  =>  1:49: ref.ambiguous
+!class T{void f(String s){}void f(T t){}void g(){f(switch(1){case 1->x;default->null;});}}  =>  1:49: ref.ambiguous
+!class T{void f(String s){}void f(T t){}void g(){f(switch(x){case 1->null;default->null;});}}  =>  1:49: ref.ambiguous
+!class T{void f(String s){}void f(T t){}void g(){f(true?true?null:x:null);}}  =>  1:49: ref.ambiguous
+!class T{int f(String s){}int f(T t){}void g(){String z=f(true?null:x);}}  =>  1:56: ref.ambiguous
+!class T{void f(String s){}void f(T t){}void g(){this.f(true?null:x);}}  =>  1:53: ref.ambiguous
+!class T{void f(String s){}void f(int t){}void g(){this.f(true?null:x);}}  =>  1:68: cant.resolve.location
+!class T{T(String s){}T(T t){}void g(){new T(true?null:x);}}  =>  1:39: ref.ambiguous
+!class T{int a\u0000;int b=a;}  =>  ok
+!class T{int a\u0001b;int b=ab;}  =>  ok
+!class T{int \u0001b;}  =>  1:13: illegal.char
+!class T{int a\u007f;int b=a;}  =>  ok
+!class T{int a\u001a;int b=a;}  =>  ok
+!class T{int a\u000e;int b=a;}  =>  ok
+!class T{int a\u0080b;int b=ab;}  =>  ok
+!class T{int \u200bb;}  =>  1:13: illegal.char
+!class T{int a\u200b\u200bc\u200b;int b=ac;}  =>  ok
+!class T{int in\u200bt;}  =>  1:12: expected
+!class T{in\u200bt x;}  =>  ok
+!class T{int \u20ac;}  =>  ok
+!class T{int a\u0301;}  =>  ok
+!class T{int a\u0660;}  =>  ok
+!class T{int \u0660;}  =>  1:13: illegal.nonascii.digit
+!class T{int x=1\u0660;}  =>  1:16: illegal.nonascii.digit
+!class T{int \u2160;}  =>  ok
+!class T{int \u203f;}  =>  ok
+!class T{int \u24b6;}  =>  1:13: illegal.char
+!class T{int a\u24b6;}  =>  1:14: illegal.char
+!class T{int \ud835\udc00;}  =>  ok
+!class T{int \ud83d\ude00;}  =>  1:13: illegal.char
+!class T{int a\ud83d\ude00;}  =>  1:14: illegal.char
+!class T{int \ud835;}  =>  1:13: illegal.char
+!class T{int a\udc00;}  =>  1:14: illegal.char
+!class T{int \u00aa\u00b7;}  =>  1:19: illegal.char
+!class T{int \u00ad;}  =>  1:13: illegal.char
+!class T{int a\u00ad;int b=a;}  =>  ok
+!class T{int a\ufeff;int b=a;}  =>  ok
+!class T{int \ufeffa;}  =>  1:13: illegal.char
+!class T{int é;int b=é;}  =>  ok
+!class T{int e\u0301;int b=\u00e9;}  =>  1:27: cant.resolve.location
+!class T{int 名前;int b=名前;}  =>  ok
+!class T{int \u0e33;}  =>  ok
+!class T{int a\udb40\udc01;int b=a;}  =>  1:33: cant.resolve.location
+!class T{int \u037a;}  =>  ok
+!class T{int \u309b;}  =>  1:13: illegal.char
+!class T{int \u2118;}  =>  1:13: illegal.char
+!class T{int x = 1\u200b;}  =>  1:18: illegal.char
+!class T{int x = 1é;}  =>  1:18: expected
+!class T{int x = 1.é;}  =>  1:19: expected
+!class T{int x = 0xé;}  =>  1:17: invalid.hex.number
+!class T{int x\u00a0;}  =>  1:14: illegal.char
+!class T{int\u00a0x;}  =>  1:12: illegal.char
+!class T{int\u2003x;}  =>  1:12: illegal.char
+!class T{int “x;}  =>  1:13: illegal.char
+!class T{int x“;}  =>  1:14: illegal.char
+!class T{String s = “x”;}  =>  1:20: illegal.char
+!class T{int a–b;}  =>  1:14: illegal.char
+!class T{ T\u200b f(){return this\u200b;} }  =>  ok
+!class T{ void f(){ int va\u200br = 1; va\u200br x = 1; } }  =>  ok
+!import java.\u200blang.*;class T{}  =>  1:13: illegal.char

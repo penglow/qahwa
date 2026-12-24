@@ -425,7 +425,12 @@ impl Checker<'_, '_> {
         // What an interface is without saying so counts as said.
         let implied = if interface { 1 << ABSTRACT } else { 0 } | if within { 1 << PUBLIC } else { 0 };
         self.allow(
-            (mods | implied) & if mods >> ABSTRACT & 1 != 0 || interface { !(1 << STATIC) } else { !0 },
+            (mods | implied)
+                & if outer != NONE && (mods >> ABSTRACT & 1 != 0 || interface) {
+                    !(1 << STATIC)
+                } else {
+                    !0
+                },
             &allowed,
             tok - 1,
         );

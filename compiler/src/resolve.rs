@@ -626,7 +626,6 @@ impl Checker<'_, '_> {
                 self.unsupported.get_or_insert(("boxes such as Integer", self.p.toks.pos(tok)));
                 return None;
             }
-            Pick::Many(_) if args.iter().any(|a| self.ty[*a] == ERR) => return None,
             Pick::Many(m) => {
                 self.error(E::Ambiguous, tok);
                 return Some(m);

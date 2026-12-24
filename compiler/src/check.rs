@@ -1267,7 +1267,10 @@ impl<'p, 'a> Checker<'p, 'a> {
                     Err(i) => seen.insert(i, v),
                 }
             }
-            _ => _ = self.error_at(if sel == T_STRING { E::StringNeeded } else { E::ConstantNeeded }, l),
+            _ => {
+                let at = self.p.tree.open_paren(l).unwrap_or(place(&self.p.tree, l));
+                self.error(if sel == T_STRING { E::StringNeeded } else { E::ConstantNeeded }, at);
+            }
         }
     }
 }
