@@ -691,14 +691,13 @@ impl Emitter<'_, '_, '_> {
         if self.c.locals[i].cst != 0 {
             return; // every use has the value
         }
-        if init {
-            self.value_as(v - 1, ty)
-        }
+        // The slot comes first: code that never runs may read the variable in its own initializer.
         let w = wasm_type(ty);
         let local = self.take(w);
         self.scope.push((w, local));
         self.c.locals[i].slot = local;
         if init {
+            self.value_as(v - 1, ty);
             self.arg(LOCAL_SET, local)
         }
     }
