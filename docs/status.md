@@ -4,11 +4,11 @@
 
 ## Works
 
-Nothing to run yet.
+Research prototypes exist locally. No compiler is ready to run.
 
-## In progress
+## Paused
 
-The research notes listed in `docs/research/README.md`.
+See the [research handoff](research/handoff.md) for partial results and the next check for each topic.
 
 ## Next
 
