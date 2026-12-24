@@ -329,15 +329,12 @@ impl Checker<'_, '_> {
             return self.todo("anonymous and inner classes", n);
         };
         let t = self.type_of(ty);
-        let (from, to) = self.open(args);
-        let mut wrong = false;
-        for i in from..to {
-            let a = self.kids[i];
-            let t = self.expr(a);
-            wrong |= if t == T_VOID { self.error_at(E::VoidHere, a) } else { t } == ERR;
-        }
-        let args = self.kids[from..to].to_vec();
-        self.done(from);
+        let (args, wrong, held) = self.arguments(args);
+        let t = self.create_class(n, t, &args, wrong);
+        self.report(held);
+        t
+    }
+    fn create_class(&mut self, n: usize, t: Ty, args: &[usize], wrong: bool) -> Ty {
         let Kind::Class(c) = self.types[t as usize] else {
             return ERR;
         };
@@ -349,7 +346,7 @@ impl Checker<'_, '_> {
             return self.error(E::CannotCreate, self.tok(n));
         }
         if !wrong {
-            self.find_constructor(c, &args, self.tok(n), n);
+            self.find_constructor(c, args, self.tok(n), n);
         }
         t
     }

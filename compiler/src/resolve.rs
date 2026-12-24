@@ -330,10 +330,12 @@ impl Checker<'_, '_> {
                 self.error(E::EarlyUse, tok);
             } else if self.has(class, FACE) {
                 self.error(E::CannotResolve, tok);
-            } else {
-                return Place::Super(self.classes[class as usize].sup);
+                return Place::Wrong;
             }
-            return Place::Wrong;
+            return match self.classes[class as usize].sup {
+                NONE => Place::Wrong,
+                sup => Place::Super(sup),
+            };
         }
         let Place::Class(c) = self.site(n - 1, false) else {
             return Place::Wrong;
@@ -364,10 +366,15 @@ impl Checker<'_, '_> {
         }
         if class == NONE {
             self.error(E::NotEnclosing, tok)
+        } else if class == self.env.class {
+            if stat {
+                self.error(E::NonStatic, tok);
+            } else if self.env.early {
+                self.error(E::EarlyUse, tok);
+            }
+            self.classes[c as usize].ty
         } else if stat {
             self.error(E::NonStatic, tok)
-        } else if self.env.early && class == self.env.class {
-            self.error(E::EarlyUse, tok)
         } else if class != self.env.class {
             let n = self.classes[self.env.class as usize].node;
             self.todo("inner classes", n)
@@ -443,30 +450,61 @@ impl Checker<'_, '_> {
 
     // ---- calls ----
 
-    pub fn call(&mut self, n: usize) -> Ty {
-        let args = n - 1;
+    /// Checks the arguments of a call. Returns them, whether one is so wrong that there is no point in
+    /// choosing a method, and the errors that `javac` reports after those about the call itself: the ones
+    /// inside an argument that is a call, a conditional or a switch.
+    pub fn arguments(&mut self, args: usize) -> (Vec<usize>, bool, Vec<(E, u32)>) {
         let (from, to) = self.open(args);
-        let mut wrong = false;
-        let constructor = self.is_constructor_call(n);
-        let early = self.env.early;
-        let allowed = !constructor || self.constructor_call_allowed(n);
+        let (mut wrong, mut held) = (false, Vec::new());
         for i in from..to {
             let a = self.kids[i];
+            let before = self.p.errors.len();
             let t = self.expr(a);
-            wrong |= if t == T_VOID { self.error_at(E::VoidHere, a) } else { t } == ERR;
+            if let Some(v) = self.void_part(a) {
+                self.error_at(E::VoidHere, v);
+                wrong = true;
+            }
+            let parts = matches!(self.kind(a), Cond | SwitchExpr);
+            wrong |= t == ERR && !parts;
+            if parts || self.kind(a) == Call {
+                held.extend(self.p.errors.drain(before..))
+            }
         }
         let nodes = self.kids[from..to].to_vec();
         self.done(from);
+        (nodes, wrong, held)
+    }
+    /// The part of a value that is a call without a result.
+    fn void_part(&self, n: usize) -> Option<usize> {
+        match self.kind(n) {
+            _ if self.ty[n] == T_VOID && !matches!(self.kind(n), Cond | SwitchExpr) => Some(n),
+            Cond => {
+                let (_, a, b) = self.arms(n);
+                self.void_part(a).or_else(|| self.void_part(b))
+            }
+            SwitchExpr => self.results(n).into_iter().find_map(|p| self.void_part(p)),
+            _ => None,
+        }
+    }
+    pub fn call(&mut self, n: usize) -> Ty {
+        let constructor = self.is_constructor_call(n);
+        let allowed = !constructor || self.constructor_call_allowed(n);
+        let (args, wrong, held) = self.arguments(n - 1);
         let t = if constructor {
             if allowed && !wrong {
-                self.call_constructor(n, &nodes);
+                self.call_constructor(n, &args);
             }
             T_VOID
         } else {
-            self.call_method(n, &nodes, wrong)
+            self.call_method(n, &args, wrong)
         };
-        self.env.early = early;
+        self.report(held);
         t
+    }
+    pub fn report(&mut self, held: Vec<(E, u32)>) {
+        for (e, at) in held {
+            self.error_at_pos(e, at)
+        }
     }
     /// `this(...)` and `super(...)` are statements of a constructor's body, and only one of them.
     fn constructor_call_allowed(&mut self, n: usize) -> bool {
@@ -530,6 +568,7 @@ impl Checker<'_, '_> {
                 self.unsupported.get_or_insert(("boxes such as Integer", self.p.toks.pos(tok)));
                 return None;
             }
+            Pick::Many if args.iter().any(|a| self.ty[*a] == ERR) => return None,
             Pick::Many => E::Ambiguous,
             Pick::Denied => E::Access,
             Pick::Wrong(1) => E::CannotApply,
@@ -590,27 +629,37 @@ impl Checker<'_, '_> {
     }
     /// Chooses one of the methods: first without boxes or arrays for extra arguments, then with them.
     fn pick(&self, all: &[u32], args: &[usize], site: u32) -> Pick {
-        let mut denied = false;
+        // Of the last round: how many methods it looked at, and how many of them fit but are private.
+        let mut last = None;
         for spread in [false, true] {
+            let count = all.iter().filter(|m| !spread || self.methods[**m as usize].flags & VARIABLE != 0).count();
+            let mut denied = 0;
             let mut fit = Vec::new();
-            let mut boxed = false;
+            let mut boxed = Vec::new();
             for &m in all {
                 let f = self.applies(m, args, spread);
                 let x = &self.methods[m as usize];
                 if f == Fits::No {
                 } else if !self.accessible(x.flags, x.class, if x.name == self.words.init { NONE } else { site }) {
-                    denied = true
+                    denied += 1
                 } else if f == Fits::Boxed {
-                    boxed = true
+                    boxed.push(m)
                 } else {
                     fit.push(m)
                 }
             }
             if fit.is_empty() {
-                if boxed {
+                if !boxed.is_empty() {
                     return Pick::Boxed;
                 }
+                if count > 0 {
+                    last = Some((count, denied))
+                }
                 continue;
+            }
+            // Extra arguments and boxes belong to the same round.
+            if spread {
+                fit.extend(boxed.iter().copied())
             }
             let best: Vec<u32> = fit.iter().copied().filter(|a| fit.iter().all(|b| self.special(*a, *b, args.len(), spread))).collect();
             // Several with the same parameters come from different supertypes.
@@ -631,9 +680,9 @@ impl Checker<'_, '_> {
                     one = m
                 }
             }
-            return Pick::One(one, spread);
+            return if spread && boxed.contains(&one) { Pick::Boxed } else { Pick::One(one, spread) };
         }
-        if denied { Pick::Denied } else { Pick::Wrong(all.len()) }
+        if last == Some((1, 1)) { Pick::Denied } else { Pick::Wrong(all.len()) }
     }
     /// The methods with a name that `site` has or inherits. Static ones of interfaces are not inherited.
     fn methods_in(&self, site: u32, name: u32) -> Vec<u32> {

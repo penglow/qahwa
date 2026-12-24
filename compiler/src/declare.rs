@@ -1136,6 +1136,31 @@ impl Checker<'_, '_> {
         });
         found
     }
+    /// Is there a static method like `m` in a superclass of `class`?
+    fn static_above(&self, class: u32, m: u32) -> bool {
+        let mut o = self.method_of[self.methods[m as usize].name as usize];
+        while o != NONE {
+            let x = &self.methods[o as usize];
+            if x.flags & (STAT | PRIV) == STAT
+                && x.class != class
+                && !self.has(x.class, FACE)
+                && self.above[class as usize].contains(&x.class)
+                && self.same_signature(o, m)
+            {
+                return true;
+            }
+            o = x.next
+        }
+        false
+    }
+    /// The method of `class` itself with the name and parameters of `m`, or `NONE`.
+    fn own(&self, class: u32, m: u32) -> u32 {
+        let mut o = self.method_of[self.methods[m as usize].name as usize];
+        while o != NONE && !(self.methods[o as usize].class == class && self.same_signature(o, m)) {
+            o = self.methods[o as usize].next
+        }
+        o
+    }
     /// The method that runs when `m` is called on an object of exactly this class, or `NONE`.
     pub fn implementation(&self, class: u32, m: u32) -> u32 {
         if self.methods[m as usize].flags & PRIV != 0 {
@@ -1234,7 +1259,8 @@ impl Checker<'_, '_> {
                 continue;
             }
             let (from, to) = self.classes[c as usize].members;
-            for i in from..to {
+            // `javac` goes through the members of a class from last to first.
+            for i in (from..to).rev() {
                 if let Member::Method(m) = self.members[i]
                     && self.methods[m as usize].flags & (STAT | PRIV) == 0
                     && self.methods[m as usize].name != self.words.init
@@ -1247,24 +1273,9 @@ impl Checker<'_, '_> {
             self.todo("this many inherited methods", self.classes[class as usize].node);
             return;
         }
-        // A static method of a superclass where an interface wants one of an object.
-        for &m in &all {
-            if !self.has(self.methods[m as usize].class, FACE) {
-                continue;
-            }
-            let mut o = self.method_of[self.methods[m as usize].name as usize];
-            while o != NONE {
-                let x = &self.methods[o as usize];
-                if x.flags & STAT != 0 && x.class != class && !self.has(x.class, FACE) && self.above[class as usize].contains(&x.class) && self.same_signature(o, m) {
-                    self.error(E::OverrideStatic, at);
-                    return;
-                }
-                o = x.next
-            }
-        }
         if whole {
             for &m in &all {
-                if self.methods[m as usize].flags & ABS == 0 {
+                if self.methods[m as usize].flags & ABS == 0 || self.static_above(class, m) {
                     continue;
                 }
                 let i = self.implementation(class, m);
@@ -1282,8 +1293,25 @@ impl Checker<'_, '_> {
         }
         // A method of a superclass can meet one of an interface only here.
         for &m in &all {
+            // What replaces a method of an interface or an abstract one is checked here, before the other members.
+            let own = self.own(class, m);
+            if own != NONE {
+                let node = self.methods[own as usize].node;
+                if own != m
+                    && self.has(self.methods[m as usize].class, FACE) | (self.methods[m as usize].flags & ABS != 0)
+                    && !self.check_override(own, m, self.tok(node))
+                {
+                    return;
+                }
+                continue;
+            }
+            // A static method of a superclass where an interface wants one of an object.
+            if self.has(self.methods[m as usize].class, FACE) && self.static_above(class, m) {
+                self.error(E::OverrideStatic, at);
+                return;
+            }
             let i = self.implementation(class, m);
-            if i == NONE || i == m || self.methods[i as usize].class == class {
+            if i == NONE || i == m {
                 continue;
             }
             let (a, b) = (self.methods[i as usize].class, self.methods[m as usize].class);
@@ -1291,7 +1319,12 @@ impl Checker<'_, '_> {
                 continue;
             }
             if !self.has(a, FACE) {
-                if self.has(b, FACE) && !self.check_override(i, m, at) {
+                if self.methods[i as usize].flags & ABS != 0 {
+                    if !self.result_fits(i, m) && !self.result_fits(m, i) {
+                        self.error(E::Clash, at);
+                        return;
+                    }
+                } else if self.has(b, FACE) && !self.check_override(i, m, at) {
                     return;
                 }
                 continue;
