@@ -1247,12 +1247,16 @@ impl Emitter<'_, '_, '_> {
     fn operate(&mut self, n: usize, op: u8, on: Ty, r: usize) {
         match op {
             SHL | SHR | USHR => {
-                self.value(r);
-                let count = self.c.ty[r];
-                if on == T_LONG && count != T_LONG {
-                    self.op(I64_EXTEND_S)
-                } else if on != T_LONG && count == T_LONG {
-                    self.op(I32_WRAP)
+                if let Some(v) = self.c.value(r) {
+                    self.constant(convert(v, on));
+                } else {
+                    self.value(r);
+                    let count = self.c.ty[r];
+                    if on == T_LONG && count != T_LONG {
+                        self.op(I64_EXTEND_S)
+                    } else if on != T_LONG && count == T_LONG {
+                        self.op(I32_WRAP)
+                    }
                 }
                 self.arithmetic(op, on);
             }
