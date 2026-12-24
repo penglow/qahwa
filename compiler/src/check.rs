@@ -14,7 +14,7 @@ use crate::source::Program;
 use crate::stored::{STORED, Stored};
 use crate::tok::*;
 use crate::tree::*;
-use alloc::{collections::VecDeque, vec::Vec};
+use alloc::vec::Vec;
 
 pub const NONE: u32 = u32::MAX;
 /// No tree node.
@@ -267,8 +267,11 @@ pub struct Checker<'p, 'a> {
     /// Classes whose header is read: during the outermost `header`, and those whose members are next, last first.
     pub fresh: Vec<u32>,
     pub unread: Vec<u32>,
-    /// Classes that the members of a checked class name. `javac` checks them before the next one of the file.
-    used: VecDeque<u32>,
+    /// Does `used` have what the members of this class name?
+    noted: Vec<bool>,
+    /// Classes in the types of members of checked classes, which `javac` checks before the next one of the file:
+    /// the last list first.
+    used: Vec<Vec<u32>>,
     pub words: Words,
     /// The annotations of the declaration being read.
     pub notes: Vec<usize>,
@@ -324,7 +327,8 @@ impl<'p, 'a> Checker<'p, 'a> {
             deep: 0,
             fresh: Vec::new(),
             unread: Vec::new(),
-            used: VecDeque::new(),
+            noted: Vec::new(),
+            used: Vec::new(),
             words,
             notes: Vec::new(),
             written: NOWHERE,
@@ -359,12 +363,15 @@ impl<'p, 'a> Checker<'p, 'a> {
                 }
             }
         }
+        c.noted = alloc::vec![false; c.classes.len()];
         for class in 0..c.classes.len() as u32 {
             let x = &c.classes[class as usize];
             if !x.library && x.outer == NONE {
-                c.class(class);
-                while let Some(class) = c.used.pop_front() {
-                    c.class(class)
+                c.class_and_faces(class, true);
+                while let Some(used) = c.used.pop() {
+                    for class in used {
+                        c.class_and_faces(class, false)
+                    }
                 }
                 if c.p.errors.is_empty() && c.unsupported.is_none() {
                     flow::class(&mut c, class)
@@ -503,14 +510,63 @@ impl<'p, 'a> Checker<'p, 'a> {
 
     // ---- classes and bodies ----
 
+    /// Checks a class, then the interfaces above it, and notes the classes that its members name. With `inner`,
+    /// also those that the members of its inner classes name.
+    fn class_and_faces(&mut self, class: u32, inner: bool) {
+        self.class(class);
+        let mut parts = Vec::new();
+        self.parts(class, inner, &mut parts);
+        for &c in &parts {
+            for i in self.classes[c as usize].interfaces.clone() {
+                self.class_and_faces(i, false)
+            }
+        }
+        let mut used = Vec::new();
+        for c in parts {
+            let members = self.classes[c as usize].members;
+            for i in members.0..members.1 {
+                let (params, last) = match self.members[i] {
+                    Member::Field(f) => (&[][..], self.fields[f as usize].ty),
+                    Member::Method(m) => (self.types_of(m), self.methods[m as usize].ret),
+                    _ => continue,
+                };
+                for &t in params.iter().chain(&[last]) {
+                    let mut t = t;
+                    while let Kind::Array(of) = self.types[t as usize] {
+                        t = of
+                    }
+                    if let Kind::Class(c) = self.types[t as usize] {
+                        used.push(c)
+                    }
+                }
+            }
+        }
+        self.used.push(used)
+    }
+    /// The class, its superclass and the class around it, without those that were noted before.
+    fn parts(&mut self, class: u32, inner: bool, to: &mut Vec<u32>) {
+        let x = &self.classes[class as usize];
+        let (sup, outer, members) = (x.sup, x.outer, x.members);
+        if !x.library && !core::mem::replace(&mut self.noted[class as usize], true) {
+            to.push(class);
+            for c in [sup, outer] {
+                if c != NONE {
+                    self.parts(c, false, to)
+                }
+            }
+        }
+        for i in members.0..if inner { members.1 } else { members.0 } {
+            if let Member::Class(c) = self.members[i] {
+                self.parts(c, true, to)
+            }
+        }
+    }
     /// Checks a class, after its superclass and the class around it.
     fn class(&mut self, class: u32) {
         let x = &self.classes[class as usize];
         if x.checked || x.library {
             return;
         }
-        self.uses(class);
-        let x = &self.classes[class as usize];
         for c in [x.sup, x.outer] {
             if c != NONE && !self.classes[c as usize].checked {
                 self.class(c)
@@ -544,30 +600,6 @@ impl<'p, 'a> Checker<'p, 'a> {
         if c.implicit && self.main_of(class) == NONE {
             self.error(E::NoMain, c.tok);
         }
-    }
-    /// Notes the classes in the header of a class and in the types of its members.
-    fn uses(&mut self, class: u32) {
-        let x = &self.classes[class as usize];
-        let mut used = x.interfaces.clone();
-        for i in x.members.0..x.members.1 {
-            let (params, last) = match self.members[i] {
-                Member::Field(f) => (&[][..], self.fields[f as usize].ty),
-                Member::Method(m) => (self.types_of(m), self.methods[m as usize].ret),
-                _ => continue,
-            };
-            for &t in params.iter().chain(&[last]) {
-                let mut t = t;
-                while let Kind::Array(of) = self.types[t as usize] {
-                    t = of
-                }
-                if let Kind::Class(c) = self.types[t as usize]
-                    && !self.classes[c as usize].checked
-                {
-                    used.push(c)
-                }
-            }
-        }
-        self.used.extend(used)
     }
     /// Reports constructors that call each other in a circle.
     fn endless(&mut self, class: u32) {
