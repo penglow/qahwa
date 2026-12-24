@@ -1,18 +1,15 @@
 package qahwa;
 
-// The strings that `intern` gives out: the constants of the program and what it was asked for.
+// The strings that `intern` gives out: the constants of the program that were used so far, and what it was asked for.
 class Pool {
     // By hash; a place that is taken sends the next string further on.
     static String[] all;
     static int count;
 
     static String intern(String s) {
-        if (all == null) {
-            all = new String[64];
-            String[] constants = Mem.constants();
-            for (int i = 0; i < constants.length; i++) find(constants[i]);
-        }
-        return find(s);
+        if (all == null) all = new String[64];
+        // The JDK itself has used all texts of one character, and the empty one.
+        return find(s.length < 2 ? s.length == 0 ? "" : new String(s) : s);
     }
 
     static String find(String s) {

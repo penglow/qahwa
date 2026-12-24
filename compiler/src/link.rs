@@ -29,8 +29,6 @@ pub enum Func {
     Clone(Ty),
     /// May this value be put into this array?
     Store,
-    /// An array with all string constants, for `intern`. Comes after all code that has some.
-    Constants,
     /// The export that starts everything.
     Run,
 }
@@ -106,6 +104,8 @@ pub struct Links {
     pub flush: u32,
     pub arguments: u32,
     pub refused: u32,
+    /// The library's method behind `intern`, if the program uses it.
+    pub intern: u32,
 }
 impl Links {
     fn key(method: u32, class: u32) -> [u8; 8] {
@@ -283,6 +283,7 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
         entry,
         start: NONE,
         refused: NONE,
+        intern: NONE,
         report: NONE,
         arguments: NONE,
         ..Links::default()
@@ -327,9 +328,8 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
         k.numbers();
         k.reach();
         let (class, name) = (k.c.library("Pool"), k.c.p.names.id("intern"));
-        if k.c.methods.iter().zip(&k.l.method).any(|(m, f)| m.class == class && m.name == name && *f != NONE) {
-            k.l.funcs.push(Func::Constants);
-        }
+        let used = |m: &usize| k.c.methods[*m].class == class && k.c.methods[*m].name == name && k.l.method[*m] != NONE;
+        k.l.intern = (0..k.l.method.len()).find(used).map_or(NONE, |m| m as u32);
         k.l.funcs.push(Func::Run);
     }
     k.l

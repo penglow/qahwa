@@ -59,6 +59,8 @@ pub struct Shared {
     pub constants: Names,
     pub addresses: Vec<u32>,
     pub strings: Vec<u32>,
+    /// For each of these texts the global with the string that `intern` gives for it, once it was used.
+    pub interned: Vec<u32>,
     /// What lies in memory from the start, and what arrays are filled from.
     pub data: Vec<u8>,
     pub values: Vec<u8>,
@@ -444,16 +446,22 @@ impl Emitter<'_, '_, '_> {
             }
             Value::Str(s) => {
                 let text = core::mem::take(&mut self.c.p.values.strings[s as usize]);
-                let g = self.string(&text);
+                self.literal(&text);
                 self.c.p.values.strings[s as usize] = text;
-                self.arg(GLOBAL_GET, g)
             }
         }
     }
     /// A new global variable with a first value, or zero.
-    fn global(&mut self, ty: W, first: Option<Value>) -> u32 {
+    pub fn global(&mut self, ty: W, first: Option<Value>) -> u32 {
         let code = core::mem::take(&mut self.code);
         match first {
+            // Not through `intern`, which would need code.
+            Some(Value::Str(s)) => {
+                let text = core::mem::take(&mut self.c.p.values.strings[s as usize]);
+                let g = self.string(&text);
+                self.c.p.values.strings[s as usize] = text;
+                self.arg(GLOBAL_GET, g)
+            }
             Some(v) => self.constant(v),
             None => self.zero(ty),
         }
@@ -653,12 +661,6 @@ impl Emitter<'_, '_, '_> {
                 sig = (alloc::vec![object, array], Vec::new());
                 self.params = 2;
                 self.store_function();
-            }
-            Func::Constants => {
-                let t = self.c.array(T_STRING, 0);
-                sig = (Vec::new(), alloc::vec![self.wasm(t)]);
-                self.params = 0;
-                self.all_strings(t);
             }
             Func::Run => {
                 sig = (alloc::vec![I32; 2], alloc::vec![I32]);

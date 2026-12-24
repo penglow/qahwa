@@ -393,24 +393,31 @@ impl Emitter<'_, '_, '_> {
         }
         self.s.strings[id]
     }
-    /// Makes an array of type `t` with the string constants of all code so far.
-    pub fn all_strings(&mut self, t: Ty) {
-        let all: Vec<u32> = self.s.strings.iter().copied().filter(|g| *g != NONE).collect();
-        let w = self.wasm(t);
-        self.int(all.len() as i32);
-        self.new_array(t);
-        let array = self.take(w);
-        self.arg(LOCAL_SET, array);
-        let r = self.s.types.raw(REFS);
-        for (i, g) in all.into_iter().enumerate() {
-            self.arg(LOCAL_GET, array);
-            self.raw(t);
-            self.int(i as i32);
-            self.arg(GLOBAL_GET, g);
-            self.gc(ARRAY_SET, &[r]);
+    /// Puts a constant string on the stack. In a program that calls `intern`, the first use of a constant asks
+    /// there, too: a string with the same text may already be the one that everybody gets.
+    pub fn literal(&mut self, text: &[u8]) {
+        let g = self.string(text);
+        if self.l.intern == NONE || self.class != NONE && self.c.classes[self.class as usize].library {
+            return self.arg(GLOBAL_GET, g);
         }
-        self.arg(LOCAL_GET, array);
-        self.give(w, array);
+        let w = self.wasm(T_STRING);
+        let id = self.s.constants.id(text) as usize;
+        if self.s.interned.len() <= id {
+            self.s.interned.resize(id + 1, NONE)
+        }
+        if self.s.interned[id] == NONE {
+            self.s.interned[id] = self.global(w, None)
+        }
+        let first = self.s.interned[id];
+        self.arg(GLOBAL_GET, first);
+        self.op(REF_IS_NULL);
+        self.open(IF, EMPTY);
+        self.arg(GLOBAL_GET, g);
+        self.call_method(self.l.intern);
+        self.arg(GLOBAL_SET, first);
+        self.end();
+        self.arg(GLOBAL_GET, first);
+        self.op(REF_AS_NON_NULL);
     }
     /// Puts `n` on the stack as the string that `+` makes of it.
     pub fn text(&mut self, n: usize) {
@@ -418,8 +425,7 @@ impl Emitter<'_, '_, '_> {
         if let Some(v) = self.c.value(n) {
             let mut text = Vec::new();
             crate::fold::text(v, t, &self.c.p.values, &mut text);
-            let g = self.string(&text);
-            return self.arg(GLOBAL_GET, g);
+            return self.literal(&text);
         }
         self.value(n);
         if t != T_STRING || self.c.kind(n) != Binary {
@@ -1864,10 +1870,6 @@ impl Emitter<'_, '_, '_> {
             b"ceil" => self.op(F64_CEIL),
             b"nearest" => self.op(F64_NEAREST),
             b"sqrt" => self.op(F64_SQRT),
-            b"constants" => {
-                let f = self.l.find(Func::Constants);
-                self.call(f)
-            }
             b"write" => self.arg(CALL, WRITE),
             b"raise" => {
                 self.arg(CALL, TRACE);

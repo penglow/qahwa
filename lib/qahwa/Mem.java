@@ -65,9 +65,6 @@ class Mem {
     static native int hash(Object o);
     static native void hash(Object o, int hash);
 
-    // All string constants of the program.
-    static native String[] constants();
-
     static native void write(int stream, int at, int count);
     // Ends the program with the failure noted in `Fail`.
     static native void raise();
