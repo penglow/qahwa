@@ -30,25 +30,25 @@ Each step ends with a command that proves it. Everything from milestone 1 must k
 
 **Size limit:** until step 10, `tools/check` allows 260,000 bytes for the compiler *without* the text of the library (`tools/sizes limit`). The text is 128 KB of Java that step 10 removes, so counting it would say nothing. The compiler had 251,479 bytes after step 9; the rest is room for steps 10 to 13. Step 10 replaces this by one limit for everything.
 
-**The estimate after step 9** (2026-12-24). The target for the finished compiler is 300 KB. The estimate is about 515 KB, so the target is not reachable with this plan and all planned features.
+**The target is 400 KB** for the finished compiler, uncompressed, with every planned feature. Abdullah decided this on 2026-12-24, after the count below. The old target was 300 KB, and the plain estimate is about 515 KB, so each part has a budget that is lower than its estimate:
 
-| Part | Now | Finished, estimate |
-|---|---:|---:|
-| Lexer, parser, sources | 48 KB | 45 to 50 KB |
-| Declarations, checks, flow, constants | 74 KB | 130 to 170 KB, with generics, inference, lambdas, records and patterns |
-| Link and emit | 62 KB | 80 to 100 KB, with exceptions, lambdas, pattern `switch` and inlining |
-| Rust's own library | 39 KB | 25 to 40 KB |
-| Constants | 36 KB | 25 to 35 KB |
-| Library code | 128 KB as text | 100 to 150 KB as trees: about 52 KB for what exists, counted by tokens, not yet stored that way |
-| Library signatures | in the text | about 41 KB, measured in [E9](research/e9-library-code-size.md) for the whole list |
-| **Total** | **379 KB** | **about 515 KB, range 445 to 590 KB** |
+| Part | After step 9 | Finished, estimate | Budget |
+|---|---:|---:|---:|
+| Lexer, parser, sources | 48 KB | 45 to 50 KB | 45 KB |
+| Declarations, checks, flow, constants | 74 KB | 130 to 170 KB, with generics, inference, lambdas, records and patterns | 130 KB |
+| Link and emit | 62 KB | 80 to 100 KB, with exceptions, lambdas, pattern `switch` and inlining | 80 KB |
+| Rust's own library | 39 KB | 25 to 40 KB | 20 KB |
+| Constants | 36 KB | 25 to 35 KB | 20 KB |
+| Library code | 128 KB as text | 100 to 150 KB as trees: about 52 KB for what exists, counted by tokens, not yet stored that way | 70 KB |
+| Library signatures | in the text | about 41 KB, measured in [E9](research/e9-library-code-size.md) for the whole list | 35 KB |
+| **Total** | **379 KB** | **about 515 KB, range 445 to 590 KB** | **400 KB** |
 
-What is there now is measured (the parts come from `tools/sizes`, whose build is about 3% larger); the right column is a guess from it. Compressed with gzip, today's module with the text is 148 KB.
+The second column is measured (the parts come from `tools/sizes`, whose build is about 3% larger); the estimate is a guess from it. Compressed with gzip, today's module with the text is 148 KB.
 
 **Risks**
 
 | Risk | Plan |
 |---|---|
-| Size: milestone 1 used 168 KB, and the target for everything is 300 KB | After step 9, count the bytes per part and estimate the total again. Storing trees removes the 15 KB of Java text. If the estimate stays above 300 KB, Abdullah has to decide between size and features, because the target is his |
+| Size: milestone 1 used 168 KB, and the target for everything is 400 KB | After step 9, count the bytes per part and estimate the total again. Storing trees removes the 15 KB of Java text. Every milestone compares the parts with their budgets above. If the total cannot stay below 400 KB, Abdullah has to decide again, because the target is his |
 | The checker of milestone 1 knows only primitive types and may not stretch | Rewrite its type part once, now, in the form that generics need (types as numbers in one table), instead of twice |
 | Method families and a shared table are new and easy to get wrong | Start with one function type per method name and arity family, always through the table; then add direct calls and comparisons one at a time, each with the random programs as a check |

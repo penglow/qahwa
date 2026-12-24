@@ -112,3 +112,9 @@ One entry per decision, newest last. An entry is never rewritten; a later entry 
 - **Choice:** the functions without an exact answer (`sin`, `pow`, `exp` and the like) are translated to Java from fdlibm 5.3, from netlib.org. Its notice allows use, change and distribution if the notice stays; it is in `lib/qahwa/Sun.java`.
 - **Alternatives:** the host's `Math`, which differs between engines and from Java; own approximations.
 - **Reason:** the Java documentation requires these results for `StrictMath` and allows them for `Math`, and they are the same on every machine. The notice has to stay with the source, whatever license Qahwa gets.
+
+## 18. The finished compiler may have 400 KB (2026-12-24)
+
+- **Choice:** 400 KB for the WebAssembly build, uncompressed, with the library and every planned feature. It replaces the 300 KB of the design.
+- **Alternatives:** 300 KB with fewer features or with library parts in separate files; 550 KB, which fits the plain estimate of about 515 KB.
+- **Reason:** Abdullah's decision after step 9 of milestone 2. The parts have budgets below their estimates, in [milestone-2.md](milestone-2.md).

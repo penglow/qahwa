@@ -204,7 +204,7 @@ Two parts, both made when Qahwa is built, and read in place without a startup st
 | Ready WebAssembly with holes | 104 bytes | 200 KB (110 to 310) |
 | Compact tree | 31 bytes | 65 KB (40 to 110) |
 
-Ready code alone could use up the whole 300 KB. Trees also need no special treatment for virtual calls and inlining, because they are written out after all choices are known. That leaves one path for all code, which is simpler.
+Ready code alone could use up half of the whole budget. Trees also need no special treatment for virtual calls and inlining, because they are written out after all choices are known. That leaves one path for all code, which is simpler.
 
 **What trees cost** is the time to write out the reachable methods. For 100 real methods it is 0.03 ms warm, against 0.01 ms for copying, and 0.27 ms in a fresh process, against 0.05 ms. About 0.2 ms of that is the engine compiling the emitter, which the student's code needs anyway, so both must use the same one. All 82 test methods came out byte for byte as expected ([E10](research/e10-emitting-from-trees.md)). Not included yet: inlining, finding the reachable methods, and numbering types and functions per program. The emitted code has not been run. Ready code for the 50 most common methods would save only 8 to 17 µs, so we do not add it.
 
@@ -298,17 +298,7 @@ The native build should be 2 to 3 times faster, as the parser is.
 
 For the WebAssembly build, uncompressed.
 
-| Part | Budget | Basis |
-|---|---:|---|
-| Lexer and parser | 45 KB | prototype: 52 KB, or 43 KB after `wasm-opt`, which we run once on the compiler itself |
-| Declare and check | 85 KB | [target] |
-| Link, emit, assemble | 35 KB | [target] |
-| Messages and the rest | 15 KB | [target] |
-| Library signatures | 45 KB | 41 KB measured, without some details |
-| Library code | 75 KB | estimate 65 KB, range 40 to 110 KB |
-| **Total** | **300 KB** | with the library at its worst, 335 KB |
-
-After step 9 of milestone 2 the estimate is about 515 KB; the table is in [milestone-2.md](milestone-2.md).
+The target was 300 KB until 2026-12-24, when Abdullah set 400 KB ([decision 18](decisions.md)). The budget of each part, next to what it takes now, is in [milestone-2.md](milestone-2.md).
 
 Rust settings: `opt-level = "s"`, one code unit, link-time optimization, stop on panic. Compiling the parser for three tree types made it 4.3 times bigger, so no large generic code ([E6](research/e6-small-fast-rust.md)).
 
