@@ -522,7 +522,7 @@ impl Checker<'_, '_> {
     /// inside an argument that is a call, a conditional or a switch.
     pub fn arguments(&mut self, args: usize) -> (Vec<usize>, bool, Vec<(E, u32)>) {
         let (from, to) = self.open(args);
-        let (mut wrong, mut held) = (false, Vec::new());
+        let (mut wrong, mut held, mut void) = (false, Vec::new(), None);
         for i in from..to {
             let a = self.kids[i];
             let before = self.p.errors.len();
@@ -538,10 +538,12 @@ impl Checker<'_, '_> {
                     .collect();
                 held.extend(self.p.errors.extract_if(before.., |x| x.0 != E::Incompatible || !casts.contains(&x.1)))
             }
-            if let Some(v) = self.void_part(a) {
-                self.error_at(E::VoidHere, v);
-                wrong = true;
-            }
+            void = void.or_else(|| self.void_part(a));
+        }
+        // An argument without a value comes after the errors reported by now and after what the method is called on.
+        if let Some(v) = void {
+            held.insert(0, (E::VoidHere, self.pos(crate::parse::place(&self.p.tree, v))));
+            wrong = true;
         }
         let nodes = self.kids[from..to].to_vec();
         self.done(from);
