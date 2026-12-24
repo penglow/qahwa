@@ -1,6 +1,6 @@
 use std::{env, fs, path::Path, path::PathBuf};
 
-/// Copies the library without the indentation, which only costs space in the compiler.
+/// Copies the library without indentation and comments, which only cost space in the compiler.
 fn copy(from: &Path, to: &Path) {
     println!("cargo:rerun-if-changed={}", from.display());
     for entry in fs::read_dir(from).unwrap() {
@@ -12,7 +12,7 @@ fn copy(from: &Path, to: &Path) {
         } else if path.extension().is_some_and(|e| e == "java") {
             println!("cargo:rerun-if-changed={}", path.display());
             let text = fs::read_to_string(&path).unwrap();
-            let compact: String = text.lines().map(|line| format!("{}\n", line.trim())).collect();
+            let compact: String = text.lines().map(str::trim).filter(|l| !l.starts_with("//")).map(|l| format!("{l}\n")).collect();
             fs::write(target, compact).unwrap();
         }
     }
