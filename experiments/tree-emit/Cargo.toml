@@ -1,0 +1,17 @@
+[package]
+name = "tree-emit"
+version = "0.0.0"
+edition = "2024"
+[lib]
+crate-type = ["cdylib"]
+[features]
+tree = []
+copy = []
+none = []
+[workspace]
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
