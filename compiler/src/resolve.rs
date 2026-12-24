@@ -718,7 +718,8 @@ impl Checker<'_, '_> {
                 || self.above[site as usize].contains(&x.class)
                     && x.flags & PRIV == 0
                     && !(x.flags & STAT != 0 && self.has(x.class, FACE))
-                    && (x.flags & (PUB | PROT) != 0 || self.classes[x.class as usize].package == self.classes[site as usize].package);
+                    && (x.flags & (PUB | PROT) != 0 || self.classes[x.class as usize].package == self.classes[site as usize].package)
+                    && (x.flags & ABS == 0 || self.promises(site, x.class));
             if inherited && !self.hidden(x.class, x.flags) {
                 all.push(m)
             }
@@ -736,6 +737,25 @@ impl Checker<'_, '_> {
             })
         };
         all.iter().copied().filter(|m| !replaced(m)).collect()
+    }
+    /// Does `javac` look for abstract methods of `class` in `site`? Not in an interface without default methods
+    /// that only a class which must implement everything, or one above it, names.
+    fn promises(&self, mut site: u32, class: u32) -> bool {
+        if !self.has(class, FACE) {
+            return true;
+        }
+        while site != NONE && self.has(site, FACE | ABS) {
+            if site == class
+                || self.classes[site as usize]
+                    .interfaces
+                    .iter()
+                    .any(|i| *i == class || self.above[*i as usize].contains(&class))
+            {
+                return true;
+            }
+            site = self.classes[site as usize].sup
+        }
+        self.methods.iter().any(|m| m.class == class && m.flags & DEFAULTS != 0)
     }
     /// The static methods with a name that the file imports.
     fn imported(&self, name: u32) -> Vec<u32> {

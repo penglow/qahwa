@@ -1227,6 +1227,19 @@ impl Checker<'_, '_> {
         }
         best
     }
+    /// Does `class` or a superclass have a method for the abstract `m`? One with another kind of result does not
+    /// count. One that is private in `class`, or static, does: that is another error.
+    fn answered(&self, class: u32, m: u32) -> bool {
+        let mut c = class;
+        while c != NONE {
+            let o = self.own(c, m);
+            if o != NONE && (c == class || self.methods[o as usize].flags & PRIV == 0) && self.result_fits(o, m) {
+                return self.methods[o as usize].flags & ABS == 0;
+            }
+            c = self.classes[c as usize].sup
+        }
+        false
+    }
     fn result_fits(&self, m: u32, other: u32) -> bool {
         let (a, b) = (self.methods[m as usize].ret, self.methods[other as usize].ret);
         a == b || a == ERR || b == ERR || a > T_NULL && b > T_NULL && self.subtype(a, b)
@@ -1312,6 +1325,9 @@ impl Checker<'_, '_> {
         if whole {
             for &m in &all {
                 if self.methods[m as usize].flags & ABS == 0 || self.static_above(class, m) {
+                    continue;
+                }
+                if self.answered(class, m) {
                     continue;
                 }
                 let i = self.implementation(class, m);
