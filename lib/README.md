@@ -1,6 +1,10 @@
 # Library notes
 
-These comments moved out of the library sources, which are embedded in the compiler, to keep the module small.
+Java's library, written in Java. `compiler/build.rs` leaves out indentation and lines that are comments, so comments in the sources cost nothing. Files here see each other without imports. What users must not see is package-private; methods that are `native` are "not supported yet", except in `Mem.java`, where the compiler writes them out.
+
+`qahwa/Tables.java` is written by `tools/unicode`. `qahwa/Sun.java` and `Angle.java` come from fdlibm and must keep its notice. `tools/compare/methods` and `tools/compare/failures` compare the library with the JDK.
+
+The comments below are from the time when sources could not have any.
 
 - `Mem.java`: Operations that the compiler writes out itself. Addresses are into the module's small linear memory.
 - `Numbers.java`: Numbers to text, exactly as Java writes them, without tables: the one power of ten needed is computed in
