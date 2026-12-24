@@ -128,7 +128,7 @@ extern "C" fn compile_files(input: *const u8, len: usize) -> *const u8 {
         }
         Outcome::Wrong(errors) => {
             for d in errors {
-                line(&mut out, d.file, d.line, d.column, ["compiler.err.", d.error.key()], d.error.text())
+                line(&mut out, d.file, d.line, d.column, ["compiler.err.", d.error.key()], "")
             }
             1
         }
