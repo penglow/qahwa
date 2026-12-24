@@ -156,6 +156,10 @@ pub fn binary(op: u8, a: Value, b: Value) -> Option<Value> {
         };
     }
     if matches!(op, SHL | SHR | USHR) {
+        // `javac` does not treat `long >>> long` as a constant expression.
+        if op == USHR && matches!((a, b), (Long(_), Long(_))) {
+            return None;
+        }
         let n = match b {
             Int(n) => n as u32,
             Long(n) => n as u32,
