@@ -11,8 +11,11 @@
 | 2 One check command | not started |
 | 3 Lexer and parser | working for the whole grammar: accepts all 222 valid test programs. Of 2,500 randomly damaged programs, 36 gave another first syntax error than `javac` (`tools/fuzz/errors.py syntax`). Left: the crash fuzzer, and the rare differences it lists |
 | 5 Checker | done for this milestone: all 172 tests give `javac`'s answer; `tools/snippets check` compares 413 small programs (1 different, 31 use later features); `tools/fuzz/errors.py meaning` changed 10,000 programs at random and found 7 differences, all rare syntax errors but one. Unknown class names are "not supported yet" until the library's names exist |
-| 4, 6, 7, 8 Writer, code, printing, traces | **in progress**, together, because a program needs all of them to print its first number |
-| 9 to 12 | not started |
+| 4 WebAssembly writer, 6 Emit | done for this milestone: all 172 tests pass in Node with `--liftoff-only`, and so do 56 more about line numbers |
+| 7 Printing numbers | done, by library code written in Java: 5.25 million lines from 8 runs of `tools/compare/Printing.java`, a million each of `double`, `float`, `long` and `int` among them, are the same as the JDK's |
+| 8 Uncaught exceptions | done for division by zero, also inside static initializers, with traces; `StackOverflowError` comes from the host |
+| 9 Host files | `host/program.mjs` runs a module, `host/run.mjs` is the command line for it. Left: the compiler as WebAssembly |
+| 10 to 12 | not started |
 
 ## Done before
 
