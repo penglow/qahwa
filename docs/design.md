@@ -99,8 +99,10 @@ From [B1](research/b1-object-layout.md) and [B2](research/b2-interface-calls-and
 | A call that can reach | Becomes | Time (minimum) |
 |---|---|---:|
 | one method | a direct call | 1.7 ns |
-| 2 to 4 methods | comparisons of the class number, then direct calls | 1.9 to 2.5 ns |
+| 2 to 4 methods, told apart by at most 4 comparisons | comparisons of the class number, then direct calls | 1.9 to 2.5 ns |
 | more | the shared table at *class number + a constant for the method* | 2.5 ns |
+
+In code that runs only once, the table is slightly cheaper than comparisons (4.1 against 4.4 ms for 2,000 calls with two targets); comparisons win after about 35 runs per place with two targets and 260 with four ([B6](research/b6-calls-in-cold-code.md)). The difference is too small to change the rule.
 
 Interface slots, the usual design, take 3.5 to 4.6 ns. The table loses this lead in Node 26, so the choice sits behind one function in the code generator.
 
@@ -240,9 +242,22 @@ Leet70's sandbox cannot start programs, so the WebAssembly build fits it and the
 | Nodes in one type, written out | 10,000 |
 | Array dimensions, method parameters | 255 |
 | String constant | 65,534 bytes |
+| All string constants together | 4 MB |
+| Steps to check that one `switch` is exhaustive | 100,000 |
+| Depth of a class below `Object` | 63 |
+| Constants that depend on each other, in a row | 256 |
+| Source, all files | 256 KB |
+| Output module | 8 MB |
+| Shared call table | 1,000,000 entries |
+| Class tables for interface tests | 1 MB |
+| Inlining: one method, growth of its caller, growth of the module | 40 nodes; 4 times and at most 2,000 nodes; 2 times |
 | Errors shown | 100 |
 
-- Reaching a limit stops the compilation with an error that names it. It never counts as "no", because overload resolution might then quietly choose another method.
+- The 5,000,000 steps cover every pass: also calls looked up while linking, and tries while packing the table.
+- Inlining limits do not stop the compilation; the call simply stays a call. A least upper bound nested 32 deep becomes `?`, which is a correct wider type.
+- The class depth comes from the engine: Node 22 refuses a chain of 65 struct types. It also refuses more than 50,000 locals, 10,000 fields, or 10,000 elements in one array instruction, so long array initializers are written in pieces.
+- Any other limit stops the compilation with an error that names it. It never counts as "no", because overload resolution might then quietly choose another method.
+- Lengths of constants are checked before joining them. Long chains (`a + b + ...`), superclass chains and constants that use each other are followed with loops or counted depth, never plain recursion.
 - A type question that comes back to itself is not a limit. The answer is "no", as in `javac`.
 - `javac` accepts deeper nesting (1,000 parentheses), so this limit rejects some programs that are valid but contrived. Leet70's 25 Java files nest at most 7 levels. [E1](research/e1-fast-front-end.md) suggests about 2,000 with a larger stack. We start at 256, because the checker and the emitter use more stack per level than the parser that was measured, and raise it once they can be measured.
 
