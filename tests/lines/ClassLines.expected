@@ -1,0 +1,8 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 190 bytes
+Exception in thread "main" java.lang.ArithmeticException: / by zero
+	at ClassLines$R.get(ClassLines.java:17)
+	at ClassLines$R.get(ClassLines.java:11)
+	at ClassLines.main(ClassLines.java:26)

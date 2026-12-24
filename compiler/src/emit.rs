@@ -660,7 +660,8 @@ impl Emitter<'_, '_, '_> {
         let x = &self.c.methods[m as usize];
         let (class, body, call, sup) = (x.class, x.body, x.call, x.sup);
         if let Some(s) = sup {
-            self.mark = body.map_or(self.c.classes[class as usize].tok, |b| self.c.tok(b));
+            let x = &self.c.classes[class as usize];
+            self.mark = body.map_or(x.tok.saturating_sub(usize::from(!x.implicit)), |b| self.c.tok(b));
             let above = self.c.methods[s as usize].class;
             if !self.l.plain[above as usize] {
                 // Its only parameter can be one that takes any number of arguments.

@@ -578,6 +578,13 @@ impl<'p, 'a> Checker<'p, 'a> {
         self.class_notes(class);
         self.owes(class);
         let members = self.classes[class as usize].members;
+        // A constructor that nobody wrote is the last member here, but the first for `javac`.
+        if let Some(&Member::Method(m)) = self.members[members.0..members.1].last()
+            && self.methods[m as usize].name == self.words.init
+            && matches!(self.methods[m as usize].node, node if node == NOWHERE || self.kind(node) != Ctor)
+        {
+            self.method(m)
+        }
         for i in members.0..members.1 {
             match self.members[i] {
                 Member::Field(f) => self.initializer(f),

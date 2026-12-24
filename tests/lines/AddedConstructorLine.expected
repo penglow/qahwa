@@ -1,0 +1,8 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 254 bytes
+Exception in thread "main" java.lang.ArithmeticException: / by zero
+	at AddedConstructorLine$P.<init>(AddedConstructorLine.java:3)
+	at AddedConstructorLine$Q.<init>(AddedConstructorLine.java:6)
+	at AddedConstructorLine.main(AddedConstructorLine.java:22)
