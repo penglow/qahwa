@@ -935,16 +935,20 @@ impl Linker<'_, '_, '_> {
 
 /// The classes whose initializers run before those of `class`.
 pub fn triggers(c: &Checker, class: u32) -> Vec<u32> {
-    fn interfaces(c: &Checker, class: u32, all: &mut Vec<u32>) {
+    fn interfaces(c: &Checker, class: u32, seen: &mut Vec<u32>, all: &mut Vec<u32>) {
         for i in &c.classes[class as usize].interfaces {
-            interfaces(c, *i, all);
+            if seen.contains(i) {
+                continue;
+            }
+            seen.push(*i);
+            interfaces(c, *i, seen, all);
             let (from, to) = c.classes[*i as usize].members;
             // An abstract method with another result type than the one it replaces gets a default method, too.
             let adds = |m: u32| c.replaced(m, *i).iter().any(|o| c.methods[*o as usize].ret != c.methods[m as usize].ret);
             let default = c.members[from..to]
                 .iter()
                 .any(|m| matches!(m, Member::Method(m) if c.methods[*m as usize].flags & STAT == 0 && (c.methods[*m as usize].flags & ABS == 0 || adds(*m))));
-            if default && !all.contains(i) {
+            if default {
                 all.push(*i)
             }
         }
@@ -955,7 +959,7 @@ pub fn triggers(c: &Checker, class: u32) -> Vec<u32> {
         if x.sup != NONE {
             all.push(x.sup)
         }
-        interfaces(c, class, &mut all);
+        interfaces(c, class, &mut Vec::new(), &mut all);
     }
     all
 }
