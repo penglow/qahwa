@@ -1,6 +1,6 @@
 javac: ok
 exit: 0
-stdout: 70 bytes
+stdout: 72 bytes
 0.0nullfalse0
 size 2
 size 3
@@ -11,4 +11,5 @@ size 3
 100.0
 4y
 6
+2
 stderr: 0 bytes

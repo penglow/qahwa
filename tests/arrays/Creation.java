@@ -22,5 +22,6 @@ class Creation {
         Object[] o = { "x", new int[] { 4 }, new String[] { "y" } };
         System.out.println(((int[]) o[1])[0] + ((String[]) o[2])[0]);
         System.out.println(new int[] { 5, 6, 7 }[1]);
+        System.out.println(new int[0][Integer.MAX_VALUE].length + new int[2][0][Integer.MAX_VALUE][1].length);
     }
 }
