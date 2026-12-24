@@ -6,7 +6,7 @@ use crate::link::{Func, Links, initializers, may_throw};
 use crate::literal::Value;
 use crate::names::Names;
 use crate::parse::place;
-use crate::tok::{BANG, EQ, GE, GT, LE, LT, MINUS, NE, PERCENT, PLUS, PLUSPLUS, SHL, SHR, SLASH, TILDE, USHR};
+use crate::tok::{AMP, BANG, EQ, GE, GT, LE, LT, MINUS, NE, PERCENT, PLUS, PLUSPLUS, SHL, SHR, SLASH, TILDE, USHR};
 use crate::tree::*;
 use crate::wasm::*;
 use alloc::collections::BinaryHeap;
@@ -32,6 +32,13 @@ fn wasm_type(t: Ty) -> u8 {
 }
 fn results(t: Ty) -> Vec<u8> {
     if t == T_VOID { Vec::new() } else { alloc::vec![wasm_type(t)] }
+}
+/// Whether a jump table for these cases, which are in order, is not much larger than their number.
+fn dense(cases: &[(i32, u32)]) -> bool {
+    match cases {
+        [first, .., last] => cases.len() >= 4 && last.0 as i64 - (first.0 as i64) < cases.len() as i64 * 4,
+        _ => false,
+    }
 }
 fn is_complex(k: u8) -> bool {
     matches!(k, And | Or)
@@ -80,6 +87,10 @@ struct Emitter<'c, 'p, 'a> {
     mark: usize,
     /// (offset in this function, token) of every call that can be part of a stack trace.
     sites: Vec<(u32, u32)>,
+    /// The newest `local.set`: its start and end in `code`, and the local.
+    last_set: (usize, usize, u32),
+    /// The newest rest of a division by a power of two: its start and end in `code`, and its lowest bits.
+    last_rest: (usize, usize, i64),
     spine: Vec<usize>,
 }
 
@@ -105,6 +116,8 @@ pub fn emit(c: &mut Checker, l: &Links) -> Vec<u8> {
         ret: T_VOID,
         mark: 0,
         sites: Vec::new(),
+        last_set: (0, usize::MAX, 0),
+        last_rest: (0, usize::MAX, 0),
         spine: Vec::new(),
     };
     e.module()
@@ -265,8 +278,17 @@ impl Emitter<'_, '_, '_> {
         self.code.push(op)
     }
     fn arg(&mut self, op: u8, v: u32) {
+        // Setting a local and reading it again is one instruction.
+        if op == LOCAL_GET && self.last_set.1 == self.code.len() && self.last_set.2 == v {
+            self.code[self.last_set.0] = LOCAL_TEE;
+            return self.last_set.1 = usize::MAX;
+        }
+        let start = self.code.len();
         self.code.push(op);
         unsigned(&mut self.code, v);
+        if op == LOCAL_SET {
+            self.last_set = (start, self.code.len(), v)
+        }
     }
     fn int(&mut self, v: i32) {
         self.code.push(I32_CONST);
@@ -421,6 +443,7 @@ impl Emitter<'_, '_, '_> {
         self.free.clear();
         self.scope.clear();
         self.sites.clear();
+        (self.last_set.1, self.last_rest.1) = (usize::MAX, usize::MAX);
         self.depth = 0;
         self.params = 0;
         self.class = NONE;
@@ -753,9 +776,6 @@ impl Emitter<'_, '_, '_> {
         let kids = self.children(n);
         let groups = &kids[2..];
         let ty = self.c.ty[n];
-        self.value(kids[0]);
-        let selector = self.take(I32);
-        self.arg(LOCAL_SET, selector);
         let end = self.open(BLOCK, if statement { EMPTY } else { wasm_type(ty) });
         self.target(n, end, 0);
         let depth = self.scope.len();
@@ -783,9 +803,16 @@ impl Emitter<'_, '_, '_> {
         }
         // Group i starts at the end of the block that is i levels out.
         let label = self.depth;
-        self.choose(selector, &cases, label);
-        self.br(BR, default.map_or(if statement { end } else { label + 1 - count }, |d| label - d));
-        self.give(I32, selector);
+        let other = default.map_or(if statement { end } else { label + 1 - count }, |d| label - d);
+        self.value(kids[0]);
+        if dense(&cases) {
+            self.table(&cases, label, other)
+        } else {
+            let selector = self.take(I32);
+            self.arg(LOCAL_SET, selector);
+            self.choose(selector, &cases, label, other);
+            self.give(I32, selector);
+        }
         for (g, body) in groups.iter().zip(bodies) {
             self.end();
             let inner = self.scope.len();
@@ -810,29 +837,32 @@ impl Emitter<'_, '_, '_> {
         self.targets.pop();
         self.mark = self.c.p.toks.val(self.c.tok(kids[1])) as usize;
     }
-    /// Jumps to the group of the selector's value, or goes on if there is none.
-    fn choose(&mut self, selector: u32, cases: &[(i32, u32)], label: u32) {
-        let (Some(first), Some(last)) = (cases.first(), cases.last()) else { return };
-        let range = last.0 as i64 - first.0 as i64 + 1;
-        if cases.len() >= 4 && range <= cases.len() as i64 * 4 {
-            let none = self.open(BLOCK, EMPTY);
-            self.arg(LOCAL_GET, selector);
-            if first.0 != 0 {
-                self.int(first.0);
-                self.op(I32_SUB);
-            }
-            self.arg(BR_TABLE, range as u32);
-            let mut next = first.0 as i64;
-            for (v, group) in cases {
-                while next < *v as i64 {
-                    unsigned(&mut self.code, self.depth - none);
-                    next += 1;
-                }
-                unsigned(&mut self.code, self.depth - (label - group));
+    /// Takes the selector from the stack and jumps to its group, or to `other` if no case has it.
+    fn table(&mut self, cases: &[(i32, u32)], label: u32, other: u32) {
+        let (first, last) = (cases[0].0, cases[cases.len() - 1].0);
+        // A few unused entries cost less than a subtraction.
+        let first = if (0..4).contains(&first) { 0 } else { first };
+        if first != 0 {
+            self.int(first);
+            self.op(I32_SUB);
+        }
+        self.arg(BR_TABLE, (last as i64 - first as i64 + 1) as u32);
+        let mut next = first as i64;
+        for (v, group) in cases {
+            while next < *v as i64 {
+                unsigned(&mut self.code, self.depth - other);
                 next += 1;
             }
-            unsigned(&mut self.code, self.depth - none);
-            self.end();
+            unsigned(&mut self.code, self.depth - (label - group));
+            next += 1;
+        }
+        unsigned(&mut self.code, self.depth - other);
+    }
+    /// The same with the selector in a local.
+    fn choose(&mut self, selector: u32, cases: &[(i32, u32)], label: u32, other: u32) {
+        if dense(cases) {
+            self.arg(LOCAL_GET, selector);
+            self.table(cases, label, other);
         } else if cases.len() <= 4 {
             for (v, group) in cases {
                 self.arg(LOCAL_GET, selector);
@@ -844,15 +874,16 @@ impl Emitter<'_, '_, '_> {
                 }
                 self.br(BR_IF, label - group);
             }
+            self.br(BR, other);
         } else {
             let (low, high) = cases.split_at(cases.len() / 2);
             self.arg(LOCAL_GET, selector);
             self.int(high[0].0);
             self.op(I32_LT_S);
             self.open(IF, EMPTY);
-            self.choose(selector, low, label);
+            self.choose(selector, low, label, other);
             self.op(ELSE);
-            self.choose(selector, high, label);
+            self.choose(selector, high, label, other);
             self.end();
         }
     }
@@ -939,7 +970,11 @@ impl Emitter<'_, '_, '_> {
     /// The left operand is on the stack.
     fn compare_with(&mut self, op: u8, on: Ty, r: usize) {
         if op == EQ && matches!(self.c.value(r), Some(Value::Int(0) | Value::Long(0))) && matches!(on, T_INT | T_LONG | T_BOOL) {
+            self.only_zero(on);
             return self.op(if on == T_LONG { I64_EQZ } else { I32_EQZ });
+        }
+        if op == NE && matches!(self.c.value(r), Some(Value::Int(0) | Value::Long(0))) {
+            self.only_zero(on)
         }
         self.value_as(r, on);
         self.arithmetic(op, on);
@@ -1091,6 +1126,16 @@ impl Emitter<'_, '_, '_> {
         match self.known(c) {
             Some(true) => part(self, a),
             Some(false) => part(self, b),
+            None if self.c.value(a).is_some() && self.c.value(b).is_some() => {
+                // Choosing between two constants needs no jump.
+                let mark = self.mark;
+                part(self, a);
+                part(self, b);
+                let last = core::mem::replace(&mut self.mark, mark);
+                self.truth(c);
+                self.op(SELECT);
+                self.mark = last;
+            }
             None => {
                 self.truth(c);
                 self.open(IF, wasm_type(ty));
@@ -1183,7 +1228,7 @@ impl Emitter<'_, '_, '_> {
                 self.arg(LOCAL_GET, a);
                 self.op(sub);
                 self.give(w, a);
-            } else {
+            } else if !self.shifted(op, on, r) {
                 self.value_as(r, on);
                 self.arithmetic(op, on);
             }
@@ -1218,6 +1263,57 @@ impl Emitter<'_, '_, '_> {
             self.give(w, a);
         }
         self.give(w, b);
+    }
+    /// Division by a power of two, if `r` is one, with shifts. Real division rounds towards zero and a shift
+    /// rounds down, so a negative number first gets 2^k - 1 added.
+    fn shifted(&mut self, op: u8, on: Ty, r: usize) -> bool {
+        let by = match self.c.value(r) {
+            Some(Value::Int(v)) => v as i64,
+            Some(Value::Long(v)) => v,
+            _ => return false,
+        };
+        if by < 2 || by & (by - 1) != 0 {
+            return false;
+        }
+        let (w, bits) = if on == T_INT { (I32, 32) } else { (I64, 64) };
+        let k = by.trailing_zeros() as i64;
+        let number = |e: &mut Self, v: i64| e.constant(convert(Value::Long(v), on));
+        let start = self.code.len();
+        let a = self.take(w);
+        self.arg(LOCAL_TEE, a);
+        self.arg(LOCAL_GET, a);
+        if op == PERCENT {
+            self.arg(LOCAL_GET, a)
+        }
+        if k > 1 {
+            number(self, bits - 1);
+            self.arithmetic(SHR, on);
+        }
+        number(self, bits - k);
+        self.arithmetic(USHR, on);
+        self.arithmetic(PLUS, on);
+        if op == SLASH {
+            number(self, k);
+            self.arithmetic(SHR, on);
+        } else {
+            number(self, -by);
+            self.arithmetic(AMP, on);
+            self.arithmetic(MINUS, on);
+            self.last_rest = (start, self.code.len(), by - 1);
+        }
+        self.give(w, a);
+        true
+    }
+    /// The number on the stack is only compared with zero. If it is the rest of a division by a power of
+    /// two, its lowest bits are enough.
+    fn only_zero(&mut self, on: Ty) {
+        let (start, end, mask) = self.last_rest;
+        if end == self.code.len() {
+            self.code.truncate(start);
+            (self.last_set.1, self.last_rest.1) = (usize::MAX, usize::MAX);
+            self.constant(convert(Value::Long(mask), on));
+            self.arithmetic(AMP, on);
+        }
     }
     /// Both operands are on the stack.
     fn arithmetic(&mut self, op: u8, on: Ty) {
