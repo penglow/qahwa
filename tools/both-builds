@@ -1,0 +1,55 @@
+#!/usr/bin/env -S mise x node@22 -- node
+// Compiles programs with both builds of the compiler and compares the results byte for byte.
+// Usage: tools/both-builds [file or folder...]. Without arguments: all Java files in tests/ and lib/.
+//
+// The WebAssembly build is loaded once and compiles everything twice, the second time in reverse order, so
+// this also shows that one compilation leaves nothing behind for the next.
+import { execFile } from "node:child_process";
+import { globSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { availableParallelism, tmpdir } from "node:os";
+import { basename, join } from "node:path";
+import { load } from "../host/compiler.mjs";
+
+const root = join(import.meta.dirname, "..");
+const paths = process.argv.length > 2 ? process.argv.slice(2) : [join(root, "tests"), join(root, "lib")];
+const files = paths.flatMap((p) => (statSync(p).isDirectory() ? globSync(join(p, "**/*.java")) : [p])).sort();
+const folder = mkdtempSync(join(tmpdir(), "qahwa-"));
+
+/** What the native build says: the module, or the first line of text for each kind of failure. */
+function native(path, i) {
+  const out = join(folder, `${i}.wasm`);
+  return new Promise((done) =>
+    execFile(join(root, "compiler/target/release/qahwac"), ["compile", path, out], (error, _, text) =>
+      done(error ? Buffer.from(`${error.code ?? error.signal}\n${text}`) : readFileSync(out)),
+    ),
+  );
+}
+const compile = load(readFileSync(join(root, "compiler/target/qahwa.wasm")));
+function web(path) {
+  const result = compile([{ name: basename(path), text: readFileSync(path) }]);
+  if (result.module) return Buffer.from(result.module);
+  const lines = result.errors.map(({ line, column, key, message }) =>
+    result.unsupported ? `${line}:${column}: not supported yet: ${message}\n` : `${line}:${column}: ${key}\n`,
+  );
+  return Buffer.from(`${result.unsupported ? 2 : 1}\n${lines.join("")}`);
+}
+
+const expected = [];
+let next = 0;
+const work = async () => {
+  for (let i; (i = next++) < files.length; ) expected[i] = await native(files[i], i);
+};
+await Promise.all(Array.from({ length: availableParallelism() }, work));
+rmSync(folder, { recursive: true });
+
+const different = new Set();
+let modules = 0;
+const compare = (path, i) => {
+  if (!web(path).equals(expected[i])) different.add(path);
+};
+files.forEach(compare);
+files.map((path, i) => [path, i]).reverse().forEach(([path, i]) => compare(path, i));
+for (const bytes of expected) modules += bytes.subarray(0, 4).equals(Buffer.from("\0asm"));
+for (const path of different) console.log(`different: ${path}`);
+console.log(`${files.length} programs, ${modules} modules, ${different.size} different`);
+process.exitCode = different.size || !modules ? 1 : 0;
