@@ -21,6 +21,8 @@ mod source;
 mod tok;
 mod tree;
 mod wasm;
+#[cfg(target_arch = "wasm32")]
+mod web;
 
 use alloc::vec::Vec;
 pub use check::Checker;
