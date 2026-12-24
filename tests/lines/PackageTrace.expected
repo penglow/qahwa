@@ -1,0 +1,6 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 115 bytes
+Exception in thread "main" java.lang.ArithmeticException: / by zero
+	at p.q.PackageTrace.main(PackageTrace.java:6)

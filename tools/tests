@@ -79,7 +79,10 @@ def record(paths):
     oracle.TIMEOUT = 300  # for all tests together; the server gives each program 10 s
     if not oracle.CLASSES.exists():
         oracle.build()
-    results = oracle.ask([oracle.request(str(i), {path.name: path.read_bytes()}) for i, path in enumerate(paths)])
+    def main_name(path):
+        match = re.search(rb"^\s*package\s+([\w.]+)\s*;", path.read_bytes(), re.M)
+        return f"{match.group(1).decode()}.{path.stem}" if match else "-"
+    results = oracle.ask([oracle.request(str(i), {path.name: path.read_bytes()}, main=main_name(path)) for i, path in enumerate(paths)])
     problems = 0
     for i, path in enumerate(paths):
         kind, status, out, err, diagnostics = results[str(i)]

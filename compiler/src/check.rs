@@ -28,6 +28,8 @@ const PENDING: u8 = 32;
 
 pub struct Class {
     pub name: u32,
+    /// The name of its package, or `NONE`.
+    pub package: u32,
     pub tok: usize,
     /// Range in `members`.
     pub members: (usize, usize),
@@ -326,11 +328,13 @@ impl<'p, 'a> Checker<'p, 'a> {
         let mut own = Vec::new();
         let mut first = NONE;
         let mut package = None;
+        let mut package_name = NONE;
         let implicit = self.classes.len();
         self.outer = NONE;
         if (from..to).any(|i| matches!(self.kind(self.kids[i]), Method | Field)) {
             self.classes.push(Class {
                 name: NONE,
+                package: NONE,
                 tok: 0,
                 members: (0, 0),
                 library,
@@ -342,7 +346,20 @@ impl<'p, 'a> Checker<'p, 'a> {
         for i in from..to {
             let n = self.kids[i];
             match self.kind(n) {
-                Package => package = Some(n),
+                Package => {
+                    package = Some(n);
+                    let mut t = self.tok(n);
+                    let mut text = Vec::new();
+                    while !matches!(self.p.toks.kind(t), SEMI | EOF) {
+                        if self.p.toks.kind(t) == IDENT {
+                            text.extend_from_slice(self.p.names.get(self.p.toks.val(t)))
+                        } else if self.p.toks.kind(t) == DOT {
+                            text.push(b'.')
+                        }
+                        t += 1
+                    }
+                    package_name = self.p.names.id(&text);
+                }
                 Import | ImportStar | ImportStatic | ImportStaticStar | ImportModule => self.import(n),
                 Mods | Anno => _ = self.todo("annotations on a package", n),
                 k => {
@@ -353,7 +370,7 @@ impl<'p, 'a> Checker<'p, 'a> {
                     }
                     match k {
                         Class => {
-                            self.class_decl(file, n, library, bodies);
+                            self.class_decl(file, n, library, package_name, bodies);
                             own.push(n);
                         }
                         Method | Field => own.push(n),
@@ -419,7 +436,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             self.error(E::ModifierPair, at);
         }
     }
-    fn class_decl(&mut self, file: usize, n: usize, library: bool, bodies: &mut Vec<(u32, Vec<usize>)>) {
+    fn class_decl(&mut self, file: usize, n: usize, library: bool, package: u32, bodies: &mut Vec<(u32, Vec<usize>)>) {
         let tok = self.tok(n);
         let name = self.word(tok);
         let (from, to) = self.open(n);
@@ -447,6 +464,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         self.sym[n] = id;
         self.classes.push(Class {
             name,
+            package,
             tok,
             members: (0, 0),
             library,

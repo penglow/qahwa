@@ -246,6 +246,10 @@ impl Emitter<'_, '_, '_> {
             let class = &self.c.classes[class as usize];
             let file = self.c.p.file_of(self.c.p.toks.pos(class.tok));
             let mut full = Vec::new();
+            if class.package != NONE {
+                full.extend_from_slice(self.c.p.names.get(class.package));
+                full.push(b'.')
+            }
             if class.implicit || class.outer != NONE {
                 let n = self.c.p.files[file].name;
                 full.extend_from_slice(n.strip_suffix(".java").unwrap_or(n).as_bytes());
