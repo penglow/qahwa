@@ -191,6 +191,12 @@ impl Checker<'_, '_> {
                     self.object(q, class, stat)
                 }
             }
+            ForEach => {
+                let v = self.each_values(n);
+                if self.element(self.ty[v]) == ERR {
+                    self.object(v, ITERABLE, false)
+                }
+            }
             FieldGet if self.sym[n] != NONE && self.sym[n] != LENGTH && self.sym[n] & FIELD != 0 => {
                 let x = &self.fields[(self.sym[n] & !FIELD) as usize];
                 self.object(n - 1, x.class, x.flags & STAT != 0)

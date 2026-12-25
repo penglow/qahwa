@@ -756,12 +756,20 @@ impl Linker<'_, '_, '_> {
                 ForEach => {
                     let v = self.c.each_values(n);
                     self.object(v);
-                    let of = self.c.element(self.c.ty[v]);
+                    let mut of = self.c.element(self.c.ty[v]);
+                    if of == ERR {
+                        for (m, on) in self.c.loop_calls(self.c.ty[v]) {
+                            self.call(m, on)
+                        }
+                        self.need(Need::None);
+                        of = T_OBJECT
+                    }
                     let to = self.c.locals[self.c.sym[self.c.p.tree.before_all(n)] as usize].ty;
                     if primitive(of) && !primitive(to) {
                         self.boxing(of)
                     } else if primitive(to) && !primitive(of) {
-                        self.need(Need::None)
+                        self.need(Need::None);
+                        self.cast(of, if of == T_OBJECT { self.c.ty[n] } else { of })
                     } else if of > T_NULL {
                         self.cast(of, to)
                     }

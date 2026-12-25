@@ -5,7 +5,6 @@ use crate::emit::*;
 use crate::fold::*;
 use crate::link::{Func, Need, Target, all_initializers, initializers, may_not_fit, may_throw, text_method};
 use crate::literal::Value;
-use crate::parse::place;
 use crate::tok::{MINUS, PERCENT, PLUS, PLUSPLUS, SLASH};
 use crate::tree::*;
 use crate::types::*;
@@ -1760,44 +1759,75 @@ impl Emitter<'_, '_, '_> {
         let (p, values, body) = (kids[0], kids[1], kids[3]);
         let t = self.c.ty[values];
         let of = self.c.element(t);
-        self.mark = place(&self.c.p.tree, values);
+        let (r, i, end, top);
+        let mark = self.box_mark(values);
+        self.mark = mark;
         self.value(values);
-        if !self.c.never_null(values) {
-            let place = self.places;
-            self.null_place(b"Cannot read the array length", place);
-        }
-        self.places += 3;
-        self.raw(t);
-        let r = REF | self.s.types.raw(storage(of));
-        let (data, i) = (self.take(r), self.take(I32));
-        self.arg(LOCAL_SET, data);
-        self.int(0);
-        self.arg(LOCAL_SET, i);
+        self.mark = mark;
         let v = self.c.sym[p] as usize;
         let ty = self.c.locals[v].ty;
-        self.new_local(v, ty);
-        let end = self.open(BLOCK, EMPTY);
-        let top = self.open(LOOP, EMPTY);
-        self.arg(LOCAL_GET, i);
-        self.arg(LOCAL_GET, data);
-        self.gc(ARRAY_LEN, &[]);
-        self.op(I32_GE_U);
-        self.br(BR_IF, end);
-        self.arg(LOCAL_GET, data);
-        self.arg(LOCAL_GET, i);
-        self.load(of);
-        if is_box(of) && primitive(ty) {
-            let mut action = b"Cannot invoke \"".to_vec();
-            action.extend(self.c.shown_unboxing(of));
-            action.push(b'"');
-            let mut reason = b" because \"".to_vec();
-            reason.extend(unnamed(depth.1));
-            reason.push(b'[');
-            reason.extend(unnamed(depth.1 + 2));
-            reason.extend_from_slice(b"]\" is null");
+        // An array: `r` has its elements, `i` the index. Otherwise `r` has the iterator.
+        let of = if of == ERR {
+            let [first, more, next] = self.c.loop_calls(t);
+            self.not_null(values, Act::Call(first.0, t));
+            self.dispatch(first.0, first.1);
+            let on = self.c.classes[ITERATOR as usize].ty;
+            let w = self.wasm(on);
+            r = (w, self.take(w));
+            i = NONE;
+            self.arg(LOCAL_SET, r.1);
+            self.places += 1;
+            self.new_local(v, ty);
+            end = self.open(BLOCK, EMPTY);
+            top = self.open(LOOP, EMPTY);
+            self.arg(LOCAL_GET, r.1);
+            let action = [b"Cannot invoke \"", &self.c.shown_method(more.0, on)[..], b"\""].concat();
+            self.null_place(&action, depth.1);
+            self.dispatch(more.0, ITERATOR);
+            self.op(I32_EQZ);
+            self.br(BR_IF, end);
+            self.arg(LOCAL_GET, r.1);
+            self.op(REF_AS_NON_NULL);
+            self.dispatch(next.0, ITERATOR);
+            T_OBJECT
+        } else {
+            if !self.c.never_null(values) {
+                let place = self.places;
+                self.null_place(b"Cannot read the array length", place);
+            }
+            self.places += 3;
+            self.raw(t);
+            let w = REF | self.s.types.raw(storage(of));
+            r = (w, self.take(w));
+            i = self.take(I32);
+            self.arg(LOCAL_SET, r.1);
+            self.int(0);
+            self.arg(LOCAL_SET, i);
+            self.new_local(v, ty);
+            end = self.open(BLOCK, EMPTY);
+            top = self.open(LOOP, EMPTY);
+            self.arg(LOCAL_GET, i);
+            self.arg(LOCAL_GET, r.1);
+            self.gc(ARRAY_LEN, &[]);
+            self.op(I32_GE_U);
+            self.br(BR_IF, end);
+            self.arg(LOCAL_GET, r.1);
+            self.arg(LOCAL_GET, i);
+            self.load(of);
+            of
+        };
+        let element = if i == NONE { self.c.ty[n] } else { of };
+        if is_box(element) && primitive(ty) {
+            let reason = if i == NONE {
+                self.recast(of, element);
+                b" because the return value of \"java.util.Iterator.next()\" is null".to_vec()
+            } else {
+                [b" because \"", &unnamed(depth.1)[..], b"[", &unnamed(depth.1 + 2), b"]\" is null"].concat()
+            };
+            let action = [b"Cannot invoke \"", &self.c.shown_unboxing(element)[..], b"\""].concat();
             self.null_exit(&action, &reason);
-            self.contents(of);
-            self.convert(unboxed(of), ty)
+            self.contents(element);
+            self.convert(unboxed(element), ty)
         } else if of > T_NULL && !self.c.is_a(of, ty) {
             self.recast(of, ty)
         } else {
@@ -1809,16 +1839,20 @@ impl Emitter<'_, '_, '_> {
         self.target(n, end, again);
         self.stat(body);
         self.end();
-        self.arg(LOCAL_GET, i);
-        self.int(1);
-        self.op(I32_ADD);
-        self.arg(LOCAL_SET, i);
+        if i != NONE {
+            self.arg(LOCAL_GET, i);
+            self.int(1);
+            self.op(I32_ADD);
+            self.arg(LOCAL_SET, i);
+        }
         self.br(BR, top);
         self.end();
         self.end();
         self.targets.pop();
-        self.give(r, data);
-        self.give(I32, i);
+        self.give(r.0, r.1);
+        if i != NONE {
+            self.give(I32, i);
+        }
         self.leave(depth.0);
         self.places = depth.1;
     }

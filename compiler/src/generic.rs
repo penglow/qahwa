@@ -524,6 +524,13 @@ impl Checker<'_, '_> {
             _ => t,
         }
     }
+    /// The type above a variable made for a wildcard, or `t` itself.
+    pub fn highest(&self, t: Ty) -> Ty {
+        match self.types[t as usize] {
+            Kind::Var(v) if self.g.info[t as usize].marks & CAPTURED != 0 => self.highest(self.g.vars[v as usize].upper),
+            _ => t,
+        }
+    }
     /// The most special type above `t` that does not mention a variable made for a wildcard.
     pub fn upward(&mut self, t: Ty) -> Ty {
         if t == T_MIXED || self.g.info[t as usize].marks & CAPTURED == 0 {

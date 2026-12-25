@@ -73,6 +73,10 @@ class Fail {
             + "$4.apply(Preconditions.java:210)\n" + p + ".outOfBounds(Preconditions.java:98)\n" + p + ".outOfBoundsCheck" + a + "\n" + p + ".check" + b;
     }
 
+    static void unsupported(String m) {
+        raise("java.lang.UnsupportedOperationException", m, "");
+    }
+
     static void argument(String m) {
         raise("java.lang.IllegalArgumentException", m, "");
     }

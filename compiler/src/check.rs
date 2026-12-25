@@ -26,6 +26,9 @@ pub const FIELD: u32 = 1 << 31;
 pub const LENGTH: u32 = NONE - 1;
 /// The first class of the library.
 pub const OBJECT: u32 = 0;
+/// `Iterable` and `Iterator`, by their places in `lib/files`. Their first methods are the ones that a loop calls.
+pub const ITERABLE: u32 = 13;
+pub const ITERATOR: u32 = 14;
 
 // Flags of classes, variables and methods.
 pub const STAT: u16 = 1;
@@ -775,6 +778,12 @@ impl<'p, 'a> Checker<'p, 'a> {
     pub fn each_values(&self, n: usize) -> usize {
         self.p.tree.before(n - 1) - 1
     }
+    /// The methods that a loop over the `Iterable` of the type `t` calls, each with the class it is called on.
+    pub fn loop_calls(&self, t: Ty) -> [(u32, u32); 3] {
+        let next = self.firsts(ITERATOR).1;
+        let on = self.class_type(t).unwrap_or(ITERABLE);
+        [(self.firsts(ITERABLE).1, on), (next, ITERATOR), (next + 1, ITERATOR)]
+    }
     /// The first field and method that belong to a class, or 0.
     pub fn firsts(&self, class: u32) -> (u32, u32) {
         let (from, to) = self.classes[class as usize].members;
@@ -1410,10 +1419,19 @@ impl<'p, 'a> Checker<'p, 'a> {
                     Kind::Array(of) => of,
                     _ if t == T_VOID => self.error(E::VoidHere, self.tok(n)),
                     _ if self.unboxes(t) == ERR => ERR,
-                    _ => {
-                        self.error_before(E::ForEachType, values);
-                        ERR
-                    }
+                    _ => match self.super_type(t, ITERABLE) {
+                        ERR => {
+                            self.error_before(E::ForEachType, values);
+                            ERR
+                        }
+                        all => {
+                            let all = self.capture(all);
+                            let of = self.args(all).first().map_or(T_OBJECT, |t| self.highest(*t));
+                            // The code needs it to know which box to open.
+                            self.ty[n] = of;
+                            of
+                        }
+                    },
                 };
                 let (a, b) = self.open(p);
                 let mut flags = 0;
