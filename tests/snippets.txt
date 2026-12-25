@@ -6277,3 +6277,5 @@ boolean b = true; int z = 1; byte c = b ? z : (z = "s");  =>  2:52: prob.found.r
 !class G<T> { class I<U> { U u; } static void f(G<String> g) { var o = g.new I() { }; int i = o.u; } }  =>  1:77: improperly.formed.type.param.missing
 !class G { class I<U> { U u; } static void f(G g) { var o = g.new I(); int i = o; } }  =>  1:79: prob.found.req
 !class G<T> { class I<U> { U u; class J { } } static void f(G<String> g) { var o = g.new I().new J(); int i = o; } }  =>  1:89: improperly.formed.type.param.missing
+!class A { static Object f() { return new java.util.AbstractList<Object>() { public Object get(int i) { return modCount; } public int size() { return 0; } }; } static Object g() { return new java.util.AbstractList<Object>(); } }  =>  1:191: abstract.cant.be.instantiated
+!class A { static void f() { new java.util.ArrayList<Object>() { }.removeRange(0, 1); } }  =>  1:70: report.access
