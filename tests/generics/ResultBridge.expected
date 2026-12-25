@@ -1,0 +1,10 @@
+javac: ok
+exit: 1
+stdout: 15 bytes
+null
+null
+null
+stderr: 326 bytes
+Exception in thread "main" java.lang.ClassCastException: class java.lang.String cannot be cast to class ResultBridge$I0 (java.lang.String is in module java.base of loader 'bootstrap'; ResultBridge$I0 is in unnamed module of loader 'app')
+	at ResultBridge$C2.m7(ResultBridge.java:8)
+	at ResultBridge.main(ResultBridge.java:17)

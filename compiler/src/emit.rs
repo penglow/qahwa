@@ -586,8 +586,11 @@ impl Emitter<'_, '_, '_> {
                     for (i, (from, to)) in from.into_iter().zip(own).enumerate() {
                         self.cast_from(from, to, |e| e.arg(LOCAL_GET, i as u32))
                     }
-                    self.arg(LOCAL_GET, self.this);
-                    self.exact(m, to, class);
+                    // Without its first bound, a type parameter can give a class above the result of `m`.
+                    self.cast_from(self.c.methods[to as usize].ret, ret, |e| {
+                        e.arg(LOCAL_GET, e.this);
+                        e.exact(m, to, class)
+                    });
                     self.op(RETURN)
                 }
                 if ret != T_VOID {

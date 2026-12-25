@@ -414,6 +414,7 @@ impl Linker<'_, '_, '_> {
             for (from, to) in from.into_iter().zip(own) {
                 self.cast(from, to)
             }
+            self.cast(self.c.methods[to as usize].ret, self.c.methods[m as usize].ret);
             return self.method(to);
         }
         self.c.method(m);
