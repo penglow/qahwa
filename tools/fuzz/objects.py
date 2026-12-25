@@ -22,6 +22,8 @@ class Type:
         self.name, self.face, self.index = name, face, index
         self.sup, self.faces, self.abstract, self.final = None, [], False, False
         self.fields, self.methods, self.ctors, self.outer = [], [], [], None
+        # The fields that the last constructor stores its parameters in, if that is nearly all it does.
+        self.stores = []
 
     def above(self):
         """This type and all its supertypes, by their closeness."""
@@ -177,6 +179,13 @@ class Program:
             return
         for n in {0, r.randrange(3)} if self.chance(0.95) else {r.randrange(3)}:
             t.ctors.append(tuple(self.type() for _ in range(n)))
+        own = [f for f in t.fields if not f.static]
+        if own and self.chance(0.4):
+            for f in own:
+                f.final = False
+            t.stores = own if self.chance(0.7) else r.sample(own, r.randint(1, len(own)))
+            stored = tuple(f.type for f in t.stores)
+            t.ctors = [c for c in t.ctors if c != stored and self.chance(0.5)] + [stored]
 
     def static_name(self, t):
         return f"Main.{t.name}" if t.outer and self.chance(0.2) else t.name
@@ -621,11 +630,11 @@ class Program:
         for f in t.fields:
             words = "" if t.face else ("private " if f.private else r.choice(["", "protected ", "public "])) + ("static " if f.static else "") + ("final " if f.final else "")
             scope = {} if f.static else {"this": t.name}
-            value = f" = {self.expr({}, f.type, 2)}" if f.final or self.chance(0.6 if f.type in BASIC else 0.95) else ""
+            value = f" = {self.expr({}, f.type, 2)}" if f.final or self.chance(0.1 if t.stores and not f.static else 0.6 if f.type in BASIC else 0.95) else ""
             lines.append(f"{words}{f.type} {f.name}{value};")
         if t.face:
             return lines + [l for m in t.methods for l in self.method(t, m)]
-        if self.chance(0.2):
+        if self.chance(0.05 if t.stores else 0.2):
             lines += [r.choice(["static {", "{"]), *("    " + l for l in self.block({}, 0, 2)), "}"]
         for params in t.ctors:
             names = [self.fresh("q") for _ in params]
@@ -640,7 +649,15 @@ class Program:
                 if target or self.chance(0.3):
                     up = [f"super({self.args(scope, target, 2)});"]
             scope["this"] = t.name
-            body = self.block(scope, 0, r.randint(0, 3))
+            stores = t.stores and params is t.ctors[-1]
+            body = self.block(scope, 0, r.randint(0, 3) if not stores or self.chance(0.2) else 0)
+            if stores:
+                pairs = list(zip(names, t.stores))
+                if self.chance(0.2):
+                    r.shuffle(pairs)
+                body = [f"{r.choice(['this.', ''])}{f.name} = {n};" for n, f in pairs] + body
+                if self.chance(0.6):
+                    up = [l for l in up if t.sup and () not in t.sup.ctors]
             lines += [f"{t.name}({', '.join(f'{p} {n}' for p, n in zip(params, names))}) {{", *("    " + l for l in up + body), "}"]
         for m in t.methods:
             lines += self.method(t, m)
