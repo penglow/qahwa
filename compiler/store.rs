@@ -32,12 +32,8 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
     );
     assert!(c.unsupported.is_none(), "{:?}", c.unsupported.map(|u| (u.0, c.p.locate(u.1))));
     // Code only needs what is left of types at run time.
-    for n in 0..c.ty.len() {
-        c.ty[n] = c.erased(c.ty[n])
-    }
-    for l in 0..c.locals.len() {
-        c.locals[l].ty = c.erased(c.locals[l].ty)
-    }
+    let fields_full: Vec<Ty> = c.fields.iter().map(|f| f.ty).collect();
+    c.erase();
     let mut names = Used {
         list: Vec::new(),
         names: Names::new(),
@@ -99,7 +95,7 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
                     let has = v.flags & HAS_INIT != 0;
                     let mut shape = Vec::new();
                     number(&mut shape, (v.flags as u64) << 3 | (PLAIN | if has { CODE } else { 0 }) as u64);
-                    number(&mut shape, names.ty(c, v.ty) as u64);
+                    number(&mut shape, names.ty(c, fields_full[f as usize]) as u64);
                     shapes.push((head.len(), shape));
                     number(&mut head, names.id(c, v.name) as u64);
                     if has {
@@ -114,15 +110,16 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
                     methods += 1;
                     let x = &c.methods[m as usize];
                     let ctor = x.name == c.words.init;
+                    let (params, ret) = x.full.unwrap_or((x.params, x.ret));
                     let has = x.body.is_some() && x.flags & LATER == 0 || ctor && x.flags & LATER == 0;
                     let mut shape = Vec::new();
                     number(&mut shape, (x.flags as u64) << 3 | (METHOD | if has { CODE } else { 0 }) as u64);
-                    number(&mut shape, names.ty(c, x.ret) as u64);
-                    number(&mut shape, ((x.params.1 - x.params.0) << 1 | !x.vars.is_empty() as usize) as u64);
+                    number(&mut shape, names.ty(c, ret) as u64);
+                    number(&mut shape, ((params.1 - params.0) << 1 | !x.vars.is_empty() as usize) as u64);
                     if !x.vars.is_empty() {
                         number(&mut shape, x.vars.len() as u64)
                     }
-                    for t in c.types_of(m) {
+                    for t in &c.params[params.0..params.1] {
                         number(&mut shape, names.ty(c, *t) as u64)
                     }
                     shapes.push((head.len(), shape));
@@ -455,6 +452,10 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
         assert!(c.marks[n] & (BOX | UNBOX) == 0, "the library has to call `valueOf` itself");
         if let Some(v) = c.value(n) {
             return self.constant(ty, v);
+        }
+        if c.casts(n) {
+            self.op(O_CAST);
+            self.ty(ty)
         }
         let s = c.sym[n];
         let paren = c.p.tree.open_paren(n).is_some() as u8;

@@ -262,6 +262,8 @@ words! {
 pub struct Checker<'p, 'a> {
     pub p: &'p mut Program<'a>,
     pub ty: Vec<Ty>,
+    /// What a value is given to, or `ERR` if its own type is all that matters; see `lower.rs`.
+    pub need: Vec<Ty>,
     pub sym: Vec<u32>,
     /// Marks of nodes.
     pub marks: Vec<u8>,
@@ -346,6 +348,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         let mut c = Checker {
             p,
             ty: alloc::vec![ERR; nodes],
+            need: alloc::vec![ERR; nodes],
             sym: alloc::vec![NONE; nodes],
             marks: alloc::vec![0; nodes],
             sites: Vec::new(),

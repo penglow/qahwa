@@ -797,6 +797,9 @@ impl Checker<'_, '_> {
         // Of the last round: how many methods it looked at, and how many of them fit but are private.
         let mut last = None;
         let mut refused = 0;
+        if all.iter().any(|m| !self.methods[*m as usize].vars.is_empty()) {
+            self.todo("generic methods", self.here);
+        }
         let seen: Vec<Seen> = all.iter().map(|m| self.seen_method(*m, on)).collect();
         for (spread, least) in [(false, Fits::Yes), (false, Fits::Boxed), (true, Fits::Boxed)] {
             let count = all.iter().filter(|m| !spread || self.methods[**m as usize].flags & VARIABLE != 0).count();

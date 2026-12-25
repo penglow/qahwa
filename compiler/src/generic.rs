@@ -295,34 +295,6 @@ impl Checker<'_, '_> {
             _ => t,
         }
     }
-    /// Erases every type that the program's code uses, before it is written out.
-    pub fn erase(&mut self) {
-        for n in 0..self.ty.len() {
-            self.ty[n] = self.erased(self.ty[n])
-        }
-        for i in 0..self.locals.len() {
-            self.locals[i].ty = self.erased(self.locals[i].ty)
-        }
-        for i in 0..self.fields.len() {
-            self.fields[i].ty = self.erased(self.fields[i].ty)
-        }
-        for m in 0..self.methods.len() {
-            let (params, ret) = (self.methods[m].params, self.methods[m].ret);
-            let own = &self.params[params.0..params.1];
-            if !self.is_generic(ret) && !own.iter().any(|t| self.is_generic(*t)) {
-                continue;
-            }
-            let first = self.params.len();
-            for i in params.0..params.1 {
-                let t = self.erased(self.params[i]);
-                self.params.push(t)
-            }
-            let ret = self.erased(ret);
-            let x = &mut self.methods[m];
-            x.full = Some((x.params, x.ret));
-            (x.params, x.ret) = ((first, first + params.1 - params.0), ret)
-        }
-    }
     /// Puts types in the place of variables.
     pub fn subst(&mut self, t: Ty, from: &[u32], to: &[Ty]) -> Ty {
         if t == T_MIXED || from.is_empty() || self.g.info[t as usize].marks & VARIES == 0 {

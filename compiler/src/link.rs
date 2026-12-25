@@ -185,6 +185,14 @@ impl Checker<'_, '_> {
         let args = n - 1;
         (self.p.tree.size(n) > self.p.tree.size(args) + 1).then(|| self.p.tree.before(args))
     }
+    /// The type that an operator with the left side `l` works on, and that of its result.
+    pub fn operator(&self, n: usize, l: usize) -> Option<(Ty, Ty)> {
+        let t = self.ty[l];
+        if self.kind(n) == AssignOp && t > T_NULL && !is_box(t) {
+            return Some((T_STRING, T_STRING));
+        }
+        operator(self.op(n), t, self.ty[n - 1])
+    }
     /// The local variables that are the parameters of a method with a body.
     pub fn parameters(&self, m: u32) -> Vec<usize> {
         let x = &self.methods[m as usize];
@@ -389,8 +397,12 @@ impl Linker<'_, '_, '_> {
         may_not_fit(self.c, &self.created, a, v)
     }
     fn body(&mut self, m: u32) {
-        if let Some(b) = self.l.bridges.iter().find(|b| b.0 == m) {
-            return self.method(b.1);
+        if let Some(&(_, to)) = self.l.bridges.iter().find(|b| b.0 == m) {
+            let (from, own) = (self.c.types_of(m).to_vec(), self.c.types_of(to).to_vec());
+            for (from, to) in from.into_iter().zip(own) {
+                self.cast(from, to)
+            }
+            return self.method(to);
         }
         self.c.method(m);
         let x = &self.c.methods[m as usize];
@@ -508,7 +520,8 @@ impl Linker<'_, '_, '_> {
         }
         let (x, y) = (&self.c.methods[m as usize], &self.c.methods[to as usize]);
         let (wanted, mut on) = (x.class, y.class);
-        if x.ret == y.ret || self.c.classes[on as usize].library {
+        let same = self.c.types_of(m) == self.c.types_of(to);
+        if same && (x.ret == y.ret || self.c.classes[on as usize].library) {
             return to;
         }
         // It is in the class of the method, or in the first one below that also has `m` above it.
@@ -530,7 +543,10 @@ impl Linker<'_, '_, '_> {
             checked: true,
             ..Method::default()
         };
-        let same = |b: &&(u32, u32)| b.1 == to && self.c.methods[b.0 as usize].class == on && self.c.methods[b.0 as usize].ret == bridge.ret;
+        let same = |b: &&(u32, u32)| {
+            let x = &self.c.methods[b.0 as usize];
+            b.1 == to && x.class == on && x.ret == bridge.ret && self.c.types_of(b.0) == self.c.types_of(m)
+        };
         if let Some(b) = self.l.bridges.iter().find(same) {
             return b.0;
         }
@@ -620,6 +636,13 @@ impl Linker<'_, '_, '_> {
         }
         before || code
     }
+    /// A value of the type `from` is checked to be a `to`.
+    fn cast(&mut self, from: Ty, to: Ty) {
+        if !self.c.is_a(from, to) {
+            self.need(Need::Cast);
+            self.test(to)
+        }
+    }
     fn test(&mut self, t: Ty) {
         if !self.tests.contains(&t) {
             self.tests.push(t)
@@ -658,6 +681,9 @@ impl Linker<'_, '_, '_> {
             let s = self.c.sym[n];
             if !self.c.classes[self.class as usize].library {
                 self.at = n
+            }
+            if self.c.casts(n) {
+                self.cast(self.c.kept(n), self.c.ty[n])
             }
             match self.c.kind(n) {
                 Call if s != NONE => self.scan_call(n),
@@ -699,8 +725,10 @@ impl Linker<'_, '_, '_> {
                 ArrayInit => self.created(self.c.ty[n]),
                 InstanceOf => self.test(self.c.ty[n - 1]),
                 Cast if self.c.ty[n - 1] >= T_NULL && !is_box(self.c.ty[n - 1]) && !self.c.is_a(self.c.ty[n - 1], self.c.ty[n]) => {
-                    self.need(Need::Cast);
-                    self.test(boxed(self.c.ty[n]));
+                    for t in self.c.cast_types(n) {
+                        self.cast(self.c.ty[n - 1], t)
+                    }
+                    self.cast(self.c.ty[n - 1], boxed(self.c.ty[n]));
                     if primitive(self.c.ty[n]) {
                         self.object(n - 1)
                     }
@@ -714,6 +742,8 @@ impl Linker<'_, '_, '_> {
                         self.boxing(of)
                     } else if primitive(to) && !primitive(of) {
                         self.need(Need::None)
+                    } else if of > T_NULL {
+                        self.cast(of, to)
                     }
                 }
                 Assign => {
@@ -778,7 +808,7 @@ impl Linker<'_, '_, '_> {
     fn scan_binary(&mut self, n: usize) {
         let l = if self.c.kind(n) == Binary { self.c.left(n) } else { self.c.p.tree.before(n - 1) };
         let op = self.c.op(n);
-        let types = operator(op, self.c.ty[l], self.c.ty[n - 1]);
+        let types = self.c.operator(n, l);
         if matches!(op, SLASH | PERCENT) {
             if matches!(types, Some((T_INT | T_LONG, _))) {
                 if may_throw(self.c, n) {
@@ -968,7 +998,8 @@ pub fn triggers(c: &mut Checker, class: u32) -> Vec<u32> {
                 let Member::Method(m) = c.members[j] else { return false };
                 let x = &c.methods[m as usize];
                 let (flags, ret) = (x.flags, x.ret);
-                flags & STAT == 0 && (flags & ABS == 0 || c.replaced(m, i).iter().any(|o| c.methods[*o as usize].ret != ret))
+                let other = |c: &Checker, o: u32| c.methods[o as usize].ret != ret || c.types_of(o) != c.types_of(m);
+                flags & STAT == 0 && (flags & ABS == 0 || c.replaced(m, i).iter().any(|o| other(c, *o)))
             });
             if default {
                 all.push(i)

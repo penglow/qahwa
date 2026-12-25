@@ -577,13 +577,16 @@ impl Emitter<'_, '_, '_> {
                 } else if let Some(b) = body {
                     self.stat(b)
                 } else if let Some(&(_, to)) = self.l.bridges.iter().find(|b| b.0 == m) {
-                    for i in 0..self.params - 1 {
-                        self.arg(LOCAL_GET, i)
+                    let x = &self.c.classes[class as usize];
+                    if !x.library {
+                        let first = x.node + 1 - self.c.p.tree.size(x.node);
+                        self.mark = self.c.tok(first).min(x.tok - 1);
+                    }
+                    let (from, own) = (self.c.types_of(m).to_vec(), self.c.types_of(to).to_vec());
+                    for (i, (from, to)) in from.into_iter().zip(own).enumerate() {
+                        self.cast_from(from, to, |e| e.arg(LOCAL_GET, i as u32))
                     }
                     self.arg(LOCAL_GET, self.this);
-                    let x = &self.c.classes[class as usize];
-                    let first = x.node + 1 - self.c.p.tree.size(x.node);
-                    self.mark = self.c.tok(first).min(x.tok - 1);
                     self.exact(m, to, class);
                     self.op(RETURN)
                 }
@@ -1553,6 +1556,13 @@ impl Emitter<'_, '_, '_> {
         if let Some(v) = self.c.value(n) {
             return self.constant(v);
         }
+        if self.c.casts(n) {
+            return self.cast_from(self.c.kept(n), self.c.ty[n], |e| e.kept_value(n));
+        }
+        self.kept_value(n)
+    }
+    /// The same before a cast to the type that its use needs.
+    fn kept_value(&mut self, n: usize) {
         let k = self.c.kind(n);
         match k {
             LitNull => self.code.extend_from_slice(&[REF_NULL, NULLREF as u8]),

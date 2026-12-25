@@ -56,6 +56,7 @@ impl Checker<'_, '_> {
             return true;
         }
         if t != T_MIXED && (self.assignable(t, to) || self.loose(t, to)) {
+            self.need[n] = to;
             self.boxes(n, to);
             return true;
         }

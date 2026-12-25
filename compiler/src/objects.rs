@@ -691,7 +691,7 @@ impl Emitter<'_, '_, '_> {
             return Some(Held::Const(v));
         }
         let s = self.c.sym[n];
-        if !matches!(self.c.kind(n), Name | NameLv) || s & FIELD != 0 || self.c.cst[n] != 0 {
+        if !matches!(self.c.kind(n), Name | NameLv) || s & FIELD != 0 || self.c.cst[n] != 0 || self.c.casts(n) {
             return None;
         }
         let changes = |u: &usize| {
@@ -753,7 +753,7 @@ impl Emitter<'_, '_, '_> {
         while x > n + 1 - c.p.tree.size(n) {
             x -= 1;
             room -= 1;
-            if c.marks[x] & (BOX | UNBOX) != 0 {
+            if c.marks[x] & (BOX | UNBOX) != 0 || c.casts(x) {
                 return false;
             }
             if let Some(v) = c.value(x) {
@@ -1227,10 +1227,41 @@ impl Emitter<'_, '_, '_> {
         }
     }
     pub fn cast(&mut self, n: usize) {
-        let (from, ty) = (self.c.ty[n - 1], self.c.ty[n]);
+        let (from, ty) = (self.c.ty[n - 1], self.c.kept(n));
         let to = boxed(ty);
-        if self.c.is_a(from, to) {
+        let mut types = self.c.cast_types(n);
+        if types.is_empty() && self.c.is_a(from, to) {
             return self.value_as(n - 1, to);
+        }
+        // `(A & B & C) x`: `javac` looks at the later types first.
+        types.push(to);
+        self.cast_from(from, types[0], |e| e.value(n - 1));
+        for t in types.windows(2) {
+            self.recast(t[0], t[1])
+        }
+        if to != ty {
+            self.mark = self.box_mark(n - 1);
+            self.unbox(n - 1, to)
+        }
+    }
+    /// The value of the variable or element `l` is on the stack, as it is kept.
+    fn loaded(&mut self, l: usize) {
+        if self.c.casts(l) {
+            self.recast(self.c.kept(l), self.c.ty[l])
+        }
+    }
+    /// The same as `cast_from` for a value that is on the stack.
+    pub fn recast(&mut self, from: Ty, to: Ty) {
+        let w = self.wasm(from);
+        let object = self.take(w);
+        self.arg(LOCAL_SET, object);
+        self.cast_from(from, to, |e| e.arg(LOCAL_GET, object));
+        self.give(w, object)
+    }
+    /// Checks that the object which `value` puts on the stack, a `from`, is a `to`.
+    pub fn cast_from(&mut self, from: Ty, to: Ty, value: impl FnOnce(&mut Self)) {
+        if self.c.is_a(from, to) {
+            return value(self);
         }
         let name = self.c.runtime_name(to);
         let name = self.text_address(&name).0;
@@ -1238,7 +1269,7 @@ impl Emitter<'_, '_, '_> {
         let object = self.take(w);
         if let Some(s) = self.struct_for(to) {
             let ok = self.open(BLOCK, REF | s);
-            self.value(n - 1);
+            value(self);
             let label = self.depth - ok;
             let source = self.s.types.class(self.c, OBJECT);
             self.gc(BR_ON_CAST, &[3, label, source, s]);
@@ -1247,7 +1278,7 @@ impl Emitter<'_, '_, '_> {
             self.op(UNREACHABLE);
             self.end();
         } else {
-            self.value(n - 1);
+            value(self);
             self.arg(LOCAL_TEE, object);
             self.op(REF_IS_NULL);
             self.arg(LOCAL_GET, object);
@@ -1261,11 +1292,7 @@ impl Emitter<'_, '_, '_> {
                 self.gc(REF_CAST_NULL, &[t & !REF])
             }
         }
-        self.give(w, object);
-        if to != ty {
-            self.mark = self.box_mark(n - 1);
-            self.unbox(n - 1, to)
-        }
+        self.give(w, object)
     }
 
     // ---- arrays ----
@@ -1582,7 +1609,7 @@ impl Emitter<'_, '_, '_> {
         let data = self.checked(n, index, false, raw);
         self.arg(LOCAL_GET, data);
         self.held(index);
-        self.load(self.c.ty[n]);
+        self.load(self.c.kept(n));
         self.release(index);
         if raw.is_none() {
             let r = self.raw_type(self.c.ty[a]);
@@ -1634,6 +1661,8 @@ impl Emitter<'_, '_, '_> {
             self.null_exit(&action, &reason);
             self.contents(of);
             self.convert(unboxed(of), ty)
+        } else if of > T_NULL && !self.c.is_a(of, ty) {
+            self.recast(of, ty)
         } else {
             self.convert(of, ty)
         }
@@ -1683,6 +1712,7 @@ impl Emitter<'_, '_, '_> {
             } else {
                 self.first_use(class);
                 self.arg(GLOBAL_GET, g);
+                self.loaded(l);
                 if k == PostInc && keep {
                     self.arg(GLOBAL_GET, g)
                 }
@@ -1699,6 +1729,7 @@ impl Emitter<'_, '_, '_> {
             self.value_as(n - 1, self.c.ty[l])
         } else {
             self.arg(LOCAL_GET, place);
+            self.loaded(l);
             if k == PostInc && keep {
                 self.arg(LOCAL_GET, place)
             }
@@ -1718,7 +1749,7 @@ impl Emitter<'_, '_, '_> {
             return self.convert_back(on, ty);
         }
         let op = self.c.op(n);
-        let on = operator(op, ty, self.c.ty[n - 1]).map_or(ty, |o| o.0);
+        let on = self.c.operator(n, l).map_or(ty, |o| o.0);
         if on == T_STRING {
             self.to_text(ty);
             self.text(n - 1);
@@ -1792,6 +1823,7 @@ impl Emitter<'_, '_, '_> {
             }
             self.held(object);
             self.get_field(f);
+            self.loaded(l);
             if k == PostInc && keep {
                 let v = self.take(w);
                 self.arg(LOCAL_TEE, v);
@@ -1855,7 +1887,8 @@ impl Emitter<'_, '_, '_> {
                 self.arg(LOCAL_GET, data);
                 self.held(index);
             }
-            self.load(ty);
+            self.load(self.c.kept(l));
+            self.loaded(l);
             if k == PostInc && keep {
                 keep_new(self)
             }
