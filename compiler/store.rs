@@ -592,6 +592,8 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
         let m = c.sym[n];
         let args = self.kids(n - 1);
         let spread = c.marks[n] & SPREAD;
+        // The stored form does not say what array a call makes.
+        assert!(spread == 0 || c.types_of(m).last() == Some(&c.ty[n - 1]), "a call in the library that makes an array of its own type");
         let object = if c.kind(n) == Call {
             c.qualifier_of(n).filter(|q| c.is_value(*q) || c.kind(*q) == Super)
         } else {

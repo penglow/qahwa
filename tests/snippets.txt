@@ -4290,3 +4290,281 @@ boolean b = true; int z = 1; byte c = b ? z : (z = "s");  =>  2:52: prob.found.r
 !class A<T, S extends Runnable & T> { }  =>  1:37: type.found.req
 !class A<T, S extends T & T> { }  =>  1:30: type.var.may.not.be.followed.by.other.bounds
 !class A<T, S extends Runnable & T & Runnable> { }  =>  1:37: type.found.req
+!interface I0<T> { char m1(T p, I0<T> q); } interface I1 extends I0 { } class C6 implements I1 { public char m1(Object p, I0 q) { return 'c'; } }  =>  ok
+!interface I0<T> { char m1(T p, I0<T> q); } class C0 implements I0<Double[]> { public char m1(Double[] p, I0<Double[]> q) { return 'c'; } } interface I1 extends I0 { } class C6 implements I1 { public char m1(Object p, I0 q) { return 'c'; } }  =>  ok
+!interface I0<T> { char m1(T p, I0<T> q); } class C0 implements I0<Double[]> { public char m1(Double[] p, I0<Double[]> q) { return 'c'; } } class C1 extends C0 { } class C7<T> extends C1 { } interface I1 extends I0 { } class C6 implements I1 { public char m1(Object p, I0 q) { return 'c'; } }  =>  ok
+!interface I0<T> { char m1(T p, I0<T> q); } class C0 implements I0<Double[]> { public char m1(Double[] p, I0<Double[]> q) { return 'c'; } } class C1<T> extends C0 { } class C7<T> extends C1 { } interface I1 extends I0 { } class C6 implements I1 { public char m1(Object p, I0 q) { return new C7<String>().m1(null, new C6()); } }  =>  ok
+!interface I0<T, E> { default T m1(E p) { return null; } } interface I1<T> extends I0<Character, T> { Character m1(Object p); } class C0 implements I1<C0> { public Character m1(Object p) { return null; } }  =>  1:128: name.clash.same.erasure.no.override
+!interface I0<T, E> { default T m1(E p) { return null; } } interface I1<T> extends I0<Character, T> { Character m1(Object p); } class C0 implements I1<String> { }  =>  1:128: does.not.override.abstract
+!interface I0<T, E> { T m1(E p); } interface I1<T> extends I0<Character, T> { Character m1(Object p); } class C0 implements I1<C0> { public Character m1(Object p) { return null; } }  =>  1:104: does.not.override.abstract
+!interface I0<T, E> { default T m1(E p) { return null; } } class I1<T> implements I0<Character, T> { public Character m1(Object p) { return null; } } class C0 extends I1<C0> { public Character m1(Object p) { return null; } }  =>  1:193: name.clash.same.erasure.no.override
+!interface I0<T, E> { default T m1(E p) { return null; } } class I1<T> implements I0<Character, T> { public Character m1(Object p) { return null; } } class C0 extends I1<C0> { }  =>  ok
+!interface I0 { default Object m1(Object p) { return null; } } class C9<T> { C9(T t) { } } class C3 { void f() { m8(((I0) null).m1(new C9())); } Object m8() { return null; } }  =>  1:131: cant.apply.symbol
+!interface I0<T> { default Object m1(Object p) { return null; } } class C9<T> { C9(T t) { } } class C3 { void f() { m8(((I0) null).m1(new C9())); } Object m8() { return null; } }  =>  1:134: cant.apply.symbol
+!interface I0<T> { default T m1(I0 p) { return null; } } class C9<T> { C9(T t) { } } class C3 { void f() { m8(((I0) null).m1(new C9())); } Object m8() { return null; } }  =>  1:125: cant.apply.symbol
+!interface I0<T> { default T m1(I0 p) { return null; } } class C9 { C9(int t) { } } class C3 { void f() { m8(((I0) null).m1(new C9())); } Object m8() { return null; } }  =>  1:124: cant.apply.symbol
+!interface I0<T> { default T m1(I0 p) { return null; } } class C9 { C9(int t) { } } class C3 { void f() { m8(((I0<String>) null).m1(new C9())); } Object m8() { return null; } }  =>  1:132: cant.apply.symbol
+!interface I0<T> { default T m1(I0 p) { return null; } } class C9 implements I0 { C9(int t) { } } class C3 { void f() { m8(((I0<String>) null).m1(new C9())); } Object m8() { return null; } }  =>  1:146: cant.apply.symbol
+!interface I0 { default Object m1(I0 p) { return null; } } class C9 implements I0 { C9(int t) { } } class C3 { void f() { m8(((I0) null).m1(new C9())); } Object m8() { return null; } }  =>  1:140: cant.apply.symbol
+!interface I0 { default Object m1(I0 p) { return null; } } class C9 implements I0 { C9(int t) { } } class C3 { void f() { m8(((I0) null).m1(new C9())); } }  =>  1:140: cant.apply.symbol
+!interface I0 { default Object m1(I0 p) { return null; } } class C9 implements I0 { C9(int t) { } } class C3 { void f() { m8(null, ((I0) null).m1(new C9())); } Object m8() { return null; } }  =>  1:146: cant.apply.symbol
+!class I<T> { T m(I<String> i) { return null; } void f() { T t = m(new I()); } }  =>  1:66: prob.found.req
+!class I<T> { T m(I<String> i) { return null; } void f(I<Integer> j) { Integer t = j.m(new I()); } }  =>  ok
+!class I<T> { I<T> m(I<String> i) { return null; } void f(I<Integer> j) { I<Integer> t = j.m(new I()); } }  =>  ok
+!class I<T> { I<T> m(I<String> i) { return null; } T x; void f(I<Integer> j) { Integer t = j.m(new I()).x; } }  =>  1:103: prob.found.req
+!class I<T> { T m(String i) { return null; } void f(I j) { Integer t = j.m("a"); } }  =>  1:74: prob.found.req
+!class I<T> { T m(I<String>... i) { return null; } void f(I<Integer> j) { Integer t = j.m(new I()); } }  =>  ok
+!class I<T> { T m(I<String>... i) { return null; } void f(I<Integer> j) { Integer t = j.m(); } }  =>  ok
+!class I<T> { Integer m(I<String> i) { return null; } void f(I<Integer> j) { Integer t = j.m(new I()); } }  =>  ok
+!class I<T> { static java.lang.Comparable<Integer> m(I<String> i) { return null; } void f(I<Integer> j) { Comparable<Integer> t = I.m(new I()); int k = I.m(new I()).compareTo("a"); } }  =>  ok
+!class I<T> { T m(I<?> i) { return null; } void f(I<Integer> j) { Integer t = j.m(new I()); } }  =>  ok
+!class I<T> { T[] m(I<String> i) { return null; } void f(I<Integer> j) { Integer[] t = j.m(new I()); } }  =>  ok
+!class I<T> { int m(I<String> i) { return 1; } void f(I<Integer> j) { int t = j.m(new I()); } }  =>  ok
+!interface I0<T, E> { default T m1(E p) { return null; } } interface I1<T> extends I0<Character, T> { Character m1(Object p); } class C0 implements I1<C0> { public Character m1(Object p) { return null; } }  =>  1:128: name.clash.same.erasure.no.override
+!interface I0<T, E> { default T m1(E p) { return null; } } class I1<T> implements I0<Character, T> { public Character m1(Object p) { return null; } } class C0 extends I1<C0> { public Character m1(Object p) { return null; } }  =>  1:193: name.clash.same.erasure.no.override
+!interface I0<T, E> { default T m1(E p) { return null; } } interface I1<T> extends I0<Character, T> { Character m1(Object p); } class C0 implements I1<String> { public Character m1(Object p) { return null; } }  =>  1:128: name.clash.same.erasure.no.override
+!interface I0<T, E> { default T m1(E p) { return null; } } interface I1<T> extends I0<Character, T> { default Character m1(Object p) { return null; } } class C0 implements I1<String> { public Character m1(Object p) { return null; } }  =>  1:152: name.clash.same.erasure.no.override
+!interface I0<T, E> { default T m1(E p) { return null; } } interface I1<T> extends I0<Character, T> { default Character m1(Object p) { return null; } } class C0 implements I1<String> { }  =>  1:152: name.clash.same.erasure.no.override
+!interface I0<T, E> { default T m1(E p) { return null; } } interface I1<T> extends I0<Character, T> { default Character m1(Object p) { return null; } } interface C0 extends I1<String> { }  =>  1:152: name.clash.same.erasure.no.override
+!interface I0<T, E> { default T m1(E p) { return null; } } interface I1<T> extends I0<Character, T> { default Character m1(Object p) { return null; } } interface C0 extends I1<String> { Character m1(Object p); }  =>  1:152: name.clash.same.erasure.no.override
+!interface I0<T, E> { default T m1(E p) { return null; } } interface I1<T> extends I0<Character, T> { Character m1(Object p); } interface C0 extends I1<String> { Character m1(Object p); }  =>  1:128: name.clash.same.erasure.no.override
+!interface I0<T, E> { T m1(E p); } interface I1<T> extends I0<Character, T> { Character m1(Object p); } interface C0 extends I1<String> { Character m1(Object p); }  =>  1:104: name.clash.same.erasure.no.override
+!interface I0<T, E> { T m1(E p); } interface I1<T> extends I0<Character, T> { Character m1(Object p); } abstract class C0 implements I1<String> { public abstract Character m1(Object p); }  =>  1:113: name.clash.same.erasure.no.override
+!interface I0<T, E> { default T m1(E p) { return null; } } interface I1<T> extends I0<Character, T> { Character m1(Object p); } abstract class C0 implements I1<String> { public abstract Character m1(Object p); }  =>  1:137: name.clash.same.erasure.no.override
+!interface I0<T, E> { default T m1(E p) { return null; } } class C0 implements I0<Character, String> { public Character m1(Object p) { return null; } }  =>  1:120: name.clash.same.erasure.no.override
+!class C9 { C9(int t) { } } class C3 { void f() { m8(m1(new C9())); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:56: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(new C9()); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:53: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(this.m1(new C9())); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:61: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8((m1(new C9()))); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:57: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(m1(new C9(), 1)); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:56: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(m1(new C9(), "")); } Object m8() { return null; } Object m1(Object x, int i) { return null; } }  =>  1:56: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(m1(m1(new C9()))); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:59: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(m1(m1(new C9(), 2))); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:59: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(m1(x)); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:56: cant.resolve.location
+!class C9 { C9(int t) { } } class C3 { void f() { m8(m1(1 + true)); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:58: operator.cant.be.applied.1
+!class C9 { C9(int t) { } } class C3 { void f() { m8(m1(g())); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:56: cant.resolve.location.args
+!class C9 { C9(int t) { } } class C3 { void f() { m8(m1(m8(1))); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:56: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(new C3(new C9())); } Object m8() { return null; } C3(Object x) { } }  =>  1:60: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(new C3(m8(2))); } Object m8() { return null; } C3(Object x) { } }  =>  1:60: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(1, m1(new C9())); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:59: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(new C9().toString()); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:53: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(m1(new C9())); } Object m8(int i) { return null; } Object m1(Object x) { return null; } }  =>  1:56: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(m1(new C9())); } Object m8(int i) { return null; } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:56: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { int k = m1(new C9()); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:61: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(m1(new C9())); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:56: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(new C9()); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:53: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m1(new C9(), 1); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:53: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { new C9().foo(); } }  =>  1:50: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { int x = new C9(); } }  =>  1:58: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { int x = new C9() + 1; } }  =>  1:58: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { int x = (int) m1(new C9()); String s = m1(new C9()); } Object m1(Object x) { return null; } }  =>  1:67: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { String s = this.m1(new C9()); } int m1(Object x) { return 1; } }  =>  1:69: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { String s = this.m1(1 + true); } int m1(Object x) { return 1; } }  =>  1:71: operator.cant.be.applied.1
+!class C9 { C9(int t) { } } class C3 { void f() { m8(m1((Integer) "a")); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:66: prob.found.req
+!class C9 { C9(int t) { } } class C3 { void f() { m8(new C9((Integer) "a")); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:70: prob.found.req
+!class C9 { C9(int t) { } } class C3 { void f() { m8(m1(true ? new C9() : null)); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:50: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(true ? new C9() : null); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:50: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(true ? m1(new C9()) : null); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:50: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(new Object[] { new C9() }); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:68: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8((Object) new C9()); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:62: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8((new C9())); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:54: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(m1((new C9()))); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:57: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(m1((Object) new C9())); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:50: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(m1(new C9() + "")); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:56: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(new C9() + ""); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:53: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8((new C9() + "")); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:54: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8((String) m1(new C9())); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:65: cant.apply.symbol
+!class C9 { C9(int t) { } } class C3 { void f() { m8(new C9().hashCode()); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:53: cant.apply.symbol
+!class C9 { C9(int t) { } int k; } class C3 { void f() { m8(new C9().k); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:60: cant.apply.symbol
+!class C9 { C9(int t) { } int k; } class C3 { void f() { m8(m1(new C9().k)); } Object m8() { return null; } Object m1(Object x) { return null; } }  =>  1:63: cant.apply.symbol
+!class X { void f(Integer a) { a += (1.5 + 2); } }  =>  1:36: prob.found.req
+!class X { void f(Integer a) { a += 1.5 + 2; } }  =>  1:40: prob.found.req
+!class X { void f(Integer a) { a += (2.5); } }  =>  1:36: prob.found.req
+!class X { void f(String s, Integer a) { a += (s + 2); } }  =>  1:46: prob.found.req
+!class X { <E extends Integer> void f(String s, Integer a) { } }  =>  ok
+!class X<E extends Integer> { void f(E a) { a += (1 + 2); } }  =>  1:49: prob.found.req
+!class X<E extends Integer> { void f(E a) { a += 1 + 2; } }  =>  1:51: prob.found.req
+!class X<E extends Integer> { void f(E a) { a += 1; } }  =>  1:49: prob.found.req
+!class X<E extends Integer> { void f(E a) { a++; } }  =>  ok
+!class X<E extends Integer> { void f(E a) { a = a + 1; } }  =>  1:50: prob.found.req
+!class X<E extends Integer> { void f(E a) { a = (a + 1); } }  =>  1:51: prob.found.req
+!class X<E extends String> { void f(E a) { a += (1 + "a"); } }  =>  ok
+!class X<E extends Integer> { void f(int i, E a) { i += (a + 1); i = (a + 1); long k = (a); i += a++; } }  =>  ok
+!interface I<T> { default T m(T p) { return null; } } abstract class C<T> implements I<T> { public Object m(Object p) { return null; } }  =>  ok
+!interface I<T> { default T m(T p) { return null; } } class C<T> implements I<T> { public Object m(Object p) { return null; } }  =>  ok
+!interface I<T> { default T m(T p) { return null; } } abstract class C<T> implements I<T> { public Object m(Object p) { return null; } } class D extends C<D> { }  =>  1:137: override.incompatible.ret
+!class D extends C<D> { } interface I<T> { default T m(T p) { return null; } } abstract class C<T> implements I<T> { public Object m(Object p) { return null; } }  =>  1:1: override.incompatible.ret
+!class D extends C<D> { } interface I<T> { default T m(T p) { return null; } } class C<T> implements I<T> { public Object m(Object p) { return null; } }  =>  1:1: override.incompatible.ret
+!class D extends C<D> { } interface I<T> { default T m(T p) { return null; } } abstract class C<T> implements I<T> { public T m(Object p) { return null; } }  =>  ok
+!class D extends C<D> { } interface I<T> { default T m(T p) { return null; } } class C<T> implements I<T> { public T m(Object p) { return null; } }  =>  ok
+!class D extends C<D> { } interface I<T> { T m(T p); } abstract class C<T> implements I<T> { public T m(Object p) { return null; } }  =>  ok
+!class D extends C<D> { } interface I<T> { T m(T p); } class C<T> implements I<T> { public T m(Object p) { return null; } }  =>  ok
+!abstract class D extends C<D> { } interface I<T> { T m(T p); } abstract class C<T> implements I<T> { public T m(Object p) { return null; } }  =>  ok
+!class D extends C<D> { } interface I<T> { void m(T p); } abstract class C<T> implements I<T> { public void m(Object p) { } }  =>  ok
+!class D extends C<D> { } abstract class I<T> { void m(T p) { } } abstract class C<T> extends I<T> { public void m(Object p) { } }  =>  ok
+!class D extends C<D> { } abstract class I<T> { abstract void m(T p); } abstract class C<T> extends I<T> { public void m(Object p) { } }  =>  ok
+!class E extends D<String> { } abstract class D<T> extends C<D> { } interface I<T> { default T m(T p) { return null; } } class C<T> implements I<T> { public T m(Object p) { return null; } }  =>  ok
+!class E extends D<String> { } abstract class D<T> extends C<D> { } interface I<T> { default T m(T p) { return null; } } class C<T> implements I<T> { public Object m(Object p) { return null; } }  =>  1:40: override.incompatible.ret
+!class E extends D { } abstract class D extends C<D> { } interface I<T> { default T m(T p) { return null; } } class C<T> implements I<T> { public Object m(Object p) { return null; } }  =>  1:32: override.incompatible.ret
+!class X<E extends String> { void f(E a) { a += 1; a += "b"; a += a; a = a + ""; } }  =>  1:45: operator.cant.be.applied.1
+!class X<E extends String> { void f(E a) { a += 1; a += "b"; a += a; } }  =>  1:45: operator.cant.be.applied.1
+!class X { void f(CharSequence a) { a += "b"; } }  =>  ok
+!class X { void f(CharSequence a) { a += ("b"); } }  =>  ok
+!class X { void f(Object a) { a += ("b"); } }  =>  ok
+!class X { void f(Object a) { a += 1; } }  =>  1:32: operator.cant.be.applied.1
+!class X { void f(Object a, String b) { a += b; } }  =>  ok
+!class X { void f(Object[] a, String b) { a += (b); } }  =>  1:47: prob.found.req
+!class X { void f(Comparable<String> a, String b) { a += b; } }  =>  ok
+!class X { void f(Comparable<Integer> a, String b) { a += b; } }  =>  1:58: prob.found.req
+!class X { void f(Integer a, String b) { a += b; } }  =>  1:46: prob.found.req
+!class X<T> { void f(T a, String b) { a += b; } }  =>  ok
+!class X<T extends Comparable<T>> { void f(T a, String b) { a += b; } }  =>  ok
+!class X<T extends Integer> { void f(T a, String b) { a += b; } }  =>  1:59: prob.found.req
+!class X<T extends Integer> { void f(T a, String b) { a += (b); } }  =>  1:59: prob.found.req
+!class X<T extends Integer> { void f(T a, String b) { a++; a += 1L; } }  =>  1:64: prob.found.req
+!class X<T extends Integer> { void f(T a, String b) { int i = 1; i += a; i <<= a; a <<= 1; } }  =>  1:88: prob.found.req
+!class X<T extends Boolean> { void f(T a, String b) { a |= true; } }  =>  1:59: prob.found.req
+!class X<T extends Boolean> { void f(T a, String b) { a |= a; } }  =>  1:59: prob.found.req
+!class I<T> { I<T> m(I<?> i) { return null; } T x; void f(I<Integer> j) { Integer t = j.m(new I()).x; } }  =>  ok
+!class I<T> { I<T> m(I<?>[] i) { return null; } T x; void f(I<Integer> j) { Integer t = j.m(new I[1]).x; } }  =>  ok
+!class I<T> { I<T> m(I<? extends Object> i) { return null; } T x; void f(I<Integer> j) { Integer t = j.m(new I()).x; } }  =>  ok
+!class I<T> { I<T> m(I<? extends T> i) { return null; } T x; void f(I<Integer> j) { Integer t = j.m(new I()).x; } }  =>  1:108: prob.found.req
+!class I<T extends Number> { I<T> m(I<? extends Number> i) { return null; } T x; void f(I<Integer> j) { Integer t = j.m(new I()).x; } }  =>  1:128: prob.found.req
+!class I<T> { I<T> m(I<I<?>> i) { return null; } T x; void f(I<Integer> j) { Integer t = j.m(new I()).x; } }  =>  1:101: prob.found.req
+!class I<T> { I<T> m(I<? super Integer> i) { return null; } T x; void f(I<Integer> j) { Integer t = j.m(new I()).x; } }  =>  1:112: prob.found.req
+!class I<T> { I<T> m(I<T> i) { return null; } I<T> m(Object i) { return null; } T x; void f(I<Integer> j) { Integer t = j.m(new I()).x; } }  =>  1:132: prob.found.req
+!class I<T> { I<T> m(I<T> i) { return null; } T x; void f(I<Integer> j, boolean b) { Integer t = j.m(b ? new I() : null).x; } }  =>  1:120: prob.found.req
+!class I<T> { I<T> m(I<T> i) { return null; } T x; void f(I<Integer> j, boolean b) { Integer t = j.m(b ? new I() : j).x; } }  =>  1:117: prob.found.req
+!class I<T> { I<T> m(I<T> i) { return null; } T x; void f(I<Integer> j, int b) { Integer t = j.m(switch (b) { case 1 -> new I(); default -> null; }).x; } }  =>  1:148: prob.found.req
+!class I<T> { I<T> m(I<T> i) { return null; } T x; void f(I<Integer> j, I<Integer> b) { Integer t = j.m((I<Integer>) new I()).x; I k; t = j.m(k = b).x; } }  =>  1:148: prob.found.req
+!class I<T> { I<T> m(int k, I<T>... i) { return null; } T x; void f(I<Integer> j) { Integer t = j.m(1, new I(), j).x; } }  =>  1:114: prob.found.req
+!class I<T> { I<T> m(int k, I<T>... i) { return null; } T x; void f(I<Integer> j) { Integer t = j.m(1, new I[2]).x; } }  =>  1:112: prob.found.req
+!class I<T> { static <A> void n() { } I<T> m(I<T>[] i) { return null; } T x; void f(I<Integer> j) { Integer t = j.m(new I[1]).x; } }  =>  1:129: prob.found.req
+!class I<T> { T x; I(I<T> i) { } void f(I<Integer> j) { Integer t = new I<Integer>(new I(null)).x; } }  =>  ok
+!class A { A(int i) { } String s(Object o) { return ""; } } class B { B(A a) { } void g() { new B(new A(q())); new B(new A((int) q(), 1)); } }  =>  1:120: cant.resolve.location.args
+!class A { A(int i) { } String s(Object o) { return ""; } } class B { B(A a) { } void g() { new B(new A(q(), 1).s("")); } }  =>  1:120: cant.resolve.location.args
+!class A { A(int i) { } String s(Object o) { return ""; } } class B { B(A a) { } void g() { new B(new A(q()).s("")); } }  =>  1:104: cant.apply.symbol
+!class C0<E, T> { void m5(long p, E q) { } } class C1<E, U> extends C0<Integer[], U> { void m5(long p, Integer[] q) { } } class D { void f() { new C1().m5(1, "a"); } }  =>  ok
+!class C0<E, T> { void m5(long p, E q) { } } class C1<E, U> extends C0<Integer[], U> { void m5(long p, Integer[] q) { } } class D { void f(C1<String, String> c) { c.m5(1, "a"); } }  =>  1:164: cant.apply.symbol
+!class C0<E, T> { void m5(long p, E q) { } } class C1<E, U> extends C0<Integer[], U> { void m5(long p, Integer[] q) { } } class D extends C1 { void f() { m5(1, "a"); } }  =>  ok
+!class C0<E, T> { void m5(long p, E q) { } } class C1<E, U> extends C0<Integer[], U> { void m5(long p, Integer[] q) { } } class D extends C1 { void f() { super.m5(1, "a"); this.m5(1, "a"); } }  =>  ok
+!class C0<E> { void m5(E q) { } } class C1<U> extends C0<U> { void m5(U q) { } } class D { void f() { new C1().m5("a"); } }  =>  ok
+!class C0<E> { void m5(E q) { } } class C1<U extends String> extends C0<U> { void m5(U q) { } } class D { void f() { new C1().m5("a"); new C1().m5(1); } }  =>  ok
+!interface I0<U> { String m1(U p); } abstract class C0<E extends CharSequence> implements I0<E> { public abstract String m1(E p); } class C4 extends C0 { public String m1(CharSequence p) { return null; } }  =>  ok
+!interface I0<U> { String m1(U p); } abstract class C0<E extends CharSequence> implements I0<E> { public abstract String m1(E p); } class C4 extends C0 { public String m1(Object p) { return null; } }  =>  1:132: does.not.override.abstract
+!interface I0<U> { String m1(U p); } abstract class C0<E extends CharSequence> implements I0<E> { public abstract String m1(E p); } class C4 extends C0 { }  =>  1:132: does.not.override.abstract
+!interface I0<U> { String m1(U p); } abstract class C0<E extends CharSequence> implements I0<E> { public abstract String m1(E p); } class C4 extends C0<String> { public String m1(String p) { return null; } }  =>  ok
+!interface I0<U> { String m1(U p); } abstract class C0<E extends CharSequence> implements I0<E> { } class C4 extends C0 { public String m1(CharSequence p) { return null; } }  =>  1:100: does.not.override.abstract
+!class A<T> { T m(T p) { return p; } } class B<T> extends A<T> { Object m(Object p) { return p; } } class D { void f(B<String> b) { String s = b.m("a"); } }  =>  ok
+!class A<T> { void m(T p) { } } class B<T> extends A<T> { void m(Object p) { } } class D { void f(B<String> b, B c, B<Object> d, B<?> e, B<? super String> g) { b.m("a"); b.m(1); c.m(1); d.m(1); e.m(1); g.m(1); g.m("s"); } }  =>  ok
+!class A<T> { T m(T p) { return p; } } class B<T> extends A<T> { T m(Object p) { return null; } } class D { void f(B<String> b) { String s = b.m("a"); Object t = b.m(1); } }  =>  ok
+!class A<T> { void m(T p) { } } class B<T extends Number> extends A<T> { void m(T p) { } } class D { void f(B<Integer> b, B<?> c, B<? extends Integer> d) { b.m(1); c.m(null); d.m(null); } }  =>  ok
+!class A<T> { void m(T[] p) { } } class B<T> extends A<T> { void m(Object[] p) { } } class D { void f(B<String> b, B<int[]> c) { b.m(null); c.m(new int[1][]); b.m(new Integer[1]); } }  =>  ok
+!interface I<E> { default void m(E p) { } } interface J<T> extends I<T> { default void m(Object p) { } } class C implements J<String> { public void m(String p) { } }  =>  1:105: name.clash.same.erasure.no.override
+!interface I<E> { default void m(E p) { } } interface J<T> extends I<T> { default void m(Object p) { } } class C implements J<String> { public void m(Object p) { } }  =>  1:105: name.clash.same.erasure.no.override
+!interface I<E> { void m(E p); } interface J<T> extends I<T> { void m(Object p); } class C implements J<String> { public void m(String p) { } }  =>  1:83: does.not.override.abstract
+!interface I<E> { void m(E p); } interface J<T> extends I<T> { void m(Object p); } class C implements J<String> { public void m(Object p) { } }  =>  1:83: does.not.override.abstract
+!interface I<E> { default void m(E p) { } } interface J<T> extends I<T> { void m(Object p); } class C implements J<String> { public void m(String p) { } }  =>  1:94: does.not.override.abstract
+!interface I<E> { void m(E p); } interface J<T> extends I<T> { default void m(Object p) { } } class C implements J<String> { public void m(String p) { } }  =>  1:94: name.clash.same.erasure.no.override
+!interface I<E> { void m(E p); } interface J<T> extends I<T> { default void m(Object p) { } } class C implements J<String> { public void m(Object p) { } }  =>  1:94: does.not.override.abstract
+!interface I<E> { void m(E p); } interface J<T> extends I<T> { default void m(Object p) { } } class C implements J<String>, I<String> { public void m(String p) { } }  =>  1:94: name.clash.same.erasure.no.override
+!interface I<E> { void m(E p); } interface J<T> extends I<T> { default void m(Object p) { } } abstract class C implements J<String> { public void m(String p) { } }  =>  1:103: name.clash.same.erasure.no.override
+!abstract class I<E> { void m(E p) { } } abstract class J<T> extends I<T> { abstract void m(Object p); } class C extends J<String> { public void m(String p) { } }  =>  1:105: does.not.override.abstract
+!abstract class I<E> { void m(E p) { } } abstract class J<T> extends I<T> { abstract void m(Object p); } class C extends J<String> { public void m(Object p) { } }  =>  1:105: name.clash.same.erasure.no.override
+!abstract class I<E> { void m(E p) { } } abstract class J<T> extends I<T> { abstract void m(Object p); } abstract class C extends J<String> { }  =>  1:114: name.clash.same.erasure.no.override
+!abstract class I<E> { void m(E p) { } } abstract class J<T> extends I<T> { void m(Object p) { } } abstract class C extends J<String> { void m(String p) { } }  =>  1:141: name.clash.same.erasure.no.override.1
+!abstract class I<E> { abstract void m(E p); } abstract class J<T> extends I<T> { abstract void m(Object p); } abstract class C extends J<String> { void m(String p) { } }  =>  1:120: name.clash.same.erasure.no.override
+!abstract class I<E> { abstract void m(E p); } abstract class J<T> extends I<T> { abstract void m(Object p); } abstract class C extends J<String> { void m(Object p) { } }  =>  1:120: name.clash.same.erasure.no.override
+!abstract class I<E> { abstract void m(E p); } class J<T> extends I<T> { void m(Object p) { } } class C extends J<String> { }  =>  ok
+!abstract class I<E> { abstract void m(E p); } abstract class J<T> extends I<T> { void m(Object p) { } } class C extends J<String> { }  =>  ok
+!interface I<E> { E m(E p, E q); } class A<T, U extends Comparable> implements I<U> { public Comparable m(Comparable p, Comparable q) { return null; } } class B extends A<Integer, String> { }  =>  1:157: override.incompatible.ret
+!interface I<E> { E m(E p, E q); } abstract class A<T, U extends Comparable> implements I<U> { public Comparable m(Comparable p, Comparable q) { return null; } } class B extends A<Integer, String> { }  =>  1:166: override.incompatible.ret
+!interface I<E> { E m(E p, E q); } abstract class A<T, U extends Comparable> implements I<U> { public abstract Comparable m(Comparable p, Comparable q); } class B extends A<Integer, String> { }  =>  1:159: does.not.override.abstract
+!interface I<E> { E m(E p, E q); } abstract class A<T, U extends Comparable> implements I<U> { public abstract Comparable m(Comparable p, Comparable q); } abstract class B extends A<Integer, String> { }  =>  1:168: override.incompatible.ret
+!abstract class I<E> { abstract E m(E p, E q); } class A<T, U extends Comparable> extends I<U> { public Comparable m(Comparable p, Comparable q) { return null; } } class B extends A<Integer, String> { }  =>  1:168: override.incompatible.ret
+!interface I<T> { T m(T p); } class C<U> implements I<U> { public Object m(Object p) { return null; } } class D { void f(C<String> c) { String s = c.m(null); } }  =>  1:150: prob.found.req
+!interface I<T> { T m(T p); } class C<U> implements I<U> { public Object m(Object p) { return null; } } class D { void f(C<String> c) { String s = c.m("a"); } }  =>  1:150: prob.found.req
+!interface I<T> { default T m(T p) { return null; } } class C<U> implements I<U> { public Object m(Object p) { return null; } } class D { void f(C<String> c) { String s = c.m("a"); } }  =>  1:174: prob.found.req
+!interface I<T> { default T m(T p) { return null; } } abstract class C<U> implements I<U> { public Object m(Object p) { return null; } } class D { void f(C<String> c) { String s = c.m("a"); } }  =>  1:183: prob.found.req
+!interface I<T> { T m(T p); } abstract class C<U> implements I<U> { public Object m(Object p) { return null; } } class D { void f(C<String> c) { String s = c.m("a"); } }  =>  1:159: prob.found.req
+!interface I<T> { T m(T p); } abstract class C<U> implements I<U> { public abstract Object m(Object p); } class D { void f(C<String> c) { String s = c.m("a"); } }  =>  ok
+!interface I<T> { T m(T p); } interface C<U> extends I<U> { Object m(Object p); } class D { void f(C<String> c) { String s = c.m("a"); } }  =>  ok
+!interface I<T> { default T m(T p) { return null; } } interface C<U> extends I<U> { default Object m(Object p) { return null; } } class D { void f(C<String> c) { String s = c.m("a"); } }  =>  ok
+!interface I<T> { T m(T p); } interface C<U> extends I<U> { default Object m(Object p) { return null; } } class D { void f(C<String> c) { String s = c.m("a"); } }  =>  ok
+!interface I<T> { void m(T p); } class C<U> implements I<String> { public void m(String p) { } } class D { void f(C c) { c.m(1); } }  =>  1:122: cant.apply.symbol
+!interface I<T> { default void m(T p) { } } class C<U> implements I<String> { public void m(String p) { } } class D { void f(C c) { c.m(1); } }  =>  ok
+!interface I<T> { int m(T p); } class C<U> implements I<String> { public int m(String p) { return 1; } } class D { void f(C c, Object o) { c.m(o); int i = c.m("a"); c.m(null); } }  =>  1:140: cant.apply.symbol
+!interface I { void m(String p); } abstract class C implements I { public void m(Object p) { } } class D { void f(C c) { c.m("a"); } }  =>  ok
+!interface I { void m(String p); } abstract class C implements I { public int m(Object p) { return 1; } } class D { void f(C c) { int k = c.m("a"); } }  =>  1:141: prob.found.req
+!interface I { default void m(String p) { } } class C implements I { public int m(Object p) { return 1; } } class D { void f(C c) { int k = c.m("a"); } }  =>  1:143: prob.found.req
+!abstract class I<T> { abstract T m(T p); } class C<U> extends I<U> { public Object m(Object p) { return null; } } class D { void f(C<String> c) { String s = c.m("a"); } }  =>  ok
+!abstract class I<T> { abstract T m(T p); } abstract class C<U> extends I<U> { public Object m(Object p) { return null; } } class D { void f(C<String> c) { String s = c.m("a"); } }  =>  ok
+!class I<T> { T m(T p) { return p; } } class C<U> extends I<U> { public Object m(Object p) { return null; } } class E<V> extends C<V> { } class D { void f(E<String> c) { String s = c.m("a"); } }  =>  ok
+!interface I<T> { T m(T p); } class C<U> implements I<U> { public Object m(Object p) { return null; } } class E<V> extends C<V> implements I<V> { } class D { void f(E<String> c) { String s = c.m("a"); } }  =>  1:194: prob.found.req
+!interface I<T> { T m(T p); } class C<U> implements I<U> { public Object m(Object p) { return null; } } class E<V> extends C<V> { public Object m(Object p) { return null; } } class D { void f(E<String> c) { String s = c.m("a"); } }  =>  1:221: prob.found.req
+!class A<T> { T m(T p) { return p; } } class B<T> extends A<T> { Object m(Object p) { return p; } String f(B<String> b) { return b.m("a"); } T g(T t) { return m(t); } T h(T t) { return this.m(t); } }  =>  1:168: prob.found.req
+!class X { void f(Object[] a) { for (String s : (a)) { } } }  =>  1:48: prob.found.req
+!class X { void f(Object[] a) { for (String s : a) { } } }  =>  1:48: prob.found.req
+!class X { void f(Object[] a, boolean b) { for (String s : (b ? a : a)) { } } }  =>  1:59: prob.found.req
+!class X { void f(Object[] a, boolean b) { for (String s : b ? a : a) { } } }  =>  1:61: prob.found.req
+!class X { void f(Object[] a, boolean b) { for (String s : (b)) { } } }  =>  1:59: foreach.not.applicable.to.type
+!class X { void f(Object[] a, boolean b) { for (int s : ((a))) { } } }  =>  1:56: prob.found.req
+!class I<T> { } class D { void f(I<I<? super Object>> a) { I<I<Object>> b = a; } }  =>  ok
+!class I<T> { } class D { void f(I<I<Object>> a) { I<I<? super Object>> b = a; } }  =>  ok
+!class I<T extends Number> { } class D { void f(I<I<? super Number>> a) { } }  =>  1:51: not.within.bounds
+!class I<T extends Number> { } class J<T> { } class D { void f(J<I<? super Number>> a) { J<I<Number>> b = a; } }  =>  ok
+!class I<T extends Number> { } class J<T> { } class D { void f(J<I<? super Object>> a) { J<I<Number>> b = a; } }  =>  1:67: not.within.bounds
+!class I<T extends Number> { } class J<T> { } class D { void f(I<? super Number> a) { I<Number> b = a; } }  =>  ok
+!class I<T> { } class D { void f(I<? super Object> a) { I<Object> b = a; } }  =>  ok
+!class I<T> { } class D { void f(I<I<? extends Object>> a) { I<I<?>> b = a; I<I<Object>> c = a; } }  =>  1:93: prob.found.req
+!class I<T extends Integer> { } class J<T> { } class D { void f(J<I<? extends Integer>> a) { J<I<Integer>> b = a; } }  =>  1:111: prob.found.req
+!class I<T> { } class D { void f(I<? extends I<? super Object>> a) { I<? extends I<Object>> b = a; } }  =>  ok
+!class I<T> { } class D { void f(I<? super I<? super Object>> a) { I<? super I<Object>> b = a; } }  =>  ok
+!class I<T> { } class J<U extends I<I<? super Object>>> { } class D { void f(J<I<I<Object>>> a) { } }  =>  ok
+!class I<T> { } class D { void g(I<I<Object>> a) { } void g(I<I<? super Object>> a) { } }  =>  1:58: already.defined
+!class I<T> { } class E { void g(I<I<Object>> a) { } } class D extends E { @Override void g(I<I<? super Object>> a) { } }  =>  ok
+!class I<T> { } class D { void f(I<I<? super Object>[]> a) { I<I<Object>[]> b = a; } }  =>  ok
+!class I<T> { } class D { void f(I<? super Object>[] a) { I<Object>[] b = a; } }  =>  ok
+!class I<T> { } class D<U> { void f(I<I<? super U>> a) { I<I<U>> b = a; } }  =>  1:69: prob.found.req
+!class I<T extends Comparable<T>> { } class J<T> { } class D { void f(J<I<? super String>> a) { J<I<String>> b = a; } }  =>  1:113: prob.found.req
+!interface I<E> { E m(I<E> p); } class A<E> implements I<E> { public Object m(I p) { return null; } } class B<E extends Comparable> extends A<E> { public Object m(I p) { return null; } }  =>  1:169: override.incompatible.ret
+!interface I<E> { E m(I<E> p); } class A<E> implements I<E> { public Object m(I p) { return null; } } class B<E extends Comparable> extends A<E> { }  =>  1:106: override.incompatible.ret
+!interface I<E> { E m(I<E> p); } class A<E> implements I<E> { public Object m(I p) { return null; } } class B extends A<String> { public Object m(I p) { return null; } }  =>  1:152: override.incompatible.ret
+!interface I<E> { E m(I<E> p); } class A<E> implements I<E> { public Object m(I p) { return null; } } class B extends A<String> implements I<String> { public Object m(I p) { return null; } }  =>  1:173: override.incompatible.ret
+!interface I<U> { default U m(I<I> p) { return null; } } interface J<U> extends I<U> { default Comparable m(I p) { return null; } } class C implements J<Character> { char g() { return m(null); } }  =>  ok
+!interface I<U> { default U m(I<I> p) { return null; } } interface J<U> extends I<U> { default Comparable m(I p) { return null; } } class C implements J<Character> { void f(J<Character> j, J<Comparable> k, J l) { char g = j.m(null); Comparable c = k.m(null); Object o = l.m(null); } }  =>  1:225: prob.found.req
+!interface I<U> { default U m(I<I> p) { return null; } } interface J<U> extends I<U> { default Comparable m(I p) { return null; } } class C implements J<Character> { public Comparable m(I p) { return null; } }  =>  1:184: override.incompatible.ret
+!interface I<U> { default U m(I<I> p) { return null; } } interface J<U> extends I<U> { default Comparable m(I p) { return null; } } class E implements J<Character> { } class C extends E { public Comparable m(I p) { return null; } }  =>  1:206: override.incompatible.ret
+!class X { void f(boolean b) { char v = b ? new X() : g(); } }  =>  1:44: prob.found.req
+!class X { void f(boolean b) { char v = b ? "a" : g(); } }  =>  1:44: prob.found.req
+!class X { void f(boolean b) { char v = b ? "a" : x; } }  =>  1:44: prob.found.req
+!class X { void f(boolean b) { String v = b ? 5 : g(); } }  =>  1:46: prob.found.req
+!class X { void f(boolean b) { String v = b ? 5 : 1 + true; } }  =>  1:46: prob.found.req
+!class X { void f(boolean b) { int v = b ? 5L : 1 + true; } }  =>  1:43: prob.found.req
+!class X { void f(boolean b) { int v = b ? 1.5 : g(); } }  =>  1:43: prob.found.req
+!class X { void f(boolean b) { String v = b ? new X() : (5 + true); } }  =>  1:46: prob.found.req
+!class X { void f(boolean b) { String v = b ? new X() : new Y(); } }  =>  1:46: prob.found.req
+!class X { String f(boolean b) { return b ? new X() : g(); } }  =>  1:44: prob.found.req
+!class X { void f(boolean b) { f(b ? new X() : g()); } }  =>  1:31: cant.apply.symbol
+!class X { void f(int b) { String v = switch (b) { case 1 -> new X(); default -> g(); }; } }  =>  1:61: prob.found.req
+!class X { void f(int b) { int v = switch (b) { case 1 -> new X(); default -> g(); }; } }  =>  1:58: prob.found.req
+!class X { void f(boolean b) { String v = b ? (b ? 5 : g()) : 6; } }  =>  1:51: prob.found.req
+!class X { void f(boolean b) { String v = b ? (b ? "a" : 6) : g(); } }  =>  1:57: prob.found.req
+!class X { void f(boolean b) { String v = b ? g() : 6; } }  =>  1:46: cant.resolve.location.args
+!class X { void f(boolean b) { String v = b ? switch (1) { default -> 5; } : g(); } }  =>  1:70: prob.found.req
+!class X { void f(boolean b) { int v = b ? 'a' : g(); byte w = b ? 300 : h(); } }  =>  1:49: cant.resolve.location.args
+!class X { void f(boolean b) { String v = 5 ? 6 : g(); } }  =>  1:42: prob.found.req
+!class X { void f(boolean b) { String v = x ? 6 : g(); } }  =>  1:42: cant.resolve.location
+!class X { void f(boolean b) { String[] v = { b ? 6 : g() }; } }  =>  1:50: prob.found.req
+!class X { void f(boolean b) { int v = (b ? 'a' : g()) + "a"; } }  =>  1:50: cant.resolve.location.args
+!class X { void f(boolean b) { byte v = 0; v = b ? 1.5 : g(); v += b ? "a" : g(); } }  =>  1:51: prob.found.req
+!class X { void f(boolean b) { if (b ? 1 : g()) { } } }  =>  1:39: prob.found.req
+!class X { void f(boolean b) { long k = b ? 1 : (byte) g(); int[] a = b ? 1 : (byte) g(); } }  =>  1:55: cant.resolve.location.args
+!interface I<U> { default U m(U p) { return null; } } class C<U extends Comparable> implements I<U> { public Comparable m(Comparable p) { return null; } } class D { void f(C<Integer> c) { Integer i = c.m(null); } }  =>  ok
+!interface I<U> { default U m(U p) { return null; } } class C<U extends Comparable> implements I<U> { public Comparable m(Comparable p) { return null; } } class D { void f(C<Integer> c) { Integer i = c.m(1); } }  =>  ok
+!interface I<U> { default U m(U p) { return null; } } class C<U> implements I<U> { public Object m(Object p) { return null; } } class D { void f(C<Integer> c) { Integer i = c.m(1); } }  =>  1:176: prob.found.req
+!interface I<U> { U m(U p); } class C<U extends Comparable> implements I<U> { public Comparable m(Comparable p) { return null; } } class D { void f(C<Integer> c) { Integer i = c.m(1); } }  =>  1:179: prob.found.req
+!interface I<U> { U m(U p); } class C<U extends Number> implements I<U> { public Number m(Number p) { return null; } } class D { void f(C<Integer> c) { Integer i = c.m(1); } }  =>  1:167: prob.found.req
+!interface I<U> { default U m(U p) { return null; } } class C<U extends Number> implements I<U> { public Number m(Number p) { return null; } } class D { void f(C<Integer> c) { Integer i = c.m(1); } }  =>  ok
+!interface I<U> { default U m(U p) { return null; } } class C<U extends Number> implements I<U> { public U m(Number p) { return null; } } class D { void f(C<Integer> c) { Integer i = c.m(1); } }  =>  ok
+!interface I<U> { default void m(U p) { } } class C<U extends Number> implements I<U> { public void m(Number p) { } } class D { void f(C<Integer> c) { int i = c.m(1); } }  =>  1:162: prob.found.req

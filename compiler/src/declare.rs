@@ -760,7 +760,7 @@ impl Checker<'_, '_> {
     /// Can `import static` name this member?
     fn static_member(&mut self, class: u32, name: u32) -> bool {
         matches!(self.find_field(class, name, class, STAT), Found::One(_) | Found::Many)
-            || self.methods_in(class, name).iter().any(|m| {
+            || self.methods_in(class, name, ERR).iter().any(|m| {
                 let x = &self.methods[*m as usize];
                 x.flags & STAT != 0 && self.accessible(x.flags, x.class, class)
             })
@@ -1672,7 +1672,7 @@ impl Checker<'_, '_> {
         !self.methods[m as usize].vars.is_empty() || self.params[p.0..p.1].iter().any(|t| self.is_generic(*t))
     }
     /// Do two methods have the same parameters at run time?
-    fn same_erasure(&mut self, a: u32, b: u32) -> bool {
+    pub fn same_erasure(&mut self, a: u32, b: u32) -> bool {
         let (p, q) = (self.written_params(a), self.written_params(b));
         p.1 - p.0 == q.1 - q.0 && (0..p.1 - p.0).all(|i| self.erased(self.params[p.0 + i]) == self.erased(self.params[q.0 + i]))
     }
@@ -1810,9 +1810,15 @@ impl Checker<'_, '_> {
         false
     }
     /// The method of `class` itself with the name and parameters that `m` has in `site`, or `NONE`.
+    /// Does `a` replace `b` in the class `site`? If it does so in its own class, a raw type between the two
+    /// does not matter.
+    fn replaces(&mut self, a: u32, b: u32, site: u32) -> bool {
+        let (c, d) = (self.methods[a as usize].class, self.methods[b as usize].class);
+        self.same_signature(a, b, site) || c != site && !self.has(c, FACE) && self.above[c as usize].contains(&d) && self.same_signature(a, b, c)
+    }
     fn own(&mut self, class: u32, m: u32, site: u32) -> u32 {
         let mut o = self.method_of[self.methods[m as usize].name as usize];
-        while o != NONE && !(self.methods[o as usize].class == class && self.same_signature(o, m, site)) {
+        while o != NONE && !(self.methods[o as usize].class == class && self.replaces(o, m, site)) {
             o = self.methods[o as usize].next
         }
         o
@@ -1827,7 +1833,7 @@ impl Checker<'_, '_> {
         while o != NONE {
             let x = &self.methods[o as usize];
             let (next, c) = (x.next, x.class);
-            if x.flags & (STAT | PRIV) == 0 && self.above[class as usize].contains(&c) && (o == m || self.replaceable(m, c) && self.same_signature(o, m, class)) {
+            if x.flags & (STAT | PRIV) == 0 && self.above[class as usize].contains(&c) && (o == m || self.replaceable(m, c) && self.replaces(o, m, class)) {
                 let better = match best {
                     NONE => true,
                     b => {
@@ -1853,14 +1859,18 @@ impl Checker<'_, '_> {
         let mut c = class;
         while c != NONE {
             let o = self.own(c, m, class);
-            if o != NONE && (c == class || self.methods[o as usize].flags & PRIV == 0) && self.result_fits(o, m, class) {
-                return self.methods[o as usize].flags & ABS == 0;
+            if o != NONE && (c == class || self.methods[o as usize].flags & PRIV == 0) {
+                // In a superclass, the result only had to fit there. Whether it still does is checked later.
+                let there = c != class && self.above[c as usize].contains(&self.methods[m as usize].class) && self.same_signature(o, m, c);
+                if there || self.result_fits(o, m, class) {
+                    return o != m;
+                }
             }
             c = self.classes[c as usize].sup
         }
         false
     }
-    fn result_fits(&mut self, m: u32, other: u32, site: u32) -> bool {
+    pub fn result_fits(&mut self, m: u32, other: u32, site: u32) -> bool {
         let start = self.params.len();
         let (a, b) = self.pair(m, other, site);
         self.params.truncate(start);
@@ -1982,20 +1992,24 @@ impl Checker<'_, '_> {
                     continue;
                 }
                 // `a` comes from a type that stands before the one that `b` comes from.
-                let from = |x: &mut Self, s: u32, m: u32, c: u32, f: u16| x.above[s as usize].contains(&c) && (f & STAT != 0 || x.implementation(s, m) == m);
+                let from = |x: &mut Self, s: u32, m: u32, o: u32, c: u32, f: u16| {
+                    x.above[s as usize].contains(&c) && {
+                        let i = x.implementation(s, m);
+                        // What replaces it there because of the erased parameters may no longer do so here.
+                        f & STAT != 0 || i == m || i == o && (x.has(x.methods[o as usize].class, FACE) || x.methods[o as usize].flags & ABS != 0)
+                    }
+                };
                 let plain = |x: &Self, m: u32, c: u32, f: u16| !x.has(c, FACE) && f & ABS == 0 && !x.takes_generic(m);
                 if !bodies
                     && !(raw && (plain(self, a, c, f) || plain(self, b, d, g)))
                     && self.same_erasure(a, b)
                     && !self.same_signature(a, b, class)
                     && !self.same_signature(b, a, class)
-                    && !(self.above[c as usize].contains(&d) && self.same_signature(a, b, c))
-                    && !(self.above[d as usize].contains(&c) && self.same_signature(b, a, d))
                     && direct
                         .iter()
-                        .any(|(s, t)| (s != t || c == d || !self.above[d as usize].contains(&c)) && from(self, *s, a, c, f) && from(self, *t, b, d, g))
+                        .any(|(s, t)| (s != t || c == d || !self.above[d as usize].contains(&c)) && from(self, *s, a, b, c, f) && from(self, *t, b, a, d, g))
                 {
-                    if self.own(class, b, class) == NONE {
+                    if self.own(class, b, class) == NONE || c != d && f & STAT == 0 && self.above[c as usize].contains(&d) && self.same_signature(a, b, c) {
                         self.error(E::SameErasureAbove, at);
                         return true;
                     }
@@ -2229,7 +2243,12 @@ impl Checker<'_, '_> {
                 continue;
             }
             let (a, b) = (self.methods[i as usize].class, self.methods[m as usize].class);
-            if self.above[a as usize].contains(&b) && self.same_signature(i, m, a) {
+            // The class of `i` has checked this already, but there the result can be a type variable.
+            let known = self.above[a as usize].contains(&b) && self.same_signature(i, m, a);
+            if known {
+                if !self.has(a, FACE) && !self.classes[b as usize].params.is_empty() && !self.check_override(i, m, at, class) {
+                    return;
+                }
                 continue;
             }
             if !self.has(a, FACE) {

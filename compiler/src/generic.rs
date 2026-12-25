@@ -168,7 +168,16 @@ impl Checker<'_, '_> {
         if args.contains(&ERR) {
             return ERR;
         }
-        self.made(Kind::Of(class, 0), args)
+        let mut args = args.to_vec();
+        for (i, a) in args.iter_mut().enumerate() {
+            // Above `Object`, or above what the parameter may be at most, there is nothing else.
+            if let Kind::Wild(SUPER, of) = self.types[*a as usize]
+                && self.classes[class as usize].params.get(i).is_some_and(|v| self.g.vars[*v as usize].upper == of)
+            {
+                *a = of
+            }
+        }
+        self.made(Kind::Of(class, 0), &args)
     }
     pub fn wild(&mut self, mode: u8, of: Ty) -> Ty {
         // A wildcard in the place of a variable inside a wildcard.
@@ -930,7 +939,8 @@ impl Checker<'_, '_> {
         let own = self.this_type(x);
         let (pattern, found) = (self.super_type(own, y), self.super_type(a, y));
         let (pattern, found, wanted) = (self.args(pattern).to_vec(), self.args(found).to_vec(), self.args(b).to_vec());
-        (0..wanted.len()).any(|i| {
+        // Without arguments if the class extends the raw type.
+        (0..found.len()).any(|i| {
             if self.g.info[pattern[i] as usize].marks & VARIES != 0 {
                 return self.distinct(found[i], wanted[i]);
             }

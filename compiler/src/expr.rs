@@ -11,8 +11,35 @@ use alloc::vec::Vec;
 impl Checker<'_, '_> {
     /// Checks `n` as a value for a variable, result or condition of type `to`.
     pub fn assign(&mut self, n: usize, to: Ty) {
-        if self.expr(n) != ERR && to != ERR {
+        let first = self.p.errors.len();
+        let t = self.expr(n);
+        if t != ERR && to != ERR {
             self.fit(n, to);
+        } else if to != ERR && matches!(self.kind(n), Cond | SwitchExpr) {
+            // One part is wrong. `javac` has compared those in front of it by then.
+            let before = self.p.errors.len();
+            self.fit_parts(n, to);
+            for i in before..self.p.errors.len() {
+                let at = self.p.errors[i].1;
+                let place = first + self.p.errors[first..i].iter().position(|e| e.1 > at).unwrap_or(i - first);
+                self.p.errors[place..=i].rotate_right(1)
+            }
+        }
+    }
+    fn fit_parts(&mut self, n: usize, to: Ty) {
+        let parts = match self.kind(n) {
+            Cond => {
+                let (_, a, b) = self.arms(n);
+                alloc::vec![a, b]
+            }
+            SwitchExpr => self.results(n),
+            _ => {
+                self.fit(n, to);
+                return;
+            }
+        };
+        for p in parts {
+            self.fit_parts(p, to)
         }
     }
     /// Can the checked expression `n` be given to something of type `to`? Reports it if not. A switch
@@ -234,9 +261,11 @@ impl Checker<'_, '_> {
                     let (own, r) = (self.as_box(t), self.as_box(r));
                     match operator(self.op(n), own, r) {
                         None => self.error(E::BinaryOperator, self.tok(n)),
-                        Some((_, T_STRING)) if self.subtype(T_STRING, t) => t,
-                        Some((_, T_STRING)) => self.error_at(E::Incompatible, n - 1),
-                        Some((_, of)) if is_box(own) && (own != t || of != unboxed(t)) => self.error_at(E::Incompatible, n - 1),
+                        Some((_, T_STRING)) if self.castable(T_STRING, t) => t,
+                        Some((_, of)) if of == T_STRING || is_box(own) && (own != t || of != unboxed(t)) => {
+                            self.error_before(E::Incompatible, n - 1);
+                            ERR
+                        }
                         Some((on, _)) => {
                             self.changes(l);
                             self.boxes(n - 1, on);
@@ -281,7 +310,7 @@ impl Checker<'_, '_> {
                 if to == T_VOID {
                     self.error(E::VoidHere, self.tok(self.p.tree.before(n - 1)))
                 } else if t == ERR || to == ERR {
-                    ERR
+                    to
                 } else if self.convertible(t, to) {
                     self.boxes(n - 1, to);
                     if let Some(v) = self.value(n - 1)
@@ -292,7 +321,7 @@ impl Checker<'_, '_> {
                     to
                 } else {
                     self.error_before(E::Incompatible, n - 1);
-                    to
+                    ERR
                 }
             }
             InstanceOf => {
@@ -429,10 +458,11 @@ impl Checker<'_, '_> {
         if self.has(c, ABS) {
             return self.error(E::CannotCreate, self.tok(n));
         }
-        if !wrong {
-            self.find_constructor(t, args, self.tok(n), n);
-        }
-        t
+        // With a wrong argument `javac` still looks for a constructor, but says nothing.
+        let before = if wrong { self.p.errors.len() } else { usize::MAX };
+        let found = self.find_constructor(t, args, self.tok(n), n).is_some();
+        self.p.errors.truncate(before);
+        if found { t } else { ERR }
     }
     fn create_array(&mut self, n: usize) -> Ty {
         let (from, to) = self.open(n);

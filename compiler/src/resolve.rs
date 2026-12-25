@@ -46,7 +46,7 @@ enum Pick {
     Wrong(usize),
 }
 /// Can a value be given to a type?
-#[derive(Clone, Copy, PartialEq, PartialOrd)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Fits {
     No,
     /// It goes into a box or comes out of one.
@@ -676,16 +676,23 @@ impl Checker<'_, '_> {
     /// Reports a failed choice, or completes a good one.
     fn settle(&mut self, picked: Pick, args: &[usize], tok: usize, n: usize) -> Option<Seen> {
         let e = match picked {
-            Pick::One(m, spread) => {
+            Pick::One(mut m, spread) => {
                 for (i, a) in args.iter().enumerate() {
                     // A switch expression now learns its type.
                     let t = self.parameter(m, i, spread);
                     self.fit(*a, t);
+                    if self.risky(*a, t) {
+                        // Nobody knows what is in the argument, so nothing is known about the result.
+                        m.ret = self.erased(m.ret)
+                    }
                 }
                 if n != NOWHERE {
                     self.sym[n] = m.m;
                     if spread {
-                        self.marks[n] |= SPREAD
+                        self.marks[n] |= SPREAD;
+                        // The new array has the type that this call sees, not the declared one.
+                        let t = self.params_of(m).last().map_or(ERR, |t| *t);
+                        self.ty[n - 1] = self.erased(t)
                     }
                 }
                 return Some(m);
@@ -738,24 +745,33 @@ impl Checker<'_, '_> {
     /// Does an argument fit a parameter? Constants are not narrowed here.
     pub fn accepts(&mut self, n: usize, to: Ty) -> Fits {
         let t = self.ty[n];
-        let parts = match self.kind(n) {
-            SwitchExpr => self.results(n),
-            Cond if t == T_MIXED || self.divided(n) => {
-                let (_, a, b) = self.arms(n);
-                alloc::vec![a, b]
-            }
-            _ if t == ERR || to == ERR || self.assignable(t, to) || self.unchecked(t, to) => return Fits::Yes,
-            _ if self.loose(t, to) => return Fits::Boxed,
-            _ => return Fits::No,
-        };
-        let mut least = Fits::Yes;
-        for p in parts {
-            let f = self.accepts(p, to);
-            if f < least {
-                least = f
-            }
+        if let Some(parts) = self.values_of(n) {
+            return parts.into_iter().map(|p| self.accepts(p, to)).min().unwrap_or(Fits::Yes);
         }
-        least
+        match () {
+            _ if t == ERR || to == ERR || self.assignable(t, to) || self.unchecked(t, to) => Fits::Yes,
+            _ if self.loose(t, to) => Fits::Boxed,
+            _ => Fits::No,
+        }
+    }
+    /// The values an argument gives, if each of them must fit on its own.
+    fn values_of(&mut self, n: usize) -> Option<Vec<usize>> {
+        match self.kind(n) {
+            SwitchExpr => Some(self.results(n)),
+            Cond if self.ty[n] == T_MIXED || self.divided(n) => {
+                let (_, a, b) = self.arms(n);
+                Some(alloc::vec![a, b])
+            }
+            _ => None,
+        }
+    }
+    /// Does an argument fit only because a raw type may be anything?
+    fn risky(&mut self, n: usize, to: Ty) -> bool {
+        let t = self.ty[n];
+        match self.values_of(n) {
+            Some(parts) => parts.into_iter().any(|p| self.risky(p, to)),
+            None => t != ERR && to != ERR && !self.reifiable(to) && !self.assignable(t, to) && self.unchecked(t, to),
+        }
     }
     /// Can `m` be called with these arguments?
     fn applies(&mut self, m: Seen, args: &[usize], spread: bool) -> Fits {
@@ -821,6 +837,22 @@ impl Checker<'_, '_> {
                 }
                 continue;
             }
+            if on > T_OBJECT && fit.len() > 1 {
+                // One of an interface does not count next to the body in a class that replaces it.
+                let class = self.base(on);
+                let both = fit.clone();
+                fit.retain(|m| {
+                    !self.has(self.methods[m.m as usize].class, FACE)
+                        || !both.iter().any(|o| {
+                            let x = &self.methods[o.m as usize];
+                            !self.has(x.class, FACE)
+                                && x.flags & ABS == 0
+                                && self.over(o.m, m.m)
+                                && self.same_signature(o.m, m.m, class)
+                                && (self.methods[m.m as usize].flags & ABS != 0 || self.same_erasure(o.m, m.m))
+                        })
+                });
+            }
             let mut best = fit.clone();
             best.retain(|a| fit.iter().all(|b| self.special(*a, *b, args.len(), spread)));
             // Several with the same parameters come from different supertypes.
@@ -880,7 +912,8 @@ impl Checker<'_, '_> {
         Pick::Many(open.get(1).copied().unwrap_or(open[0]))
     }
     /// The methods with a name that `site` has or inherits. Static ones of interfaces are not inherited.
-    pub fn methods_in(&mut self, site: u32, name: u32) -> Vec<u32> {
+    /// `on` is the type of the value, if there is one.
+    pub fn methods_in(&mut self, site: u32, name: u32, on: Ty) -> Vec<u32> {
         let mut all = Vec::new();
         let mut m = self.method_of.get(name as usize).copied().unwrap_or(NONE);
         while m != NONE {
@@ -897,7 +930,8 @@ impl Checker<'_, '_> {
             }
             m = x.next
         }
-        // Leave out those that another one replaces.
+        // Leave out those that another one replaces. With type arguments, or without the ones they need, both can
+        // be there with different parameters.
         let mut left = all.clone();
         left.retain(|&m| {
             !all.iter().any(|&o| {
@@ -910,9 +944,19 @@ impl Checker<'_, '_> {
                         || a == OBJECT
                         || b != OBJECT && self.has(a, FACE) && !self.has(b, FACE) && self.methods[o as usize].flags & ABS == 0)
                     && self.same_signature(o, m, site)
+                    && self.result_fits(o, m, site)
+                    && (on <= T_OBJECT || self.classes[site as usize].params.is_empty() || self.still_same(o, m, on))
             })
         });
         left
+    }
+    /// Does `a` still replace `b` in the type `on`?
+    fn still_same(&mut self, a: u32, b: u32, on: Ty) -> bool {
+        let (x, y) = (self.seen_method(a, on), self.seen_method(b, on));
+        (0..self.params_of(x).len()).all(|i| {
+            let (p, q) = (self.parameter(x, i, false), self.parameter(y, i, false));
+            p == q || p == self.erased(q)
+        })
     }
     /// Does the current class inherit another method instead of `m`, which the interface `c` has?
     fn replaced_for(&mut self, m: u32, c: u32) -> bool {
@@ -923,7 +967,7 @@ impl Checker<'_, '_> {
             s != c
                 && s != NONE
                 && self.above[s as usize].contains(&owner)
-                && self.methods_in(s, self.methods[m as usize].name).into_iter().any(|o| {
+                && self.methods_in(s, self.methods[m as usize].name, ERR).into_iter().any(|o| {
                     let k = self.methods[o as usize].class;
                     k != owner && self.above[k as usize].contains(&owner) && self.same_signature(o, m, s)
                 })
@@ -955,7 +999,7 @@ impl Checker<'_, '_> {
             for i in 0..self.imports[self.env.file].members.len() {
                 let (class, member) = self.imports[self.env.file].members[i];
                 if member == if all { NONE } else { name } {
-                    for m in self.methods_in(class, name) {
+                    for m in self.methods_in(class, name, ERR) {
                         let x = &self.methods[m as usize];
                         if x.flags & STAT != 0 && self.importable(x.flags, x.class) && !found.contains(&m) {
                             found.push(m)
@@ -988,7 +1032,7 @@ impl Checker<'_, '_> {
             q = NOWHERE;
             // The innermost class with a method of this name counts, whatever its parameters are.
             loop {
-                all = self.methods_in(class, name);
+                all = self.methods_in(class, name, ERR);
                 if !all.is_empty() {
                     break;
                 }
@@ -1015,7 +1059,8 @@ impl Checker<'_, '_> {
                 },
                 _ => return ERR,
             };
-            all = self.methods_in(class, name);
+            let on = self.site_type(place);
+            all = self.methods_in(class, name, on);
         }
         let on = match place {
             _ if class == NONE => T_OBJECT,

@@ -1127,7 +1127,7 @@ impl<'p, 'a> Checker<'p, 'a> {
                 self.done(a);
                 self.local(p, ty, flags);
                 if of != ERR && ty != ERR && !self.assignable(of, ty) && !self.loose(of, ty) {
-                    self.error_at(E::Incompatible, values);
+                    self.error_before(E::Incompatible, values);
                 }
                 self.jump(JumpKind::Loop, NONE, n);
                 self.stmt(body);
