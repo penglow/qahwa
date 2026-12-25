@@ -12,7 +12,7 @@ Qahwa is a general Java compiler. Leet70 is its first user, and nothing in the d
 
 ## In short
 
-1. Seven passes. Each method of the student's program is walked twice after parsing: once to check it, once to write its code.
+1. Seven passes. Each method of the student's program is walked a few times after parsing: once for its types, twice for what can be reached and which variables have a value, once to find what it needs, and once to write its code.
 2. The library is parsed and checked when Qahwa itself is built, and stored as compact trees. At run time only the methods a program reaches are turned into WebAssembly, by the same code that handles the student's program.
 3. The whole program is known, so most calls become direct calls. The rest go through one shared table indexed by class number.
 4. Every Java failure is a real Java exception, thrown by explicit checks. Engine traps are never relied on.
@@ -26,7 +26,7 @@ Qahwa is a general Java compiler. Leet70 is its first user, and nothing in the d
 | 2 | Parse | tokens | one flat tree in postorder, a list of declarations | nesting is at most the limit; a syntax error stops here |
 | 3 | Declare | declarations, library tables | classes, members, supertypes | no cyclic inheritance; every signature resolved |
 | 4 | Check | every method body | a type and a symbol per node, constants, errors, a summary per method | no errors, or no output |
-| 5 | Link | summaries only | what is reachable, class numbers, call targets, inlining choices, all indices | every index is final |
+| 5 | Link | the checked trees | what is reachable, class numbers, call targets, which constructors need no call, all indices | every index is final |
 | 6 | Emit | trees and pass 4 results, for reachable methods of the program and the library | code bytes, positions | valid WebAssembly |
 | 7 | Assemble | section buffers | the module | same input, same bytes |
 
@@ -34,7 +34,7 @@ From [E4](research/e4-few-passes.md). Rules between passes:
 
 - A pass is a function from input arrays to output arrays. No pass changes the output of an earlier one.
 - There is no separate intermediate form for method bodies. The checked tree is turned into WebAssembly directly, because Java's control flow is already structured ([F4](research/f4-internal-form.md)). A small SSA region may be added where a measurement shows a gain.
-- A **method summary** lists calls, virtual calls, allocations, class-initialization triggers, whether it can throw, and its size. Library methods have the same summary, made in advance.
+- The plan had a **summary** of each method for pass 5. It was not needed: pass 5 reads the trees of the methods it reaches, which takes 0.34 ms for a 5 KB program.
 - The tree is flat arrays with number ids, not linked nodes: parsing is 2.7 times faster this way and the tree is 2.5 times smaller ([E1](research/e1-fast-front-end.md)).
 
 **Parsing** is recursive descent without backtracking. Only three decisions look far ahead, and matching brackets in the lexer makes each cheap ([A7](research/a7-parsing-java.md)). Chains that lean left (`a + b + c`, `x.f().g()`) and `else if` chains are loops, so they do not use up depth.
@@ -55,6 +55,7 @@ From [A2](research/a2-type-representation.md):
 - A type is a number into one table that only grows. Equal types have equal numbers.
 - Bounds never live inside a type. Type parameters, captured wildcards and inference variables are numbers with their bounds in side tables. That is what makes `Enum<E extends Enum<E>>` and self-referencing captures ordinary.
 - A failed attempt is undone from a log of "new variable" and "new bound". Errors and node types from an attempt are written only for the winner.
+- As built: `compiler/src/generic.rs` has the types and the questions about them, `infer.rs` the bounds with their log, `resolve.rs` the choice of a method, and `lower.rs` the step from types with arguments to what is left of them at run time, with the casts and bridges.
 - A 453-line Rust sketch without `unsafe` tests these points (`experiments/inference/types/`).
 
 ### Checking a method call
@@ -95,6 +96,7 @@ From [A6](research/a6-error-recovery.md) and [A5](research/a5-javac-vs-spec.md):
 From [B1](research/b1-object-layout.md) and [B2](research/b2-interface-calls-and-type-tests.md):
 
 - An object starts with two numbers: its **class number** and its identity hash (0 until asked for). There are no table references in objects. An empty object takes 24 bytes, against 48 in Kotlin's shape.
+- Most new objects are made without a call: a constructor that only stores its parameters in the order of the fields becomes one `struct.new` where the `new` stands ([speed.md](speed.md)).
 - Class numbers are given in pass 5, to concrete classes only, so that every subclass tree is one range.
 - A variable of an interface type has the type `Object` in WebAssembly.
 
@@ -194,7 +196,7 @@ From [C1](research/c1-exception-handling.md) and [C2](research/c2-explicit-check
 
 Two parts, both made when Qahwa is built, and read in place without a startup step ([E2](research/e2-snapshots.md)):
 
-1. **Signature tables** for the checker, in a dense variable-length form with offset indexes. Entries are decoded when looked up. The sampled API (175 types, 2,865 members) takes 41 KB in a form that still leaves some details out.
+1. **Signature tables** for the checker, in a dense variable-length form. All of them are entered at the start of a compilation; decoding only the classes that are looked up was the plan, and it stays possible if the library makes the start slow. The sampled API (175 types, 2,865 members) takes 41 KB in a form that still leaves some details out.
 2. **Bodies as compact checked trees**, described in `compiler/src/stored.rs`. The build script of the compiler checks the sources in `lib/` with the compiler's own checker and writes them, so no generated file can be out of date. A body is unpacked when a program first reaches it. They hold what pass 4 produces, so nothing in the library is parsed or checked at run time. Pass 6 reads them like the student's own code.
 
 **Why trees and not ready WebAssembly.** The first version of this design stored ready code with holes for the numbers. Measuring 82 real methods changed that ([E9](research/e9-library-code-size.md)):
@@ -240,32 +242,26 @@ Leet70's sandbox cannot start programs, so it would use the WebAssembly build an
 
 ## 7. Limits
 
-`javac` has none: a program of five lines can crash it, and another keeps it busy for over ten seconds ([A2](research/a2-type-representation.md), [A3](research/a3-checker-limits.md)). Ours count work, not time, so the result is the same on every machine. The values are judgment, to be checked once the checker can count its own steps. A2 and A3 proposed different step limits; we use A3's for one question and A2's for a whole call.
+`javac` has none: a program of five lines can crash it, and another keeps it busy for over ten seconds ([A2](research/a2-type-representation.md), [A3](research/a3-checker-limits.md)). Ours count work, not time, so the result is the same on every machine. The values are judgment. The table says what the code has after milestone 3.
 
 | Limit | Value |
 |---|---:|
 | Source nesting, all kinds together | 256 |
 | Nested type questions | 100 |
 | Steps for one type question | 10,000 |
-| Steps for one method call, all its questions together | 100,000 |
-| Steps for one compilation | 5,000,000 |
+| Steps for all type questions of one compilation | 5,000,000 |
+| Bounds in the inference of one call | 10,000 |
 | Types created | 1,000,000 |
-| Nodes in one type, written out | 10,000 |
+| Nodes in one type, written out; its nesting | 10,000; 250 |
 | Array dimensions, method parameters | 255 |
 | String constant | 65,534 bytes |
-| All string constants together | 4 MB |
-| Steps to check that one `switch` is exhaustive | 100,000 |
-| Depth of a class below `Object` | 63 |
+| Classes above one class, in a row; with interfaces | 60; 256 |
 | Constants that depend on each other, in a row | 256 |
-| Source, all files | 256 KB |
-| Output module | 8 MB |
-| Shared call table | 1,000,000 entries |
-| Class tables for interface tests | 1 MB |
-| Inlining: one method, growth of its caller, growth of the module | 40 nodes; 4 times and at most 2,000 nodes; 2 times |
+| Source, all files | 8 MB, because positions have 24 bits |
 | Errors shown | 100 |
 
-- The 5,000,000 steps cover every pass: also calls looked up while linking, and tries while packing the table.
-- Inlining limits do not stop the compilation; the call simply stays a call. A least upper bound nested 32 deep becomes `?`, which is a correct wider type.
+- Planned but not built: limits for one method call, for all string constants together, for the output module and for the tables of calls and classes. Limits for `switch` over patterns and for inlining come with those features. Until now only methods that do nothing but return a value that cannot fail are inlined, so nothing grows.
+- A least upper bound nested 32 deep becomes `?`, which is a correct wider type.
 - The class depth comes from the engine: Node 22 refuses a chain of 65 struct types. It also refuses more than 50,000 locals, 10,000 fields, or 10,000 elements in one array instruction, so long array initializers are written in pieces.
 - Any other limit stops the compilation with an error that names it. It never counts as "no", because overload resolution might then quietly choose another method.
 - Lengths of constants are checked before joining them. Long chains (`a + b + ...`), superclass chains and constants that use each other are followed with loops or counted depth, never plain recursion.
@@ -298,9 +294,9 @@ The native build should be 2 to 3 times faster, as the parser is.
 
 For the WebAssembly build, uncompressed.
 
-The target was 300 KB until 2026-12-24, when Abdullah set 400 KB, and 500 KB since 2026-12-25 ([decision 18](decisions.md)). The budget of each part, next to what it takes now, is in [milestone-2.md](milestone-2.md).
+The target was 300 KB until 2026-12-24, when Abdullah set 400 KB, and 500 KB since 2026-12-25 ([decision 18](decisions.md)). The parts are counted in [milestone-3.md](milestone-3.md).
 
-Rust settings: `opt-level = "s"`, one code unit, link-time optimization, stop on panic. Compiling the parser for three tree types made it 4.3 times bigger, so no large generic code ([E6](research/e6-small-fast-rust.md)).
+Rust settings: `opt-level = "z"` for the WebAssembly build and `"s"` for the native one ([decision 13](decisions.md)), one code unit, link-time optimization, stop on panic. Compiling the parser for three tree types made it 4.3 times bigger, so no large generic code ([E6](research/e6-small-fast-rust.md)).
 
 ### Optimizations, in order of expected gain
 
@@ -342,7 +338,7 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 | `switch`, patterns, exhaustiveness, dominance | dense numbers use `br_table`, strings use hash then `equals`, patterns are tests in order; `MatchException` when nothing fits, and around an exception from a record's accessor during matching |
 | `_`, module imports, compact files, instance `main` | parser and pass 3; a compact file is a class without a name. Launching follows JLS 12.1.4: `main(String[])` wins over `main()`, static or not, and an inherited `main` counts |
 | `var`, for-each, labels, text blocks, concatenation, Unicode escapes | escapes in the lexer; the rest in passes 2 and 4 |
-| Definite assignment, unreachable code, checked exceptions | in pass 4, on the same walk, held back if there are errors |
+| Definite assignment, unreachable code, checked exceptions | two walks of their own at the end of pass 4 (`compiler/src/flow.rs`), as in `javac`, only if there are no errors so far |
 | Annotations | parsed and resolved; the built-in ones are checked |
 | `assert`, `synchronized`, `strictfp`, `volatile` | `assert` is off, as in Java by default; with one thread, `synchronized` checks for null and runs the block |
 | Threads, reflection, files, networking, class loading | a clear "not supported" error that names the feature |
@@ -351,7 +347,7 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 
 | # | Risk | Earliest test |
 |---|---|---|
-| 1 | The library does not fit in 75 KB, or the checker in 85 KB | The size check from milestone 1 on. Milestone 2 stores the first real classes and updates the estimate |
+| 1 | The finished compiler does not fit in 500 KB. After milestone 3 it has 442, and every part took more than planned | The size check, after every step |
 | 2 | The checker is wrong in rare mixes of overloads, generics and lambdas | Milestone 3: the traces of A1 and A2 as tests, then generated programs against `javac` |
 | 3 | Writing library methods from trees is too slow in a cold run | Measured for 100 methods: 0.27 ms cold ([E10](research/e10-emitting-from-trees.md)). Again in milestone 2, with real classes, inlining and numbering |
 | 4 | Checking is slow under Liftoff | Milestone 1: time every pass in both builds from the first working program |
@@ -379,6 +375,6 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 
 ## Not known yet
 
-- The size of real library code, the time to check and the time to link. No estimate here should be quoted as a result.
+- How long it takes to enter the signatures of the whole library, which every compilation does. With 41 public classes it is most of the 0.08 ms that the check of a tiny program takes in the native build.
 - Speed on Linux and on slow servers.
 - Whether the parts still marked **[idea]** work.

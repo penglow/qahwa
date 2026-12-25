@@ -43,20 +43,20 @@ The eleven programs of `tests/student` and the benchmarks that wait only for thi
 
 The parts, from `tools/sizes`, whose build is about 4% larger:
 
-| Part | Now | After milestone 3 | Budget for the finished compiler |
-|---|---:|---:|---:|
-| Lexer, parser, sources | 51 KB | 51 KB | 45 KB |
-| Declarations, checks, flow, constants | 85 KB | 115 KB | 130 KB |
-| Link and emit | 71 KB | 77 KB | 80 KB |
-| Rust's own library | 35 KB | 27 KB | 20 KB |
-| Constants | 17 KB | 17 KB | 20 KB |
-| Library, with the code that unpacks it | 53 KB | 72 KB | 105 KB |
-| **Total of the parts** | **312 KB** | **359 KB** | **400 KB** |
-| **Compiler** | **301 KB** | **about 347 KB** | **400 KB** |
+| Part | Before | Plan for the end | At the end | Budget when it was 400 KB |
+|---|---:|---:|---:|---:|
+| Lexer, parser, sources | 51 KB | 51 KB | 54 KB | 45 KB |
+| Declarations, checks, flow, constants | 85 KB | 115 KB | 155 KB | 130 KB |
+| Link and emit | 71 KB | 77 KB | 84 KB | 80 KB |
+| Rust's own library | 35 KB | 27 KB | 55 KB | 20 KB |
+| Constants | 17 KB | 17 KB | 21 KB | 20 KB |
+| Library, with the code that unpacks it | 53 KB | 72 KB | 93 KB | 105 KB |
+| **Total of the parts** | **312 KB** | **359 KB** | **461 KB** | **400 KB** |
+| **Compiler** | **301 KB** | **about 347 KB** | **442 KB** | **400 KB** |
 
-The middle column is an estimate. The library gets about 420 members, and today's take about 45 bytes each without the Unicode tables. The 30 KB for the checker are a guess; the count after step 6 will show it. Two parts are over their final budget already, Rust's own library by 15 KB and the parser by 6 KB. That leaves about 50 KB for milestones 4 to 6, which is just enough if every part keeps its budget.
+The checker took 70 KB more instead of 30. The reasons are in the steps above: inner classes, inference, and the order in which `javac` finds errors. The library has 962 members instead of about 420, but less space for each. Rust's own library grew instead of shrinking; it has to be looked at first when the savings are made. The budgets of the parts for 500 KB are set together with those savings.
 
-**Limits for hostile input** stay as in the design, section 7: 100 nested questions about types, 10,000 steps per question, 100,000 per call, 5,000,000 per compilation. Reaching one is an error of its own and never means "not a subtype".
+**Limits for hostile input** stay as in the design, section 7: 100 nested questions about types, 10,000 steps per question, 5,000,000 per compilation (one per call was planned and not built). Reaching one is an error of its own and never means "not a subtype".
 
 **Risks**
 

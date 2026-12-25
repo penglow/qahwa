@@ -2,13 +2,13 @@
 
 Qahwa is a compiler that turns Java source code straight into WebAssembly, with no Java bytecode in between. The command is `qahwac`. It is written from scratch in Rust.
 
-It can compile programs with numbers, control flow, static methods and `println` so far. See `docs/status.md` for where things stand.
+It can compile programs with classes, interfaces, generics, inner classes, arrays, strings and the two lists so far. Exceptions that a program catches, lambdas, maps, sets, streams, enums and records come next. See `docs/status.md` for where things stand, and `docs/api.md` for the part of Java's library that is there.
 
 - `docs/research/`: what we found out, with sources and measurements
 - `docs/design.md`: how the compiler will work
 - `docs/reviews/`: what reviewers found wrong with the design, kept as future tests
 - `docs/decisions.md`: what was decided, and why
-- `docs/milestone-1.md`: the plan for the first milestone
+- `docs/milestone-1.md`, `docs/milestone-2.md`, `docs/milestone-3.md`: the plans of the milestones
 - `compiler/`: the compiler; `lib/`: the Java library that goes into each program; `host/`: runs both in JavaScript
 - `tests/`, `tools/`: tests, and the tools that check the compiler
 - `experiments/`: small programs behind the measurements, each with a command to repeat it
