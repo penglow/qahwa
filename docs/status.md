@@ -86,6 +86,7 @@ The [plan](milestone-3.md) is written, with new measurements of lists and inner 
 - `new A<>(k(new O() {})) {}` as an argument: `javac` leaves out a number in the names of the anonymous classes, we do not.
 - A static class or interface between a local class with captured variables and the place that creates it: `javac` writes a class that the JVM refuses. We report `local.cant.be.inst.static`.
 - A cast or a type parameter with several types that starts with `Object`, as in `T extends Object & I`: `javac` does not check a wrong object at once, and the JVM throws an `IncompatibleClassChangeError` at the first call of a method of `I`. We throw the `ClassCastException` earlier.
+- `t.new Q()` for a private inner class `Q` of the bound of `t`'s type variable is accepted; `javac` refuses it. A `switch` on a variable of type `T extends String` without a constant is "not supported yet".
 - `X.class` is "not supported yet", and no step of the plan has it.
 - `"b" == null ? x : y`: `javac` leaves out the first part, and then a message about null can name more than ours.
 - A value whose type is a mix of several, such as `x ? a : b` for two classes with a common interface, is "not supported yet" where that mix matters.

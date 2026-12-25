@@ -564,6 +564,12 @@ impl Checker<'_, '_> {
     pub fn type_place(&self, n: usize) -> usize {
         if self.kind(n) == TyQual { self.tok(n) - 1 } else { self.tok(n) }
     }
+    /// The same for a supertype of the wrong kind: its name, not its type arguments.
+    fn named_place(&self, n: usize) -> usize {
+        let mut parts = Vec::new();
+        self.p.tree.children(n, &mut parts);
+        self.type_place(if self.kind(n) == TyArgs { parts[0] } else { n })
+    }
     /// Enters a class and the classes inside it.
     pub fn enter(&mut self, n: usize, file: usize, place: Level) {
         let (outer, local) = (place.class, place.code != 0);
@@ -1267,7 +1273,7 @@ impl Checker<'_, '_> {
                     } else if let Kind::Class(s) | Kind::Of(s, _) = self.types[t as usize] {
                         let before = self.p.errors.len();
                         if k == Implements && self.classes[s as usize].flags & FACE == 0 {
-                            self.error(E::NotInterface, place);
+                            self.error(E::NotInterface, self.named_place(n));
                         }
                         // `class A extends A.B` also needs A itself.
                         let mut o = s;
@@ -1281,7 +1287,7 @@ impl Checker<'_, '_> {
                         if self.p.errors.len() > before {
                         } else if k == Implements || interface {
                             if f & FACE == 0 {
-                                self.error(E::NotInterface, place);
+                                self.error(E::NotInterface, self.named_place(n));
                             } else if interfaces.contains(&s) {
                                 self.error(E::RepeatedInterface, place);
                             } else {
@@ -1289,9 +1295,9 @@ impl Checker<'_, '_> {
                                 direct.push(t)
                             }
                         } else if f & FACE != 0 {
-                            self.error(E::NotClass, place);
+                            self.error(E::NotClass, self.named_place(n));
                         } else if f & FIN != 0 {
-                            self.error(E::FinalClass, place);
+                            self.error(E::FinalClass, self.named_place(n));
                         } else {
                             sup = s;
                             direct.insert(0, t)

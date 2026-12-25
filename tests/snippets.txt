@@ -6347,3 +6347,39 @@ boolean b = true; int z = 1; byte c = b ? z : (z = "s");  =>  2:52: prob.found.r
 !class S { } class A<T> extends S { Object o;  void f() { new Object() { void k() { this.<T>h(); super.<T>h(); } }; } }  =>  1:92: cant.resolve.args.params
 !class S { } class A<T> extends S { Object o;  void f() { o.<int>h(); o.<T, T>h(2); "".<T>length(); } }  =>  1:63: cant.resolve.location.args.params
 !class S { } class A<T> extends S { Object o;  void f() { new A<T>[1].<T>clone(); this.<T>f(2); } }  =>  1:62: generic.array.creation
+!class A { static class P extends Comparable<P>{} }  =>  1:38: no.intf.expected.here
+!class A { static class P extends java.lang.Comparable<P>{} }  =>  1:47: no.intf.expected.here
+!class A { static class C<T>{} static class P implements C<P>{} }  =>  1:61: intf.expected.here
+!class A { static class P implements java.util.ArrayList<P>{} }  =>  1:50: intf.expected.here
+!class A { interface I<T>{} static class P implements I<P>, I<P>{} }  =>  1:65: repeated.interface
+!class A { interface I<T>{} static class P implements I<P>, java.lang.Comparable<P>, java.lang.Comparable<P>{} }  =>  1:109: repeated.interface
+!class A { static class B<T>{B(){}} static void f(){ B<Integer> b=new <String>B<>(); } }  =>  1:83: cant.apply.diamond.1
+!class A { static class B<T>{<S> B(S s){}} static void f(){ B<Integer> b=new <String>B<>("a"); } }  =>  1:90: cant.apply.diamond.1
+!class A { static class B<T>{} static void f(){ B<Integer> b=new <String>A.B<>(); } }  =>  1:84: cant.apply.diamond.1
+!class A { static class B<T>{} static void f(){ B<Integer> b=new <String>B<>(){ }; } }  =>  1:78: cant.apply.diamond.1
+!class A { static class B<T>{} static void f(){ new <String>B<>(x); } }  =>  1:65: cant.apply.diamond.1
+!class A { static class B<T>{} static void f(){ new <Strin>B<>(); } }  =>  1:64: cant.apply.diamond.1
+!class A { class B<T>{} void f(){ this.new <String>B<>(); } }  =>  1:56: cant.apply.diamond.1
+!class A { static <T extends String> void f(T a){ switch(a){case "a"->{} default->{}} } }  =>  1:69: prob.found.req
+!class A { static <T extends String> int f(T a){ return switch(a){case "a"->1; default->2;}; } }  =>  1:75: prob.found.req
+!class A { static <T extends Integer> void f(T a){ switch(a){case 1->{} default->{}} } }  =>  1:70: prob.found.req
+!class A { static <T extends Integer> void f(T a){ switch(a){case 1: } } }  =>  1:70: prob.found.req
+!class A { static <T extends java.util.List<? super Integer>> void f(T t){ t.add(1); } }  =>  ok
+!class A { static void f(java.util.List<? extends java.util.List<? super Integer>> x){ x.get(0).add(1); } }  =>  ok
+!class A { interface G<S>{void g(S o);} interface B<S> extends G<S>{void g(S o);} static <S extends B<? super S>> void f(S a){a.g(a);} }  =>  ok
+!class A { static <S extends java.util.ArrayList<? super Integer>, U extends S> void f(U t){ t.add(1); Integer i=t.get(0); } }  =>  1:122: prob.found.req
+!class A { static class P{private int x;} static <T extends P> int f(T t){return t.x;} }  =>  1:86: report.access
+!class A { static class P{private void g(){}} static <T extends P> void f(T t){t.g();} }  =>  1:84: report.access
+!class A { static class P{private void g(){}} static <T extends P> void f(T t){t.g(1);} }  =>  1:84: cant.apply.symbol
+!class A { static class P{private int x;} static int f(java.util.List<? extends P> l){return l.get(0).x;} }  =>  1:105: not.def.access.class.intf.cant.access
+!class A { static class P{private void g(){}} static void f(java.util.List<? extends P> l){l.get(0).g();} }  =>  1:103: not.def.access.class.intf.cant.access
+!class A<T extends A<T>> { private T next; private int v; int f(){ return next.next.v; } }  =>  1:86: report.access
+!class A<T extends A<T>> { private T next; private int v; int f(){ A<T> n=next; return n.v; } }  =>  ok
+!class A<T extends A<T>> { private static int v; int f(T t){ t.v=1; var u=t; return u.v++; } }  =>  1:70: report.access
+!class A { static class P{private int x;} static <T extends P> int f(T t){return ((P)t).x;} }  =>  ok
+!class A { static class P{private int x; class Q { }} static <T extends P> void f(T t){ t.new Q(); } }  =>  ok
+!class A { interface I {} static class P{private int x;} static <T extends P & I> int f(T t){return t.x;} }  =>  1:105: report.access
+!class A { static class P{private static int x(){return 1;}} static <T extends P> int f(T t){return t.x();} }  =>  1:105: report.access
+!class A { static <T> T id(T t){return t;} static class P{private int x;} static <T extends P> int f(T t){return id(t).x;} }  =>  1:122: report.access
+!class A { static final class C<T>{} static class P extends C<P>{} }  =>  1:64: cant.inherit.from.final
+!class A { interface Q<T> extends java.util.ArrayList<T>{} }  =>  1:47: intf.expected.here

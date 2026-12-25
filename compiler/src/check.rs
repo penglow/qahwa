@@ -1593,16 +1593,17 @@ impl<'p, 'a> Checker<'p, 'a> {
         self.boxes(self.kids[from], sel);
         // The parenthesis of the selector.
         let at = self.tok(n) + 1;
+        let (text, before) = (object != T_STRING && self.base(object) == self.base(T_STRING), self.p.errors.len());
         if !matches!(sel, ERR | T_BYTE..=T_INT | T_STRING) {
             if primitive(object) {
                 self.error(E::Preview, at);
                 sel = ERR
-            } else if self.unboxes(object) == object {
+            } else if self.unboxes(object) == object && !text {
                 self.todo("switch on this type", n);
                 sel = ERR
             }
         }
-        if self.as_box(object) != object {
+        if text || self.as_box(object) != object {
             // No constant fits a type variable.
             sel = object
         }
@@ -1648,7 +1649,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             }
             self.done(a);
         }
-        if matches!(sel, T_LONG..=T_BOOL) {
+        if matches!(sel, T_LONG..=T_BOOL) || text && self.p.errors.len() == before {
             self.todo("switch on this type", n);
         }
         self.sym[n] |= default as u32;

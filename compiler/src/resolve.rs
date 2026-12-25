@@ -590,6 +590,9 @@ impl Checker<'_, '_> {
         match self.field_in(class, name, site) {
             Found::One(_) if matches!(before, Place::Super(c) if self.has(c, FACE)) => Place::Value(self.error(E::NotEnclosing, self.tok(n - 1) - 1)),
             Found::One(f) => {
+                if let Some(e) = self.private_through(before, self.fields[f as usize].flags) {
+                    return Place::Value(self.error(e, tok - 1));
+                }
                 if before == Place::Class(class) && self.fields[f as usize].flags & STAT == 0 {
                     self.error(E::NonStatic, tok - 1);
                 }
@@ -611,6 +614,14 @@ impl Checker<'_, '_> {
                 let bare = matches!(self.kind(n - 1), This | Super);
                 Place::Value(self.error(if bare { E::ResolveType } else { self.unknown(class) }, tok - 1))
             }
+        }
+    }
+    /// The error for a private member of the bound of `t`, if `t` is a type variable: it does not have those.
+    fn private_through(&self, place: Place, flags: u16) -> Option<E> {
+        let Place::Value(t) = place else { return None };
+        match self.types[t as usize] {
+            Kind::Var(v) if flags & PRIV != 0 => Some(if self.g.vars[v as usize].name == NONE { E::ClassAccess } else { E::Access }),
+            _ => None,
         }
     }
     /// Can the JDK have a field with this name? The list of its members does not tell methods from fields, but
@@ -1358,7 +1369,12 @@ impl Checker<'_, '_> {
         left
     }
     /// Does `a` still replace `b` in the type `on`?
-    fn still_same(&mut self, a: u32, b: u32, on: Ty) -> bool {
+    fn still_same(&mut self, a: u32, b: u32, mut on: Ty) -> bool {
+        // Both have to see the same variables for the wildcards in the bound of a type variable.
+        while let Kind::Var(v) = self.types[on as usize] {
+            let upper = self.g.vars[v as usize].upper;
+            on = self.capture(upper)
+        }
         let (x, y) = (self.seen_method(a, on), self.seen_method(b, on));
         (0..self.params_of(x).len()).all(|i| {
             let (p, q) = (self.parameter(x.params, i, false), self.parameter(y.params, i, false));
@@ -1528,6 +1544,9 @@ impl Checker<'_, '_> {
         };
         let x = &self.methods[m as usize];
         let (flags, owner) = (x.flags, x.class);
+        if let Some(e) = self.private_through(place, flags) {
+            return self.error(e, at);
+        }
         if owner == OBJECT && !copies && matches!(self.p.names.get(name), b"clone" | b"finalize" | b"wait") {
             return self.todo("exceptions", n); // each declares one that has to be caught
         }

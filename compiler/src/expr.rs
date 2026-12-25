@@ -555,6 +555,7 @@ impl Checker<'_, '_> {
         let tok = self.tok(n);
         if let Kind::Class(c) | Kind::Of(c, _) = self.types[t as usize]
             && !self.no_diamond(n, c)
+            && !self.both_given(diamond && given != NOWHERE, n)
         {
             self.captured_by(c, outer.is_none(), tok, body.map_or(tok, |b| self.tok(b)))
         } else {
@@ -592,6 +593,13 @@ impl Checker<'_, '_> {
             self.error(E::CannotApplyDiamond, self.diamond(n));
         }
         wrong
+    }
+    /// Reports `new <T>C<>`.
+    fn both_given(&mut self, both: bool, n: usize) -> bool {
+        if both {
+            self.error(E::CannotApplyDiamond, self.diamond(n));
+        }
+        both
     }
     /// The type of `new C<>` at `tok`, whose own arguments are still open, in a type with the arguments `around`.
     fn any_of(&mut self, class: u32, around: &[Ty], tok: usize) -> Ty {
