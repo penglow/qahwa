@@ -3662,3 +3662,131 @@ for (String x : "abc") { }  =>  2:17: foreach.not.applicable.to.type
 !import java.util.*; class A { void m() { var l = List.of(1, 2.0); Number n = l.get(0); Integer i = l.get(0); } }  =>  1:109: prob.found.req
 !import java.util.*; class A { void m() { Queue<String> q = new LinkedList<>(); q.push("a"); } }  =>  1:85: cant.resolve.location.args
 !import java.util.*; class A { void m() { Deque<String> q = new LinkedList<>(); q.push("a"); String s = q.pop(); q.get(0); } }  =>  1:118: cant.resolve.location.args
+Long x = 1L; switch (x) { case 1L: break; }  =>  2:32: preview.feature.disabled.plural
+Long x = 1L; switch (x) { case 1L: break; default: }  =>  2:32: preview.feature.disabled.plural
+Long x = 1L; switch (x) { default: }  =>  ok
+Double x = 1.0; switch (x) { case 1.0: default: }  =>  2:35: preview.feature.disabled.plural
+Double x = 1.0; switch (x) { case 1: default: }  =>  2:35: prob.found.req
+Boolean x = true; switch (x) { case 1: default: }  =>  2:37: prob.found.req
+Boolean x = true; switch (x) { default: }  =>  ok
+Object x = 1; switch (x) { case 1: default: }  =>  2:33: constant.label.not.compatible
+Number x = 1; switch (x) { case 1: default: }  =>  2:33: constant.label.not.compatible
+Integer x = 1; int y = switch (x) { case 1 -> 2; };   =>  2:24: not.exhaustive
+Character x = 'a'; switch (x) { case 65536: }  =>  2:38: prob.found.req
+Integer a = 1; boolean c = a == null; boolean d = null != a;  =>  ok
+int a = 1; boolean c = a == null;  =>  2:26: operator.cant.be.applied.1
+!class A { static void f(Object x, int y) { } static void f(Integer x, Integer y) { } void m() { f(1, 1); } }  =>  1:101: ref.ambiguous
+!class A { static void f(Object x, Object y) { } static void f(int x, Object y) { } void m() { f(1, 1); } }  =>  1:99: ref.ambiguous
+!class A { static void f(Object x, Object y) { } static void f(int x, Object y) { } void m() { f(1, "s"); } }  =>  ok
+!class A { static void f(Object x, Number y) { } static void f(int x, Integer y) { } void m() { f(1, 1); } }  =>  1:100: ref.ambiguous
+!class A { static void f(Object... x) { } static void f(Integer... x) { } void m() { f(1); f(); f(1, 2); } }  =>  ok
+!class A { static void f(long... x) { } static void f(Integer... x) { } void m() { f(1); } }  =>  1:87: ref.ambiguous
+!class A { static void f(Object x, Integer... y) { } static void f(int x, Integer... y) { } void m() { f(1, 1); } }  =>  1:107: ref.ambiguous
+!class A { static void f(Object x, int... y) { } static void f(Object... y) { } void m() { f(1, 1); } }  =>  1:95: ref.ambiguous
+!class A { static int f(long x, Object y) { return 1; } static String f(Long x, Object y) { return ""; } void m() { int a = f(1L, 1); } }  =>  1:128: ref.ambiguous
+var x = args.length > 0 ? 1 : true; x.foo();  =>  2:38: cant.resolve.location.args
+int x = args.length > 0 ? 1 : true;  =>  2:25: prob.found.req
+boolean x = args.length > 0 ? 1 : true;  =>  2:29: prob.found.req
+Object x = args.length > 0 ? 1 : true;  =>  ok
+Integer x = args.length > 0 ? 1 : true;  =>  2:29: prob.found.req
+Integer x = args.length > 0 ? 1 : "s";  =>  2:35: prob.found.req
+Integer x = args.length > 0 ? null : "s";  =>  2:38: prob.found.req
+byte b = args.length > 0 ? Byte.valueOf((byte) 1) : 5;  =>  ok
+byte b = args.length > 0 ? Byte.valueOf((byte) 1) : 500;  =>  2:26: prob.found.req
+Byte b = args.length > 0 ? Byte.valueOf((byte) 1) : 5;  =>  ok
+char b = args.length > 0 ? Character.valueOf('a') : 5;  =>  ok
+short b = args.length > 0 ? Short.valueOf((short) 1) : Byte.valueOf((byte) 1);  =>  ok
+int b = args.length > 0 ? null : 0;  =>  ok
+int b = args.length > 0 ? null : null;  =>  2:25: prob.found.req
+long b = args.length > 0 ? null : 1;  =>  ok
+boolean b = args.length > 0 ? null : true;  =>  ok
+boolean b = (args.length > 0 ? null : true) && true;  =>  ok
+int b = 1 + (args.length > 0 ? null : 1);  =>  ok
+String b = "" + (args.length > 0 ? null : 1);  =>  ok
+Object o = (Byte) 5;  =>  2:19: prob.found.req
+Object o = (Character) 65;  =>  2:24: prob.found.req
+Object o = (Integer) 'a';  =>  2:22: prob.found.req
+Object o = (Long) 5L; Object p = (Number) 5; Object q = (Comparable) 5;  =>  ok
+Object o = (Number) 'a';  =>  2:21: prob.found.req
+Object o = (Double) 5;  =>  2:21: prob.found.req
+Integer x = (Integer) null; int z = (Integer) null;  =>  ok
+int x = (int) null;  =>  2:15: prob.found.req
+int x = (int) "s";  =>  2:15: prob.found.req
+boolean b = null == 1;  =>  2:18: operator.cant.be.applied.1
+Byte b = 5; byte c = b + 0;  =>  2:24: prob.found.req
+byte b = Integer.valueOf(5);  =>  2:25: prob.found.req
+final Integer i = 5; byte b = i;  =>  2:31: prob.found.req
+int x = switch (args.length) { case 1 -> 5; default -> null; };  =>  2:56: prob.found.req
+Integer x = switch (args.length) { case 1 -> 5; default -> 'a'; };  =>  2:60: prob.found.req
+Object x = switch (args.length) { case 1 -> 5; default -> 'a'; };  =>  ok
+var x = switch (args.length) { case 1 -> 5; default -> null; }; x = null;  =>  ok
+var x = switch (args.length) { case 1 -> Integer.valueOf(5); default -> 6; }; x = null;  =>  2:83: prob.found.req
+char c = 'a'; c += Integer.valueOf(1); c++;  =>  ok
+Character c = 'a'; c += 1;  =>  2:25: prob.found.req
+Character c = 'a'; c++; ++c; c--;  =>  ok
+Integer i = 1; long l = 2; l <<= i; i <<= l;  =>  ok
+Integer i = 1; i <<= Long.valueOf(2); i >>>= 2L;  =>  ok
+Object o = 5 + null;  =>  2:14: operator.cant.be.applied.1
+String s = null + null;  =>  2:17: operator.cant.be.applied.1
+Boolean b = null; b = b & null;  =>  2:25: operator.cant.be.applied.1
+Object o = 5; o += 1;  =>  2:17: operator.cant.be.applied.1
+Object o = 5; o++;  =>  2:16: operator.cant.be.applied
+Number n = 5; n++;  =>  2:16: operator.cant.be.applied
+Number n = 5; n = n + 1;  =>  2:21: operator.cant.be.applied.1
+Number n = 5; n = -n;  =>  2:19: operator.cant.be.applied
+Integer i = 5; i = (i) + 1; i = (i)++;  =>  ok
+Integer i = 5; i.intValue()++;  =>  2:26: unexpected.type
+Integer i = 5; i++++;  =>  2:17: unexpected.type
+Integer.valueOf(5)++;  =>  2:16: unexpected.type
+int[] a = {1, null};  =>  2:15: prob.found.req
+Integer[] a = {1, null, 'c'};  =>  2:25: prob.found.req
+Integer[][] a = {{1}, {null}, {}}; int x = a[0][0]; a[0][0]++; a[0][0] += 1L;  =>  2:75: prob.found.req
+long[] a = {Integer.valueOf(1)}; a[0] = Integer.valueOf(2); a[0] += Integer.valueOf(2);  =>  ok
+Integer[] a = new Integer[] {1L};  =>  2:30: prob.found.req
+Object[] o = new Integer[] {1}; Number[] n = (Number[]) o; Long[] l = (Long[]) n;  =>  ok
+Integer[] a = {1}; Long[] l = (Long[]) a;  =>  2:40: prob.found.req
+int[] a = {1}; Integer[] l = (Integer[]) a;  =>  2:42: prob.found.req
+if (Integer.valueOf(1) == 1 && Boolean.TRUE) { }  =>  ok
+if (args.length > 0 ? Boolean.TRUE : null) { }  =>  ok
+if (null) { }  =>  2:5: prob.found.req
+while (Boolean.TRUE) { }   =>  ok
+while (Boolean.TRUE) { } int x = 1;  =>  ok
+Integer i = 1; for (; i < 10; i++) { } for (Integer j = 0; j < 3; ++j) { }  =>  ok
+Boolean b = !null;  =>  2:13: operator.cant.be.applied
+!class A { static Integer f(int x) { return x; } static int g(Integer x) { return x; } static Object h() { return f(g(f(1))); } static char c() { return Integer.valueOf(1); } }  =>  1:172: prob.found.req
+!class A { static void f(int x) { } void m() { f(null); } }  =>  1:51: cant.apply.symbol
+!class A { static void f(int x) { } static void f(Integer x) { } void m() { f(null); f(1); f(Integer.valueOf(1)); } }  =>  ok
+!class A { static void f(Boolean x) { } void m() { f(true); f(1 == 1); f(null); f(1); } }  =>  1:84: cant.apply.symbol
+!class A { static void f(Integer x) { } void m() { f(true ? 1 : 2); f(true ? 1 : null); f(true ? 1 : 2L); } }  =>  1:92: cant.apply.symbol
+!class A { static void f(Number x) { } static void f(Integer... x) { } void m() { f(1); f(1L); f(1, 2); f(); f('a'); } }  =>  1:113: cant.apply.symbols
+!class A { static Integer x = 1; static final Integer Y = 2; void m() { switch (1) { case Y: } } }  =>  1:94: const.expr.req
+!class A { static final Integer Y = 2; static final int Z = Y; void m() { switch (1) { case Z: } } }  =>  1:96: const.expr.req
+!class A extends Number { }  =>  1:1: does.not.override.abstract
+!class A extends Number { public int intValue() { return 1; } public long longValue() { return 1; } public float floatValue() { return 1; } public double doubleValue() { return 1; } }  =>  ok
+!class A { Number n = new Number() { }; }  =>  1:39: does.not.override.abstract
+!class A { Object o = new Number(); }  =>  1:26: abstract.cant.be.instantiated
+Integer x = Integer.valueOf("1") + Integer.valueOf(1L);  =>  2:43: cant.apply.symbols
+int x = Integer.MAX_VALUE.foo;  =>  2:26: cant.deref
+Integer x = Integer.TYPE;  =>  2:20: prob.found.req
+Object o = Boolean.TRUE; Boolean.TRUE = null;  =>  2:33: cant.assign.val.to.var
+Integer x = 1; x.compareTo(1L);  =>  2:17: cant.apply.symbol
+Integer x = 1; x.equals(1L); x.compareTo('a');  =>  2:31: cant.apply.symbol
+Integer x = 1; int y = x.hashCode() + x.toString().length();  =>  ok
+int x = 5; Object o = x.toString();  =>  2:24: cant.deref
+double d = Float.valueOf(1f); float f = Double.valueOf(1);  =>  2:55: prob.found.req
+Short s = Short.valueOf(5);  =>  2:16: cant.apply.symbols
+Short s = 1; s = (short) (s + 1); Short t = (Short) (short) 5; short u = Byte.valueOf((byte) 1);  =>  ok
+assert Boolean.TRUE : 5;  =>  ok
+Integer x = 1; synchronized (x) { }  =>  ok
+!class A { static Boolean b; static void f(boolean x) {} static void f(Object x) {} static void g(int k) { f(switch (k) { case 1 -> b ? b : false; default -> b; }); f(b ? b : false); } }  =>  1:111: ref.ambiguous
+!class A { static double m(Long a, long b) { return 1; } static byte m(double a, Integer b) { return 1; } static String m(Long a, int b) { return ""; } static void f() { byte x = m(1L, 2); } }  =>  1:183: ref.ambiguous
+!class A { static double m(Long a, long b) { return 1; } static byte m(double a, Integer b) { return 1; } static String m(Long a, int b) { return ""; } static void f() { String x = m(1L, 2); } }  =>  1:185: ref.ambiguous
+!class A { static double m(Long a, long b) { return 1; } static byte m(double a, Integer b) { return 1; } static String m(Long a, int b) { return ""; } static void f() { m(m(1L, 2), 3.0); } }  =>  1:174: cant.apply.symbols
+!class A { static int m(Integer a, int b) { return 1; } static String m(int a, Integer b) { return ""; } static long m(Object a, int b) { return 1; } static void f() { String x = m(1, 2); int y = m(1, 2); } }  =>  1:183: ref.ambiguous
+!class A { static void m() {} static void f(boolean b) { boolean x = (b ? 1 : (m())) < 2; } }  =>  1:82: void.not.allowed.here
+!class A { static void m() {} static void f(boolean b) { boolean x = (b ? 1 : m()) < 2; } }  =>  1:83: void.not.allowed.here
+int k = 1; Integer x = switch (k) { case 1 -> { yield (byte) 1; } default -> { int y = "s"; yield 2; } };  =>  2:55: prob.found.req
+int k = 1; Integer x = switch (k) { case 1 -> { int y = "s"; yield 2; } default -> { yield (byte) 1; } };  =>  2:57: prob.found.req
+int k = 1; int x = switch (k) { case 1 -> { yield "s"; } default -> { int y = "s"; yield 2; } };  =>  2:51: prob.found.req
+boolean b = true; Integer x = b ? "s" : 1; int y = "s";  =>  2:35: prob.found.req
+boolean b = true; int z = 1; byte c = b ? z : (z = "s");  =>  2:52: prob.found.req
