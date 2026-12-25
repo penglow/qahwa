@@ -1,6 +1,6 @@
 # Status
 
-**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestone 2 is being built: steps 1 to 10 and 12 are done; the findings of the reviews of step 13 are fixed. Only the hour of random programs of step 11 is left, and it is put off. This page is updated after every step.
+**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestone 2 is being built: steps 1 to 10 and 12 are done; the findings of the reviews of step 13 are fixed. Only the hour of random programs of step 11 is left, and it is put off. Milestone 3 is planned, not started. This page is updated after every step.
 
 ## Milestone 1
 
@@ -36,6 +36,10 @@ The [plan](milestone-2.md) is written.
 | 13 Review | the two reviews are answered: one reviewer for the checker (24 findings), one for the generated code and the library (23 findings). All are fixed, each with a test in `tests/snippets.txt` (546 new small programs), `tools/compare/Failures.java` or `tests/`, except the ones listed under "Known problems" (names of classes, two error positions and similar rare cases). Among the serious ones: a constant read through a value started its class; `++` on the length of a counting loop left out a needed check; constructors with any number of arguments in a superclass gave a broken module; types inherited from two interfaces depended on the order of the file; imports accepted missing and private members. The first repair of each group was tried on about 520 variations of the reported programs. |
 | 13 Second look | a third reviewer looked at the repairs. Its provider stopped it after six minutes, without a report, but its 13,000 small programs and its logs were kept, and the work went on from them. They and some more tests showed about 25 more kinds of differences, among them valid programs that were refused: `private static abstract class` inside a class, two imports of the same inherited type, three interfaces whose results a common subtype fits, and `super.x` for a protected field of another package. All are fixed with tests (253 more small programs, 6 failures, longer tests for strings and arrays), except the rare ones under "Known problems". Of its programs, 32 with `super.x = 1` before `super()` and 117 with cycles and imports still differ, both listed there. |
 | 13 Third look | a fourth reviewer looked at those repairs with about 66,000 programs and found 11 kinds of differences. The worst was old: calling a method on a `final` local string that is a constant (`final String k = "ab"; k.length()`) gave a module that did not load, or a wrong result. The random programs never wrote such a variable; now they do, and they find that bug at once in the old compiler. The others were a valid static import that was refused, `StringBuilder.repeat(text, 1)` when the text changes the builder, and the order or kind of errors. All that could be reproduced are fixed, with 107 more small programs, 139 more with several packages and one more test for strings. One did not show with plain `javac` (when a constant local variable is interned). Of 6,000 random class families of that reviewer, 4 still give another first error. Nobody else has reviewed these last fixes |
+
+## Milestone 3
+
+The [plan](milestone-3.md) is written, with new measurements of lists and inner classes ([F10](research/f10-lists-and-inner-classes.md)) and a search for newer work (2026-12-24, nothing that changes the design). Next: step 1, tests first.
 
 ## Done before
 

@@ -1,0 +1,29 @@
+javac: ok
+exit: 1
+stdout: 135 bytes
+say 1
+say 2
+say 3
+7
+row
+say 1
+say 4
+row
+say 0
+5
+say 7
+say 8
+two 7 8
+say 1
+say 2
+say 3
+say 4
+false
+8
+say 9
+say null
+two 9 null
+say null
+stderr: 219 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "java.lang.Integer.intValue()" because the return value of "OrderOfWork.say(java.lang.Integer)" is null
+	at OrderOfWork.main(OrderOfWork.java:17)

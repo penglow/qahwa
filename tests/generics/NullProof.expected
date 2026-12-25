@@ -1,0 +1,10 @@
+javac: ok
+exit: 1
+stdout: 14 bytes
+7
+widen ran
+8
+stderr: 294 bytes
+Exception in thread "main" java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')
+	at NullProof$NumberTurn.pass(NullProof.java:12)
+	at NullProof.main(NullProof.java:19)

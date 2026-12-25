@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 247 bytes
+[di1, bo5, cy5, al7]
+[al7, bo5, cy5, di1]
+[di1, cy5, bo5, al7]
+[di1, cy5, bo5, al7] al7di1di1
+cydi bocy albo [al7, bo5, cy5, di1]
+[1, 3, 3, 5, 9] 3 -4
+[1, 5, 3, 3, 9] 2
+[9, 5, 3, 3, 1] true
+[1, 3, 3, 5, 9, 4, 4] [x, x, x][]
+[93, 93, 93, 93, 89] 2
+stderr: 0 bytes

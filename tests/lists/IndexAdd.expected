@@ -1,0 +1,9 @@
+javac: ok
+exit: 1
+stdout: 4 bytes
+[5]
+stderr: 246 bytes
+Exception in thread "main" java.lang.IndexOutOfBoundsException: Index: 2, Size: 1
+	at java.base/java.util.ArrayList.rangeCheckForAdd(ArrayList.java:839)
+	at java.base/java.util.ArrayList.add(ArrayList.java:511)
+	at IndexAdd.main(IndexAdd.java:7)

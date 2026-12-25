@@ -1,0 +1,11 @@
+javac: ok
+exit: 1
+stdout: 5 bytes
+true
+stderr: 349 bytes
+Exception in thread "main" java.lang.ArithmeticException: / by zero
+	at OwnUncaught$Bad.equals(OwnUncaught.java:8)
+	at java.base/java.util.ArrayList.indexOfRange(ArrayList.java:300)
+	at java.base/java.util.ArrayList.indexOf(ArrayList.java:287)
+	at java.base/java.util.ArrayList.contains(ArrayList.java:276)
+	at OwnUncaught.main(OwnUncaught.java:13)

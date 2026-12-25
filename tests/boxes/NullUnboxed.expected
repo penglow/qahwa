@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 7 bytes
+before
+stderr: 181 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "java.lang.Integer.intValue()" because "NullUnboxed.value" is null
+	at NullUnboxed.main(NullUnboxed.java:5)

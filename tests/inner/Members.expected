@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 86 bytes
+a..32239 b.31229 32 true 2
+in out a.. more out a.. 6 2
+c321955
+9 Members$In$Deep Deep
+stderr: 0 bytes

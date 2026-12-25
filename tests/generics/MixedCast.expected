@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 4 bytes
+one
+stderr: 226 bytes
+Exception in thread "main" java.lang.ClassCastException: class MixedCast$Only cannot be cast to class MixedCast$Two (MixedCast$Only and MixedCast$Two are in unnamed module of loader 'app')
+	at MixedCast.main(MixedCast.java:9)

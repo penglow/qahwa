@@ -1,0 +1,9 @@
+javac: ok
+exit: 1
+stdout: 2 bytes
+3
+stderr: 261 bytes
+Exception in thread "main" java.lang.IndexOutOfBoundsException: Index: -1, Size: 3
+	at java.base/java.util.LinkedList.checkElementIndex(LinkedList.java:567)
+	at java.base/java.util.LinkedList.remove(LinkedList.java:537)
+	at IndexLinked.main(IndexLinked.java:6)

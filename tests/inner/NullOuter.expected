@@ -1,0 +1,8 @@
+javac: ok
+exit: 1
+stdout: 7 bytes
+before
+stderr: 160 bytes
+Exception in thread "main" java.lang.NullPointerException
+	at java.base/java.util.Objects.requireNonNull(Objects.java:220)
+	at NullOuter.main(NullOuter.java:7)

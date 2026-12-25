@@ -1,0 +1,12 @@
+javac: ok
+exit: 1
+stdout: 124 bytes
+[0, 1, 4, 9, 16] true 4 [1, 4] 28663081 true
+0 1 4 9 16 16
+true false true [a, b, c]3truetrue[a, c]false2
++1 [1, 2, 3]
+30.0
+stderr: 165 bytes
+Exception in thread "main" java.lang.UnsupportedOperationException
+	at java.base/java.util.AbstractList.set(AbstractList.java:138)
+	at OwnList.main(OwnList.java:35)

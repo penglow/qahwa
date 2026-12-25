@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 395 bytes
+[0, 1, 4, 2, 2, 4, 1, 0, 1, 4, 2, 2] 12 false
+false 4 9 [1, 9, 2, 2, 4, 1, 0, 1, 4, 2, 2]
+0 7 true false -1
+56
+true true 12899133 false
+[1, 7, 8, 9, 2, 2, 4, 1, 0, 1, 4, 2, 2, 1, 9, 2] true [7, 8, 9, 4, 0, 4, 9] true [7, 4, 4] true
+-6 [2, 2, 4, 1, 0, 1, 4, 2, 2, 9, 1]
+11 9 Object[] Integer[] null
+[] true true false
+[b, null, a, null] 1 3 true true [b, a, null] 126976
+[[x, xx], [y, yy]] y
+3 4
+stderr: 0 bytes

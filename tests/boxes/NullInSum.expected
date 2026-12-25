@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 6 bytes
+say 1
+stderr: 163 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "java.lang.Long.longValue()" because "total" is null
+	at NullInSum.main(NullInSum.java:5)

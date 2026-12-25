@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 103 bytes
+duck walks, swims1, wducks1
+dog walksswims2
+swims2
+4cow walks
+cat
+dog walks2
+swims2
+cat
+duck
+2 99 true
+stderr: 0 bytes

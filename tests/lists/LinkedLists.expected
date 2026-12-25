@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 182 bytes
+[ff, top, a, x, b, c, d, zz] 8
+ffffzzffffzzx
+fftopzzaxdb [c]
+null null null null true
+true true false [a, c, b] 21true
+[C, b]
+3129
+)][(
+7 6 5 7 6 5 true 34789
+[5, 5, 6, 7, 6, 7] 6 6
+stderr: 0 bytes

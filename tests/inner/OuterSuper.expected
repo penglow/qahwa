@@ -1,0 +1,10 @@
+javac: ok
+exit: 1
+stdout: 29 bytes
+far a1 a3
+sub4 sub5sub a6sub
+stderr: 208 bytes
+Exception in thread "main" java.lang.NullPointerException
+	at java.base/java.util.Objects.requireNonNull(Objects.java:220)
+	at OuterSuper$Far.<init>(OuterSuper.java:7)
+	at OuterSuper.main(OuterSuper.java:22)

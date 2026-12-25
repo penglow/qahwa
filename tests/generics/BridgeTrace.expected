@@ -1,0 +1,10 @@
+javac: ok
+exit: 1
+stdout: 2 bytes
+2
+stderr: 244 bytes
+Exception in thread "main" java.lang.ArithmeticException: / by zero
+	at BridgeTrace$Divide.run(BridgeTrace.java:9)
+	at BridgeTrace$Divide.run(BridgeTrace.java:5)
+	at BridgeTrace.go(BridgeTrace.java:13)
+	at BridgeTrace.main(BridgeTrace.java:17)

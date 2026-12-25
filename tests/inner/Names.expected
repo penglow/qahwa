@@ -1,0 +1,23 @@
+javac: ok
+exit: 0
+stdout: 299 bytes
+Names$1Loc|Loc
+Names$1Loc$Deep|Deep
+Names$2Loc|Loc
+Names$2Loc$1Loc2|Loc2
+Names$2Loc$1|
+Names$1Other|Other
+Names$3$1|
+Names$3|
+Names$Nested$1Loc|Loc
+Names$Nested$1|
+Names$4|
+Names$1|
+Names$2|
+Names$In$1|
+Names$In$Loc|Loc
+[LNames;|Names[]
+[[Ljava.lang.Object;|Object[][]
+Names$3Loc|Loc
+Names$4Loc|Loc
+stderr: 0 bytes

@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 74 bytes
+4 t [text]
+11 true
+[33] 33 true
+(k, 9) (9, k) 18 kk
+d [[[d]]] 1.75 10
+8
+k
+stderr: 0 bytes

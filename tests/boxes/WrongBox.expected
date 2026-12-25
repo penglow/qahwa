@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 2 bytes
+1
+stderr: 240 bytes
+Exception in thread "main" java.lang.ClassCastException: class java.lang.Integer cannot be cast to class java.lang.Long (java.lang.Integer and java.lang.Long are in module java.base of loader 'bootstrap')
+	at WrongBox.main(WrongBox.java:6)

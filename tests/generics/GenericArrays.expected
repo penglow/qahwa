@@ -1,0 +1,13 @@
+javac: ok
+exit: 1
+stdout: 108 bytes
+7
+String[] Integer[] Serializable[] Number[] Object[]
+Object[] int[][] Object[]
+0 3 1 5 1 -1
+Object[]2
+y
+pq
+stderr: 265 bytes
+Exception in thread "main" java.lang.ClassCastException: class [Ljava.lang.Object; cannot be cast to class [Ljava.lang.String; ([Ljava.lang.Object; and [Ljava.lang.String; are in module java.base of loader 'bootstrap')
+	at GenericArrays.main(GenericArrays.java:35)

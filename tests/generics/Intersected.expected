@@ -1,0 +1,12 @@
+javac: ok
+exit: 1
+stdout: 22 bytes
+rex
+ann
+ann
+wolf
+wolf
+stderr: 280 bytes
+Exception in thread "main" java.lang.ClassCastException: class Intersected$Wolf cannot be cast to class Intersected$Pet (Intersected$Wolf and Intersected$Pet are in unnamed module of loader 'app')
+	at Intersected.show(Intersected.java:7)
+	at Intersected.main(Intersected.java:14)

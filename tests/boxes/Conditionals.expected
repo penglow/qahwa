@@ -1,0 +1,31 @@
+javac: ok
+exit: 0
+stdout: 200 bytes
+Double 1.0
+Double 1.0
+Integer 1
+Character a
+Integer 97
+Integer 1
+null
+Long 1
+Character b
+Boolean true
+null
+null
+null
+long 1
+Integer 1
+long 1
+Object 1
+Integer 1
+Integer 7
+one
+two
+zed
+1.0
+1
+if
+do
+false
+stderr: 0 bytes

@@ -1,0 +1,9 @@
+javac: ok
+exit: 1
+stdout: 2 bytes
+a
+stderr: 260 bytes
+Exception in thread "main" java.util.ConcurrentModificationException
+	at java.base/java.util.ArrayList$Itr.checkForComodification(ArrayList.java:1096)
+	at java.base/java.util.ArrayList$Itr.next(ArrayList.java:1050)
+	at ChangedInLoop.main(ChangedInLoop.java:5)

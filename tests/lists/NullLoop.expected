@@ -1,0 +1,6 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 168 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "java.util.List.iterator()" because "NullLoop.none" is null
+	at NullLoop.main(NullLoop.java:5)

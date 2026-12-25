@@ -1,0 +1,9 @@
+javac: ok
+exit: 1
+stdout: 5 bytes
+null
+stderr: 232 bytes
+Exception in thread "main" java.util.NoSuchElementException
+	at java.base/java.util.LinkedList.removeFirst(LinkedList.java:282)
+	at java.base/java.util.LinkedList.remove(LinkedList.java:697)
+	at NothingLeft.main(NothingLeft.java:6)

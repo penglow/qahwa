@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 196 bytes
+5 5.0 120.0 120 120.0 3 4.5 6 12 30 A -3
+7 4.5 java.lang.Integer 4 Double
+Integer=1 Long=2 Float=3.0 Double=4.0 Character=c Byte=6 Short=7 Boolean=true String=s null=null 
+9.0
+36 3
+true
+true
+16
+q
+stderr: 0 bytes

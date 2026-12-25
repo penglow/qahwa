@@ -1,0 +1,10 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 244 bytes
+Exception in thread "main" java.lang.ArithmeticException: / by zero
+	at Traces$In.<init>(Traces.java:5)
+	at Traces$1Loc$1.<init>(Traces.java:11)
+	at Traces$1Loc.make(Traces.java:10)
+	at Traces.go(Traces.java:15)
+	at Traces.main(Traces.java:18)

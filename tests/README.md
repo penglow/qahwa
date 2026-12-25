@@ -8,7 +8,7 @@ tools/tests check --compiler COMMAND [path...]    # compare a compiler with them
 python3 tests/selftest/selftest.py                # prove that check reports every verdict
 ```
 
-The folders: `numbers`, `flow` and `lines` (which line a stack trace names) belong to milestone 1, `objects`, `arrays` and `strings` to milestone 2, `student` to several. `snippets.txt` holds small programs and `javac`'s first error for each; see `tools/snippets`. `packages.txt` does the same for access between two packages; see `tools/compare/packages`.
+The folders: `numbers`, `flow` and `lines` (which line a stack trace names) belong to milestone 1, `objects`, `arrays` and `strings` to milestone 2, `boxes`, `generics`, `inner` and `lists` to milestone 3, `student` to several. `snippets.txt` holds small programs and `javac`'s first error for each; see `tools/snippets`. `packages.txt` does the same for access between two packages; see `tools/compare/packages`.
 
 A path is a file or a folder. Without one, both commands take everything here except `selftest/`. Both end with status 1 if anything is wrong.
 

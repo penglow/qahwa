@@ -1,0 +1,8 @@
+javac: ok
+exit: 1
+stdout: 7 bytes
+1
+null
+stderr: 221 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "java.lang.Integer.intValue()" because the return value of "NullConditional.find(boolean)" is null
+	at NullConditional.main(NullConditional.java:6)

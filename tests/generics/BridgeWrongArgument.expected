@@ -1,0 +1,9 @@
+javac: ok
+exit: 1
+stdout: 6 bytes
+run
+3
+stderr: 330 bytes
+Exception in thread "main" java.lang.ClassCastException: class java.lang.Integer cannot be cast to class java.lang.String (java.lang.Integer and java.lang.String are in module java.base of loader 'bootstrap')
+	at BridgeWrongArgument$Length.run(BridgeWrongArgument.java:3)
+	at BridgeWrongArgument.main(BridgeWrongArgument.java:10)

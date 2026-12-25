@@ -3208,3 +3208,457 @@ b\u00zz";}  =>  2:6: illegal.unicode.esc
 !class A { double x = 0x_f.1\u1; }  =>  1:28: illegal.underscore
 !class A { double x = 0b_1\u1; }  =>  1:28: illegal.underscore
 !class A { double x = 0b_\u0031; int \u1; }  =>  1:28: illegal.underscore
+!class A<T> { static T t; }  =>  1:25: non-static.cant.be.ref
+!class A<T> { static void m() { T t = null; } }  =>  1:36: non-static.cant.be.ref
+!class A<T> { static void m(T t) { } }  =>  1:32: non-static.cant.be.ref
+!class A<T> { static class B { T t; } }  =>  1:35: non-static.cant.be.ref
+!class A<T> { class B { T t; T get() { return t; } } void m(T x) { B b = new B(); b.t = x; } }  =>  ok
+!class A<T, T> { }  =>  1:16: already.defined
+!class A<T> { <T> T m(T x) { return x; } }  =>  ok
+!class A { <T, T> void m() { } }  =>  1:19: already.defined
+!class A<T extends int> { }  =>  1:23: type.found.req
+!class A<T extends String> { T t; int n() { return t.length(); } }  =>  ok
+!class A<T extends String & Runnable> { }  =>  ok
+!class A<T extends Runnable & String> { }  =>  1:34: intf.expected.here
+!class A<T extends Runnable & Comparable<T>> { void m(T t) { t.run(); int x = t.compareTo(t); } }  =>  ok
+!class A<T extends Comparable<String> & Comparable<Integer>> { }  =>  1:54: repeated.interface
+!class A<T, S extends T & Runnable> { }  =>  1:30: type.var.may.not.be.followed.by.other.bounds
+!class A<T extends S, S extends T> { }  =>  1:13: cyclic.inheritance
+!class A<T extends T> { }  =>  1:13: cyclic.inheritance
+!class A<T extends A<T>> { }  =>  ok
+!class A<T extends Number> { A<String> a; }  =>  1:39: not.within.bounds
+!class A<T extends Number> { A<Integer> a; A<?> b; A<? extends String> c; }  =>  1:69: not.within.bounds
+!class A<T extends Number> { A<? extends Comparable<?>> c; }  =>  ok
+!class A<T extends Number> { A<? super Integer> c; A<? super String> d; }  =>  1:65: not.within.bounds
+!class A<T> { A<int> a; }  =>  1:24: type.found.req
+!class A<T> { A<int[]> a; }  =>  ok
+!class A<T> { A<> a; }  =>  1:24: illegal.start.of.type
+!class A<T> { A<String, String> a; }  =>  1:23: wrong.number.type.args
+!class A { A<String> a; }  =>  1:20: type.doesnt.take.params
+!class A { String<Integer> a; }  =>  1:21: type.doesnt.take.params
+!class A<T> { T<String> a; }  =>  1:18: type.found.req
+!class A<T> { A<?> a = new A<?>(); }  =>  1:40: type.found.req
+!class A<T> { A<?> a = new A<A<?>>(); }  =>  ok
+!class A<T> extends T { }  =>  1:24: type.found.req
+!class A<T> { Object o = new T(); }  =>  1:33: type.found.req
+!class A<T> { Object o = new T[2]; }  =>  1:29: generic.array.creation
+!class A<T> { Object o = new A<T>[2]; }  =>  1:29: generic.array.creation
+!class A<T> { Object o = new A<?>[2]; Object p = new A[2]; }  =>  ok
+!class A<T> { Object o = new A<String>[] { null }; }  =>  1:29: generic.array.creation
+!class A<T> { boolean m(Object o) { return o instanceof T; } }  =>  1:47: instanceof.reifiable.not.safe
+!class A<T> { boolean m(Object o) { return o instanceof A<T>; } }  =>  1:47: instanceof.reifiable.not.safe
+!class A<T> { boolean m(A<T> o) { return o instanceof B<T>; } } class B<T> extends A<T> { }  =>  ok
+!class A<T> { boolean m(Object o) { return o instanceof A<?>; } }  =>  ok
+!class A<T> { boolean m(A<String> o) { return o instanceof A<Integer>; } }  =>  1:54: prob.found.req
+!class A<T> { Object m() { return T.class; } }  =>  1:39: type.var.cant.be.deref
+!class A<T> { Object m() { return A<T>.class; } }  =>  1:47: expected
+!class A<T> { T m(Object o) { return (T) o; } }  =>  ok
+!class A<T> { T m() { return null; } String n() { return m(); } }  =>  1:62: prob.found.req
+!class A<T> { String m(A<Integer> a) { return (String) a.m(); } T m() { return null; } }  =>  1:66: prob.found.req
+!class A<T> { A<Object> m(A<String> a) { return a; } }  =>  1:60: prob.found.req
+!class A<T> { A<?> m(A<String> a) { return a; } A<? extends Object> n(A<?> a) { return a; } }  =>  ok
+!class A<T> { A<? extends Number> m(A<? extends Integer> a) { return a; } }  =>  ok
+!class A<T> { A<? extends Integer> m(A<? extends Number> a) { return a; } }  =>  1:81: prob.found.req
+!class A<T> { A<? super Integer> m(A<? super Number> a) { return a; } }  =>  ok
+!class A<T> { A<? super Number> m(A<? super Integer> a) { return a; } }  =>  1:77: prob.found.req
+!class A<T> { A<A<?>> m(A<A<String>> a) { return a; } }  =>  1:69: prob.found.req
+!class A<T> { A<? extends A<?>> m(A<A<String>> a) { return a; } }  =>  ok
+!class A<T> { A<String> m(A a) { return a; } A n(A<String> a) { return a; } }  =>  ok
+!class A<T> { A<Integer> m(A<String> a) { return (A<Integer>) a; } }  =>  1:78: prob.found.req
+!class A<T> { A<Integer> m(A<String> a) { return (A<Integer>) (A<?>) a; } }  =>  ok
+!class A<T> { A<Integer> m(A<? extends Number> a) { return (A<Integer>) a; } }  =>  ok
+!class A<T> { A<Integer> m(A<? extends String> a) { return (A<Integer>) a; } }  =>  1:88: prob.found.req
+!class A<T> { void put(T t) { } void m(A<?> a) { a.put("s"); } }  =>  1:58: cant.apply.symbol
+!class A<T> { void put(T t) { } void m(A<?> a) { a.put(null); } }  =>  ok
+!class A<T> { void put(T t) { } void m(A<? extends Number> a) { a.put(1); } }  =>  1:73: cant.apply.symbol
+!class A<T> { void put(T t) { } void m(A<? super Number> a) { a.put(1); a.put("s"); } }  =>  1:81: cant.apply.symbol
+!class A<T> { T t; void m(A<?> a) { a.t = "s"; } }  =>  1:50: prob.found.req
+!class A<T> { T t; void m(A<?> a) { a.t = a.t; } }  =>  1:51: prob.found.req
+!class A<T> { T t; void m(A<?> a) { Object o = a.t; String s = a.t; } }  =>  1:72: prob.found.req
+!class A<T> { T t; void m(A<? super Integer> a) { Object o = a.t; Integer s = a.t; } }  =>  1:87: prob.found.req
+!class A<T extends Number> { T t; void m(A<?> a) { Number n = a.t; int i = a.t.intValue(); } }  =>  ok
+!class A<T extends Number> { T t; int m() { return t; } }  =>  1:55: prob.found.req
+!class A<T extends Integer> { T t; int m() { return t; } }  =>  ok
+!class A<T extends Integer> { T t; int m() { return t + 1; } }  =>  ok
+!class A<T extends Integer> { T t; void m() { t = 1; } }  =>  1:54: prob.found.req
+!class A<T extends Integer> { T t; void m() { t++; } }  =>  ok
+!class A<T> { void a(A<String> x) { } void a(A<Integer> x) { } }  =>  1:51: name.clash.same.erasure
+!class A<T> { void a(A<String> x) { } int a(A<String> x) { return 1; } }  =>  1:50: already.defined
+!class A<T> { void a(T x) { } void a(Object x) { } }  =>  1:39: name.clash.same.erasure
+!class A<T> { void a(T x) { } void a(String x) { } }  =>  ok
+!class A<T extends Number> { void a(T x) { } void a(Number x) { } }  =>  1:54: name.clash.same.erasure
+!class A<T, S> { void a(T x) { } void a(S x) { } }  =>  1:42: name.clash.same.erasure
+!class A { <T> void a(T x) { } <S> void a(S x) { } }  =>  1:44: already.defined
+!class A { <T> void a(T x) { } void a(Object x) { } }  =>  1:40: name.clash.same.erasure
+!class A { <T extends Number> void a(T x) { } <T> void a(T x) { } }  =>  ok
+!class A<T> { void a(T x) { } } class B extends A<String> { void a(String x) { } }  =>  ok
+!class A<T> { void a(T x) { } } class B extends A<String> { void a(Object x) { } }  =>  1:73: name.clash.same.erasure.no.override
+!class A<T> { void a(T x) { } } class B extends A<String> { void a(Integer x) { } }  =>  ok
+!class A<T> { void a(T x) { } } class B extends A<String> { @Override void a(Integer x) { } }  =>  1:68: method.does.not.override.superclass
+!class A<T> { void a(T x) { } } class B extends A { void a(Object x) { } }  =>  ok
+!class A<T> { void a(T x) { } } class B<S> extends A<S> { void a(S x) { } }  =>  ok
+!class A<T> { T a() { return null; } } class B extends A<String> { Object a() { return null; } }  =>  1:82: override.incompatible.ret
+!class A<T> { T a() { return null; } } class B extends A<Object> { String a() { return null; } }  =>  ok
+!class A<T> { T a() { return null; } } class B extends A<String> { Integer a() { return null; } }  =>  1:83: override.incompatible.ret
+!class A<T> { T a() { return null; } } class B<S> extends A<S> { Object a() { return null; } }  =>  1:80: override.incompatible.ret
+!class A { D<String> a() { return null; } } class D<T> { } class B extends A { D a() { return null; } }  =>  ok
+!class A { D<String> a() { return null; } } class D<T> { } class B extends A { D<Integer> a() { return null; } }  =>  1:98: override.incompatible.ret
+!class A { void a(D<String> x) { } } class D<T> { } class B extends A { void a(D x) { } }  =>  ok
+!class A { void a(D<String> x) { } } class D<T> { } class B extends A { void a(D<Integer> x) { } }  =>  1:85: name.clash.same.erasure.no.override
+!class A { void a(D x) { } } class D<T> { } class B extends A { void a(D<Integer> x) { } }  =>  1:77: name.clash.same.erasure.no.override
+!class A { <T> void a(T x) { } } class B extends A { <S> void a(S x) { } }  =>  ok
+!class A { <T> void a(T x) { } } class B extends A { void a(Object x) { } }  =>  ok
+!class A { void a(Object x) { } } class B extends A { <T> void a(T x) { } }  =>  1:71: name.clash.same.erasure.no.override
+!class A { <T> T a() { return null; } } class B extends A { <S> S a() { return null; } }  =>  ok
+!class A { <T> T a() { return null; } } class B extends A { Object a() { return null; } }  =>  ok
+!class A { <T extends Number> void a(T x) { } } class B extends A { <T> void a(T x) { } }  =>  ok
+!class A { <T extends Number> void a(T x) { } } class B extends A { <T extends Integer> void a(T x) { } }  =>  ok
+!interface A<T> { T a(); } class B implements A<String> { public String a() { return ""; } }  =>  ok
+!interface A<T> { T a(); } class B implements A<String> { public Object a() { return ""; } }  =>  1:31: does.not.override.abstract
+!interface A<T> { void a(T t); } class B implements A<String> { public void a(Object o) { } }  =>  1:37: does.not.override.abstract
+!interface A<T> { void a(T t); } class B implements A<String> { public void a(Integer o) { } }  =>  1:37: does.not.override.abstract
+!interface A<T> { void a(T t); } class B implements A { public void a(Object o) { } }  =>  ok
+!interface A<T> { void a(T t); } class B implements A { public void a(String o) { } }  =>  1:37: does.not.override.abstract
+!interface A<T> { void a(T t); } class B<T> implements A<T> { public void a(T o) { } }  =>  ok
+!interface A<T> { } class B implements A<String>, A<Integer> { }  =>  1:63: repeated.interface
+!interface A<T> { } interface C extends A<String> { } class B implements A<Integer>, C { }  =>  1:62: cant.inherit.diff.arg
+!interface A<T> { } interface C extends A<String> { } class B implements A<String>, C { }  =>  ok
+!interface A<T> { } interface C extends A<String> { } class B implements A, C { }  =>  1:62: cant.inherit.diff.arg
+!interface A<T> { } class B<T> implements A<? extends T> { }  =>  1:46: type.found.req
+!interface A<T> { } class B implements A<int> { }  =>  1:49: type.found.req
+!interface A<T> { void a(T t); } abstract class C { public void a(String s) { } } class B extends C implements A<String> { }  =>  ok
+!interface A<T> { void a(T t); } abstract class C { public void a(String s) { } } class B extends C implements A<Integer> { }  =>  1:86: does.not.override.abstract
+!interface A<T> { default void a(T t) { } } interface C<T> { default void a(T t) { } } class B implements A<String>, C<String> { }  =>  1:91: types.incompatible
+!interface A<T> { default void a(T t) { } } interface C<T> { default void a(T t) { } } class B implements A<String>, C<Integer> { }  =>  1:91: name.clash.same.erasure.no.override
+!interface A<T> { default void a(T t) { } } interface C<T> { default void a(T t) { } } class B<X> implements A<X>, C<X> { }  =>  1:91: types.incompatible
+!class A implements Comparable<A> { public int compareTo(A a) { return 0; } }  =>  ok
+!class A implements Comparable<A> { public int compareTo(Object a) { return 0; } }  =>  1:1: does.not.override.abstract
+!class A implements Comparable<A> { int compareTo(A a) { return 0; } }  =>  1:48: override.weaker.access
+!class A implements Comparable { public int compareTo(Object a) { return 0; } }  =>  ok
+!class A implements Comparable { public int compareTo(A a) { return 0; } }  =>  1:1: does.not.override.abstract
+!class A implements Comparable<A> { }  =>  1:1: does.not.override.abstract
+!class A implements Comparable<String> { public int compareTo(String s) { return 0; } void m(A a) { a.compareTo("x"); a.compareTo(a); } }  =>  1:127: cant.apply.symbol
+!class A { static <T> T id(T t) { return t; } void m() { String s = id("x"); } }  =>  ok
+!class A { static <T> T id(T t) { return t; } void m() { String s = id(1); } }  =>  1:74: prob.found.req
+!class A { static <T> T id(T t) { return t; } void m() { int s = id(1); long l = id(2); double d = id('c'); } }  =>  ok
+!class A { static <T> T id(T t) { return t; } void m() { byte s = id(1); } }  =>  1:72: prob.found.req
+!class A { static <T> T id(T t) { return t; } void m() { id(1).length(); } }  =>  1:66: cant.resolve.location.args
+!class A { static <T> T id(T t) { return t; } void m() { id("a").length(); } }  =>  ok
+!class A { static <T> T id(T t) { return t; } void m() { A.<Integer>id("a"); } }  =>  1:66: cant.apply.symbol
+!class A { static <T> T id(T t) { return t; } void m() { A.<String, String>id("a"); } }  =>  1:66: cant.apply.symbol.noargs
+!class A { static <T> T id(T t) { return t; } void m() { A.<int>id(1); } }  =>  1:66: cant.apply.symbol.noargs
+!class A { static <T> T id(T t) { return t; } void m() { <String>id("a"); } }  =>  1:69: illegal.start.of.expr
+!class A { static <T> T id(T t) { return t; } void m() { this.<String>id("a").length(); } }  =>  ok
+!class A { static String id(String t) { return t; } void m() { A.<Integer>id("a"); } }  =>  ok
+!class A { static <T extends Number> T id(T t) { return t; } void m() { id("a"); } }  =>  1:76: cant.apply.symbol
+!class A { static <T extends Number> T id(T t) { return t; } void m() { A.<String>id(null); } }  =>  1:81: cant.apply.symbol.noargs
+!class A { static <T extends Number> T id(T t) { return t; } void m() { String s = id(null); } }  =>  1:89: prob.found.req
+!class A { static <T extends Comparable<T>> T max(T a, T b) { return a; } void m() { max(1, 2); max("a", "b"); } }  =>  ok
+!class A { static <T extends Comparable<T>> T max(T a, T b) { return a; } void m() { max(1, "a"); } }  =>  1:89: cant.apply.symbol
+!class A { static <T extends Comparable<T>> T max(T a, T b) { return a; } void m() { max(1, 2.0); } }  =>  1:89: cant.apply.symbol
+!class A { static <T extends Comparable<T>> T max(T a, T b) { return a; } void m() { max(new Object(), new Object()); } }  =>  1:89: cant.apply.symbol
+!class A { static <T extends Comparable<T>> T max(T a, T b) { return a; } void m() { max(new Object(), 1); } }  =>  1:89: cant.apply.symbol
+!class A { static <T> T two(T a, T b) { return a; } void m() { var x = two(1, "a"); x.compareTo(null); } }  =>  ok
+!class A { static <T> T two(T a, T b) { return a; } void m() { Integer x = two(1, "a"); } }  =>  1:82: prob.found.req
+!class A { static <T> T two(T a, T b) { return a; } void m() { Comparable<String> x = two(1, "a"); } }  =>  1:93: prob.found.req
+!class A { static <T> T two(T a, T b) { return a; } void m() { Comparable<?> x = two(1, "a"); } }  =>  ok
+!class A { static <T> T two(T a, T b) { return a; } void m() { Number x = two(1, 2.0); } }  =>  ok
+!class A { static <T> void two(T[] a, T b) { } void m() { two(new String[1], 1); two(new int[1], 1); } }  =>  1:85: cant.apply.symbol
+!class A { static <T> void two(T... a) { } void m() { two(1, "a", null); two(); two(new int[1]); } }  =>  ok
+!class A { static <T> void f(T a) { } static void f(Object a) { } }  =>  1:54: name.clash.same.erasure
+!class A { static <T> int f(T a) { return 1; } static int f(String a) { return 2; } void m() { f("x"); f(1); } }  =>  ok
+!class A { static <T> int f(T a, Object b) { return 1; } static <T> int f(Object b, T a) { return 2; } void m() { f(1, 2); } }  =>  1:76: name.clash.same.erasure
+!class A { static <T extends Number> int f(T a) { return 1; } static <T extends Integer> int f(T a) { return 2; } void m() { f(1); f(1.0); } }  =>  ok
+!class A { static <T> int f(T a) { return 1; } static <T extends Comparable<T>> int f(T a) { return 2; } void m() { f(1); f(new Object()); } }  =>  ok
+!class A<T> { A(T t) { } void m() { A<String> a = new A<>("x"); A<Integer> b = new A<>("x"); } }  =>  1:108: prob.found.req
+!class A<T> { A(T t) { } void m() { var a = new A<>("x"); a = new A<>(1); } }  =>  1:83: prob.found.req
+!class A<T> { A(T t) { } void m() { A<Object> a = new A<>("x"); A<Object> b = new A<String>("x"); } }  =>  1:98: prob.found.req
+!class A<T> { A() { } void m() { A<String> a = new A<>(); A<String> b = new A(); A<String> c = new A<Integer>(); } }  =>  1:123: prob.found.req
+!class A<T extends Number> { A() { } void m() { A<String> a = new A<>(); } }  =>  1:62: not.within.bounds
+!class A<T extends Number> { A(T t) { } void m() { var a = new A<>("s"); } }  =>  1:67: cant.apply.diamond.1
+!class A<T extends Number> { A(T t) { } void m() { var a = new A<>(1); Integer i = a.t(); } T t() { return null; } }  =>  ok
+!class A { void m() { Object o = new A<>(); } }  =>  1:46: cant.apply.diamond.1
+!class A { void m() { Object o = new String<>("x"); } }  =>  1:47: cant.apply.diamond.1
+!class A<T> { static <T> A<T> of(T t) { return null; } void m() { A<Object> a = of("x"); A<Object> b = true ? of("x") : of(1); } }  =>  ok
+!class A<T> { static <T> A<T> of(T t) { return null; } void m() { A<Number> a = of("x"); } }  =>  1:94: prob.found.req
+!class A<T> { static <T> A<T> of(T t) { return null; } void m() { A<A<Number>> a = of(of(1)); } }  =>  ok
+!class A<T> { static <T> A<T> of(T t) { return null; } void m() { A<A<Number>> a = of(of("s")); } }  =>  1:101: prob.found.req
+!class A<T> { static <T> A<T> of(T t) { return null; } T t() { return null; } void m() { A<Number> a = of(of(1)).t(); } }  =>  1:126: prob.found.req
+!class A<T> { static <T> void same(A<T> a, A<T> b) { } void m(A<?> x) { same(x, x); } }  =>  1:88: cant.apply.symbol
+!class A<T> { static <T> void one(A<T> a) { } void m(A<?> x) { one(x); } }  =>  ok
+!class A<T> { static <T> void deep(A<A<T>> a) { } void m(A<A<?>> x) { deep(x); } }  =>  1:90: cant.apply.symbol
+!class A<T> { static <T> void deep(A<? extends A<T>> a) { } void m(A<A<?>> x) { deep(x); } }  =>  1:100: cant.apply.symbol
+!class A<T> { static <T> T low(A<? super T> a) { return null; } void m(A<Integer> x) { String s = low(x); } }  =>  1:113: prob.found.req
+!class A<T> { static <T> T low(A<? super T> a) { return null; } void m(A<Number> x) { Integer s = low(x); } }  =>  ok
+!class A<T> { static <T> T up(A<? extends T> a) { return null; } void m(A<Integer> x) { Number s = up(x); String t = up(x); } }  =>  1:131: prob.found.req
+!class A<T> { static <T> T[] arr(A<T> a) { return null; } void m(A<Integer> x) { Integer[] s = arr(x); Number[] n = arr(x); String[] t = arr(x); } }  =>  1:152: prob.found.req
+!class A<T> { T t; void m(A a) { String s = a.t; } }  =>  1:53: prob.found.req
+!class A<T> { A<String> s() { return null; } void m(A a) { A<String> s = a.s(); String t = a.s().s().t; } T t; }  =>  1:116: prob.found.req
+!class A<T> { static <T> A<T> id(A<T> a) { return a; } void m(A a) { A<String> s = id(a); id(a).t.length(); } T t; }  =>  1:117: cant.resolve.location.args
+!class A<T> { <S> S s(S s) { return s; } void m(A a) { String s = a.s("x"); } }  =>  1:77: prob.found.req
+!class A<T> { class B { } void m() { A<String>.B b = new A<String>().new B(); A<Integer>.B c = b; } }  =>  1:111: prob.found.req
+!class A<T> { class B { } void m() { A.B b = new A<String>().new B(); A<Integer>.B c = b; } }  =>  ok
+!class A<T> { class B<S> { } void m() { A<String>.B<Integer> b = null; A.B<String> c = null; } }  =>  1:86: improperly.formed.type.inner.raw.param
+!class A<T> { static class B<S> { } void m() { A.B<String> c = null; A<String>.B<Integer> b = null; } }  =>  1:90: cant.select.static.class.from.param.type
+!class A<T> { int a = T.x; }  =>  1:27: cant.resolve.location
+!class A<T extends A<T>> { static int x; int a = T.x; }  =>  ok
+!class A<T> { void m(T t) { t.foo(); } }  =>  1:33: cant.resolve.location.args
+!class A<T> { void m(T t) { t.hashCode(); t.toString().length(); } }  =>  ok
+!class A<T> { void m(T t) { String s = t; } }  =>  1:43: prob.found.req
+!class A<T, S extends T> { void m(T t, S s) { t = s; s = t; } }  =>  1:61: prob.found.req
+!class A<T, S> { void m(T t, S s) { boolean b = t == s; } }  =>  ok
+!class A<T extends Number, S extends Integer> { void m(T t, S s) { boolean b = t == s; S x = (S) t; } }  =>  ok
+!class A<T extends Number> { void m(T t, String s) { boolean b = t == s; } }  =>  1:71: incomparable.types
+!class A<T extends Runnable> { void m(T t, String s) { boolean b = t == s; } }  =>  1:73: incomparable.types
+!class A<T> { void m(A<String> a, A<Integer> b) { boolean c = a == b; } }  =>  1:76: incomparable.types
+!class A<T> { void m(A<String> a, A<? extends Number> b) { boolean c = a == b; } }  =>  1:85: incomparable.types
+!class A<T> { void m(A<String> a, A<?> b) { boolean c = a == b; } }  =>  ok
+!class A<T> { @Override public boolean equals(T t) { return false; } }  =>  1:43: name.clash.same.erasure.no.override
+!class A<T> { public boolean equals(T t) { return false; } }  =>  1:33: name.clash.same.erasure.no.override
+!class A { void m() { var x = true ? 1 : "a"; x = 2.0; x = 5; } }  =>  ok
+!class A { void m() { var x = true ? 1 : "a"; x = true; x = this; } }  =>  1:54: prob.found.req
+!class A<T> { static { } { T t = null; } T u = null; static Object o = null; }  =>  ok
+!class A<T> extends A<A<T>> { }  =>  1:1: cyclic.inheritance
+!class A<T> { } class B extends A<B> { } class C<X extends A<X>> { C<B> c; C<String> d; }  =>  1:89: not.within.bounds
+!class A<T extends Comparable<T>> { A<Integer> a; A<Object> b; }  =>  1:64: not.within.bounds
+!class A<T extends Comparable<T>> { A<Number> b; }  =>  1:46: not.within.bounds
+!class A<K, V extends A<K, V>> { A<String, ?> a; A<?, ?> b; A<String, String> c; }  =>  1:82: not.within.bounds
+!class A { <T extends Object & Comparable<? super T>> T m(T t) { return t; } int n = m(3); String s = m("s"); Object o = m(new Object()); }  =>  1:125: cant.apply.symbol
+!class A<X> { <Y extends X> void put(A<Y> a) { } void m(A<Number> n, A<Integer> i, A<String> s) { n.put(i); n.put(s); } }  =>  1:129: cant.apply.symbol
+!class A { interface I { void i(); } interface J { void j(); } class B implements I, J { public void i() { } public void j() { } } class C extends B { } class D implements I, J { public void i() { } public void j() { } } void m(boolean b) { var x = b ? new B() : new D(); x.i(); x.j(); x = new C(); x.k(); } }  =>  1:304: cant.resolve.location.args
+Integer x = 5; int y = x; Integer z = y + x;  =>  ok
+Integer x = 5L;  =>  2:13: prob.found.req
+Integer x = 5.0;  =>  2:13: prob.found.req
+Long x = 5;  =>  2:10: prob.found.req
+Long x = 5L; Long y = (long) 5;  =>  ok
+Double x = 1;  =>  2:12: prob.found.req
+Double x = 1f;  =>  2:12: prob.found.req
+Float x = 1f; float y = x; double z = x;  =>  ok
+Byte b = 5; Byte c = 200;  =>  2:22: prob.found.req
+Byte b = 5; b = b + 1;  =>  2:19: prob.found.req
+Byte b = 5; b += 1; b++;  =>  2:18: prob.found.req
+Short s = 5; Character c = 65; Character d = 70000;  =>  2:46: prob.found.req
+Character c = 'a'; int x = c; Integer y = c;  =>  2:43: prob.found.req
+Character c = 'a'; Integer y = 'a';  =>  2:32: prob.found.req
+int x = 5; Byte b = x;  =>  2:21: prob.found.req
+final int x = 5; Byte b = x; Short s = x; Character c = x; Long l = x;  =>  2:69: prob.found.req
+Object o = 5; int x = o;  =>  2:23: prob.found.req
+Object o = 5; int x = (int) o; long y = (long) o; byte b = (byte) o;  =>  ok
+Number n = 5; int x = n;  =>  2:23: prob.found.req
+Number n = 5; int x = (int) n; Integer y = (Integer) n;  =>  ok
+Number n = 5; char c = (char) n;  =>  2:31: prob.found.req
+Number n = 5; boolean c = (boolean) n;  =>  2:37: prob.found.req
+Comparable<Integer> c = 5; Comparable<String> d = 5;  =>  2:51: prob.found.req
+Comparable<Integer> c = 5; int d = (int) c;  =>  ok
+Comparable<String> c = "s"; int d = (int) c;  =>  2:43: prob.found.req
+String s = "x"; int d = (int) s;  =>  2:31: prob.found.req
+Integer x = 5; String s = (String) x;  =>  2:36: prob.found.req
+Integer x = 5; long y = x; long z = (long) x; byte b = (byte) x;  =>  2:63: prob.found.req
+Integer x = 5; Long y = x;  =>  2:25: prob.found.req
+Integer x = 5; Long y = (Long) x;  =>  2:32: prob.found.req
+Integer x = 5; double d = (double) x; float f = x;  =>  ok
+long x = 5; Integer y = (Integer) x;  =>  2:35: prob.found.req
+long x = 5; Integer y = (int) x; Object o = (Object) x; Number n = x;  =>  ok
+Integer a = 1; Long b = 1L; boolean c = a == b;  =>  2:43: incomparable.types
+Integer a = 1; Long b = 1L; boolean c = a < b; boolean d = a.equals(b);  =>  ok
+Integer a = 1; boolean c = a == 1L; boolean d = a == 'c'; boolean e = a == 1.0;  =>  ok
+Integer a = 1; boolean c = a == "s";  =>  2:30: incomparable.types
+Integer a = 1; Object o = 1; boolean c = a == o; boolean d = o == 1; boolean e = 1 == o;  =>  2:64: operator.cant.be.applied.1
+Number a = 1; boolean c = a == 1; boolean d = a == true;  =>  2:29: operator.cant.be.applied.1
+Comparable<String> a = null; boolean c = a == 1;  =>  2:44: operator.cant.be.applied.1
+Boolean a = true; boolean c = a == true; boolean d = a == 1;  =>  2:56: incomparable.types
+Boolean a = true; if (a) { } while (a) { } boolean b = !a && a || a; int x = a ? 1 : 2;  =>  ok
+Integer a = 1; if (a) { }  =>  2:20: prob.found.req
+Boolean a = true; a = !a; a &= true; a |= a; a += "s";  =>  2:51: prob.found.req
+Integer a = 1; a = -a; a = ~a; a = +a; a = !a;  =>  2:44: operator.cant.be.applied
+Integer a = 1; a <<= 1; a += 1.5;  =>  2:30: prob.found.req
+Integer a = 1; a += 1L;  =>  2:21: prob.found.req
+Integer a = 1; a += "s";  =>  2:21: prob.found.req
+Integer a = 1; String s = a + "s"; s += a;  =>  ok
+Integer a = 1; a++; --a; final Integer b = 2; b++;  =>  2:47: cant.assign.val.to.var
+Double a = 1.0; a++; a += 1; a %= 2; a <<= 1;  =>  2:40: operator.cant.be.applied.1
+int x = null + 1;  =>  2:14: operator.cant.be.applied.1
+Integer x = null; x = null; int y = null;  =>  2:37: prob.found.req
+int[] a = {1}; a[Integer.valueOf(0)]++; int b = a[Long.valueOf(0)];  =>  2:63: prob.found.req
+int[] a = new int[Integer.valueOf(3)]; int[] b = new int[Long.valueOf(3)];  =>  2:70: prob.found.req
+int[] a = {Integer.valueOf(1), 'c'}; Integer[] b = {1, 2}; Integer[] c = {1L};  =>  2:75: prob.found.req
+Integer[] a = {1}; int[] b = a;  =>  2:30: prob.found.req
+int[] a = {1}; Integer[] b = a;  =>  2:30: prob.found.req
+int[] a = {1}; Object o = a; Object[] p = a;  =>  2:43: prob.found.req
+Integer x = 1; switch (x) { case 1: break; case 2: }  =>  ok
+Integer x = 1; switch (x) { case 1L: break; }  =>  2:34: prob.found.req
+Byte x = 1; switch (x) { case 1: break; case 200: }  =>  2:46: prob.found.req
+Character x = 1; switch (x) { case 'a': break; case 98: }  =>  ok
+Long x = 1L; switch (x) { case 1: }  =>  2:32: prob.found.req
+Boolean x = true; switch (x) { case true: default: }  =>  2:37: preview.feature.disabled.plural
+Integer x = 1; x.foo();  =>  2:17: cant.resolve.location.args
+Integer x = 1; int y = x.length;  =>  2:25: cant.resolve.location
+Integer x = 1; x.value = 5;  =>  2:17: report.access
+int x = 1; x.intValue();  =>  2:13: cant.deref
+for (int x : new Integer[] {1}) { } for (Integer x : new int[] {1}) { } for (long x : new Integer[] {1}) { } for (Long x : new int[] {1}) { }  =>  2:124: prob.found.req
+Object o = args.length > 0 ? 1 : "a"; Integer i = args.length > 0 ? 1 : null; int j = args.length > 0 ? 1 : null;  =>  ok
+int j = args.length > 0 ? "s" : null;  =>  2:27: prob.found.req
+Integer i = args.length > 0 ? 1 : 2.0;  =>  2:29: prob.found.req
+Integer i = args.length > 0 ? Integer.valueOf(1) : 2L;  =>  2:29: prob.found.req
+Long i = args.length > 0 ? 1 : 2;  =>  2:26: prob.found.req
+Byte i = args.length > 0 ? 1 : 2;  =>  2:26: prob.found.req
+Character i = args.length > 0 ? 'a' : 2;  =>  ok
+Character i = args.length > 0 ? 'a' : args.length;  =>  2:31: prob.found.req
+Object o = true; boolean b = (boolean) o; boolean c = (Boolean) o; int d = (Boolean) o;  =>  2:76: prob.found.req
+Object o = 1 instanceof Integer;  =>  2:12: preview.feature.disabled.plural
+Integer x = 1; boolean b = x instanceof Integer; boolean c = x instanceof Number; boolean d = x instanceof String;  =>  2:95: prob.found.req
+Integer x = 1; boolean b = x instanceof Comparable; boolean c = x instanceof Comparable<Integer>; boolean d = x instanceof Comparable<String>;  =>  2:111: prob.found.req
+var x = Integer.valueOf(1); x = 5; x = 5L;  =>  2:40: prob.found.req
+Integer x = new Integer(5);  =>  ok
+Boolean b = new Boolean("true"); Character c = new Character('a');  =>  ok
+Integer x; x++;  =>  2:12: var.might.not.have.been.initialized
+Integer x = 1; assert x > 0; assert x;  =>  2:37: prob.found.req
+!class A { static Integer f() { return 1; } static int g() { return f(); } static Long h() { return 1; } }  =>  1:104: prob.found.req
+!class A { static long f() { return Integer.valueOf(1); } static Object g() { return 1; } static Comparable<Integer> h() { return 1; } }  =>  ok
+!class A { static void f(Integer x) { } void m() { f(1); f('a'); } }  =>  1:61: cant.apply.symbol
+!class A { static void f(Integer x) { } void m() { byte b = 1; f(b); } }  =>  1:67: cant.apply.symbol
+!class A { static void f(Long x) { } void m() { f(1L); f(1); } }  =>  1:59: cant.apply.symbol
+!class A { static void f(long x) { } void m() { f(Integer.valueOf(1)); f(Character.valueOf('a')); f(Double.valueOf(1)); } }  =>  1:102: cant.apply.symbol
+!class A { static void f(Object x) { } static void f(Integer x) { } void m() { f(1); f(null); } }  =>  ok
+!class A { static void f(Integer x) { } static void f(Long x) { } void m() { f(1); f(null); } }  =>  1:87: ref.ambiguous
+!class A { static void f(Integer x, int y) { } static void f(int x, Integer y) { } void m() { f(1, 1); } }  =>  1:98: ref.ambiguous
+!class A { static void f(Integer... x) { } static void f(int... x) { } void m() { f(1); } }  =>  1:86: ref.ambiguous
+!class A { static void f(Object... x) { } static void f(int... x) { } void m() { f(1); f(); } }  =>  1:85: ref.ambiguous
+!class A { static void f(long... x) { } static void f(int... x) { } void m() { f(1); f(); } }  =>  ok
+!class A { static void f(Object x) { } static void f(long... x) { } void m() { f(1); f(1, 2); } }  =>  ok
+!class A { static void f(char x) { } void m() { f(Character.valueOf('a')); f(97); } }  =>  1:79: cant.apply.symbol
+!class A { static void f(double x, Object y) { } static void f(Object x, double y) { } void m() { f(1, 1); } }  =>  1:102: ref.ambiguous
+!class A extends Integer { }  =>  1:21: cant.inherit.from.final
+!class A extends Number { }  =>  1:1: does.not.override.abstract
+!class A extends Number { public int intValue() { return 0; } public long longValue() { return 0; } public float floatValue() { return 0; } public double doubleValue() { return 0; } int m(A a) { return a; } }  =>  1:210: prob.found.req
+!class A { class B { } static void m() { new B(); } }  =>  1:45: non-static.cant.be.ref
+!class A { class B { } static void m() { new A().new B(); A.B b = new A.B(); } }  =>  1:78: non-static.cant.be.ref
+!class A { class B { } void m() { new B(); this.new B(); new A.B(); } } class C { void m(A a) { a.new B(); new A.B(); } }  =>  1:119: encl.class.required
+!class A { static class B { } void m(A a) { a.new B(); } }  =>  1:52: qualified.new.of.static.class
+!class A { class B { } void m(A a) { a.new C(); a.new A(); 1.new B(); } }  =>  1:71: not.stmt
+!class A { class B { } void m(String a) { a.new B(); } }  =>  1:52: cant.resolve.location
+!class A { class B { static int x = 1; static void m() { } static class C { } interface I { } } }  =>  ok
+!class A { int x; static class B { int y = x; } }  =>  1:47: non-static.cant.be.ref
+!class A { int x; class B { int y = x; int z = A.this.x; } }  =>  ok
+!class A { static class B { A a = A.this; } }  =>  1:47: non-static.cant.be.ref
+!class A { class B { } class C extends B { C() { super(); } } static class D extends B { } }  =>  ok
+!class A { class B { } static class D extends B { D(A a) { a.super(); } } static class E extends B { E(A a) { super(); } } }  =>  ok
+!class A { class B { } class D extends B { D(A a) { A.this.super(); } } class E { E(A a) { a.super(); } } }  =>  1:108: illegal.qual.not.icls
+!class A { static class B { } static class D extends B { D(A a) { a.super(); } } }  =>  1:75: illegal.qual.not.icls
+!class A { void m() { class B { } class B { } } }  =>  1:38: already.defined
+!class A { void m() { class A { } } }  =>  1:26: already.defined
+!class A { void m() { class B { class B { } } } }  =>  1:36: already.defined
+!class A { void m() { { class B { } } new B(); } }  =>  1:46: cant.resolve.location
+!class A { void m() { new B(); class B { } } }  =>  1:30: cant.resolve.location
+!class A { void m() { class B extends B { } } }  =>  1:26: cyclic.inheritance
+!class A { void m() { static class B { } } }  =>  1:26: illegal.start.of.expr
+!class A { void m() { private class B { } } }  =>  1:26: illegal.start.of.expr
+!class A { void m() { public class B { } } }  =>  1:26: illegal.start.of.expr
+!class A { void m() { final abstract class B { } } }  =>  1:41: illegal.combination.of.modifiers
+!class A { void m() { final class B { } class C extends B { } } }  =>  1:60: cant.inherit.from.final
+!class A { void m() { int x = 1; class B { int y = x; } x++; } }  =>  1:55: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 1; x = 2; class B { int y = x; } } }  =>  1:62: cant.ref.non.effectively.final.var
+!class A { void m() { int x; class B { int y = x; } } }  =>  1:51: var.might.not.have.been.initialized
+!class A { void m() { int x; x = 1; class B { int y = x; } new B(); } }  =>  ok
+!class A { void m() { int x; new Object() { int y = x; }; } }  =>  1:56: var.might.not.have.been.initialized
+!class A { void m(boolean b) { int x; if (b) x = 1; else x = 2; new Object() { int y = x; }; } }  =>  ok
+!class A { void m(boolean b) { int x; if (b) x = 1; x = 2; new Object() { int y = x; }; } }  =>  1:86: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 1; class B { void n() { x++; } } } }  =>  1:58: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 1; class B { void n() { x = 2; } } } }  =>  1:58: cant.ref.non.effectively.final.var
+!class A { void m() { int x; class B { void n() { x = 2; } } } }  =>  1:54: cant.ref.non.effectively.final.var
+!class A { void m() { for (int i = 0; i < 3; i++) new Object() { int j = i; }; } }  =>  1:77: cant.ref.non.effectively.final.var
+!class A { void m(int[] a) { for (int i : a) new Object() { int j = i; }; } }  =>  ok
+!class A { void m(int p) { new Object() { int j = p; }; p = 1; } }  =>  1:54: cant.ref.non.effectively.final.var
+!class A { void m(final int p) { new Object() { int j = p; void n() { p = 1; } }; } }  =>  1:74: cant.assign.val.to.var
+!class A { void m() { int x = 1; class B { static int y = x; } } }  =>  1:62: non-static.cant.be.ref
+!class A { void m() { int x = 1; class B { static void n() { int y = x; } } } }  =>  1:73: non-static.cant.be.ref
+!class A { void m() { final int x = 1; class B { static int y = x; } } }  =>  1:68: non-static.cant.be.ref
+!class A { void m() { int x = 1; new Object() { void n() { int x = 2; } }; } }  =>  ok
+!class A { void m() { int x = 1; class B { int x = 2; void n(int x) { } } } }  =>  ok
+!class A { static void m() { class B { A a = A.this; } } }  =>  1:58: non-static.cant.be.ref
+!class A { int f; static void m() { class B { int g = f; } } }  =>  1:58: non-static.cant.be.ref
+!class A { int f; void m() { class B { int g = f; static int h = f; } } }  =>  1:69: non-static.cant.be.ref
+!class A { Object o = new Runnable() { }; }  =>  1:41: does.not.override.abstract
+!class A { Object o = new Runnable() { public void run() { } }; Object p = new Runnable(1) { public void run() { } }; }  =>  1:92: anon.class.impl.intf.no.args
+!class A { Object o = new Runnable() { void run() { } }; }  =>  1:48: override.weaker.access
+!class A { Object o = new Object() { int x; }.x; int y = new Object() { int x; }.z; }  =>  1:84: cant.resolve
+!class A { Object o = new Object() { A() { } }; }  =>  1:41: invalid.meth.decl.ret.type.req
+!class A { Object o = new String() { }; }  =>  1:30: cant.inherit.from.final
+!class A { A(int x) { } Object o = new A() { }; Object p = new A(1) { }; }  =>  1:43: cant.apply.symbol
+!abstract class A { abstract int f(); A(int x) { } Object o = new A(1) { }; }  =>  1:83: does.not.override.abstract
+!abstract class A { abstract int f(); Object o = new A() { int f() { return 1; } }; Object p = new A(); }  =>  1:103: abstract.cant.be.instantiated
+!class A { void m() { var x = new Object() { int y; }; x.y = 1; x = new Object() { int y; }; } }  =>  1:72: prob.found.req
+!class A { Comparable<String> c = new Comparable<>() { public int compareTo(String s) { return 0; } }; }  =>  ok
+!class A { Comparable<String> c = new Comparable<>() { public int compareTo(Integer s) { return 0; } }; }  =>  1:57: does.not.override.abstract
+!class A { Comparable<String> c = new Comparable<Integer>() { public int compareTo(Integer s) { return 0; } }; }  =>  1:38: prob.found.req
+!class A { Object c = new Comparable<>() { @Override public int compareTo(Object s) { return 0; } }; }  =>  ok
+!class A { Object c = new Comparable<>() { @Override public int compareTo(String s) { return 0; } }; }  =>  1:45: does.not.override.abstract
+!class A { private class B { private int x; } int m() { return new B().x; } } class C { int m(A.B b) { return 0; } }  =>  1:103: report.access
+!class A { int m() { return new Object() { int f() { return f; } int f = 1; }.f(); } }  =>  ok
+!class A { void m() { class B { void n() { return 1; } } } }  =>  1:54: prob.found.req
+!class A { int m() { new Object() { void n() { return; } }; } }  =>  1:64: missing.ret.stmt
+!class A { void m() { while (true) { new Object() { void n() { break; } }; } } }  =>  1:67: break.outside.switch.loop
+!class A { void m() { a: while (true) { new Object() { void n() { a: for (;;) break a; } }; } } }  =>  ok
+!class A { void m() { a: while (true) { new Object() { void n() { continue a; } }; } } }  =>  1:70: undef.label
+!class A { A() { this(new Object() { int x = f; }); } int f; A(Object o) { } }  =>  1:53: cant.ref.before.ctor.called
+!class A { A() { this(new Object() { }); } A(Object o) { } }  =>  ok
+!class A { class B { } A() { this(new B()); } A(Object o) { } }  =>  1:42: cant.ref.before.ctor.called
+!class A { A() { class B { int x = f; } this(new B()); } int f; A(Object o) { } }  =>  1:43: cant.ref.before.ctor.called
+!class A { void m() { this.new String(); } }  =>  1:35: cant.resolve.location
+!class A { class B<T> { T t; } void m(A a) { A.B<String> b = a.new B<>(); b.t = "x"; b.t = 1; } }  =>  1:103: prob.found.req
+!class A { void m() { class B<T> { T t; } B<String> b = new B<>(); int x = b.t; } }  =>  1:80: prob.found.req
+!class A { <T> void m(T t) { class B { T u = t; } T v = new B().u; String s = new B().u; } }  =>  1:89: prob.found.req
+!class A { static <T> void m(T t) { class B { static T u; } } }  =>  1:57: non-static.cant.be.ref
+!class A { void m() { interface I { } } }  =>  ok
+!class A { void m() { int x = 1; Object o = switch (x) { default -> new Object() { int y = x; }; }; } }  =>  ok
+!class A { final int x; A() { x = 1; new Object() { int y = x; }; } }  =>  ok
+!class A { final int x; A() { new Object() { int y = x; }; x = 1; } }  =>  1:61: var.might.not.have.been.initialized
+!class A { final int x; A() { class B { void n() { x = 1; } } x = 1; } }  =>  1:59: cant.assign.val.to.var
+!class A { final int x; { new Object() { { x = 1; } }; } A() { x = 1; } }  =>  1:47: cant.assign.val.to.var
+!class A { void m() { } class B extends A { void m() { A.this.m(); super.m(); A.super.m(); } } }  =>  1:101: cant.resolve.args
+!class A { void m() { } class B { void m(int x) { m(); } } }  =>  1:54: cant.apply.symbol
+!class A { void m(String s) { } class B { void m(int x) { m("s"); A.this.m("s"); } } }  =>  1:62: cant.apply.symbol
+for (int x : args) { }  =>  2:14: prob.found.req
+for (String x : 5) { }  =>  2:17: foreach.not.applicable.to.type
+for (String x : "abc") { }  =>  2:17: foreach.not.applicable.to.type
+!class A { void m(Iterable<String> i) { for (String s : i) { } for (Object s : i) { } for (Integer s : i) { } } }  =>  1:107: prob.found.req
+!class A { void m(Iterable i) { for (Object s : i) { } for (String s : i) { } } }  =>  1:75: prob.found.req
+!class A { void m(Iterable<Integer> i) { for (int s : i) { } for (long s : i) { } for (byte s : i) { } } }  =>  1:100: prob.found.req
+!class A { void m(Iterable<? extends Number> i) { for (Number s : i) { } for (Integer s : i) { } } }  =>  1:94: prob.found.req
+!class A { void m(Iterable<?> i) { for (var s : i) { s.foo(); } } }  =>  1:58: cant.resolve.location.args
+!class A { <T extends Iterable<String>> void m(T i) { for (String s : i) s.length(); for (int s : i) { } } }  =>  1:102: prob.found.req
+!class A implements Iterable<A> { public java.util.Iterator<A> iterator() { return null; } void m() { for (A a : this) { } for (String a : this) { } } }  =>  1:155: prob.found.req
+!class A implements Iterable<A> { }  =>  1:1: does.not.override.abstract
+!import java.util.*; class A { void m() { List<String> l = new ArrayList<>(); l.add("x"); l.add(1); } }  =>  1:95: cant.apply.symbols
+!import java.util.*; class A { void m() { List<Integer> l = new ArrayList<>(); l.add(1); l.add(1L); } }  =>  1:94: cant.apply.symbols
+!import java.util.*; class A { void m() { List<Integer> l = new ArrayList<>(); l.add('c'); } }  =>  1:84: cant.apply.symbols
+!import java.util.*; class A { void m() { List<String> l = new ArrayList<Object>(); } }  =>  1:63: prob.found.req
+!import java.util.*; class A { void m() { List<Object> l = new ArrayList<String>(); } }  =>  1:63: prob.found.req
+!import java.util.*; class A { void m() { List<Object> l = List.of("a", 1); List<String> k = List.of("a", 1); } }  =>  1:104: prob.found.req
+!import java.util.*; class A { void m() { ArrayList<String> l = new LinkedList<>(); } }  =>  1:82: prob.found.req
+!import java.util.*; class A { void m() { ArrayList<String> l = List.of("a"); } }  =>  1:75: prob.found.req
+!import java.util.*; class A { void m() { List<int> l; } }  =>  1:51: type.found.req
+!import java.util.*; class A { void m() { List<String> l = new List<>(); } }  =>  1:63: abstract.cant.be.instantiated
+!import java.util.*; class A { void m(List<String> l) { String s = l.get("0"); } }  =>  1:72: cant.apply.symbol
+!import java.util.*; class A { void m(List<String> l) { int s = l.get(0); } }  =>  1:73: prob.found.req
+!import java.util.*; class A { void m(List<String> l) { String s = l[0]; int n = l.length; } }  =>  1:72: array.req.but.found
+!import java.util.*; class A { void m(List<String> l) { int n = l.length(); } }  =>  1:69: cant.resolve.location.args
+!import java.util.*; class A { void m(List<Integer> l) { l.remove("x"); l.remove(1); int s = 0; for (int i : l) s += i; l.sort(); } }  =>  1:125: cant.apply.symbol
+!import java.util.*; class A { void m(List<A> l) { Collections.sort(l); } }  =>  1:70: cant.apply.symbols
+!import java.util.*; class A { void m(List<String> l) { Collections.sort(l); String s = Collections.max(l); int t = Collections.max(l); } }  =>  1:135: prob.found.req
+!import java.util.*; class A { void m(List<? extends Number> l) { l.add(1); } }  =>  1:71: cant.apply.symbols
+!import java.util.*; class A { void m(List<? super Integer> l) { l.add(1); Integer i = l.get(0); } }  =>  1:96: prob.found.req
+!import java.util.*; class A { void m(List<Object> l) { } void n(List<String> l) { m(l); } }  =>  1:87: cant.apply.symbol
+!import java.util.*; class A { void m(List<String> l) { } void m(ArrayList<Integer> l) { } void n() { m(new ArrayList<>()); } }  =>  1:106: ref.ambiguous
+!import java.util.*; class A { void m() { List<Integer> l = Arrays.asList(1, 2); int[] a = {1}; List<Integer> k = Arrays.asList(a); } }  =>  1:131: prob.found.req
+!import java.util.*; class A { void m(List<String> l) { Object[] o = l.toArray(); String[] s = l.toArray(new String[0]); String[] t = l.toArray(); } }  =>  1:147: prob.found.req
+!import java.util.*; class A { void m(Iterator<String> i) { String s = i.next(); int x = i.next(); } }  =>  1:99: prob.found.req
+!import java.util.*; class A { void m(Comparator<String> c) { c.compare("a", "b"); c.compare("a", 1); } }  =>  1:88: cant.apply.symbol
+!import java.util.*; class A { Comparator<String> c = Comparator.reverseOrder(); Comparator<Object> d = Comparator.reverseOrder(); }  =>  1:131: prob.found.req
+!import java.util.*; class A extends ArrayList<String> { void m() { String s = get(0); Integer i = get(0); } }  =>  1:106: prob.found.req
+!import java.util.*; class A extends AbstractList<String> { public String get(int i) { return ""; } }  =>  1:21: does.not.override.abstract
+!import java.util.*; class A { ArrayList a = new ArrayList(); void m() { a.add(1); String s = a.get(0); } }  =>  1:103: prob.found.req
+!import java.util.*; class A { void m() { var l = new ArrayList<>(); l.add(1); l.add("a"); String s = l.get(0); } }  =>  1:111: prob.found.req
+!import java.util.*; class A { void m() { var l = List.of(1, 2.0); Number n = l.get(0); Integer i = l.get(0); } }  =>  1:109: prob.found.req
+!import java.util.*; class A { void m() { Queue<String> q = new LinkedList<>(); q.push("a"); } }  =>  1:85: cant.resolve.location.args
+!import java.util.*; class A { void m() { Deque<String> q = new LinkedList<>(); q.push("a"); String s = q.pop(); q.get(0); } }  =>  1:118: cant.resolve.location.args

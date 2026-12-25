@@ -1,0 +1,18 @@
+javac: ok
+exit: 1
+stdout: 80 bytes
+in 0 1
+in 2 1
+loc 07s71
+loc 77s71
+anon 0s71
+anon 5s71
+make
+a
+bb
+args 12
+block 0
+stderr: 169 bytes
+Exception in thread "main" java.lang.NullPointerException
+	at java.base/java.util.Objects.requireNonNull(Objects.java:220)
+	at CreationOrder.main(CreationOrder.java:21)

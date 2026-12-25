@@ -1,0 +1,9 @@
+javac: ok
+exit: 0
+stdout: 92 bytes
+true true false true true true false false false
+true
+Erased$A true
+A[]3class Erased$B
+true
+stderr: 0 bytes

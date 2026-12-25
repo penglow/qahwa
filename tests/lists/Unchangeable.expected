@@ -1,0 +1,14 @@
+javac: ok
+exit: 1
+stdout: 295 bytes
+[][1][1, 2][1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]12[a, b, c][x, 1]
+class java.util.ImmutableCollections$List12 class java.util.ImmutableCollections$ListN class java.util.Arrays$ArrayList java.util.ArrayList$SubList
+true true 994 2false [3, 4]12
+true true
+11 12 [1, 2]
+[(this Collection), null]
+stderr: 299 bytes
+Exception in thread "main" java.lang.UnsupportedOperationException
+	at java.base/java.util.ImmutableCollections.uoe(ImmutableCollections.java:159)
+	at java.base/java.util.ImmutableCollections$AbstractImmutableCollection.add(ImmutableCollections.java:164)
+	at Unchangeable.main(Unchangeable.java:17)
