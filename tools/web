@@ -9,4 +9,9 @@ shift 2
 # Without the source position of every place that could panic, which nothing reads and which takes 20 KB.
 CARGO_TARGET_DIR=$folder RUSTC_BOOTSTRAP=1 RUSTFLAGS="-Zlocation-detail=none --sysroot=$PWD/../.tools/rust-wasm" \
   ../tools/cargo build --quiet --lib --profile wasm --target wasm32-unknown-unknown "$@"
-../.tools/binaryen/bin/wasm-opt -Oz --all-features $WASM_OPT "$folder/wasm32-unknown-unknown/wasm/qahwa.wasm" -o "$out"
+# Taking the code apart (`--flatten`) and not inlining (`-ocimfs=0`) makes it 6 KB smaller than `-Oz` alone. Only the
+# features that every supported engine has: with `--all-features`, `--flatten` writes types that Node 22 does not know.
+features="--enable-bulk-memory --enable-bulk-memory-opt --enable-gc --enable-multivalue --enable-mutable-globals \
+  --enable-nontrapping-float-to-int --enable-reference-types --enable-sign-ext"
+../.tools/binaryen/bin/wasm-opt $features --zero-filled-memory --flatten --rereloop -Oz -Oz -ocimfs=0 \
+  $WASM_OPT "$folder/wasm32-unknown-unknown/wasm/qahwa.wasm" -o "$out"
