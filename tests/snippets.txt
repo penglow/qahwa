@@ -3790,3 +3790,101 @@ int k = 1; Integer x = switch (k) { case 1 -> { int y = "s"; yield 2; } default 
 int k = 1; int x = switch (k) { case 1 -> { yield "s"; } default -> { int y = "s"; yield 2; } };  =>  2:51: prob.found.req
 boolean b = true; Integer x = b ? "s" : 1; int y = "s";  =>  2:35: prob.found.req
 boolean b = true; int z = 1; byte c = b ? z : (z = "s");  =>  2:52: prob.found.req
+!class A { <T> int a(T x) { return 1; } <S> void a(S x) { } }  =>  1:53: already.defined
+!class A { <T> void a(T x) { } <S extends Number> void a(S x) { } }  =>  ok
+!class A { <T extends Number> void a(T x) { } void a(Number x) { } }  =>  1:55: name.clash.same.erasure
+!class A<T> { void a(T... x) { } void a(T[] x) { } }  =>  1:42: array.and.varargs
+!class A<T> { void a(T... x) { } void a(Object[] x) { } }  =>  1:42: array.and.varargs
+!class A<T> { int a(A<T> x) { return 1; } void a(A<?> x) { } }  =>  1:55: name.clash.same.erasure
+!class A<T> { A(T x) { } A(Object x) { } }  =>  1:33: name.clash.same.erasure
+!class A<T> { static void a(A<String> x) { } void a(A<Integer> x) { } }  =>  1:58: name.clash.same.erasure
+!class A<T> { void a(A<String>[] x) { } void a(A<Integer>[] x) { } }  =>  1:53: name.clash.same.erasure
+!class A<T> { static void a(A<String> x) { } } class B<S> extends A<S> { static void a(A<Integer> x) { } }  =>  1:97: name.clash.same.erasure.no.hide
+!class A<T> { static void a(A<String> x) { } } class B<S> extends A<S> { void a(A<Integer> x) { } }  =>  1:90: name.clash.same.erasure.no.override
+!class A<T> { private void a(T x) { } } class B extends A<String> { void a(Object x) { } }  =>  ok
+!class A<T> { void a(T x) { } void a(String x) { } } class B extends A<String> { }  =>  1:57: concrete.inheritance.conflict
+!class A<T> { void a(T x) { } void a(String x) { } } class B extends A<String> { void a(String x) { } }  =>  ok
+!class A<T> { void a(T x) { } void a(String x) { } } class B extends A<String> { void m() { a("x"); } }  =>  1:57: concrete.inheritance.conflict
+!class A<T> { int a(T x) { return 1; } String a(String x) { return x; } } class B extends A<String> { }  =>  1:78: concrete.inheritance.conflict
+!class A<T> { void a(T x) { } } interface I { void a(Object x); } class B extends A<String> implements I { }  =>  1:70: does.not.override.abstract
+!class A<T> { public void a(T x) { } } interface I { void a(String x); } class B extends A<String> implements I { }  =>  ok
+!class A<T> { public void a(T x) { } } interface I { void a(Object x); } class B extends A<String> implements I { }  =>  1:77: does.not.override.abstract
+!class A<T> { public void a(T x) { } } interface I { void a(Object x); } abstract class B extends A<String> implements I { }  =>  ok
+!interface A<T> { void a(T x); } interface I<T> { void a(T x); } interface B extends A<String>, I<Integer> { }  =>  1:69: name.clash.same.erasure.no.override
+!interface A<T> { void a(T x); } interface I<T> { void a(T x); } abstract class B implements A<String>, I<Integer> { }  =>  1:78: name.clash.same.erasure.no.override
+!interface A<T> { void a(T x); } interface I<T> { void a(T x); } class B implements A<String>, I<Integer> { public void a(String x) { } public void a(Integer x) { } }  =>  1:128: name.clash.same.erasure.no.override.1
+!interface A<T> { void a(T x); } class B implements A<String> { public void a(Object x) { } }  =>  1:37: does.not.override.abstract
+!interface A<T> { void a(T x); } class B implements A<String> { public void a(Integer x) { } }  =>  1:37: does.not.override.abstract
+!interface A<T> { void a(T x); } class B implements A { public void a(Object x) { } }  =>  ok
+!interface A<T> { void a(T x); } class B implements A { public void a(String x) { } }  =>  1:37: does.not.override.abstract
+!interface A<T> { T a(); } class B implements A<String> { public Object a() { return null; } }  =>  1:31: does.not.override.abstract
+!interface A<T> { T a(); } class B implements A { public String a() { return null; } }  =>  ok
+!interface A<T> { default T a() { return null; } } interface C { String a(); } class B implements A<String>, C { }  =>  1:83: does.not.override.abstract
+!interface A { <T> T a(T x); } class B implements A { public <S> S a(S x) { return x; } }  =>  ok
+!interface A { <T> T a(T x); } class B implements A { public Object a(Object x) { return x; } }  =>  ok
+!interface A { <T> T a(T x); } class B implements A { public <S extends Number> S a(S x) { return x; } }  =>  1:35: does.not.override.abstract
+!interface A { <T> void a(T x); } class B implements A { public <S, R> void a(S x) { } }  =>  1:38: does.not.override.abstract
+!class A<T> { @Override public boolean equals(Object t) { return false; } } class B extends A<B> { public boolean equals(B b) { return true; } }  =>  ok
+!class A<T> implements Comparable<A<T>> { public int compareTo(A<T> x) { return 0; } }  =>  ok
+!class A implements Comparable<A> { public int compareTo(Object x) { return 0; } }  =>  1:1: does.not.override.abstract
+!class A implements Comparable<A> { public int compareTo(String x) { return 0; } }  =>  1:1: does.not.override.abstract
+!class A implements Comparable { public int compareTo(Object x) { return 0; } }  =>  ok
+!class A implements Comparable { public int compareTo(A x) { return 0; } }  =>  1:1: does.not.override.abstract
+!class A<T> implements Comparable<T> { public int compareTo(T x) { return 0; } } class B extends A<String> implements Comparable<String> { }  =>  ok
+!class A<T> implements Comparable<T> { public int compareTo(T x) { return 0; } } class B extends A<String> implements Comparable<Integer> { }  =>  1:85: cant.inherit.diff.arg
+!class A<T> implements Comparable<T> { public int compareTo(T x) { return 0; } } class B extends A implements Comparable<Integer> { }  =>  1:85: cant.inherit.diff.arg
+!interface A<T> { } interface C<T> extends A<A<T>> { } interface D<T> extends A<T> { } interface B extends C<String>, D<A<String>> { }  =>  ok
+!interface A<T> { } interface C<T> extends A<T> { } class B<T> implements A<T>, C<T> { } class E<T, S> implements A<T>, C<S> { }  =>  1:101: cant.inherit.diff.arg
+!class A<T extends Number> { void m(A<String> a) { int x = y; } }  =>  1:46: not.within.bounds
+!class A<T extends Number> { A<String> m() { return z; } }  =>  1:39: not.within.bounds
+!class A<T extends Number> { void m() { A<String> a = zz; } }  =>  1:50: not.within.bounds
+!class A<T extends Number> { void m() { Object a = new A<String>(); } }  =>  1:65: not.within.bounds
+!class A<T extends Number> { void m(Object o) { Object a = (A<String>) o; } }  =>  1:70: not.within.bounds
+!class A<T extends Number> { void m(Object o) { boolean a = o instanceof A<String>; } }  =>  1:83: not.within.bounds
+!class A<T extends Number> { void m(Object o) { for (A<String> a : z) { } } }  =>  1:75: cant.resolve.location
+!class A<T extends Number> { void m(Object o) { Object a = new A<?>[0]; a = new A<String>[0]; } }  =>  1:94: not.within.bounds
+!class A<T extends Number> { class B extends A<String> { } }  =>  1:55: not.within.bounds
+!class A<T extends Number> { static class B<S extends A<String>> { } }  =>  1:64: not.within.bounds
+!class A<T extends Number> { <S extends A<String>> void m() { } }  =>  1:50: not.within.bounds
+!class A<T extends Number> { static class B<S> { } B<A<String>> x; }  =>  1:63: not.within.bounds
+!class A<T extends Number> { static class B<S> { } B<? extends A<String>> x; A<String>[] y; }  =>  1:73: not.within.bounds
+!class A<T extends Number, S extends T> { A<Number, Integer> a; A<Integer, Number> b; }  =>  1:87: not.within.bounds
+!class A<T extends Number, S extends T> { A<?, ?> a; A<?, Integer> b; A<Integer, ?> c; A<?, String> d; }  =>  1:70: not.within.bounds
+!class A<T extends Number> { <S> void m() { A<S> a; } }  =>  1:54: not.within.bounds
+!class A<T extends Number> { <S extends Integer> void m() { A<S> a; A<? extends S> b; A<? super S> c; } }  =>  ok
+!class A<T extends Comparable<? super T>> { A<Integer> a; A<Object> b; }  =>  1:72: not.within.bounds
+!class A<T> { void m() { A<String>[] a = { }; } }  =>  1:49: generic.array.creation
+!class A<T> { void m() { T[] a = { null }; } }  =>  1:37: generic.array.creation
+!class A<T> { void m() { A<?>[] a = { new A<String>() }; A[] b = { }; } }  =>  ok
+!class A<T> { void m() { Object a = new A<? extends Object>[1]; } }  =>  ok
+!class A<T> { void m() { Object a = new T[] { }; } }  =>  1:40: generic.array.creation
+!class A<T> { void m() { Object a = new T[zz]; } }  =>  1:46: cant.resolve.location
+!class A<T> { class B { } void m() { Object a = new B[1]; } static void n() { Object a = new A.B[1]; } }  =>  1:52: generic.array.creation
+!class A<T> { void m() { Object a = new A<?>[1][]; a = new A<String>[1][]; } }  =>  1:63: generic.array.creation
+!class A<T> { boolean m(A<T> o) { return o instanceof A<String>; } }  =>  1:49: instanceof.reifiable.not.safe
+!class A<T> { boolean m(A<?> o) { return o instanceof A<String>; } }  =>  1:49: instanceof.reifiable.not.safe
+!class A<T> { boolean m(A<? extends Number> o) { return o instanceof A<Integer>; } }  =>  1:64: instanceof.reifiable.not.safe
+!class A<T> { boolean m(A<Integer> o) { return o instanceof A<? extends Number>; } }  =>  ok
+!class A<T> { boolean m(A o) { return o instanceof A<String>; } }  =>  1:46: instanceof.reifiable.not.safe
+!class A<T> { boolean m(T o) { return o instanceof T; } }  =>  ok
+!class A<T> { boolean m(T[] o) { return o instanceof T[]; } boolean n(Object[] o) { return o instanceof T[]; } }  =>  1:95: instanceof.reifiable.not.safe
+!class A<T> { boolean m(A<String> o) { return o instanceof B<String>; } } class B<S> extends A<String> { }  =>  1:54: instanceof.reifiable.not.safe
+!class A<T> { boolean m(A<String> o) { return o instanceof B<?>; } } class B<S> extends A<Integer> { }  =>  1:54: prob.found.req
+!class A<T> { boolean m(Integer o) { return o instanceof Comparable<Integer>; } }  =>  ok
+!class A<T extends String> { T t; String m() { return t + 1 + t; } boolean n() { return t == "a" && t != null; } }  =>  1:60: operator.cant.be.applied.1
+!class A<T extends String> { T t; int m() { return t + 1; } }  =>  1:57: operator.cant.be.applied.1
+!class A<T extends Boolean> { T t; int m() { if (t) return 1; while (!t) { } return t ? 1 : 2; } }  =>  ok
+!class A<T extends Integer> { T t; int m() { switch (t) { case 1: return 1; } return -t + ~t; } }  =>  1:67: prob.found.req
+!class A<T extends Integer> { T t; void m() { t += 1; } }  =>  1:55: prob.found.req
+!class A<T extends Integer> { T t; void m() { t = 1; } }  =>  1:54: prob.found.req
+!class A<T extends Integer> { T t; int[] a; int m() { return a[t] + new int[t].length; } long n() { return t; } double d() { return (double) t; } }  =>  ok
+!class A<T extends Integer> { T t; boolean m() { return t < 3 && t == 3 && 3 != t; } }  =>  ok
+!class A<T extends Character> { T t; int m() { return t + 1; } char n() { return t; } String s() { return "" + t; } }  =>  ok
+!class A<T extends Integer & Comparable<Integer>> { T t; int m() { return t + 1; } }  =>  ok
+!class A<T> { T t; void m() { A<String> a = new A<String>(); a.t.length(); a.t = 1; } }  =>  1:93: prob.found.req
+!class A<T> { A(T t) { } void m() { A<String> a = new A<String>("x"); new A<String>(1); } }  =>  1:86: cant.apply.symbol
+!class A<T> { A(T t) { } void m() { A a = new A("x"); new A(); } }  =>  1:70: cant.apply.symbol
+!class A<T> { A(T t) { } } class B extends A<String> { B() { super(1); } }  =>  1:73: cant.apply.symbol
+!class A<T> { A(T t) { } } class B extends A<String> { B() { super("a"); } B(int x) { this(); } }  =>  ok
+!class A<T> { A(T t) { } } class B extends A<String> { }  =>  1:35: cant.apply.symbol
+!abstract class A<T> { void m() { new A<String>(); } }  =>  1:38: abstract.cant.be.instantiated
