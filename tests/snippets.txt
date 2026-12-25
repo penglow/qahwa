@@ -3888,3 +3888,363 @@ boolean b = true; int z = 1; byte c = b ? z : (z = "s");  =>  2:52: prob.found.r
 !class A<T> { A(T t) { } } class B extends A<String> { B() { super("a"); } B(int x) { this(); } }  =>  ok
 !class A<T> { A(T t) { } } class B extends A<String> { }  =>  1:35: cant.apply.symbol
 !abstract class A<T> { void m() { new A<String>(); } }  =>  1:38: abstract.cant.be.instantiated
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A implements I { public static void m(Box<Integer> p) { } } abstract class F extends A { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A implements I { public static void m(Box<Integer> p) { } } abstract class F extends A { void m(int x) { } }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A implements I { public static void m(Box<Integer> p) { } } abstract class F extends A { void k(int x) { } } abstract class G extends F { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } class A { public void m(Box<Integer> p) { } } class B extends A implements I { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } class A { public static void m(Box<Integer> p) { } } class B extends A implements I { }  =>  ok
+!class Box<V> { } interface I { void m(Box<?> p); } class A { public void m(Box<Integer> p) { } } abstract class B extends A implements I { }  =>  ok
+!class Box<V> { } interface I { void m(Box<?> p); } class A { public void m(Box<Integer> p) { } } class B extends A implements I { }  =>  1:102: does.not.override.abstract
+!class Box<V> { } interface I { void m(Box<?> p); } class A { public void m(Box<Integer> p) { } } class B extends A implements I { public void m(Box<?> p) { } }  =>  1:151: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { void m(Box<?> p); } class A { void m(Box<Integer> p) { } } abstract class B extends A implements I { }  =>  ok
+!class Box<V> { } interface I { void m(Box<?> p); } class A { private void m(Box<Integer> p) { } } abstract class B extends A implements I { }  =>  ok
+!class Box<V> { } interface I { void m(Box<?> p); } abstract class A { public abstract void m(Box<Integer> p); } abstract class B extends A implements I { }  =>  1:126: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A { public abstract void m(Box<Integer> p); } abstract class B extends A implements I { }  =>  1:137: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } interface A { static void m(Box<Integer> p) { } } abstract class B implements A, I { }  =>  ok
+!class Box<V> { } interface I<S> { default void n(Integer p) { } default void n(S p) { } } interface J extends I<Integer> { }  =>  1:91: types.incompatible
+!class Box<V> { } interface I<S> { void n(Integer p); void n(S p); } interface J extends I<Integer> { }  =>  ok
+!class Box<V> { } interface I<S> { void n(Integer p); default void n(S p) { } } interface J extends I<Integer> { }  =>  1:80: types.incompatible
+!class Box<V> { } interface I<S> { void n(Integer p); void n(S p); } abstract class J implements I<Integer> { }  =>  ok
+!class Box<V> { } interface I<S> { default void n(Integer p) { } default void n(S p) { } } abstract class J implements I<Integer> { public void n(Integer p) { } }  =>  ok
+!class Box<V> { } interface I<S> { default int n(Integer p) { return 1; } default void n(S p) { } } interface J extends I<Integer> { }  =>  1:100: incompatible.diff.ret.same.type
+!class Box<V> { } interface I<S> { int n(Integer p); void n(S p); } interface J extends I<Integer> { }  =>  1:68: incompatible.diff.ret.same.type
+!class Box<V> { } interface I { void m(Box<?> p); } interface K { void m(Box<Integer> p); } abstract class B implements I, K { } abstract class C extends B { }  =>  1:101: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { void m(Box<?> p); } interface K { void m(Box<Integer> p); } interface L { void z(); } abstract class B implements L, I, K { public void z() { } }  =>  1:127: name.clash.same.erasure.no.override
+!class Box<V> { } class A { public static void m(Box<Integer> p) { } } class B extends A { } interface I { default void m(Box<?> p) { } } class C extends B implements I { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A implements I { public static void m(Box<Integer> p) { } } abstract class F extends A { void t() { } } abstract class G<T> extends F { void m(int x) { } }  =>  ok
+!class N<T extends Number> { } interface I<T extends Number> { } class B extends N<String> implements I<String> { }  =>  1:83: not.within.bounds
+!class N<T extends Number> { } interface I<T extends Number> { } class B extends N<String> implements I<Object> { }  =>  1:83: not.within.bounds
+!class N<T extends Number> { } interface I<T extends Number> { } class B extends N<Object> implements I<String> { }  =>  1:83: not.within.bounds
+!class N<T extends Number> { } interface I<T extends Number> { } class B extends N<Integer[]> implements I<String> { }  =>  1:90: not.within.bounds
+!interface K<T extends Number> { } interface I<T extends Number> { } class B implements K<String>, I<Object> { }  =>  1:90: not.within.bounds
+!interface K<T extends Number> { } interface I<T extends Number> { } class B implements K<String>, I<String> { }  =>  1:90: not.within.bounds
+!class X<V> { } class N<A, B extends Number> { } class B extends N<X<String>, X<String>> { }  =>  1:83: not.within.bounds
+!class X<V> { } class N<A, B extends Number> { } class B extends N<X<String>, X<Object>> { }  =>  1:83: not.within.bounds
+!class X<V> { } class N<A, B extends Number> { } class B { N<X<String>, X<String>> n; }  =>  1:77: not.within.bounds
+!class X<V> { } class N<A, B extends Number> { } class B { N<X<String>, X<String>> n() { return null; } }  =>  1:77: not.within.bounds
+!class N<A, B extends Number> { } class B { N<String[], String[]> n; }  =>  1:66: not.within.bounds
+!class N<A, B extends Number> { } class B { N<String, String> n; }  =>  1:50: not.within.bounds
+!class N<A, B extends Number> { } class B<T> { N<T, T> n; }  =>  1:53: not.within.bounds
+!class N<A, B extends Number> { } class B<T> extends N<T, T> { }  =>  1:59: not.within.bounds
+!class N<A, B extends Number> { } class X<V> { class Y { } } class B { N<X<String>.Y, X<String>.Y> n; }  =>  1:99: not.within.bounds
+!class N<T extends Number> { } interface I<T extends Number> { } class B<S extends N<String>> extends N<String> implements I<String> { }  =>  1:85: not.within.bounds
+!class N<T extends Number> { } interface I<T extends Number> { } class B<S extends N<String>> extends N<Object> implements I<Boolean> { }  =>  1:85: not.within.bounds
+!class Box<V> { } interface I { default void m(Box<?> p) { } } class A<T> { public void m(Box<Integer> p) { } } class B extends A<String> implements I { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } class A<T> { public void m(Box<Integer> p) { } } class B extends A implements I { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } class A<T> { void m(Box<Integer> p) { } } class B extends A<String> implements I { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } class A<T> { private void m(Box<Integer> p) { } } class B extends A<String> implements I { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } class A<T> { public static void m(Box<Integer> p) { } } class B extends A<String> implements I { }  =>  ok
+!class Box<V> { } interface I { void m(Box<?> p); } class A<T> { public void m(Box<Integer> p) { } } abstract class B extends A<String> implements I { }  =>  ok
+!class Box<V> { } interface I<T> { default void m(Box<?> p) { } } class A { public void m(Box<Integer> p) { } } class B extends A implements I<String> { }  =>  ok
+!class Box<V> { } interface I<T> { default void m(T p) { } } class A { public void m(Object p) { } } class B extends A implements I<String> { }  =>  ok
+!class Box<V> { } interface I<T> { void m(T p); } class A { public void m(Object p) { } } abstract class B extends A implements I<String> { }  =>  ok
+!class Box<V> { } interface I { default void m(Object p) { } } class A<T> { public void m(T p) { } } class B extends A<String> implements I { }  =>  ok
+!class Box<V> { } interface I { void m(Object p); } class A<T> { public void m(T p) { } } abstract class B extends A<String> implements I { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } class A { public void m(Box<Integer> p) { } } class C<T> extends A { } class B extends C<String> implements I { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } class A<T> { public void m(Box<Integer> p) { } } class C extends A<String> { } class B extends C implements I { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } class A { public void m(Box<Integer> p) { } } class C extends A implements I { } class D<T> extends C { } class B extends D<String> { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } class A { public void m(Box<Integer> p) { } } class C<T> extends A implements I { } class B extends C<String> { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } class A { public static void m(Box<Integer> p) { } } class C<T> extends A implements I { } class B extends C<String> { }  =>  ok
+!class Box<V> { } class A { public static void m(Box<Integer> p) { } } class C<T> extends A { static void m(Box<?> p) { } } class B extends C<String> { }  =>  1:114: name.clash.same.erasure.no.hide
+!class Box<V> { } interface I { default void m(Box<?> p) { } } class A<T> { public void m(Box<Integer> p) { } } class B extends A<String> implements I { public void m(Box<Integer> p) { } }  =>  1:173: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } class A<T> { public void m(Box<Integer> p) { } } class B extends A<String> implements I { public void m(Box p) { } }  =>  ok
+!class Box<V> { } class A<T> { public void m(T p) { } public void m(String p) { } } class B extends A<String> { }  =>  1:88: concrete.inheritance.conflict
+!class Box<V> { } class A<T> { public void m(T p) { } public void m(String p) { } } class B extends A<String> { public void m(String p) { } }  =>  ok
+!class Box<V> { } class A<T> { public static void m(Box<T> p) { } } class B extends A<String> { }  =>  1:60: non-static.cant.be.ref
+!class Box<V> { } class A<T> { public void m(T p) { } } class C<T> extends A<T> { public void m(String p) { } } class B extends C<String> { }  =>  1:120: concrete.inheritance.conflict
+!class Box<V> { } interface I { default <U> void m(U p, String q) { } } class A<T> { public static <U> void m(U p, U q) { } } class B extends A<String> implements I { }  =>  ok
+!class Box<V> { } interface I { default <U> void m(U p, Object q) { } } class A<T> { public static <U> void m(U p, U q) { } } class B extends A<String> implements I { }  =>  ok
+!class Box<V> { } interface I<T> { default void m(Box<?> p) { } } interface J<T> { static void m(Box<Integer> p) { } } class B implements I<String>, J<String> { }  =>  ok
+!class Box<V> { } interface I { void m(Box<?> p); } class A<T> { public void m(Box<Integer> p) { } } class B extends A<String> implements I { }  =>  1:105: does.not.override.abstract
+!class Box<V> { } class Z { public void m(Box<?> p) { } } class A<T> extends Z { } class B extends A<String> { public void m(Box<Integer> p) { } }  =>  1:131: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } interface K extends I { void m(Box p); } class A<T> { public void m(Box<Integer> p) { } } abstract class B extends A<String> implements K { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } class A { public void m(Box<Integer> p) { } } class C<T> extends A { public void k() { } } abstract class B extends C<String> implements I { }  =>  ok
+!class Box<V> { } class R { } interface I { default R m(Box<?> p) { return null; } } class A { public R m(Box<Integer> p) { return null; } } class E extends A implements I { }  =>  ok
+!class Box<V> { } class R { } interface J<T extends Box> { default R m(T p) { return null; } } class A { public R m(Box<Integer> p) { return null; } } class E extends A implements J<Box<String>> { }  =>  ok
+!class Box<V> { } class R { } interface J<T extends Box> { default R m(T p) { return null; } } class A<S> { public R m(Box<S> p) { return null; } } class E extends A<Integer> implements J<Box<String>> { }  =>  ok
+!class Box<V> { } class R { } interface J { default R m(Box<String> p) { return null; } } class A<S> { public R m(Box<S> p) { return null; } } class E extends A<Integer> implements J { }  =>  ok
+!class Box<V> { } class R { } interface J { default R m(Box<String> p) { return null; } } class A { public R m(Box<Integer> p) { return null; } } class E extends A implements J { }  =>  ok
+!class Box<V> { } class R { } interface J { default void m(Box<String> p) { } } class A { public void m(Box<Integer> p) { } } class E extends A implements J { }  =>  ok
+!class Box<V> { } class R { } interface J { void m(Box<String> p); } class A { public void m(Box<Integer> p) { } } abstract class E extends A implements J { }  =>  ok
+!class Box<V> { } class R { } interface J<T> { default void g(T p) { } } class A { public void g(Object p) { } } class E extends A implements J<String> { }  =>  ok
+!class Box<V> { } class R { } interface J<T> { default <U> void g(U u, T p) { } } class A { public <U> void g(U u, U p) { } } class E extends A implements J<String> { }  =>  ok
+!class Box<V> { } class R { } interface J<T> { default <U> void g(U u, T p) { } } class A { <U> void g(U u, U p) { } } class E extends A implements J<String> { }  =>  ok
+!class Box<V> { } class R { } interface J<T> { default <U> void g(U u, T p) { } } class A { <U> R g(U u, U p) { return null; } } class E extends A implements J<String> { }  =>  ok
+!class Box<V> { } class R { } interface J<T> { default <U> T g(U u, T p) { return null; } } class A { <U> R g(U u, U p) { return null; } } class E extends A implements J<String> { }  =>  ok
+!class Box<V> { } class R { } interface I { default R m(Box<?> p) { return null; } } class A implements I { } class E extends A { R m(Box<Integer> p) { return null; } }  =>  1:140: name.clash.same.erasure.no.override
+!class Box<V> { } class R { } interface I { default R m(Box<?> p) { return null; } } class A implements I { } class E extends A { static R m(Box<Integer> p) { return null; } }  =>  ok
+!class Box<V> { } class R { } interface I { default R m(Box<?> p) { return null; } } class A implements I { } class E extends A { public static R m(Box<Integer> p) { return null; } } class F extends E { }  =>  ok
+!class Box<V> { } class R { } interface I { default R m(Box<?> p) { return null; } } class A implements I { public static R m(Box<Integer> p) { return null; } } class F extends A { }  =>  ok
+!class Box<V> { } class R { } interface I { default void m(Box<?> p) { } } class A { public void m(Box<Integer> p) { } } class E extends A implements I { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A { public void m(Box<Integer> p) { } } class E extends A implements I { }  =>  1:122: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A { public void m(Box<Integer> p) { } } abstract class E extends A implements I { }  =>  1:131: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { void m(Box<?> p); } abstract class A { public void m(Box<Integer> p) { } } abstract class E extends A implements I { }  =>  1:120: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A { public static void m(Box<Integer> p) { } } class E extends A implements I { }  =>  1:129: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A { void m(Box<Integer> p) { } } class E extends A implements I { }  =>  1:115: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A { private void m(Box<Integer> p) { } } class E extends A implements I { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } class A { public void m(Box<Integer> p) { } } abstract class E extends A implements I { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } class A { public void m(Box<Integer> p) { } } abstract class C extends A { } class E extends C implements I { }  =>  1:148: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A { public void m(Box<Integer> p) { } } class C extends A { } class E extends C implements I { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A implements I { } abstract class C extends A { static void m(Box<Integer> p) { } } class E extends C { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A implements I { } abstract class C extends A { static void m(Box<Integer> p) { } } abstract class E extends C implements I { }  =>  1:179: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A implements I { } abstract class C extends A { static void m(Box<Integer> p) { } } abstract class E extends C { } class F extends E { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A implements I { static void m(Box<Integer> p) { } } class E extends A { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A { public void m(Box<Integer> p) { } } class E extends A implements I { public void m(Box<Integer> p) { } }  =>  1:122: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A { public void m(Box<Integer> p) { } } class E extends A implements I { public void m(Box<?> p) { } }  =>  1:171: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } interface J extends I { void m(Box<?> p); } abstract class A { public void m(Box<Integer> p) { } } abstract class E extends A implements J { }  =>  1:175: name.clash.same.erasure.no.override
+!class Box<V> { } abstract class A { public void m(Box<Integer> p) { } } abstract class B<T> extends A { public void m(T p) { } } class C extends B<Box<Integer>> { }  =>  1:138: concrete.inheritance.conflict
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A { public void m(Box<Integer> p) { } } abstract class E extends A implements I { } class F extends E { }  =>  1:131: name.clash.same.erasure.no.override
+!class Box<V> { } abstract class A<T> { void m(T t) { } void m(Object t) { } }  =>  1:65: name.clash.same.erasure
+!class Box<V> { } interface K { } interface I extends K { default void m(Box<?> p) { } } abstract class A { public void m(Box<Integer> p) { } } class E extends A implements K, I { }  =>  1:148: name.clash.same.erasure.no.override
+!class Box<V> { } interface J<T> { default void n(Object p) { } } abstract class A<S> { public void n(S p) { } } class E extends A<String> implements J<Number> { }  =>  1:117: name.clash.same.erasure.no.override
+!class Box<V> { } interface J<T> { default void n(Object p) { } } abstract class A<S> { public void n(S p) { } } abstract class E extends A<Object> implements J<Number> { }  =>  ok
+!class Box<V> { } interface J<T> { default void n(T p) { } } abstract class A<S> { public void n(Object p) { } } class E extends A<String> implements J<Number> { }  =>  1:117: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A { public void m(Box p) { } } class E extends A implements I { }  =>  ok
+!class Box<V> { } interface I { default void m(Box p) { } } abstract class A { public void m(Box<?> p) { } } class E extends A implements I { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A implements I { } abstract class C<T> extends A { static void m(Box<Integer> p) { } } class E extends C<String> { }  =>  1:173: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A implements I { } class C<T> extends A { static void m(Box<Integer> p) { } } class E extends C<String> { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A implements I { } abstract class C<T> extends A { static void m(Box<Integer> p) { } } class E extends C { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A<T> implements I { } abstract class C extends A<String> { static void m(Box<Integer> p) { } } class E extends C { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } interface J { default void m(Box<Integer> p) { } } class E implements I, J { }  =>  1:114: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } interface J { default void m(Box<Integer> p) { } } class E implements I, J { public void m(Box<?> p) { } }  =>  1:114: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } interface J { default void m(Box<Integer> p) { } } class E implements I, J { public void m(Box<Integer> p) { } }  =>  1:152: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } interface J { default void m(Box<Integer> p) { } } class E implements I, J { public void m(Box p) { } }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } interface J { default void m(Box<Integer> p) { } } class E implements J, I { public void m(Box<?> p) { } }  =>  1:152: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } interface J { default void m(Box<Integer> p) { } } class E implements J, I { public void m(Box<Integer> p) { } }  =>  1:114: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A { public void m(Box<Integer> p) { } } class E extends A implements I { public void m(Box p) { } }  =>  ok
+!class Box<V> { } interface I { default void m(Box<Integer> p) { } } abstract class A { public void m(Box<?> p) { } } class E extends A implements I { public void m(Box<Integer> p) { } }  =>  1:171: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<Integer> p) { } } abstract class A { public void m(Box<?> p) { } } class E extends A implements I { public void m(Box<?> p) { } }  =>  1:122: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<Integer> p) { } } abstract class A { public void m(Box<?> p) { } } class E extends A implements I { public static void m(Box<?> p) { } }  =>  1:122: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<Integer> p) { } } abstract class A { public abstract void m(Box<?> p); } class E extends A implements I { public void m(Box<?> p) { } }  =>  1:128: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<Integer> p) { } } abstract class A { public abstract void m(Box<?> p); } class E extends A implements I { public void m(Box<Integer> p) { } }  =>  1:128: does.not.override.abstract
+!class Box<V> { } interface I { void m(Box<?> p); } interface J { static void m(Box<Integer> p) { } } abstract class E implements I, J { }  =>  ok
+!class Box<V> { } interface I { void m(Box<?> p); } interface J { private void m(Box<Integer> p) { } } abstract class E implements I, J { }  =>  ok
+!class Box<V> { } interface I { void m(Box<?> p); } abstract class A { public void m(Box<Integer> p) { } } abstract class E extends A implements I { void z() { int x = ""; } }  =>  1:120: name.clash.same.erasure.no.override
+!class Box<V> { } interface I<T> { default void n(Integer p) { } default void n(T p) { } } class E implements I<Integer> { }  =>  1:91: types.incompatible
+!class Box<V> { } interface I<T> { default void n(Integer p) { } default void n(T p) { } } interface K<T> extends I<T> { } interface L extends K<Integer> { }  =>  1:123: types.incompatible
+!class Box<V> { } interface I<T> { default void n(Integer p) { } default void n(T p) { } } interface K extends I<Integer> { void n(Integer p); } interface L extends K { }  =>  ok
+!class Box<V> { } interface I<T> { default void n(Integer p) { } default void n(T p) { } } interface K extends I<Integer> { void n(Integer p); }  =>  ok
+!class Box<V> { } interface I<T> { default void n(Integer p) { } static void n(T p) { } } interface K extends I<Integer> { }  =>  1:79: non-static.cant.be.ref
+!class Box<V> { } abstract class I<T> { abstract void n(Integer p); abstract void n(T p); } abstract class K extends I<Integer> { }  =>  1:101: concrete.inheritance.conflict
+!class Box<V> { } abstract class I<T> { abstract int n(Integer p); abstract void n(T p); } abstract class K extends I<Integer> { }  =>  1:100: incompatible.diff.ret.same.type
+!class Box<V> { } interface I { default void m(Box<?> p) { } } interface J { default void m(Box<Integer> p) { } } abstract class E implements I, J { void m(Box<String> p) { } }  =>  1:123: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } interface J { default void m(Box<Integer> p) { } } abstract class E implements I, J { void m(Object p) { } }  =>  1:123: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } abstract class A { public void m(Box<Integer> p) { } } class E extends A implements I { void m(Box<String> p) { } }  =>  1:122: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { default void m(Box<?> p) { } } interface K extends I { void m(Box p); } abstract class A { public void m(Box<Integer> p) { } } abstract class E extends A implements K { }  =>  ok
+!class Box<V> { } interface I { default void m(Box<?> p) { } } interface K extends I { default void m(Box p) { } } interface A { default void m(Box<Integer> p) { } } abstract class E implements A, K { }  =>  1:179: types.incompatible
+!class Box<V> { } interface I { default void m(Box<?> p) { } } interface K extends I { default void m(Box p) { } } interface A { default void m(Box<Integer> p) { } } abstract class E implements K, A { }  =>  1:179: types.incompatible
+!class Box<V> { } abstract class A<T> { public abstract void n(Integer p); public void n(T p) { } } abstract class K extends A<Integer> { }  =>  ok
+!class Box<V> { } abstract class A<T> { public void n(Integer p) { } public abstract void n(T p); } abstract class K extends A<Integer> { }  =>  ok
+!class Box<V> { } abstract class A<T> { public void n(Integer p) { } public abstract void n(T p); } class K extends A<Integer> { }  =>  ok
+!class Box<V> { } abstract class A<T> { public abstract void n(Integer p); public abstract void n(T p); } class K extends A<Integer> { public void n(Integer p) { } }  =>  ok
+!class Box<V> { } abstract class A<T> { static void n(Integer p) { } void n(T p) { } } class K extends A<Integer> { }  =>  ok
+!class Box<V> { } class A<T> { void n(Integer p) { } static void n(Object p) { } } class K extends A<Integer> { }  =>  ok
+!class Box<V> { } abstract class A<T> { public abstract void n(Integer p); } abstract class B<T> extends A<T> { public abstract void n(T p); } abstract class K extends B<Integer> { }  =>  1:160: concrete.inheritance.conflict
+!class Box<V> { } abstract class A<T> { public abstract void n(Integer p); } abstract class B<T> extends A<T> { public void n(T p) { } } abstract class K extends B<Integer> { }  =>  ok
+!class Box<V> { } abstract class A<T> { public abstract void n(Integer p); } abstract class B<T> extends A<T> { public void n(T p) { } } class K extends B<Integer> { }  =>  ok
+!class Box<V> { } abstract class A<T> { public void n(Integer p) { } } abstract class B<T> extends A<T> { public abstract void n(T p); } class K extends B<Integer> { }  =>  1:145: does.not.override.abstract
+!class Box<V> { } abstract class A<T> { public void n(Integer p) { } } abstract class B<T> extends A<T> { public abstract void n(T p); } abstract class K extends B<Integer> { }  =>  1:154: concrete.inheritance.conflict
+!class Box<V> { } interface I<T> { void n(Integer p); } abstract class B<T> implements I<T> { public void n(T p) { } } class K extends B<Integer> { }  =>  ok
+!class Box<V> { } interface I<T> { default void n(Integer p) { } } abstract class B<T> implements I<T> { public abstract void n(T p); } abstract class K extends B<Integer> { }  =>  ok
+!class Box<V> { } interface I<T> { default void n(Integer p) { } } interface J<T> extends I<T> { default void n(T p) { } } interface K extends J<Integer> { }  =>  ok
+!class Box<V> { } interface I<T> { default void n(Integer p) { } } interface J<T> extends I<T> { void n(T p); } interface K extends J<Integer> { }  =>  ok
+!class Box<V> { } interface I<T> { void n(Integer p); } interface J<T> extends I<T> { default void n(T p) { } } class K implements J<Integer> { }  =>  1:112: does.not.override.abstract
+!class Box<V> { } interface I<T> { void n(Integer p); } interface J<T> extends I<T> { default int n(T p) { return 1; } } interface K extends J<Integer> { }  =>  1:121: types.incompatible
+!class Box<V> { } interface I<T> { default int n(Integer p) { return 1; } default void n(T p) { } } class E implements I<Integer> { }  =>  1:100: incompatible.diff.ret.same.type
+!class Box<V> { } interface I<T> { default int n(Integer p) { return 1; } default void n(T p) { } } interface K<T> extends I<T> { } abstract class E implements K<Integer> { }  =>  1:141: incompatible.diff.ret.same.type
+!class Box<V> { } interface I<T> { default int n(Integer p) { return 1; } default void n(T p) { } } interface K<T> extends I<Integer> { }  =>  1:100: incompatible.diff.ret.same.type
+!class Box<V> { } interface I<T> { default int n(Integer p) { return 1; } default void n(T p) { } } class K implements I<Integer> { public void n(Integer p) { } }  =>  1:144: override.incompatible.ret
+!class Box<V> { } interface I<T> { default int n(Integer p) { return 1; } default Object n(T p) { return 1; } } class K implements I<Integer> { public String n(Integer p) { return ""; } }  =>  1:158: override.incompatible.ret
+!class A { public <U> void g(U p) { } } class B extends A { public <U> void g(Object p) { } }  =>  1:84: name.clash.same.erasure.no.override
+!class A { public <U> void g(U p) { } } class B extends A { public void g(Object p) { } }  =>  ok
+!class A { public <U> void g(Object p) { } } class B extends A { public void g(Object p) { } }  =>  ok
+!class A { public void g(Object p) { } } class B extends A { public <U> void g(Object p) { } }  =>  1:85: name.clash.same.erasure.no.override
+!class A { public <U> void g(Object p) { } } class B extends A { public <U> void g(Object p) { } }  =>  ok
+!class A { public <U> void g(Object p) { } } class B extends A { public <U, V> void g(Object p) { } }  =>  1:92: name.clash.same.erasure.no.override
+!class A { public <U> void g() { } } class B extends A { public <U, V> void g() { } }  =>  1:84: name.clash.same.erasure.no.override
+!class A { public <U> void g() { } } class B extends A { public void g() { } }  =>  ok
+!class A { public void g(int p) { } } class B extends A { public <U> void g(int p) { } }  =>  1:82: name.clash.same.erasure.no.override
+!class E { public void m(Number p) { } } class F<T> extends E { public void m(T p) { } } class G<T extends Number> extends F<T> { }  =>  1:89: concrete.inheritance.conflict
+!class E { public void m(Number p) { } } class F<T> extends E { public void m(T p) { } } class G<T extends Integer> extends F<T> { }  =>  ok
+!class E<T> { public void m(T p) { } } class F<T> extends E<T> { public void m(Number p) { } } class G<T extends Number> extends F<T> { }  =>  1:95: concrete.inheritance.conflict
+!class E<T> { public void m(T p) { } public void m(Number p) { } } class G<T extends Number> extends E<T> { }  =>  1:67: concrete.inheritance.conflict
+!interface E<T> { void m(T p); void m(Number p); } abstract class G<T extends Number> implements E<T> { }  =>  ok
+!interface E<T> { default void m(T p) { } default void m(Number p) { } } abstract class G<T extends Number> implements E<T> { }  =>  1:82: types.incompatible
+!interface E<T> { default void m(T p) { } } interface F { default void m(Number p) { } } abstract class G<T extends Number> implements E<T>, F { }  =>  1:98: types.incompatible
+!interface E<T> { default void m(T p) { } } interface F { default void m(Number p) { } } abstract class G<T extends Number> implements F, E<T> { }  =>  1:98: types.incompatible
+!interface I<T> { default void m(Number p) { } } abstract class A<T, S> implements I<T> { public int m(T p) { return 1; } } abstract class E extends A<Number, Integer> { }  =>  1:137: override.incompatible.ret
+!interface I<T> { default void m(Number p) { } } abstract class A<T, S> implements I<T> { public int m(T p) { return 1; } } class E extends A<Number, Integer> { }  =>  1:128: override.incompatible.ret
+!interface I<T> { void m(Number p); } abstract class A<T, S> implements I<T> { public int m(T p) { return 1; } } abstract class E extends A<Number, Integer> { }  =>  1:126: override.incompatible.ret
+!interface I<T> { void m(Number p); } abstract class A<T, S> implements I<T> { public int m(T p) { return 1; } } class E extends A<Number, Integer> { }  =>  1:117: does.not.override.abstract
+!interface I<T> { void m(Number p); } abstract class A<T, S> implements I<T> { void m(T p) { } } abstract class E extends A<Number, Integer> { }  =>  1:110: override.weaker.access
+!interface I<T> { void m(Number p); } abstract class A<T, S> implements I<T> { public static void m(Object p) { } } abstract class E extends A<Number, Integer> { }  =>  ok
+!class Box<V> { } interface J<T> { default void n(T p) { } } abstract class A { public void n(Object p) { } } abstract class E extends A implements J<Box<String>> { }  =>  1:123: name.clash.same.erasure.no.override
+!class Box<V> { } interface J<T> { default void n(T p) { } } abstract class A<T, S> { public void n(Object p) { } } abstract class E extends A<String, String> implements J<Box<String>> { }  =>  1:129: name.clash.same.erasure.no.override
+!class Box<V> { } interface I { } interface J<T> extends I { default void n(T p) { } } abstract class A<T, S> { public void n(Object p) { } } abstract class E extends A<String, String> implements J<Box<String>> { }  =>  1:155: name.clash.same.erasure.no.override
+!class Box<V> { } interface I<T> { } interface J<T> extends I { default void n(T p) { } } abstract class A<T, S> { public void n(Object p) { } } abstract class E extends A<String, String> implements J<Box<String>> { }  =>  ok
+!class Box<V> { } interface I<T> { } interface J<T> extends I { default void n(T p) { } } abstract class A<T, S> { public void n(Object p) { } } abstract class E extends A<String, String> implements J<String> { }  =>  ok
+!class Box<V> { } interface I<T> { } interface J<T> extends I<T> { default void n(T p) { } } abstract class A<T, S> { public void n(Object p) { } } abstract class E extends A<String, String> implements J<String> { }  =>  1:161: name.clash.same.erasure.no.override
+!class Box<V> { } interface I<T> { } interface J<T> extends I { default void n(T p) { } } abstract class A { public void n(Object p) { } } abstract class E extends A implements J<String> { }  =>  ok
+!class Box<V> { } interface I<T> { } interface K<T> { default void n(T p) { } } interface J<T> extends K<T>, I { } abstract class A { public void n(Object p) { } } abstract class E extends A implements J<String> { }  =>  ok
+!class Box<V> { } interface I<T> { } interface J<T> extends I { default void n(T p) { } } abstract class A { public void n(Box<Integer> p) { } } abstract class E extends A implements J<Box<String>> { }  =>  ok
+!class Box<V> { } interface I<T> { } interface J<T> extends I { default void n(T p) { } } interface A { default void n(Object p) { } } abstract class E implements A, J<String> { }  =>  1:148: name.clash.same.erasure.no.override
+!class Box<V> { } interface I<T> { } interface J<T> extends I { default void n(T p) { } } interface K<T> extends J<T> { } interface A { default void n(Object p) { } } abstract class E implements A, K<String> { }  =>  1:180: name.clash.same.erasure.no.override
+!class Box<V> { } interface I<T> { } class J<T> implements I { public void n(T p) { } } class E extends J<String> { public void n(Object p) { } }  =>  1:128: name.clash.same.erasure.no.override
+!class Box<V> { } interface I<T> { } class J<T> implements I { public void n(T p) { } } class E extends J<String> { void z() { n(1); } }  =>  1:127: cant.apply.symbol
+!class Box<V> { } interface I<T> { } class J<T> implements I { public T t; } class E extends J<String> { void z() { int x = t; } }  =>  1:124: prob.found.req
+!class Box<V> { } interface I<T> { } abstract class J<T> implements I { public abstract void n(T p); } class E extends J<String> { public void n(String s) { } }  =>  ok
+!class Box<V> { } interface I<T> { } interface J<T> extends I { default void n(T p) { } } abstract class A { public void n(Object p) { } } abstract class E extends A implements J<String> { public void n(Object p) { } }  =>  1:209: name.clash.same.erasure.no.override
+!class Box<V> { } interface J<T> extends I { default void n(T p) { } } interface I<T> { default void n(Object p) { } }   =>  1:58: name.clash.same.erasure.no.override
+!class Box<V> { } interface I<T> { default void n(T p) { } } interface J<T> extends I { default void n(T p) { } }   =>  1:101: name.clash.same.erasure.no.override
+!class Box<V> { } interface I<T> { default void n(T p) { } } interface J<T> extends I { default void n(String p) { } }   =>  ok
+!class Box<V> { } interface I<T> { } interface J<T> { default void n(T p) { } } abstract class A implements I { public void n(Object p) { } } abstract class E extends A implements J<String> { }  =>  ok
+!class Box<V> { } interface I<T> { } class Z<T> { } interface J<T> { default void n(T p) { } } abstract class A extends Z { public void n(Object p) { } } abstract class E extends A implements J<String> { }  =>  ok
+!class Box<V> { } interface I<T> { } interface J<T> { default void n(T p) { } } abstract class A<S> { public void n(S p) { } } abstract class E extends A implements J<String> { }  =>  1:140: name.clash.same.erasure.no.override
+!class Box<V> { } interface I<T> { } interface J<T> { default void n(T p) { } } abstract class A<S> { public void n(Object p) { } } abstract class E extends A implements J<String> { }  =>  ok
+!class Box<V> { } interface I<T> { } interface J<T> { default void n(Object p) { } } abstract class A<S> { public void n(S p) { } } abstract class E extends A<String> implements J { }  =>  1:145: name.clash.same.erasure.no.override
+!class Box<V> { } interface I<T> { } interface J<T> { default void n(T p) { } } abstract class A { public void n(Object p) { } } abstract class E extends A implements J<String>, I { }  =>  ok
+!class Box<V> { } interface I<T> { } interface J<T> { default void n(T p) { } } abstract class A { public void n(Object p) { } } abstract class E extends A implements I, J<String> { }  =>  ok
+!class Box<V> { } interface I<T> { } interface J { default void n(Object p) { } } interface K<T> { default void n(T p) { } } abstract class E implements I, J, K<String> { }  =>  1:134: name.clash.same.erasure.no.override
+!class Box<V> { } interface I<T> { } interface J<T> extends I { default void n(T p) { } } abstract class A { public void n(Object p) { } } abstract class E extends A implements J<String> { public void m() { } }  =>  ok
+!class Box<V> { } interface I<T> { } interface J<T> extends I { void n(T p); } abstract class A { public abstract void n(Object p); } abstract class E extends A implements J<String> { }  =>  1:147: name.clash.same.erasure.no.override
+!class Box<V> { } interface I<T> { } interface J<T> extends I { default void n(T p) { } default void n(String p) { } } abstract class A { } abstract class E extends A implements J<String> { }  =>  1:153: types.incompatible
+!class Box<V> { } interface I<T> { } interface J<T> extends I { default void n(T p) { } } interface K { default void n(String p) { } } abstract class E implements J<String>, K { }  =>  1:144: types.incompatible
+!class Box<V> { } interface I<T> { } interface J<T> extends I { default int n(T p) { return 1; } } abstract class A { public abstract void n(String p); } abstract class E extends A implements J<String> { }  =>  1:167: types.incompatible
+!class Box<V> { } interface I<T> { } interface J<T> extends I { default int n(T p) { return 1; } } abstract class A { public void n(String p) { } } abstract class E extends A implements J<String> { }  =>  1:161: override.incompatible.ret
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Box<?> a); void r(A<?> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Box<?> a); void r(A<?> e) { Q v = e.m(null); } }  =>  1:141: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Box<?> a); void r(A<? extends Integer> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Box<?> a); void r(A<? extends Integer> e) { Q v = e.m(null); } }  =>  1:157: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Box<?> a); void r(A<? super Integer> e) { P v = e.m(null); } }  =>  1:153: ref.ambiguous
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Box<?> a); void r(A<? super Integer> e) { Q v = e.m(null); } }  =>  1:153: ref.ambiguous
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Box<?> a); void r(A<? extends Number> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Box<?> a); void r(A<? extends Number> e) { Q v = e.m(null); } }  =>  1:156: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(String a); void r(A<?> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(String a); void r(A<?> e) { Q v = e.m(null); } }  =>  1:141: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(String a); void r(A<? extends Integer> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(String a); void r(A<? extends Integer> e) { Q v = e.m(null); } }  =>  1:157: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(String a); void r(A<? super Integer> e) { P v = e.m(null); } }  =>  1:153: ref.ambiguous
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(String a); void r(A<? super Integer> e) { Q v = e.m(null); } }  =>  1:153: ref.ambiguous
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(String a); void r(A<? extends Number> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(String a); void r(A<? extends Number> e) { Q v = e.m(null); } }  =>  1:156: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Number a); void r(A<?> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Number a); void r(A<?> e) { Q v = e.m(null); } }  =>  1:141: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Number a); void r(A<? extends Integer> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Number a); void r(A<? extends Integer> e) { Q v = e.m(null); } }  =>  1:157: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Number a); void r(A<? super Integer> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Number a); void r(A<? super Integer> e) { Q v = e.m(null); } }  =>  1:155: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Number a); void r(A<? extends Number> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Number a); void r(A<? extends Number> e) { Q v = e.m(null); } }  =>  1:156: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Object a); void r(A<?> e) { P v = e.m(null); } }  =>  1:98: name.clash.same.erasure
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Object a); void r(A<?> e) { Q v = e.m(null); } }  =>  1:98: name.clash.same.erasure
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Object a); void r(A<? extends Integer> e) { P v = e.m(null); } }  =>  1:98: name.clash.same.erasure
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Object a); void r(A<? extends Integer> e) { Q v = e.m(null); } }  =>  1:98: name.clash.same.erasure
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Object a); void r(A<? super Integer> e) { P v = e.m(null); } }  =>  1:98: name.clash.same.erasure
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Object a); void r(A<? super Integer> e) { Q v = e.m(null); } }  =>  1:98: name.clash.same.erasure
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Object a); void r(A<? extends Number> e) { P v = e.m(null); } }  =>  1:98: name.clash.same.erasure
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Object a); void r(A<? extends Number> e) { Q v = e.m(null); } }  =>  1:98: name.clash.same.erasure
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Integer a); void r(A<?> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Integer a); void r(A<?> e) { Q v = e.m(null); } }  =>  1:142: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Integer a); void r(A<? extends Integer> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Integer a); void r(A<? extends Integer> e) { Q v = e.m(null); } }  =>  1:158: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Integer a); void r(A<? super Integer> e) { P v = e.m(null); } }  =>  1:154: ref.ambiguous
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Integer a); void r(A<? super Integer> e) { Q v = e.m(null); } }  =>  1:154: ref.ambiguous
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Integer a); void r(A<? extends Number> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(Integer a); void r(A<? extends Number> e) { Q v = e.m(null); } }  =>  1:157: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(T[] a); void r(A<?> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(T[] a); void r(A<?> e) { Q v = e.m(null); } }  =>  1:138: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(T[] a); void r(A<? extends Integer> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(T[] a); void r(A<? extends Integer> e) { Q v = e.m(null); } }  =>  1:154: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(T[] a); void r(A<? super Integer> e) { P v = e.m(null); } }  =>  1:150: ref.ambiguous
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(T[] a); void r(A<? super Integer> e) { Q v = e.m(null); } }  =>  1:150: ref.ambiguous
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(T[] a); void r(A<? extends Number> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T> { abstract P m(T a); abstract Q m(T[] a); void r(A<? extends Number> e) { Q v = e.m(null); } }  =>  1:153: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Box<?> a); void r(A<?> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Box<?> a); void r(A<?> e) { Q v = e.m(null); } }  =>  1:156: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Box<?> a); void r(A<? extends Integer> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Box<?> a); void r(A<? extends Integer> e) { Q v = e.m(null); } }  =>  1:172: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Box<?> a); void r(A<? super Integer> e) { P v = e.m(null); } }  =>  1:168: ref.ambiguous
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Box<?> a); void r(A<? super Integer> e) { Q v = e.m(null); } }  =>  1:168: ref.ambiguous
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Box<?> a); void r(A<? extends Number> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Box<?> a); void r(A<? extends Number> e) { Q v = e.m(null); } }  =>  1:171: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(String a); void r(A<?> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(String a); void r(A<?> e) { Q v = e.m(null); } }  =>  1:156: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(String a); void r(A<? extends Integer> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(String a); void r(A<? extends Integer> e) { Q v = e.m(null); } }  =>  1:172: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(String a); void r(A<? super Integer> e) { P v = e.m(null); } }  =>  1:168: ref.ambiguous
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(String a); void r(A<? super Integer> e) { Q v = e.m(null); } }  =>  1:168: ref.ambiguous
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(String a); void r(A<? extends Number> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(String a); void r(A<? extends Number> e) { Q v = e.m(null); } }  =>  1:171: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Number a); void r(A<?> e) { P v = e.m(null); } }  =>  1:113: name.clash.same.erasure
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Number a); void r(A<?> e) { Q v = e.m(null); } }  =>  1:113: name.clash.same.erasure
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Number a); void r(A<? extends Integer> e) { P v = e.m(null); } }  =>  1:113: name.clash.same.erasure
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Number a); void r(A<? extends Integer> e) { Q v = e.m(null); } }  =>  1:113: name.clash.same.erasure
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Number a); void r(A<? super Integer> e) { P v = e.m(null); } }  =>  1:113: name.clash.same.erasure
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Number a); void r(A<? super Integer> e) { Q v = e.m(null); } }  =>  1:113: name.clash.same.erasure
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Number a); void r(A<? extends Number> e) { P v = e.m(null); } }  =>  1:113: name.clash.same.erasure
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Number a); void r(A<? extends Number> e) { Q v = e.m(null); } }  =>  1:113: name.clash.same.erasure
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Object a); void r(A<?> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Object a); void r(A<?> e) { Q v = e.m(null); } }  =>  1:156: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Object a); void r(A<? extends Integer> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Object a); void r(A<? extends Integer> e) { Q v = e.m(null); } }  =>  1:172: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Object a); void r(A<? super Integer> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Object a); void r(A<? super Integer> e) { Q v = e.m(null); } }  =>  1:170: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Object a); void r(A<? extends Number> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Object a); void r(A<? extends Number> e) { Q v = e.m(null); } }  =>  1:171: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Integer a); void r(A<?> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Integer a); void r(A<?> e) { Q v = e.m(null); } }  =>  1:157: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Integer a); void r(A<? extends Integer> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Integer a); void r(A<? extends Integer> e) { Q v = e.m(null); } }  =>  1:173: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Integer a); void r(A<? super Integer> e) { P v = e.m(null); } }  =>  1:169: ref.ambiguous
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Integer a); void r(A<? super Integer> e) { Q v = e.m(null); } }  =>  1:169: ref.ambiguous
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Integer a); void r(A<? extends Number> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(Integer a); void r(A<? extends Number> e) { Q v = e.m(null); } }  =>  1:172: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(T[] a); void r(A<?> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(T[] a); void r(A<?> e) { Q v = e.m(null); } }  =>  1:153: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(T[] a); void r(A<? extends Integer> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(T[] a); void r(A<? extends Integer> e) { Q v = e.m(null); } }  =>  1:169: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(T[] a); void r(A<? super Integer> e) { P v = e.m(null); } }  =>  1:165: ref.ambiguous
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(T[] a); void r(A<? super Integer> e) { Q v = e.m(null); } }  =>  1:165: ref.ambiguous
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(T[] a); void r(A<? extends Number> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Number> { abstract P m(T a); abstract Q m(T[] a); void r(A<? extends Number> e) { Q v = e.m(null); } }  =>  1:168: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Box<?>> { abstract P m(T a); abstract Q m(Box<?> a); void r(A<?> e) { P v = e.m(null); } }  =>  1:113: name.clash.same.erasure
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Box<?>> { abstract P m(T a); abstract Q m(Box<?> a); void r(A<?> e) { Q v = e.m(null); } }  =>  1:113: name.clash.same.erasure
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Box<?>> { abstract P m(T a); abstract Q m(String a); void r(A<?> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Box<?>> { abstract P m(T a); abstract Q m(String a); void r(A<?> e) { Q v = e.m(null); } }  =>  1:156: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Box<?>> { abstract P m(T a); abstract Q m(Number a); void r(A<?> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Box<?>> { abstract P m(T a); abstract Q m(Number a); void r(A<?> e) { Q v = e.m(null); } }  =>  1:156: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Box<?>> { abstract P m(T a); abstract Q m(Object a); void r(A<?> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Box<?>> { abstract P m(T a); abstract Q m(Object a); void r(A<?> e) { Q v = e.m(null); } }  =>  1:156: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Box<?>> { abstract P m(T a); abstract Q m(Integer a); void r(A<?> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Box<?>> { abstract P m(T a); abstract Q m(Integer a); void r(A<?> e) { Q v = e.m(null); } }  =>  1:157: prob.found.req
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Box<?>> { abstract P m(T a); abstract Q m(T[] a); void r(A<?> e) { P v = e.m(null); } }  =>  ok
+!class Box<V> { } class P { } class Q { } abstract class A<T extends Box<?>> { abstract P m(T a); abstract Q m(T[] a); void r(A<?> e) { Q v = e.m(null); } }  =>  1:153: prob.found.req
+!class A<T> { public void m(String p) { } } class C<T> extends A<T> { public void m(T p) { } } class B extends C<String> { public void m(String p) { } }  =>  ok
+!class A<T> { public void m(T p) { } } class C<T> extends A<T> { public void m(String p) { } } class B extends C<String> { public void m(String p) { } }  =>  ok
+!class A<T> { public Object m(String p) { return 1; } } class C<T> extends A<T> { public String m(T p) { return ""; } } class B extends C<String> { public Object m(String p) { return 1; } }  =>  1:170: override.incompatible.ret
+!class A<T> { public String m(String p) { return ""; } } class C<T> extends A<T> { public T m(T p) { return null; } } class B extends C<String> { public Object m(String p) { return 1; } }  =>  1:126: concrete.inheritance.conflict
+!class A<T> { public Object m(String p) { return ""; } } class C<T> extends A<T> { public T m(T p) { return null; } } class B extends C<String> { public Object m(String p) { return 1; } }  =>  1:168: override.incompatible.ret
+!class A<T> { public Integer m(String p) { return 1; } } class C<T> extends A<T> { public T m(T p) { return null; } } class B extends C<String> { public Object m(String p) { return 1; } }  =>  1:126: concrete.inheritance.conflict
+!class A<T> { public Integer m(String p) { return 1; } } class C<T> extends A<T> { public T m(T p) { return null; } } class B extends C<String> { public String m(String p) { return ""; } }  =>  1:168: override.incompatible.ret
+!class A<T> { public Integer m(String p) { return 1; } public T m(T p) { return null; } } class B extends A<String> { public Object m(String p) { return 1; } }  =>  1:94: concrete.inheritance.conflict
+!class A<T> { public String m(String p) { return ""; } public T m(T p) { return null; } } class B extends A<String> { public Object m(String p) { return 1; } }  =>  1:94: concrete.inheritance.conflict
+!class Box<V> { } interface I<S> { default void m(S p, S[] q) { } } abstract class A<T> implements I<Object> { public void m(T p, Comparable<String> q) { } } abstract class E extends A<Box<String>> { public void m(Box<String> p, Comparable<String> q) { } void z() { this.m(new Box(), null); int x = m(new Box<String>(), null); } }  =>  1:278: ref.ambiguous
+!class Box<V> { } class I { void m(Object p, Object[] q) { } } class A extends I { void m(Box<String> p, String q) { } void z() { int x = m(new Box(), null); } }  =>  1:142: ref.ambiguous
+!class Box<V> { } class I { void m(Object p, Object[] q) { } void m(Box<String> p, String q) { } void z() { int x = m(new Box(), null); } }  =>  1:116: ref.ambiguous
+!class Box<V> { } class I { void m(Object p, Object[] q) { } void m(Box<String> p, String q) { } void z() { int x = m(new Box<String>(), null); } }  =>  1:116: ref.ambiguous
+!class Box<V> { } class I { void m(Object p) { } void m(Box<String> p) { } void z() { int x = m(new Box()); } }  =>  1:95: prob.found.req
+!class Box<V> { } class I { void m(Number p, Object q) { } void m(Box<String> p, String q) { } void z() { int x = m(null, null); } }  =>  1:114: ref.ambiguous
+!class Box<V> { } class I { void m(Comparable<String> p) { } void m(Object[] p) { } void z() { int x = m(null); } }  =>  1:103: ref.ambiguous
+!class Box<V> { } class I { void m(Comparable<String> p) { } void m(Object[] p) { } void m(Object p) { } void z() { int x = m(null); } }  =>  1:124: ref.ambiguous
+!class Box<V> { } class I { String m(Object p) { return ""; } int m(Box<String> p) { return 1; } void z() { int x = m(new Box()); } }  =>  ok
+!class Box<V> { } class I { String m(Object p, int i) { return ""; } int m(Box<String> p, int i) { return 1; } void z() { int x = m(new Box(), 1); } }  =>  ok
+!class Box<V> { } class I { String m(Object p, Integer i) { return ""; } int m(Box<String> p, Object i) { return 1; } void z() { int x = m(new Box(), 1); } }  =>  1:137: ref.ambiguous
+!class Box<V> { } class I { String m(Object p, int i) { return ""; } int m(Box<String> p, Object i) { return 1; } void z() { int x = m(new Box(), 1); } }  =>  1:134: prob.found.req
+!class Box<V> { } class I { int m(Object... p) { return 1; } String m(Box<String> p) { return ""; } void z() { String x = m(new Box()); } }  =>  ok
+!class Box<V> { } class I { int m(Object p) { return 1; } String m(Box<String>[] p) { return ""; } void z() { String x = m(new Box[1]); } }  =>  ok
+!class Box<V> { } class I { int m(Object p, String s) { return 1; } String m(Box<String>[] p, Object s) { return ""; } void z() { String x = m(new Box[1], null); } }  =>  1:141: ref.ambiguous
+!class Box<V> { } class Raw extends Box { } class I { int m(Box<String> p) { return 1; } String m(Raw p) { return ""; } void z() { String x = m(null); } }  =>  1:142: ref.ambiguous
+!class Box<V> { } class Raw extends Box { } class I { int m(Box<String> p) { return 1; } String m(Raw p) { return ""; } void z() { String x = m(new Raw()); } }  =>  1:142: ref.ambiguous
+!class Box<V> { } class Raw<T> extends Box<T> { } class I { int m(Box<String> p) { return 1; } String m(Raw p) { return ""; } void z() { String x = m(null); } }  =>  1:148: ref.ambiguous
+!class Box<V> { } class Raw<T> extends Box<T> { } class I { int m(Box<String>... p) { return 1; } String m(Raw... p) { return ""; } void z() { String x = m(); } }  =>  1:154: ref.ambiguous
+!class Box<V> { } class I { int m(Box<String> p, int i) { return 1; } String m(Box<String> p, long i) { return ""; } void z() { int x = m(new Box(), 1); } }  =>  ok

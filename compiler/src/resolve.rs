@@ -744,7 +744,7 @@ impl Checker<'_, '_> {
                 let (_, a, b) = self.arms(n);
                 alloc::vec![a, b]
             }
-            _ if t == ERR || to == ERR || self.assignable(t, to) => return Fits::Yes,
+            _ if t == ERR || to == ERR || self.assignable(t, to) || self.unchecked(t, to) => return Fits::Yes,
             _ if self.loose(t, to) => return Fits::Boxed,
             _ => return Fits::No,
         };
@@ -779,7 +779,12 @@ impl Checker<'_, '_> {
         } else {
             count
         };
-        (0..count).all(|i| self.assignable(self.parameter(a, i, spread), self.parameter(b, i, spread)))
+        (0..count).all(|i| {
+            let from = self.parameter(a, i, spread);
+            // For `javac`, a wildcard is no more than what it is above of.
+            let from = self.lowest(from);
+            self.assignable(from, self.parameter(b, i, spread))
+        })
     }
     /// Is the class of one method below that of the other?
     fn over(&self, a: u32, b: u32) -> bool {

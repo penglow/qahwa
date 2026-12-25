@@ -140,6 +140,7 @@ const MESSAGES = {
   "compiler.err.name.clash.same.erasure.no.override": "without type arguments this method has the parameters of an inherited one, but does not replace it",
   "compiler.err.name.clash.same.erasure.no.override.1": "without type arguments two inherited methods have the same parameters as this one",
   "compiler.err.name.clash.same.erasure.no.hide": "without type arguments this method has the parameters of an inherited one, but does not hide it",
+  "compiler.err.incompatible.diff.ret.same.type": "two inherited methods have the same parameters here, but different results",
   "compiler.err.concrete.inheritance.conflict": "two inherited methods have the same parameters here",
   "compiler.err.qahwa.too.complex": "these types are too complex",
   "compiler.err.type.found.req": "a class or interface is needed here",

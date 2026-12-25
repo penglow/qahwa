@@ -194,6 +194,7 @@ errors! {
     SameErasureAbove "name.clash.same.erasure.no.override";
     SameErasureTwo "name.clash.same.erasure.no.override.1";
     SameErasureHidden "name.clash.same.erasure.no.hide";
+    ResultsOfOne "incompatible.diff.ret.same.type";
     TwoBodies "concrete.inheritance.conflict";
     UnassignedDefault "var.not.initialized.in.default.constructor";
 }

@@ -502,6 +502,13 @@ impl Checker<'_, '_> {
         }
         sorted
     }
+    /// The type below a variable made for a wildcard, or `t` itself.
+    pub fn lowest(&self, t: Ty) -> Ty {
+        match self.types[t as usize] {
+            Kind::Var(v) if self.g.info[t as usize].marks & CAPTURED != 0 => self.g.vars[v as usize].lower,
+            _ => t,
+        }
+    }
     /// The most special type above `t` that does not mention a variable made for a wildcard.
     pub fn upward(&mut self, t: Ty) -> Ty {
         if t == T_MIXED || self.g.info[t as usize].marks & CAPTURED == 0 {
@@ -777,7 +784,7 @@ impl Checker<'_, '_> {
                     _ => self.subtype(a, bound),
                 }
         })?;
-        if let Kind::Wild(..) = self.types[args[i] as usize] {
+        if let Kind::Wild(..) | Kind::Of(..) | Kind::Array(_) = self.types[args[i] as usize] {
             Some(i)
         } else {
             args.iter().position(|a| *a == args[i])

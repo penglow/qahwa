@@ -631,7 +631,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         let late = core::mem::take(&mut self.late);
         self.class_notes(class);
         if !self.classes[class as usize].implicit {
-            self.validate_parts(self.classes[class as usize].node, &[TypeParams, Implements, Extends])
+            self.validate_parts(self.classes[class as usize].node, &[TypeParams, Extends, Implements])
         }
         self.owes(class);
         let members = self.classes[class as usize].members;

@@ -1673,16 +1673,25 @@ impl Checker<'_, '_> {
 
     // ---- what a class owes its supertypes ----
 
+    /// The type parameters of a method as a member of `on`. In a raw type it has none.
+    fn vars_in(&mut self, m: u32, on: Ty) -> Vec<u32> {
+        let x = &self.methods[m as usize];
+        let (class, vars, stat) = (x.class, x.vars.clone(), x.flags & STAT != 0);
+        if vars.is_empty() || stat || self.classes[class as usize].params.is_empty() {
+            return vars;
+        }
+        let t = self.super_type(on, class);
+        if self.is_raw(t) { Vec::new() } else { vars }
+    }
     /// Two methods as members of `site`, the second one with the type parameters of the first. `None` if they
     /// differ in these.
     fn pair(&mut self, a: u32, b: u32, site: u32) -> (Seen, Option<Seen>) {
         let on = self.this_type(site);
         let (x, mut y) = (self.seen_method(a, on), self.seen_method(b, on));
-        let from = self.methods[b as usize].vars.clone();
-        if from.is_empty() && self.methods[a as usize].vars.is_empty() {
+        let (vars, from) = (self.vars_in(a, on), self.vars_in(b, on));
+        if from.is_empty() && vars.is_empty() {
             return (x, Some(y));
         }
-        let vars = self.methods[a as usize].vars.clone();
         if from.len() != vars.len() {
             return (x, None);
         }
@@ -1722,11 +1731,12 @@ impl Checker<'_, '_> {
                 return p == q;
             }
         }
-        if self.same_params(a, b, site) {
-            return true;
+        let same = self.same_params(a, b, site);
+        let on = self.this_type(site);
+        if same || !self.vars_in(a, on).is_empty() {
+            return same;
         }
         let start = self.params.len();
-        let on = self.this_type(site);
         let (s, t) = (self.seen_method(a, on), self.seen_method(b, on));
         let same = (0..s.params.1 - s.params.0).all(|i| {
             let left = self.erased(self.params[t.params.0 + i]);
@@ -1929,36 +1939,95 @@ impl Checker<'_, '_> {
     /// Reports two inherited methods that are the same at run time but not for the compiler, or the other way
     /// round. Returns whether there are some.
     fn inherits_clash(&mut self, class: u32, all: &[u32], at: usize) -> bool {
-        if self.classes[class as usize].torn {
-            self.error(E::TwoArguments, at);
-            return true;
-        }
-        for &a in all {
-            for &b in all {
-                let (x, y) = (&self.methods[a as usize], &self.methods[b as usize]);
-                let (c, d) = (x.class, y.class);
-                if a == b || x.name != y.name || !(self.takes_generic(a) || self.takes_generic(b)) || c == class || d == class {
-                    continue;
-                }
-                let e = if self.has(c, FACE) && self.has(d, FACE) {
-                    if self.related(a, b) || !self.same_erasure(a, b) || self.same_signature(a, b, class) || self.same_signature(b, a, class) {
-                        continue;
-                    }
-                    E::SameErasureAbove
-                } else {
-                    let bodies = !self.has(c, FACE) && !self.has(d, FACE) && (x.flags | y.flags) & ABS == 0;
-                    if !bodies || !self.above[c as usize].contains(&d) || !self.same_signature(a, b, class) || c != d && self.same_signature(a, b, c) {
-                        continue;
-                    }
-                    E::TwoBodies
-                };
-                if self.own(class, a, class) == NONE && self.own(class, b, class) == NONE {
-                    self.error(e, at);
+        let direct = self.met(class);
+        for (i, &a) in all.iter().enumerate() {
+            for &b in &all[..i] {
+                let c = self.methods[a as usize].class;
+                if c == self.methods[b as usize].class
+                    && self.methods[a as usize].name == self.methods[b as usize].name
+                    && c != class
+                    && direct.iter().any(|(s, t)| s == t && self.above[*s as usize].contains(&c))
+                    && (self.methods[a as usize].flags | self.methods[b as usize].flags) & STAT == 0
+                    && self.same_signature(a, b, class)
+                    && self.own(class, a, class) == NONE
+                    && self.apart(all, a, b, class)
+                {
+                    self.error(E::ResultsOfOne, at);
                     return true;
                 }
             }
         }
-        false
+        // With a raw type above, `javac` is content with a body whose parameters are written without generics.
+        let raw = self.classes[class as usize].supers.iter().any(|t| self.is_raw(*t));
+        for bodies in [false, true] {
+            for (&a, &b) in all.iter().flat_map(|a| all.iter().map(move |b| (a, b))) {
+                let (x, y) = (&self.methods[a as usize], &self.methods[b as usize]);
+                let (c, d, f, g) = (x.class, y.class, x.flags, y.flags);
+                if a == b || x.name != y.name || !(self.takes_generic(a) || self.takes_generic(b)) || c == class || d == class {
+                    continue;
+                }
+                // `a` comes from a type that stands before the one that `b` comes from.
+                let from = |x: &mut Self, s: u32, m: u32, c: u32, f: u16| x.above[s as usize].contains(&c) && (f & STAT != 0 || x.implementation(s, m) == m);
+                let plain = |x: &Self, m: u32, c: u32, f: u16| !x.has(c, FACE) && f & ABS == 0 && !x.takes_generic(m);
+                if !bodies
+                    && !(raw && (plain(self, a, c, f) || plain(self, b, d, g)))
+                    && self.same_erasure(a, b)
+                    && !self.same_signature(a, b, class)
+                    && !self.same_signature(b, a, class)
+                    && !(self.above[c as usize].contains(&d) && self.same_signature(a, b, c))
+                    && !(self.above[d as usize].contains(&c) && self.same_signature(b, a, d))
+                    && direct
+                        .iter()
+                        .any(|(s, t)| (s != t || c == d || !self.above[d as usize].contains(&c)) && from(self, *s, a, c, f) && from(self, *t, b, d, g))
+                {
+                    if self.own(class, b, class) == NONE {
+                        self.error(E::SameErasureAbove, at);
+                        return true;
+                    }
+                    continue;
+                }
+                // Of two classes, a body below an abstract method is an answer to it.
+                let (weak, weaker) = (f & ABS != 0, g & ABS != 0);
+                if bodies
+                    && !self.has(c, FACE)
+                    && !self.has(d, FACE)
+                    && (f | g) & STAT == 0
+                    && if c == d { weak == weaker } else { weak || !weaker }
+                    && self.above[c as usize].contains(&d)
+                    && (self.same_signature(a, b, class) || self.same_signature(b, a, class))
+                    && (c == d || !self.same_signature(a, b, c))
+                    && !self.settled(class, a)
+                    && !self.settled(class, b)
+                {
+                    self.error(E::TwoBodies, at);
+                    return true;
+                }
+            }
+        }
+        let torn = self.classes[class as usize].torn;
+        if torn {
+            self.error(E::TwoArguments, at);
+        }
+        torn
+    }
+    /// Does `class` itself replace the inherited method `m`, with a result that fits?
+    fn settled(&mut self, class: u32, m: u32) -> bool {
+        let own = self.own(class, m, class);
+        own != NONE && self.result_fits(own, m, class)
+    }
+    /// The pairs of direct supertypes of `class` whose methods `javac` compares: the superclass only if it is
+    /// abstract, and a type with itself if it has type arguments.
+    fn met(&self, class: u32) -> Vec<(u32, u32)> {
+        let mut direct: Vec<Ty> = self.classes[class as usize].direct.clone();
+        direct.retain(|t| self.classes[self.base(*t) as usize].flags & (ABS | FACE) != 0);
+        let mut pairs = Vec::new();
+        for (i, s) in direct.iter().enumerate() {
+            if matches!(self.types[*s as usize], Kind::Of(..)) {
+                pairs.push((self.base(*s), self.base(*s)))
+            }
+            pairs.extend(direct[i + 1..].iter().map(|t| (self.base(*s), self.base(*t))))
+        }
+        pairs
     }
     /// What a method owes the ones it replaces.
     pub fn overrides(&mut self, m: u32) {
@@ -1995,7 +2064,7 @@ impl Checker<'_, '_> {
             return;
         }
         let whole = x.flags & ABS == 0;
-        let mut all = Vec::new();
+        let (mut all, mut statics) = (Vec::new(), Vec::new());
         // `javac` takes those with the longest way up first, then goes by name.
         let place = |c: u32| {
             let x = &self.classes[c as usize];
@@ -2010,10 +2079,14 @@ impl Checker<'_, '_> {
             // `javac` goes through the members of a class from last to first.
             for i in (from..to).rev() {
                 if let Member::Method(m) = self.members[i]
-                    && self.methods[m as usize].flags & (STAT | PRIV) == 0
+                    && self.methods[m as usize].flags & PRIV == 0
                     && self.methods[m as usize].name != self.words.init
                 {
-                    all.push(m)
+                    if self.methods[m as usize].flags & STAT == 0 {
+                        all.push(m)
+                    } else if !self.has(c, FACE) {
+                        statics.push(m)
+                    }
                 }
             }
         }
@@ -2035,8 +2108,9 @@ impl Checker<'_, '_> {
                 }
                 let y = &self.methods[i as usize];
                 // One from an unrelated interface does not count.
-                let related = !self.has(y.class, FACE) || self.above[y.class as usize].contains(&self.methods[m as usize].class);
-                if y.flags & ABS != 0 || !related || !self.result_fits(i, m, class) {
+                let (from, flags) = (y.class, y.flags);
+                let related = !self.has(from, FACE) || self.above[from as usize].contains(&self.methods[m as usize].class) && self.same_signature(i, m, from);
+                if flags & ABS != 0 || !related || !self.result_fits(i, m, class) {
                     self.error(E::NotAbstract, at);
                     return;
                 }
@@ -2079,17 +2153,33 @@ impl Checker<'_, '_> {
                 }
             }
         }
-        if !self.classes[class as usize].supers.is_empty() && self.inherits_clash(class, &all, at) {
-            return;
+        if self.generic_at.is_some() {
+            statics.splice(0..0, all.iter().copied());
+            if self.inherits_clash(class, &statics, at) {
+                return;
+            }
         }
         // Two interfaces, neither above the other.
         for &m in &all {
-            let i = self.implementation(class, m);
-            if i == NONE || i == m || self.related(i, m) || self.own(class, m, class) != NONE || self.static_above(class, m) {
+            let mut i = self.implementation(class, m);
+            if i == m && self.has(self.methods[m as usize].class, FACE) && self.generic_at.is_some() {
+                // The other one can count as the same as this one, but not the other way round.
+                i = all
+                    .iter()
+                    .copied()
+                    .find(|o| *o != m && self.has(self.methods[*o as usize].class, FACE) && self.same_signature(*o, m, class) && self.implementation(class, *o) == *o)
+                    .unwrap_or(m)
+            }
+            if i == NONE || i == m || self.own(class, m, class) != NONE || self.static_above(class, m) {
                 continue;
             }
             let (a, b) = (self.methods[i as usize].class, self.methods[m as usize].class);
-            let defaults = (self.methods[i as usize].flags | self.methods[m as usize].flags) & DEFAULTS != 0;
+            // One can be above the other and only become the same here.
+            let related = a != b && self.related(i, m);
+            if related && self.same_signature(i, m, a) {
+                continue;
+            }
+            let defaults = !related && (self.methods[i as usize].flags | self.methods[m as usize].flags) & DEFAULTS != 0;
             if self.has(a, FACE)
                 && !all
                     .iter()
@@ -2124,7 +2214,7 @@ impl Checker<'_, '_> {
                 continue;
             }
             let (a, b) = (self.methods[i as usize].class, self.methods[m as usize].class);
-            if self.above[a as usize].contains(&b) {
+            if self.above[a as usize].contains(&b) && self.same_signature(i, m, a) {
                 continue;
             }
             if !self.has(a, FACE) {
