@@ -283,6 +283,10 @@ impl Checker<'_, '_> {
         } else if flags & STAT == 0 && l.early {
             self.early(f, tok, n);
         } else if self.env.init && v.class == self.env.class && !written && (flags & STAT != 0) == self.env.stat && (own || v.tok > tok) {
+            // `javac` misses this in interfaces inside methods.
+            if self.has(v.class, FACE) && self.below_method(v.class) {
+                return;
+            }
             self.error(if own { E::SelfReference } else { E::ForwardReference }, tok);
         }
     }
@@ -516,9 +520,38 @@ impl Checker<'_, '_> {
             self.error(E::EarlyUse, tok);
         }
     }
+    /// Is something static between the code at the level `l` and the class `class` of a method around? `cut` says that
+    /// the code is that of a static class. Reports it.
+    pub fn out_of_reach(&mut self, class: u32, l: Level, mut cut: bool, tok: usize) -> bool {
+        if !self.in_method(class) || self.has(class, STAT) {
+            return false;
+        }
+        let (code, mut l, mut stat) = (self.classes[class as usize].place.code, l, false);
+        while l.class != NONE && l.code != code {
+            stat |= l.stat;
+            let x = &self.classes[l.class as usize];
+            cut |= x.flags & STAT != 0;
+            l = Level { class: x.outer, ..x.place }
+        }
+        if stat {
+            self.error(E::LocalFromStatic, tok);
+        } else if cut && self.inner(class) {
+            self.lowered.push((E::OuterInScope, self.pos(tok)))
+        } else if cut && self.classes[class as usize].hidden.iter().any(|h| h.0 < ABOVE) {
+            // `javac` accepts this and writes a class that the JVM refuses, or that reads 0 instead of the variable.
+            self.error(E::LocalFromStatic, tok);
+        }
+        stat || cut
+    }
     /// The same for the superclass of the class that is checked.
     pub fn outer_above(&mut self, tok: usize) {
-        let sup = self.classes[self.env.class as usize].sup;
+        let class = self.env.class;
+        let sup = self.classes[class as usize].sup;
+        let x = &self.classes[class as usize];
+        let place = Level { class: x.outer, ..x.place };
+        if self.out_of_reach(sup, place, self.has(class, STAT), tok) {
+            return;
+        }
         let around = self.outward(self.here());
         if self.has(self.env.class, STAT) && self.inner(sup) && self.holder(sup, around.class) != NONE {
             // At the parenthesis of a call.
@@ -623,33 +656,44 @@ impl Checker<'_, '_> {
     // ---- calls ----
 
     /// Checks the arguments of a call. Returns them, whether one is so wrong that there is no point in
-    /// choosing a method, and the errors that `javac` reports after those about the call itself: the ones
-    /// inside an argument that is a call, a conditional or a switch.
-    pub fn arguments(&mut self, args: usize) -> (Vec<usize>, bool, Vec<(E, u32)>) {
+    /// choosing a method, and the errors that `javac` reports after those about the call itself: for each
+    /// argument that it has no value, and the ones inside it if it is a call, a conditional, a switch or in parentheses.
+    pub fn arguments(&mut self, args: usize) -> (Vec<usize>, bool, Vec<(bool, Vec<(E, u32)>)>) {
         let start = self.mark();
         let (from, to) = self.open(args);
-        let (mut wrong, mut held, mut void) = (false, Vec::new(), None);
+        let (mut wrong, mut held) = (false, Vec::new());
+        // The anonymous classes in the arguments: those that `javac` numbers at once, and the others.
+        let mut made = [Vec::new(), Vec::new()];
         for i in from..to {
             let a = self.kids[i];
-            let before = self.p.errors.len();
+            let (before, classes) = (self.p.errors.len(), self.classes.len());
             let t = self.expr(a);
             let parts = matches!(self.kind(a), Cond | SwitchExpr);
             wrong |= t == ERR && !parts;
             let calls = parts || self.kind(a) == Call || self.diamond(a) != NOWHERE;
-            if calls || t != ERR && self.kind(a) != New && self.p.tree.open_paren(a).is_some() {
+            // An argument without a value comes after the errors reported by now and after what the method is called on.
+            if let Some(v) = self.void_part(a) {
+                held.push((true, alloc::vec![(E::VoidHere, self.pos(crate::parse::place(&self.p.tree, v)))]));
+                wrong = true;
+            }
+            let late = calls || self.p.tree.open_paren(a).is_some();
+            made[late as usize].extend((classes..self.classes.len()).filter(|c| self.classes[*c].outer == self.env.class));
+            if late {
                 // `javac` reports an impossible cast at once.
                 let casts: Vec<u32> = (a + 1 - self.p.tree.size(a)..=a)
                     .filter(|n| !calls && self.kind(*n) == Cast)
                     .map(|n| self.pos(self.p.tree.open_paren(n - 1).unwrap_or(crate::parse::place(&self.p.tree, n - 1))))
                     .collect();
-                held.extend(self.p.errors.extract_if(before.., |x| x.0 != E::Incompatible || !casts.contains(&x.1)))
+                let late = self.p.errors.extract_if(before.., |x| x.0 != E::Incompatible || !casts.contains(&x.1));
+                held.push((false, late.collect()))
             }
-            void = void.or_else(|| self.void_part(a));
         }
-        // An argument without a value comes after the errors reported by now and after what the method is called on.
-        if let Some(v) = void {
-            held.insert(0, (E::VoidHere, self.pos(crate::parse::place(&self.p.tree, v))));
-            wrong = true;
+        let made = made.concat();
+        if !made.is_sorted() {
+            made.iter().for_each(|c| self.classes[*c].number = 0);
+            for c in made {
+                self.classes[c].number = self.next_number(self.env.class, self.classes[c].name)
+            }
         }
         let nodes = self.kids[from..to].to_vec();
         self.done(from);
@@ -690,24 +734,41 @@ impl Checker<'_, '_> {
         let early = self.env.early;
         self.env.early |= constructor && self.env.ctor && self.env.call.is_none();
         let (args, wrong, held) = self.arguments(n - 1);
+        self.order = Order::Same;
         let t = if constructor {
-            if !wrong {
-                self.call_constructor(n, &args);
-            }
+            self.call_constructor(n, &args, wrong);
             T_VOID
         } else {
             self.call_method(n, &args, wrong)
         };
-        self.report(held);
+        self.report(held, self.order);
         self.env.early = early;
         if constructor {
             self.constructor_call_allowed(n);
         }
         t
     }
-    pub fn report(&mut self, held: Vec<(E, u32)>) {
-        for (e, at) in held {
-            self.error_at_pos(e, at)
+    /// Notes the order of the errors in the arguments of a call that can mean the methods `all`.
+    fn set_order(&mut self, all: &[u32], count: usize, given: &Given) {
+        let method = |m: &u32| &self.methods[*m as usize];
+        self.order = if all.iter().any(|m| method(m).flags & VARIABLE != 0 || self.types_of(*m).len() == count) {
+            Order::VoidsFirst
+        } else if all.len() == 1 && method(&all[0]).vars.is_empty() && !given.diamond {
+            Order::Back
+        } else {
+            Order::Same
+        };
+    }
+    /// Reports the errors inside the arguments of a call.
+    pub fn report(&mut self, mut held: Vec<(bool, Vec<(E, u32)>)>, order: Order) {
+        if let Order::Back = order {
+            held.reverse()
+        }
+        // An error is only reported once, so the second round leaves out those of the first.
+        for all in [!matches!(order, Order::VoidsFirst), true] {
+            for (e, at) in held.iter().filter(|h| all || h.0).flat_map(|h| &h.1) {
+                self.error_at_pos(*e, *at)
+            }
         }
     }
     /// `this(...)` and `super(...)` are statements of a constructor's body, and only one of them. `javac`
@@ -724,7 +785,7 @@ impl Checker<'_, '_> {
         };
         self.late.push((e, self.pos(crate::parse::place(&self.p.tree, n))));
     }
-    fn call_constructor(&mut self, n: usize, args: &[usize]) {
+    fn call_constructor(&mut self, n: usize, args: &[usize], wrong: bool) {
         let tok = self.tok(n);
         let (q, given) = self.in_front(n);
         let given = self.given(given);
@@ -743,12 +804,15 @@ impl Checker<'_, '_> {
         } else if self.p.toks.kind(tok) == SUPER && sup != NONE {
             self.outer_above(tok)
         }
+        // With a wrong argument `javac` says nothing about the constructor.
+        let before = if wrong { self.p.errors.len() } else { usize::MAX };
         if self.p.toks.kind(tok) == THIS {
             self.find_constructor(on, args, tok, n, &given);
         } else if sup != NONE {
             let on = self.super_type(on, sup);
             self.find_constructor(on, args, tok, n, &given);
         }
+        self.p.errors.truncate(before)
     }
     /// The type of the outer object for objects of the type `t`.
     pub fn type_around(&mut self, t: Ty) -> Ty {
@@ -1083,6 +1147,7 @@ impl Checker<'_, '_> {
     /// Chooses one of the methods: first without boxes, then with them, then with arrays for extra arguments.
     /// They are members of the type `on`.
     fn pick(&mut self, all: &[u32], args: &[usize], site: u32, on: Ty, given: &Given) -> Pick {
+        self.set_order(all, args.len(), given);
         // Of the last round: how many methods it looked at, and how many of them fit but are private.
         let mut last = None;
         let mut refused = 0;
@@ -1340,6 +1405,7 @@ impl Checker<'_, '_> {
         };
         self.g.start = start;
         if wrong {
+            self.set_order(&all, args.len(), &given);
             // `javac` still sees that the only methods which could be meant need an object.
             all.retain(|m| {
                 let m = self.candidate(*m, on, &given);

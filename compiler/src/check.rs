@@ -174,6 +174,10 @@ pub struct Level {
     pub cut: bool,
     /// Has the object not been set up yet?
     pub early: bool,
+    /// Is it an initializer?
+    pub init: bool,
+    /// The block that the code is in.
+    pub block: u32,
 }
 #[derive(Clone, Copy)]
 pub enum Member {
@@ -288,6 +292,10 @@ pub struct Env {
     pub scope: Vec<u32>,
     /// The type parameters of the method, or of the class whose header this is.
     pub vars: Vec<u32>,
+    /// The innermost block.
+    pub block: u32,
+    /// The class in a method whose header this is, or 0.
+    pub local: u32,
 }
 
 macro_rules! words {
@@ -300,6 +308,16 @@ macro_rules! words {
 }
 words! {
     main "main" length "length" init "<init>" lang "java.lang" qahwa "qahwa" clone "clone" get_class "getClass" empty ""
+}
+
+/// In which order `javac` reports the errors inside the arguments of a call. It depends on the methods with that name.
+#[derive(Clone, Copy)]
+pub enum Order {
+    Same,
+    /// From the last argument to the first: for one method without type parameters that has another number of them.
+    Back,
+    /// First the arguments without a value: if a method has as many parameters.
+    VoidsFirst,
 }
 
 pub struct Checker<'p, 'a> {
@@ -357,6 +375,8 @@ pub struct Checker<'p, 'a> {
     pub held: Vec<usize>,
     /// Those `new C<>(...) { ... }` whose type arguments are not known yet.
     pub pending: Vec<usize>,
+    /// The order for the errors in the arguments of the call that was just looked up.
+    pub order: Order,
     /// How many constants wait for each other.
     waiting: u32,
     /// How many class headers, or names and calls joined by dots, are being read inside each other.
@@ -435,6 +455,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             lowered: Vec::new(),
             held: Vec::new(),
             pending: Vec::new(),
+            order: Order::Same,
             waiting: 0,
             deep: 0,
             fresh: Vec::new(),
@@ -493,7 +514,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         if c.p.errors.is_empty() {
             let late = core::mem::take(&mut c.lowered);
-            c.report(late)
+            c.report(alloc::vec![(false, late)], Order::Same)
         }
         c.start();
         c
@@ -614,6 +635,8 @@ impl<'p, 'a> Checker<'p, 'a> {
             stat: e.stat,
             cut: false,
             early: e.early,
+            init: e.init,
+            block: e.block,
         }
     }
     /// The next one: how code at the level `l` sees the class around.
@@ -626,6 +649,8 @@ impl<'p, 'a> Checker<'p, 'a> {
             stat: cut || x.place.stat,
             cut,
             early: x.place.early,
+            init: x.place.init,
+            block: x.place.block,
         }
     }
     /// Have the objects of this class one of the class around?
@@ -636,6 +661,17 @@ impl<'p, 'a> Checker<'p, 'a> {
     /// Is this a class in a method?
     pub fn in_method(&self, class: u32) -> bool {
         self.classes[class as usize].place.code != 0
+    }
+    /// Is it inside a method or constructor, perhaps with classes between them?
+    pub fn below_method(&self, mut class: u32) -> bool {
+        while class != NONE {
+            let place = &self.classes[class as usize].place;
+            if place.code != 0 && !place.init {
+                return true;
+            }
+            class = self.classes[class as usize].outer
+        }
+        false
     }
     /// The nodes below `root` and itself, without those of the classes inside.
     pub fn code_in(&self, root: usize) -> Vec<usize> {
@@ -872,7 +908,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             }
         }
         let late = core::mem::replace(&mut self.late, late);
-        self.report(late);
+        self.report(alloc::vec![(false, late)], Order::Same);
         self.endless(class);
         let c = &self.classes[class as usize];
         if c.implicit && self.main_of(class) == NONE {
@@ -1160,7 +1196,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         if self.p.toks.kind(tok) != IDENT {
             self.todo("unnamed variables", node);
         } else if before != NONE && self.locals[before as usize].code == self.env.code {
-            self.error(E::AlreadyDefined, tok);
+            self.twice(tok);
         } else {
             self.local_of[name as usize] = id;
             self.env.scope.push(id);
@@ -1177,6 +1213,11 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
     }
 
+    /// Reports a second variable or class with the same name in a method.
+    pub fn twice(&mut self, tok: usize) {
+        let block = self.env.init && self.env.field == 0;
+        self.error(if block { E::DefinedInBlock } else { E::AlreadyDefined }, tok);
+    }
     fn new_code(&mut self) -> u32 {
         self.codes += 1;
         self.codes
@@ -1228,7 +1269,10 @@ impl<'p, 'a> Checker<'p, 'a> {
             Block => {
                 let depth = self.env.scope.len();
                 let (from, to) = self.open(n);
+                let block = self.new_code();
+                let around = core::mem::replace(&mut self.env.block, block);
                 self.stmts(from, to);
+                self.env.block = around;
                 self.done(from);
                 self.leave(depth);
             }
@@ -1523,7 +1567,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             sel = object
         }
         self.jump(if statement { JumpKind::Switch } else { JumpKind::SwitchExpr }, NONE, n);
-        let depth = self.env.scope.len();
+        let (depth, block) = (self.env.scope.len(), self.env.block);
         let mut seen: Vec<i32> = Vec::new();
         let mut default = false;
         if !statement && from + 2 == to {
@@ -1559,6 +1603,7 @@ impl<'p, 'a> Checker<'p, 'a> {
                 }
                 self.leave(inner);
             } else {
+                self.env.block = self.new_code();
                 self.stmts(j + 1, b)
             }
             self.done(a);
@@ -1567,6 +1612,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             self.todo("switch on this type", n);
         }
         self.sym[n] |= default as u32;
+        self.env.block = block;
         self.leave(depth);
         self.env.jumps.pop();
         self.done(from);

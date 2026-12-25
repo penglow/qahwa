@@ -190,6 +190,21 @@ impl Checker<'_, '_> {
         }
         let (mut l, mut last) = (self.here(), NONE);
         let mut denied = Named::None;
+        if self.env.local != 0 {
+            // The header of a class in a method sees the other classes of its block, then the members of the class
+            // around, and only then the rest of the method.
+            let block = self.classes[self.env.local as usize].place.block;
+            if let Some(x) = self.class_in_code(name, l.code)
+                && self.classes[x as usize].place.block == block
+            {
+                return Named::Class(x);
+            }
+            match self.member_class(l.class, name) {
+                Named::None | Named::Wrong(E::Access | E::NotPublic) => {}
+                found => return found,
+            }
+            last = self.env.local
+        }
         while l.class != NONE {
             let c = l.class;
             // What the method around the class before this one has.
@@ -582,7 +597,7 @@ impl Checker<'_, '_> {
             c = x.next
         }
         if twice && (member || local) {
-            self.error(E::AlreadyDefined, tok - 1);
+            self.twice(tok - 1);
         }
         let within = member && self.has(outer, FACE);
         let mut allowed = alloc::vec![PUBLIC, ABSTRACT, STRICTFP, FINAL];
@@ -1332,15 +1347,14 @@ impl Checker<'_, '_> {
     /// Where the header of a class stands.
     fn header_env(&self, class: u32, header: bool) -> Env {
         let x = &self.classes[class as usize];
-        let mut vars = x.params[..x.own].to_vec();
-        vars.extend_from_slice(&x.vars);
         Env {
             class: x.outer,
             code: x.place.code,
             file: x.file,
             header,
             stat: x.flags & STAT != 0 || x.place.stat,
-            vars,
+            vars: x.params[..x.own].to_vec(),
+            local: if x.place.code != 0 { class } else { 0 },
             ..Env::default()
         }
     }

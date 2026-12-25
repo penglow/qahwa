@@ -81,6 +81,7 @@ errors! {
     CannotResolve "cant.resolve.location";
     CannotResolveArgs "cant.resolve.location.args";
     AlreadyDefined "already.defined";
+    DefinedInBlock "already.defined.in.clinit";
     DuplicateClass "duplicate.class";
     PublicFile "class.public.should.be.in.file";
     Incompatible "prob.found.req";

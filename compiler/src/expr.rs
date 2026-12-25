@@ -550,8 +550,9 @@ impl Checker<'_, '_> {
         }
         let (args, wrong, held) = self.arguments(args);
         let given = self.given(given);
+        self.order = Order::Same;
         let mut t = self.create_class(n, t, &args, wrong, Given { diamond, ..given });
-        self.report(held);
+        let order = if body.is_none() { self.order } else { Order::Same };
         if let Some(b) = body
             && t != ERR
         {
@@ -563,6 +564,7 @@ impl Checker<'_, '_> {
                 t = self.ty[n]
             }
         }
+        self.report(held, order);
         t
     }
     /// The type of `new`, `q.new n`, where `q` is of the type `on`.
@@ -576,11 +578,12 @@ impl Checker<'_, '_> {
             return ERR;
         }
         if primitive(on) || self.base(on) == NONE {
-            return if primitive(on) {
-                self.error_at(E::TypeNeeded, q)
+            if primitive(on) {
+                self.error_before(E::TypeNeeded, q)
             } else {
-                self.error(E::CannotResolve, tok)
-            };
+                self.error(E::CannotResolve, tok);
+            }
+            return ERR;
         }
         let class = match self.inside(Place::Class(self.base(on)), self.word(tok), tok, false) {
             Place::Class(c) => c,
@@ -588,14 +591,9 @@ impl Checker<'_, '_> {
             _ => return ERR,
         };
         if self.has(class, STAT) {
-            return self.error_at(
-                if body && self.has(class, FACE) {
-                    E::InterfaceWithOuter
-                } else {
-                    E::StaticWithOuter
-                },
-                q,
-            );
+            let e = if body && self.has(class, FACE) { E::InterfaceWithOuter } else { E::StaticWithOuter };
+            self.error_before(e, q);
+            return ERR;
         }
         let on = self.capture(on);
         let around = self.super_type(on, self.classes[class as usize].outer);
@@ -619,15 +617,8 @@ impl Checker<'_, '_> {
     /// The new object of `class` needs the variables of the method around it, which must be in reach, and if it is
     /// `alone`, without `outer.` in front, an outer object.
     fn captured_by(&mut self, class: u32, alone: bool, tok: usize) {
-        if self.in_method(class) && !self.has(class, STAT) {
-            let mut l = self.here();
-            while l.class != NONE && l.code != self.classes[class as usize].place.code {
-                l = self.outward(l)
-            }
-            if l.cut {
-                self.error(E::LocalFromStatic, tok);
-                return;
-            }
+        if self.out_of_reach(class, self.here(), false, tok) {
+            return;
         }
         if alone && !self.has(class, FACE) {
             self.needs_outer(class, self.here(), tok)
@@ -648,8 +639,8 @@ impl Checker<'_, '_> {
         let mut t = if given.diamond { self.this_type(c) } else { t };
         if body && self.has(c, FACE) {
             if !args.is_empty() || wrong {
-                let first = args.first().copied().unwrap_or(n);
-                return self.error_at(E::InterfaceArguments, first);
+                self.error_before(E::InterfaceArguments, args.first().copied().unwrap_or(n));
+                return ERR;
             }
             if !given.types.is_empty() {
                 let first = n + 1 - self.p.tree.size(n);
