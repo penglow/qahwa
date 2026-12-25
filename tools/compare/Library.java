@@ -1,6 +1,5 @@
 /**
- * Random numbers and all characters through the static methods of Integer, Long, Double, Boolean, Character and Math,
- * and System.arraycopy. Prints a sum for each method after every block. Arguments: the seed, the count, and perhaps
+ * Random numbers and all characters through the methods of the boxes and of Math, and System.arraycopy. Prints a sum for each method after every block. Arguments: the seed, the count, and perhaps
  * the number of a method, to see everything that it got and gave.
  */
 class Library {
@@ -220,6 +219,7 @@ class Library {
         if (random(10) == 0) b.append(" \t");
         now = b.toString();
         add(100, Double.parseDouble(now));
+        add(101, Float.parseFloat(now));
     }
 
     static void twice(int[] digits, int add) {
@@ -264,6 +264,56 @@ class Library {
         }
     }
 
+    static void boxes(long a, long b, double d, double e) {
+        if (watch >= 0) now = a + " " + b + " " + d + " " + e;
+        if (random(2) == 0) b = a + random(3) - 1;
+        Byte b1 = (byte) a, b2 = (byte) b;
+        Short s1 = (short) a, s2 = (short) b;
+        Character c1 = (char) a, c2 = (char) b;
+        Integer i1 = (int) a, i2 = (int) b;
+        Long l1 = a, l2 = b;
+        Float f1 = (float) d, f2 = (float) e;
+        Double d1 = d, d2 = e;
+        Boolean z1 = a > 0, z2 = b > 0;
+        add(150, b1 + " " + s1 + " " + c1 + " " + i1 + " " + l1 + " " + f1 + " " + d1 + " " + z1);
+        add(151, b1.hashCode() + s1.hashCode() + c1.hashCode() + i1.hashCode() + l1.hashCode() + z1.hashCode());
+        add(152, f1.hashCode() + 31L * d1.hashCode());
+        add(153, b1.compareTo(b2) + " " + s1.compareTo(s2) + " " + c1.compareTo(c2) + " " + i1.compareTo(i2) + " " + l1.compareTo(l2) + " " + z1.compareTo(z2));
+        add(154, f1.compareTo(f2) + 10 * d1.compareTo(d2));
+        add(155, b1.equals(b2) + " " + s1.equals(s2) + " " + c1.equals(c2) + " " + i1.equals(i2) + " " + l1.equals(l2) + " " + z1.equals(z2) + " " + f1.equals(f2) + " " + d1.equals(d2));
+        add(156, i1.equals(l1) + " " + s1.equals(b1) + " " + f1.equals(d1) + " " + f1.equals(f1) + " " + d1.equals(d1) + " " + l1.equals(null));
+        long small = a % 200;
+        Integer j1 = (int) small, j2 = (int) small;
+        Long k1 = small, k2 = small;
+        Short t1 = (short) small, t2 = (short) small;
+        Character u1 = (char) small, u2 = (char) small;
+        Byte v1 = (byte) small, v2 = (byte) small;
+        // 128 is the highest char that may be shared or not.
+        add(157, (j1 == j2) + " " + (k1 == k2) + " " + (t1 == t2) + " " + (small == 128 || u1 == u2) + " " + (v1 == v2));
+        Number[] all = { b1, s1, i1, l1, f1, d1 };
+        for (Number n : all) {
+            add(158, n.byteValue() + " " + n.shortValue() + " " + n.intValue() + " " + n.longValue());
+            add(159, n.floatValue());
+            add(159, n.doubleValue());
+        }
+        byte x = b1, y = b2;
+        short p = s1, q = s2;
+        add(160, Byte.compare(x, y) + " " + Byte.compareUnsigned(x, y) + " " + Byte.toUnsignedInt(x) + " " + Byte.toUnsignedLong(x) + " " + Byte.toString(x) + " " + Byte.hashCode(x));
+        add(161, Short.compare(p, q) + " " + Short.compareUnsigned(p, q) + " " + Short.toUnsignedInt(p) + " " + Short.toUnsignedLong(p) + " " + Short.toString(p) + " " + Short.hashCode(p) + " " + Short.reverseBytes(p));
+        add(162, Byte.parseByte("" + x) + " " + Byte.valueOf("" + y) + " " + Short.parseShort("" + p) + " " + Short.valueOf("" + q) + " " + Integer.valueOf("" + i1) + " " + Long.valueOf("" + l1));
+        add(163, Boolean.valueOf("" + z1) + " " + Boolean.valueOf(z2) + " " + Boolean.parseBoolean("tRue") + " " + Boolean.toString(z1));
+        float f = f1, g = f2;
+        add(164, Float.compare(f, g) + " " + Float.toString(f) + " " + Float.hashCode(f) + " " + Float.isNaN(f) + " " + Float.isInfinite(f) + " " + Float.isFinite(f) + " " + f1.isNaN() + " " + f1.isInfinite() + " " + d1.isNaN() + " " + d1.isInfinite());
+        add(165, Float.max(f, g));
+        add(165, Float.min(f, g));
+        add(165, Float.sum(f, g));
+        add(166, Float.floatToIntBits(f) + 31L * Float.floatToRawIntBits(f == f ? f : 0));
+        int bits = (int) a;
+        if ((bits & 0x7fffffff) <= 0x7f800000) add(167, Float.intBitsToFloat(bits));
+        add(168, Float.parseFloat("" + f));
+        add(168, Float.valueOf("" + d));
+    }
+
     static void copies() {
         int n = random(12) + 1, m = random(3) == 0 ? n : random(12) + 1;
         int from = random(n + 1), to = random(m + 1), count = Math.min(n - from, m - to);
@@ -304,6 +354,7 @@ class Library {
         for (int i = 1; i <= count; i++) {
             wholes(whole(), whole(), random(140) - 70);
             reals(real(), real(), real(), random(2400) - 1200);
+            boxes(whole(), whole(), real(), real());
             if (i % 4 == 0) texts();
             if (i % 8 == 0) copies();
             if (i % 50000 == 0 || i == count) {

@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
-"""Runs every case of Failures.java with the JDK and with Qahwa, and compares what an uncaught exception prints:
+"""Runs every case of Failures.java and Boxes.java with the JDK and with Qahwa, and compares what an uncaught exception prints:
 the first line, and the lines of the program. The JDK's own lines are compared where Qahwa prints some, too."""
 import concurrent.futures, os, re, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-CASES = max(int(n) for n in re.findall(r"case (\d+) ->", open(f"{HERE}/Failures.java").read()))
 HARNESS = """
 class Each {
     public static void main(String[] args) {
         for (int i = 0; i <= Integer.parseInt(args[0]); i++) {
             System.err.println("#");
             try {
-                Failures.main(new String[] { "" + i });
+                NAME.main(new String[] { "" + i });
             } catch (Throwable t) {
                 System.err.print("Exception in thread \\"main\\" ");
                 t.printStackTrace();
@@ -22,27 +21,33 @@ class Each {
 }
 """
 
-with tempfile.TemporaryDirectory() as tmp:
-    open(f"{tmp}/Each.java", "w").write(HARNESS)
-    java = ["mise", "x", "java@temurin-25", "--"]
-    subprocess.run(java + ["javac", "-g", "-d", tmp, f"{HERE}/Failures.java", f"{tmp}/Each.java"], check=True)
-    out = subprocess.run(java + ["java", "-cp", tmp, "Each", str(CASES)], capture_output=True, text=True).stderr
-    jdk = [[l for l in part.splitlines() if "Each.main" not in l] for part in out.split("#\n")[1:]]
-    subprocess.run([f"{ROOT}/tools/qahwac", "compile", f"{HERE}/Failures.java", f"{tmp}/o.wasm"], check=True)
 
-    def run(i):
-        r = subprocess.run([f"{ROOT}/tools/qahwac", "run", f"{tmp}/o.wasm", str(i)], capture_output=True, text=True)
-        return r.stderr.splitlines()
 
-    with concurrent.futures.ThreadPoolExecutor(8) as pool:
-        ours = list(pool.map(run, range(CASES + 1)))
+def compare(name):
+    cases = max(int(n) for n in re.findall(r"case (\d+) ->", open(f"{HERE}/{name}.java").read()))
+    with tempfile.TemporaryDirectory() as tmp:
+        open(f"{tmp}/Each.java", "w").write(HARNESS.replace("NAME", name))
+        java = ["mise", "x", "java@temurin-25", "--"]
+        subprocess.run(java + ["javac", "-g", "-d", tmp, f"{HERE}/{name}.java", f"{tmp}/Each.java"], check=True)
+        out = subprocess.run(java + ["java", "-cp", tmp, "Each", str(cases)], capture_output=True, text=True).stderr
+        jdk = [[l for l in part.splitlines() if "Each.main" not in l] for part in out.split("#\n")[1:]]
+        subprocess.run([f"{ROOT}/tools/qahwac", "compile", f"{HERE}/{name}.java", f"{tmp}/o.wasm"], check=True)
 
-bad = exact = 0
-for i, (a, b) in enumerate(zip(jdk, ours)):
-    if a == b:
-        exact += 1
-    elif any("java.base" in l for l in b) or [l for l in a if "java.base" not in l] != b:
-        bad += 1
-        print(f"case {i}:", *a, "but Qahwa:", *b, sep="\n  ")
-print(f"{CASES + 1} failures: {bad} different, {exact} the same with all lines of the JDK's own code")
-sys.exit(bad > 0)
+        def run(i):
+            r = subprocess.run([f"{ROOT}/tools/qahwac", "run", f"{tmp}/o.wasm", str(i)], capture_output=True, text=True)
+            return r.stderr.splitlines()
+
+        with concurrent.futures.ThreadPoolExecutor(8) as pool:
+            ours = list(pool.map(run, range(cases + 1)))
+    bad = exact = 0
+    for i, (a, b) in enumerate(zip(jdk, ours)):
+        if a == b:
+            exact += 1
+        elif any("java.base" in l for l in b) or [l for l in a if "java.base" not in l] != b:
+            bad += 1
+            print(f"{name} case {i}:", *a, "but Qahwa:", *b, sep="\n  ")
+    print(f"{cases + 1} {name.lower()}: {bad} different, {exact} the same with all lines of the JDK's own code")
+    return bad
+
+
+sys.exit(sum(map(compare, sys.argv[1:] or ["Failures", "Boxes"])) > 0)
