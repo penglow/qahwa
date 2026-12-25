@@ -439,7 +439,8 @@ class Program:
             lines.append(r.choice([
                 lambda: f"{b}.append({e(r.choice(['int', 'char', 'String', 'boolean', 'long', 'double', 'char[]']))});",
                 lambda: f"{b}.insert({at}, {e(r.choice(['int', 'char', 'String', 'boolean']))});",
-                lambda: f"{b}.setLength({at});",
+                # Rarely any number: a program that makes texts of 100 million characters in a loop takes minutes.
+                lambda: f"{b}.setLength({at if self.chance(0.1) else e('int') + ' & 1023'});",
                 lambda: f"{b}.setCharAt({at}, {e('char')});",
                 lambda: f"{b}.deleteCharAt({at});",
                 lambda: f"{b}.delete({at}, {e('int')} & 7);",
@@ -509,6 +510,12 @@ class Program:
                 t, n = self.type(), self.fresh()
                 value = self.expr(scope, t, 3)
                 var = "var" if self.chance(0.1) else t
+                if var == t and self.chance(0.2):
+                    # Often a constant.
+                    lines.append(f"final {t} {n} = {self.simple(t) if self.chance(0.7) else value};")
+                    scope[n] = t
+                    self.fixed.append(n)
+                    continue
                 lines.append(f"{var} {n} = {value};")
                 scope[n] = t if var == t else None
                 if var == "var":
