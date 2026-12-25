@@ -73,7 +73,7 @@ class Parse {
     static long part(CharSequence s, int from, int to, int radix, boolean wide) {
         if (s == null) Fail.raise("java.lang.NullPointerException", null, "");
         int n = s.length();
-        if (from < 0 || from > to || to > n) Fail.raise("java.lang.IndexOutOfBoundsException", Fail.between(from, to, n), "");
+        if (from < 0 || from > to || to > n) Fail.raise("java.lang.IndexOutOfBoundsException", Fail.ends(from, to, n), "");
         if (radix < 2 || radix > 36) number(radix(radix), "");
         if (from == to) number("For input string: \"\"", "");
         Chars c = Mem.chars(to - from);

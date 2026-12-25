@@ -2194,6 +2194,19 @@ impl Emitter<'_, '_, '_> {
                 let r = self.s.types.raw(1);
                 self.gc(ARRAY_NEW_DEFAULT, &[r])
             }
+            b"array" => {
+                // The number of the class lies below the size.
+                let all = self.c.array(T_OBJECT, 1);
+                let size = self.take(I32);
+                self.arg(LOCAL_SET, size);
+                self.check_size(size, all);
+                let (a, r) = (self.s.types.array(self.c, REFS), self.s.types.raw(REFS));
+                self.int(0);
+                self.arg(LOCAL_GET, size);
+                self.gc(ARRAY_NEW_DEFAULT, &[r]);
+                self.gc(STRUCT_NEW, &[a]);
+                self.give(I32, size);
+            }
             b"get" => {
                 let r = self.s.types.raw(1);
                 self.gc(ARRAY_GET_U, &[r])

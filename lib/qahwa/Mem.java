@@ -54,6 +54,10 @@ class Mem {
     static native void copy(long[] to, int at, long[] from, int start, int count);
     static native void copy(float[] to, int at, float[] from, int start, int count);
     static native void copy(double[] to, int at, double[] from, int start, int count);
+    // This one does not check whether the array takes the objects.
+    static native void copy(Object[] to, int at, Object[] from, int start, int count);
+    // A new array of the class with this number, which holds objects.
+    static native Object[] array(int number, int size);
     // Is `i` negative or not below `size`?
     static native boolean outside(int i, int size);
 

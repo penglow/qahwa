@@ -55,6 +55,13 @@ class Copy {
         }
     }
 
+    // A new array with `n` elements from `from` on, and room for `size`.
+    static Object[] part(Object[] a, int from, int n, int size) {
+        Object[] b = new Object[size];
+        Mem.copy(b, 0, a, from, n);
+        return b;
+    }
+
     // What the message calls the type of an array, or null if it is something else.
     static String name(Object a) {
         String s = Fail.nameOf(a);

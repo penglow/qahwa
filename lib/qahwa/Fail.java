@@ -54,23 +54,59 @@ class Fail {
     }
 
     static void range(int from, int to, int size, String where) {
-        raise("java.lang.StringIndexOutOfBoundsException", between(from, to, size),
+        raise("java.lang.StringIndexOutOfBoundsException", ends(from, to, size),
             where == null ? "" : checks("FromToIndex(Preconditions.java:112)", "FromToIndex(Preconditions.java:349)\njava.lang.String.checkBoundsBeginEnd(String.java:4937)\n") + where);
-    }
-
-    static String between(int from, int to, int size) {
-        return "Range [" + from + ", " + to + ") out of bounds for length " + size;
     }
 
     // The same for a start and a number of characters.
     static void count(int from, int count, int size) {
-        raise("java.lang.StringIndexOutOfBoundsException", "Range [" + from + ", " + from + " + " + count + ") out of bounds for length " + size, "");
+        raise("java.lang.StringIndexOutOfBoundsException", size(from, count, size), "");
     }
 
     static String checks(String a, String b) {
         String p = "jdk.internal.util.Preconditions";
         return p + "$1.apply(Preconditions.java:55)\n" + p + "$1.apply(Preconditions.java:52)\n" + p + "$4.apply(Preconditions.java:213)\n" + p
             + "$4.apply(Preconditions.java:210)\n" + p + ".outOfBounds(Preconditions.java:98)\n" + p + ".outOfBoundsCheck" + a + "\n" + p + ".check" + b;
+    }
+
+    // What the checks of `Objects` say.
+    static void range(String m, String kind, int from, int check) {
+        String p = "jdk.internal.util.Preconditions";
+        raise("java.lang.IndexOutOfBoundsException", m, p + ".outOfBounds(Preconditions.java:100)\n" + p + ".outOfBoundsCheck" + kind + "(Preconditions.java:" + from
+            + ")\n" + p + ".check" + kind + "(Preconditions.java:" + check + ")");
+    }
+
+    static String ends(long from, long to, long size) {
+        return "Range [" + from + ", " + to + ") out of bounds for length " + size;
+    }
+
+    static String size(long from, long count, long size) {
+        return "Range [" + from + ", " + from + " + " + count + ") out of bounds for length " + size;
+    }
+
+    static void bounds(String m) {
+        raise("java.lang.IndexOutOfBoundsException", m, "");
+    }
+
+    static void place(int i, int size) {
+        bounds("Index: " + i + ", Size: " + size);
+    }
+
+    static void element() {
+        raise("java.util.NoSuchElementException", null, "");
+    }
+
+    static void state() {
+        raise("java.lang.IllegalStateException", null, "");
+    }
+
+    static void changed() {
+        raise("java.util.ConcurrentModificationException", null, "");
+    }
+
+    // Something that Qahwa cannot do yet and only finds out while the program runs.
+    static void later(String what) {
+        raise("java.lang.Error", "not supported yet by Qahwa: " + what, "");
     }
 
     static void unsupported(String m) {

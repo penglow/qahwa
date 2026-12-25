@@ -1,6 +1,8 @@
 package java.lang;
 
 public final class String implements java.io.Serializable, Comparable<String>, CharSequence, java.lang.constant.Constable, java.lang.constant.ConstantDesc { //@144
+    public static final Comparator<String> CASE_INSENSITIVE_ORDER = new String$CaseInsensitiveComparator();
+
     // The compiler writes constants with these three fields, in this order. A constant has no `value` until
     // it is first read; until then `hash` is the address of its text in memory.
     private Chars value;
@@ -281,6 +283,20 @@ public final class String implements java.io.Serializable, Comparable<String>, C
         for (int i = 0; i < n; i++) {
             if (i > 0) b.append(d);
             b.append(String.valueOf(elements[i])); //@3544
+        }
+        return b.toString();
+    }
+
+    public static String join(CharSequence delimiter, Iterable<? extends CharSequence> elements) {
+        Objects.requireNonNull(delimiter); //@3635
+        Objects.requireNonNull(elements); //@3636
+        String d = delimiter.toString(); //@3637
+        StringBuilder b = new StringBuilder();
+        boolean more = false;
+        for (CharSequence s : elements) { //@3640
+            if (more) b.append(d);
+            b.append(String.valueOf(s)); //@3640
+            more = true;
         }
         return b.toString();
     }
