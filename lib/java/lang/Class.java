@@ -33,7 +33,11 @@ public final class Class<T> implements java.io.Serializable, java.lang.constant.
         s = s.substring(s.lastIndexOf('.') + 1);
         int i = s.lastIndexOf('$');
         // `A$B` is B in A, but `$` can also be in a name.
-        if (i > 0 && i < s.length - 1) s = s.substring(i + 1);
+        if (i > 0 && i < s.length - 1) {
+            // A class in a method has a number in front, and an anonymous class has only that.
+            for (i++; i < s.length && s.charAt(i) <= '9'; i++) { }
+            s = s.substring(i);
+        }
         return s + "[]".repeat(n);
     }
 
