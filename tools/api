@@ -1,0 +1,8 @@
+#!/bin/sh
+# Writes docs/api.md: every class and member of Java's library that programs can use. Fails if one of them does not
+# have exactly the JDK's signature. `tools/api check` writes nothing and also fails if the file is old.
+cd "$(dirname "$0")/.."
+lines=$(mktemp)
+trap 'rm "$lines"' EXIT
+compiler/target/release/qahwac api > "$lines" || exit 1
+mise x java@temurin-25 -- java tools/Api.java "$lines" docs/api.md "$@"

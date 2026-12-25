@@ -1,0 +1,1221 @@
+# What Qahwa has of Java's library
+
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 41 classes, 962 members.
+
+## java.io
+
+### PrintStream
+
+```java
+void flush()
+void print(Object)
+void print(String)
+void print(boolean)
+void print(char)
+void print(char[])
+void print(double)
+void print(float)
+void print(int)
+void print(long)
+void println()
+void println(Object)
+void println(String)
+void println(boolean)
+void println(char)
+void println(char[])
+void println(double)
+void println(float)
+void println(int)
+void println(long)
+```
+
+Not there yet: `append` (3), `charset`, `checkError`, `clearError`, `close`, `constructors` (10), `format` (2), `printf` (2), `setError`, `write` (3), `writeBytes`
+
+### Serializable
+
+## java.lang
+
+### Boolean
+
+```java
+Boolean(String)
+Boolean(boolean)
+String toString()
+boolean booleanValue()
+boolean equals(Object)
+int compareTo(Boolean)
+int hashCode()
+static Boolean valueOf(String)
+static Boolean valueOf(boolean)
+static String toString(boolean)
+static boolean logicalAnd(boolean, boolean)
+static boolean logicalOr(boolean, boolean)
+static boolean logicalXor(boolean, boolean)
+static boolean parseBoolean(String)
+static final Boolean FALSE
+static final Boolean TRUE
+static int compare(boolean, boolean)
+static int hashCode(boolean)
+```
+
+Not there yet: `TYPE`, `describeConstable`, `getBoolean`
+
+### Byte
+
+```java
+Byte(String)
+Byte(byte)
+String toString()
+boolean equals(Object)
+byte byteValue()
+double doubleValue()
+float floatValue()
+int compareTo(Byte)
+int hashCode()
+int intValue()
+long longValue()
+short shortValue()
+static Byte valueOf(String)
+static Byte valueOf(String, int)
+static Byte valueOf(byte)
+static String toString(byte)
+static byte parseByte(String)
+static byte parseByte(String, int)
+static final byte MAX_VALUE
+static final byte MIN_VALUE
+static final int BYTES
+static final int SIZE
+static int compare(byte, byte)
+static int compareUnsigned(byte, byte)
+static int hashCode(byte)
+static int toUnsignedInt(byte)
+static long toUnsignedLong(byte)
+```
+
+Not there yet: `TYPE`, `decode`, `describeConstable`
+
+### CharSequence
+
+```java
+CharSequence subSequence(int, int)
+String toString()
+boolean isEmpty()
+char charAt(int)
+int length()
+```
+
+Not there yet: `chars`, `codePoints`, `compare`, `getChars`
+
+### Character
+
+```java
+Character(char)
+String toString()
+boolean equals(Object)
+char charValue()
+int compareTo(Character)
+int hashCode()
+static Character valueOf(char)
+static String toString(char)
+static String toString(int)
+static boolean isAlphabetic(int)
+static boolean isDigit(char)
+static boolean isDigit(int)
+static boolean isHighSurrogate(char)
+static boolean isLetter(char)
+static boolean isLetter(int)
+static boolean isLetterOrDigit(char)
+static boolean isLetterOrDigit(int)
+static boolean isLowSurrogate(char)
+static boolean isLowerCase(char)
+static boolean isLowerCase(int)
+static boolean isSpaceChar(char)
+static boolean isSpaceChar(int)
+static boolean isSurrogate(char)
+static boolean isUpperCase(char)
+static boolean isUpperCase(int)
+static boolean isWhitespace(char)
+static boolean isWhitespace(int)
+static char forDigit(int, int)
+static char highSurrogate(int)
+static char lowSurrogate(int)
+static char reverseBytes(char)
+static char toLowerCase(char)
+static char toUpperCase(char)
+static final char MAX_VALUE
+static final char MIN_VALUE
+static final int BYTES
+static final int MAX_CODE_POINT
+static final int MAX_RADIX
+static final int MIN_CODE_POINT
+static final int MIN_RADIX
+static final int SIZE
+static int charCount(int)
+static int compare(char, char)
+static int digit(char, int)
+static int digit(int, int)
+static int getNumericValue(char)
+static int getNumericValue(int)
+static int hashCode(char)
+static int toCodePoint(char, char)
+static int toLowerCase(int)
+static int toUpperCase(int)
+```
+
+Not there yet: `COMBINING_SPACING_MARK`, `CONNECTOR_PUNCTUATION`, `CONTROL`, `CURRENCY_SYMBOL`, `DASH_PUNCTUATION`, `DECIMAL_DIGIT_NUMBER`, `DIRECTIONALITY_ARABIC_NUMBER`, `DIRECTIONALITY_BOUNDARY_NEUTRAL`, `DIRECTIONALITY_COMMON_NUMBER_SEPARATOR`, `DIRECTIONALITY_EUROPEAN_NUMBER`, `DIRECTIONALITY_EUROPEAN_NUMBER_SEPARATOR`, `DIRECTIONALITY_EUROPEAN_NUMBER_TERMINATOR`, `DIRECTIONALITY_FIRST_STRONG_ISOLATE`, `DIRECTIONALITY_LEFT_TO_RIGHT`, `DIRECTIONALITY_LEFT_TO_RIGHT_EMBEDDING`, `DIRECTIONALITY_LEFT_TO_RIGHT_ISOLATE`, `DIRECTIONALITY_LEFT_TO_RIGHT_OVERRIDE`, `DIRECTIONALITY_NONSPACING_MARK`, `DIRECTIONALITY_OTHER_NEUTRALS`, `DIRECTIONALITY_PARAGRAPH_SEPARATOR`, `DIRECTIONALITY_POP_DIRECTIONAL_FORMAT`, `DIRECTIONALITY_POP_DIRECTIONAL_ISOLATE`, `DIRECTIONALITY_RIGHT_TO_LEFT`, `DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC`, `DIRECTIONALITY_RIGHT_TO_LEFT_EMBEDDING`, `DIRECTIONALITY_RIGHT_TO_LEFT_ISOLATE`, `DIRECTIONALITY_RIGHT_TO_LEFT_OVERRIDE`, `DIRECTIONALITY_SEGMENT_SEPARATOR`, `DIRECTIONALITY_UNDEFINED`, `DIRECTIONALITY_WHITESPACE`, `ENCLOSING_MARK`, `END_PUNCTUATION`, `FINAL_QUOTE_PUNCTUATION`, `FORMAT`, `INITIAL_QUOTE_PUNCTUATION`, `LETTER_NUMBER`, `LINE_SEPARATOR`, `LOWERCASE_LETTER`, `MATH_SYMBOL`, `MAX_HIGH_SURROGATE`, `MAX_LOW_SURROGATE`, `MAX_SURROGATE`, `MIN_HIGH_SURROGATE`, `MIN_LOW_SURROGATE`, `MIN_SUPPLEMENTARY_CODE_POINT`, `MIN_SURROGATE`, `MODIFIER_LETTER`, `MODIFIER_SYMBOL`, `NON_SPACING_MARK`, `OTHER_LETTER`, `OTHER_NUMBER`, `OTHER_PUNCTUATION`, `OTHER_SYMBOL`, `PARAGRAPH_SEPARATOR`, `PRIVATE_USE`, `SPACE_SEPARATOR`, `START_PUNCTUATION`, `SURROGATE`, `TITLECASE_LETTER`, `TYPE`, `UNASSIGNED`, `UPPERCASE_LETTER`, `codePointAt` (3), `codePointBefore` (3), `codePointCount` (2), `codePointOf`, `describeConstable`, `getDirectionality` (2), `getName`, `getType` (2), `isBmpCodePoint`, `isDefined` (2), `isEmoji`, `isEmojiComponent`, `isEmojiModifier`, `isEmojiModifierBase`, `isEmojiPresentation`, `isExtendedPictographic`, `isISOControl` (2), `isIdentifierIgnorable` (2), `isIdeographic`, `isJavaIdentifierPart` (2), `isJavaIdentifierStart` (2), `isJavaLetter`, `isJavaLetterOrDigit`, `isMirrored` (2), `isSpace`, `isSupplementaryCodePoint`, `isSurrogatePair`, `isTitleCase` (2), `isUnicodeIdentifierPart` (2), `isUnicodeIdentifierStart` (2), `isValidCodePoint`, `offsetByCodePoints` (2), `toChars` (2), `toTitleCase` (2)
+
+### Class
+
+```java
+String getName()
+String getSimpleName()
+String toString()
+```
+
+Not there yet: `accessFlags`, `arrayType`, `asSubclass`, `cast`, `componentType`, `describeConstable`, `descriptorString`, `desiredAssertionStatus`, `forName` (3), `forPrimitiveName`, `getAnnotatedInterfaces`, `getAnnotatedSuperclass`, `getAnnotation`, `getAnnotations`, `getAnnotationsByType`, `getCanonicalName`, `getClassLoader`, `getClasses`, `getComponentType`, `getConstructor`, `getConstructors`, `getDeclaredAnnotation`, `getDeclaredAnnotations`, `getDeclaredAnnotationsByType`, `getDeclaredClasses`, `getDeclaredConstructor`, `getDeclaredConstructors`, `getDeclaredField`, `getDeclaredFields`, `getDeclaredMethod`, `getDeclaredMethods`, `getDeclaringClass`, `getEnclosingClass`, `getEnclosingConstructor`, `getEnclosingMethod`, `getEnumConstants`, `getField`, `getFields`, `getGenericInterfaces`, `getGenericSuperclass`, `getInterfaces`, `getMethod`, `getMethods`, `getModifiers`, `getModule`, `getNestHost`, `getNestMembers`, `getPackage`, `getPackageName`, `getPermittedSubclasses`, `getProtectionDomain`, `getRecordComponents`, `getResource`, `getResourceAsStream`, `getSigners`, `getSuperclass`, `getTypeName`, `getTypeParameters`, `isAnnotation`, `isAnnotationPresent`, `isAnonymousClass`, `isArray`, `isAssignableFrom`, `isEnum`, `isHidden`, `isInstance`, `isInterface`, `isLocalClass`, `isMemberClass`, `isNestmateOf`, `isPrimitive`, `isRecord`, `isSealed`, `isSynthetic`, `newInstance`, `toGenericString`
+
+### Cloneable
+
+### Comparable
+
+```java
+int compareTo(T)
+```
+
+### Double
+
+```java
+Double(String)
+Double(double)
+String toString()
+boolean equals(Object)
+boolean isInfinite()
+boolean isNaN()
+byte byteValue()
+double doubleValue()
+float floatValue()
+int compareTo(Double)
+int hashCode()
+int intValue()
+long longValue()
+short shortValue()
+static Double valueOf(String)
+static Double valueOf(double)
+static String toString(double)
+static boolean isFinite(double)
+static boolean isInfinite(double)
+static boolean isNaN(double)
+static double longBitsToDouble(long)
+static double max(double, double)
+static double min(double, double)
+static double parseDouble(String)
+static double sum(double, double)
+static final double MAX_VALUE
+static final double MIN_NORMAL
+static final double MIN_VALUE
+static final double NEGATIVE_INFINITY
+static final double NaN
+static final double POSITIVE_INFINITY
+static final int BYTES
+static final int MAX_EXPONENT
+static final int MIN_EXPONENT
+static final int PRECISION
+static final int SIZE
+static int compare(double, double)
+static int hashCode(double)
+static long doubleToLongBits(double)
+static long doubleToRawLongBits(double)
+```
+
+Not there yet: `TYPE`, `describeConstable`, `resolveConstantDesc`, `toHexString`
+
+### Float
+
+```java
+Float(String)
+Float(double)
+Float(float)
+String toString()
+boolean equals(Object)
+boolean isInfinite()
+boolean isNaN()
+byte byteValue()
+double doubleValue()
+float floatValue()
+int compareTo(Float)
+int hashCode()
+int intValue()
+long longValue()
+short shortValue()
+static Float valueOf(String)
+static Float valueOf(float)
+static String toString(float)
+static boolean isFinite(float)
+static boolean isInfinite(float)
+static boolean isNaN(float)
+static final float MAX_VALUE
+static final float MIN_NORMAL
+static final float MIN_VALUE
+static final float NEGATIVE_INFINITY
+static final float NaN
+static final float POSITIVE_INFINITY
+static final int BYTES
+static final int MAX_EXPONENT
+static final int MIN_EXPONENT
+static final int PRECISION
+static final int SIZE
+static float intBitsToFloat(int)
+static float max(float, float)
+static float min(float, float)
+static float parseFloat(String)
+static float sum(float, float)
+static int compare(float, float)
+static int floatToIntBits(float)
+static int floatToRawIntBits(float)
+static int hashCode(float)
+```
+
+Not there yet: `TYPE`, `describeConstable`, `float16ToFloat`, `floatToFloat16`, `resolveConstantDesc`, `toHexString`
+
+### IO
+
+```java
+static void print(Object)
+static void println()
+static void println(Object)
+```
+
+Not there yet: `readln` (2)
+
+### Integer
+
+```java
+Integer(String)
+Integer(int)
+String toString()
+boolean equals(Object)
+byte byteValue()
+double doubleValue()
+float floatValue()
+int compareTo(Integer)
+int hashCode()
+int intValue()
+long longValue()
+short shortValue()
+static Integer valueOf(String)
+static Integer valueOf(String, int)
+static Integer valueOf(int)
+static String toBinaryString(int)
+static String toHexString(int)
+static String toOctalString(int)
+static String toString(int)
+static String toString(int, int)
+static String toUnsignedString(int)
+static String toUnsignedString(int, int)
+static final int BYTES
+static final int MAX_VALUE
+static final int MIN_VALUE
+static final int SIZE
+static int bitCount(int)
+static int compare(int, int)
+static int compareUnsigned(int, int)
+static int divideUnsigned(int, int)
+static int hashCode(int)
+static int highestOneBit(int)
+static int lowestOneBit(int)
+static int max(int, int)
+static int min(int, int)
+static int numberOfLeadingZeros(int)
+static int numberOfTrailingZeros(int)
+static int parseInt(CharSequence, int, int, int)
+static int parseInt(String)
+static int parseInt(String, int)
+static int remainderUnsigned(int, int)
+static int reverse(int)
+static int reverseBytes(int)
+static int rotateLeft(int, int)
+static int rotateRight(int, int)
+static int signum(int)
+static int sum(int, int)
+static long toUnsignedLong(int)
+```
+
+Not there yet: `TYPE`, `compress`, `decode`, `describeConstable`, `expand`, `getInteger` (3), `parseUnsignedInt` (3), `resolveConstantDesc`
+
+### Iterable
+
+```java
+Iterator<T> iterator()
+```
+
+Not there yet: `forEach`, `spliterator`
+
+### Long
+
+```java
+Long(String)
+Long(long)
+String toString()
+boolean equals(Object)
+byte byteValue()
+double doubleValue()
+float floatValue()
+int compareTo(Long)
+int hashCode()
+int intValue()
+long longValue()
+short shortValue()
+static Long valueOf(String)
+static Long valueOf(String, int)
+static Long valueOf(long)
+static String toBinaryString(long)
+static String toHexString(long)
+static String toOctalString(long)
+static String toString(long)
+static String toString(long, int)
+static String toUnsignedString(long)
+static String toUnsignedString(long, int)
+static final int BYTES
+static final int SIZE
+static final long MAX_VALUE
+static final long MIN_VALUE
+static int bitCount(long)
+static int compare(long, long)
+static int compareUnsigned(long, long)
+static int hashCode(long)
+static int numberOfLeadingZeros(long)
+static int numberOfTrailingZeros(long)
+static int signum(long)
+static long divideUnsigned(long, long)
+static long highestOneBit(long)
+static long lowestOneBit(long)
+static long max(long, long)
+static long min(long, long)
+static long parseLong(CharSequence, int, int, int)
+static long parseLong(String)
+static long parseLong(String, int)
+static long remainderUnsigned(long, long)
+static long reverse(long)
+static long reverseBytes(long)
+static long rotateLeft(long, int)
+static long rotateRight(long, int)
+static long sum(long, long)
+```
+
+Not there yet: `TYPE`, `compress`, `decode`, `describeConstable`, `expand`, `getLong` (3), `parseUnsignedLong` (3), `resolveConstantDesc`
+
+### Math
+
+```java
+static double abs(double)
+static double acos(double)
+static double asin(double)
+static double atan(double)
+static double atan2(double, double)
+static double cbrt(double)
+static double ceil(double)
+static double clamp(double, double, double)
+static double copySign(double, double)
+static double cos(double)
+static double cosh(double)
+static double exp(double)
+static double expm1(double)
+static double floor(double)
+static double fma(double, double, double)
+static double hypot(double, double)
+static double log(double)
+static double log10(double)
+static double log1p(double)
+static double max(double, double)
+static double min(double, double)
+static double nextDown(double)
+static double nextUp(double)
+static double pow(double, double)
+static double rint(double)
+static double scalb(double, int)
+static double signum(double)
+static double sin(double)
+static double sinh(double)
+static double sqrt(double)
+static double tan(double)
+static double tanh(double)
+static double toDegrees(double)
+static double toRadians(double)
+static double ulp(double)
+static final double E
+static final double PI
+static final double TAU
+static float abs(float)
+static float clamp(float, float, float)
+static float copySign(float, float)
+static float fma(float, float, float)
+static float max(float, float)
+static float min(float, float)
+static float nextDown(float)
+static float nextUp(float)
+static float scalb(float, int)
+static float signum(float)
+static float ulp(float)
+static int abs(int)
+static int absExact(int)
+static int addExact(int, int)
+static int ceilDiv(int, int)
+static int ceilMod(int, int)
+static int ceilMod(long, int)
+static int clamp(long, int, int)
+static int decrementExact(int)
+static int divideExact(int, int)
+static int floorDiv(int, int)
+static int floorMod(int, int)
+static int floorMod(long, int)
+static int getExponent(double)
+static int getExponent(float)
+static int incrementExact(int)
+static int max(int, int)
+static int min(int, int)
+static int multiplyExact(int, int)
+static int negateExact(int)
+static int round(float)
+static int subtractExact(int, int)
+static int toIntExact(long)
+static long abs(long)
+static long absExact(long)
+static long addExact(long, long)
+static long ceilDiv(long, int)
+static long ceilDiv(long, long)
+static long ceilMod(long, long)
+static long clamp(long, long, long)
+static long decrementExact(long)
+static long divideExact(long, long)
+static long floorDiv(long, int)
+static long floorDiv(long, long)
+static long floorMod(long, long)
+static long incrementExact(long)
+static long max(long, long)
+static long min(long, long)
+static long multiplyExact(long, int)
+static long multiplyExact(long, long)
+static long multiplyFull(int, int)
+static long multiplyHigh(long, long)
+static long negateExact(long)
+static long round(double)
+static long subtractExact(long, long)
+```
+
+Not there yet: `IEEEremainder`, `ceilDivExact` (2), `floorDivExact` (2), `nextAfter` (2), `powExact` (2), `random`, `unsignedMultiplyExact` (3), `unsignedMultiplyHigh`, `unsignedPowExact` (2)
+
+### Number
+
+```java
+Number()
+byte byteValue()
+double doubleValue()
+float floatValue()
+int intValue()
+long longValue()
+short shortValue()
+```
+
+### Object
+
+```java
+Object()
+String toString()
+boolean equals(Object)
+final Class<?> getClass()
+int hashCode()
+```
+
+Not there yet: `clone`, `finalize`, `notify`, `notifyAll`, `wait` (3)
+
+### Short
+
+```java
+Short(String)
+Short(short)
+String toString()
+boolean equals(Object)
+byte byteValue()
+double doubleValue()
+float floatValue()
+int compareTo(Short)
+int hashCode()
+int intValue()
+long longValue()
+short shortValue()
+static Short valueOf(String)
+static Short valueOf(String, int)
+static Short valueOf(short)
+static String toString(short)
+static final int BYTES
+static final int SIZE
+static final short MAX_VALUE
+static final short MIN_VALUE
+static int compare(short, short)
+static int compareUnsigned(short, short)
+static int hashCode(short)
+static int toUnsignedInt(short)
+static long toUnsignedLong(short)
+static short parseShort(String)
+static short parseShort(String, int)
+static short reverseBytes(short)
+```
+
+Not there yet: `TYPE`, `decode`, `describeConstable`
+
+### String
+
+```java
+CharSequence subSequence(int, int)
+String concat(String)
+String intern()
+String repeat(int)
+String replace(CharSequence, CharSequence)
+String replace(char, char)
+String strip()
+String stripLeading()
+String stripTrailing()
+String substring(int)
+String substring(int, int)
+String toLowerCase()
+String toString()
+String toUpperCase()
+String trim()
+String()
+String(String)
+String(StringBuilder)
+String(byte[])
+String(byte[], int)
+String(byte[], int, int)
+String(byte[], int, int, int)
+String(char[])
+String(char[], int, int)
+String(int[], int, int)
+String[] split(String)
+String[] split(String, int)
+boolean contains(CharSequence)
+boolean contentEquals(CharSequence)
+boolean endsWith(String)
+boolean equals(Object)
+boolean equalsIgnoreCase(String)
+boolean isBlank()
+boolean isEmpty()
+boolean regionMatches(boolean, int, String, int, int)
+boolean regionMatches(int, String, int, int)
+boolean startsWith(String)
+boolean startsWith(String, int)
+char charAt(int)
+char[] toCharArray()
+int codePointAt(int)
+int compareTo(String)
+int compareToIgnoreCase(String)
+int hashCode()
+int indexOf(String)
+int indexOf(String, int)
+int indexOf(String, int, int)
+int indexOf(int)
+int indexOf(int, int)
+int indexOf(int, int, int)
+int lastIndexOf(String)
+int lastIndexOf(String, int)
+int lastIndexOf(int)
+int lastIndexOf(int, int)
+int length()
+static String copyValueOf(char[])
+static String copyValueOf(char[], int, int)
+static String join(CharSequence, CharSequence...)
+static String join(CharSequence, Iterable<? extends CharSequence>)
+static String valueOf(Object)
+static String valueOf(boolean)
+static String valueOf(char)
+static String valueOf(char[])
+static String valueOf(char[], int, int)
+static String valueOf(double)
+static String valueOf(float)
+static String valueOf(int)
+static String valueOf(long)
+static final Comparator<String> CASE_INSENSITIVE_ORDER
+void getChars(int, int, char[], int)
+```
+
+Not there yet: `chars`, `codePointBefore`, `codePointCount`, `codePoints`, `constructors` (5), `contentEquals`, `describeConstable`, `format` (2), `formatted`, `getBytes` (4), `indent`, `lines`, `matches`, `offsetByCodePoints`, `replaceAll`, `replaceFirst`, `resolveConstantDesc`, `splitWithDelimiters`, `stripIndent`, `toLowerCase`, `toUpperCase`, `transform`, `translateEscapes`
+
+### StringBuilder
+
+```java
+CharSequence subSequence(int, int)
+String substring(int)
+String substring(int, int)
+String toString()
+StringBuilder append(CharSequence)
+StringBuilder append(CharSequence, int, int)
+StringBuilder append(Object)
+StringBuilder append(String)
+StringBuilder append(boolean)
+StringBuilder append(char)
+StringBuilder append(char[])
+StringBuilder append(char[], int, int)
+StringBuilder append(double)
+StringBuilder append(float)
+StringBuilder append(int)
+StringBuilder append(long)
+StringBuilder appendCodePoint(int)
+StringBuilder delete(int, int)
+StringBuilder deleteCharAt(int)
+StringBuilder insert(int, CharSequence)
+StringBuilder insert(int, CharSequence, int, int)
+StringBuilder insert(int, Object)
+StringBuilder insert(int, String)
+StringBuilder insert(int, boolean)
+StringBuilder insert(int, char)
+StringBuilder insert(int, char[])
+StringBuilder insert(int, char[], int, int)
+StringBuilder insert(int, double)
+StringBuilder insert(int, float)
+StringBuilder insert(int, int)
+StringBuilder insert(int, long)
+StringBuilder repeat(CharSequence, int)
+StringBuilder repeat(int, int)
+StringBuilder replace(int, int, String)
+StringBuilder reverse()
+StringBuilder()
+StringBuilder(CharSequence)
+StringBuilder(String)
+StringBuilder(int)
+char charAt(int)
+int capacity()
+int codePointAt(int)
+int compareTo(StringBuilder)
+int indexOf(String)
+int indexOf(String, int)
+int lastIndexOf(String)
+int lastIndexOf(String, int)
+int length()
+void ensureCapacity(int)
+void getChars(int, int, char[], int)
+void setCharAt(int, char)
+void setLength(int)
+```
+
+Not there yet: `append`, `chars`, `codePointBefore`, `codePointCount`, `codePoints`, `offsetByCodePoints`, `trimToSize`
+
+### System
+
+```java
+static String lineSeparator()
+static final PrintStream err
+static final PrintStream out
+static int identityHashCode(Object)
+static void arraycopy(Object, int, Object, int, int)
+```
+
+Not there yet: `clearProperty`, `console`, `currentTimeMillis`, `exit`, `gc`, `getLogger` (2), `getProperties`, `getProperty` (2), `getSecurityManager`, `getenv` (2), `in`, `inheritedChannel`, `load`, `loadLibrary`, `mapLibraryName`, `nanoTime`, `runFinalization`, `setErr`, `setIn`, `setOut`, `setProperties`, `setProperty`, `setSecurityManager`
+
+## java.lang.constant
+
+### Constable
+
+Not there yet: `describeConstable`
+
+### ConstantDesc
+
+Not there yet: `resolveConstantDesc`
+
+## java.util
+
+### AbstractCollection
+
+```java
+<T> T[] toArray(T[])
+Iterator<E> iterator()
+Object[] toArray()
+String toString()
+boolean add(E)
+boolean addAll(Collection<? extends E>)
+boolean contains(Object)
+boolean containsAll(Collection<?>)
+boolean isEmpty()
+boolean remove(Object)
+boolean removeAll(Collection<?>)
+boolean retainAll(Collection<?>)
+int size()
+protected AbstractCollection()
+void clear()
+```
+
+### AbstractList
+
+```java
+E get(int)
+E remove(int)
+E set(int, E)
+Iterator<E> iterator()
+List<E> subList(int, int)
+ListIterator<E> listIterator()
+ListIterator<E> listIterator(int)
+boolean add(E)
+boolean addAll(int, Collection<? extends E>)
+boolean equals(Object)
+int hashCode()
+int indexOf(Object)
+int lastIndexOf(Object)
+protected AbstractList()
+protected int modCount
+protected void removeRange(int, int)
+void add(int, E)
+void clear()
+```
+
+### AbstractSequentialList
+
+```java
+E get(int)
+E remove(int)
+E set(int, E)
+Iterator<E> iterator()
+ListIterator<E> listIterator(int)
+boolean addAll(int, Collection<? extends E>)
+protected AbstractSequentialList()
+void add(int, E)
+```
+
+### ArrayList
+
+```java
+<T> T[] toArray(T[])
+ArrayList()
+ArrayList(Collection<? extends E>)
+ArrayList(int)
+E get(int)
+E getFirst()
+E getLast()
+E remove(int)
+E removeFirst()
+E removeLast()
+E set(int, E)
+Iterator<E> iterator()
+List<E> subList(int, int)
+ListIterator<E> listIterator()
+ListIterator<E> listIterator(int)
+Object clone()
+Object[] toArray()
+boolean add(E)
+boolean addAll(Collection<? extends E>)
+boolean addAll(int, Collection<? extends E>)
+boolean contains(Object)
+boolean equals(Object)
+boolean isEmpty()
+boolean remove(Object)
+boolean removeAll(Collection<?>)
+boolean retainAll(Collection<?>)
+int hashCode()
+int indexOf(Object)
+int lastIndexOf(Object)
+int size()
+protected void removeRange(int, int)
+void add(int, E)
+void addFirst(E)
+void addLast(E)
+void clear()
+void ensureCapacity(int)
+void sort(Comparator<? super E>)
+void trimToSize()
+```
+
+Not there yet: `forEach`, `removeIf`, `replaceAll`, `spliterator`
+
+### Arrays
+
+```java
+static <T, U> T[] copyOf(U[], int, Class<? extends T[]>)
+static <T, U> T[] copyOfRange(U[], int, int, Class<? extends T[]>)
+static <T> List<T> asList(T...)
+static <T> T[] copyOf(T[], int)
+static <T> T[] copyOfRange(T[], int, int)
+static <T> int binarySearch(T[], T, Comparator<? super T>)
+static <T> int binarySearch(T[], int, int, T, Comparator<? super T>)
+static <T> void sort(T[], Comparator<? super T>)
+static <T> void sort(T[], int, int, Comparator<? super T>)
+static String deepToString(Object[])
+static String toString(Object[])
+static String toString(boolean[])
+static String toString(byte[])
+static String toString(char[])
+static String toString(double[])
+static String toString(float[])
+static String toString(int[])
+static String toString(long[])
+static String toString(short[])
+static boolean deepEquals(Object[], Object[])
+static boolean equals(Object[], Object[])
+static boolean equals(boolean[], boolean[])
+static boolean equals(byte[], byte[])
+static boolean equals(char[], char[])
+static boolean equals(double[], double[])
+static boolean equals(float[], float[])
+static boolean equals(int[], int[])
+static boolean equals(long[], long[])
+static boolean equals(short[], short[])
+static boolean[] copyOf(boolean[], int)
+static boolean[] copyOfRange(boolean[], int, int)
+static byte[] copyOf(byte[], int)
+static byte[] copyOfRange(byte[], int, int)
+static char[] copyOf(char[], int)
+static char[] copyOfRange(char[], int, int)
+static double[] copyOf(double[], int)
+static double[] copyOfRange(double[], int, int)
+static float[] copyOf(float[], int)
+static float[] copyOfRange(float[], int, int)
+static int binarySearch(Object[], Object)
+static int binarySearch(Object[], int, int, Object)
+static int binarySearch(byte[], byte)
+static int binarySearch(byte[], int, int, byte)
+static int binarySearch(char[], char)
+static int binarySearch(char[], int, int, char)
+static int binarySearch(double[], double)
+static int binarySearch(double[], int, int, double)
+static int binarySearch(float[], float)
+static int binarySearch(float[], int, int, float)
+static int binarySearch(int[], int)
+static int binarySearch(int[], int, int, int)
+static int binarySearch(long[], int, int, long)
+static int binarySearch(long[], long)
+static int binarySearch(short[], int, int, short)
+static int binarySearch(short[], short)
+static int deepHashCode(Object[])
+static int hashCode(Object[])
+static int hashCode(boolean[])
+static int hashCode(byte[])
+static int hashCode(char[])
+static int hashCode(double[])
+static int hashCode(float[])
+static int hashCode(int[])
+static int hashCode(long[])
+static int hashCode(short[])
+static int[] copyOf(int[], int)
+static int[] copyOfRange(int[], int, int)
+static long[] copyOf(long[], int)
+static long[] copyOfRange(long[], int, int)
+static short[] copyOf(short[], int)
+static short[] copyOfRange(short[], int, int)
+static void fill(Object[], Object)
+static void fill(Object[], int, int, Object)
+static void fill(boolean[], boolean)
+static void fill(boolean[], int, int, boolean)
+static void fill(byte[], byte)
+static void fill(byte[], int, int, byte)
+static void fill(char[], char)
+static void fill(char[], int, int, char)
+static void fill(double[], double)
+static void fill(double[], int, int, double)
+static void fill(float[], float)
+static void fill(float[], int, int, float)
+static void fill(int[], int)
+static void fill(int[], int, int, int)
+static void fill(long[], int, int, long)
+static void fill(long[], long)
+static void fill(short[], int, int, short)
+static void fill(short[], short)
+static void sort(Object[])
+static void sort(Object[], int, int)
+static void sort(byte[])
+static void sort(byte[], int, int)
+static void sort(char[])
+static void sort(char[], int, int)
+static void sort(double[])
+static void sort(double[], int, int)
+static void sort(float[])
+static void sort(float[], int, int)
+static void sort(int[])
+static void sort(int[], int, int)
+static void sort(long[])
+static void sort(long[], int, int)
+static void sort(short[])
+static void sort(short[], int, int)
+```
+
+Not there yet: `compare` (20), `compareUnsigned` (8), `equals` (11), `mismatch` (20), `parallelPrefix` (8), `parallelSetAll` (4), `parallelSort` (18), `setAll` (4), `spliterator` (8), `stream` (8)
+
+### Collection
+
+```java
+<T> T[] toArray(T[])
+Iterator<E> iterator()
+Object[] toArray()
+boolean add(E)
+boolean addAll(Collection<? extends E>)
+boolean contains(Object)
+boolean containsAll(Collection<?>)
+boolean equals(Object)
+boolean isEmpty()
+boolean remove(Object)
+boolean removeAll(Collection<?>)
+boolean retainAll(Collection<?>)
+int hashCode()
+int size()
+void clear()
+```
+
+Not there yet: `parallelStream`, `removeIf`, `spliterator`, `stream`, `toArray`
+
+### Collections
+
+```java
+static <T extends Comparable<? super T>> void sort(List<T>)
+static <T extends Object & Comparable<? super T>> T max(Collection<? extends T>)
+static <T extends Object & Comparable<? super T>> T min(Collection<? extends T>)
+static <T> Collection<T> unmodifiableCollection(Collection<? extends T>)
+static <T> Comparator<T> reverseOrder()
+static <T> Comparator<T> reverseOrder(Comparator<T>)
+static <T> Iterator<T> emptyIterator()
+static <T> List<T> nCopies(int, T)
+static <T> List<T> singletonList(T)
+static <T> List<T> unmodifiableList(List<? extends T>)
+static <T> ListIterator<T> emptyListIterator()
+static <T> T max(Collection<? extends T>, Comparator<? super T>)
+static <T> T min(Collection<? extends T>, Comparator<? super T>)
+static <T> boolean addAll(Collection<? super T>, T...)
+static <T> boolean replaceAll(List<T>, T, T)
+static <T> int binarySearch(List<? extends Comparable<? super T>>, T)
+static <T> int binarySearch(List<? extends T>, T, Comparator<? super T>)
+static <T> void copy(List<? super T>, List<? extends T>)
+static <T> void fill(List<? super T>, T)
+static <T> void sort(List<T>, Comparator<? super T>)
+static boolean disjoint(Collection<?>, Collection<?>)
+static final <T> List<T> emptyList()
+static final List EMPTY_LIST
+static int frequency(Collection<?>, Object)
+static int indexOfSubList(List<?>, List<?>)
+static int lastIndexOfSubList(List<?>, List<?>)
+static void reverse(List<?>)
+static void rotate(List<?>, int)
+static void swap(List<?>, int, int)
+```
+
+Not there yet: `EMPTY_MAP`, `EMPTY_SET`, `asLifoQueue`, `checkedCollection`, `checkedList`, `checkedMap`, `checkedNavigableMap`, `checkedNavigableSet`, `checkedQueue`, `checkedSet`, `checkedSortedMap`, `checkedSortedSet`, `emptyEnumeration`, `emptyMap`, `emptyNavigableMap`, `emptyNavigableSet`, `emptySet`, `emptySortedMap`, `emptySortedSet`, `enumeration`, `list`, `newSequencedSetFromMap`, `newSetFromMap`, `shuffle` (3), `singleton`, `singletonMap`, `synchronizedCollection`, `synchronizedList`, `synchronizedMap`, `synchronizedNavigableMap`, `synchronizedNavigableSet`, `synchronizedSet`, `synchronizedSortedMap`, `synchronizedSortedSet`, `unmodifiableMap`, `unmodifiableNavigableMap`, `unmodifiableNavigableSet`, `unmodifiableSequencedCollection`, `unmodifiableSequencedMap`, `unmodifiableSequencedSet`, `unmodifiableSet`, `unmodifiableSortedMap`, `unmodifiableSortedSet`
+
+### Comparator
+
+```java
+Comparator<T> reversed()
+Comparator<T> thenComparing(Comparator<? super T>)
+boolean equals(Object)
+int compare(T, T)
+static <T extends Comparable<? super T>> Comparator<T> naturalOrder()
+static <T extends Comparable<? super T>> Comparator<T> reverseOrder()
+static <T> Comparator<T> nullsFirst(Comparator<? super T>)
+static <T> Comparator<T> nullsLast(Comparator<? super T>)
+```
+
+Not there yet: `comparing` (2), `comparingDouble`, `comparingInt`, `comparingLong`, `thenComparing` (2), `thenComparingDouble`, `thenComparingInt`, `thenComparingLong`
+
+### Deque
+
+```java
+Deque<E> reversed()
+E element()
+E getFirst()
+E getLast()
+E peek()
+E peekFirst()
+E peekLast()
+E poll()
+E pollFirst()
+E pollLast()
+E pop()
+E remove()
+E removeFirst()
+E removeLast()
+Iterator<E> descendingIterator()
+Iterator<E> iterator()
+boolean add(E)
+boolean addAll(Collection<? extends E>)
+boolean contains(Object)
+boolean offer(E)
+boolean offerFirst(E)
+boolean offerLast(E)
+boolean remove(Object)
+boolean removeFirstOccurrence(Object)
+boolean removeLastOccurrence(Object)
+int size()
+void addFirst(E)
+void addLast(E)
+void push(E)
+```
+
+### Iterator
+
+```java
+E next()
+boolean hasNext()
+void remove()
+```
+
+Not there yet: `forEachRemaining`
+
+### LinkedList
+
+```java
+<T> T[] toArray(T[])
+E element()
+E get(int)
+E getFirst()
+E getLast()
+E peek()
+E peekFirst()
+E peekLast()
+E poll()
+E pollFirst()
+E pollLast()
+E pop()
+E remove()
+E remove(int)
+E removeFirst()
+E removeLast()
+E set(int, E)
+Iterator<E> descendingIterator()
+LinkedList()
+LinkedList(Collection<? extends E>)
+LinkedList<E> reversed()
+ListIterator<E> listIterator(int)
+Object clone()
+Object[] toArray()
+boolean add(E)
+boolean addAll(Collection<? extends E>)
+boolean addAll(int, Collection<? extends E>)
+boolean contains(Object)
+boolean offer(E)
+boolean offerFirst(E)
+boolean offerLast(E)
+boolean remove(Object)
+boolean removeFirstOccurrence(Object)
+boolean removeLastOccurrence(Object)
+int indexOf(Object)
+int lastIndexOf(Object)
+int size()
+void add(int, E)
+void addFirst(E)
+void addLast(E)
+void clear()
+void push(E)
+```
+
+Not there yet: `spliterator`
+
+### List
+
+```java
+<T> T[] toArray(T[])
+E get(int)
+E getFirst()
+E getLast()
+E remove(int)
+E removeFirst()
+E removeLast()
+E set(int, E)
+Iterator<E> iterator()
+List<E> reversed()
+List<E> subList(int, int)
+ListIterator<E> listIterator()
+ListIterator<E> listIterator(int)
+Object[] toArray()
+boolean add(E)
+boolean addAll(Collection<? extends E>)
+boolean addAll(int, Collection<? extends E>)
+boolean contains(Object)
+boolean containsAll(Collection<?>)
+boolean equals(Object)
+boolean isEmpty()
+boolean remove(Object)
+boolean removeAll(Collection<?>)
+boolean retainAll(Collection<?>)
+int hashCode()
+int indexOf(Object)
+int lastIndexOf(Object)
+int size()
+static <E> List<E> copyOf(Collection<? extends E>)
+static <E> List<E> of()
+static <E> List<E> of(E)
+static <E> List<E> of(E, E)
+static <E> List<E> of(E, E, E)
+static <E> List<E> of(E, E, E, E)
+static <E> List<E> of(E, E, E, E, E)
+static <E> List<E> of(E, E, E, E, E, E)
+static <E> List<E> of(E, E, E, E, E, E, E)
+static <E> List<E> of(E, E, E, E, E, E, E, E)
+static <E> List<E> of(E, E, E, E, E, E, E, E, E)
+static <E> List<E> of(E, E, E, E, E, E, E, E, E, E)
+static <E> List<E> of(E...)
+void add(int, E)
+void addFirst(E)
+void addLast(E)
+void clear()
+void sort(Comparator<? super E>)
+```
+
+Not there yet: `replaceAll`, `spliterator`
+
+### ListIterator
+
+```java
+E next()
+E previous()
+boolean hasNext()
+boolean hasPrevious()
+int nextIndex()
+int previousIndex()
+void add(E)
+void remove()
+void set(E)
+```
+
+### Objects
+
+```java
+static <T> T requireNonNull(T)
+static <T> T requireNonNull(T, String)
+static <T> T requireNonNullElse(T, T)
+static <T> int compare(T, T, Comparator<? super T>)
+static String toIdentityString(Object)
+static String toString(Object)
+static String toString(Object, String)
+static boolean deepEquals(Object, Object)
+static boolean equals(Object, Object)
+static boolean isNull(Object)
+static boolean nonNull(Object)
+static int checkFromIndexSize(int, int, int)
+static int checkFromToIndex(int, int, int)
+static int checkIndex(int, int)
+static int hash(Object...)
+static int hashCode(Object)
+static long checkFromIndexSize(long, long, long)
+static long checkFromToIndex(long, long, long)
+static long checkIndex(long, long)
+```
+
+Not there yet: `requireNonNull`, `requireNonNullElseGet`
+
+### Queue
+
+```java
+E element()
+E peek()
+E poll()
+E remove()
+boolean add(E)
+boolean offer(E)
+```
+
+### RandomAccess
+
+### SequencedCollection
+
+```java
+E getFirst()
+E getLast()
+E removeFirst()
+E removeLast()
+SequencedCollection<E> reversed()
+void addFirst(E)
+void addLast(E)
+```

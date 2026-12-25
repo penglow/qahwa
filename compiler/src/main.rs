@@ -90,6 +90,7 @@ fn main() {
             }
             return;
         }
+        ["api"] => return print!("{}", qahwa::api()),
         ["time", path] => return time(&read(path)),
         ["parse" | "check", ..] => (args[0], &args[1..]),
         _ => {

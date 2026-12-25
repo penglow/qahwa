@@ -49,6 +49,12 @@ pub fn types(files: &[File]) -> std::string::String {
     show::types(files, LIBRARY)
 }
 
+/// What users can use of the library, for `tools/api`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn api() -> std::string::String {
+    show::api(LIBRARY)
+}
+
 pub enum Outcome {
     Module(Vec<u8>),
     Wrong(Vec<Diagnostic>),

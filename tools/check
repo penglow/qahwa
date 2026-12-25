@@ -24,6 +24,7 @@ GROUPS = [
         "hostile input": "tools/fuzz/hostile.py",
         "calls": "tools/fuzz/calls.py 2000 1",
         "questions about types": "tools/fuzz/questions.py 60 1",
+        "library's API": "tools/api check",
         "packages": "tools/compare/packages check",
         "compiler reuse": "mise x node@22 -- node tests/host/compiler-reuse.mjs",
         "unused code": "python3 tests/host/unused.py",
