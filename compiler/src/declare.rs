@@ -423,7 +423,7 @@ impl Checker<'_, '_> {
             return vars;
         }
         if !self.library_file() {
-            self.todo("generics", n);
+            self.gate(n)
         }
         let (from, to) = self.open(n);
         for i in from..to {
@@ -970,7 +970,7 @@ impl Checker<'_, '_> {
     /// A class with its type arguments.
     fn with_args(&mut self, n: usize) -> (Place, Vec<Ty>) {
         if !self.library_file() {
-            self.todo("generics", n);
+            self.gate(n)
         }
         let tok = self.tok(n);
         let (from, to) = self.open(n);

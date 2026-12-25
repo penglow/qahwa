@@ -66,7 +66,7 @@ pub fn compile_with(files: &[File], library: usize, stored: &'static [u8], check
     }
     let mut c = Checker::new(&mut p, library, stored);
     done("check");
-    let mut todo = c.unsupported;
+    let mut todo = c.unsupported.or(c.generic_at.map(|at| ("generics", at)));
     if c.p.errors.is_empty() && todo.is_none() && !check_only {
         if library < files.len() {
             c.all_code()

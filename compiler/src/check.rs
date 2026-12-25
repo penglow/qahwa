@@ -286,6 +286,8 @@ pub struct Checker<'p, 'a> {
     /// `sym` of a switch holds the last one times 2, and 1 if there is a `default`.
     yields: Vec<(usize, u32)>,
     pub unsupported: Option<(&'static str, u32)>,
+    /// The first use of type arguments or parameters. The checker knows them, the code for them comes with step 5.
+    pub generic_at: Option<u32>,
     /// The class that `java` would start.
     pub main: Option<u32>,
     /// The class of the library that stands for a raw array of characters.
@@ -359,6 +361,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             locals: Vec::new(),
             yields: Vec::new(),
             unsupported: None,
+            generic_at: None,
             main: None,
             chars: NONE,
             library,
@@ -483,6 +486,10 @@ impl<'p, 'a> Checker<'p, 'a> {
         let at = self.pos(self.tok(n));
         self.unsupported.get_or_insert((what, at));
         ERR
+    }
+    pub fn gate(&mut self, n: usize) {
+        let at = self.pos(self.tok(n));
+        self.generic_at.get_or_insert(at);
     }
     pub fn value(&self, n: usize) -> Option<Value> {
         self.constant(self.cst[n])
