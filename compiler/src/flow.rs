@@ -7,7 +7,9 @@ use crate::literal::Value;
 use crate::parse::place;
 use crate::tok::*;
 use crate::tree::*;
+use alloc::collections::BinaryHeap;
 use alloc::vec::Vec;
+use core::cmp::Reverse;
 
 pub fn class(c: &mut Checker, class: u32) {
     alive(c, class);
@@ -63,8 +65,9 @@ fn assigned(c: &mut Checker, class: u32) {
             .into_iter()
             .filter(|n| c.sym[*n] != NONE && c.var(c.sym[*n]).flags & CHANGED != 0),
     );
-    all.sort_unstable();
-    for n in all {
+    // In order. The library's `sort` would add 3 KB to the compiler.
+    let mut all: BinaryHeap<_> = all.into_iter().map(Reverse).collect();
+    while let Some(Reverse(n)) = all.pop() {
         c.error_at(E::NotFinal, n);
     }
 }
