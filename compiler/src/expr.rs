@@ -86,18 +86,25 @@ impl Checker<'_, '_> {
             self.boxes(n, to);
             return true;
         }
-        let t = if self.is_open(to) { self.caught(n) } else { t };
+        let t = if self.is_open(to) && t != T_MIXED { self.capture(t) } else { t };
         if t != T_MIXED && self.agrees(t, to) != Fits::No {
             self.need[n] = to;
             self.boxes(n, to);
             return true;
         }
+        if self.is_open(t) {
+            self.incompatible(n)
+        } else {
+            self.error_at(E::Incompatible, n);
+        }
+        false
+    }
+    /// The type found for a call or `new` with type arguments left out does not fit.
+    pub fn incompatible(&mut self, n: usize) {
         match self.diamond(n) {
-            _ if !self.is_open(t) => self.error_at(E::Incompatible, n),
             NOWHERE => self.error_at(E::Incompatible, n),
             tok => self.error(E::Incompatible, tok),
         };
-        false
     }
     /// Notes that the value of `n` goes into a box or comes out of one, if it does when it is used as a `to`.
     pub fn boxes(&mut self, n: usize, to: Ty) {
@@ -114,10 +121,17 @@ impl Checker<'_, '_> {
         let own = |n: usize| match self.ty[n] {
             T_NULL => true,
             T_MIXED => self.kind(n) == Cond && !self.divided(n),
-            t => primitive(self.unboxes(t)) && !self.is_open(t),
+            t => primitive(self.unboxes(t)) && !self.is_open(t) && !(is_box(t) && self.kind(n) == Call && self.gives_own(self.sym[n])),
         };
         let (_, a, b) = self.arms(n);
         !(own(a) && own(b))
+    }
+    /// Is the result of the method `m` one of its own type parameters?
+    fn gives_own(&self, m: u32) -> bool {
+        self.methods.get(m as usize).is_some_and(|m| {
+            let ret = m.full.map_or(m.ret, |f| f.1);
+            matches!(self.types[ret as usize], Kind::Var(v) if m.vars.contains(&v))
+        })
     }
     /// The condition, and the two values.
     pub fn arms(&self, n: usize) -> (usize, usize, usize) {
@@ -380,8 +394,8 @@ impl Checker<'_, '_> {
             (true, true) => t == to || numeric(t) && numeric(to),
             (false, false) => {
                 t >= T_NULL && to > T_NULL && {
-                    let t = if let Kind::Var(_) = self.types[t as usize] { t } else { self.upward(t) };
-                    self.castable(t, to)
+                    let from = self.uncaptured(t, true);
+                    self.castable(from, to) && !self.known_apart(t, from, to)
                 }
             }
             // An object that is not known to be a box is first cast to one.

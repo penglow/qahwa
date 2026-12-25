@@ -54,6 +54,8 @@ pub const UNBOX: u8 = 16;
 pub const SPREAD: u8 = 2;
 /// Exactly this method, not one that overrides it.
 pub const EXACT: u8 = 4;
+/// A raw type was taken for one with arguments, so the result has none when they are known.
+pub const RAW: u8 = 32;
 
 /// What a type is; its number is the place in the table.
 #[derive(Clone, Copy, PartialEq)]

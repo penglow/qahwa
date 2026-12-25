@@ -487,7 +487,12 @@ impl Checker<'_, '_> {
             .count()
             > 1
         {
-            return ERR;
+            // What is below a wildcard takes its place.
+            let lower: Vec<Ty> = all.iter().map(|p| self.lowest(*p)).map(|t| if t == T_NULL { ERR } else { t }).collect();
+            if lower == all || lower.contains(&ERR) {
+                return ERR;
+            }
+            return lower.into_iter().fold(T_OBJECT, |t, p| if t == ERR { ERR } else { self.both(t, p) });
         }
         let all = self.in_order(&all);
         self.mix(&all)
@@ -543,6 +548,55 @@ impl Checker<'_, '_> {
             }
             _ => t,
         }
+    }
+    /// The type with wildcards again where it has variables made for them; or only with those that were `?`.
+    pub fn uncaptured(&mut self, t: Ty, all: bool) -> Ty {
+        if t == T_MIXED || self.g.info[t as usize].marks & CAPTURED == 0 {
+            return t;
+        }
+        match self.types[t as usize] {
+            Kind::Array(of) => {
+                let of = self.uncaptured(of, all);
+                self.array_of(of)
+            }
+            Kind::Of(c, _) => {
+                let mut args = self.args(t).to_vec();
+                for (i, a) in args.iter_mut().enumerate() {
+                    *a = match self.types[*a as usize] {
+                        Kind::Var(v) if self.g.info[*a as usize].marks & CAPTURED != 0 => {
+                            let v = &self.g.vars[v as usize];
+                            if all || v.upper == T_OBJECT && v.lower == T_NULL {
+                                self.argument_above(*a, c, i)
+                            } else {
+                                *a
+                            }
+                        }
+                        _ => self.uncaptured(*a, all),
+                    }
+                }
+                self.generic(c, &args)
+            }
+            Kind::Mix(_) => self.upward(t),
+            _ => t,
+        }
+    }
+    /// `javac` does not cast `A<A<T>>`, where `T` stands for a wildcard, to the type with that wildcard, `from`,
+    /// only to those near it. A `?` is an exception.
+    pub fn known_apart(&mut self, t: Ty, from: Ty, to: Ty) -> bool {
+        let (Kind::Of(..), Kind::Of(c, _)) = (self.types[t as usize], self.types[to as usize]) else {
+            return false;
+        };
+        let below = self.above[self.base(t) as usize].contains(&c);
+        let c = if below { c } else { self.base(t) };
+        if from == t || !self.above[self.base(to) as usize].contains(&c) {
+            return false;
+        }
+        let plain = self.uncaptured(t, false);
+        let [t, from, to, plain] = [t, from, to, plain].map(|t| {
+            let t = self.super_type(t, c);
+            self.args(t).to_vec()
+        });
+        (0..to.len().min(t.len())).any(|i| to[i] == from[i] && to[i] != plain[i] && !matches!(self.types[t[i] as usize], Kind::Var(_)))
     }
     /// The wildcard that stands for the argument `a`, which mentions a captured one, of parameter `i`.
     fn argument_above(&mut self, a: Ty, class: u32, i: usize) -> Ty {
@@ -678,8 +732,12 @@ impl Checker<'_, '_> {
             Kind::Mix(c) => return self.classes[c as usize].direct.clone().into_iter().all(|p| self.subtype(a, p)),
             Kind::Var(v) => {
                 let lower = self.g.vars[v as usize].lower;
-                if lower != T_NULL && self.attempt(a, lower) {
-                    return true;
+                if lower != T_NULL {
+                    if let Kind::Mix(c) = self.types[a as usize] {
+                        // `javac` does not look at what is below the wildcard here.
+                        return self.classes[c as usize].direct.contains(&b);
+                    }
+                    return self.subtype(a, lower);
                 }
             }
             _ => {}
@@ -711,11 +769,7 @@ impl Checker<'_, '_> {
             (Kind::Wild(SUPER, a), Kind::Wild(SUPER, b)) => self.subtype(b, a),
             (Kind::Wild(..), _) => false,
             (_, Kind::Wild(EXTENDS, b)) => self.inner_subtype(a, b),
-            (_, Kind::Wild(_, b)) => {
-                // While type arguments are looked for, what is above of a wildcard does not count.
-                let low = self.lowest(a);
-                self.subtype(b, if low != T_NULL && self.is_open(b) { low } else { a })
-            }
+            (_, Kind::Wild(_, b)) => self.subtype(b, a),
             _ => self.same(a, b),
         }
     }

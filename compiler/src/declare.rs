@@ -2149,7 +2149,9 @@ impl Checker<'_, '_> {
                 // One from an unrelated interface does not count.
                 let (from, flags) = (y.class, y.flags);
                 let related = !self.has(from, FACE) || self.above[from as usize].contains(&self.methods[m as usize].class) && self.same_signature(i, m, from);
-                if flags & ABS != 0 || !related || !self.result_fits(i, m, class) {
+                // If the erased parameters made it an answer, its result was checked there.
+                let below = self.above[from as usize].contains(&self.methods[m as usize].class) && !self.same_params(i, m, class);
+                if flags & ABS != 0 || !related || !self.result_fits(i, m, if below { from } else { class }) {
                     self.error(E::NotAbstract, at);
                     return;
                 }
@@ -2256,7 +2258,11 @@ impl Checker<'_, '_> {
             // The class of `i` has checked this already, but there the result can be a type variable.
             let known = self.above[a as usize].contains(&b) && self.same_signature(i, m, a);
             if known {
-                if !self.has(a, FACE) && !self.classes[b as usize].params.is_empty() && !self.check_override(i, m, at, class) {
+                if !self.has(a, FACE)
+                    && !self.classes[b as usize].params.is_empty()
+                    && (self.has(b, FACE) || self.methods[m as usize].flags & ABS != 0 || self.same_params(i, m, a))
+                    && !self.check_override(i, m, at, class)
+                {
                     return;
                 }
                 continue;

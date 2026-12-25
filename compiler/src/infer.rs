@@ -134,14 +134,16 @@ impl Checker<'_, '_> {
     }
     /// Like in an assignment, a raw type may be below one with arguments.
     fn fits_below(&mut self, mut a: Ty, b: Ty) -> bool {
-        // The wildcards stay the same however often this is asked.
-        match self.g.caught.iter().find(|c| c.0 == a) {
-            Some(c) => a = c.1,
-            None => {
-                let t = self.capture(a);
-                if t != a {
-                    self.g.caught.push((a, t));
-                    a = t
+        if self.open_var(b).is_none() {
+            // The wildcards stay the same however often this is asked.
+            match self.g.caught.iter().find(|c| c.0 == a) {
+                Some(c) => a = c.1,
+                None => {
+                    let t = self.capture(a);
+                    if t != a {
+                        self.g.caught.push((a, t));
+                        a = t
+                    }
                 }
             }
         }
@@ -180,9 +182,35 @@ impl Checker<'_, '_> {
         }
         true
     }
+    /// Does the type of `v` depend only on its bounds, and not on the type `to` that it is given to? So it is if
+    /// one of the bounds has wildcards and `to` has none, or if two bounds are the same class with other arguments.
+    fn settles_first(&mut self, v: u32, to: Ty) -> bool {
+        let wild = |c: &Self, t: Ty| c.args(t).iter().any(|a| matches!(c.types[*a as usize], Kind::Wild(..)));
+        let mut below = self.bounds_of(v, Rel::Below);
+        below.retain(|t| !self.is_open(*t));
+        !wild(self, to)
+            && (below.iter().chain(&self.bounds_of(v, Rel::Same)).any(|t| wild(self, *t))
+                || (1..below.len()).any(|i| (0..i).any(|j| !self.both_above(below[i], below[j]))))
+    }
     /// Can a value of type `t` be given to a `to`? Notes the bounds this needs.
     pub fn agrees(&mut self, mut t: Ty, to: Ty) -> Fits {
         let m = self.mark();
+        if let Some(v) = self.open_var(t)
+            && to > T_NULL
+            && !self.is_open(to)
+            && self.settles_first(v, to)
+        {
+            let yes = self.solve(&[v]) && {
+                t = self.capture(self.g.vars[v as usize].lower);
+                self.assignable(t, to)
+            };
+            return if yes {
+                Fits::Yes
+            } else {
+                self.undo(m);
+                Fits::No
+            };
+        }
         if self.assignable(t, to) && self.consistent() {
             return Fits::Yes;
         }
@@ -217,7 +245,7 @@ impl Checker<'_, '_> {
     // ---- choosing the types ----
 
     /// The variables in `t`.
-    fn mentions(&self, t: Ty, all: &mut Vec<u32>) {
+    pub fn mentions(&self, t: Ty, all: &mut Vec<u32>) {
         if !self.is_open(t) {
             return;
         }
@@ -466,6 +494,9 @@ impl Checker<'_, '_> {
         let ok = self.solve(&vars);
         for k in n + 1 - self.p.tree.size(n)..=n {
             self.ty[k] = self.filled(self.ty[k], m);
+            if self.marks[k] & RAW != 0 {
+                self.ty[k] = self.erased(self.ty[k])
+            }
             self.need[k] = self.filled(self.need[k], m);
             if self.kind(k) == Args {
                 self.ty[k] = self.erased(self.ty[k])

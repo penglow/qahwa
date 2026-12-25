@@ -4,6 +4,7 @@ use crate::declare::{Named, denied};
 use crate::errors::Error as E;
 use crate::fold::*;
 use crate::generic::EXTENDS;
+use crate::infer::Mark;
 use crate::tok::*;
 use crate::tree::*;
 use alloc::vec::Vec;
@@ -715,13 +716,21 @@ impl Checker<'_, '_> {
         let e = match picked {
             Pick::One(mut m, spread) => {
                 self.begin(m);
+                // An argument whose type is known, or not known yet, is raw where it should not be.
                 self.g.risky = false;
-                let mut risky = false;
+                let (mut risky, mut late) = (false, false);
                 for (i, a) in args.iter().enumerate() {
                     // A switch expression now learns its type.
                     let t = self.parameter(m.asks, i, spread);
+                    let parts = self.values_of(*a).unwrap_or(alloc::vec![*a]);
                     self.fit(*a, t);
-                    risky |= self.risky(*a, t)
+                    let open = parts.into_iter().any(|p| {
+                        let t = self.ty[p];
+                        self.is_open(t) && self.open_var(t).is_none_or(|v| self.g.vars[v as usize].lower == T_NULL)
+                    });
+                    if self.risky(*a, t) {
+                        (risky, late) = (risky || !open, late || open)
+                    }
                 }
                 if n != NOWHERE {
                     self.sym[n] = m.m;
@@ -733,6 +742,10 @@ impl Checker<'_, '_> {
                     }
                 }
                 risky |= self.g.risky;
+                if (late || self.g.risky) && n != NOWHERE && !self.fits_after(args, m, spread) {
+                    self.incompatible(n);
+                    return None;
+                }
                 if n != NOWHERE && (risky || !self.is_open(m.gives)) {
                     if self.g.free.len() > start.free {
                         // What the call is given to has nothing to say.
@@ -743,8 +756,12 @@ impl Checker<'_, '_> {
                         }
                         m.gives = core::mem::replace(&mut self.ty[n], ret)
                     }
-                    if risky && (given.diamond || self.kind(n) != New) {
-                        // Nobody knows what is in the argument, so nothing is known about the result.
+                }
+                if n != NOWHERE && (risky || late) && (given.diamond || self.kind(n) != New) {
+                    // Nobody knows what is in the argument, so nothing is known about the result.
+                    if self.is_open(m.gives) {
+                        self.marks[n] |= RAW
+                    } else {
                         m.gives = self.erased(m.gives)
                     }
                 }
@@ -766,6 +783,19 @@ impl Checker<'_, '_> {
         };
         self.error(e, tok);
         None
+    }
+    /// Do the arguments still fit when all type arguments are known? A raw type can fit only before.
+    fn fits_after(&mut self, args: &[usize], m: Seen, spread: bool) -> bool {
+        let (start, here) = (self.g.start, self.mark());
+        let vars = self.g.free[start.free..].to_vec();
+        let yes = !self.solve(&vars)
+            || args.iter().enumerate().all(|(i, a)| {
+                let to = self.parameter(m.asks, i, spread);
+                let (t, to) = (self.filled(self.ty[*a], start), self.filled(to, start));
+                self.assignable(t, to) || self.loose(t, to)
+            });
+        self.undo(here);
+        yes
     }
     /// The method `m` of a value of type `site`.
     pub fn seen_method(&mut self, m: u32, site: Ty) -> Seen {
@@ -813,11 +843,15 @@ impl Checker<'_, '_> {
             if vars.len() != given.types.len() || !given.basic.is_empty() {
                 return None;
             }
+            let mut risky = false;
             for (v, t) in vars.iter().zip(&given.types) {
                 let bound = self.bound_of(*v, m, on);
                 let bound = self.subst(bound, &vars, &given.types);
-                if !self.assignable(*t, bound) && !self.unchecked(*t, bound) {
-                    return None;
+                if !self.assignable(*t, bound) {
+                    risky = true;
+                    if !self.unchecked(*t, bound) {
+                        return None;
+                    }
                 }
             }
             // To compare it with other methods `javac` still takes the declared types.
@@ -828,6 +862,9 @@ impl Checker<'_, '_> {
             }
             s.asks = (first, self.params.len());
             s.gives = self.subst(s.ret, &vars, &given.types);
+            if risky && self.methods[m as usize].name != self.words.init {
+                s.gives = self.erased(s.gives)
+            }
             vars.clear()
         }
         if given.diamond {
@@ -860,8 +897,19 @@ impl Checker<'_, '_> {
             _ if t == ERR || to == ERR => Fits::Yes,
             _ if t == T_MIXED => Fits::No,
             _ => {
-                let t = if self.is_open(to) { self.caught(n) } else { t };
-                self.agrees(t, to)
+                let t = if self.is_open(to) && t != T_MIXED { self.capture(t) } else { t };
+                self.g.risky = false;
+                match self.agrees(t, to) {
+                    // `javac` compares once more when it knows the type arguments.
+                    f if f != Fits::No && self.g.risky && !self.is_open(to) && self.is_open(t) => {
+                        let mut vars = Vec::new();
+                        self.mentions(t, &mut vars);
+                        let found = self.solve(&vars);
+                        let t = self.filled(t, Mark::default());
+                        if !found || self.assignable(t, to) || self.loose(t, to) { f } else { Fits::No }
+                    }
+                    f => f,
+                }
             }
         }
     }
@@ -930,6 +978,10 @@ impl Checker<'_, '_> {
     fn equal(&mut self, a: Seen, b: Seen) -> bool {
         self.params_of(a) == self.params_of(b) || a.vars != b.vars && self.same_signature(a.m, b.m, self.base(a.on))
     }
+    /// Is `a` from a class below that of `b`, and has it the same parameters there?
+    fn below_as(&mut self, a: u32, b: u32) -> bool {
+        self.over(a, b) && self.same_signature(a, b, self.methods[a as usize].class)
+    }
     /// Is the class of one method below that of the other?
     fn over(&self, a: u32, b: u32) -> bool {
         let (a, b) = (self.methods[a as usize].class, self.methods[b as usize].class);
@@ -985,7 +1037,12 @@ impl Checker<'_, '_> {
             // Static ones that are not related come from imports.
             if best[1..].iter().any(|m| {
                 let both = self.methods[m.m as usize].flags & self.methods[first.m as usize].flags;
-                !self.equal(*m, first) || both & STAT != 0 && !self.over(m.m, first.m) && !self.over(first.m, m.m)
+                let bodies = (self.methods[m.m as usize].flags | self.methods[first.m as usize].flags) & ABS == 0
+                    && [m.m, first.m].iter().all(|m| !self.has(self.methods[*m as usize].class, FACE));
+                !self.equal(*m, first)
+                    || both & STAT != 0 && !self.over(m.m, first.m) && !self.over(first.m, m.m)
+                    // The type arguments made them the same, and none of them replaces the other.
+                    || bodies && !self.below_as(m.m, first.m) && !self.below_as(first.m, m.m)
             }) {
                 return self.many(&fit, args.len(), spread);
             }
@@ -1068,7 +1125,7 @@ impl Checker<'_, '_> {
                         || a == OBJECT
                         || b != OBJECT && self.has(a, FACE) && !self.has(b, FACE) && self.methods[o as usize].flags & ABS == 0)
                     && self.same_signature(o, m, site)
-                    && self.result_fits(o, m, site)
+                    && (self.result_fits(o, m, site) || !self.has(a, FACE) && self.above[b as usize].contains(&a) && self.result_fits(o, m, b))
                     && (on <= T_OBJECT || self.classes[site as usize].params.is_empty() || self.still_same(o, m, on))
             })
         });
@@ -1189,6 +1246,7 @@ impl Checker<'_, '_> {
             _ if alone => self.this_type(class),
             _ => self.site_type(place),
         };
+        self.g.start = start;
         if wrong {
             // `javac` still sees that the only methods which could be meant need an object.
             all.retain(|m| {
@@ -1219,7 +1277,6 @@ impl Checker<'_, '_> {
                 _ if class == NONE => self.env.class,
                 _ => class,
             };
-            self.g.start = start;
             self.pick(&all, args, site, on, &given)
         };
         if matches!(picked, Pick::One(..)) && class != NONE && self.print_plain(n, class, name, args) {
