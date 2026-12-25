@@ -1027,7 +1027,7 @@ impl P<'_> {
         self.bump();
         loop {
             if self.k == LT {
-                self.type_args(m)
+                self.type_args(m, true)
             }
             if self.ends_empty() || self.k != DOT || self.peek(1) != IDENT && self.peek(1) != AT {
                 break;
@@ -1062,8 +1062,8 @@ impl P<'_> {
     fn ends_empty(&self) -> bool {
         self.b.top() == TyArgs && self.b.kind(self.b.len() - 2) == Diamond
     }
-    /// `<...>`; the node wraps everything since `m`.
-    fn type_args(&mut self, m: usize) {
+    /// `<...>`; the node wraps everything since `m`. Those of a method cannot be wildcards.
+    fn type_args(&mut self, m: usize, wild: bool) {
         if !self.enter() {
             return;
         }
@@ -1078,7 +1078,7 @@ impl P<'_> {
                 if self.k == AT {
                     self.annotations()
                 }
-                if self.k == QUESTION {
+                if self.k == QUESTION && wild {
                     let q = self.i;
                     self.bump();
                     let kind = match self.k {
@@ -1846,7 +1846,7 @@ impl P<'_> {
             NEW => self.creator(m),
             LT => {
                 // `<T>this(...)`
-                self.type_args(m);
+                self.type_args(m, false);
                 let t = self.i;
                 if self.k != THIS && self.k != SUPER {
                     return self.fail(E::StartOfExpr);
@@ -1901,7 +1901,7 @@ impl P<'_> {
                         }
                         LT => {
                             let a = self.b.len();
-                            self.type_args(a);
+                            self.type_args(a, false);
                             t = self.i;
                             if self.k == SUPER {
                                 self.bump()
@@ -1951,7 +1951,7 @@ impl P<'_> {
                     self.bump();
                     if self.k == LT {
                         let a = self.b.len();
-                        self.type_args(a);
+                        self.type_args(a, false);
                     }
                     let t = self.i;
                     let kind = if self.k == NEW { NewRef } else { MethodRef };
@@ -1999,7 +1999,7 @@ impl P<'_> {
         self.bump();
         if self.k == LT {
             let a = self.b.len();
-            self.type_args(a);
+            self.type_args(a, false);
         }
         if self.k != IDENT && self.k != AT && (outer || !self.flag(PRIM)) {
             return self.no_name();
