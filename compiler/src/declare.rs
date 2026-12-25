@@ -944,6 +944,25 @@ impl Checker<'_, '_> {
         }
         self.done(from)
     }
+    /// Reports the type parameters of the declaration `n` whose values would have a generic class above them twice,
+    /// with different arguments.
+    pub fn torn_params(&mut self, n: usize) {
+        if self.generic_at.is_none() {
+            return;
+        }
+        let (from, to) = self.open(n);
+        let list = (from..to).map(|i| self.kids[i]).find(|c| self.kind(*c) == TypeParams);
+        self.done(from);
+        let Some(list) = list else { return };
+        let (from, to) = self.open(list);
+        for i in from..to {
+            let p = self.kids[i];
+            if self.torn(self.g.vars[self.sym[p] as usize].upper) {
+                self.error(E::TwoArguments, self.tok(p));
+            }
+        }
+        self.done(from)
+    }
     /// Compares the type arguments in the type `n` with the bounds of their parameters.
     pub fn validate(&mut self, mut n: usize) {
         while self.kind(n) == TyArray {

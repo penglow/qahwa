@@ -202,7 +202,7 @@ impl Checker<'_, '_> {
         {
             let yes = self.solve(&[v]) && {
                 t = self.capture(self.g.vars[v as usize].lower);
-                self.assignable(t, to)
+                self.assignable(t, to) || self.unchecked(t, to)
             };
             return if yes {
                 Fits::Yes

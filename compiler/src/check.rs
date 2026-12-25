@@ -579,24 +579,39 @@ impl<'p, 'a> Checker<'p, 'a> {
                 self.class_and_faces(i, false)
             }
         }
-        let mut used = Vec::new();
+        let mut types = Vec::new();
         for c in parts {
-            let members = self.classes[c as usize].members;
-            for i in members.0..members.1 {
-                let (params, last) = match self.members[i] {
-                    Member::Field(f) => (&[][..], self.fields[f as usize].ty),
-                    Member::Method(m) => (self.types_of(m), self.methods[m as usize].ret),
-                    _ => continue,
-                };
-                for &t in params.iter().chain(&[last]) {
-                    let mut t = t;
-                    while let Kind::Array(of) = self.types[t as usize] {
-                        t = of
+            let x = &self.classes[c as usize];
+            let bounds = |vars: &[u32]| vars.iter().map(|v| self.g.vars[*v as usize].upper).collect::<Vec<Ty>>();
+            types.extend(bounds(&x.params[..x.own]));
+            types.extend(&x.direct);
+            for i in x.members.0..x.members.1 {
+                match self.members[i] {
+                    Member::Field(f) => types.push(self.fields[f as usize].ty),
+                    Member::Method(m) => {
+                        let x = &self.methods[m as usize];
+                        let (params, ret) = x.full.unwrap_or((x.params, x.ret));
+                        types.extend(bounds(&x.vars));
+                        types.extend(&self.params[params.0..params.1]);
+                        types.push(ret)
                     }
-                    if let Kind::Class(c) = self.types[t as usize] {
-                        used.push(c)
-                    }
+                    _ => {}
                 }
+            }
+        }
+        // Each type, then its arguments.
+        let mut used = Vec::new();
+        types.reverse();
+        while let Some(t) = types.pop() {
+            match self.types[t as usize] {
+                Kind::Class(c) => used.push(c),
+                Kind::Of(c, _) => {
+                    used.push(c);
+                    types.extend(self.args(t).iter().rev())
+                }
+                Kind::Array(of) | Kind::Wild(_, of) => types.push(of),
+                Kind::Mix(c) => types.extend(self.classes[c as usize].direct.iter().rev()),
+                _ => {}
             }
         }
         self.used.push(used)
@@ -636,6 +651,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         let late = core::mem::take(&mut self.late);
         self.class_notes(class);
         if !self.classes[class as usize].implicit {
+            self.torn_params(self.classes[class as usize].node);
             self.validate_parts(self.classes[class as usize].node, &[TypeParams, Extends, Implements])
         }
         self.owes(class);
@@ -826,11 +842,15 @@ impl<'p, 'a> Checker<'p, 'a> {
             self.error(E::MissingBody, self.tok(node));
             return;
         }
+        let written = !self.classes[class as usize].library && node != NOWHERE && matches!(self.kind(node), Method | Ctor);
+        if written {
+            self.torn_params(node)
+        }
         if !ctor {
             self.clashes(m);
             self.overrides(m)
         }
-        if !self.classes[class as usize].library && node != NOWHERE && matches!(self.kind(node), Method | Ctor) {
+        if written {
             self.validate_parts(node, &[Params, TypeParams, TyArgs, TyArray, TyQual])
         }
         if !ctor {

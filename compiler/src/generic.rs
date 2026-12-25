@@ -296,6 +296,11 @@ impl Checker<'_, '_> {
             _ => NONE,
         }
     }
+    /// Does it have a generic class above it twice, with different arguments? A raw type has none.
+    pub fn torn(&self, t: Ty) -> bool {
+        let t = self.end_of(t);
+        self.classes.get(self.base(t) as usize).is_some_and(|x| x.torn) && !self.is_raw(t)
+    }
     /// Does this type change when it is erased?
     pub fn is_generic(&self, t: Ty) -> bool {
         self.g.info[t as usize].marks & GENERIC != 0
@@ -773,6 +778,14 @@ impl Checker<'_, '_> {
             _ => self.same(a, b),
         }
     }
+    /// The argument `a` of parameter `i`, which must be the same as `b`. Above the most that the parameter may be is
+    /// nothing else, so `? super T` can be that only if `T` is.
+    fn at_most(&self, class: u32, i: usize, a: Ty, b: Ty) -> Ty {
+        match self.types[a as usize] {
+            Kind::Wild(SUPER, of) if self.is_open(of) && self.classes[class as usize].params.get(i).is_some_and(|v| self.g.vars[*v as usize].upper == b) => of,
+            _ => a,
+        }
+    }
     /// Do two types mean the same? `A<?>` and `A<? extends Object>` do, for example.
     pub fn same(&mut self, a: Ty, b: Ty) -> bool {
         if a != b && a > T_NULL && b > T_NULL {
@@ -789,7 +802,16 @@ impl Checker<'_, '_> {
                 if !self.step() {
                     return true;
                 }
-                self.all_within(a, b) && self.all_within(b, a)
+                let (a, b) = (self.args(a).to_vec(), self.args(b).to_vec());
+                a.into_iter().zip(b).enumerate().all(|(i, (a, b))| {
+                    let (a, b) = (self.at_most(c, i, a, b), self.at_most(c, i, b, a));
+                    // Two wildcards of one kind are first asked for the same bound.
+                    let alike = match (self.types[a as usize], self.types[b as usize]) {
+                        (Kind::Wild(m, x), Kind::Wild(n, y)) => m == n && (self.is_open(x) || self.is_open(y)) && self.same(x, y),
+                        _ => false,
+                    };
+                    alike || self.within(a, b) && self.within(b, a)
+                })
             }
             (Kind::Array(a), Kind::Array(b)) => self.same(a, b),
             (Kind::Mix(_), Kind::Mix(_)) => self.subtype(a, b) && self.subtype(b, a),

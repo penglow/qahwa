@@ -530,12 +530,18 @@ impl Checker<'_, '_> {
             Found::Many => Place::Value(self.error(E::Ambiguous, tok - 1)),
             Found::Denied(e) => Place::Value(self.error(e, tok - 1)),
             Found::None if types && matches!(before, Place::Class(_)) => self.inside(before, name, tok - 1, false),
-            Found::None if self.known_member(class, name) => Place::Value(self.todo("this member of the library", n)),
+            Found::None if self.may_be_field(name) && self.known_member(class, name) => Place::Value(self.todo("this member of the library", n)),
             Found::None => {
                 let bare = matches!(self.kind(n - 1), This | Super);
                 Place::Value(self.error(if bare { E::ResolveType } else { E::CannotResolve }, tok - 1))
             }
         }
+    }
+    /// Can the JDK have a field with this name? The list of its members does not tell methods from fields, but
+    /// apart from these the fields are constants.
+    fn may_be_field(&self, name: u32) -> bool {
+        let name = self.p.names.get(name);
+        !name[0].is_ascii_lowercase() || [&b"in"[..], b"out", b"err", b"modCount"].contains(&name)
     }
     /// The type of the object that a member is taken from.
     fn site_type(&mut self, place: Place) -> Ty {
@@ -754,7 +760,9 @@ impl Checker<'_, '_> {
                             self.error(if given.diamond { E::CannotApplyDiamond } else { E::CannotApply }, tok);
                             return None;
                         }
-                        m.gives = core::mem::replace(&mut self.ty[n], ret)
+                        m.gives = core::mem::replace(&mut self.ty[n], ret);
+                        // An argument may have become raw just now.
+                        risky |= m.vars.0 == m.vars.1 && args.iter().enumerate().any(|(i, a)| self.risky(*a, self.parameter(m.asks, i, spread)))
                     }
                 }
                 if n != NOWHERE && (risky || late) && (given.diamond || self.kind(n) != New) {
