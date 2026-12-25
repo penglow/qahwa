@@ -687,6 +687,10 @@ def batch(seed):
             if "err" in got:
                 got["err"] = same_trace(got["err"])
             problem = next((f"{k}: java {show(v, got.get(k))}" for k, v in mine.items() if got.get(k) != v), None)
+            if got.get("error", "").endswith("local.cant.be.inst.static"):
+                # javac writes a class here that the JVM refuses, or that reads 0 for a variable; see docs/status.md.
+                counts["broken by javac"] = counts.get("broken by javac", 0) + 1
+                continue
             if problem and len(got) == 2:
                 problem = f"javac accepts it, ours: {got}"
         if problem:

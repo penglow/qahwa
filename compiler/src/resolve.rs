@@ -284,7 +284,7 @@ impl Checker<'_, '_> {
             self.early(f, tok, n);
         } else if self.env.init && v.class == self.env.class && !written && (flags & STAT != 0) == self.env.stat && (own || v.tok > tok) {
             // `javac` misses this in interfaces inside methods.
-            if self.has(v.class, FACE) && self.below_method(v.class) {
+            if self.has(v.class, FACE) && self.below_code(v.class, true) {
                 return;
             }
             self.error(if own { E::SelfReference } else { E::ForwardReference }, tok);
@@ -502,11 +502,12 @@ impl Checker<'_, '_> {
         self.this_type(c)
     }
     /// Reports at `tok` that a new object of the inner `class` has no outer one, seen from the level `l`.
-    pub fn needs_outer(&mut self, class: u32, mut l: Level, tok: usize) {
+    pub fn needs_outer(&mut self, class: u32, mut l: Level, tok: usize, late: usize) {
         if !self.inner(class) {
             return;
         }
-        let holder = self.holder(class, l.class);
+        let real = self.holder(class, l.class);
+        let holder = self.holder_like(class, l.class, self.in_method(class));
         while l.class != holder {
             l = self.outward(l)
         }
@@ -518,11 +519,13 @@ impl Checker<'_, '_> {
             self.error(E::NonStatic, tok);
         } else if l.early {
             self.error(E::EarlyUse, tok);
+        } else if real == NONE {
+            self.lowered.push((E::OuterInScope, self.pos(late)))
         }
     }
     /// Is something static between the code at the level `l` and the class `class` of a method around? `cut` says that
-    /// the code is that of a static class. Reports it.
-    pub fn out_of_reach(&mut self, class: u32, l: Level, mut cut: bool, tok: usize) -> bool {
+    /// the code is that of a static class. Reports it, at `late` if `javac` only finds it at the end.
+    pub fn out_of_reach(&mut self, class: u32, l: Level, mut cut: bool, tok: usize, late: usize) -> bool {
         if !self.in_method(class) || self.has(class, STAT) {
             return false;
         }
@@ -536,7 +539,7 @@ impl Checker<'_, '_> {
         if stat {
             self.error(E::LocalFromStatic, tok);
         } else if cut && self.inner(class) {
-            self.lowered.push((E::OuterInScope, self.pos(tok)))
+            self.lowered.push((E::OuterInScope, self.pos(late)))
         } else if cut && self.classes[class as usize].hidden.iter().any(|h| h.0 < ABOVE) {
             // `javac` accepts this and writes a class that the JVM refuses, or that reads 0 instead of the variable.
             self.error(E::LocalFromStatic, tok);
@@ -549,7 +552,7 @@ impl Checker<'_, '_> {
         let sup = self.classes[class as usize].sup;
         let x = &self.classes[class as usize];
         let place = Level { class: x.outer, ..x.place };
-        if self.out_of_reach(sup, place, self.has(class, STAT), tok) {
+        if self.out_of_reach(sup, place, self.has(class, STAT), tok, tok) {
             return;
         }
         let around = self.outward(self.here());
@@ -558,7 +561,7 @@ impl Checker<'_, '_> {
             let tok = tok + usize::from(self.p.toks.kind(tok) == SUPER);
             return self.lowered.push((E::OuterInScope, self.pos(tok)));
         }
-        self.needs_outer(sup, around, tok)
+        self.needs_outer(sup, around, tok, tok)
     }
     /// The name after a dot: a field, or if `types` also a class, or if `package` a package.
     fn select(&mut self, n: usize, before: Place, types: bool, package: bool) -> Place {
@@ -688,17 +691,21 @@ impl Checker<'_, '_> {
                 held.push((false, late.collect()))
             }
         }
-        let made = made.concat();
-        if !made.is_sorted() {
-            made.iter().for_each(|c| self.classes[*c].number = 0);
-            for c in made {
-                self.classes[c].number = self.next_number(self.env.class, self.classes[c].name)
-            }
-        }
+        self.renumber(&made.concat());
+        self.postponed = core::mem::take(&mut made[1]);
         let nodes = self.kids[from..to].to_vec();
         self.done(from);
         self.g.start = start;
         (nodes, wrong, held)
+    }
+    /// Gives these classes in the current one their numbers in this order.
+    pub fn renumber(&mut self, made: &[usize]) {
+        if !made.is_sorted() {
+            made.iter().for_each(|c| self.classes[*c].number = 0);
+            for &c in made {
+                self.classes[c].number = self.next_number(self.env.class, self.classes[c].name)
+            }
+        }
     }
     /// The type arguments that a call writes, in the node `n` if there are any.
     pub fn given(&mut self, n: usize) -> Given {

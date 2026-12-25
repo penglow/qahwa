@@ -294,11 +294,14 @@ impl Checker<'_, '_> {
                 } else {
                     let (own, r) = (self.as_box(t), self.as_box(r));
                     match operator(self.op(n), own, r) {
-                        None => self.error(E::BinaryOperator, self.tok(n)),
+                        None => {
+                            self.error(E::BinaryOperator, self.tok(n));
+                            t
+                        }
                         Some((_, T_STRING)) if self.castable(T_STRING, t) => t,
                         Some((_, of)) if of == T_STRING || is_box(own) && (own != t || of != unboxed(t)) => {
                             self.error_before(E::Incompatible, n - 1);
-                            ERR
+                            t
                         }
                         Some((on, _)) => {
                             self.changes(l);
@@ -546,7 +549,7 @@ impl Checker<'_, '_> {
         }
         let tok = self.tok(n);
         if let Kind::Class(c) | Kind::Of(c, _) = self.types[t as usize] {
-            self.captured_by(c, outer.is_none(), tok)
+            self.captured_by(c, outer.is_none(), tok, body.map_or(tok, |b| self.tok(b)))
         }
         let (args, wrong, held) = self.arguments(args);
         let given = self.given(given);
@@ -559,9 +562,14 @@ impl Checker<'_, '_> {
             self.pending.push(n);
             self.sym[b] = NONE;
             if !self.is_open(t) {
+                let mut made = core::mem::take(&mut self.postponed);
                 self.ty[n] = t;
                 self.bodies();
-                t = self.ty[n]
+                t = self.ty[n];
+                if !diamond && self.sym[b] != NONE {
+                    made.insert(0, self.sym[b] as usize);
+                    self.renumber(&made)
+                }
             }
         }
         self.report(held, order);
@@ -616,12 +624,12 @@ impl Checker<'_, '_> {
     }
     /// The new object of `class` needs the variables of the method around it, which must be in reach, and if it is
     /// `alone`, without `outer.` in front, an outer object.
-    fn captured_by(&mut self, class: u32, alone: bool, tok: usize) {
-        if self.out_of_reach(class, self.here(), false, tok) {
+    fn captured_by(&mut self, class: u32, alone: bool, tok: usize, late: usize) {
+        if self.out_of_reach(class, self.here(), false, tok, late) {
             return;
         }
         if alone && !self.has(class, FACE) {
-            self.needs_outer(class, self.here(), tok)
+            self.needs_outer(class, self.here(), tok, late)
         }
         self.keep_vars(class, self.here())
     }
@@ -768,13 +776,9 @@ impl Checker<'_, '_> {
         self.classes[id as usize].body = body;
         let made = core::mem::replace(&mut self.sym[n], NONE);
         self.nested(|c| {
-            for m in c.classes[id as usize].body.clone() {
-                if matches!(c.kind(m), Class | Interface) && c.sym[m] != NONE {
-                    c.headers(c.sym[m])
-                }
-            }
             c.members(id);
             c.read_members();
+            c.inner_headers(id);
             // Its constructor passes everything on.
             let last = c.classes[id as usize].members.1 - 1;
             if let Member::Method(m) = c.members[last] {

@@ -76,6 +76,8 @@ pub enum Kind {
     Mix(u32),
 }
 pub struct Class {
+    /// Those of its header and members, until it is checked.
+    pub errors: Vec<(E, u32)>,
     /// `NONE` for a class without a declaration around its methods.
     pub name: u32,
     /// The name of its package, or `NONE`.
@@ -127,6 +129,7 @@ pub struct Class {
 impl Default for Class {
     fn default() -> Class {
         Class {
+            errors: Vec::new(),
             name: NONE,
             package: NONE,
             tok: 0,
@@ -375,6 +378,8 @@ pub struct Checker<'p, 'a> {
     pub held: Vec<usize>,
     /// Those `new C<>(...) { ... }` whose type arguments are not known yet.
     pub pending: Vec<usize>,
+    /// The anonymous classes that `javac` numbers last of those in the arguments that were just checked.
+    pub postponed: Vec<usize>,
     /// The order for the errors in the arguments of the call that was just looked up.
     pub order: Order,
     /// How many constants wait for each other.
@@ -455,6 +460,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             lowered: Vec::new(),
             held: Vec::new(),
             pending: Vec::new(),
+            postponed: Vec::new(),
             order: Order::Same,
             waiting: 0,
             deep: 0,
@@ -662,11 +668,11 @@ impl<'p, 'a> Checker<'p, 'a> {
     pub fn in_method(&self, class: u32) -> bool {
         self.classes[class as usize].place.code != 0
     }
-    /// Is it inside a method or constructor, perhaps with classes between them?
-    pub fn below_method(&self, mut class: u32) -> bool {
+    /// Is it inside a method, perhaps with classes between them? An initializer only counts if not `method`.
+    pub fn below_code(&self, mut class: u32, method: bool) -> bool {
         while class != NONE {
             let place = &self.classes[class as usize].place;
-            if place.code != 0 && !place.init {
+            if place.code != 0 && !(method && place.init) {
                 return true;
             }
             class = self.classes[class as usize].outer
@@ -711,10 +717,13 @@ impl<'p, 'a> Checker<'p, 'a> {
         self.levels.binary_search_by_key(&n, |l| l.0).ok().map(|i| self.levels[i].1)
     }
     /// The class whose object is the outer one of a new `class`, seen from the code of the class `from`: the first
-    /// around it, or below that.
-    pub fn holder(&self, class: u32, mut from: u32) -> u32 {
+    /// that is the one around it, or below that. `javac` wants the one around it itself if a method is around both.
+    pub fn holder(&self, class: u32, from: u32) -> u32 {
+        self.holder_like(class, from, self.below_code(class, false))
+    }
+    pub fn holder_like(&self, class: u32, mut from: u32, exact: bool) -> u32 {
         let outer = self.classes[class as usize].outer;
-        while from != NONE && from != outer && (self.in_method(class) || !self.above[from as usize].contains(&outer)) {
+        while from != NONE && from != outer && (exact || !self.above[from as usize].contains(&outer)) {
             from = self.classes[from as usize].outer
         }
         from
@@ -869,6 +878,8 @@ impl<'p, 'a> Checker<'p, 'a> {
             self.keep_vars(sup, inside)
         }
         let late = core::mem::take(&mut self.late);
+        let errors = core::mem::take(&mut self.classes[class as usize].errors);
+        self.report(alloc::vec![(false, errors)], Order::Same);
         self.class_notes(class);
         if !self.classes[class as usize].implicit {
             self.torn_params(self.classes[class as usize].node);
@@ -1239,17 +1250,23 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         self.env.scope.push(class | FIELD);
         self.nested(|c| {
-            c.headers(class);
+            c.header(class);
             c.read_members();
+            c.inner_headers(class);
             c.class(class)
         })
     }
-    /// Reads the header of a class and of those inside it.
-    pub fn headers(&mut self, class: u32) {
-        self.header(class);
+    /// Reads the headers and members of the classes inside one in a method. `javac` does this when it checks them,
+    /// so their errors wait until then.
+    pub fn inner_headers(&mut self, class: u32) {
         for n in self.classes[class as usize].body.clone() {
             if matches!(self.kind(n), Class | Interface) && self.sym[n] != NONE {
-                self.headers(self.sym[n])
+                let (inner, before) = (self.sym[n], self.p.errors.len());
+                self.header(inner);
+                self.read_members();
+                self.inner_headers(inner);
+                let late = self.p.errors.split_off(before);
+                self.classes[inner as usize].errors = late
             }
         }
     }
