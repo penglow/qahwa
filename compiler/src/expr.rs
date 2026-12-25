@@ -331,10 +331,11 @@ impl Checker<'_, '_> {
             Cast => {
                 let to = self.type_of(self.p.tree.before(n - 1));
                 self.validate(self.p.tree.before(n - 1));
-                let torn = matches!(self.types[to as usize], Kind::Mix(_)) && self.torn(to);
-                if torn {
-                    self.error(E::TwoArguments, self.tok(n));
+                let before = self.p.errors.len();
+                if self.kind(self.p.tree.before(n - 1)) == TyInter {
+                    self.check_mixed(to, self.tok(n))
                 }
+                let torn = self.p.errors.len() > before;
                 let t = self.known(n - 1);
                 if to == T_VOID {
                     self.error(E::VoidHere, self.tok(self.p.tree.before(n - 1)))

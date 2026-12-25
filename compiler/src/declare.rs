@@ -957,7 +957,11 @@ impl Checker<'_, '_> {
         let (from, to) = self.open(list);
         for i in from..to {
             let p = self.kids[i];
-            if self.torn(self.g.vars[self.sym[p] as usize].upper) {
+            let bound = self.g.vars[self.sym[p] as usize].upper;
+            if self.p.tree.size(p) > 1 && self.p.tree.size(p - 1) > 1 + self.p.tree.size(p - 2) {
+                self.check_mixed(bound, self.tok(p))
+            }
+            if self.torn(bound) {
                 self.error(E::TwoArguments, self.tok(p));
             }
         }
@@ -2125,8 +2129,23 @@ impl Checker<'_, '_> {
     /// Checks a whole class against its supertypes: abstract methods that are missing, methods that it
     /// inherits from two sides.
     pub fn owes(&mut self, class: u32) {
+        self.owes_at(class, self.classes[class as usize].tok.saturating_sub(1))
+    }
+    /// Checks several types at once, `(A & B)` or `T extends A & B`, like a class that extends all of them.
+    pub fn check_mixed(&mut self, t: Ty, at: usize) {
+        let class = match self.types[t as usize] {
+            Kind::Mix(c) => c,
+            // `Object & A` is only `A` otherwise.
+            Kind::Of(..) => {
+                let t = self.made(Kind::Mix(0), &[t]);
+                self.base(t)
+            }
+            _ => return,
+        };
+        self.owes_at(class, at)
+    }
+    fn owes_at(&mut self, class: u32, at: usize) {
         let x = &self.classes[class as usize];
-        let at = x.tok.saturating_sub(1);
         // Only what comes from a class of the program can be missing.
         if x.implicit || self.above[class as usize].iter().skip(1).all(|c| *c == OBJECT) && x.flags & ABS != 0 {
             return;
