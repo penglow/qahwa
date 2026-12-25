@@ -30,7 +30,11 @@ def around(start, n):
     return calls((start + "(") * n + '"a"' + ")" * n)
 
 
-# Calls whose type arguments are all open at the same time.
+def nested(start, n, end, inside=""):
+    return "class Main { void f(int v) { " + start * n + inside + end * n + " } }"
+
+
+# Calls whose type arguments are all open at the same time, and classes inside classes.
 OURS = {
     "calls_deep": (lambda n: around("id", n), (100, 230, 5000)),
     "calls_second": (lambda n: around('pick("b", id', n).replace(")" * n, "))" * n), (100, 5000)),
@@ -38,6 +42,13 @@ OURS = {
     "calls_tree": (lambda n: calls(tree("pick", n)), (6, 10, 12, 15)),
     "new_tree": (lambda n: calls(tree("new P<>", n)), (6, 10, 12, 14)),
     "calls_wide": (lambda n: calls("many(" + ", ".join(f"id({i})" for i in range(n)) + ")"), (250, 2500, 20000)),
+    "anonymous_deep": (lambda n: nested("new Object() { void g() { ", n, "} };", "int x = v;"), (20, 200, 5000)),
+    "anonymous_arguments": (lambda n: "class Main { Main(Object o) { } Object f(int v) { return " + "new Main(" * n + "v" + ") { }" * n + "; } }", (20, 200, 5000)),
+    "anonymous_diamond": (lambda n: "class B<T> { B(T t) { } } class Main { Object f(int v) { return " + "new B<>(" * n + "v" + ") { }" * n + "; } }", (5, 200, 5000)),
+    "local_deep": (lambda n: nested("class L%d { void g() { ", n, "} }", "int x = v;").replace("%d", "") if n > 200 else "class Main { void f(int v) { " + "".join(f"class L{i} {{ void g() {{ " for i in range(n)) + "int x = v;" + "} }" * n + " } }", (20, 200, 5000)),
+    "member_deep": (lambda n: "class Main { int v; " + "".join(f"class M{i} {{ int g{i}() {{ return v; }} " for i in range(n)) + "}" * n + " }", (20, 200, 5000)),
+    "captured_many": (lambda n: "class Main { void f() { " + "".join(f"int v{i} = {i}; " for i in range(n)) + "new Object() { int x = " + " + ".join(f"v{i}" for i in range(n)) + "; }; } }", (100, 300, 3000)),
+    "local_chain": (lambda n: "class Main { void f(int v) { class L0 { int g() { return v; } } " + "".join(f"class L{i + 1} extends L{i} {{ int h{i}() {{ return v; }} }} " for i in range(n)) + "} }", (50, 1000, 20000)),
     "conditions": (lambda n: calls("id(" + "args == null ? id(1) : " * n + 'id("a"))'), (100, 5000)),
 }
 
