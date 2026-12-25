@@ -1,6 +1,6 @@
 package java.lang;
 
-public final class String implements CharSequence {
+public final class String implements java.io.Serializable, Comparable<String>, CharSequence, java.lang.constant.Constable, java.lang.constant.ConstantDesc {
     // The compiler writes constants with these three fields, in this order. A constant has no `value` until
     // it is first read; until then `hash` is the address of its text in memory.
     private Chars value;

@@ -27,12 +27,20 @@ pub enum Found {
     Many,
     None,
 }
+/// A method as a call sees it: with the type arguments of what it is called on.
+#[derive(Clone, Copy)]
+pub struct Seen {
+    pub m: u32,
+    /// Range in `params`.
+    pub params: (usize, usize),
+    pub ret: Ty,
+}
 /// The result of choosing a method.
 enum Pick {
     /// The last arguments go into an array if the second value is true.
-    One(u32, bool),
+    One(Seen, bool),
     /// Several; `javac` goes on with the result of this one.
-    Many(u32),
+    Many(Seen),
     Denied(E),
     /// None fits; this many have the name.
     Wrong(usize),
@@ -49,43 +57,32 @@ pub enum Fits {
 impl Checker<'_, '_> {
     // ---- types ----
 
-    /// Is every value of the reference type `a` also one of `b`?
-    pub fn subtype(&self, a: Ty, b: Ty) -> bool {
-        if a == b || a <= T_NULL || b <= T_NULL {
-            return a == b || a == ERR || b == ERR || a == T_NULL && b > T_NULL;
-        }
-        match (self.types[a as usize], self.types[b as usize]) {
-            (_, Kind::Class(OBJECT)) => true,
-            (Kind::Class(a), Kind::Class(b)) => self.above[a as usize].contains(&b),
-            (Kind::Array(a), Kind::Array(b)) => self.subtype(a, b),
-            _ => false,
-        }
-    }
     /// Without boxes, and without narrowing a constant.
-    pub fn assignable(&self, a: Ty, b: Ty) -> bool {
+    pub fn assignable(&mut self, a: Ty, b: Ty) -> bool {
         widens(a, b) || self.subtype(a, b)
     }
-    /// Can a cast turn a value of one reference type into the other?
-    pub fn castable(&self, a: Ty, b: Ty) -> bool {
-        if self.subtype(a, b) || self.subtype(b, a) {
-            return true;
-        }
-        match (self.types[a as usize], self.types[b as usize]) {
-            (Kind::Class(a), Kind::Class(b)) => {
-                let (a_interface, b_interface) = (self.has(a, FACE), self.has(b, FACE));
-                (a_interface || b_interface) && !(self.has(a, FIN) || self.has(b, FIN))
-            }
-            (Kind::Array(a), Kind::Array(b)) => a > T_NULL && b > T_NULL && self.castable(a, b),
-            _ => false,
-        }
-    }
     /// Can a value be given to a type because it goes into a box or comes out of one?
-    pub fn loose(&self, a: Ty, b: Ty) -> bool {
+    pub fn loose(&mut self, a: Ty, b: Ty) -> bool {
         if primitive(a) {
             b > T_NULL && self.subtype(boxed(a), b)
+        } else if primitive(b) {
+            let a = self.unboxes(a);
+            a == ERR || widens(a, b)
         } else {
-            is_box(a) && primitive(b) && widens(unboxed(a), b)
+            self.unchecked(a, b)
         }
+    }
+    /// The basic type that a value of type `t` can be unboxed to; `t` itself if there is none.
+    pub fn unboxes(&self, t: Ty) -> Ty {
+        let mut u = t;
+        loop {
+            match self.types.get(u as usize) {
+                Some(Kind::Var(v)) => u = self.g.vars[*v as usize].upper,
+                Some(Kind::Mix(c)) => u = self.classes[*c as usize].direct[0],
+                _ => break,
+            }
+        }
+        if is_box(u) || u == ERR { unboxed(u) } else { t }
     }
     fn outermost(&self, mut class: u32) -> u32 {
         while class != NONE && self.classes[class as usize].outer != NONE {
@@ -200,6 +197,7 @@ impl Checker<'_, '_> {
             match self.field_in(class, name, class) {
                 Found::One(f) => {
                     self.use_here(f, class, stat, tok, n);
+                    self.ty[n] = self.this_type(class);
                     return Some(f | FIELD);
                 }
                 Found::Many => {
@@ -296,7 +294,9 @@ impl Checker<'_, '_> {
         }
         self.sym[n] = s;
         let t = if s & FIELD != 0 {
-            self.use_field(s & !FIELD)
+            let site = core::mem::replace(&mut self.ty[n], ERR);
+            let t = self.use_field(s & !FIELD);
+            self.seen(t, self.fields[(s & !FIELD) as usize].class, site)
         } else {
             let l = &self.locals[s as usize];
             if l.flags & PENDING != 0 {
@@ -326,6 +326,7 @@ impl Checker<'_, '_> {
                 }
                 None => match self.find_class(self.word(self.tok(n))) {
                     Named::Class(c) => Place::Class(c),
+                    Named::Var(v) => Place::Class(self.base(self.g.vars[v as usize].ty)),
                     Named::Later => Place::Later,
                     Named::Wrong(e) => Place::Value(self.error(e, self.tok(n))),
                     Named::None if package => Place::Package(self.word(self.tok(n))),
@@ -375,6 +376,7 @@ impl Checker<'_, '_> {
             _ if self.deep > 500 => return self.site(n, package),
             Name => match self.find_class(self.word(self.tok(n))) {
                 Named::Class(c) => Place::Class(c),
+                Named::Var(v) => Place::Class(self.base(self.g.vars[v as usize].ty)),
                 Named::Later => Place::Later,
                 Named::Wrong(e) => Place::Value(self.error(e, self.tok(n))),
                 Named::None if package => Place::Package(self.word(self.tok(n))),
@@ -454,14 +456,14 @@ impl Checker<'_, '_> {
             } else if self.env.early {
                 self.error(E::EarlyUse, tok);
             }
-            self.classes[c as usize].ty
+            self.this_type(c)
         } else if stat {
             self.error(E::NonStatic, tok)
         } else if class != self.env.class {
             let n = self.classes[self.env.class as usize].node;
             self.todo("inner classes", n)
         } else {
-            self.classes[c as usize].ty
+            self.this_type(c)
         }
     }
     /// The name after a dot: a field, or if `types` also a class, or if `package` a package.
@@ -478,13 +480,14 @@ impl Checker<'_, '_> {
             Place::Class(c) => (c, c),
             Place::Super(c) => (c, NONE),
             Place::Value(t) => match self.types[t as usize] {
-                Kind::Class(c) => (c, c),
                 Kind::Array(_) if name == self.words.length => {
                     self.sym[n] = LENGTH;
                     return Place::Value(T_INT);
                 }
                 Kind::Array(_) => return Place::Value(self.error(E::CannotResolve, tok - 1)),
                 Kind::Basic => return Place::Value(self.error(E::CannotDeref, tok - 1)),
+                _ if self.base(t) == NONE => return Place::Wrong,
+                _ => (self.base(t), self.base(t)),
             },
         };
         match self.field_in(class, name, site) {
@@ -495,6 +498,8 @@ impl Checker<'_, '_> {
                 }
                 self.sym[n] = f | FIELD;
                 let t = self.use_field(f);
+                let on = self.site_type(before);
+                let t = self.seen(t, self.fields[f as usize].class, on);
                 // Only a name, not the field of a value, is a constant.
                 if matches!(before, Place::Class(_)) {
                     self.cst[n] = self.fields[f as usize].cst
@@ -509,6 +514,19 @@ impl Checker<'_, '_> {
                 let bare = matches!(self.kind(n - 1), This | Super);
                 Place::Value(self.error(if bare { E::ResolveType } else { E::CannotResolve }, tok - 1))
             }
+        }
+    }
+    /// The type of the object that a member is taken from.
+    fn site_type(&mut self, place: Place) -> Ty {
+        match place {
+            Place::Value(t) => self.capture(t),
+            Place::Class(c) => self.classes[c as usize].ty,
+            Place::Super(c) => {
+                let here = self.this_type(self.env.class);
+                let t = self.super_type(here, c);
+                if t == ERR { self.classes[c as usize].ty } else { t }
+            }
+            _ => ERR,
         }
     }
     pub fn field_get(&mut self, n: usize) -> Ty {
@@ -642,11 +660,12 @@ impl Checker<'_, '_> {
         }
         // `super(...)` can use a protected one of another package, `new` cannot.
         let site = if n != NOWHERE && self.kind(n) == New { class } else { NONE };
-        let picked = self.pick(&all, args, site);
-        self.settle(picked, args, tok, n)
+        let on = self.this_type(class);
+        let picked = self.pick(&all, args, site, on);
+        self.settle(picked, args, tok, n).map(|s| s.m)
     }
     /// Reports a failed choice, or completes a good one.
-    fn settle(&mut self, picked: Pick, args: &[usize], tok: usize, n: usize) -> Option<u32> {
+    fn settle(&mut self, picked: Pick, args: &[usize], tok: usize, n: usize) -> Option<Seen> {
         let e = match picked {
             Pick::One(m, spread) => {
                 for (i, a) in args.iter().enumerate() {
@@ -655,7 +674,7 @@ impl Checker<'_, '_> {
                     self.fit(*a, t);
                 }
                 if n != NOWHERE {
-                    self.sym[n] = m;
+                    self.sym[n] = m.m;
                     if spread {
                         self.marks[n] |= SPREAD
                     }
@@ -673,9 +692,32 @@ impl Checker<'_, '_> {
         self.error(e, tok);
         None
     }
+    /// The method `m` of a value of type `site`.
+    pub fn seen_method(&mut self, m: u32, site: Ty) -> Seen {
+        let x = &self.methods[m as usize];
+        let class = x.class;
+        let (params, mut ret) = x.full.unwrap_or((x.params, x.ret));
+        if x.flags & STAT != 0 || self.classes[class as usize].params.is_empty() {
+            return Seen { m, params, ret };
+        }
+        let first = self.params.len();
+        for i in params.0..params.1 {
+            let t = self.seen(self.params[i], class, site);
+            self.params.push(t)
+        }
+        ret = self.seen(ret, class, site);
+        Seen {
+            m,
+            params: (first, self.params.len()),
+            ret,
+        }
+    }
+    fn params_of(&self, s: Seen) -> &[Ty] {
+        &self.params[s.params.0..s.params.1]
+    }
     /// The type of the parameter for argument `i`.
-    fn parameter(&self, m: u32, i: usize, spread: bool) -> Ty {
-        let p = self.types_of(m);
+    fn parameter(&self, m: Seen, i: usize, spread: bool) -> Ty {
+        let p = self.params_of(m);
         match p.last() {
             Some(last) if spread && i + 1 >= p.len() => match self.types[*last as usize] {
                 Kind::Array(of) => of,
@@ -685,24 +727,31 @@ impl Checker<'_, '_> {
         }
     }
     /// Does an argument fit a parameter? Constants are not narrowed here.
-    pub fn accepts(&self, n: usize, to: Ty) -> Fits {
-        let least = |parts: &[usize]| parts.iter().map(|v| self.accepts(*v, to)).fold(Fits::Yes, |a, b| if b < a { b } else { a });
+    pub fn accepts(&mut self, n: usize, to: Ty) -> Fits {
         let t = self.ty[n];
-        match self.kind(n) {
-            SwitchExpr => least(&self.results(n)),
+        let parts = match self.kind(n) {
+            SwitchExpr => self.results(n),
             Cond if t == T_MIXED || self.divided(n) => {
                 let (_, a, b) = self.arms(n);
-                least(&[a, b])
+                alloc::vec![a, b]
             }
-            _ if t == ERR || to == ERR || self.assignable(t, to) => Fits::Yes,
-            _ if self.loose(t, to) => Fits::Boxed,
-            _ => Fits::No,
+            _ if t == ERR || to == ERR || self.assignable(t, to) => return Fits::Yes,
+            _ if self.loose(t, to) => return Fits::Boxed,
+            _ => return Fits::No,
+        };
+        let mut least = Fits::Yes;
+        for p in parts {
+            let f = self.accepts(p, to);
+            if f < least {
+                least = f
+            }
         }
+        least
     }
     /// Can `m` be called with these arguments?
-    fn applies(&self, m: u32, args: &[usize], spread: bool) -> Fits {
-        let count = self.types_of(m).len();
-        if spread && (self.methods[m as usize].flags & VARIABLE == 0 || args.len() + 1 < count) || !spread && args.len() != count {
+    fn applies(&mut self, m: Seen, args: &[usize], spread: bool) -> Fits {
+        let count = self.params_of(m).len();
+        if spread && (self.methods[m.m as usize].flags & VARIABLE == 0 || args.len() + 1 < count) || !spread && args.len() != count {
             return Fits::No;
         }
         let mut all = Fits::Yes;
@@ -715,35 +764,38 @@ impl Checker<'_, '_> {
         all
     }
     /// Is `a` at least as special as `b` for this many arguments?
-    fn special(&self, a: u32, b: u32, count: usize, spread: bool) -> bool {
+    fn special(&mut self, a: Seen, b: Seen, count: usize, spread: bool) -> bool {
         let count = if spread {
-            count.max(self.types_of(a).len()).max(self.types_of(b).len())
+            count.max(self.params_of(a).len()).max(self.params_of(b).len())
         } else {
             count
         };
         (0..count).all(|i| self.assignable(self.parameter(a, i, spread), self.parameter(b, i, spread)))
     }
+    /// Is the class of one method below that of the other?
+    fn over(&self, a: u32, b: u32) -> bool {
+        let (a, b) = (self.methods[a as usize].class, self.methods[b as usize].class);
+        a != b && self.above[a as usize].contains(&b)
+    }
     /// Chooses one of the methods: first without boxes, then with them, then with arrays for extra arguments.
-    fn pick(&self, all: &[u32], args: &[usize], site: u32) -> Pick {
-        let over = |a: u32, b: u32| {
-            let (a, b) = (self.methods[a as usize].class, self.methods[b as usize].class);
-            a != b && self.above[a as usize].contains(&b)
-        };
+    /// They are members of the type `on`.
+    fn pick(&mut self, all: &[u32], args: &[usize], site: u32, on: Ty) -> Pick {
         // Of the last round: how many methods it looked at, and how many of them fit but are private.
         let mut last = None;
         let mut refused = 0;
+        let seen: Vec<Seen> = all.iter().map(|m| self.seen_method(*m, on)).collect();
         for (spread, least) in [(false, Fits::Yes), (false, Fits::Boxed), (true, Fits::Boxed)] {
             let count = all.iter().filter(|m| !spread || self.methods[**m as usize].flags & VARIABLE != 0).count();
             let mut wrong = 0;
             let mut fit = Vec::new();
-            for &m in all {
-                let x = &self.methods[m as usize];
-                if self.applies(m, args, spread) < least {
-                } else if !self.accessible(x.flags, x.class, site) {
+            for &s in &seen {
+                let (flags, class) = (self.methods[s.m as usize].flags, self.methods[s.m as usize].class);
+                if self.applies(s, args, spread) < least {
+                } else if !self.accessible(flags, class, site) {
                     wrong += 1;
-                    refused = x.flags
+                    refused = flags
                 } else {
-                    fit.push(m)
+                    fit.push(s)
                 }
             }
             if fit.is_empty() {
@@ -752,48 +804,54 @@ impl Checker<'_, '_> {
                 }
                 continue;
             }
-            let best: Vec<u32> = fit.iter().copied().filter(|a| fit.iter().all(|b| self.special(*a, *b, args.len(), spread))).collect();
+            let mut best = fit.clone();
+            best.retain(|a| fit.iter().all(|b| self.special(*a, *b, args.len(), spread)));
             // Several with the same parameters come from different supertypes.
             let Some(&first) = best.first() else { return self.many(&fit, args.len(), spread) };
-            let stat = |m: u32| self.methods[m as usize].flags & STAT != 0;
+            let stat = |m: Seen| self.methods[m.m as usize].flags & STAT != 0;
             // Static ones that are not related come from imports.
             if best[1..]
                 .iter()
-                .any(|m| self.types_of(*m) != self.types_of(first) || stat(*m) && stat(first) && !over(*m, first) && !over(first, *m))
+                .any(|m| self.params_of(*m) != self.params_of(first) || stat(*m) && stat(first) && !self.over(m.m, first.m) && !self.over(first.m, m.m))
             {
                 return self.many(&fit, args.len(), spread);
             }
-            let rank = |m: u32| {
-                let x = &self.methods[m as usize];
-                (x.flags & ABS != 0, self.has(x.class, FACE))
-            };
             let mut one = first;
             for &m in &best[1..] {
-                let (a, b) = (self.methods[m as usize].ret, self.methods[one as usize].ret);
-                if !over(one, m) && (over(m, one) || a != b && self.subtype(a, b) || (a == b || !self.subtype(b, a)) && rank(m) < rank(one)) {
+                let rank = |m: Seen| {
+                    let x = &self.methods[m.m as usize];
+                    (x.flags & ABS != 0, self.has(x.class, FACE))
+                };
+                let better = rank(m) < rank(one);
+                let (a, b) = (m.ret, one.ret);
+                if !self.over(one.m, m.m) && (self.over(m.m, one.m) || a != b && self.subtype(a, b) || (a == b || !self.subtype(b, a)) && better) {
                     one = m
                 }
             }
             return Pick::One(one, spread);
         }
         if last == Some((1, 1)) {
-            Pick::Denied(denied(refused))
-        } else {
-            Pick::Wrong(all.iter().filter(|m| !all.iter().any(|o| self.same_signature(*o, **m) && over(*o, **m))).count())
+            return Pick::Denied(denied(refused));
         }
+        let mut count = 0;
+        let class = self.base(on);
+        for m in all {
+            count += usize::from(!all.iter().any(|o| self.over(*o, *m) && self.same_signature(*o, *m, class)))
+        }
+        Pick::Wrong(count)
     }
     /// None of several methods is the best. For what comes next, `javac` takes the one with which it noticed
     /// that: it goes from each class to those above it, and there from the last method to the first.
-    fn many(&self, fit: &[u32], count: usize, spread: bool) -> Pick {
-        let mut order: Vec<u32> = Vec::new();
+    fn many(&mut self, fit: &[Seen], count: usize, spread: bool) -> Pick {
+        let mut order: Vec<Seen> = Vec::new();
         for &m in fit {
-            let before = |o: &u32| {
-                let (a, b) = (self.methods[m as usize].class, self.methods[*o as usize].class);
-                if a == b { m > *o } else { self.above[a as usize].contains(&b) }
+            let before = |o: &Seen| {
+                let (a, b) = (self.methods[m.m as usize].class, self.methods[o.m as usize].class);
+                if a == b { m.m > o.m } else { self.above[a as usize].contains(&b) }
             };
             order.insert(order.iter().position(before).unwrap_or(order.len()), m)
         }
-        let better = |a: u32, b: u32| self.special(a, b, count, spread) && !self.special(b, a, count, spread);
+        let mut better = |a: Seen, b: Seen| self.special(a, b, count, spread) && !self.special(b, a, count, spread);
         let mut open = alloc::vec![order[0]];
         for &m in &order[1..] {
             if open.iter().all(|o| better(m, *o)) {
@@ -805,7 +863,7 @@ impl Checker<'_, '_> {
         Pick::Many(open.get(1).copied().unwrap_or(open[0]))
     }
     /// The methods with a name that `site` has or inherits. Static ones of interfaces are not inherited.
-    pub fn methods_in(&self, site: u32, name: u32) -> Vec<u32> {
+    pub fn methods_in(&mut self, site: u32, name: u32) -> Vec<u32> {
         let mut all = Vec::new();
         let mut m = self.method_of.get(name as usize).copied().unwrap_or(NONE);
         while m != NONE {
@@ -823,34 +881,35 @@ impl Checker<'_, '_> {
             m = x.next
         }
         // Leave out those that another one replaces.
-        let replaced = |m: &u32| {
-            all.iter().any(|o| {
-                let (a, b) = (self.methods[*m as usize].class, self.methods[*o as usize].class);
+        let mut left = all.clone();
+        left.retain(|&m| {
+            !all.iter().any(|&o| {
+                let (a, b) = (self.methods[m as usize].class, self.methods[o as usize].class);
                 // An interface does not hide one with any number of arguments from its own subtypes.
-                let open = self.has(a, FACE) && self.has(b, FACE) && b != site && self.methods[*m as usize].flags & !self.methods[*o as usize].flags & VARIABLE != 0;
+                let open = self.has(a, FACE) && self.has(b, FACE) && b != site && self.methods[m as usize].flags & !self.methods[o as usize].flags & VARIABLE != 0;
                 a != b
                     && !open
-                    && self.same_signature(*m, *o)
                     && (self.above[b as usize].contains(&a)
                         || a == OBJECT
-                        || b != OBJECT && self.has(a, FACE) && !self.has(b, FACE) && self.methods[*o as usize].flags & ABS == 0)
+                        || b != OBJECT && self.has(a, FACE) && !self.has(b, FACE) && self.methods[o as usize].flags & ABS == 0)
+                    && self.same_signature(o, m, site)
             })
-        };
-        all.iter().copied().filter(|m| !replaced(m)).collect()
+        });
+        left
     }
     /// Does the current class inherit another method instead of `m`, which the interface `c` has?
-    fn replaced_for(&self, m: u32, c: u32) -> bool {
+    fn replaced_for(&mut self, m: u32, c: u32) -> bool {
         let x = &self.classes[self.env.class as usize];
+        let direct: Vec<u32> = core::iter::once(x.sup).chain(x.interfaces.iter().copied()).collect();
         let owner = self.methods[m as usize].class;
-        core::iter::once(&x.sup).chain(&x.interfaces).any(|s| {
-            *s != c && *s != NONE && {
-                let above = &self.above[*s as usize];
-                above.contains(&owner)
-                    && self.methods_in(*s, self.methods[m as usize].name).iter().any(|o| {
-                        let k = self.methods[*o as usize].class;
-                        k != owner && self.above[k as usize].contains(&owner) && self.same_signature(*o, m)
-                    })
-            }
+        direct.into_iter().any(|s| {
+            s != c
+                && s != NONE
+                && self.above[s as usize].contains(&owner)
+                && self.methods_in(s, self.methods[m as usize].name).into_iter().any(|o| {
+                    let k = self.methods[o as usize].class;
+                    k != owner && self.above[k as usize].contains(&owner) && self.same_signature(o, m, s)
+                })
         })
     }
     /// Does `javac` look for abstract methods of `class` in `site`? Not in an interface without default methods
@@ -873,10 +932,11 @@ impl Checker<'_, '_> {
         self.methods.iter().any(|m| m.class == class && m.flags & DEFAULTS != 0)
     }
     /// The static methods with a name that the file imports.
-    fn imported(&self, name: u32) -> Vec<u32> {
+    fn imported(&mut self, name: u32) -> Vec<u32> {
         for all in [false, true] {
             let mut found: Vec<u32> = Vec::new();
-            for &(class, member) in &self.imports[self.env.file].members {
+            for i in 0..self.imports[self.env.file].members.len() {
+                let (class, member) = self.imports[self.env.file].members[i];
                 if member == if all { NONE } else { name } {
                     for m in self.methods_in(class, name) {
                         let x = &self.methods[m as usize];
@@ -928,24 +988,30 @@ impl Checker<'_, '_> {
             class = match place {
                 Place::Class(c) | Place::Super(c) => c,
                 Place::Value(t) => match self.types[t as usize] {
-                    Kind::Class(c) => c,
                     Kind::Array(_) => {
                         array = t;
                         OBJECT
                     }
                     Kind::Basic => return self.error(E::CannotDeref, at),
+                    _ if self.base(t) == NONE => return ERR,
+                    _ => self.base(t),
                 },
                 _ => return ERR,
             };
             all = self.methods_in(class, name);
         }
+        let on = match place {
+            _ if class == NONE => T_OBJECT,
+            _ if alone => self.this_type(class),
+            _ => self.site_type(place),
+        };
         if wrong {
             // `javac` still sees that the only methods which could be meant need an object.
-            let mut fit = all
-                .iter()
-                .filter(|m| [false, true].iter().any(|s| self.applies(**m, args, *s) != Fits::No))
-                .peekable();
-            if matches!(place, Place::Class(_)) && fit.peek().is_some() && fit.all(|m| self.methods[*m as usize].flags & STAT == 0) {
+            all.retain(|m| {
+                let m = self.seen_method(*m, on);
+                [false, true].iter().any(|s| self.applies(m, args, *s) != Fits::No)
+            });
+            if matches!(place, Place::Class(_)) && !all.is_empty() && all.iter().all(|m| self.methods[*m as usize].flags & STAT == 0) {
                 self.error(E::NonStatic, at);
             }
             return ERR;
@@ -961,7 +1027,7 @@ impl Checker<'_, '_> {
         // An array's own `clone` is public.
         let copies = array != ERR && name == self.words.clone && args.is_empty();
         let picked = if copies {
-            Pick::One(all[0], false)
+            Pick::One(self.seen_method(all[0], on), false)
         } else {
             let site = match place {
                 // What a class inherits it can use through `super`.
@@ -969,16 +1035,16 @@ impl Checker<'_, '_> {
                 _ if class == NONE => self.env.class,
                 _ => class,
             };
-            self.pick(&all, args, site)
+            self.pick(&all, args, site, on)
         };
         if matches!(picked, Pick::One(..)) && class != NONE && self.print_plain(n, class, name, args) {
             return T_VOID;
         }
-        let Some(m) = self.settle(picked, args, at, n) else {
+        let Some(Seen { m, ret, .. }) = self.settle(picked, args, at, n) else {
             return ERR;
         };
         let x = &self.methods[m as usize];
-        let (flags, ret, owner) = (x.flags, x.ret, x.class);
+        let (flags, owner) = (x.flags, x.class);
         if owner == OBJECT && !copies && matches!(self.p.names.get(name), b"clone" | b"finalize" | b"wait") {
             return self.todo("exceptions", n); // each declares one that has to be caught
         }

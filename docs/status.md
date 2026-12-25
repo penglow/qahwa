@@ -1,6 +1,6 @@
 # Status
 
-**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestone 2 is being built: steps 1 to 10 and 12 are done; the findings of the reviews of step 13 are fixed. Only the hour of random programs of step 11 is left, and it is put off. Milestone 3 is being built: step 1 is done. This page is updated after every step.
+**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestone 2 is being built: steps 1 to 10 and 12 are done; the findings of the reviews of step 13 are fixed. Only the hour of random programs of step 11 is left, and it is put off. Milestone 3 is being built: steps 1 and 2 are done. This page is updated after every step.
 
 ## Milestone 1
 
@@ -43,8 +43,9 @@ The [plan](milestone-3.md) is written, with new measurements of lists and inner 
 
 | Step | State |
 |---|---|
-| 1 Tests first | done: 65 programs in `tests/boxes`, `tests/generics`, `tests/inner` and `tests/lists`, 454 more small programs in `tests/snippets.txt`, and [a table of rules and gaps](../tests/generics/RULES.md) |
-| 2 Boxes | next |
+| 1 Tests first | done: 70 programs in `tests/boxes`, `tests/generics`, `tests/inner` and `tests/lists`, 454 more small programs in `tests/snippets.txt`, and [a table of rules and gaps](../tests/generics/RULES.md) |
+| 2 Boxes | done: `Integer`, `Long`, `Double`, `Character`, `Boolean`, `Byte`, `Short` and `Float` are classes with objects under `Number`, with the JDK's shared small values, and values go into boxes and come out of them everywhere. 13 of the 16 programs in `tests/boxes` pass; Conversions, Overloads and OwnNumber use `Comparable<...>` and wait for step 5. `tools/snippets check`: 3,792 small programs, no difference, 448 use later features. `tools/compare/failures` has 191 new failures with boxes (what is null, and on which line): no difference. `tools/compare/methods Library` sends random values through the methods of the boxes. `tools/fuzz/calls.py` has overloads with boxes: 26,000 programs, no difference. The random programs use boxes, and found eight kinds of mistakes, all fixed; the last 8,850 gave no difference. The compiler has 309 KB, and the limit is now 312 |
+| 3 Types | next |
 
 ## Done before
 
@@ -54,7 +55,7 @@ The [plan](milestone-3.md) is written, with new measurements of lists and inner 
 
 ## Known problems
 
-- Lines of the JDK's own code in a stack trace are only printed for `charAt`, `substring`, `subSequence`, `StringBuilder`'s `charAt`, `setCharAt` and `deleteCharAt`, `parseInt`, `parseLong`, `parseDouble` and `arraycopy`. For other methods of the library the trace starts with the program's own line.
+- Lines of the JDK's own code in a stack trace are only printed for `charAt`, `substring`, `subSequence`, `StringBuilder`'s `charAt`, `setCharAt` and `deleteCharAt`, `parseInt`, `parseLong`, `parseDouble` and the same for the other boxes, `valueOf` of a text, and `arraycopy`. For other methods of the library the trace starts with the program's own line.
 - `split` understands the common part of regular expressions. Back references, flags such as `(?i)`, `\p{..}`, possessive loops and `&&` in classes stop the program with an `UnsupportedOperationException` that says so, and so do patterns that are wrong, where Java has a `PatternSyntaxException`. `\b` does not know the marks that stand on top of a letter.
 - `toLowerCase` of a capital sigma decides about the end of a word by a simple rule. Next to Asian or rare scripts the JDK sometimes decides otherwise.
 - `StringBuilder.capacity()` differs once a character above 255 was added.

@@ -71,6 +71,7 @@ errors! {
     InvalidYield "invalid.yield";
     TooDeep "qahwa.too.deep";
     TooLarge "qahwa.too.large";
+    TooComplex "qahwa.too.complex";
     ImplicitPackage "implicit.class.should.not.have.package.declaration";
     DoesNotExist "doesnt.exist";
     CannotDeref "cant.deref";
@@ -179,5 +180,17 @@ errors! {
     ArrayAndVariable "array.and.varargs";
     VariableOldArray "varargs.and.old.array.syntax";
     VariableLast "varargs.must.be.last";
+    TypeCount "wrong.number.type.args";
+    NoTypeParameters "type.doesnt.take.params";
+    TypeBounds "not.within.bounds";
+    VariableBounds "type.var.may.not.be.followed.by.other.bounds";
+    MissingArguments "improperly.formed.type.param.missing";
+    RawOuter "improperly.formed.type.inner.raw.param";
+    StaticOfGeneric "cant.select.static.class.from.param.type";
+    TwoArguments "cant.inherit.diff.arg";
+    GenericArray "generic.array.creation";
+    UnsafeTest "instanceof.reifiable.not.safe";
+    SameErasure "name.clash.same.erasure";
+    SameErasureAbove "name.clash.same.erasure.no.override";
     UnassignedDefault "var.not.initialized.in.default.constructor";
 }

@@ -2,7 +2,8 @@
 use crate::check::*;
 use crate::errors::Error as E;
 use crate::fold::*;
-use crate::resolve::{Found, Place};
+use crate::generic::{ANY, EXTENDS, SUPER};
+use crate::resolve::{Found, Place, Seen};
 use crate::tok::*;
 use crate::tree::*;
 use alloc::vec::Vec;
@@ -34,6 +35,8 @@ pub fn jdk_has(key: &[u8], name: &[u8]) -> bool {
 #[derive(Clone, Copy, PartialEq)]
 pub enum Named {
     Class(u32),
+    /// A type parameter.
+    Var(u32),
     /// The JDK has it, but we do not yet.
     Later,
     /// Several, or one that is private.
@@ -182,10 +185,21 @@ impl Checker<'_, '_> {
     }
     /// What a simple name of a type means in the current class.
     pub fn find_class(&mut self, name: u32) -> Named {
-        let mut c = self.env.class;
+        if let Some(v) = self.var_named(&self.env.vars, name) {
+            return Named::Var(v);
+        }
+        let (mut c, mut stat) = (self.env.class, self.env.stat);
         let mut denied = Named::None;
         while c != NONE {
             let found = self.member_class(c, name);
+            let x = &self.classes[c as usize];
+            // The class's own member classes come before its parameters, and those before inherited ones.
+            if let Some(v) = self.var_named(&x.params[..x.own], name)
+                && !matches!(found, Named::Class(m) if self.classes[m as usize].outer == c)
+            {
+                return if stat { Named::Wrong(E::NonStatic) } else { Named::Var(v) };
+            }
+            stat |= x.flags & STAT != 0;
             match found {
                 Named::None => {}
                 Named::Wrong(E::Access | E::NotPublic) => denied = found,
@@ -242,6 +256,9 @@ impl Checker<'_, '_> {
             }
         }
         later
+    }
+    fn var_named(&self, vars: &[u32], name: u32) -> Option<u32> {
+        vars.iter().copied().find(|v| self.g.vars[*v as usize].name == name)
     }
     fn library_file(&self) -> bool {
         self.env.file >= self.library
@@ -392,11 +409,105 @@ impl Checker<'_, '_> {
                     }
                 }
                 Anno => self.notes.push(c),
-                TypeParams => _ = self.todo("generics", c),
+                TypeParams => self.typed = c,
                 _ => return mods,
             }
             *i += 1
         }
+    }
+    /// Makes the variables for the type parameters of a declaration whose head was just read.
+    fn type_params(&mut self) -> Vec<u32> {
+        let n = core::mem::replace(&mut self.typed, NOWHERE);
+        let mut vars = Vec::new();
+        if n == NOWHERE {
+            return vars;
+        }
+        if !self.library_file() {
+            self.todo("generics", n);
+        }
+        let (from, to) = self.open(n);
+        for i in from..to {
+            let p = self.kids[i];
+            let tok = self.tok(p);
+            if self.var_named(&vars, self.word(tok)).is_some() {
+                self.error(E::AlreadyDefined, tok);
+            }
+            let v = self.new_var(self.word(tok));
+            self.sym[p] = v;
+            vars.push(v)
+        }
+        self.done(from);
+        vars
+    }
+    /// Reads the bounds of the type parameters of the declaration `n`.
+    fn bounds(&mut self, n: usize) {
+        let (from, to) = self.open(n);
+        let list = (from..to).map(|i| self.kids[i]).find(|c| self.kind(*c) == TypeParams);
+        self.done(from);
+        let Some(list) = list else { return };
+        let (from, to) = self.open(list);
+        for i in from..to {
+            let p = self.kids[i];
+            if self.p.tree.size(p) == 1 {
+                continue;
+            }
+            if self.kind(p - 1) != Extends {
+                self.todo("annotations on types", p);
+                continue;
+            }
+            let mut all: Vec<Ty> = Vec::new();
+            let (a, b) = self.open(p - 1);
+            for j in a..b {
+                let n = self.kids[j];
+                let t = self.type_of(n);
+                let tok = self.type_place(n);
+                let class = self.base(t);
+                let e = match self.types[t as usize] {
+                    _ if t == ERR => continue,
+                    Kind::Var(_) if b > a + 1 => E::VariableBounds,
+                    Kind::Var(_) => {
+                        all.push(t);
+                        continue;
+                    }
+                    Kind::Class(_) | Kind::Of(..) if j > a && !self.has(class, FACE) => E::NotInterface,
+                    Kind::Class(_) | Kind::Of(..) if all.iter().any(|x| self.base(*x) == class) => E::RepeatedInterface,
+                    Kind::Class(_) | Kind::Of(..) => {
+                        all.push(t);
+                        continue;
+                    }
+                    _ => E::TypeNeeded,
+                };
+                // At the second bound if the first is a variable.
+                let tok = if e == E::VariableBounds { self.type_place(self.kids[a + 1]) } else { tok };
+                self.error(e, tok);
+                break;
+            }
+            self.done(a);
+            let v = self.sym[p];
+            // Without a bound that can be used nothing is known about its values.
+            self.g.vars[v as usize].upper = if all.is_empty() { ERR } else { self.mix(&all) };
+        }
+        for i in from..to {
+            // A variable above itself.
+            let first = self.sym[self.kids[i]];
+            let mut v = first;
+            for _ in from..to {
+                let Kind::Var(u) = self.types[self.g.vars[v as usize].upper as usize] else { break };
+                v = u;
+                if v == first {
+                    self.error(E::CyclicClass, self.tok(self.kids[i]));
+                    for j in from..to {
+                        let v = self.sym[self.kids[j]];
+                        self.g.vars[v as usize].upper = ERR
+                    }
+                }
+            }
+        }
+        self.done(from);
+    }
+    /// The token where `javac` puts an error about a type.
+    pub fn type_place(&self, n: usize) -> usize {
+        if self.kind(n) == TyQual { self.tok(n) - 1 } else { self.tok(n) }
     }
     /// Enters a class and the classes inside it.
     fn enter(&mut self, n: usize, file: usize, outer: u32) {
@@ -457,7 +568,14 @@ impl Checker<'_, '_> {
         }
         let mut body = Vec::new();
         self.p.tree.children(self.kids[to - 1], &mut body);
+        let mut params = self.type_params();
+        let own = params.len();
+        if member && flags & STAT == 0 {
+            params.extend_from_slice(&self.classes[outer as usize].params)
+        }
         let id = self.new_class(Class {
+            params,
+            own,
             name,
             package,
             tok,
@@ -630,12 +748,11 @@ impl Checker<'_, '_> {
     }
     /// Can `import static` name this member?
     fn static_member(&mut self, class: u32, name: u32) -> bool {
-        let fits = |flags: u16, of: u32| flags & STAT != 0 && self.accessible(flags, of, class);
         matches!(self.find_field(class, name, class, STAT), Found::One(_) | Found::Many)
-            || self
-                .methods_in(class, name)
-                .iter()
-                .any(|m| fits(self.methods[*m as usize].flags, self.methods[*m as usize].class))
+            || self.methods_in(class, name).iter().any(|m| {
+                let x = &self.methods[*m as usize];
+                x.flags & STAT != 0 && self.accessible(x.flags, x.class, class)
+            })
             || self.imported_class(class, name, true) != Named::None
     }
     /// Does the JDK have a member of this name in a class of the library, or in one it extends?
@@ -693,47 +810,22 @@ impl Checker<'_, '_> {
     // ---- types ----
 
     pub fn array(&mut self, of: Ty, n: usize) -> Ty {
-        if of == ERR {
-            return ERR;
-        }
         if of == T_VOID {
             return self.error(E::StartOfExpr, self.tok(n));
         }
-        if self.arrays[of as usize] == 0 {
-            let (mut dims, mut t) = (1, of);
-            while let Kind::Array(e) = self.types[t as usize] {
-                (dims, t) = (dims + 1, e)
-            }
-            if dims > 255 {
-                return self.todo("an array with this many dimensions", n);
-            }
-            let id = self.new_type(Kind::Array(of));
-            self.arrays[of as usize] = id
+        let (mut dims, mut t) = (1, of);
+        while let Kind::Array(e) = self.types[t as usize] {
+            (dims, t) = (dims + 1, e)
         }
-        self.arrays[of as usize]
-    }
-    pub fn new_type(&mut self, k: Kind) -> Ty {
-        self.types.push(k);
-        self.arrays.push(0);
-        self.types.len() as Ty - 1
-    }
-    /// The type of a class, once its name is known.
-    pub fn named(&mut self, found: Named, n: usize) -> Ty {
-        match found {
-            Named::Class(c) => {
-                if self.classes[c as usize].state == 0 && !self.env.header {
-                    self.header(c)
-                }
-                self.classes[c as usize].ty
-            }
-            Named::Later => self.todo("this class of the library", n),
-            Named::Wrong(e) => self.error(e, self.tok(n)),
-            Named::None => ERR,
+        if dims > 255 {
+            return self.todo("an array with this many dimensions", n);
         }
+        self.array_of(of)
     }
     /// A type in the source.
     pub fn type_of(&mut self, n: usize) -> Ty {
-        match self.kind(n) {
+        self.here = n;
+        let t = match self.kind(n) {
             TyVoid => T_VOID,
             TyPrim => match self.p.toks.kind(self.tok(n)) {
                 BYTE => T_BYTE,
@@ -746,37 +838,94 @@ impl Checker<'_, '_> {
                 _ => T_BOOL,
             },
             TyName if (W_VAR..=W_PERMITS).contains(&self.word(self.tok(n))) => self.error(E::RestrictedUse, self.tok(n)),
-            TyName => match self.find_class(self.word(self.tok(n))) {
-                Named::None => {
-                    let e = if self.env.header && self.env.class == NONE {
-                        E::ResolveType
-                    } else {
-                        E::CannotResolve
-                    };
-                    self.error(e, self.tok(n))
-                }
-                found => self.named(found, n),
-            },
-            TyQual => match self.qualifier(n) {
-                Place::Class(c) => self.named(Named::Class(c), n),
-                Place::Later => self.named(Named::Later, n),
-                _ => ERR,
-            },
+            TyName | TyQual | TyArgs => self.named_type(n),
             TyArray => {
                 let of = self.type_of(n - 1);
                 self.array(of, n)
             }
-            TyArgs => self.todo("generics", n),
+            Wild => self.wild(ANY, T_OBJECT),
+            k @ (WildExt | WildSup) => {
+                let of = self.type_of(n - 1);
+                if primitive(of) {
+                    self.error(E::TypeNeeded, self.tok(n - 1))
+                } else {
+                    self.wild(if k == WildExt { EXTENDS } else { SUPER }, of)
+                }
+            }
             _ => self.todo("this type", n),
+        };
+        self.ty[n] = t;
+        t
+    }
+    /// A type that is named, with or without arguments.
+    fn named_type(&mut self, n: usize) -> Ty {
+        let (place, args) = self.qualifier(n);
+        let c = match place {
+            Place::Class(c) => c,
+            Place::Value(t) => return t,
+            Place::Later => return self.todo("this class of the library", n),
+            Place::Package(_) => {
+                let e = if self.env.header && self.env.class == NONE {
+                    E::ResolveType
+                } else {
+                    E::CannotResolve
+                };
+                return self.error(e, self.tok(n));
+            }
+            _ => return ERR,
+        };
+        if self.classes[c as usize].state == 0 && !self.env.header {
+            self.header(c)
         }
+        let x = &self.classes[c as usize];
+        if args.len() == x.params.len() {
+            return self.generic(c, &args);
+        }
+        // `A<String>.B` without the arguments of `B`.
+        if x.own > 0 && self.kind(n) == TyQual && (n + 1 - self.p.tree.size(n)..n).any(|m| self.kind(m) == TyArgs) {
+            return self.error(E::MissingArguments, self.tok(n) - 1);
+        }
+        x.ty
+    }
+    /// The arguments that the parameters of `class` and of those around it have in the code here.
+    /// `None` if there is no object of them.
+    fn args_here(&mut self, class: u32) -> Option<Vec<Ty>> {
+        let (mut c, mut stat) = (self.env.class, self.env.stat);
+        while c != NONE {
+            let t = self.this_type(c);
+            let s = self.super_type(t, class);
+            if s != ERR {
+                return (!stat).then(|| self.args(s).to_vec());
+            }
+            stat |= self.has(c, STAT);
+            c = self.classes[c as usize].outer
+        }
+        Some(Vec::new())
     }
     /// A name in front of a dot in a type: a class, or else a package. For the whole type, `n` is the last part.
-    fn qualifier(&mut self, n: usize) -> Place {
+    /// A class comes with the arguments known for it: all, only those of the classes around it, or none. A type
+    /// parameter is a value.
+    fn qualifier(&mut self, n: usize) -> (Place, Vec<Ty>) {
         let tok = self.tok(n);
+        if self.kind(n) == TyArgs {
+            return self.with_args(n);
+        }
         let name = self.word(tok);
+        let none = Vec::new();
         if self.kind(n) == TyName {
-            return match self.find_class(name) {
-                Named::Class(c) => Place::Class(c),
+            let place = match self.find_class(name) {
+                Named::Class(c) => {
+                    let x = &self.classes[c as usize];
+                    if x.params.len() == x.own {
+                        return (Place::Class(c), none);
+                    }
+                    if let Some(args) = self.args_here(x.outer) {
+                        return (Place::Class(c), args);
+                    }
+                    self.error(E::NonStatic, tok);
+                    Place::Wrong
+                }
+                Named::Var(v) => Place::Value(self.g.vars[v as usize].ty),
                 Named::Later => Place::Later,
                 Named::Wrong(e) => {
                     self.error(e, tok);
@@ -784,20 +933,88 @@ impl Checker<'_, '_> {
                 }
                 Named::None => Place::Package(name),
             };
+            return (place, none);
         }
         if self.kind(n) == TyQual && matches!(self.kind(n - 1), TyPrim | TyArray) {
             self.type_of(n - 1);
             self.error(if self.kind(n - 1) == TyPrim { E::CannotDeref } else { E::CannotResolve }, tok - 1);
-            return Place::Wrong;
+            return (Place::Wrong, none);
         }
-        if self.kind(n) != TyQual || !matches!(self.kind(n - 1), TyName | TyQual) || self.p.tree.size(n) != self.p.tree.size(n - 1) + 1 {
+        if self.kind(n) != TyQual || !matches!(self.kind(n - 1), TyName | TyQual | TyArgs) || self.p.tree.size(n) != self.p.tree.size(n - 1) + 1 {
             self.todo("this type", n);
-            return Place::Wrong;
+            return (Place::Wrong, none);
         }
-        let before = self.qualifier(n - 1);
+        let (before, args) = self.qualifier(n - 1);
         // The parent of a type name is another name, or it is the whole type.
         let inner = self.kind(n + 1) == TyQual && self.p.tree.size(n + 1) == self.p.tree.size(n) + 1;
-        self.inside(before, name, tok - 1, inner)
+        let before = match before {
+            Place::Value(t) => Place::Class(self.base(t)),
+            p => p,
+        };
+        let place = self.inside(before, name, tok - 1, inner);
+        if let (Place::Class(q), Place::Class(c)) = (before, place) {
+            let whole = args.len() == self.classes[q as usize].params.len();
+            if self.has(c, STAT) {
+                if (n + 1 - self.p.tree.size(n)..n).any(|m| self.kind(m) == TyArgs) {
+                    self.error(E::StaticOfGeneric, tok - 1);
+                    return (Place::Wrong, none);
+                }
+            } else if whole && !args.is_empty() {
+                let t = self.generic(q, &args);
+                let t = self.super_type(t, self.classes[c as usize].outer);
+                return (place, self.args(t).to_vec());
+            }
+        }
+        (place, none)
+    }
+    /// A class with its type arguments.
+    fn with_args(&mut self, n: usize) -> (Place, Vec<Ty>) {
+        if !self.library_file() {
+            self.todo("generics", n);
+        }
+        let tok = self.tok(n);
+        let (from, to) = self.open(n);
+        let base = self.kids[from];
+        let (place, around) = self.qualifier(base);
+        let mut args = Vec::new();
+        for i in from + 1..to {
+            let a = self.kids[i];
+            if self.kind(a) == Diamond {
+                self.done(from);
+                self.todo("<>", a);
+                return (Place::Wrong, around);
+            }
+            let t = self.type_of(a);
+            args.push(if primitive(t) || t == T_VOID { self.error(E::TypeNeeded, self.tok(a)) } else { t })
+        }
+        self.done(from);
+        let class = match place {
+            Place::Class(c) => c,
+            Place::Value(_) => {
+                self.error(E::TypeNeeded, self.tok(base));
+                return (Place::Wrong, args);
+            }
+            Place::Package(_) => {
+                self.named_type(base);
+                return (Place::Wrong, args);
+            }
+            p => return (p, args),
+        };
+        let x = &self.classes[class as usize];
+        let e = if x.own == 0 {
+            E::NoTypeParameters
+        } else if x.own != args.len() {
+            E::TypeCount
+        } else if x.own + around.len() != x.params.len() {
+            E::RawOuter
+        } else if args.contains(&ERR) {
+            return (Place::Wrong, args);
+        } else {
+            args.extend(around);
+            return (place, args);
+        };
+        self.error(e, tok);
+        (Place::Wrong, args)
     }
     /// The class `name` in a class or package. If a package may follow, an unknown name is one.
     pub fn inside(&mut self, before: Place, name: u32, dot: usize, package: bool) -> Place {
@@ -854,7 +1071,9 @@ impl Checker<'_, '_> {
         self.classes[class as usize].state = 1;
         let after = self.fresh.len();
         let mut sup = if class == OBJECT { NONE } else { OBJECT };
-        let mut interfaces = Vec::new();
+        let (mut interfaces, mut direct) = (Vec::new(), Vec::new());
+        let x = &self.classes[class as usize];
+        let own = x.params[..x.own].to_vec();
         let errors = self.p.errors.len();
         if !implicit {
             let interface = self.has(class, FACE);
@@ -867,19 +1086,22 @@ impl Checker<'_, '_> {
                 }
                 let (a, b) = self.open(c);
                 for j in a..b {
+                    let stat = self.has(class, STAT);
                     let env = core::mem::replace(
                         &mut self.env,
                         Env {
                             class: outer,
                             file,
                             header: true,
+                            stat,
+                            vars: own.clone(),
                             ..Env::default()
                         },
                     );
                     let n = self.kids[j];
                     let t = self.type_of(n);
-                    let place = if self.kind(n) == TyQual { self.tok(n) - 1 } else { self.tok(n) };
-                    if let Kind::Class(s) = self.types[t as usize] {
+                    let place = self.type_place(n);
+                    if let Kind::Class(s) | Kind::Of(s, _) = self.types[t as usize] {
                         let before = self.p.errors.len();
                         if k == Implements && self.classes[s as usize].flags & FACE == 0 {
                             self.error(E::NotInterface, place);
@@ -900,14 +1122,16 @@ impl Checker<'_, '_> {
                             } else if interfaces.contains(&s) {
                                 self.error(E::RepeatedInterface, place);
                             } else {
-                                interfaces.push(s)
+                                interfaces.push(s);
+                                direct.push(t)
                             }
                         } else if f & FACE != 0 {
                             self.error(E::NotClass, place);
                         } else if f & FIN != 0 {
                             self.error(E::FinalClass, place);
                         } else {
-                            sup = s
+                            sup = s;
+                            direct.insert(0, t)
                         }
                     } else if t != ERR {
                         self.error(E::TypeNeeded, place);
@@ -919,10 +1143,11 @@ impl Checker<'_, '_> {
             self.done(from);
         }
         if self.p.errors.len() > errors {
-            (sup, interfaces) = (OBJECT, Vec::new())
+            (sup, interfaces) = (OBJECT, Vec::new());
+            direct.clear()
         }
         let c = &mut self.classes[class as usize];
-        (c.sup, c.interfaces) = (sup, interfaces);
+        (c.sup, c.interfaces, c.direct) = (sup, interfaces, direct);
         let mut above = self.all_above(class);
         let mut links = 0;
         let mut s = sup;
@@ -937,6 +1162,21 @@ impl Checker<'_, '_> {
         self.above[class as usize] = above;
         self.classes[class as usize].rank = self.rank(class);
         self.classes[class as usize].state = 2;
+        if self.above[class as usize].iter().any(|c| !self.classes[*c as usize].params.is_empty()) {
+            self.set_supers(class)
+        }
+        if !own.is_empty() {
+            let env = Env {
+                class: outer,
+                file,
+                stat: self.has(class, STAT),
+                vars: own,
+                ..Env::default()
+            };
+            let env = core::mem::replace(&mut self.env, env);
+            self.bounds(node);
+            self.env = env
+        }
         self.deep -= 1;
         // `javac` reads the members of a class, then those of its supertypes, then goes on with what waited.
         if !self.classes[class as usize].library {
@@ -1004,6 +1244,7 @@ impl Checker<'_, '_> {
                 Field => {
                     let mods = self.head(&mut i);
                     self.annotated(false);
+                    self.env.stat = interface || mods >> STATIC & 1 != 0;
                     let ty = self.type_of(self.kids[i]);
                     let mut flags = Self::flags(mods);
                     for j in i + 1..to {
@@ -1027,6 +1268,12 @@ impl Checker<'_, '_> {
                         }
                     }
                     let mut flags = Self::flags(mods);
+                    self.env.stat = flags & STAT != 0;
+                    let vars = self.type_params();
+                    if !vars.is_empty() {
+                        self.env.vars = vars.clone();
+                        self.bounds(n)
+                    }
                     let mut ret = T_VOID;
                     let mut name = self.words.init;
                     let result = self.kids[i];
@@ -1082,10 +1329,12 @@ impl Checker<'_, '_> {
                         body,
                         params: (first, self.params.len()),
                         ret,
+                        vars,
                         flags,
                         over,
                         ..Method::default()
                     });
+                    self.env.vars.clear()
                 }
                 _ => _ = self.todo("this member", n),
             }
@@ -1269,7 +1518,8 @@ impl Checker<'_, '_> {
         let mut o = self.method_of[m.name as usize];
         while o != NONE {
             let other = &self.methods[o as usize];
-            if other.class == m.class && self.params[other.params.0..other.params.1] == self.params[m.params.0..m.params.1] {
+            if other.class == m.class && other.vars.is_empty() && m.vars.is_empty() && self.params[other.params.0..other.params.1] == self.params[m.params.0..m.params.1]
+            {
                 let e = if (other.flags ^ m.flags) & VARIABLE != 0 {
                     E::ArrayAndVariable
                 } else {
@@ -1299,10 +1549,68 @@ impl Checker<'_, '_> {
 
     // ---- what a class owes its supertypes ----
 
-    /// Do two methods have the same name and parameters?
-    pub fn same_signature(&self, a: u32, b: u32) -> bool {
-        let (a, b) = (&self.methods[a as usize], &self.methods[b as usize]);
-        a.name == b.name && self.params[a.params.0..a.params.1] == self.params[b.params.0..b.params.1]
+    /// Two methods as members of `site`, the second one with the type parameters of the first. `None` if they
+    /// differ in these.
+    fn pair(&mut self, a: u32, b: u32, site: u32) -> (Seen, Option<Seen>) {
+        let on = self.this_type(site);
+        let (x, mut y) = (self.seen_method(a, on), self.seen_method(b, on));
+        let from = self.methods[b as usize].vars.clone();
+        if from.is_empty() && self.methods[a as usize].vars.is_empty() {
+            return (x, Some(y));
+        }
+        let vars = self.methods[a as usize].vars.clone();
+        if from.len() != vars.len() {
+            return (x, None);
+        }
+        let to: Vec<Ty> = vars.iter().map(|v| self.g.vars[*v as usize].ty).collect();
+        for (v, w) in vars.iter().zip(&from) {
+            let upper = self.g.vars[*w as usize].upper;
+            let upper = self.seen(upper, self.methods[b as usize].class, on);
+            let upper = self.subst(upper, &from, &to);
+            if !self.same(self.g.vars[*v as usize].upper, upper) {
+                return (x, None);
+            }
+        }
+        let first = self.params.len();
+        for i in y.params.0..y.params.1 {
+            let t = self.subst(self.params[i], &from, &to);
+            self.params.push(t)
+        }
+        y.params = (first, self.params.len());
+        y.ret = self.subst(y.ret, &from, &to);
+        (x, Some(y))
+    }
+    /// Does `a` have the name and parameters of `b`, or what is left of these at run time? Both as members of
+    /// `site`.
+    pub fn same_signature(&mut self, a: u32, b: u32, site: u32) -> bool {
+        let (x, y) = (&self.methods[a as usize], &self.methods[b as usize]);
+        if x.name != y.name || x.params.1 - x.params.0 != y.params.1 - y.params.0 {
+            return false;
+        }
+        let plain = |m: &Method| m.vars.is_empty() && self.classes[m.class as usize].params.is_empty();
+        if plain(x) && plain(y) {
+            let types = |m: &Method| {
+                let p = m.full.map_or(m.params, |f| f.0);
+                &self.params[p.0..p.1]
+            };
+            let (p, q) = (types(x), types(y));
+            if p == q || !q.iter().any(|t| self.is_generic(*t)) {
+                return p == q;
+            }
+        }
+        let start = self.params.len();
+        let (s, t) = self.pair(a, b, site);
+        let count = s.params.1 - s.params.0;
+        let same = t.is_some_and(|t| (0..count).all(|i| self.same(self.params[s.params.0 + i], self.params[t.params.0 + i])));
+        let on = self.this_type(site);
+        let t = self.seen_method(b, on);
+        let same = same
+            || (0..count).all(|i| {
+                let left = self.erased(self.params[t.params.0 + i]);
+                self.params[s.params.0 + i] == left
+            });
+        self.params.truncate(start);
+        same
     }
     /// Can a method of a subclass replace `m`? Private ones cannot be replaced, nor can static ones of
     /// interfaces, nor package-private ones from another package.
@@ -1314,53 +1622,55 @@ impl Checker<'_, '_> {
             && (x.flags & (PUB | PROT) != 0 || self.classes[x.class as usize].package == self.classes[by as usize].package)
     }
     /// The methods of all supertypes, not of the class itself, that `m` would replace in `class`.
-    pub fn replaced(&self, m: u32, class: u32) -> Vec<u32> {
+    pub fn replaced(&mut self, m: u32, class: u32) -> Vec<u32> {
         // Superclasses first.
-        let place = |m: u32| self.above[class as usize].iter().position(|c| *c == self.methods[m as usize].class);
+        let place = |c: &Self, m: u32| c.above[class as usize].iter().position(|x| *x == c.methods[m as usize].class);
         let mut found: Vec<u32> = Vec::new();
         let own = self.methods[m as usize].class;
         let mut o = self.method_of[self.methods[m as usize].name as usize];
         while o != NONE {
             let x = &self.methods[o as usize];
+            let next = x.next;
             let inherited = if x.class == OBJECT && self.has(class, FACE) {
                 x.flags & PUB != 0
             } else {
                 self.above[class as usize].contains(&x.class)
             };
-            if x.class != class && x.class != own && inherited && self.same_signature(m, o) && self.replaceable(o, own) {
-                found.insert(found.partition_point(|f| place(*f) <= place(o)), o)
+            if x.class != class && x.class != own && inherited && self.replaceable(o, own) && self.same_signature(m, o, class) {
+                found.insert(found.partition_point(|f| place(self, *f) <= place(self, o)), o)
             }
-            o = x.next
+            o = next
         }
         found
     }
     /// Is there a static method like `m` in a superclass of `class`?
-    fn static_above(&self, class: u32, m: u32) -> bool {
+    fn static_above(&mut self, class: u32, m: u32) -> bool {
         let mut o = self.method_of[self.methods[m as usize].name as usize];
         while o != NONE {
             let x = &self.methods[o as usize];
+            let next = x.next;
             if x.flags & (STAT | PRIV) == STAT
                 && x.class != class
                 && !self.has(x.class, FACE)
                 && self.above[class as usize].contains(&x.class)
-                && self.same_signature(o, m)
+                && self.same_signature(o, m, class)
             {
                 return true;
             }
-            o = x.next
+            o = next
         }
         false
     }
-    /// The method of `class` itself with the name and parameters of `m`, or `NONE`.
-    fn own(&self, class: u32, m: u32) -> u32 {
+    /// The method of `class` itself with the name and parameters that `m` has in `site`, or `NONE`.
+    fn own(&mut self, class: u32, m: u32, site: u32) -> u32 {
         let mut o = self.method_of[self.methods[m as usize].name as usize];
-        while o != NONE && !(self.methods[o as usize].class == class && self.same_signature(o, m)) {
+        while o != NONE && !(self.methods[o as usize].class == class && self.same_signature(o, m, site)) {
             o = self.methods[o as usize].next
         }
         o
     }
     /// The method that runs when `m` is called on an object of exactly this class, or `NONE`.
-    pub fn implementation(&self, class: u32, m: u32) -> u32 {
+    pub fn implementation(&mut self, class: u32, m: u32) -> u32 {
         if self.methods[m as usize].flags & PRIV != 0 {
             return m;
         }
@@ -1368,16 +1678,16 @@ impl Checker<'_, '_> {
         let mut o = self.method_of[self.methods[m as usize].name as usize];
         while o != NONE {
             let x = &self.methods[o as usize];
-            let next = x.next;
-            if x.flags & (STAT | PRIV) == 0 && self.above[class as usize].contains(&x.class) && self.same_signature(m, o) && (o == m || self.replaceable(m, x.class)) {
+            let (next, c) = (x.next, x.class);
+            if x.flags & (STAT | PRIV) == 0 && self.above[class as usize].contains(&c) && (o == m || self.replaceable(m, c) && self.same_signature(o, m, class)) {
                 let better = match best {
                     NONE => true,
                     b => {
-                        let b = &self.methods[b as usize];
-                        match (self.has(x.class, FACE), self.has(b.class, FACE)) {
+                        let b = self.methods[b as usize].class;
+                        match (self.has(c, FACE), self.has(b, FACE)) {
                             (false, true) => true,
                             (true, false) => false,
-                            _ => self.above[x.class as usize].contains(&b.class),
+                            _ => self.above[c as usize].contains(&b),
                         }
                     }
                 };
@@ -1391,24 +1701,38 @@ impl Checker<'_, '_> {
     }
     /// Does `class` or a superclass have a method for the abstract `m`? One with another kind of result does not
     /// count. One that is private in `class`, or static, does: that is another error.
-    fn answered(&self, class: u32, m: u32) -> bool {
+    fn answered(&mut self, class: u32, m: u32) -> bool {
         let mut c = class;
         while c != NONE {
-            let o = self.own(c, m);
-            if o != NONE && (c == class || self.methods[o as usize].flags & PRIV == 0) && self.result_fits(o, m) {
+            let o = self.own(c, m, class);
+            if o != NONE && (c == class || self.methods[o as usize].flags & PRIV == 0) && self.result_fits(o, m, class) {
                 return self.methods[o as usize].flags & ABS == 0;
             }
             c = self.classes[c as usize].sup
         }
         false
     }
-    fn result_fits(&self, m: u32, other: u32) -> bool {
-        let (a, b) = (self.methods[m as usize].ret, self.methods[other as usize].ret);
-        a == b || a == ERR || b == ERR || a > T_NULL && b > T_NULL && self.subtype(a, b)
+    fn result_fits(&mut self, m: u32, other: u32, site: u32) -> bool {
+        let start = self.params.len();
+        let (a, b) = self.pair(m, other, site);
+        self.params.truncate(start);
+        let a = a.ret;
+        if let Some(b) = b
+            && (a == b.ret || a == ERR || b.ret == ERR || a > T_NULL && b.ret > T_NULL && (self.subtype(a, b.ret) || self.unchecked(a, b.ret)))
+        {
+            return true;
+        }
+        let on = self.this_type(site);
+        let b = self.seen(self.methods[other as usize].ret, self.methods[other as usize].class, on);
+        a > T_NULL && a == self.erased(b)
     }
     /// Do the results of two methods with the same parameters not fit, without one among `all` that fits both?
-    fn apart(&self, all: &[u32], a: u32, b: u32) -> bool {
-        !self.result_fits(a, b) && !self.result_fits(b, a) && !all.iter().any(|c| self.same_signature(*c, a) && self.result_fits(*c, a) && self.result_fits(*c, b))
+    fn apart(&mut self, all: &[u32], a: u32, b: u32, site: u32) -> bool {
+        !self.result_fits(a, b, site)
+            && !self.result_fits(b, a, site)
+            && !all
+                .iter()
+                .any(|c| self.same_signature(*c, a, site) && self.result_fits(*c, a, site) && self.result_fits(*c, b, site))
     }
     /// Is the class of one method above that of the other?
     fn related(&self, a: u32, b: u32) -> bool {
@@ -1416,7 +1740,7 @@ impl Checker<'_, '_> {
         self.above[a as usize].contains(&b) || self.above[b as usize].contains(&a)
     }
     /// Reports at `at` what is wrong with `m` as a replacement of `other`.
-    fn check_override(&mut self, m: u32, other: u32, at: usize) -> bool {
+    fn check_override(&mut self, m: u32, other: u32, at: usize, site: u32) -> bool {
         let rank = |f: u16| match f & (PUB | PROT | PRIV) {
             PUB => 3,
             PROT => 2,
@@ -1430,7 +1754,7 @@ impl Checker<'_, '_> {
             E::OverrideMethod
         } else if rank(a) < rank(b) {
             E::OverrideAccess
-        } else if !self.result_fits(m, other) {
+        } else if !self.result_fits(m, other, site) {
             E::OverrideResult
         } else {
             return true;
@@ -1448,7 +1772,7 @@ impl Checker<'_, '_> {
         let at = self.tok(node);
         let others = self.replaced(m, class);
         for o in &others {
-            if !self.check_override(m, *o, at) {
+            if !self.check_override(m, *o, at, class) {
                 return;
             }
         }
@@ -1514,7 +1838,7 @@ impl Checker<'_, '_> {
                 let y = &self.methods[i as usize];
                 // One from an unrelated interface does not count.
                 let related = !self.has(y.class, FACE) || self.above[y.class as usize].contains(&self.methods[m as usize].class);
-                if y.flags & ABS != 0 || !related || !self.result_fits(i, m) {
+                if y.flags & ABS != 0 || !related || !self.result_fits(i, m, class) {
                     self.error(E::NotAbstract, at);
                     return;
                 }
@@ -1524,44 +1848,53 @@ impl Checker<'_, '_> {
             // `javac` compares what two of the types after `extends` and `implements` bring.
             let x = &self.classes[class as usize];
             let direct: Vec<u32> = core::iter::once(x.sup).chain(x.interfaces.iter().copied()).filter(|c| *c != NONE).collect();
-            let from = |s: u32, m: u32| self.above[s as usize].contains(&self.methods[m as usize].class);
-            let above = |a: u32, b: u32| self.above[self.methods[a as usize].class as usize].contains(&self.methods[b as usize].class);
-            let meet = |a: u32, b: u32| {
+            let meet = |c: &Self, a: u32, b: u32| {
+                let from = |s: u32, m: u32| c.above[s as usize].contains(&c.methods[m as usize].class);
+                let above = |a: u32, b: u32| c.above[c.methods[a as usize].class as usize].contains(&c.methods[b as usize].class);
                 let mut pairs = direct.iter().enumerate().flat_map(|(i, s)| direct[i + 1..].iter().map(move |t| (*s, *t)));
                 // One from a supertype of the other's class only counts if it comes later.
                 pairs.any(|(s, t)| from(s, a) && from(t, b) && !above(b, a) || from(s, b) && from(t, a) && !above(a, b))
             };
-            let clash = |a: u32, b: u32| self.same_signature(a, b) && self.apart(&all, a, b) && meet(a, b);
-            let weak = |m: &&u32| {
-                let i = self.implementation(class, **m);
-                self.methods[**m as usize].flags & (ABS | DEFAULTS) != 0
-                    && matches!(self.own(class, **m), o if o == NONE || self.methods[o as usize].flags & (STAT | PRIV) == 0)
-                    && self.methods[**m as usize].class != class
+            let mut weak = Vec::new();
+            for &m in &all {
+                let x = &self.methods[m as usize];
+                if x.flags & (ABS | DEFAULTS) == 0 || x.class == class {
+                    continue;
+                }
+                let (i, o) = (self.implementation(class, m), self.own(class, m, class));
+                if (o == NONE || self.methods[o as usize].flags & (STAT | PRIV) == 0)
                     && (i == NONE || self.has(self.methods[i as usize].class, FACE) || self.methods[i as usize].flags & ABS != 0)
-            };
-            if all
-                .iter()
-                .filter(weak)
-                .enumerate()
-                .any(|(i, a)| all.iter().filter(weak).take(i).any(|b| clash(*a, *b)))
-            {
-                self.error(E::Clash, at);
-                return;
+                {
+                    weak.push(m)
+                }
+            }
+            for (i, &a) in weak.iter().enumerate() {
+                for &b in &weak[..i] {
+                    if self.methods[a as usize].name == self.methods[b as usize].name
+                        && meet(self, a, b)
+                        && self.same_signature(a, b, class)
+                        && self.apart(&all, a, b, class)
+                    {
+                        self.error(E::Clash, at);
+                        return;
+                    }
+                }
             }
         }
         // Two interfaces, neither above the other.
         for &m in &all {
             let i = self.implementation(class, m);
-            if i == NONE || i == m || self.own(class, m) != NONE || self.related(i, m) || self.static_above(class, m) {
+            if i == NONE || i == m || self.related(i, m) || self.own(class, m, class) != NONE || self.static_above(class, m) {
                 continue;
             }
             let (a, b) = (self.methods[i as usize].class, self.methods[m as usize].class);
             let defaults = (self.methods[i as usize].flags | self.methods[m as usize].flags) & DEFAULTS != 0;
-            let hidden = || {
-                all.iter()
-                    .any(|x| *x != m && *x != i && self.same_signature(*x, m) && self.above[self.methods[*x as usize].class as usize].contains(&b))
-            };
-            if self.has(a, FACE) && !hidden() && (defaults || self.apart(&all, i, m)) {
+            if self.has(a, FACE)
+                && !all
+                    .iter()
+                    .any(|x| *x != m && *x != i && self.above[self.methods[*x as usize].class as usize].contains(&b) && self.same_signature(*x, m, class))
+                && (defaults || self.apart(&all, i, m, class))
+            {
                 self.error(E::Clash, at);
                 return;
             }
@@ -1569,12 +1902,12 @@ impl Checker<'_, '_> {
         // A method of a superclass can meet one of an interface only here.
         for &m in &all {
             // What replaces a method of an interface or an abstract one is checked here, before the other members.
-            let own = self.own(class, m);
+            let own = self.own(class, m, class);
             if own != NONE {
                 let node = self.methods[own as usize].node;
                 if own != m
                     && self.has(self.methods[m as usize].class, FACE) | (self.methods[m as usize].flags & ABS != 0)
-                    && !self.check_override(own, m, self.tok(node))
+                    && !self.check_override(own, m, self.tok(node), class)
                 {
                     return;
                 }
@@ -1595,19 +1928,21 @@ impl Checker<'_, '_> {
             }
             if !self.has(a, FACE) {
                 if self.methods[i as usize].flags & ABS != 0 {
-                    if self.apart(&all, i, m) {
+                    if self.apart(&all, i, m, class) {
                         self.error(E::Clash, at);
                         return;
                     }
                     // `javac` looks for one with a body, also behind the abstract one.
                     let mut c = self.classes[a as usize].sup;
-                    while c != NONE && matches!(self.own(c, m), o if o == NONE || self.methods[o as usize].flags & ABS != 0) {
+                    let mut found = NONE;
+                    while c != NONE && (found == NONE || self.methods[found as usize].flags & ABS != 0) {
+                        found = self.own(c, m, class);
                         c = self.classes[c as usize].sup
                     }
-                    if c != NONE && self.has(b, FACE) && !self.check_override(self.own(c, m), m, at) {
+                    if found != NONE && self.methods[found as usize].flags & ABS == 0 && self.has(b, FACE) && !self.check_override(found, m, at, class) {
                         return;
                     }
-                } else if self.has(b, FACE) && !self.check_override(i, m, at) {
+                } else if self.has(b, FACE) && !self.check_override(i, m, at, class) {
                     return;
                 }
             }

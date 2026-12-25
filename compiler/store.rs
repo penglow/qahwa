@@ -24,50 +24,65 @@ fn text(out: &mut Vec<u8>, t: &[u8]) {
 }
 
 pub fn store(c: &mut Checker) -> Vec<u8> {
-    for m in 0..c.methods.len() as u32 {
-        c.method(m)
-    }
-    for f in 0..c.fields.len() as u32 {
-        c.initializer(f)
-    }
+    c.all_code();
     assert!(
         c.p.errors.is_empty(),
         "{:?}",
         c.p.diagnostics().iter().map(|d| (d.error.key(), d.file, d.line)).collect::<Vec<_>>()
     );
     assert!(c.unsupported.is_none(), "{:?}", c.unsupported.map(|u| (u.0, c.p.locate(u.1))));
+    // Code only needs what is left of types at run time.
+    for n in 0..c.ty.len() {
+        c.ty[n] = c.erased(c.ty[n])
+    }
+    for l in 0..c.locals.len() {
+        c.locals[l].ty = c.erased(c.locals[l].ty)
+    }
     let mut names = Used {
         list: Vec::new(),
         names: Names::new(),
+        types: (0..T_OBJECT).chain(c.classes.iter().filter(|x| x.name != NONE).map(|x| x.ty)).collect(),
+        made: Vec::new(),
     };
+    // The variables come first: those of the classes, then those of the methods.
+    let own = c.classes.iter().filter(|x| x.name != NONE).flat_map(|x| &x.params[..x.own]);
+    let vars: Vec<u32> = own.chain(c.methods.iter().flat_map(|m| &m.vars)).copied().collect();
+    names.types.extend(vars.iter().map(|v| c.g.vars[*v as usize].ty));
     let mut head = Vec::new();
     // The code of each method and first value, whose length goes to a place in `head`.
     let (mut code, mut places) = (Vec::new(), Vec::new());
     // The flags and types of each member, whose number also goes to a place in `head`.
     let mut shapes: Vec<(usize, Vec<u8>)> = Vec::new();
     let mut texts = Texts::new(c);
-    number(&mut head, c.classes.len() as u64);
-    for x in &c.classes {
+    let count = c.classes.iter().filter(|x| x.name != NONE).count();
+    number(&mut head, count as u64);
+    for x in &c.classes[..count] {
         assert!(x.library);
         maybe(&mut head, names.id(c, x.name));
         maybe(&mut head, names.id(c, x.package));
         number(&mut head, x.flags as u64);
         maybe(&mut head, x.outer);
-        maybe(&mut head, x.sup);
-        number(&mut head, x.interfaces.len() as u64);
-        for i in &x.interfaces {
-            number(&mut head, *i as u64)
-        }
+        number(&mut head, x.own as u64);
     }
-    let first = T_OBJECT as usize + c.classes.len();
-    number(&mut head, (c.types.len() - first) as u64);
-    for t in &c.types[first..] {
-        let Kind::Array(of) = t else { panic!("a class after an array") };
-        number(&mut head, *of as u64)
+    number(&mut head, vars.len() as u64);
+    let classes = head.len();
+    for v in &vars {
+        let t = names.ty(c, c.g.vars[*v as usize].upper);
+        number(&mut head, t as u64)
+    }
+    for (id, x) in c.classes[..count].iter().enumerate() {
+        let sup = x.sup != NONE && x.sup != OBJECT && !x.direct.iter().any(|t| c.base(*t) == x.sup);
+        assert!(!sup, "a superclass without its type");
+        number(&mut head, x.direct.len() as u64);
+        for t in &x.direct {
+            assert!(id > 0);
+            let t = names.ty(c, *t);
+            number(&mut head, t as u64)
+        }
     }
     let members = head.len();
     let (mut methods, mut fields) = (0, 0);
-    for class in 0..c.classes.len() as u32 {
+    for class in 0..count as u32 {
         let (from, to) = c.classes[class as usize].members;
         number(&mut head, (to - from) as u64);
         for i in from..to {
@@ -84,7 +99,7 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
                     let has = v.flags & HAS_INIT != 0;
                     let mut shape = Vec::new();
                     number(&mut shape, (v.flags as u64) << 3 | (PLAIN | if has { CODE } else { 0 }) as u64);
-                    number(&mut shape, v.ty as u64);
+                    number(&mut shape, names.ty(c, v.ty) as u64);
                     shapes.push((head.len(), shape));
                     number(&mut head, names.id(c, v.name) as u64);
                     if has {
@@ -102,10 +117,13 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
                     let has = x.body.is_some() && x.flags & LATER == 0 || ctor && x.flags & LATER == 0;
                     let mut shape = Vec::new();
                     number(&mut shape, (x.flags as u64) << 3 | (METHOD | if has { CODE } else { 0 }) as u64);
-                    number(&mut shape, x.ret as u64);
-                    number(&mut shape, (x.params.1 - x.params.0) as u64);
+                    number(&mut shape, names.ty(c, x.ret) as u64);
+                    number(&mut shape, ((x.params.1 - x.params.0) << 1 | !x.vars.is_empty() as usize) as u64);
+                    if !x.vars.is_empty() {
+                        number(&mut shape, x.vars.len() as u64)
+                    }
                     for t in c.types_of(m) {
-                        number(&mut shape, *t as u64)
+                        number(&mut shape, names.ty(c, *t) as u64)
                     }
                     shapes.push((head.len(), shape));
                     number(&mut head, names.id(c, x.name) as u64);
@@ -148,7 +166,12 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
     kinds.sort();
     let mut kinds: Vec<(usize, &Vec<u8>)> = kinds.chunk_by(|a, b| a == b).map(|k| (k.len(), k[0])).collect();
     kinds.sort_by_key(|k| std::cmp::Reverse(k.0));
-    out.extend(&head[..members]);
+    out.extend(&head[..classes]);
+    number(&mut out, names.made.len() as u64);
+    for m in &names.made {
+        out.extend(m)
+    }
+    out.extend(&head[classes..members]);
     number(&mut out, kinds.len() as u64);
     for (_, k) in &kinds {
         text(&mut out, k)
@@ -276,8 +299,36 @@ impl Texts {
 struct Used {
     names: Names,
     list: Vec<Vec<u8>>,
+    /// The types in the order of their numbers in the stored form, and how those after the variables are made.
+    types: Vec<Ty>,
+    made: Vec<Vec<u8>>,
 }
 impl Used {
+    fn ty(&mut self, c: &Checker, t: Ty) -> u32 {
+        if let Some(i) = self.types.iter().position(|x| *x == t) {
+            return i as u32;
+        }
+        let mut made = Vec::new();
+        let parts = |s: &mut Self, l: &[Ty]| l.iter().map(|t| s.ty(c, *t)).collect::<Vec<_>>();
+        let (first, parts) = match c.types[t as usize] {
+            Kind::Array(of) => (self.ty(c, of) << 2, Vec::new()),
+            Kind::Wild(mode, of) => (self.ty(c, of) << 4 | (mode as u32) << 2 | 1, Vec::new()),
+            Kind::Of(class, _) => (class << 2 | 2, parts(self, c.args(t))),
+            Kind::Mix(class) => {
+                let direct = &c.classes[class as usize].direct;
+                ((direct.len() as u32) << 2 | 3, parts(self, direct))
+            }
+            Kind::Var(_) => panic!("a variable of no class or method"),
+            _ => panic!("a class after the others"),
+        };
+        number(&mut made, first as u64);
+        for p in parts {
+            number(&mut made, p as u64)
+        }
+        self.types.push(t);
+        self.made.push(made);
+        self.types.len() as u32 - 1
+    }
     fn id(&mut self, c: &Checker, name: u32) -> u32 {
         if name == NONE {
             return NONE;
@@ -334,7 +385,7 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
     /// The type and number of a whole number.
     fn whole(&mut self, ty: Ty, v: i64) {
         self.op(O_WHOLE);
-        self.number(ty as usize);
+        self.ty(ty);
         self.signed(v)
     }
     fn fixed(&mut self, bytes: &[u8]) {
@@ -342,6 +393,10 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
     }
     fn name(&mut self, name: u32) {
         let id = self.names.id(self.c, name);
+        self.number(id as usize)
+    }
+    fn ty(&mut self, t: Ty) {
+        let id = self.names.ty(self.c, t);
         self.number(id as usize)
     }
     fn near(&mut self, first: u32, v: u32) {
@@ -389,7 +444,7 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
             _ => O_VAR_SET,
         });
         self.name(l.name);
-        self.number(l.ty as usize);
+        self.ty(l.ty);
         if l.flags & HAS_INIT != 0 {
             self.code(v - 1)
         }
@@ -445,7 +500,7 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
                     1 => self.op(O_ARRAY),
                     _ => self.op(O_ARRAYS),
                 }
-                self.number(ty as usize);
+                self.ty(ty);
                 if sizes.len() > 1 {
                     self.number(sizes.len())
                 }
@@ -454,7 +509,7 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
             ArrayInit => {
                 let kids = self.kids(n);
                 self.op(O_FILLED);
-                self.number(ty as usize);
+                self.ty(ty);
                 self.number(kids.len());
                 self.many(&kids)
             }
@@ -481,22 +536,22 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
             Cond => {
                 let (a, b, d) = c.arms(n);
                 self.op(O_COND + paren);
-                self.number(ty as usize);
+                self.ty(ty);
                 self.many(&[a, b, d])
             }
             SwitchExpr => {
                 self.op(O_CHOOSE + paren);
-                self.number(ty as usize);
+                self.ty(ty);
                 self.switch(n)
             }
             Cast => {
                 self.op(O_CAST);
-                self.number(ty as usize);
+                self.ty(ty);
                 self.code(n - 1)
             }
             InstanceOf => {
                 self.op(O_IS);
-                self.number(c.ty[n - 1] as usize);
+                self.ty(c.ty[n - 1]);
                 self.code(c.p.tree.before(n - 1))
             }
             _ => self.statement(n, kind),
@@ -622,7 +677,7 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
                     assert!((kids[1] + 1 - within..=kids[1]).all(|k| c.kind(k) != VarDecl));
                     w.first_local.get_or_insert(c.sym[kids[0]]);
                     w.name(l.name);
-                    w.number(l.ty as usize);
+                    w.ty(l.ty);
                     w.many(&[kids[1], kids[3]])
                 })
             }

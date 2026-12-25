@@ -89,22 +89,22 @@ impl Checker<'_, '_> {
         (self.p.tree.before(a) - 1, a, b)
     }
     /// The common type of the parts of a conditional or switch expression; `T_MIXED` for one without a name.
-    fn common(&self, parts: &[usize]) -> Ty {
+    fn common(&mut self, parts: &[usize]) -> Ty {
         let ty = |n: &usize| self.ty[*n];
         let first = parts.first().map_or(ERR, ty);
         if parts.iter().any(|n| ty(n) == ERR) {
             return ERR;
         }
-        if parts.iter().all(|n| ty(n) == first) {
+        if parts.iter().all(|n| ty(n) == first) && (first <= T_NULL || self.caught(parts[0]) == first) {
             return first;
         }
+        let ty = |n: &usize| self.ty[*n];
         if parts.iter().any(|n| ty(n) == T_VOID) {
             return T_MIXED;
         }
         let inner = |n: &usize| unboxed(self.ty[*n]);
-        let objects = || parts[1..].iter().fold(boxed(first), |t, n| self.above_both(t, boxed(ty(n))));
         if !parts.iter().all(|n| primitive(inner(n))) {
-            return objects();
+            return self.common_object(parts);
         }
         if parts.iter().all(|n| inner(n) == inner(&parts[0])) {
             return inner(&parts[0]);
@@ -122,34 +122,40 @@ impl Checker<'_, '_> {
             }
         }
         let wide = [T_BYTE, T_CHAR, T_SHORT, T_INT, T_LONG, T_FLOAT, T_DOUBLE];
-        wide.into_iter().find(|w| parts.iter().all(|n| widens(inner(n), *w))).unwrap_or_else(objects)
+        match wide.into_iter().find(|w| parts.iter().all(|n| widens(inner(n), *w))) {
+            Some(w) => w,
+            None => self.common_object(parts),
+        }
     }
-    /// The most special type above two reference types.
-    fn above_both(&self, a: Ty, b: Ty) -> Ty {
-        if a == T_MIXED || b == T_MIXED {
-            return T_MIXED;
+    /// The type of `n` with its wildcards captured. `javac` does that for these expressions only.
+    pub fn caught(&mut self, n: usize) -> Ty {
+        let t = self.ty[n];
+        if matches!(self.kind(n), Name | NameLv | FieldGet | Call | Cast) && t != T_MIXED {
+            self.capture(t)
+        } else {
+            t
         }
-        if self.subtype(a, b) {
-            return b;
+    }
+    /// The common type of these values as objects. For `javac` the first one wins that all others can be given to.
+    fn common_object(&mut self, parts: &[usize]) -> Ty {
+        let types: Vec<Ty> = parts.iter().map(|n| boxed(self.caught(*n))).collect();
+        for &t in types.iter().filter(|t| **t > T_NULL) {
+            if types.iter().all(|u| self.subtype(*u, t) || self.unchecked(*u, t)) {
+                return t;
+            }
         }
-        if self.subtype(b, a) {
-            return a;
-        }
-        let (Kind::Class(x), Kind::Class(y)) = (self.types[a as usize], self.types[b as usize]) else {
-            return T_MIXED;
-        };
-        let (x, y) = (&self.above[x as usize], &self.above[y as usize]);
-        let shared: Vec<u32> = x.iter().copied().filter(|c| y.contains(c)).collect();
-        let mut lowest = shared.iter().filter(|c| shared.iter().all(|d| d == *c || !self.above[*d as usize].contains(c)));
+        let t = self.common_type(&types);
         // Two classes of the JDK share more than ours do.
-        let ours = |t: Ty| matches!(self.types[t as usize], Kind::Class(c) if !self.classes[c as usize].library);
-        match (lowest.next(), lowest.next()) {
-            (Some(c), None) if self.has(*c, FACE) || ours(a) || ours(b) => self.classes[*c as usize].ty,
-            _ => T_MIXED,
+        let ours = |t: Ty| matches!(self.types[t as usize], Kind::Class(c) if self.classes[c as usize].library && c != OBJECT);
+        if matches!(self.types[t as usize], Kind::Class(c) if !self.has(c, FACE)) && types.iter().all(|t| ours(*t)) {
+            T_MIXED
+        } else {
+            t
         }
     }
 
     pub fn expr(&mut self, n: usize) -> Ty {
+        self.here = n;
         let k = self.kind(n);
         if is_binary(k) {
             return self.binary(n);
@@ -336,7 +342,7 @@ impl Checker<'_, '_> {
         t
     }
     /// Can a cast turn a value of one type into the other?
-    fn convertible(&self, t: Ty, to: Ty) -> bool {
+    fn convertible(&mut self, t: Ty, to: Ty) -> bool {
         match (primitive(t), primitive(to)) {
             (true, true) => t == to || numeric(t) && numeric(to),
             (false, false) => t >= T_NULL && to > T_NULL && self.castable(t, to),

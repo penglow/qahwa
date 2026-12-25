@@ -1152,7 +1152,7 @@ impl Emitter<'_, '_, '_> {
     fn numbers_of(&self, t: Ty) -> Vec<(u32, u32)> {
         let mut all: Vec<(u32, u32)> = Vec::new();
         for (i, o) in self.l.order.iter().enumerate() {
-            if self.c.subtype(*o, t) {
+            if self.c.is_a(*o, t) {
                 match all.last_mut() {
                     Some(l) if l.1 == i as u32 => l.1 += 1,
                     _ => all.push((i as u32, i as u32 + 1)),
@@ -1217,7 +1217,7 @@ impl Emitter<'_, '_, '_> {
     pub fn instance_of(&mut self, n: usize) {
         let (q, t) = (self.c.p.tree.before(n - 1), self.c.ty[n - 1]);
         self.value(q);
-        if self.c.subtype(self.c.ty[q], t) {
+        if self.c.is_a(self.c.ty[q], t) {
             self.op(REF_IS_NULL);
             self.op(I32_EQZ);
         } else if let Some(w) = self.struct_for(t) {
@@ -1229,7 +1229,7 @@ impl Emitter<'_, '_, '_> {
     pub fn cast(&mut self, n: usize) {
         let (from, ty) = (self.c.ty[n - 1], self.c.ty[n]);
         let to = boxed(ty);
-        if self.c.subtype(from, to) {
+        if self.c.is_a(from, to) {
             return self.value_as(n - 1, to);
         }
         let name = self.c.runtime_name(to);

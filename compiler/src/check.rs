@@ -8,6 +8,7 @@ use crate::declare::Imports;
 use crate::errors::Error as E;
 use crate::flow;
 use crate::fold::*;
+use crate::generic::Generics;
 use crate::literal::Value;
 use crate::parse::place;
 use crate::source::Program;
@@ -58,8 +59,16 @@ pub const EXACT: u8 = 4;
 #[derive(Clone, Copy, PartialEq)]
 pub enum Kind {
     Basic,
+    /// A class without type arguments: raw if it has parameters.
     Class(u32),
     Array(Ty),
+    /// A class with type arguments, which start at this place in a list.
+    Of(u32, u32),
+    /// An argument that stands for many: `ANY`, `EXTENDS` or `SUPER`, and its bound.
+    Wild(u8, Ty),
+    Var(u32),
+    /// Several types at once, with a class that has the members of all.
+    Mix(u32),
 }
 pub struct Class {
     /// `NONE` for a class without a declaration around its methods.
@@ -83,6 +92,13 @@ pub struct Class {
     pub ty: Ty,
     pub sup: u32,
     pub interfaces: Vec<u32>,
+    /// The variables of its own type parameters, then those of the classes around it, and how many are its own.
+    pub params: Vec<u32>,
+    pub own: usize,
+    /// The superclass and the interfaces as types.
+    pub direct: Vec<Ty>,
+    /// The type of each class in `above`, if some of them are generic.
+    pub supers: Vec<Ty>,
     /// The number of steps on the longest way up to `Object`.
     pub rank: u32,
     /// Whether the supertypes are being read (1) or known (2).
@@ -109,6 +125,10 @@ impl Default for Class {
             ty: ERR,
             sup: NONE,
             interfaces: Vec::new(),
+            params: Vec::new(),
+            own: 0,
+            direct: Vec::new(),
+            supers: Vec::new(),
             state: 0,
             checked: false,
             next: NONE,
@@ -135,6 +155,10 @@ pub struct Method {
     /// Range in `params`.
     pub params: (usize, usize),
     pub ret: Ty,
+    /// Its parameters and result with their generics, once `params` and `ret` are without them.
+    pub full: Option<((usize, usize), Ty)>,
+    /// Its type parameters.
+    pub vars: Vec<u32>,
     pub flags: u16,
     /// The `@Override`.
     pub over: Option<usize>,
@@ -216,6 +240,8 @@ pub struct Env {
     pub top: usize,
     pub jumps: Vec<Jump>,
     pub scope: Vec<u32>,
+    /// The type parameters of the method, or of the class whose header this is.
+    pub vars: Vec<u32>,
 }
 
 macro_rules! words {
@@ -243,6 +269,9 @@ pub struct Checker<'p, 'a> {
     pub types: Vec<Kind>,
     /// The type of an array of each type, once there is one.
     pub arrays: Vec<Ty>,
+    pub g: Generics,
+    /// The expression or type being checked, for an error about too many questions.
+    pub here: usize,
     /// `String[]`
     pub strings: Ty,
     pub classes: Vec<Class>,
@@ -281,6 +310,8 @@ pub struct Checker<'p, 'a> {
     pub words: Words,
     /// The annotations of the declaration being read.
     pub notes: Vec<usize>,
+    /// Its type parameters, or `NOWHERE`.
+    pub typed: usize,
     /// The left side of the assignment being checked, if it is `=`.
     pub written: usize,
     /// Errors about the class being checked that come after all others in it.
@@ -316,6 +347,8 @@ impl<'p, 'a> Checker<'p, 'a> {
             cst: alloc::vec![0; nodes],
             types: alloc::vec![Kind::Basic; T_OBJECT as usize],
             arrays: alloc::vec![0; T_OBJECT as usize],
+            g: Generics::new(),
+            here: 0,
             strings: ERR,
             classes: Vec::new(),
             above: Vec::new(),
@@ -340,6 +373,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             used: Vec::new(),
             words,
             notes: Vec::new(),
+            typed: NOWHERE,
             written: NOWHERE,
             late: Vec::new(),
             class_of: alloc::vec![NONE; names],
@@ -732,6 +766,15 @@ impl<'p, 'a> Checker<'p, 'a> {
     pub fn first_value(&mut self, n: usize, ty: Ty) {
         if self.kind(n) == ArrayInit { self.array_values(n, ty) } else { self.assign(n, ty) }
     }
+    /// Checks all code, also that of the library, which is otherwise only checked when it is used.
+    pub fn all_code(&mut self) {
+        for m in 0..self.methods.len() as u32 {
+            self.method(m)
+        }
+        for f in 0..self.fields.len() as u32 {
+            self.initializer(f)
+        }
+    }
     pub fn method(&mut self, m: u32) {
         let x = &mut self.methods[m as usize];
         if core::mem::replace(&mut x.checked, true) {
@@ -748,6 +791,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             stat: flags & STAT != 0,
             ret: Some(ret),
             ctor,
+            vars: self.methods[m as usize].vars.clone(),
             ..Env::default()
         };
         if ctor && body.is_none() && node != NOWHERE && self.kind(node) == Ctor {
@@ -1014,9 +1058,12 @@ impl<'p, 'a> Checker<'p, 'a> {
                 let t = self.known(values);
                 let of = match self.types[t as usize] {
                     Kind::Array(of) => of,
-                    _ if t == ERR => ERR,
                     _ if t == T_VOID => self.error(E::VoidHere, self.tok(n)),
-                    _ => self.error_at(E::ForEachType, values),
+                    _ if self.unboxes(t) == ERR => ERR,
+                    _ => {
+                        self.error_before(E::ForEachType, values);
+                        ERR
+                    }
                 };
                 let (a, b) = self.open(p);
                 let mut flags = 0;
@@ -1130,7 +1177,10 @@ impl<'p, 'a> Checker<'p, 'a> {
             let id = self.local(v, ty, flags | if infer { PENDING } else { 0 });
             if infer {
                 let t = match init {
-                    Some(e) if self.kind(e) != ArrayInit => self.expr(e),
+                    Some(e) if self.kind(e) != ArrayInit => {
+                        self.expr(e);
+                        self.caught(e)
+                    }
                     _ => T_VOID,
                 };
                 let t = match t {
@@ -1139,7 +1189,7 @@ impl<'p, 'a> Checker<'p, 'a> {
                         Some(e) => self.unnamed(e),
                         None => ERR,
                     },
-                    _ => t,
+                    _ => self.upward(t),
                 };
                 let l = &mut self.locals[id as usize];
                 l.flags &= !PENDING;

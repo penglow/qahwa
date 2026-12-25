@@ -1,0 +1,796 @@
+//! Types with type arguments, wildcards, type variables and mixed types, and the questions about them:
+//! subtypes, captures, common supertypes, casts.
+//!
+//! Equal types have equal numbers. The bounds of a variable are in a table of their own, so a bound can mention
+//! its own variable. Questions about types can go on without an end in Java; ours are counted, and at a limit
+//! the whole compilation ends with an error. After that every answer is "yes", so that nothing else is reported.
+use crate::check::*;
+use crate::errors::Error as E;
+use crate::fold::*;
+use alloc::vec::Vec;
+
+// The kinds of wildcards.
+pub const ANY: u8 = 0;
+pub const EXTENDS: u8 = 1;
+pub const SUPER: u8 = 2;
+
+// Marks of types: they mention a variable; one that stands for a wildcard.
+const VARIES: u8 = 1;
+const CAPTURED: u8 = 2;
+/// Not only classes and arrays without type arguments.
+const GENERIC: u8 = 4;
+
+/// How many questions can be nested, how many a single one can lead to, and all together.
+const NESTED: usize = 100;
+const STEPS: u32 = 10_000;
+const ALL_STEPS: u32 = 5_000_000;
+const TYPES: usize = 1_000_000;
+
+/// A type parameter, or what stands for a wildcard while its type is used.
+pub struct TyVar {
+    /// `NONE` for a wildcard.
+    pub name: u32,
+    pub ty: Ty,
+    /// `T_NULL` if there is none.
+    pub lower: Ty,
+    pub upper: Ty,
+}
+/// More about each type.
+#[derive(Default, Clone, Copy)]
+pub struct Info {
+    /// The next type at the same place of `Generics::table`.
+    next: Ty,
+    /// How long it is when written out, and how deep.
+    size: u16,
+    deep: u8,
+    marks: u8,
+}
+#[derive(Default)]
+pub struct Generics {
+    pub vars: Vec<TyVar>,
+    info: Vec<Info>,
+    /// The arguments of all types.
+    lists: Vec<Ty>,
+    /// The first type at each place, found by what it is made of.
+    table: Vec<Ty>,
+    /// The questions that are being answered.
+    open: Vec<(Ty, Ty)>,
+    /// The pairs of arguments that a common supertype is being made of.
+    joining: Vec<(Ty, Ty)>,
+    /// The variables that are being replaced by what is known without them.
+    leaving: Vec<u32>,
+    steps: u32,
+    all_steps: u32,
+    stopped: bool,
+}
+
+impl Generics {
+    /// With an entry for each basic type.
+    pub fn new() -> Generics {
+        Generics {
+            info: alloc::vec![Info::default(); T_OBJECT as usize],
+            ..Generics::default()
+        }
+    }
+}
+
+impl Checker<'_, '_> {
+    // ---- making types ----
+
+    pub fn new_type(&mut self, k: Kind) -> Ty {
+        let parts = match &k {
+            Kind::Array(t) | Kind::Wild(_, t) => core::slice::from_ref(t),
+            Kind::Of(_, list) => self.g.lists.get(*list as usize..).unwrap_or(&[]),
+            Kind::Mix(c) => &self.classes[*c as usize].direct,
+            _ => &[],
+        };
+        let mut info = Info { size: 1, ..Info::default() };
+        for p in parts {
+            let p = self.g.info[*p as usize];
+            info.size = info.size.saturating_add(p.size);
+            info.deep = info.deep.max(p.deep.saturating_add(1));
+            info.marks |= p.marks
+        }
+        if (info.size > 10_000 || info.deep > 250 || self.types.len() > TYPES) && !matches!(k, Kind::Array(_)) {
+            self.stop()
+        }
+        if let Kind::Var(v) = k {
+            info.marks = if self.g.vars.get(v as usize).is_some_and(|v| v.name == NONE) {
+                VARIES | CAPTURED
+            } else {
+                VARIES
+            }
+        }
+        if matches!(k, Kind::Of(..) | Kind::Var(_) | Kind::Mix(_)) {
+            info.marks |= GENERIC
+        }
+        self.types.push(k);
+        self.arrays.push(0);
+        self.g.info.push(info);
+        self.types.len() as Ty - 1
+    }
+    /// The questions became too many.
+    #[cold]
+    fn stop(&mut self) {
+        if !core::mem::replace(&mut self.g.stopped, true) {
+            self.error_at(E::TooComplex, self.here);
+        }
+    }
+    /// The type that is `k` with these parts, which is made only once.
+    fn made(&mut self, k: Kind, parts: &[Ty]) -> Ty {
+        if self.g.table.is_empty() {
+            self.g.table.resize(1024, 0)
+        }
+        let first = match k {
+            Kind::Of(c, _) => c << 2,
+            Kind::Wild(m, t) => t << 2 | 1 + m as u32,
+            _ => 0,
+        };
+        let hash = parts.iter().fold(first, |h, p| (h ^ p).wrapping_mul(0x9E37_79B1).rotate_left(15));
+        let place = (hash % self.g.table.len() as u32) as usize;
+        let mut t = self.g.table[place];
+        while t != 0 {
+            let same = match (self.types[t as usize], k) {
+                (Kind::Of(a, _), Kind::Of(b, _)) => a == b && self.args(t) == parts,
+                (Kind::Mix(a), Kind::Mix(_)) => self.classes[a as usize].direct == parts,
+                (a, b) => a == b,
+            };
+            if same {
+                return t;
+            }
+            t = self.g.info[t as usize].next
+        }
+        let k = match k {
+            Kind::Of(c, _) => {
+                let at = self.g.lists.len() as u32;
+                self.g.lists.extend_from_slice(parts);
+                Kind::Of(c, at)
+            }
+            Kind::Mix(_) => Kind::Mix(self.mixed_class(parts)),
+            k => k,
+        };
+        let t = self.new_type(k);
+        if let Kind::Mix(c) = k {
+            self.classes[c as usize].ty = t
+        }
+        self.g.info[t as usize].next = core::mem::replace(&mut self.g.table[place], t);
+        t
+    }
+    /// A class with type arguments: its own, then those of the classes around it.
+    pub fn generic(&mut self, class: u32, args: &[Ty]) -> Ty {
+        if args.is_empty() {
+            return self.classes[class as usize].ty;
+        }
+        if args.contains(&ERR) {
+            return ERR;
+        }
+        self.made(Kind::Of(class, 0), args)
+    }
+    pub fn wild(&mut self, mode: u8, of: Ty) -> Ty {
+        if of == ERR { ERR } else { self.made(Kind::Wild(mode, of), &[]) }
+    }
+    pub fn array_of(&mut self, of: Ty) -> Ty {
+        if of == ERR {
+            return ERR;
+        }
+        if self.arrays[of as usize] == 0 {
+            let id = self.new_type(Kind::Array(of));
+            self.arrays[of as usize] = id
+        }
+        self.arrays[of as usize]
+    }
+    /// What is all of these types at once. A class goes first.
+    pub fn mix(&mut self, parts: &[Ty]) -> Ty {
+        let mut all: Vec<Ty> = Vec::new();
+        for p in parts {
+            let inner = if let Kind::Mix(c) = self.types[*p as usize] {
+                &self.classes[c as usize].direct
+            } else {
+                core::slice::from_ref(p)
+            };
+            for &q in inner {
+                if !all.contains(&q) && (q != T_OBJECT || parts.len() == 1) {
+                    all.push(q)
+                }
+            }
+        }
+        match all[..] {
+            [] => T_OBJECT,
+            [one] => one,
+            _ => self.made(Kind::Mix(0), &all),
+        }
+    }
+    /// A class that has the members of all these types.
+    fn mixed_class(&mut self, parts: &[Ty]) -> u32 {
+        let mut classes: Vec<u32> = parts.iter().map(|p| self.base(*p)).collect();
+        let sup = if self.has(classes[0], FACE) { OBJECT } else { classes.remove(0) };
+        let id = self.classes.len() as u32;
+        self.classes.push(Class {
+            flags: PUB | ABS,
+            library: true,
+            file: self.library,
+            sup,
+            interfaces: classes,
+            direct: parts.to_vec(),
+            state: 2,
+            checked: true,
+            ..Class::default()
+        });
+        self.above.push(Vec::new());
+        self.above[id as usize] = self.all_above(id);
+        self.classes[id as usize].rank = self.rank(id);
+        self.set_supers(id);
+        id
+    }
+    /// A new variable. One without a name stands for a wildcard.
+    pub fn new_var(&mut self, name: u32) -> u32 {
+        let v = self.g.vars.len() as u32;
+        self.g.vars.push(TyVar {
+            name,
+            ty: ERR,
+            lower: T_NULL,
+            upper: T_OBJECT,
+        });
+        self.g.vars[v as usize].ty = self.new_type(Kind::Var(v));
+        v
+    }
+
+    // ---- parts of types ----
+
+    pub fn args(&self, t: Ty) -> &[Ty] {
+        match self.types[t as usize] {
+            Kind::Of(c, at) => &self.g.lists[at as usize..][..self.classes[c as usize].params.len()],
+            _ => &[],
+        }
+    }
+    /// The class whose members a value of this type has, or `NONE` for a basic type. An array has those of `Object`.
+    pub fn base(&self, t: Ty) -> u32 {
+        match self.types.get(t as usize) {
+            Some(Kind::Class(c) | Kind::Of(c, _) | Kind::Mix(c)) => *c,
+            Some(Kind::Array(_)) => OBJECT,
+            Some(Kind::Var(v)) => self.base(self.g.vars[*v as usize].upper),
+            _ => NONE,
+        }
+    }
+    /// Does this type change when it is erased?
+    pub fn is_generic(&self, t: Ty) -> bool {
+        self.g.info[t as usize].marks & GENERIC != 0
+    }
+    /// A generic class without its arguments.
+    pub fn is_raw(&self, t: Ty) -> bool {
+        matches!(self.types[t as usize], Kind::Class(c) if !self.classes[c as usize].params.is_empty())
+    }
+    /// The type of `this` in a class.
+    pub fn this_type(&mut self, class: u32) -> Ty {
+        let params = self.classes[class as usize].params.clone();
+        let args: Vec<Ty> = params.iter().map(|v| self.g.vars[*v as usize].ty).collect();
+        self.generic(class, &args)
+    }
+    /// The type that is left at run time.
+    pub fn erased(&mut self, t: Ty) -> Ty {
+        match self.types.get(t as usize) {
+            Some(Kind::Of(c, _)) => self.classes[*c as usize].ty,
+            Some(Kind::Var(v)) => self.erased(self.g.vars[*v as usize].upper),
+            Some(Kind::Mix(c)) => self.erased(self.classes[*c as usize].direct[0]),
+            Some(Kind::Array(of)) => {
+                let of = self.erased(*of);
+                self.array_of(of)
+            }
+            _ => t,
+        }
+    }
+    /// Erases every type that the program's code uses, before it is written out.
+    pub fn erase(&mut self) {
+        for n in 0..self.ty.len() {
+            self.ty[n] = self.erased(self.ty[n])
+        }
+        for i in 0..self.locals.len() {
+            self.locals[i].ty = self.erased(self.locals[i].ty)
+        }
+        for i in 0..self.fields.len() {
+            self.fields[i].ty = self.erased(self.fields[i].ty)
+        }
+        for m in 0..self.methods.len() {
+            let (params, ret) = (self.methods[m].params, self.methods[m].ret);
+            let own = &self.params[params.0..params.1];
+            if !self.is_generic(ret) && !own.iter().any(|t| self.is_generic(*t)) {
+                continue;
+            }
+            let first = self.params.len();
+            for i in params.0..params.1 {
+                let t = self.erased(self.params[i]);
+                self.params.push(t)
+            }
+            let ret = self.erased(ret);
+            let x = &mut self.methods[m];
+            x.full = Some((x.params, x.ret));
+            (x.params, x.ret) = ((first, first + params.1 - params.0), ret)
+        }
+    }
+    /// Puts types in the place of variables.
+    pub fn subst(&mut self, t: Ty, from: &[u32], to: &[Ty]) -> Ty {
+        if t == T_MIXED || from.is_empty() || self.g.info[t as usize].marks & VARIES == 0 {
+            return t;
+        }
+        match self.types[t as usize] {
+            Kind::Var(v) => from.iter().position(|f| *f == v).map_or(t, |i| to[i]),
+            Kind::Array(of) => {
+                let of = self.subst(of, from, to);
+                self.array_of(of)
+            }
+            Kind::Wild(mode, of) => {
+                let of = self.subst(of, from, to);
+                self.wild(mode, of)
+            }
+            Kind::Of(c, _) => {
+                let args = self.each(self.args(t).to_vec(), from, to);
+                self.generic(c, &args)
+            }
+            Kind::Mix(c) => {
+                let parts = self.each(self.classes[c as usize].direct.clone(), from, to);
+                self.mix(&parts)
+            }
+            _ => t,
+        }
+    }
+    fn each(&mut self, mut all: Vec<Ty>, from: &[u32], to: &[Ty]) -> Vec<Ty> {
+        for t in &mut all {
+            *t = self.subst(*t, from, to)
+        }
+        all
+    }
+    /// Fills in, for each class above this one, its type in terms of the parameters of this one.
+    pub fn set_supers(&mut self, class: u32) {
+        let own = self.this_type(class);
+        let mut supers = alloc::vec![own; self.above[class as usize].len()];
+        for i in 1..supers.len() {
+            let c = self.above[class as usize][i];
+            let mut t = self.classes[c as usize].ty;
+            if !self.classes[c as usize].params.is_empty() {
+                for j in 0..self.classes[class as usize].direct.len() {
+                    let s = self.super_type(self.classes[class as usize].direct[j], c);
+                    if s != ERR {
+                        t = s;
+                        break;
+                    }
+                }
+            }
+            supers[i] = t
+        }
+        self.classes[class as usize].supers = supers
+    }
+    /// The type of class `class` that `t` is or has above it, or `ERR`.
+    pub fn super_type(&mut self, t: Ty, class: u32) -> Ty {
+        let c = self.base(t);
+        if c == NONE {
+            return ERR;
+        }
+        let Some(at) = self.above[c as usize].iter().position(|a| *a == class) else {
+            return ERR;
+        };
+        match self.types[t as usize] {
+            Kind::Var(v) => self.super_type(self.g.vars[v as usize].upper, class),
+            _ if self.is_raw(t) => self.classes[class as usize].ty,
+            _ => {
+                let s = self.classes[c as usize].supers.get(at).copied().unwrap_or(self.classes[class as usize].ty);
+                let args = self.args(t).to_vec();
+                let params = if args.is_empty() { Vec::new() } else { self.classes[c as usize].params.clone() };
+                self.subst(s, &params, &args)
+            }
+        }
+    }
+    /// The type `t` of a member that the class `owner` declares, seen through a value of type `site`.
+    pub fn seen(&mut self, t: Ty, owner: u32, site: Ty) -> Ty {
+        if self.classes[owner as usize].params.is_empty() {
+            return t;
+        }
+        // The bound of a type variable can still have wildcards.
+        let s = self.super_type(site, owner);
+        let s = self.capture(s);
+        if self.is_raw(s) {
+            return self.erased(t);
+        }
+        let args = self.args(s).to_vec();
+        let params = if args.is_empty() {
+            Vec::new()
+        } else {
+            self.classes[owner as usize].params.clone()
+        };
+        self.subst(t, &params, &args)
+    }
+
+    // ---- wildcards ----
+
+    /// Gives every wildcard among the arguments a variable of its own.
+    pub fn capture(&mut self, t: Ty) -> Ty {
+        let args = self.args(t).to_vec();
+        let wild: Vec<Option<(u8, Ty)>> = args
+            .iter()
+            .map(|a| if let Kind::Wild(m, of) = self.types[*a as usize] { Some((m, of)) } else { None })
+            .collect();
+        if wild.iter().all(|w| w.is_none()) {
+            return t;
+        }
+        let class = self.base(t);
+        let params = self.classes[class as usize].params.clone();
+        let mut new = args;
+        for (a, _) in new.iter_mut().zip(&wild).filter(|x| x.1.is_some()) {
+            let v = self.new_var(NONE);
+            *a = self.g.vars[v as usize].ty
+        }
+        for i in 0..new.len() {
+            let (Some((mode, of)), Kind::Var(v)) = (wild[i], self.types[new[i] as usize]) else {
+                continue;
+            };
+            let bound = self.subst(self.g.vars[params[i] as usize].upper, &params, &new);
+            let upper = if mode == EXTENDS { self.both(of, bound) } else { bound };
+            let var = &mut self.g.vars[v as usize];
+            var.upper = upper;
+            if mode == SUPER {
+                var.lower = of
+            }
+        }
+        self.generic(class, &new)
+    }
+    /// The type of values that are both.
+    pub fn both(&mut self, a: Ty, b: Ty) -> Ty {
+        if self.subtype(a, b) {
+            a
+        } else if self.subtype(b, a) {
+            b
+        } else if self.has(self.base(b), FACE) {
+            self.mix(&[a, b])
+        } else {
+            self.mix(&[b, a])
+        }
+    }
+    /// The most special type above `t` that does not mention a variable made for a wildcard.
+    pub fn upward(&mut self, t: Ty) -> Ty {
+        if t == T_MIXED || self.g.info[t as usize].marks & CAPTURED == 0 {
+            return t;
+        }
+        match self.types[t as usize] {
+            Kind::Var(v) => {
+                self.g.leaving.push(v);
+                let u = self.upward(self.g.vars[v as usize].upper);
+                self.g.leaving.pop();
+                u
+            }
+            Kind::Array(of) => {
+                let of = self.upward(of);
+                self.array_of(of)
+            }
+            Kind::Mix(c) => {
+                let parts: Vec<Ty> = self.classes[c as usize].direct.clone().into_iter().map(|p| self.upward(p)).collect();
+                self.mix(&parts)
+            }
+            Kind::Of(c, _) => {
+                let mut args = self.args(t).to_vec();
+                for (i, a) in args.iter_mut().enumerate() {
+                    if self.g.info[*a as usize].marks & CAPTURED != 0 {
+                        *a = self.argument_above(*a, c, i)
+                    }
+                }
+                self.generic(c, &args)
+            }
+            _ => t,
+        }
+    }
+    /// The wildcard that stands for the argument `a`, which mentions a captured one, of parameter `i`.
+    fn argument_above(&mut self, a: Ty, class: u32, i: usize) -> Ty {
+        let any = self.wild(ANY, T_OBJECT);
+        let (mode, of) = match self.types[a as usize] {
+            Kind::Wild(mode, of) => (mode, of),
+            Kind::Var(v) if self.g.leaving.contains(&v) => return any,
+            _ => (EXTENDS, a),
+        };
+        if mode == SUPER {
+            return match self.downward(of) {
+                ERR => any,
+                l => self.wild(SUPER, l),
+            };
+        }
+        let up = self.upward(of);
+        let v = self.classes[class as usize].params[i];
+        let bound = self.g.vars[v as usize].upper;
+        let own = self.g.info[bound as usize].marks & VARIES != 0;
+        if up != T_OBJECT && (mode == EXTENDS && a != of || own || !self.subtype(bound, up)) {
+            return self.wild(EXTENDS, up);
+        }
+        match self.downward(a) {
+            ERR => any,
+            l => self.wild(SUPER, l),
+        }
+    }
+    /// The most general type below `t` that does not mention a captured wildcard, or `ERR` if there is none.
+    fn downward(&mut self, t: Ty) -> Ty {
+        if self.g.info[t as usize].marks & CAPTURED == 0 {
+            return t;
+        }
+        match self.types[t as usize] {
+            Kind::Var(v) if self.g.vars[v as usize].lower != T_NULL => self.downward(self.g.vars[v as usize].lower),
+            Kind::Array(of) => {
+                let of = self.downward(of);
+                self.array_of(of)
+            }
+            _ => ERR,
+        }
+    }
+
+    // ---- subtypes ----
+
+    /// The same as `subtype`, for types without type arguments and variables.
+    pub fn is_a(&self, a: Ty, b: Ty) -> bool {
+        if a == b || a <= T_NULL || b <= T_NULL {
+            return a == b || a == ERR || b == ERR || a == T_NULL && b > T_NULL;
+        }
+        match (self.types[a as usize], self.types[b as usize]) {
+            (_, Kind::Class(OBJECT)) => true,
+            (Kind::Class(a), Kind::Class(b)) => self.above[a as usize].contains(&b),
+            (Kind::Array(a), Kind::Array(b)) => self.is_a(a, b),
+            _ => false,
+        }
+    }
+
+    /// Counts a question. Is there still an answer to look for?
+    fn step(&mut self) -> bool {
+        if self.g.open.is_empty() && self.g.joining.is_empty() {
+            self.g.steps = 0
+        }
+        self.g.steps += 1;
+        self.g.all_steps += 1;
+        if self.g.steps > STEPS || self.g.all_steps > ALL_STEPS || self.g.open.len() >= NESTED {
+            self.stop()
+        }
+        !self.g.stopped
+    }
+    /// Is every value of the reference type `a` also one of `b`?
+    pub fn subtype(&mut self, a: Ty, b: Ty) -> bool {
+        if a == b || a <= T_NULL || b <= T_NULL {
+            return a == b || a == ERR || b == ERR || a == T_NULL && b > T_NULL;
+        }
+        if a == T_MIXED || b == T_MIXED {
+            return false;
+        }
+        match (self.types[a as usize], self.types[b as usize]) {
+            (_, Kind::Class(OBJECT)) => true,
+            (Kind::Class(a), Kind::Class(b)) => self.above[a as usize].contains(&b),
+            (Kind::Array(a), Kind::Array(b)) => self.subtype(a, b),
+            // A question that needs its own answer has none.
+            _ if self.g.open.contains(&(a, b)) => false,
+            _ => {
+                if !self.step() {
+                    return true;
+                }
+                self.g.open.push((a, b));
+                let yes = self.below(a, b);
+                self.g.open.pop();
+                yes
+            }
+        }
+    }
+    fn below(&mut self, a: Ty, b: Ty) -> bool {
+        match self.types[b as usize] {
+            Kind::Mix(c) => return self.classes[c as usize].direct.clone().into_iter().all(|p| self.subtype(a, p)),
+            Kind::Var(v) => {
+                let lower = self.g.vars[v as usize].lower;
+                if lower != T_NULL && self.subtype(a, lower) {
+                    return true;
+                }
+            }
+            _ => {}
+        }
+        match (self.types[a as usize], self.types[b as usize]) {
+            (Kind::Var(v), _) => self.subtype(self.g.vars[v as usize].upper, b),
+            (Kind::Mix(c), _) => self.classes[c as usize].direct.clone().into_iter().any(|p| self.subtype(p, b)),
+            (Kind::Class(a) | Kind::Of(a, _), Kind::Class(b)) => self.above[a as usize].contains(&b),
+            (Kind::Class(x) | Kind::Of(x, _), Kind::Of(c, _)) if self.above[x as usize].contains(&c) => {
+                let a = self.capture(a);
+                let s = self.super_type(a, c);
+                !self.is_raw(s) && self.all_within(s, b)
+            }
+            _ => false,
+        }
+    }
+    /// Are the arguments of `a` within those of `b`, of the same class?
+    fn all_within(&mut self, a: Ty, b: Ty) -> bool {
+        let (a, b) = (self.args(a).to_vec(), self.args(b).to_vec());
+        a.into_iter().zip(b).all(|(a, b)| self.within(a, b))
+    }
+    /// Does the argument `b` stand for everything that `a` can stand for?
+    fn within(&mut self, a: Ty, b: Ty) -> bool {
+        match (self.types[a as usize], self.types[b as usize]) {
+            _ if a == b => true,
+            (_, Kind::Wild(ANY, _)) => true,
+            (Kind::Wild(EXTENDS, a), Kind::Wild(EXTENDS, b)) => self.subtype(a, b),
+            (Kind::Wild(..), Kind::Wild(EXTENDS, b)) => b == T_OBJECT,
+            (Kind::Wild(SUPER, a), Kind::Wild(SUPER, b)) => self.subtype(b, a),
+            (Kind::Wild(..), _) => false,
+            (_, Kind::Wild(EXTENDS, b)) => self.subtype(a, b),
+            (_, Kind::Wild(_, b)) => self.subtype(b, a),
+            _ => self.same(a, b),
+        }
+    }
+    /// Do two types mean the same? `A<?>` and `A<? extends Object>` do, for example.
+    pub fn same(&mut self, a: Ty, b: Ty) -> bool {
+        match (self.types[a as usize], self.types[b as usize]) {
+            _ if a == b => true,
+            (Kind::Of(c, _), Kind::Of(d, _)) if c == d => {
+                if !self.step() {
+                    return true;
+                }
+                self.all_within(a, b) && self.all_within(b, a)
+            }
+            (Kind::Array(a), Kind::Array(b)) => self.same(a, b),
+            (Kind::Mix(_), Kind::Mix(_)) => self.subtype(a, b) && self.subtype(b, a),
+            _ => false,
+        }
+    }
+    /// Is `a` a raw type, or an array of one, where `b` is the same class or one above it with arguments? Java
+    /// allows that with a warning.
+    pub fn unchecked(&mut self, a: Ty, b: Ty) -> bool {
+        if a <= T_NULL || b <= T_NULL || a == T_MIXED || b == T_MIXED {
+            return false;
+        }
+        match (self.types[a as usize], self.types[b as usize]) {
+            (Kind::Array(a), Kind::Array(b)) => self.unchecked(a, b),
+            (_, Kind::Of(c, _)) => {
+                let s = self.super_type(a, c);
+                s != ERR && self.is_raw(s)
+            }
+            _ => false,
+        }
+    }
+
+    // ---- common supertypes ----
+
+    /// The most special type above all of these. It can be one that Java has no name for.
+    pub fn common_type(&mut self, parts: &[Ty]) -> Ty {
+        let mut all: Vec<Ty> = Vec::new();
+        for &p in parts.iter().filter(|p| **p != T_NULL) {
+            if p == ERR {
+                return ERR;
+            }
+            if !all.contains(&p) {
+                all.push(p)
+            }
+        }
+        let Some(&first) = all.first() else { return T_NULL };
+        if all.len() == 1 || !self.step() {
+            return first;
+        }
+        for &p in &all {
+            if all.iter().all(|q| self.subtype(*q, p)) {
+                return p;
+            }
+        }
+        let inner: Vec<Ty> = all
+            .iter()
+            .filter_map(|p| if let Kind::Array(of) = self.types[*p as usize] { Some(of) } else { None })
+            .collect();
+        if inner.len() == all.len() && inner.iter().all(|t| *t > T_NULL) {
+            let of = self.common_type(&inner);
+            return self.array_of(of);
+        }
+        if !inner.is_empty() {
+            return T_OBJECT;
+        }
+        // The classes that all have above them, without those above another one of them.
+        let mut shared = self.above[self.base(first) as usize].clone();
+        shared.retain(|c| all.iter().all(|p| self.above[self.base(*p) as usize].contains(c)));
+        shared.retain(|c| self.classes[*c as usize].name != NONE);
+        let mut lowest = shared.clone();
+        lowest.retain(|c| shared.iter().all(|d| d == c || !self.above[*d as usize].contains(c)));
+        // A class first, then those with the longest way up, then by name.
+        lowest.sort_by_key(|c| {
+            let x = &self.classes[*c as usize];
+            (x.flags & FACE != 0, u32::MAX - x.rank, self.p.names.get(x.package), self.p.names.get(x.name))
+        });
+        let mut types = Vec::new();
+        for c in lowest {
+            let mut t = self.super_type(first, c);
+            for p in &all[1..] {
+                let s = self.super_type(*p, c);
+                t = if self.is_raw(s) || self.is_raw(t) {
+                    self.classes[c as usize].ty
+                } else {
+                    self.joined(t, s)
+                }
+            }
+            types.push(t)
+        }
+        self.mix(&types)
+    }
+    /// Two types of one class, as one with wildcards.
+    fn joined(&mut self, a: Ty, b: Ty) -> Ty {
+        // The same pair again would never end. `javac` writes `?` there.
+        let again = self.g.joining.contains(&(a, b)) || self.g.joining.len() >= 32;
+        self.g.joining.push((a, b));
+        let (x, y) = (self.args(a).to_vec(), self.args(b).to_vec());
+        let args: Vec<Ty> = x.into_iter().zip(y).map(|(x, y)| self.joined_argument(x, y, again)).collect();
+        self.g.joining.pop();
+        if args.is_empty() { a } else { self.generic(self.base(a), &args) }
+    }
+    fn joined_argument(&mut self, a: Ty, b: Ty, again: bool) -> Ty {
+        if self.within(a, b) {
+            return b;
+        }
+        if self.within(b, a) {
+            return a;
+        }
+        if again {
+            return self.wild(ANY, T_OBJECT);
+        }
+        let above = |c: &Self, t: Ty| match c.types[t as usize] {
+            Kind::Wild(EXTENDS, of) => of,
+            Kind::Wild(..) => T_OBJECT,
+            _ => t,
+        };
+        let parts = [above(self, a), above(self, b)];
+        let t = self.common_type(&parts);
+        self.wild(EXTENDS, t)
+    }
+
+    // ---- casts ----
+
+    /// Can a cast turn a value of one reference type into the other?
+    pub fn castable(&mut self, a: Ty, b: Ty) -> bool {
+        if self.subtype(a, b) || self.subtype(b, a) || self.unchecked(a, b) {
+            return true;
+        }
+        if a <= T_NULL || b <= T_NULL || a == T_MIXED || b == T_MIXED {
+            return false;
+        }
+        if self.g.open.contains(&(b, a)) || !self.step() {
+            return true;
+        }
+        self.g.open.push((b, a));
+        let yes = self.may_be(a, b);
+        self.g.open.pop();
+        yes
+    }
+    fn may_be(&mut self, a: Ty, b: Ty) -> bool {
+        match (self.types[a as usize], self.types[b as usize]) {
+            (Kind::Mix(c), _) => self.classes[c as usize].direct.clone().into_iter().all(|p| self.castable(p, b)),
+            (_, Kind::Mix(c)) => self.classes[c as usize].direct.clone().into_iter().all(|p| self.castable(a, p)),
+            (Kind::Var(v), _) => self.castable(self.g.vars[v as usize].upper, b),
+            (_, Kind::Var(v)) => self.castable(a, self.g.vars[v as usize].upper),
+            (Kind::Array(a), Kind::Array(b)) => a > T_NULL && b > T_NULL && self.castable(a, b),
+            (Kind::Array(_), _) => false,
+            (_, Kind::Array(_)) => a == T_OBJECT,
+            _ => {
+                let (x, y) = (self.base(a), self.base(b));
+                let related = self.above[x as usize].contains(&y) || self.above[y as usize].contains(&x);
+                let (face, last) = (self.has(x, FACE) || self.has(y, FACE), self.has(x, FIN) || self.has(y, FIN));
+                (related || face && !last) && !self.apart_above(a, b)
+            }
+        }
+    }
+    /// Do two types have the same generic class above them with arguments that cannot be the same?
+    fn apart_above(&mut self, a: Ty, b: Ty) -> bool {
+        let (a, b) = (self.capture(a), self.capture(b));
+        let (x, y) = (self.base(a), self.base(b));
+        for i in 0..self.above[x as usize].len() {
+            let c = self.above[x as usize][i];
+            if self.classes[c as usize].params.is_empty() || !self.above[y as usize].contains(&c) {
+                continue;
+            }
+            let (s, t) = (self.super_type(a, c), self.super_type(b, c));
+            let (s, t) = (self.args(s).to_vec(), self.args(t).to_vec());
+            if s.into_iter().zip(t).any(|(s, t)| self.distinct(s, t)) {
+                return true;
+            }
+        }
+        false
+    }
+    fn distinct(&mut self, a: Ty, b: Ty) -> bool {
+        if self.same(a, b) {
+            return false;
+        }
+        let open = |c: &Self, t: Ty| matches!(c.types[t as usize], Kind::Var(_) | Kind::Wild(..));
+        if !open(self, a) && !open(self, b) {
+            return true;
+        }
+        !self.castable(a, b)
+    }
+}

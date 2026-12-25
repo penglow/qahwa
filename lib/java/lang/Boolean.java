@@ -1,6 +1,6 @@
 package java.lang;
 
-public final class Boolean {
+public final class Boolean implements java.io.Serializable, Comparable<Boolean>, java.lang.constant.Constable {
     public static final Boolean TRUE = new Boolean(true);
     public static final Boolean FALSE = new Boolean(false);
     public static int compare(boolean a, boolean b) {

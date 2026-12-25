@@ -1,6 +1,6 @@
 package java.lang;
 
-public final class Class {
+public final class Class<T> implements java.io.Serializable, java.lang.constant.Constable {
     // By number, made when they are asked for.
     static final Class[] all = new Class[Mem.classes()];
 

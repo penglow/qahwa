@@ -13,6 +13,7 @@ mod errors;
 mod expr;
 mod flow;
 mod fold;
+mod generic;
 mod lex;
 mod link;
 mod literal;
@@ -59,6 +60,10 @@ pub fn compile_with(files: &[File], library: usize, stored: &'static [u8], check
     done("check");
     let mut todo = c.unsupported;
     if c.p.errors.is_empty() && todo.is_none() && !check_only {
+        if library < files.len() {
+            c.all_code()
+        }
+        c.erase();
         if let Some(entry) = c.entry() {
             let mut links = link::link(&mut c, entry);
             done("link");

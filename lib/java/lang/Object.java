@@ -7,7 +7,7 @@ public class Object {
         return this == a;
     }
     protected native void finalize();
-    public final Class getClass() {
+    public final Class<?> getClass() {
         return Class.of(Mem.number(this));
     }
     public int hashCode() {

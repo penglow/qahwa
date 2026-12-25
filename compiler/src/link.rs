@@ -698,7 +698,7 @@ impl Linker<'_, '_, '_> {
                 }
                 ArrayInit => self.created(self.c.ty[n]),
                 InstanceOf => self.test(self.c.ty[n - 1]),
-                Cast if self.c.ty[n - 1] >= T_NULL && !is_box(self.c.ty[n - 1]) && !self.c.subtype(self.c.ty[n - 1], self.c.ty[n]) => {
+                Cast if self.c.ty[n - 1] >= T_NULL && !is_box(self.c.ty[n - 1]) && !self.c.is_a(self.c.ty[n - 1], self.c.ty[n]) => {
                     self.need(Need::Cast);
                     self.test(boxed(self.c.ty[n]));
                     if primitive(self.c.ty[n]) {
@@ -811,7 +811,7 @@ impl Linker<'_, '_, '_> {
         for t in &self.created {
             let class = self.c.class_type(*t).unwrap_or(OBJECT);
             for on in 0..count {
-                if self.c.subtype(*t, on as Ty) {
+                if self.c.is_a(*t, on as Ty) {
                     objects[on] += 1;
                     let mut low = self.l.lowest[on];
                     if low == NONE {
@@ -954,22 +954,24 @@ impl Linker<'_, '_, '_> {
 }
 
 /// The classes whose initializers run before those of `class`.
-pub fn triggers(c: &Checker, class: u32) -> Vec<u32> {
-    fn interfaces(c: &Checker, class: u32, seen: &mut Vec<u32>, all: &mut Vec<u32>) {
-        for i in &c.classes[class as usize].interfaces {
-            if seen.contains(i) {
+pub fn triggers(c: &mut Checker, class: u32) -> Vec<u32> {
+    fn interfaces(c: &mut Checker, class: u32, seen: &mut Vec<u32>, all: &mut Vec<u32>) {
+        for i in c.classes[class as usize].interfaces.clone() {
+            if seen.contains(&i) {
                 continue;
             }
-            seen.push(*i);
-            interfaces(c, *i, seen, all);
-            let (from, to) = c.classes[*i as usize].members;
+            seen.push(i);
+            interfaces(c, i, seen, all);
+            let (from, to) = c.classes[i as usize].members;
             // An abstract method with another result type than the one it replaces gets a default method, too.
-            let adds = |m: u32| c.replaced(m, *i).iter().any(|o| c.methods[*o as usize].ret != c.methods[m as usize].ret);
-            let default = c.members[from..to]
-                .iter()
-                .any(|m| matches!(m, Member::Method(m) if c.methods[*m as usize].flags & STAT == 0 && (c.methods[*m as usize].flags & ABS == 0 || adds(*m))));
+            let default = (from..to).any(|j| {
+                let Member::Method(m) = c.members[j] else { return false };
+                let x = &c.methods[m as usize];
+                let (flags, ret) = (x.flags, x.ret);
+                flags & STAT == 0 && (flags & ABS == 0 || c.replaced(m, i).iter().any(|o| c.methods[*o as usize].ret != ret))
+            });
             if default {
-                all.push(*i)
+                all.push(i)
             }
         }
     }
@@ -985,7 +987,7 @@ pub fn triggers(c: &Checker, class: u32) -> Vec<u32> {
 }
 /// Is there a created array of the type `a`, or of one below it, that does not take a value of type `v`?
 pub fn may_not_fit(c: &Checker, created: &[Ty], a: Ty, v: Ty) -> bool {
-    v != T_NULL && created.iter().any(|t| c.element(*t) > T_NULL && c.subtype(*t, a) && !c.subtype(v, c.element(*t)))
+    v != T_NULL && created.iter().any(|t| c.element(*t) > T_NULL && c.is_a(*t, a) && !c.is_a(v, c.element(*t)))
 }
 /// The method of `Text` that turns a value of type `t` into a string.
 pub fn text_method(c: &mut Checker, t: Ty) -> u32 {

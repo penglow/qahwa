@@ -1,6 +1,6 @@
 package java.lang;
 
-public final class StringBuilder implements CharSequence {
+public final class StringBuilder implements java.io.Serializable, Comparable<StringBuilder>, CharSequence {
     Chars value;
     private int count;
 

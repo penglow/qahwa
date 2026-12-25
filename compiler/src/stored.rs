@@ -133,15 +133,13 @@ impl Checker<'_, '_> {
         let count = r.number();
         for id in 0..count {
             let (name, package) = (r.maybe(), r.maybe());
-            let (flags, outer, sup) = (r.number() as u16, r.maybe(), r.maybe());
-            let interfaces: Vec<u32> = (0..r.number()).map(|_| r.number()).collect();
+            let (flags, outer, own) = (r.number() as u16, r.maybe(), r.number() as usize);
             self.new_class(Class {
                 name,
                 package,
                 flags,
                 outer,
-                sup,
-                interfaces,
+                own,
                 library: true,
                 file: self.library,
                 state: 2,
@@ -151,14 +149,59 @@ impl Checker<'_, '_> {
             });
             self.class_of[name as usize] = id;
         }
-        // Twice, because the boxes come before `Number`, which is above them.
-        for id in (0..count).chain(0..count) {
-            self.above[id as usize] = self.all_above(id);
-            self.classes[id as usize].rank = self.rank(id);
+        // Any name will do for a type parameter.
+        let vars = r.number();
+        for _ in 0..vars {
+            self.new_var(0);
+        }
+        let mut var = 0;
+        for id in 0..count as usize {
+            let (own, outer, flags) = (self.classes[id].own as u32, self.classes[id].outer, self.classes[id].flags);
+            let mut params: Vec<u32> = (var..var + own).collect();
+            var += own;
+            if outer != NONE && flags & STAT == 0 {
+                params.extend_from_slice(&self.classes[outer as usize].params)
+            }
+            self.classes[id].params = params
         }
         for _ in 0..r.number() {
-            let of = r.number();
-            self.array(of, 0);
+            let first = r.number();
+            let rest = first >> 2;
+            match first & 3 {
+                0 => _ = self.array_of(rest),
+                1 => _ = self.wild((rest & 3) as u8, rest >> 2),
+                2 => {
+                    let args: Vec<Ty> = (0..self.classes[rest as usize].params.len()).map(|_| r.number()).collect();
+                    self.generic(rest, &args);
+                }
+                _ => {
+                    let parts: Vec<Ty> = (0..rest).map(|_| r.number()).collect();
+                    self.mix(&parts);
+                }
+            }
+        }
+        for v in 0..vars {
+            self.g.vars[v as usize].upper = r.number()
+        }
+        for id in 0..count {
+            let direct: Vec<Ty> = (0..r.number()).map(|_| r.number()).collect();
+            let mut all: Vec<u32> = direct.iter().map(|t| self.base(*t)).collect();
+            let sup = match all.first() {
+                Some(c) if !self.has(*c, FACE) => all.remove(0),
+                _ if id == OBJECT => NONE,
+                _ => OBJECT,
+            };
+            let x = &mut self.classes[id as usize];
+            (x.sup, x.interfaces, x.direct) = (sup, all, direct);
+        }
+        // The boxes come before what is above them; all others come after it.
+        let last = (T_STRING - T_OBJECT + T_BOOL + 1).min(count);
+        for id in (0..1).chain(last..count).chain(1..last) {
+            self.above[id as usize] = self.all_above(id);
+            self.classes[id as usize].rank = self.rank(id);
+            if self.above[id as usize].iter().any(|c| !self.classes[*c as usize].params.is_empty()) {
+                self.set_supers(id)
+            }
         }
         // Members with the same flags and types share a shape.
         let mut shapes = Vec::new();
@@ -195,15 +238,19 @@ impl Checker<'_, '_> {
                     continue;
                 }
                 let first = self.params.len();
-                for _ in 0..shape.number() {
+                let count = shape.number();
+                let own = if count & 1 != 0 { shape.number() } else { 0 };
+                for _ in 0..count >> 1 {
                     self.params.push(shape.number())
                 }
+                var += own;
                 self.enter_method(Method {
                     class,
                     name,
                     node,
                     params: (first, self.params.len()),
                     ret: ty,
+                    vars: (var - own..var).collect(),
                     flags,
                     ..Method::default()
                 });

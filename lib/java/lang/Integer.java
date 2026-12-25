@@ -1,6 +1,6 @@
 package java.lang;
 
-public final class Integer extends Number {
+public final class Integer extends Number implements Comparable<Integer>, java.lang.constant.Constable, java.lang.constant.ConstantDesc {
     public static final int MIN_VALUE = -2147483648;
     public static final int MAX_VALUE = 2147483647;
     public static final int SIZE = 32;
