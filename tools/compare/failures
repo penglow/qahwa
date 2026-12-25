@@ -30,6 +30,8 @@ def compare(name):
         java = ["mise", "x", "java@temurin-25", "--"]
         subprocess.run(java + ["javac", "-g", "-d", tmp, f"{HERE}/{name}.java", f"{tmp}/Each.java"], check=True)
         out = subprocess.run(java + ["java", "-cp", tmp, "Each", str(cases)], capture_output=True, text=True).stderr
+        # The call from Each.main is not part of the program.
+        out = re.sub(r"\.\.\. (\d+) more", lambda m: f"... {int(m[1]) - 1} more", out)
         jdk = [[l for l in part.splitlines() if "Each.main" not in l] for part in out.split("#\n")[1:]]
         subprocess.run([f"{ROOT}/tools/qahwac", "compile", f"{HERE}/{name}.java", f"{tmp}/o.wasm"], check=True)
 

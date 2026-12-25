@@ -382,7 +382,51 @@ class Boxes {
             case 208 -> ha[-(-1)]--;
             case 209 -> cells[1 & 1]++;
             case 210 -> cells[1]++;
+            case 211 -> i =
+                    Late0
+                    .
+                    a
+                    --;
+            case 212 -> i = 2 +
+                    (
+                    Late1
+                    .
+                    a
+                    )
+                    ++;
+            case 213 -> i =
+                    nob
+                    .
+                    next
+                    .
+                    count
+                    ++;
+            case 214 -> i = 1 +
+                    --
+                    nob
+                    .
+                    next
+                    .
+                    count;
+            case 215 -> i =
+                    cells
+                    [
+                    nob
+                    .
+                    count
+                    ]
+                    ++;
             default -> { }
         }
     }
+}
+
+/** Their first use fails. */
+class Late0 {
+    static Integer a;
+    static int b = 1 / Boxes.cells.length / 2 / (Boxes.cells.length - 2);
+}
+class Late1 {
+    static Integer a;
+    static int b = 1 / Boxes.cells.length / 2 / (Boxes.cells.length - 2);
 }

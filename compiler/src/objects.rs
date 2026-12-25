@@ -769,13 +769,14 @@ impl Emitter<'_, '_, '_> {
         Held::Temp(I32, t)
     }
     /// `javac` turns `x.f++` and the like, for a box, into code that keeps `n`, a part of `x.f`, in a variable of
-    /// its own, unless it is a literal or cannot change. Returns the place of that.
+    /// its own, unless it is a literal or cannot change. Returns the place of that. It counts as a statement for the lines of a trace.
     fn hide(&mut self, n: usize) -> Option<u32> {
         let s = self.c.sym[n];
         let local = self.c.kind(n) == Name && s & FIELD == 0;
         if matches!(self.c.kind(n), This | LitInt | LitChar) || local && self.c.locals[s as usize].flags & FIN != 0 {
             return None;
         }
+        self.mark = self.box_mark(n);
         self.places += 1;
         Some(self.places - 1)
     }
@@ -1846,6 +1847,9 @@ impl Emitter<'_, '_, '_> {
                 self.value_as(n - 1, self.c.ty[l]);
                 self.first_use(class);
             } else {
+                if k == PostInc && keep {
+                    self.changes_box(l)
+                }
                 self.first_use(class);
                 self.arg(GLOBAL_GET, g);
                 self.loaded(l);
