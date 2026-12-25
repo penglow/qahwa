@@ -6,6 +6,7 @@
 Each file has a few generic classes and 60 methods with one question each: may this value be given to that
 variable, cast to that type, compared, tested with `instanceof`, and what is the type of `var x = ...`. Every
 method is on a line of its own, so that each question has its own answer. Differences are printed by line.
+The files in tests/types are asked first; there every answer counts.
 """
 import pathlib, random, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -134,6 +135,17 @@ def compare(paths):
     return asked, found
 
 
+def fixed():
+    """How many answers for the files in tests/types differ."""
+    paths = [str(p) for p in sorted((ROOT / "tests/types").glob("*.java"))]
+    theirs = answers([JAVA, str(ROOT / "tools/fuzz/Types.java")], paths)
+    ours = answers([str(ROOT / "compiler/target/release/qahwac"), "types"], paths)
+    found = [(p, l) for p, a, b in zip(paths, theirs, ours, strict=True) for l in sorted(set(a) ^ set(b))]
+    for p, l in found:
+        print(f"{p}: only one of the two says {l}")
+    return len(found)
+
+
 def main():
     count, seed = int(sys.argv[1]), int(sys.argv[2]) if len(sys.argv) > 2 else random.randrange(10**6)
     folder = pathlib.Path(tempfile.mkdtemp(prefix="types-"))
@@ -145,6 +157,7 @@ def main():
     with ThreadPoolExecutor(6) as pool:
         results = list(pool.map(compare, [paths[i::6] for i in range(6) if paths[i::6]]))
     asked, found = (sum(x) for x in zip(*results))
+    found += fixed()
     print(f"seed {seed}: {count} files, {asked} questions, {found} different")
     return found > 0
 
