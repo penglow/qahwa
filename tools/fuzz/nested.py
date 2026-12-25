@@ -53,7 +53,7 @@ class Cls:
 
     def missing(self):
         """The abstract methods that have no code."""
-        out = set()
+        out = []
         for m in METHODS:
             line, c = [], self
             while c:
@@ -62,7 +62,7 @@ class Cls:
             own = next((c.methods[m] for c in line if m in c.methods), None)
             faces = [t.methods[m] for t in self.above() if t.face and m in t.methods]
             if own == "abstract" or not own and faces and (len(faces) > 1 or faces == ["abstract"]):
-                out.add(m)
+                out.append(m)
         return out
 
 
