@@ -8,12 +8,13 @@ sh experiments/library/repeat.sh
 
 The repeat checks declared JDK member counts by two routes, runs the Java behavior and reachability fixtures, assembles and validates three versions of a tiny Wasm program, and measures a member-count table under `tools/bench` with `--liftoff-only`. The Wasm sizes are stripped, uncompressed byte counts. Timing starts from an already compiled Wasm module. All temporary files go under `.tools/`.
 
-Two more experiments, each with its own one-line command:
+Three more experiments, each with its own one-line command:
 
 ```sh
 sh experiments/library/tables/run.sh   # signature table read in place vs decoded at startup (wasm32, Liftoff)
 sh experiments/library/math/run.sh     # host Math vs Java Math and StrictMath, bit for bit
 mise x node@22 -- node --liftoff-only experiments/library/exit-catch.mjs  # catch_all vs a host exception
+sh experiments/library/lists/run.sh    # what lists, inner classes and wrong generics do in the JDK
 ```
 
 The first also needs Rust 1.100.1 with the `wasm32-unknown-unknown` target.

@@ -1,0 +1,105 @@
+Note: Lists.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+== Members
+java.lang.Iterable methods 3 (function/stream 2) constructors 0
+java.util.Iterator methods 4 (function/stream 1) constructors 0
+java.util.ListIterator methods 9 (function/stream 0) constructors 0
+java.util.Collection methods 20 (function/stream 5) constructors 0
+java.util.SequencedCollection methods 7 (function/stream 0) constructors 0
+java.util.List methods 48 (function/stream 2) constructors 0
+java.util.Queue methods 6 (function/stream 0) constructors 0
+java.util.Deque methods 29 (function/stream 0) constructors 0
+java.util.AbstractCollection methods 14 (function/stream 0) constructors 1
+java.util.AbstractList methods 16 (function/stream 0) constructors 1
+java.util.AbstractSequentialList methods 7 (function/stream 0) constructors 1
+java.util.ArrayList methods 39 (function/stream 4) constructors 3
+java.util.LinkedList methods 41 (function/stream 1) constructors 2
+java.util.Collections methods 71 (function/stream 0) constructors 0
+java.util.Arrays methods 214 (function/stream 26) constructors 0
+java.util.Objects methods 21 (function/stream 2) constructors 0
+java.lang.Comparable methods 1 (function/stream 0) constructors 0
+java.util.Comparator methods 18 (function/stream 10) constructors 0
+java.lang.Number methods 6 (function/stream 0) constructors 1
+java.lang.Integer methods 53 (function/stream 0) constructors 2
+java.lang.Long methods 52 (function/stream 0) constructors 2
+java.lang.Short methods 24 (function/stream 0) constructors 2
+java.lang.Byte methods 23 (function/stream 0) constructors 2
+java.lang.Character methods 95 (function/stream 0) constructors 1
+java.lang.Boolean methods 16 (function/stream 0) constructors 2
+java.lang.Float methods 32 (function/stream 0) constructors 3
+java.lang.Double methods 30 (function/stream 0) constructors 2
+== Lists
+al.get: java.lang.IndexOutOfBoundsException: Index 3 out of bounds for length 3 <jdk.internal.util.Preconditions.outOfBounds <jdk.internal.util.Preconditions.outOfBoundsCheckIndex <jdk.internal.util.Preconditions.checkIndex <java.util.Objects.checkIndex <java.util.ArrayList.get
+al.get-1: java.lang.IndexOutOfBoundsException: Index -1 out of bounds for length 3 <jdk.internal.util.Preconditions.outOfBounds <jdk.internal.util.Preconditions.outOfBoundsCheckIndex <jdk.internal.util.Preconditions.checkIndex <java.util.Objects.checkIndex <java.util.ArrayList.get
+al.set: java.lang.IndexOutOfBoundsException: Index 3 out of bounds for length 3 <jdk.internal.util.Preconditions.outOfBounds <jdk.internal.util.Preconditions.outOfBoundsCheckIndex <jdk.internal.util.Preconditions.checkIndex <java.util.Objects.checkIndex <java.util.ArrayList.set
+al.add: java.lang.IndexOutOfBoundsException: Index: 4, Size: 3 <java.util.ArrayList.rangeCheckForAdd <java.util.ArrayList.add
+al.remove: java.lang.IndexOutOfBoundsException: Index 3 out of bounds for length 3 <jdk.internal.util.Preconditions.outOfBounds <jdk.internal.util.Preconditions.outOfBoundsCheckIndex <jdk.internal.util.Preconditions.checkIndex <java.util.Objects.checkIndex <java.util.ArrayList.remove
+al.neg: java.lang.IllegalArgumentException: Illegal Capacity: -1 <java.util.ArrayList.<init>
+al.first: java.util.NoSuchElementException <java.util.ArrayList.getFirst
+al.removeLast: java.util.NoSuchElementException <java.util.ArrayList.removeLast
+al.sub: java.lang.IllegalArgumentException: fromIndex(2) > toIndex(1) <java.util.AbstractList.subListRangeCheck <java.util.ArrayList.subList
+al.sub2: java.lang.IndexOutOfBoundsException: toIndex = 4 <java.util.AbstractList.subListRangeCheck <java.util.ArrayList.subList
+al.sub3: java.lang.IndexOutOfBoundsException: fromIndex = -1 <java.util.AbstractList.subListRangeCheck <java.util.ArrayList.subList
+al.addAllnull: java.lang.NullPointerException: Cannot invoke "java.util.Collection.toArray()" because "c" is null <java.util.ArrayList.addAll
+al.it.next: java.util.NoSuchElementException <java.util.ArrayList$Itr.next
+al.it.remove: java.lang.IllegalStateException <java.util.ArrayList$Itr.remove
+al.cme: java.util.ConcurrentModificationException <java.util.ArrayList$Itr.checkForComodification <java.util.ArrayList$Itr.next
+[0, 1, 3]
+al.cme second last: ok
+al.sub.cme: java.util.ConcurrentModificationException <java.util.ArrayList$SubList.checkForComodification <java.util.ArrayList$SubList.size
+ll.get: java.lang.IndexOutOfBoundsException: Index: 3, Size: 3 <java.util.LinkedList.checkElementIndex <java.util.LinkedList.get
+ll.set: java.lang.IndexOutOfBoundsException: Index: 3, Size: 3 <java.util.LinkedList.checkElementIndex <java.util.LinkedList.set
+ll.add: java.lang.IndexOutOfBoundsException: Index: 4, Size: 3 <java.util.LinkedList.checkPositionIndex <java.util.LinkedList.add
+ll.remove(): java.util.NoSuchElementException <java.util.LinkedList.removeFirst <java.util.LinkedList.remove
+ll.removei: java.lang.IndexOutOfBoundsException: Index: 5, Size: 3 <java.util.LinkedList.checkElementIndex <java.util.LinkedList.remove
+ll.first: java.util.NoSuchElementException <java.util.LinkedList.getFirst
+ll.last: java.util.NoSuchElementException <java.util.LinkedList.getLast
+ll.element: java.util.NoSuchElementException <java.util.LinkedList.getFirst <java.util.LinkedList.element
+ll.pop: java.util.NoSuchElementException <java.util.LinkedList.removeFirst <java.util.LinkedList.pop
+ll.cme: java.util.ConcurrentModificationException <java.util.LinkedList$ListItr.checkForComodification <java.util.LinkedList$ListItr.next
+ll.next: java.util.NoSuchElementException <java.util.LinkedList$ListItr.next
+[0, 1, 3]
+ll.cme second last: ok
+List.of.add: java.lang.UnsupportedOperationException <java.util.ImmutableCollections.uoe <java.util.ImmutableCollections$AbstractImmutableCollection.add
+List.of null: java.lang.NullPointerException <java.util.Objects.requireNonNull <java.util.ImmutableCollections$List12.<init> <java.util.List.of
+List.of.contains null: java.lang.NullPointerException <java.util.Objects.requireNonNull <java.util.ImmutableCollections$List12.indexOf <java.util.ImmutableCollections$AbstractImmutableList.contains
+asList.add: java.lang.UnsupportedOperationException <java.util.AbstractList.add <java.util.AbstractList.add
+asList.remove: java.lang.UnsupportedOperationException <java.util.AbstractList.remove
+unboxnull: java.lang.NullPointerException: Cannot invoke "java.lang.Integer.intValue()" because "<local0>" is null
+cast: java.lang.ClassCastException: class java.lang.Integer cannot be cast to class java.lang.String (java.lang.Integer and java.lang.String are in module java.base of loader 'bootstrap')
+sort null: java.lang.NullPointerException: Cannot invoke "java.lang.Comparable.compareTo(Object)" because "a[runHi]" is null <java.util.ComparableTimSort.countRunAndMakeAscending <java.util.ComparableTimSort.sort <java.util.Arrays.sort <java.util.Arrays.sort <java.util.ArrayList.sortRange <java.util.ArrayList.sort <java.util.Collections.sort
+sort nc: java.lang.ClassCastException: class java.lang.Integer cannot be cast to class java.lang.String (java.lang.Integer and java.lang.String are in module java.base of loader 'bootstrap') <java.lang.String.compareTo <java.util.ComparableTimSort.countRunAndMakeAscending <java.util.ComparableTimSort.sort <java.util.Arrays.sort <java.util.Arrays.sort <java.util.ArrayList.sortRange <java.util.ArrayList.sort <java.util.Collections.sort
+sort nc2: java.lang.ClassCastException: class Lists cannot be cast to class java.lang.Comparable (Lists is in unnamed module of loader app; java.lang.Comparable is in module java.base of loader 'bootstrap') <java.util.ComparableTimSort.countRunAndMakeAscending <java.util.ComparableTimSort.sort <java.util.Arrays.sort <java.util.Arrays.sort <java.util.ArrayList.sortRange <java.util.ArrayList.sort <java.util.Collections.sort
+[(this Collection), null]
+29824 true true
+class java.util.ArrayList class java.util.ImmutableCollections$List12 class java.util.ImmutableCollections$ListN class java.util.Arrays$ArrayList class java.util.ArrayList$SubList
+true false
+== Inner
+loc 7x
+in 0 1
+loc 7x
+Inner$1Loc|Loc|false
+Inner$1||true
+in 0 1
+Inner$In|In|false
+loc 7x
+Inner$1Loc$Deep|Deep|false
+Inner$2$1Loc|Loc|false
+7xInner$2
+6
+[init]
+Inner$4||true
+-1
+Exception in thread "main" java.lang.NullPointerException
+	at java.base/java.util.Objects.requireNonNull(Objects.java:220)
+	at Inner.main(Inner.java:18)
+== Wrong
+Wrong.java:3:21: compiler.err.non-static.cant.be.ref: kindname.type.variable, T
+Wrong.java:3:56: compiler.err.name.clash.same.erasure: a(java.util.List<java.lang.Integer>), a(java.util.List<java.lang.String>)
+Wrong.java:2:27: compiler.err.type.found.req: int, (compiler.misc.type.req.ref)
+Wrong.java:3:91: compiler.err.type.found.req: (compiler.misc.type.parameter: T), (compiler.misc.type.req.class)
+Wrong.java:3:104: compiler.err.generic.array.creation
+Wrong.java:3:133: compiler.err.instanceof.reifiable.not.safe: java.lang.Object, T
+Wrong.java:4:1: compiler.err.does.not.override.abstract: X, compareTo(X), java.lang.Comparable
+Wrong.java:4:86: compiler.err.name.clash.same.erasure.no.override: compareTo, java.lang.Object, X, compareTo, X, java.lang.Comparable
+8 errors
