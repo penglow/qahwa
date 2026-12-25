@@ -531,8 +531,10 @@ impl Checker<'_, '_> {
                 _ => text(x, a, &self.p.values, &mut s),
             }
             text(y, b, &self.p.values, &mut u);
-            let units = utf16_len(&s) + utf16_len(&u);
-            if units > 65534 || modified_len(&s) + modified_len(&u) > 65534 {
+            // A byte counts for two at most, so most strings need no closer look.
+            let long = s.len() + u.len() > 65534 / 2;
+            let units = if long { utf16_len(&s) + utf16_len(&u) } else { 0 };
+            if units > 65534 || long && modified_len(&s) + modified_len(&u) > 65534 {
                 if units > 65534 {
                     let mut p = l;
                     while is_binary(self.kind(p)) {
@@ -544,6 +546,7 @@ impl Checker<'_, '_> {
                     self.error_at_pos(E::StringOverflow, 0);
                 }
                 // The value stays short, or fields that double each other would fill the memory.
+                s.clear();
                 u.clear();
             }
             let v = self.p.values.string(join(s, &u));
