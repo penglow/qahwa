@@ -864,7 +864,9 @@ impl<'p, 'a> Checker<'p, 'a> {
         if x.checked || x.library {
             return;
         }
-        for c in [x.sup, x.outer] {
+        let around = [x.sup, x.outer];
+        self.waited(class);
+        for c in around {
             if c != NONE && !self.classes[c as usize].checked {
                 self.class(c)
             }
@@ -878,8 +880,6 @@ impl<'p, 'a> Checker<'p, 'a> {
             self.keep_vars(sup, inside)
         }
         let late = core::mem::take(&mut self.late);
-        let errors = core::mem::take(&mut self.classes[class as usize].errors);
-        self.report(alloc::vec![(false, errors)], Order::Same);
         self.class_notes(class);
         if !self.classes[class as usize].implicit {
             self.torn_params(self.classes[class as usize].node);
@@ -1256,8 +1256,13 @@ impl<'p, 'a> Checker<'p, 'a> {
             c.class(class)
         })
     }
-    /// Reads the headers and members of the classes inside one in a method. `javac` does this when it checks them,
-    /// so their errors wait until then.
+    /// Reports the errors of the header and members of a class.
+    pub fn waited(&mut self, class: u32) {
+        let errors = core::mem::take(&mut self.classes[class as usize].errors);
+        self.report(alloc::vec![(false, errors)], Order::Same)
+    }
+    /// Reads the headers and members of the classes inside one in a method. `javac` does this when it checks them or
+    /// first needs them, so their errors wait until then.
     pub fn inner_headers(&mut self, class: u32) {
         for n in self.classes[class as usize].body.clone() {
             if matches!(self.kind(n), Class | Interface) && self.sym[n] != NONE {

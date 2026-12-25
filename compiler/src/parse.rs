@@ -81,6 +81,8 @@ struct P<'a> {
     class: u32,
     /// Inside a case label or guard, where `->` ends the label instead of making a lambda.
     label: bool,
+    /// Can `<>` stand here?
+    diamond: bool,
     /// Every `<` before this token index already knows its partner.
     angles: usize,
     stack: Vec<u32>,
@@ -106,6 +108,7 @@ pub fn parse(src: &[u8], t: &mut Toks, b: &mut Tree, first: usize, eof: usize) -
         start: 0,
         class: u32::MAX,
         label: false,
+        diamond: false,
         angles: first,
         stack: Vec::new(),
         paren: (usize::MAX, Paren::Value),
@@ -1026,7 +1029,7 @@ impl P<'_> {
             if self.k == LT {
                 self.type_args(m)
             }
-            if self.k != DOT || self.peek(1) != IDENT && self.peek(1) != AT {
+            if self.ends_empty() || self.k != DOT || self.peek(1) != IDENT && self.peek(1) != AT {
                 break;
             }
             self.bump();
@@ -1035,7 +1038,7 @@ impl P<'_> {
             self.want(IDENT);
             self.node(TyQual, t, m);
         }
-        if self.k == DOT && self.peek(1) != CLASS {
+        if self.k == DOT && self.peek(1) != CLASS && !self.ends_empty() {
             self.bump();
             self.no_name()
         }
@@ -1055,14 +1058,19 @@ impl P<'_> {
             self.missing(E::Expected)
         }
     }
+    /// Was `<>` read last?
+    fn ends_empty(&self) -> bool {
+        self.b.top() == TyArgs && self.b.kind(self.b.len() - 2) == Diamond
+    }
     /// `<...>`; the node wraps everything since `m`.
     fn type_args(&mut self, m: usize) {
         if !self.enter() {
             return;
         }
         let t = self.i;
+        let diamond = core::mem::replace(&mut self.diamond, false);
         self.bump();
-        if self.k == GT {
+        if self.k == GT && diamond {
             self.leaf(Diamond)
         } else {
             loop {
@@ -1096,6 +1104,7 @@ impl P<'_> {
         }
         self.bump();
         self.node(TyArgs, t, m);
+        self.diamond = diamond;
         self.leave();
     }
 
@@ -1143,7 +1152,6 @@ impl P<'_> {
     }
     /// A statement that belongs to an `if`, loop or label, where a declaration makes no sense.
     fn inner(&mut self) {
-        let t = self.i;
         if matches!(self.k, CASE | DEFAULT) {
             return self.fail(E::StartOfStmt);
         }
@@ -1158,7 +1166,8 @@ impl P<'_> {
                     }
                     self.stop(E::VariableNotAllowed, self.t.pos(self.b.tok(first)))
                 }
-                LocalClass => self.stop(E::ClassNotAllowed, self.t.pos(t)),
+                // At the word in front of its name.
+                LocalClass => self.stop(E::ClassNotAllowed, self.t.pos(self.b.tok(self.b.len() - 2) - 1)),
                 _ => {}
             }
         }
@@ -1328,6 +1337,8 @@ impl P<'_> {
         self.modifiers();
         if self.type_decl(m) {
             self.node(LocalClass, t, m)
+        } else if matches!(self.t.kind(t), ABSTRACT | STRICTFP) {
+            self.fail(E::Member)
         } else {
             self.local_var(m);
             self.want(SEMI);
@@ -1908,8 +1919,9 @@ impl P<'_> {
                         }
                         SUPER => {
                             self.bump();
-                            if self.k != LPAREN && !self.dotted_name(m) {
-                                return self.missing(E::Expected);
+                            let named = self.dotted_name(m);
+                            if self.k != LPAREN && !(named && matches!(self.k, DOT | COLONCOLON)) {
+                                return if named { self.missing(E::Expected) } else { self.fail(E::Expected) };
                             }
                             if self.k == LPAREN {
                                 self.args();
@@ -1989,14 +2001,30 @@ impl P<'_> {
             let a = self.b.len();
             self.type_args(a);
         }
-        if self.k != IDENT && self.k != AT && !self.flag(PRIM) {
+        if self.k != IDENT && self.k != AT && (outer || !self.flag(PRIM)) {
             return self.no_name();
         }
         if outer && self.peek(1) == DOT {
             self.bump();
             return self.fail(E::Expected);
         }
+        let diamond = core::mem::replace(&mut self.diamond, true);
         self.ty_no_dims();
+        self.diamond = diamond;
+        if self.ends_empty() {
+            if self.k == DOT {
+                return self.fail(E::StartOfType);
+            } else if self.k == LBRACK {
+                return self.stop(E::DiamondArray, self.t.pos(self.i - 2));
+            }
+        }
+        if self.k == DOT && self.b.top() != TyPrim {
+            self.bump();
+            return self.fail(E::Expected);
+        }
+        if outer && self.k != LPAREN {
+            return self.fail(E::Expected);
+        }
         if self.k == LPAREN {
             if self.b.top() == TyPrim {
                 return self.missing(E::Expected);

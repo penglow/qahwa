@@ -1151,9 +1151,50 @@ impl Checker<'_, '_> {
         let (a, b) = (self.methods[a as usize].class, self.methods[b as usize].class);
         a != b && self.above[a as usize].contains(&b)
     }
+    /// The value `n` of an argument and its type while `javac` looks for the method, if it is another one then: in
+    /// `f(new C<>() { ... }.m())` it knows only `C.m` and not the one in the braces.
+    fn bare(&mut self, n: usize, found: &mut Vec<(usize, Ty)>) {
+        if self.kind(n) == Cond {
+            let (_, a, b) = self.arms(n);
+            self.bare(a, found);
+            return self.bare(b, found);
+        }
+        if self.kind(n) != Call || self.ty[n] == ERR {
+            return;
+        }
+        let (q, m) = (self.in_front(n).0, self.sym[n]);
+        if q != NOWHERE && self.kind(q) == New && self.diamond(q) != NOWHERE && self.methods[m as usize].class == self.base(self.ty[q]) {
+            let class = self.methods[m as usize].class;
+            let above = self.above[class as usize][1..].to_vec();
+            let mut o = self.method_of[self.methods[m as usize].name as usize];
+            while o != NONE {
+                let next = self.methods[o as usize].next;
+                if above.contains(&self.methods[o as usize].class) && self.same_signature(m, o, class) {
+                    let ret = self.seen_method(o, self.ty[q]).ret;
+                    return found.push((n, ret));
+                }
+                o = next
+            }
+        }
+    }
+    fn pick(&mut self, all: &[u32], args: &[usize], site: u32, on: Ty, given: &Given) -> Pick {
+        let mut bare = Vec::new();
+        args.iter().for_each(|a| self.bare(*a, &mut bare));
+        let mut swap = |c: &mut Self| bare.iter_mut().for_each(|(n, t)| core::mem::swap(&mut c.ty[*n], t));
+        swap(self);
+        let picked = self.pick_method(all, args, site, on, given);
+        swap(self);
+        for (n, t) in bare {
+            if !self.assignable(self.ty[n], t) {
+                // This was reported at the method.
+                self.ty[n] = ERR
+            }
+        }
+        picked
+    }
     /// Chooses one of the methods: first without boxes, then with them, then with arrays for extra arguments.
     /// They are members of the type `on`.
-    fn pick(&mut self, all: &[u32], args: &[usize], site: u32, on: Ty, given: &Given) -> Pick {
+    fn pick_method(&mut self, all: &[u32], args: &[usize], site: u32, on: Ty, given: &Given) -> Pick {
         self.set_order(all, args.len(), given);
         // Of the last round: how many methods it looked at, and how many of them fit but are private.
         let mut last = None;
@@ -1388,7 +1429,10 @@ impl Checker<'_, '_> {
             }
         } else {
             at = first - 1;
+            let (late, made) = (core::mem::take(&mut self.postponed), self.classes.len());
             place = self.site(q, false);
+            let made = (made..self.classes.len()).filter(|c| self.classes[*c].outer == self.env.class);
+            self.renumber(&made.chain(late).collect::<Vec<_>>());
             class = match place {
                 Place::Class(c) | Place::Super(c) => c,
                 Place::Value(t) => match self.types[t as usize] {

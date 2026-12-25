@@ -5684,3 +5684,416 @@ boolean b = true; int z = 1; byte c = b ? z : (z = "s");  =>  2:52: prob.found.r
 !class A { A() { this(new Object() { Object z = A.super.toString(); }); } A(Object o) { } }  =>  1:61: cant.ref.before.ctor.called
 !class A { void g() { } A() { class L { L() { g(); } } this(new L()); } A(Object o) { } }  =>  1:54: no.encl.instance.of.type.in.scope
 !class B<T> { } class D<T extends Number> { } class Main { static <T extends Comparable<T>> T j(D<? super Textends> b) { return null; } void t(B<?> w) { j(w); } }  =>  1:106: cant.resolve.location
+!class M { void f(M m) { m.new Q); } }  =>  1:32: expected
+!class M { void f(M m) { m.new Q[1]; } }  =>  1:32: expected
+!class M { void f(M m) { m.new Q; } }  =>  1:32: expected
+!class M { void f(M m) { m.new Q<>; } }  =>  1:34: expected
+!class M { void f(M m) { m.new int(); } }  =>  1:30: expected
+!class M { void f(M m) { m.new ""(); } }  =>  1:30: expected
+!class M { void f(M m) { m.new Q "" n); } }  =>  1:33: expected
+!class M { void f(M m) { new Q); } }  =>  1:30: expected2
+!class M { void f(M m) { new Q<>); } }  =>  1:32: expected2
+!class M { void f(M m) { new Q.R); } }  =>  1:32: expected2
+!class M { void f(M m) { m.new Q.R(); } }  =>  1:32: expected
+!class M { void f(M m) { m.super B(7); } }  =>  1:32: expected
+!class M { void f(M m) { m.super; } }  =>  1:32: expected
+!class M { void f(M m) { m.super.x = 1; } }  =>  1:25: cant.resolve.location
+!class M { void f(M m) { super B(7); } }  =>  1:30: expected
+!class M { void f(M m) { this B(7); } }  =>  1:25: not.stmt
+!class M { void f(M m) { new Q<R<>(1); } }  =>  1:33: illegal.start.of.type
+!class M { void f(M m) { if (true) abstract 0; } }  =>  1:44: class.method.or.field.expected
+!class M { void f(M m) { abstract ""; } }  =>  1:34: class.method.or.field.expected
+!class M { void f(M m) { abstract new E(); } }  =>  1:34: class.method.or.field.expected
+!class M { void f(M m) { abstract x; } }  =>  1:34: class.method.or.field.expected
+!class M { void f(M m) { abstract x = 1; } }  =>  1:34: class.method.or.field.expected
+!class M { void f(M m) { abstract int x = 1; } }  =>  1:34: class.method.or.field.expected
+!class M { void f(M m) { abstract class X { } } }  =>  ok
+!class M { void f(M m) { static 0; } }  =>  1:25: illegal.start.of.expr
+!class M { void f(M m) { static ""; } }  =>  1:25: illegal.start.of.expr
+!class M { void f(M m) { final ""; } }  =>  1:31: illegal.start.of.type
+!class M { void f(M m) { final 0; } }  =>  1:31: illegal.start.of.type
+!class M { void f(M m) { abstract return; } }  =>  1:34: class.method.or.field.expected
+!class M { void f(M m) { abstract { } } }  =>  1:34: class.method.or.field.expected
+!class M { void f(M m) { abstract ; } }  =>  1:34: class.method.or.field.expected
+!class M { void f(M m) { static int x = 1; } }  =>  1:25: illegal.start.of.expr
+!class M { void f(M m) { static x = 1; } }  =>  1:25: illegal.start.of.expr
+!class M { void f(M m) { private int x = 1; } }  =>  1:25: illegal.start.of.expr
+!class M { void f(M m) { private 1; } }  =>  1:25: illegal.start.of.expr
+!class M { void f(M m) { private class X { } } }  =>  1:25: illegal.start.of.expr
+!class M { void f(M m) { static class X { } } }  =>  1:25: illegal.start.of.expr
+!class M { void f(M m) { if (true) class X { } } }  =>  1:35: class.not.allowed
+!class M { void f(M m) { if (true) final class X { } } }  =>  1:41: class.not.allowed
+!class M { void f(M m) { if (true) interface X { } } }  =>  1:35: class.not.allowed
+!class M { void f(M m) { if (true) int x = 1; } }  =>  1:39: variable.not.allowed
+!class M { void f(M m) { public interface X { } } }  =>  1:25: illegal.start.of.expr
+!class M { void f(M m) { (m).super B(7); } }  =>  1:35: expected
+!class M { void f(M m) { (m).super; } }  =>  1:34: expected
+!class M { void f(M m) { (m).super.x(); } }  =>  1:34: expected
+!class M { void f(M m) { M.super; } }  =>  1:32: expected
+!class M { void f(M m) { int x = M.super; } }  =>  1:40: expected
+!class M { void f(M m) { Q<> x; } }  =>  1:27: illegal.start.of.type
+!class M { void f(M m) { Q<R<>> x; } }  =>  1:29: illegal.start.of.type
+!class M { void f(M m) { (Q<>) x; } }  =>  1:28: illegal.start.of.type
+!class M { void f(M m) { new A<Q>.B<>(); } }  =>  1:29: cant.resolve.location
+!class M { void f(M m) { new A<>.B<>(); } }  =>  1:36: illegal.start.of.type
+!class M { void f(M m) { new A<>.B(); } }  =>  1:36: illegal.start.of.type
+!class M { void f(M m) { new A<>[1]; } }  =>  1:34: cannot.create.array.with.diamond
+!class M { void f(M m) { new A<>(1).new B<>(); } }  =>  1:29: cant.resolve.location
+!class M { void f(M m) { f(new A<>(new Q<R<>>())); } }  =>  1:47: illegal.start.of.type
+!class M { void f(M m) { M.<>f(m); } }  =>  1:28: illegal.start.of.type
+!class M { void f(M m) { new <>M(); } }  =>  1:30: illegal.start.of.type
+!class M { void f(M m) { A<>::new; } }  =>  1:31: illegal.start.of.type
+!class M { Q<> x; }  =>  1:13: illegal.start.of.type
+!class M extends Q<> { }  =>  1:19: illegal.start.of.type
+!class M<> { }  =>  1:9: expected
+!class M { <> void f() { } }  =>  1:12: expected
+!class M { void f(M m) { x instanceof Q<>; } }  =>  1:40: illegal.start.of.type
+!class M { void f(M m) { if (true) abstract class X { } } }  =>  1:44: class.not.allowed
+!class M { void f(M m) { if (true) @A class X { } } }  =>  1:42: class.not.allowed
+!class M { void f(M m) { strictfp x; } }  =>  1:34: class.method.or.field.expected
+!class M { void f(M m) { abstract final x; } }  =>  1:40: class.method.or.field.expected
+!class M { void f(M m) { final abstract x; } }  =>  1:41: expected
+!class M { void f(M m) { m.new Q() { } } }  =>  1:38: expected
+!class M { void f(M m) { m.new <String>Q(); } }  =>  1:39: cant.resolve.location
+!class M { void f(M m) { m.new @A Q(); } }  =>  1:32: cant.resolve.location
+!class M { void f(M m) { for (abstract int i = 0; ; ) { } } }  =>  1:30: illegal.start.of.expr
+!class M { void f(M m) { m.new; } }  =>  1:30: expected
+!class M { void f(M m) { m.new (); } }  =>  1:30: expected
+!class M { class A { A() { class C2 extends A { C2() { class F2 extends E2 { } } class C extends G { } class E2 { M c; { if (c instanceof C) { } } } } } } }  =>  1:109: cant.resolve.location
+!class M { class A { A() { class C2 { C2() { new E2(); } class C extends G { } class E2 { int z = true; } } } } }  =>  1:81: cant.resolve.location
+!class M { class A { A() { class C2 { C2() { C c; } class C extends G { } class E2 { int z = true; } } } } }  =>  1:76: cant.resolve.location
+!class M { class A { A() { class C2 { C2() { class F extends E2 { } } class C extends G { } class E2 { int z = true; } } } } }  =>  1:119: prob.found.req
+!class M { class A { A() { class C2 { class F extends E2 { } class C extends G { } class E2 { int z = true; } } } } }  =>  1:110: prob.found.req
+!class M { class A { A() { class C2 { class F { E2 e; } class C extends G { } class E2 { int z = true; } } } } }  =>  1:80: cant.resolve.location
+!class M { class A { A() { class C2 { class F extends E2 { } class C extends G { } class E2 { int z = true; Z y; } } } } }  =>  1:116: cant.resolve.location
+!class M { class A { A() { class C2 { C2() { class F extends E2 { } } class C extends G { } class E2 { int z = true; Z y; } } } } }  =>  1:125: cant.resolve.location
+!class M { class A { A() { class C2 { C2() { new E2() { }; } class C extends G { } class E2 { int z = true; Z y; } } } } }  =>  1:116: cant.resolve.location
+!class M { class C2 { C2() { class F extends E2 { } } class C { int k = true; } class E2 { int z = true; } } }  =>  1:99: prob.found.req
+!class M { class C2 { C2() { new E2() { }; } class C { int k = true; } class E2 { int z = true; } } }  =>  1:90: prob.found.req
+!class C<T> { C(T t) { } T get() { return null; } void t(int n) { new C<>(n) { String get() { return 1; } }; } }  =>  1:86: override.incompatible.ret
+!class C<T> { C(T t) { } T get() { return null; } void t(int n) { new C<>(n) { String get() { return 1; } }.get(); } }  =>  1:86: override.incompatible.ret
+!class C<T> { C(T t) { } T get() { return null; } void f(int i) { } void t(int n) { f(new C<>(n) { String get() { return 1; } }.get()); } }  =>  1:106: override.incompatible.ret
+!class C<T> { C(T t) { } T get() { return null; } void f(int i) { } void t(int n) { f(new C<Integer>(n) { String get() { return 1; } }.get()); } }  =>  1:84: cant.apply.symbol
+!class C<T> { C(T t) { } T get() { return null; } void f(String i) { } void t(int n) { f(new C<Integer>(n) { String get() { return 1; } }.get()); } }  =>  1:116: override.incompatible.ret
+!class C<T> { C(T t) { } T get() { return null; } void t(int n) { new C<>(n) { String get() { return 1; } int k = true; }; } }  =>  1:86: override.incompatible.ret
+!class C<T> { C(T t) { } T get() { return null; } void t(int n) { new C<>(n) { int k = true; String get() { return 1; } }; } }  =>  1:87: prob.found.req
+!class C<T> { C(T t) { } T get() { return null; } void t(int n) { class K extends C<Integer> { int k = true; String get() { return 1; } } } }  =>  1:66: cant.apply.symbol
+!class C<T> { C(T t) { } T get() { return null; } void f(int i) { } void t(int n) { f(new C<>(n) { String get() { return null; } }.get()); } }  =>  1:106: override.incompatible.ret
+!class C<T> { C(T t) { } T get() { return null; } void f(int i) { } void t(int n) { f(new C<>(n) { String get() { return null; } int k = true; }.get()); } }  =>  1:106: override.incompatible.ret
+!class C<T> { C(T t) { } T get() { return null; } void f(int i) { } void t(int n) { f(new C<>(n) { Integer get() { return ""; } }.get()); } }  =>  1:122: prob.found.req
+!class C<T> { C(T t) { } T get() { return null; } void f(int i) { } void t(int n) { f(new C<>(n) { String get() { return 1; } int z = true; }.get()); } }  =>  1:106: override.incompatible.ret
+!class M { void m() { class H { D d; int k = true; class D extends F { } } } }  =>  1:67: cant.resolve.location
+!class M { void m() { class H { int k = true; class D extends F { } D d; } } }  =>  1:62: cant.resolve.location
+!class M { void m() { class H { int k = true; D d; class D extends F { } } } }  =>  1:67: cant.resolve.location
+!class M { void m() { class H { int k = true; class D { F f; } } } }  =>  1:40: prob.found.req
+!class M { void m() { class H { int k = true; class D { F f; } D g() { return null; } } } }  =>  1:56: cant.resolve.location
+!class M { void m() { class H { int k = new D().f; class D { F f; } } } }  =>  1:61: cant.resolve.location
+!class M { void m() { class H { int k = true; F f; } } }  =>  1:46: cant.resolve.location
+!class M { void m() { class H { int k = true; class D { F f() { } int l = true; F g; class Q extends F { } } } } }  =>  1:40: prob.found.req
+!class M { void m() { new Object() { int k = true; class D { F f() { } } }; } }  =>  1:45: prob.found.req
+!class M { void m() { new Object() { int k = true; class D extends F { } }; } }  =>  1:45: prob.found.req
+!class M { void m() { new Object() { D d; int k = true; class D extends F { } }; } }  =>  1:72: cant.resolve
+!class M { void m() { class H extends H { } } }  =>  1:22: cyclic.inheritance
+!class M { void m() { class H { int k = true; class D extends D { } } } }  =>  1:40: prob.found.req
+!class M { void m() { class H { int k = true; class D { } class D { } } } }  =>  1:58: already.defined
+!class M { void m() { class H { int k = true; int k; class D { int j; int j; } } } }  =>  1:50: already.defined
+!class M { void m() { class H<T extends H.D> { int k = true; class D extends F { } } } }  =>  1:77: cant.resolve.location
+!class M { void m() { class H extends H.D { int k = true; class D { } } } }  =>  1:22: cyclic.inheritance
+!class M { interface A { } class B extends M { { class A extends B { int g() { return; } class D1 extends A { } } } } }  =>  1:87: prob.found.req
+!class M { interface A { } class B extends M { { class A extends B { class D1 extends A { } int g() { return; } } } } }  =>  1:94: no.intf.expected.here
+!class M { interface A { } class B extends M { { class A extends B { class D1 extends A { } } } } int z = true; }  =>  1:94: no.intf.expected.here
+!class M { interface A { } class B extends M { { class A extends B { int z = true; class D1 { class D2 extends A { } } } } } }  =>  1:85: prob.found.req
+!class M { interface A { } class B extends M { { class A extends B { int z = true; class D1 { A a = this; } } } } }  =>  1:85: prob.found.req
+!class M { class B { { class A { int z = true; class D1 extends Q { } } } } }  =>  1:45: prob.found.req
+!class M { class B { { class A { int z = true; class D1 extends String { } } } } }  =>  1:45: prob.found.req
+!class M { class B { { class A { int z = true; interface I { } class D1 extends I { } } } } }  =>  1:45: prob.found.req
+!class M { class B { { interface I { } class A { int z = true; class D1 extends I { } } } } }  =>  1:61: prob.found.req
+!class M { class B { { interface I { } class A { int z = true; class D1 { class D2 extends I { } } } } } }  =>  1:61: prob.found.req
+!class M { class B { class A { int z = true; interface I { } class D1 extends I { } } } }  =>  1:82: no.intf.expected.here
+!class M { class A { { class H extends C.F { class C extends F { } } } } class C { class F { } } }  =>  1:27: encl.class.required
+!class M { class A { { class H extends C { class D extends F { } int k = true; } } } class C { } }  =>  1:63: cant.resolve.location
+!class M { class A { { class H { class D extends F { } int k = true; } } } class C { } }  =>  1:53: cant.resolve.location
+!class M { class A { { class H { class D extends F { } class D2 extends G { } int k = true; } } } class C { } }  =>  1:53: cant.resolve.location
+!class M { class A { { class H { class D extends H.F { } class D2 extends G { } int k = true; } } } class C { } }  =>  1:54: cant.resolve.location
+!class M { class A { { class H { D d; class D extends F { } int k = true; } } } class C { } }  =>  1:58: cant.resolve.location
+!class M { class A { { class H { class D { F f; } int k = true; } } } class C { } }  =>  1:47: cant.resolve.location
+!class M { class A { { class H { class D { void f() { F f; } } int k = true; } } } class C { } }  =>  1:58: cant.resolve.location
+!class M { class A { { class H { class D { class E extends F { } } int k = true; } } } class C { } }  =>  1:63: cant.resolve.location
+!class M { void f(int a) { } void f() { } void g(int a) { } void t(M c, int i, int[] x) { f((c += 2)); } }  =>  1:90: cant.apply.symbols
+!class M { void f(int a) { } void f() { } void g(int a) { } void t(M c, int i, int[] x) { g((c += 2)); } }  =>  1:90: cant.apply.symbol
+!class M { void f(int a) { } void f() { } void g() { } void t(M c, int i, int[] x) { g((c += 2)); } }  =>  1:85: cant.apply.symbol
+!class M { void f(int a) { } void f() { } void g() { } void t(M c, int i, int[] x) { g((i += c)); } }  =>  1:85: cant.apply.symbol
+!class M { void f(int a) { } void f() { } void g() { } void t(M c, int i, int[] x) { g((c = 2)); } }  =>  1:85: cant.apply.symbol
+!class M { void f(int a) { } void f() { } void g() { } void t(M c, int i, int[] x) { g((c + 2)); } }  =>  1:90: operator.cant.be.applied.1
+!class M { void f(int a) { } void f() { } void g() { } void t(M c, int i, int[] x) { g((!c)); } }  =>  1:88: operator.cant.be.applied
+!class M { void f(int a) { } void f() { } void g() { } void t(M c, int i, int[] x) { g((c++)); } }  =>  1:89: operator.cant.be.applied
+!class M { void f(int a) { } void f() { } void g() { } void t(M c, int i, int[] x) { g((x["a"])); } }  =>  1:85: cant.apply.symbol
+!class M { void f(int a) { } void f() { } void g() { } void t(M c, int i, int[] x) { g((new int["a"])); } }  =>  1:85: cant.apply.symbol
+!class M { void f(int a) { } void f() { } void g() { } void t(M c, int i, int[] x) { g(((M) 2)); } }  =>  1:92: prob.found.req
+!class M { void f(int a) { } void f() { } void g() { } void t(M c, int i, int[] x) { g((c == 2)); } }  =>  1:90: operator.cant.be.applied.1
+!class M { void f(int a) { } void f() { } void g() { } void t(M c, int i, int[] x) { g((c instanceof String)); } }  =>  1:85: cant.apply.symbol
+!class M { void f(int a) { } void f() { } void g() { } void t(M c, int i, int[] x) { g((new M(1))); } }  =>  1:88: cant.apply.symbol
+!class M { void f(int a) { } void f() { } void g() { } void t(M c, int i, int[] x) { g((q = 2)); } }  =>  1:88: cant.resolve.location
+!class M { void f(int a) { } void f() { } void g() { } void t(M c, int i, int[] x) { g((i = q)); } }  =>  1:85: cant.apply.symbol
+!class M { void f(int a) { } void f() { } void g() { } void t(M c, int i, int[] x) { g((i += q)); } }  =>  1:85: cant.apply.symbol
+!class M { void m() { class L { class K { } } class D extends L { K n = new K(); } } }  =>  1:72: no.encl.instance.of.type.in.scope
+!class M { void m() { class L { class K { } } class D extends L { K n = this.new K(); } } }  =>  ok
+!class M { void m() { class L { class K { } } class D extends L { class E extends K { } } } }  =>  1:66: no.encl.instance.of.type.in.scope
+!class M { void m() { class L { class K { } } class D extends L { class E extends K { E() { super(); } } } } }  =>  1:92: no.encl.instance.of.type.in.scope
+!class M { void m() { class L { class K { } } class D extends L { class E extends K { E() { D.this.super(); } } } } }  =>  ok
+!class M { void m() { class L { class K { } class D extends L { K n = new K(); } } } }  =>  ok
+!class M { void m() { class L { class K { } } new L() { K n = new K(); }; } }  =>  1:62: no.encl.instance.of.type.in.scope
+!class M { void m() { class L { class K { } } new L() { K n = new K() { }; }; } }  =>  1:70: no.encl.instance.of.type.in.scope
+!class M { void m() { class L { class K { } } new L() { static K n = new K(); }; } }  =>  1:69: non-static.cant.be.ref
+!class M { void m() { class L { class K { class J { } } } new L() { K k; class P { void f() { k.new J(); } } }; } }  =>  ok
+!class M { void m() { class L { class K { } } class D extends L { D() { this(new K()); } D(K k) { } } } }  =>  1:77: cant.ref.before.ctor.called
+!class M { static void f(int a) { } static void f() { } void t() { M c = null; int i = 0; f(c += 2); } }  =>  1:94: operator.cant.be.applied.1
+!class M { static void f(int a) { } void t() { M c = null; int i = 0; f(c += 2); } }  =>  1:74: operator.cant.be.applied.1
+!class M { static void f(int a) { } void t() { M c = null; int i = 0; f(c = 2); } }  =>  1:76: prob.found.req
+!class M { static void f(int a) { } void t() { M c = null; int i = 0; f(i = "a"); } }  =>  1:76: prob.found.req
+!class M { static void f(M a) { } void t() { M c = null; int i = 0; f(i = "a"); } }  =>  1:74: prob.found.req
+!class M { static void f(M a) { } void t() { M c = null; int i = 0; f(c = "a"); int k = true; } }  =>  1:74: prob.found.req
+!class M { static void f(M a) { } void t() { M c = null; int i = 0; f(i += c); } }  =>  1:72: operator.cant.be.applied.1
+!class M { static void f(M a) { } void t() { M c = null; int i = 0; f(c++); } }  =>  1:71: operator.cant.be.applied
+!class M { static void f(int a) { } void t() { M c = null; int i = 0; f(c++); } }  =>  1:73: operator.cant.be.applied
+!class M { static void f(int a) { } void t() { M c = null; int i = 0; boolean b = c += 2; } }  =>  1:84: operator.cant.be.applied.1
+!class M { static void f(int a) { } void t() { M c = null; int i = 0; boolean b = i = "a"; } }  =>  1:86: prob.found.req
+!class M { static void f(int a) { } void t() { M c = null; int i = 0; boolean b = i += "a"; } }  =>  1:87: prob.found.req
+!class M { static void f(int a) { } void t() { M c = null; int i = 0; boolean b = !(i = 1); } }  =>  1:82: operator.cant.be.applied
+!class M { static void f(int a) { } void t() { M c = null; int i = 0; boolean b = (M) (i = q); } }  =>  1:91: cant.resolve.location
+!class M { static void f(int a) { } void t() { M c = null; int i = 0; boolean b = (i = q); } }  =>  1:87: cant.resolve.location
+!class M { static void f(M a) { } void t() { M c = null; int i = 0; f(i += q); } }  =>  1:75: cant.resolve.location
+!class M { static void f(M a) { } void t() { M c = null; int i = 0; f(q = i); } }  =>  1:70: cant.resolve.location
+!class M { static void f(M a) { } void t() { M c = null; int i = 0; f(i = q); } }  =>  1:74: cant.resolve.location
+!class M { static void f(M a) { } void t() { M c = null; int i = 0; f((M) 3); } }  =>  1:74: prob.found.req
+!class M { static void f(int a) { } void t() { M c = null; int i = 0; f((M) 3); } }  =>  1:76: prob.found.req
+!class M { static void f(int a) { } void t() { M c = null; int i = 0; f((M) q); } }  =>  1:76: cant.resolve.location
+!class M { static void f(int a) { } void t() { M c = null; int i = 0; f(c instanceof String); } }  =>  1:72: prob.found.req
+!class M { static void f(int a) { } void t() { M c = null; int i = 0; f(new M[true]); } }  =>  1:78: prob.found.req
+!class M { static void f(int a) { } void t() { M c = null; int i = 0; f(new M[q]); } }  =>  1:78: cant.resolve.location
+!class M { static void f(int a) { } void t() { M c = null; int[] i = null; f(i["a"] + "b"); f(i["a"]); } }  =>  1:79: prob.found.req
+!class M { static void f(M a) { } void t() { M c = null; int[] i = null; f(i["a"]); } }  =>  1:77: prob.found.req
+!class M { static void f(int a) { } void t() { M c = null; int[] i = null; f(c == 1); } }  =>  1:79: operator.cant.be.applied.1
+!class M { static void f(int a) { } void t() { M c = null; int[] i = null; f(c < 1); } }  =>  1:79: operator.cant.be.applied.1
+!class M { static void f(int a) { } void t() { M c = null; int[] i = null; f(c + 1); } }  =>  1:79: operator.cant.be.applied.1
+!class M { static void f(int a) { } void t() { M c = null; int[] i = null; f(!c); } }  =>  1:77: operator.cant.be.applied
+!class M { static void f(int a) { } void t() { M c = null; int[] i = null; f(new M(1)); } }  =>  1:77: cant.apply.symbol
+!class M { M(int k) { } static void f(int a) { } void t() { M c = null; int[] i = null; f(new M("a")); } }  =>  1:90: cant.apply.symbol
+!class M { static void f(int a) { } void t() { M c = null; int[] i = null; f(new int[] { "a" }); } }  =>  1:89: prob.found.req
+!class M { interface A { } class B extends M { { class A extends B { class D1 extends A { } } } } }  =>  1:94: no.intf.expected.here
+!class M { interface A { } class B extends M { { class A extends B { A a = new A(); } } } }  =>  1:87: abstract.cant.be.instantiated
+!class M { interface A { } class B extends M { class A extends B { class D1 extends A { } } } }  =>  ok
+!class M { interface A { } class B extends M { { class A extends B { void f() { class D1 extends A { } } } } } }  =>  1:105: no.intf.expected.here
+!class M { class A { { class H extends C.F { class C { } } } } static class C { static class F { } } }  =>  ok
+!class M { class A { { class H { class C { } C.F f; } } } static class C { static class F { } } }  =>  1:50: cant.resolve.location
+!class M { class A { class H extends C.F { class C { } } } static class C { static class F { } } }  =>  ok
+!class O { class A { int mem; } class M { void m() { class A { int loc; } { class B extends A { int x = loc; } } } } }  =>  ok
+!class M { class T { int mem; } <T extends M> void m() { class B<U extends T> { U u; int x = u.mem; } } }  =>  ok
+!class M { class T { int mem; } <T extends M> void m() { class B extends T { } } }  =>  ok
+!class M { class A { int mem; } void m() { switch (1) { case 1: class A { int loc; } class B extends A { int x = mem; } } } }  =>  1:125: cant.resolve.location
+!class M { class A { int mem; } void m() { switch (1) { case 1: class A { int loc; } case 2: class B extends A { int x = mem; } } } }  =>  ok
+!class M { class A { int mem; } void m() { switch (1) { case 1 -> { class A { int loc; } class B extends A { int x = mem; } } } } }  =>  1:129: cant.resolve.location
+!class M { class A { int mem; } void m() { class A { int loc; } class B extends A { int x = mem; } { } } }  =>  1:104: cant.resolve.location
+!class M { class A { int mem; } void m() { class A { int loc; } { class A2 { } class B extends A { int x = loc; } } } }  =>  1:119: cant.resolve.location
+!class M { class A { int mem; } M() { class A { int loc; } class B extends A { int x = mem; } } }  =>  1:99: cant.resolve.location
+!class M { class A { int mem; } M() { this(1); class A { int loc; } class B extends A { int x = mem; } } M(int i) { } }  =>  1:108: cant.resolve.location
+!class M { class A { int mem; } { class A { int loc; } class B extends A { int x = mem; } } }  =>  1:95: cant.resolve.location
+!class M { class A { int mem; } { class A { int loc; } { class B extends A { int x = mem; } } } }  =>  ok
+!class M { class A { int mem; } void m() { class A { int loc; } { class B { class C extends A { int x = mem; } } } } }  =>  1:116: cant.resolve.location
+!class M { class A { int mem; } void m() { class A { int loc; } new Object() { class C extends A { int x = mem; } }; } }  =>  1:119: cant.resolve.location
+!class M { class A { int mem; } void m() { class A { int loc; } for (int i = 0; ; ) { class C extends A { int x = mem; } } } }  =>  ok
+!class M<A> { void m() { class A { int loc; } { class C extends A { int x = loc; } } } }  =>  ok
+!class M { class A { int mem; } void m() { class A { int loc; } class D { void f() { class A { int own; } { class C extends A { int x = mem; } } } } } }  =>  1:152: cant.resolve.location
+!class M { class A { int mem; } void m() { class A { int loc; } class D { void f() { { class C extends A { int x = mem; } } } } } }  =>  1:127: cant.resolve.location
+!class M { class A { int mem; } static void m() { class A { int loc; } { interface C { A a(); } } } }  =>  ok
+!class M { class A { int mem; static class Q { } } void m() { class A { static class P { } } { class C { A.P p; } } } }  =>  ok
+!class Main { void m() { interface L { L x = x; } } }  =>  ok
+!class Main { void m() { interface L { int x = y; int y = 1; } } int z = true; }  =>  1:73: prob.found.req
+!class Main { void m() { class K { interface L { int x = y; int y = 1; } } } int z = true; }  =>  1:85: prob.found.req
+!class Main { { interface L { int x = y; int y = 1; } } }  =>  1:38: illegal.forward.ref
+!class Main { static { interface L { int x = y; int y = 1; } } }  =>  1:45: illegal.forward.ref
+!class Main { static void m() { interface L { class K { int x = y; int y = 1; } } } }  =>  1:64: illegal.forward.ref
+!class Main { void m() { class C { static class D { interface K { int x = y; int y = 1; } } } } }  =>  ok
+!class Main { Main(Object o, int b) { this(new Object() { interface L { int x = y; int y = 1; } }); } Main(Object x) { } }  =>  ok
+!class S { S(int i) { } } class T extends S { T() { super((q), (z)); } }  =>  1:64: cant.resolve.location
+!class S { S(int i) { } } class T extends S { T() { this((q), (z)); } }  =>  1:63: cant.resolve.location
+!class S { S(int i) { } } class T extends S { int f() { return super.g((q), (z)); } }  =>  1:26: cant.apply.symbol
+!class S { S(int i) { } static void f() { } } class T extends S { T() { super((q), f()); } }  =>  1:84: void.not.allowed.here
+!class S { S(int i) { } static void f() { } } class T extends S { T() { super(f(), (q)); } }  =>  1:84: cant.resolve.location
+!class M { class A { int mem; } void m() { class A { int loc; } { class B extends A { int x = loc; } } } }  =>  1:106: cant.resolve.location
+!class M { class A { int mem; } void m() { class A { int loc; } { class B extends A { int x = mem; } } } }  =>  ok
+!class M { class A { int mem; } void m() { class A { int loc; } class B extends A { int x = mem; } } }  =>  1:104: cant.resolve.location
+!class M { class A { int mem; } void m() { class A { int loc; } { A a = null; int x = a.loc; } } }  =>  ok
+!class M { class A { int mem; } void m() { class A { int loc; } { class B { A a; int x = a.mem; } } } }  =>  1:102: cant.resolve.location
+!class M { class A { int mem; } void m() { class A { int loc; } { class B { A f() { return null; } int x = f().loc; } } } }  =>  ok
+!class M { interface I { int mem = 1; } void m() { interface I { int loc = 1; } { class B implements I { int x = mem; } } } }  =>  ok
+!class M { class A { int mem; } void m() { class A { int loc; } { class C { } { class B extends A { int x = mem; } } } } }  =>  ok
+!class M { class A { int mem; } void m() { class A { int loc; } { class C { class B extends A { int x = mem; } } } } }  =>  1:116: cant.resolve.location
+!class M { class A { int mem; } void m() { class A { int loc; } class C { class B extends A { int x = mem; } } } }  =>  1:114: cant.resolve.location
+!class M { class A { int mem; } void m() { class A { int loc; } class C { void f() { class B extends A { int x = mem; } } } } }  =>  1:125: cant.resolve.location
+!class M { class A { int mem; } void m() { class A { int loc; } { int k = 1; class B extends A { int x = mem; } } } }  =>  ok
+!class M extends N { void m() { class A { int loc; } { class B extends A { int x = mem; } } } } class N { class A { int mem; } }  =>  ok
+!class M { class A { int mem; } void m() { class A { int loc; } if (true) { class B extends A { int x = mem; } } } }  =>  ok
+!class M { class A<T> { int mem; } void m() { class A<T> { int loc; } { class B extends A<String> { int x = mem; } } } }  =>  ok
+!class M { class A { int mem; } void m() { class A { int loc; } { new A() { int x = mem; }; } } }  =>  1:96: cant.resolve
+!class M { class T { int mem; } <T extends M> void m() { { class B { T t; int x = t.mem; } } } }  =>  1:83: cant.resolve.location
+!class M { class A { int mem; class P { } } void m() { class A { int loc; class Q { } } { class B extends A.P { } } } }  =>  1:98: encl.class.required
+!class M { class A { int mem; } void m() { class A { int loc; } { class B<T extends A> { T t; int x = t.mem; } } } }  =>  ok
+!class M { static void m(int v) { class L { } interface D { static void k() { new Object() { void g() { new L(); } }; } } } }  =>  1:104: local.cant.be.inst.static
+!class M { void m(int v) { class L { } interface D { static void k() { new Object() { void g() { new L(); } }; } } } }  =>  1:97: local.cant.be.inst.static
+!class M { void m(int v) { class L { } interface D { static void k() { class P extends L { } } } } }  =>  1:71: local.cant.be.inst.static
+!class M { static void m(int v) { class L { } interface D { static void k() { class P extends L { } } } } }  =>  1:78: local.cant.be.inst.static
+!class M { static void m(int v) { class L { } class D { static void k() { new L() { }; } } } }  =>  1:74: local.cant.be.inst.static
+!class M { int x = switch (1) { default -> { int a; int a; yield 1; } }; }  =>  1:56: already.defined
+!class M { static int x = switch (1) { default -> { int a; int a; yield 1; } }; }  =>  1:63: already.defined
+!class M { M() { int a; int a; } }  =>  1:28: already.defined
+!class M { void f() { class a { } class a { } } }  =>  1:34: already.defined
+!class M { { for (int i = 0; ; ) { int i; } } }  =>  1:39: already.defined.in.clinit
+!class M { static void m(int v) { class L { } interface D { static void k() { class P extends L { P() { super(); } } } } } }  =>  1:104: local.cant.be.inst.static
+!class M { static void m(int v) { class L { } interface D { static void k() { class P extends L { P(int a) { this(); } P() { int x = 1; } } } } } }  =>  1:123: local.cant.be.inst.static
+!class M { void m(int v) { class L { } interface D { default void k() { class P extends L { P() { super(); } } } } } }  =>  1:98: no.encl.instance.of.type.in.scope
+!class M { void m(int v) { class L { } interface D { default void k() { class P extends L { P() { } } } } } }  =>  1:96: no.encl.instance.of.type.in.scope
+!class M { void m(int v) { class L { } class D { static void k() { class P extends L { } } } } }  =>  1:67: local.cant.be.inst.static
+!class M { void m(int v) { class L { } class D { static int k = new L() { }.hashCode(); } } }  =>  1:64: local.cant.be.inst.static
+!class M { static void m(int v) { class L { } class D { static { class P extends L { } } } } }  =>  1:65: local.cant.be.inst.static
+!class M { static void m(int v) { class L { } class D { static { class P extends L { P() { super(); } P(int a) { } } } } } }  =>  1:91: local.cant.be.inst.static
+!class M { static void m(int v) { class L { } class D { static { class P extends L { void f() { new L(); } } } } } }  =>  1:65: local.cant.be.inst.static
+!class M { static void m(int v) { class L { } interface D { default void f() { new L(); int y = true; } } } }  =>  1:96: prob.found.req
+!class M { void m(int v) { class L { } interface D { default void f() { new L(); int y = true; } } } }  =>  1:89: prob.found.req
+!class M { static void m(int v) { class L { } interface D { static void k() { new L(); L l = null; l.new Z(); } } } }  =>  1:78: local.cant.be.inst.static
+!class M { static void m(int v) { class L { class I { } } interface D { static void k(L l) { l.new I(); class P extends L.I { P(L a) { a.super(); } } } } } }  =>  ok
+!class A { class G { } static class S { } interface I { } void f() { (true ? null : new A()).new S(); } }  =>  1:73: qualified.new.of.static.class
+!class A { class G { } static class S { } interface I { } void f() { (this).new S(); } }  =>  1:73: qualified.new.of.static.class
+!class A { class G { } static class S { } interface I { } void f() { ((this)).new I() { }; } }  =>  1:73: anon.class.impl.intf.no.qual.for.new
+!class A { class G { } static class S { } interface I { } void f() { (3).new S(); } }  =>  1:73: type.found.req
+!class C<T> { C(T t) { } T get() { return null; } void f(int n) { } void t(int n) { f(new C<>(n) { Integer get() { return 1; } }.get()); } }  =>  ok
+!class C<T> { C(T t) { } T get() { return null; } void f(String n) { } void t(int n) { f(new C<>(n) { Integer get() { return 1; } }.get()); } }  =>  1:87: cant.apply.symbol
+!class C<T> { C(T t) { } public T get() { return null; } void f(String n) { } void t(int n) { f(new C<>(n) { Integer get() { return 1; } }.get()); } }  =>  1:94: cant.apply.symbol
+!class C<T> { C(T t) { } public T get() { return null; } void f(int n) { } void t(int n) { f(new C<>(n) { Integer get() { return 1; } }.get()); } }  =>  1:114: override.weaker.access
+!class C<T> { C(T t) { } T get() { return null; } void f(int n) { } void t(int n) { f(new C<>(n) { String get() { return 1; } }.get()); } }  =>  1:106: override.incompatible.ret
+!class C<T> { C(T t) { } T get() { return null; } void f() { } void t(int n) { f(new C<>(n) { String get() { return 1; } }.get()); } }  =>  1:79: cant.apply.symbol
+!class C<T> { C(T t) { } T get() { return null; } void f(String s) { } void t(int n) { f(new C<>(n) { int k = true; }.get()); } }  =>  1:87: cant.apply.symbol
+!class C<T> { C(T t) { } T get() { return null; } void f(String s) { } void t(int n) { f(new C<>(n) { int k = true; }); } }  =>  1:87: cant.apply.symbol
+!class C<T> { C(T t) { } T get() { return null; } void f(String s) { } void t(int n) { f(new C<Integer>(n) { int k = true; }.get()); } }  =>  1:87: cant.apply.symbol
+!class C<T> { C(T t) { } T get() { return null; } void f(String s) { } void t(int n) { f(new C<Integer>(n) { int k = true; }); } }  =>  1:117: prob.found.req
+!class C<T> { C(T t) { } T get() { return null; } void f(String s) { } void t(int n) { f((new C<>(n) { int k = true; })); } }  =>  1:87: cant.apply.symbol
+!class C<T> { C(T t) { } T get() { return null; } void f(String s) { } void t(int n) { String x = new C<>(n) { int k = true; }.get(); } }  =>  1:119: prob.found.req
+!class C<T> { C(T t) { } T get() { return null; } void f(String s) { } void t(int n) { String x = new C<>(n) { int k = true; }; } }  =>  1:103: prob.found.req
+!class C<T> { C(T t) { } T get() { return null; } void f(String s) { } void t(int n) { new C<>(q) { int k = true; }; } }  =>  1:95: cant.resolve.location
+!class C<T> { C(T t) { } T get() { return null; } void f(int s) { } void t(int n) { f(new C<>(n) { int k = true; }.get() + "a"); } }  =>  1:107: prob.found.req
+!class C { C(int t) { } int get() { return 1; } void f(String s) { } void t(int n) { f(new C(n) { int k = true; }.get()); } }  =>  1:85: cant.apply.symbol
+!class C { C(int t) { } int get() { return 1; } void f(int s) { } void t(int n) { f(new C((7 - q)) { int k = true; }.get()); } }  =>  1:109: prob.found.req
+!class C { C(int t) { } int get() { return 1; } void f(int s) { } void t(int n) { C q = new C((7 - q)) { int k = true; }; } }  =>  1:113: prob.found.req
+!class C { C(int t) { } int get() { return 1; } void f(int s) { } void t(int n) { C q = new C(7 - q) { int k = true; }; } }  =>  1:96: operator.cant.be.applied.1
+!class C { C(int t) { } int get() { return 1; } void f(int s) { } C q = new C((7 - q)) { int k = true; }; }  =>  1:97: prob.found.req
+!class C<T> { C(T t) { } T get() { return null; } CharSequence cs() { return null; } static int f(CharSequence s) { return 1; } static String f(String s) { return ""; } static void g(String s) { } static <U> U id(U u) { return u; } void t(int n) { int k = f(new C<>(n) { String cs() { return ""; } }.cs()); } }  =>  ok
+!class C<T> { C(T t) { } T get() { return null; } CharSequence cs() { return null; } static int f(CharSequence s) { return 1; } static String f(String s) { return ""; } static void g(String s) { } static <U> U id(U u) { return u; } void t(int n) { String k = f(new C<>(n) { String cs() { return ""; } }.cs()); } }  =>  1:260: prob.found.req
+!class C<T> { C(T t) { } T get() { return null; } CharSequence cs() { return null; } static int f(CharSequence s) { return 1; } static String f(String s) { return ""; } static void g(String s) { } static <U> U id(U u) { return u; } void t(int n) { int k = f(new C<Integer>(n) { String cs() { return ""; } }.cs()); } }  =>  1:257: prob.found.req
+!class C<T> { C(T t) { } T get() { return null; } CharSequence cs() { return null; } static int f(CharSequence s) { return 1; } static String f(String s) { return ""; } static void g(String s) { } static <U> U id(U u) { return u; } void t(int n) { String k = f(new C<Integer>(n) { String cs() { return ""; } }.cs()); } }  =>  ok
+!class C<T> { C(T t) { } T get() { return null; } CharSequence cs() { return null; } static int f(CharSequence s) { return 1; } static String f(String s) { return ""; } static void g(String s) { } static <U> U id(U u) { return u; } void t(int n) { g(new C<>(n) { String cs() { return ""; } }.cs()); } }  =>  1:248: cant.apply.symbol
+!class C<T> { C(T t) { } T get() { return null; } CharSequence cs() { return null; } static int f(CharSequence s) { return 1; } static String f(String s) { return ""; } static void g(String s) { } static <U> U id(U u) { return u; } void t(int n) { g(new C<>(n) { String z() { return ""; } }.z()); } }  =>  1:270: anonymous.diamond.method.does.not.override.superclass
+!class C<T> { C(T t) { } T get() { return null; } CharSequence cs() { return null; } static int f(CharSequence s) { return 1; } static String f(String s) { return ""; } static void g(String s) { } static <U> U id(U u) { return u; } void t(int n) { String k = f(new C<>(n) { String z() { return ""; } }.z()); } }  =>  1:281: anonymous.diamond.method.does.not.override.superclass
+!class C<T> { C(T t) { } T get() { return null; } CharSequence cs() { return null; } static int f(CharSequence s) { return 1; } static String f(String s) { return ""; } static void g(String s) { } static <U> U id(U u) { return u; } void t(int n) { g(id(new C<>(n) { String z() { return ""; } }.z())); } }  =>  1:273: anonymous.diamond.method.does.not.override.superclass
+!class C<T> { C(T t) { } T get() { return null; } CharSequence cs() { return null; } static int f(CharSequence s) { return 1; } static String f(String s) { return ""; } static void g(String s) { } static <U> U id(U u) { return u; } void t(int n) { g(id(new C<>(n) { String z() { return ""; } }).z()); } }  =>  1:273: anonymous.diamond.method.does.not.override.superclass
+!class C<T> { C(T t) { } T get() { return null; } CharSequence cs() { return null; } static int f(CharSequence s) { return 1; } static String f(String s) { return ""; } static void g(String s) { } static <U> U id(U u) { return u; } void t(int n) { g(id(new C<>(n) { String cs() { return ""; } }).cs()); } }  =>  1:248: cant.apply.symbol
+!class C<T> { C(T t) { } T get() { return null; } CharSequence cs() { return null; } static int f(CharSequence s) { return 1; } static String f(String s) { return ""; } static void g(String s) { } static <U> U id(U u) { return u; } void t(int n) { g(new C<>(n) { String cs() { return ""; } }.cs() + 1); } }  =>  ok
+!class C<T> { C(T t) { } T get() { return null; } CharSequence cs() { return null; } static int f(CharSequence s) { return 1; } static String f(String s) { return ""; } static void g(String s) { } static <U> U id(U u) { return u; } void t(int n) { int k = f((new C<>(n) { String cs() { return ""; } }.cs())); } }  =>  ok
+!class C<T> { C(T t) { } T get() { return null; } CharSequence cs() { return null; } static int f(CharSequence s) { return 1; } static String f(String s) { return ""; } static void g(String s) { } static <U> U id(U u) { return u; } void t(int n) { g(true ? new C<>(n) { String cs() { return ""; } }.cs() : ""); } }  =>  1:248: cant.apply.symbol
+!class C<T> { C(T t) { } T get() { return null; } CharSequence cs() { return null; } static int f(CharSequence s) { return 1; } static String f(String s) { return ""; } static void g(String s) { } static <U> U id(U u) { return u; } void t(int n) { g(new C<>(n) { String cs() { return ""; } }.cs().toString()); } }  =>  ok
+!class C<T> { C(T t) { } T get() { return null; } CharSequence cs() { return null; } static int f(CharSequence s) { return 1; } static String f(String s) { return ""; } static void g(String s) { } static <U> U id(U u) { return u; } void t(int n) { g(new C<>(n) { String z; }.z); } }  =>  ok
+!class C<T> { C(T t) { } T get() { return null; } CharSequence cs() { return null; } static int f(CharSequence s) { return 1; } static String f(String s) { return ""; } static void g(String s) { } static <U> U id(U u) { return u; } void t(int n) { g(new C<Integer>(1) { String cs() { return ""; } }.cs()); } }  =>  ok
+!class C<T> { C(T t) { } T get() { return null; } CharSequence cs() { return null; } static int f(CharSequence s) { return 1; } static String f(String s) { return ""; } static void g(String s) { } static <U> U id(U u) { return u; } void t(int n) { C<String> c = new C<>(new C<>(n) { String cs() { return ""; } }.cs()); } }  =>  ok
+!class C<T> { C(T t) { } T get() { return null; } CharSequence cs() { return null; } static int f(CharSequence s) { return 1; } static String f(String s) { return ""; } static void g(String s) { } static <U> U id(U u) { return u; } void t(int n) { class Z { Z(String s) { } } new Z(new C<>(n) { String cs() { return ""; } }.cs()); } }  =>  1:276: cant.apply.symbol
+!class C<T> { C(T t) { } T get() { return null; } CharSequence cs() { return null; } static int f(CharSequence s) { return 1; } static String f(String s) { return ""; } static void g(String s) { } static <U> U id(U u) { return u; } void t(int n) { new C<>(n) { String cs() { return ""; } }.g(new C<>(n) { String cs() { return ""; } }.cs()); } }  =>  1:289: cant.apply.symbol
+!class C<T> { C(T t) { } T get() { return null; } CharSequence cs() { return null; } static int f(CharSequence s) { return 1; } static String f(String s) { return ""; } static void g(String s) { } static <U> U id(U u) { return u; } void t(int n) { var v = id(new C<>(n) { String cs() { return ""; } }.cs()); String s = v; } }  =>  ok
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { f((q), z); } }  =>  1:189: cant.resolve.location
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { f((1 / null), z); } }  =>  1:196: cant.resolve.location
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { f((new Q()), z); } }  =>  1:195: cant.resolve.location
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { f(k(null), z); } }  =>  1:193: cant.resolve.location
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { f((q.x), z); } }  =>  1:191: cant.resolve.location
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { f((int) q, z); } }  =>  1:190: cant.resolve.location
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { f(((int) q), z); } }  =>  1:195: cant.resolve.location
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { f((this.q), z); } }  =>  1:194: cant.resolve.location
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { f((k(null)), z); } }  =>  1:195: cant.resolve.location
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { f((k(q)), z); } }  =>  1:192: cant.resolve.location
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { f((k(q) + 1), z); } }  =>  1:196: cant.resolve.location
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { new V<>(k(null)) { int c = true; }; } }  =>  1:190: cant.apply.symbol
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { new V<>((q)) { int c = true; }; } }  =>  1:191: cant.resolve.location
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { new V<>(q) { int c = true; }; } }  =>  1:190: cant.resolve.location
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { Object o = new V<>(k(null)) { int c = true; }; } }  =>  1:201: cant.apply.symbol
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { id(new V<>(k(null)) { int c = true; }); } }  =>  1:193: cant.apply.symbol
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { id(new F(k(null)) { int c = true; }); } }  =>  1:210: prob.found.req
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { f(k(null), new F(1) { int c = true; }, z); } }  =>  1:212: prob.found.req
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { f(k(null), new V<>(1) { int c = true; }, z); } }  =>  1:223: cant.resolve.location
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { f(new V<>(1) { int c = true; }, z); } }  =>  1:214: cant.resolve.location
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { f(new V<>(k(null)) { int c = true; }, z); } }  =>  1:220: cant.resolve.location
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { this.new F(k(null)) { int c = true; }; } }  =>  1:212: prob.found.req
+!class Main { static <T> T id(T t) { return t; } int k() { return 1; } static class V<T> { V(T t) { } } class F { F(int a) { } F(Object b, int c) { } } void f(Object a, int b) { } { new Object() { int c = k(null); int d = true; }; } }  =>  1:205: cant.apply.symbol
+!class T { static void f(int i) {} int g(int i) { return 1; } void m(int i) {} void m2(int i, int j) { } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } void o(int a) { } void o(int a, int b, int c) { } void t() { m((q), g(null)); } }  =>  1:250: cant.apply.symbol
+!class T { static void f(int i) {} int g(int i) { return 1; } void m(int i) {} void m2(int i, int j) { } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } void o(int a) { } void o(int a, int b, int c) { } void t() { m(g(null), (q)); } }  =>  1:255: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m(int i) {} void m2(int i, int j) { } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } void o(int a) { } void o(int a, int b, int c) { } void t() { m(f(2), g(1), (q)); } }  =>  1:258: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m(int i) {} void m2(int i, int j) { } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } void o(int a) { } void o(int a, int b, int c) { } void t() { m(f(2), (q), g(null)); } }  =>  1:256: cant.apply.symbol
+!class T { static void f(int i) {} int g(int i) { return 1; } void m(int i) {} void m2(int i, int j) { } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } void o(int a) { } void o(int a, int b, int c) { } void t() { m((q), f(2), g(null)); } }  =>  1:256: cant.apply.symbol
+!class T { static void f(int i) {} int g(int i) { return 1; } void m(int i) {} void m2(int i, int j) { } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } void o(int a) { } void o(int a, int b, int c) { } void t() { m((q), f(2), g(1)); } }  =>  1:251: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m(int i) {} void m2(int i, int j) { } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } void o(int a) { } void o(int a, int b, int c) { } void t() { m((q), g(1), f(2)); } }  =>  1:257: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m(int i) {} void m2(int i, int j) { } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } void o(int a) { } void o(int a, int b, int c) { } void t() { m(f(2), f(3)); } }  =>  1:252: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m(int i) {} void m2(int i, int j) { } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } void o(int a) { } void o(int a, int b, int c) { } void t() { m((q), f(2), f(3)); } }  =>  1:257: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m(int i) {} void m2(int i, int j) { } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } void o(int a) { } void o(int a, int b, int c) { } void t() { m(f(2), (q), f(3)); } }  =>  1:257: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m(int i) {} void m2(int i, int j) { } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } void o(int a) { } void o(int a, int b, int c) { } void t() { o((q), f(2)); } }  =>  1:246: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m(int i) {} void m2(int i, int j) { } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } void o(int a) { } void o(int a, int b, int c) { } void t() { o(f(2), (q)); } }  =>  1:246: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m(int i) {} void m2(int i, int j) { } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } void o(int a) { } void o(int a, int b, int c) { } void t() { o(f(2), g(null)); } }  =>  1:246: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m(int i) {} void m2(int i, int j) { } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } void o(int a) { } void o(int a, int b, int c) { } void t() { o(f(2), f(3)); } }  =>  1:246: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m(int i) {} void m2(int i, int j) { } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } void o(int a) { } void o(int a, int b, int c) { } void t() { new T(f(2), (q)); } }  =>  1:256: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m(int i) {} void m2(int i, int j) { } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } void o(int a) { } void o(int a, int b, int c) { } void t() { new T((q), f(2)); } }  =>  1:255: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m(int i) {} void m2(int i, int j) { } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } void o(int a) { } void o(int a, int b, int c) { } void t() { zz(f(2), (q)); } }  =>  1:247: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m(int i) {} void m2(int i, int j) { } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } void o(int a) { } void o(int a, int b, int c) { } void t() { zz((q), f(2)); } }  =>  1:247: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m(int i) {} void m2(int i, int j) { } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } void o(int a) { } void o(int a, int b, int c) { } void t() { m(f(2), id((q))); } }  =>  1:255: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { gm((q), g(null)); } }  =>  1:434: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { gm((q), f(2)); } }  =>  1:434: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { g2((q), f(2)); } }  =>  1:439: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { g2((q), g(null)); } }  =>  1:434: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { va((q), g(null)); } }  =>  1:434: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { va((q), f(2)); } }  =>  1:439: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { va((q), g(null), (z), f(2)); } }  =>  1:453: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { va(1, 2, (q), f(2)); } }  =>  1:445: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { vb((q), f(2)); } }  =>  1:439: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { vb((q), f(2), f(3)); } }  =>  1:439: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { vb((q), g(null)); } }  =>  1:434: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { vc((q)); } }  =>  1:434: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { vc((q), f(2)); } }  =>  1:439: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { vc((q), f(2), f(2)); } }  =>  1:439: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { g(); } }  =>  1:430: cant.apply.symbol
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { vc(1, (q), (z)); } }  =>  1:437: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { o((q), f(2)); } }  =>  1:438: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { o((q), g(null), f(2)); } }  =>  1:433: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { o(f(2), 1, (q)); } }  =>  1:433: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { new B<>((q), f(2)); } }  =>  1:439: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { new B<>((q), g(null)); } }  =>  1:439: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { new B<>(g(null), (q), f(2)); } }  =>  1:438: cant.apply.symbol
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { new B<Object>((q), g(null)); } }  =>  1:449: cant.apply.symbol
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { new S((q), g(null)) { }; } }  =>  1:437: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { new S((q), g(null)); } }  =>  1:441: cant.apply.symbol
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { new Object((q), g(null)); } }  =>  1:446: cant.apply.symbol
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { m3(f(2), (q), f(3)); } }  =>  1:434: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { m3((q), (z + g(null)), f(3)); } }  =>  1:454: void.not.allowed.here
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { m((1 / null) + (1 / null), g(null)); } }  =>  1:435: operator.cant.be.applied.1
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { gm((1 / null + (null / 1)), g(null)); } }  =>  1:436: operator.cant.be.applied.1
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { gm((q), true ? (z) : g(null)); } }  =>  1:434: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { new I((q), g(null)) { public void m() { } }; } }  =>  1:436: anon.class.impl.intf.no.args
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { "".length((q), g(null)); } }  =>  1:445: cant.apply.symbol
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { this.gm((q), g(null)); } }  =>  1:439: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { gm((q), (g(null))); } }  =>  1:434: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { gm(g(1), (q)); } }  =>  1:440: cant.resolve.location
+!class T { static void f(int i) {} int g(int i) { return 1; } void m3(Object i, Object j, Object k) { } static <T> T id(T t) { return t; } static <T> void gm(T a) { } static <T> void g2(T a, T b) { } void va(int a, int b, int c, int... d) { } void vb(int... d) { } <U> void vc(U u, U v, U... d) { } void o(int a) { } void o(int a, int b) { } interface I { void m(); } class B<X> { B(X x) { } } class S { S(int i) { } } void t() { gm(1, g(null), f(2)); } }  =>  1:436: cant.apply.symbol
+!class M { void f(M m) { super = m; } }  =>  1:30: expected
+!class M { void f(M m) { this = m; } }  =>  1:25: cant.assign.val.to.this
+!class M { void f(M m) { (this) = m; } }  =>  1:26: cant.assign.val.to.this
+!class M { void f(M m) { M.this = m; } }  =>  1:26: cant.assign.val.to.this
+!class M { void f(M m) { super = m; } }  =>  1:30: expected
+!class M { void f(M m) { this += 1; } }  =>  1:25: cant.assign.val.to.this
+!class M { void f(M m) { this++; } }  =>  1:25: cant.assign.val.to.this
+!class A { public static void main(String[] a) { Object o = new A.class(); } }  =>  1:74: expected
+!class A { public static void main(String[] a) { Object o = new A.this(); } }  =>  1:74: this.as.identifier
+!class A { public static void main(String[] a) { Object o = new A.B.class(); } }  =>  1:76: expected
+!class A { public static void main(String[] a) { Object o = new A<String>.class(); } }  =>  1:82: expected
+!class A { public static void main(String[] a) { Object o = new A.class[1]; } }  =>  1:74: expected

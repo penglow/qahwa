@@ -548,8 +548,12 @@ impl Checker<'_, '_> {
             t = self.error(E::TypeNeeded, self.type_place(ty))
         }
         let tok = self.tok(n);
-        if let Kind::Class(c) | Kind::Of(c, _) = self.types[t as usize] {
+        if let Kind::Class(c) | Kind::Of(c, _) = self.types[t as usize]
+            && !self.no_diamond(n, c)
+        {
             self.captured_by(c, outer.is_none(), tok, body.map_or(tok, |b| self.tok(b)))
+        } else {
+            t = ERR
         }
         let (args, wrong, held) = self.arguments(args);
         let given = self.given(given);
@@ -575,6 +579,14 @@ impl Checker<'_, '_> {
         self.report(held, order);
         t
     }
+    /// Reports `new C<>` for a class without type parameters.
+    fn no_diamond(&mut self, n: usize, class: u32) -> bool {
+        let wrong = self.diamond(n) != NOWHERE && self.classes[class as usize].params.is_empty();
+        if wrong {
+            self.error(E::CannotApplyDiamond, self.diamond(n));
+        }
+        wrong
+    }
     /// The type of `new`, `q.new n`, where `q` is of the type `on`.
     fn inner_type(&mut self, new: usize, n: usize, q: usize, on: Ty, diamond: bool) -> Ty {
         let (from, to) = self.open(n);
@@ -598,8 +610,15 @@ impl Checker<'_, '_> {
             Place::Later => return self.todo("this class of the library", n),
             _ => return ERR,
         };
+        if self.no_diamond(new, class) {
+            return ERR;
+        }
         if self.has(class, STAT) {
-            let e = if body && self.has(class, FACE) { E::InterfaceWithOuter } else { E::StaticWithOuter };
+            let e = if body && self.has(class, FACE) {
+                E::InterfaceWithOuter
+            } else {
+                E::StaticWithOuter
+            };
             self.error_before(e, q);
             return ERR;
         }
@@ -640,9 +659,6 @@ impl Checker<'_, '_> {
         let body = self.kind(n - 1) == Body;
         if self.has(c, ABS) && !body {
             return self.error(E::CannotCreate, self.tok(n));
-        }
-        if given.diamond && self.classes[c as usize].params.is_empty() {
-            return self.error(E::CannotApplyDiamond, self.diamond(n));
         }
         let mut t = if given.diamond { self.this_type(c) } else { t };
         if body && self.has(c, FACE) {
@@ -938,7 +954,7 @@ impl Checker<'_, '_> {
             return t;
         }
         if !named && self.kind(n) != FieldGet {
-            return self.error_at(E::UnexpectedType, n);
+            return self.error_at(if self.kind(n) == This { E::AssignThis } else { E::UnexpectedType }, n);
         }
         if s == LENGTH {
             return self.error_at(E::AssignFinal, n);

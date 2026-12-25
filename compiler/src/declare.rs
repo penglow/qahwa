@@ -961,6 +961,7 @@ impl Checker<'_, '_> {
         if self.classes[c as usize].state == 0 && !self.env.header {
             self.header(c)
         }
+        self.waited(c);
         let x = &self.classes[c as usize];
         if args.len() == x.params.len() {
             return self.generic(c, &args);

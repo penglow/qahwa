@@ -54,6 +54,7 @@ errors! {
     ArrayDimension "array.dimension.missing";
     VariableNotAllowed "variable.not.allowed";
     ClassNotAllowed "class.not.allowed";
+    DiamondArray "cannot.create.array.with.diamond";
     VarCompound "restricted.type.not.allowed.compound";
     VarArray "restricted.type.not.allowed.array";
     RestrictedHere "restricted.type.not.allowed.here";
@@ -88,6 +89,7 @@ errors! {
     BinaryOperator "operator.cant.be.applied.1";
     UnaryOperator "operator.cant.be.applied";
     Incomparable "incomparable.types";
+    AssignThis "cant.assign.val.to.this";
     UnexpectedType "unexpected.type";
     VoidHere "void.not.allowed.here";
     CannotApply "cant.apply.symbol";
