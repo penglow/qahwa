@@ -73,7 +73,7 @@ def program(r, name):
 
 def generic_program(r, name):
     """The same with type parameters: methods that differ only in type arguments, supertypes with arguments,
-    raw types, and values of type variables. Calls have no generic methods, whose arguments need inference."""
+    raw types, and values of type variables."""
     # Most programs have a call as their only possible mistake.
     clean = r.random() < 0.75
     made = []
@@ -107,8 +107,8 @@ def generic_program(r, name):
         text = ""
         for _ in range(r.choice([0, 1, 1, 2])):
             own = r.random() < 0.08
-            types = [r.choice(few[c] + (["U", "U"] if own else [])) for _ in range(r.choice([0, 1, 1, 1, 2]))]
-            called = "g" if own else r.choice("mmmn")
+            types = [r.choice(few[c] + (["U", "U", "Box<U>"] if own else [])) for _ in range(r.choice([0, 1, 1, 1, 2]))]
+            called = r.choice("mmmn")
             if clean and any(m[1:] == (called, types) for m in made if m[0] == c):
                 continue
             made.append((c, called, types))
@@ -135,15 +135,74 @@ def generic_program(r, name):
     site = r.choice(["", "this.", "super.", "a.", "e.", "f.", "i.", "j.", "f.", "e."])
     want = r.choice(["R", "R", "R0", "Object", "T", "String"])
     called = r.choice("mmmn")
-    calls = [m for m in made if m[1] != "g"]
-    if clean and calls:
+    if clean and made:
         # Values that probably fit one of the methods.
-        place, called, types = r.choice(calls)
+        place, called, types = r.choice(made)
         fits = {"Object": values, "String": ['"s"'], "Integer": ["1"], "Number": ["1", "2L", "(Number) 1"], "int": ["1", "'c'"], "Object[]": ["ts", "new Object[1]", "new String[1]"], "Comparable<String>": ['"s"', "(Comparable<String>) null"], "Box": ["w", "b", "o", "new Box()", "new Sub()"], "Box<?>": ["w", "b", "o", "new Box()", "new Sub()"], "Box<String>": ["new Sub()", "new Box<String>()", "new Box()"], "Box<Integer>": ["new Box<Integer>()", "new Box()"], "Box<? extends Number>": ["b", "new Box<Integer>()"], "Box<? super Integer>": ["new Box<Integer>()", "new Box<Object>()"], "Sub": ["new Sub()"]}
         args = [r.choice([*fits.get(t, values), "null"]) for t in types]
         site, want = r.choice([place.lower() + ".", place.lower() + ".", "f.", ""]) if place != "D" else "", r.choice(["R", "R", "Object", "R0"])
     text += f"abstract class {name}<T{r.choice(['', ' extends Number', ' extends Comparable<T>'])}> extends {named('F', ['T'])} {{\n{methods('D', False)}"
     text += f"  void run(boolean x, T t, T[] ts, Box<T> o, Box<?> w, Box<? extends Number> b, {', '.join(named(c, ['T'], True) + ' ' + c.lower() for c in 'AEFIJ')}) {{\n    {want} v = {site}{called}({', '.join(args)});\n  }}\n}}\n"
+    return text
+
+
+def inferring_program(r, name):
+    """Calls whose type arguments are left out, inside each other and in every place that can say something about
+    them. The type of a `var` shows what was found, when it is given to something else."""
+    kinds = [["T"], ["T"], ["T", "U"], ["T extends Number"], ["T extends Comparable<T>"], ["T extends Comparable<? super T>"], ["T", "U extends T"], ["T", "U extends Box<T>"], ["T extends Object & Comparable<? super T>"], ["T extends Number & Comparable<T>"], ["T extends Box<U>", "U"], ["T extends Box<? extends T>"]]
+    simple = ["String", "Integer", "Object", "Number", "Long", "Box<String>", "Box<Integer>", "Box<?>", "Box<? extends Number>", "Box", "Sub", "int[]", "Integer[]", "Comparable<String>", "Pair<String, Integer>", "Box<Box<String>>", "int", "long", "boolean"]
+
+    def shape(vars, deep=0):
+        """A type made of these type variables."""
+        t = r.choice(vars) if vars and r.random() < 0.85 else r.choice(simple[:16])
+        k = r.random()
+        if deep < 2 and k < 0.6:
+            t = shape(vars, deep + 1) if k < 0.2 else t
+            return r.choice([f"Box<{t}>", f"Box<{t}>", f"Box<? extends {t}>", f"Box<? super {t}>", f"Pair<{t}, {r.choice(vars or simple[:5])}>", f"Num<{t}>" if vars == ["T"] and "Number" in own else f"Box<{t}>"])
+        return f"{t}[]" if k > 0.93 and not t.endswith(">") else t
+
+    names = {}
+    text = "class Box<V> {\n  V v;\n  Box() { }\n  Box(V v) { }\n  Box(V v, Box<? extends V> b) { }\n  V get() { return v; }\n  <U> Box<U> to(U u) { return null; }\n  <U extends V> void put(Box<U> b) { }\n  Box<V> with(V v) { return this; }\n  static <V> Box<V> of(V v) { return null; }\n}\n"
+    text += "class Sub extends Box<String> { }\nclass Num<N extends Number> extends Box<N> { Num(N n) { } <M extends N> Num(M m, Box<? super M> b) { } }\nclass Pair<A, B> { A a; B b; Pair(A a, B b) { } static <A, B> Pair<B, A> swap(Pair<A, B> p) { return null; } }\n"
+    body = ""
+    for k in range(r.randint(1, 5)):
+        head = r.choice(kinds) if r.random() < 0.85 else []
+        own = " ".join(head)
+        vars = [v.split()[0] for v in head]
+        types = [shape(vars) for _ in range(r.choice([0, 1, 1, 1, 2, 2, 3]))]
+        called = r.choice("mmno")
+        if (called, *types) in names:
+            continue
+        names[called, *types] = 1
+        parts = [f"{t} p{i}" for i, t in enumerate(types)]
+        if parts and r.random() < 0.1:
+            parts[-1] = f"{types[-1]}... p{len(types) - 1}"
+        body += f"  static {'<' + ', '.join(head) + '> ' if head else ''}{shape(vars)} {called}({', '.join(parts)}) {{ return null; }}\n"
+    values = ["1", "2L", '"s"', "null", "'c'", "2.5", "true", "o", "t", "i", "raw", "any", "num", "sup", "bs", "bi", "sub", "p", "ts", "is", "new int[1]", "bbs", "new Object()", "box[0]", "bt", "nums"]
+    counts = {}
+    for called, *types in names:
+        counts.setdefault(called, []).append(len(types))
+
+    def value(deep):
+        k = r.random()
+        if deep > 2 or k < 0.3 + deep * 0.15:
+            return r.choice(values)
+        inner = lambda: value(deep + 1)
+        if k < 0.72 and counts:
+            called = r.choice(list(counts))
+            given = r.choice(["<String>", "<Integer>", "<Object>", "<Number>", "<String, Integer>", "<Object, String>", "<Box<String>>"]) if r.random() < 0.06 else ""
+            return f"{name + '.' + given if given or r.random() < 0.2 else ''}{called}({', '.join(inner() for _ in range(r.choice(counts[called])))})"
+        return r.choice([lambda: "new Box<>()", lambda: f"new Box<>({inner()})", lambda: f"new Box<>({inner()}, {inner()})", lambda: f"new Pair<>({inner()}, {inner()})", lambda: f"new Num<>({inner()})", lambda: f"Box.of({inner()})", lambda: f"Pair.swap({inner()})", lambda: f"new Num<>({inner()}, {inner()})",
+            lambda: f"x ? {inner()} : {inner()}" if deep == 0 else f"(x ? {inner()} : {inner()})", lambda: f"x ? {inner()} : {inner()}" if deep == 0 else f"(x ? {inner()} : {inner()})", lambda: f"({inner()})", lambda: f"switch (k) {{ case 1 -> {inner()}; default -> {inner()}; }}",
+            lambda: f"bs.to({inner()})", lambda: f"raw.to({inner()})", lambda: f"Box.of({inner()}).get()", lambda: f"num.with({inner()})", lambda: f"new Box<>({inner()}).v", lambda: f"any.to({inner()})"])()
+
+    want = lambda: r.choice([*simple, "T", "Box<T>", "Box<Number>", "Box<Object>", "Num<Integer>", "Box<? super Integer>", "double", "Pair<?, ?>"])
+    e = value(0)
+    # What a value certainly fits follows a `var` often, so that later mistakes count too.
+    use = r.choice([lambda: f"var v = {e};\n    {want()} w = v;", lambda: f"var v = {e};\n    {want()} w = v;", lambda: f"{want()} w = {e};", lambda: f"{want()} w = {e};", lambda: f"Object w = {e};", lambda: f"var v = {e};", lambda: f"if ({e}) {{ }}", lambda: f"Object w = {e} + 1;", lambda: f"Object[] w = {{ {e} }};", lambda: f"{want()} w = o; w = {e};", lambda: f"Object w = ({want()}) {e if e[0] not in 'xs' else 'null'};"])()
+    if r.random() < 0.3:
+        use += f"\n    {want()} z = {value(1)};"
+    text += f"class {name}<T> {{\n{body}  void run(boolean x, int k, Object o, T t, Integer i, Box raw, Box<?> any, Box<? extends Number> num, Box<? super Integer> sup, Box<String> bs, Box<Integer> bi, Sub sub, Pair<String, Integer> p, T[] ts, Integer[] is, Box<Box<String>> bbs, Box<? extends Number>[] box, Box<T> bt, Num<Integer> nums) {{\n    {use}\n  }}\n}}\n"
     return text
 
 
@@ -154,6 +213,17 @@ def answers(command, paths):
     return [line.split(" ", 1)[1].replace("compiler.err.", "") for line in run.stdout.splitlines()]
 
 
+def reported(java, path, error):
+    """Is this one of javac's errors for a program about inference? In a call with mistakes in several arguments, the
+    order of javac's errors depends on why each method did not fit; see docs/status.md."""
+    text = pathlib.Path(path).read_text()
+    if "Num<Integer> nums" not in text:
+        return False
+    run = subprocess.run([f"{java}/bin/javac", "-XDrawDiagnostics", "-Xlint:none", "-d", f"{path}.out", path], capture_output=True, text=True)
+    place, key = error.split(": ")
+    return f":{place}: compiler.err.{key}:" in run.stdout + run.stderr
+
+
 r = random.Random(SEED)
 keep = ROOT / "target/calls"
 keep.mkdir(parents=True, exist_ok=True)
@@ -161,21 +231,23 @@ with tempfile.TemporaryDirectory() as d:
     paths = []
     for i in range(COUNT):
         path = pathlib.Path(d, f"T{i}.java")
-        path.write_text((generic_program if i % 2 else program)(r, f"T{i}"))
+        path.write_text((program, generic_program, inferring_program)[i % 3](r, f"T{i}"))
         paths.append(str(path))
     java = subprocess.run(["mise", "where", "java@temurin-25"], capture_output=True, text=True, check=True).stdout.strip()
     theirs = answers([f"{java}/bin/java", str(ROOT / "tools/fuzz/Javac.java")], paths)
     ours = answers([str(ROOT / "compiler/target/release/qahwac"), "check"], paths)
-    different = later = fine = 0
+    different = later = fine = order = 0
     for path, a, b in zip(paths, theirs, ours, strict=True):
         fine += a == "ok"
         if b.startswith("not supported"):
             later += 1
+        elif a != b and "ok" not in (a, b) and reported(java, path, b):
+            order += 1
         elif a != b:
             different += 1
             if different <= 10:
                 kept = keep / pathlib.Path(path).name
                 kept.write_text(pathlib.Path(path).read_text())
                 print(f"{kept}\n    javac {a}\n    ours  {b}")
-print(f"seed {SEED}: {COUNT} programs, {fine} correct, {later} not supported yet, {different} different")
+print(f"seed {SEED}: {COUNT} programs, {fine} correct, {later} not supported yet, {order} with their errors in another order, {different} different")
 sys.exit(different > 0)
