@@ -1,6 +1,6 @@
 package java.lang;
 
-public final class Integer extends Number implements Comparable<Integer>, java.lang.constant.Constable, java.lang.constant.ConstantDesc {
+public final class Integer extends Number implements Comparable<Integer>, java.lang.constant.Constable, java.lang.constant.ConstantDesc { //@77
     public static final int MIN_VALUE = -2147483648;
     public static final int MAX_VALUE = 2147483647;
     public static final int SIZE = 32;
@@ -140,7 +140,7 @@ public final class Integer extends Number implements Comparable<Integer>, java.l
         return (short) value;
     }
     public int compareTo(Integer anotherInteger) {
-        return compare(value, anotherInteger.value);
+        return compare(value, anotherInteger.value); //@1392
     }
     public boolean equals(Object a) {
         return a instanceof Integer && value == ((Integer) a).value;

@@ -40,6 +40,8 @@ ops! {
     // Without and with parentheses around them.
     O_COND 2; O_CHOOSE 2;
     O_CAST 1; O_IS 1;
+    // The line in the JDK's own code, for stack traces, and then what is on it.
+    O_LINE 1;
     // Statements. An expression in the place of one is a statement too.
     O_BLOCK 1; O_VAR 1; O_VAR_SET 1; O_VAR_CONST 1; O_VARS 1;
     O_IF 1; O_IF_ELSE 1; O_WHILE 1; O_DO 1; O_FOR 1; O_EACH 1; O_LABEL 1;
@@ -124,22 +126,31 @@ pub const METHOD: u32 = 2;
 pub const PLAIN: u32 = 4;
 
 impl Checker<'_, '_> {
+    /// A token for library code that no stack trace shows. The ones beside it are the same.
+    pub fn nowhere(&self) -> usize {
+        self.stored.signs + 1
+    }
     /// Enters the classes of the library with their members.
     pub fn read_library(&mut self, library: &'static [u8]) {
         let r = &mut Reader::new(library, 0);
         for _ in 0..r.number() {
             r.text();
         }
+        self.stored.signs = self.p.toks.signs();
         let count = r.number();
         for id in 0..count {
             let (name, package) = (r.maybe(), r.maybe());
             let (flags, outer, own) = (r.number() as u16, r.maybe(), r.number() as usize);
+            // For the methods that only pass a call on.
+            let line = r.number();
+            let tok = if line > 0 { self.p.toks.line(line) } else { self.nowhere() };
             self.new_class(Class {
                 name,
                 package,
                 flags,
                 outer,
                 own,
+                tok,
                 library: true,
                 file: self.library,
                 state: 2,
@@ -176,7 +187,7 @@ impl Checker<'_, '_> {
                 }
                 _ => {
                     let parts: Vec<Ty> = (0..rest).map(|_| r.number()).collect();
-                    self.mix(&parts);
+                    self.made(Kind::Mix(0), &parts);
                 }
             }
         }
@@ -261,7 +272,7 @@ impl Checker<'_, '_> {
             texts: r.text(),
             pairs: r.text(),
             code: library.get(r.at..).unwrap_or(&[]),
-            signs: self.p.toks.signs(),
+            signs: self.stored.signs,
         };
     }
     /// Unpacks the first value of a field.
@@ -302,7 +313,7 @@ pub struct Stored {
     pairs: &'static [u8],
     code: &'static [u8],
     /// The first of the tokens that stand for the operators in stored code: one of each kind.
-    signs: usize,
+    pub signs: usize,
 }
 
 /// Turns the stored form of one method or value into nodes at the end of the tree.
@@ -318,6 +329,8 @@ struct Unpacker<'x, 'p, 'a> {
     /// Those statements that name one: their nodes, and how many others lie around it.
     jumps: Vec<(usize, u32)>,
     call: Option<usize>,
+    /// The token for the line in the JDK's own code.
+    line: usize,
 }
 impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
     fn new(c: &'x mut Checker<'p, 'a>, class: u32, at: usize) -> Self {
@@ -327,6 +340,7 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
         };
         let first_local = c.locals.len() as u32;
         let (first_field, first_method) = c.firsts(class);
+        let line = c.nowhere();
         Unpacker {
             c,
             r,
@@ -337,11 +351,13 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
             depth: 0,
             jumps: Vec::new(),
             call: None,
+            line,
         }
     }
     fn push(&mut self, kind: u8, sign: u8, from: usize, ty: Ty, sym: u32) -> usize {
         let c = &mut *self.c;
-        c.p.tree.node(kind, c.stored.signs + sign as usize, from);
+        let tok = if sign == 0 { self.line } else { c.stored.signs + sign as usize };
+        c.p.tree.node(kind, tok, from);
         c.ty.push(ty);
         c.sym.push(sym);
         c.marks.push(0);
@@ -433,7 +449,11 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
     fn statement(&mut self) {
         let from = self.len();
         if self.code() {
+            // The line has ended with the expression, but its first part still knows it.
+            let line = self.c.p.tree.tok(from);
+            let around = core::mem::replace(&mut self.line, line);
             self.push(ExprStmt, 0, from, ERR, NONE);
+            self.line = around
         }
     }
     fn variable(&mut self, op: u8) {
@@ -500,6 +520,14 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
         // The operator of a group, or the number that the operation stands for.
         let nth = |first: u8| op - first;
         match op {
+            O_LINE => {
+                let line = self.r.number();
+                let line = self.c.p.toks.line(line);
+                let around = core::mem::replace(&mut self.line, line);
+                let expression = self.code();
+                self.line = around;
+                return expression;
+            }
             O_WHOLE => {
                 let ty = self.r.number();
                 let v = self.r.signed();

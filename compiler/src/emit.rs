@@ -30,6 +30,8 @@ fn dense(cases: &[(i32, u32)]) -> bool {
         _ => false,
     }
 }
+/// Marks a line in `sites` that is one of the JDK's own code.
+const LIBRARY: u32 = 1 << 31;
 /// How many places a variable of this type takes in the JVM.
 pub fn places(t: Ty) -> u32 {
     if matches!(t, T_LONG | T_DOUBLE) { 2 } else { 1 }
@@ -124,6 +126,8 @@ pub struct Emitter<'c, 'p, 'a> {
     pub mark: usize,
     /// (offset in this function, token) of every call that can be part of a stack trace.
     sites: Vec<(u32, u32)>,
+    /// The functions of the library that a trace shows.
+    named: Vec<u32>,
     /// The newest `local.set`: its start and end in `code`, and the local.
     last_set: (usize, usize, u32),
     /// The newest rest of a division by a power of two: its start and end in `code`, and its lowest bits.
@@ -173,6 +177,7 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         ret: T_VOID,
         mark: 0,
         sites: Vec::new(),
+        named: Vec::new(),
         last_set: (0, usize::MAX, 0),
         last_rest: (0, usize::MAX, 0),
         spine: Vec::new(),
@@ -234,8 +239,19 @@ impl Emitter<'_, '_, '_> {
             let start = code.bytes.len() as u32;
             code.bytes.extend_from_slice(&self.code);
             starts.push(start);
-            if self.shown(self.l.funcs[i]).is_some() {
-                sites.extend(self.sites.iter().map(|s| (start + s.0, s.1)))
+            let own = self.shown(self.l.funcs[i]);
+            for (at, tok) in core::mem::take(&mut self.sites) {
+                match own {
+                    Some((class, _)) if self.c.classes[class as usize].library => {
+                        let line = self.library_line(tok as usize);
+                        if line > 0 {
+                            self.named.push(i as u32);
+                            sites.push((start + at, line | LIBRARY))
+                        }
+                    }
+                    Some(_) => sites.push((start + at, tok)),
+                    None => {}
+                }
             }
         }
 
@@ -304,11 +320,24 @@ impl Emitter<'_, '_, '_> {
             Func::Static(c) => (c, NONE),
             _ => return None,
         };
-        (!self.c.classes[class as usize].library).then_some((class, name))
+        Some((class, name))
+    }
+    /// Is this code of the library? Its tokens only say lines, so there is nothing next to them.
+    pub fn in_library(&self) -> bool {
+        self.class != NONE && self.c.classes[self.class as usize].library
+    }
+    /// The line of the JDK that a call in the library stands for, or 0.
+    pub fn library_line(&self, tok: usize) -> u32 {
+        // Without a stored library, its sources say it. That is only for tests.
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.c.stored.signs == 0 {
+            return self.c.p.noted(self.c.p.toks.pos(tok));
+        }
+        self.c.p.toks.val(tok)
     }
     /// The custom section for stack traces. The names of the program's files; then for every function its name, or
     /// nothing if a trace leaves it out, and its file; then the offset and line of every call, as
-    /// differences to the one before.
+    /// differences to the one before. Of the library, only calls on a line that the JDK shows are there.
     fn positions(&self, out: &mut Vec<u8>, start: u32, sites: &[(u32, u32)]) {
         let mut b = Vec::new();
         name(&mut b, b"java");
@@ -318,8 +347,11 @@ impl Emitter<'_, '_, '_> {
         }
         unsigned(&mut b, self.imports);
         unsigned(&mut b, self.l.funcs.len() as u32);
-        for f in &self.l.funcs {
-            let Some((class, method)) = self.shown(*f) else {
+        for (i, f) in self.l.funcs.iter().enumerate() {
+            let Some((class, method)) = self
+                .shown(*f)
+                .filter(|(c, _)| !self.c.classes[*c as usize].library || self.named.binary_search(&(i as u32)).is_ok())
+            else {
                 b.push(0);
                 continue;
             };
@@ -327,13 +359,18 @@ impl Emitter<'_, '_, '_> {
             full.push(b'.');
             full.extend_from_slice(if method == NONE { b"<clinit>" } else { self.c.p.names.get(method) });
             name(&mut b, &full);
-            unsigned(&mut b, self.c.classes[class as usize].file as u32);
+            // The library's files are not in the list.
+            unsigned(&mut b, self.c.classes[class as usize].file.min(self.c.library) as u32);
         }
         unsigned(&mut b, sites.len() as u32);
         let mut lines = self.c.p.lines();
         let (mut offset, mut line) = (0, 0);
         for (at, tok) in sites {
-            let l = lines.line(self.c.p.toks.pos(*tok as usize));
+            let l = if tok & LIBRARY != 0 {
+                tok & !LIBRARY
+            } else {
+                lines.line(self.c.p.toks.pos(*tok as usize))
+            };
             unsigned(&mut b, start + at - offset);
             signed(&mut b, l as i64 - line);
             offset = start + at;
@@ -555,6 +592,7 @@ impl Emitter<'_, '_, '_> {
         self.params = 0;
         self.first = 0;
         self.class = NONE;
+        self.mark = self.c.nowhere();
         self.creates = false;
         self.places = 0;
         let object = REF | self.s.types.class(self.c, OBJECT);
@@ -582,10 +620,12 @@ impl Emitter<'_, '_, '_> {
                     self.stat(b)
                 } else if let Some(&(_, to)) = self.l.bridges.iter().find(|b| b.0 == m) {
                     let x = &self.c.classes[class as usize];
-                    if !x.library {
+                    self.mark = if x.library {
+                        x.tok
+                    } else {
                         let first = x.node + 1 - self.c.p.tree.size(x.node);
-                        self.mark = self.c.tok(first).min(x.tok - 1);
-                    }
+                        self.c.tok(first).min(x.tok - 1)
+                    };
                     let (from, own) = (self.c.types_of(m).to_vec(), self.c.types_of(to).to_vec());
                     for (i, (from, to)) in from.into_iter().zip(own).enumerate() {
                         self.cast_from(from, to, |e| e.arg(LOCAL_GET, i as u32))
@@ -951,7 +991,7 @@ impl Emitter<'_, '_, '_> {
                 let end = self.open(BLOCK, EMPTY);
                 let top = self.open(LOOP, EMPTY);
                 self.target(n, end, top);
-                self.mark = self.c.tok(n) + 1;
+                self.mark = if self.in_library() { self.box_mark(kids[1]) } else { self.c.tok(n) + 1 };
                 self.whole = (kids[1], self.mark);
                 self.branch(kids[1], false, end);
                 self.stat(kids[3]);
@@ -990,7 +1030,7 @@ impl Emitter<'_, '_, '_> {
                 let again = self.c.sym[n] == 1;
                 let cond = kids[mark + 1];
                 if self.c.kind(cond) != ForNone {
-                    self.mark = place(&self.c.p.tree, cond);
+                    self.mark = if self.in_library() { self.box_mark(cond) } else { place(&self.c.p.tree, cond) };
                     self.branch(cond, false, end);
                 }
                 let next = if again { self.open(BLOCK, EMPTY) } else { 0 };
@@ -1315,7 +1355,11 @@ impl Emitter<'_, '_, '_> {
         self.leave(depth.0);
         self.places = depth.1;
         self.targets.pop();
-        self.mark = self.c.p.toks.val(self.c.tok(kids[1])) as usize;
+        self.mark = match self.c.p.toks.val(self.c.tok(kids[1])) {
+            0 => self.c.nowhere(),
+            _ if self.in_library() => self.c.nowhere(),
+            tok => tok as usize,
+        };
     }
     /// Takes the selector from the stack and jumps to its group, or to `other` if no case has it.
     fn jump_table(&mut self, cases: &[(i32, u32)], label: u32, other: u32) {
@@ -1649,6 +1693,9 @@ impl Emitter<'_, '_, '_> {
         }
     }
     fn place_mark(&self, n: usize) -> usize {
+        if self.in_library() {
+            return self.box_mark(n);
+        }
         let n = self.chosen(n);
         self.c.p.tree.open_paren(n).unwrap_or_else(|| place(&self.c.p.tree, n))
     }
@@ -1666,7 +1713,9 @@ impl Emitter<'_, '_, '_> {
             return self.whole.1;
         }
         let (n, t) = (self.chosen(n), &self.c.p.tree);
-        (n + 1 - t.size(n)..=n).map(|x| t.open_paren(x).unwrap_or(t.tok(x))).min().unwrap_or(0)
+        let tokens = (n + 1 - t.size(n)..=n).map(|x| t.open_paren(x).unwrap_or(t.tok(x)));
+        // In the stored library the operators have the smallest tokens, and those say no line.
+        if self.in_library() { tokens.max() } else { tokens.min() }.unwrap_or(0)
     }
     pub fn operand_as(&mut self, n: usize, to: Ty) {
         if matches!(self.c.kind(n), Cond | SwitchExpr) && self.c.p.tree.open_paren(n).is_some() {

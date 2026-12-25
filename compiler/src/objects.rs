@@ -593,9 +593,9 @@ impl Emitter<'_, '_, '_> {
 
     /// The number of blocks to leave for this failure. Its place comes after the function's code.
     fn way_out(&mut self, c: Cold) -> u32 {
-        // No trace shows the lines of the library.
-        let library = self.class != NONE && self.c.classes[self.class as usize].library;
-        let entry = (c, if library { 0 } else { self.mark });
+        // Most lines of the library are not in a trace.
+        let hidden = self.in_library() && self.library_line(self.mark) == 0;
+        let entry = (c, if hidden { self.c.nowhere() } else { self.mark });
         let i = self.cold.iter().position(|x| *x == entry).unwrap_or(self.cold.len());
         if i == self.cold.len() {
             self.cold.push(entry)

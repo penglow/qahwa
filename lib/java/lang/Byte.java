@@ -1,6 +1,6 @@
 package java.lang;
 
-public final class Byte extends Number implements Comparable<Byte>, java.lang.constant.Constable {
+public final class Byte extends Number implements Comparable<Byte>, java.lang.constant.Constable { //@63
     public static final byte MIN_VALUE = -128;
     public static final byte MAX_VALUE = 127;
     public static final int SIZE = 8;
@@ -78,7 +78,7 @@ public final class Byte extends Number implements Comparable<Byte>, java.lang.co
         return value;
     }
     public int compareTo(Byte anotherByte) {
-        return compare(value, anotherByte.value);
+        return compare(value, anotherByte.value); //@500
     }
     public boolean equals(Object a) {
         return a instanceof Byte && value == ((Byte) a).value;

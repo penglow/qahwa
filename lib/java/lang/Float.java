@@ -1,6 +1,6 @@
 package java.lang;
 
-public final class Float extends Number implements Comparable<Float>, java.lang.constant.Constable, java.lang.constant.ConstantDesc {
+public final class Float extends Number implements Comparable<Float>, java.lang.constant.Constable, java.lang.constant.ConstantDesc { //@78
     public static final float POSITIVE_INFINITY = 1.0f / 0.0f;
     public static final float NEGATIVE_INFINITY = -1.0f / 0.0f;
     public static final float NaN = 0.0f / 0.0f;
@@ -100,7 +100,7 @@ public final class Float extends Number implements Comparable<Float>, java.lang.
         return (short) value;
     }
     public int compareTo(Float anotherFloat) {
-        return compare(value, anotherFloat.value);
+        return compare(value, anotherFloat.value); //@1268
     }
     public boolean equals(Object a) {
         return a instanceof Float && floatToIntBits(value) == floatToIntBits(((Float) a).value);

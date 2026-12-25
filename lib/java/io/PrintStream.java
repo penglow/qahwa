@@ -21,7 +21,7 @@ public class PrintStream {
     }
     public native PrintStream format(String a, Object... b);
     public void print(Object a) {
-        String s = Text.of(a);
+        String s = Text.of(a); //@853
         Out.on(stream);
         Out.print(s);
         if (stream == 2) Out.flush();
@@ -71,7 +71,7 @@ public class PrintStream {
         if (stream == 2) Out.flush();
     }
     public void println(Object a) {
-        String s = Text.of(a);
+        String s = Text.of(a); //@1023
         Out.on(stream);
         Out.print(s);
         Out.line();

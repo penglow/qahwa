@@ -1,6 +1,6 @@
 package java.lang;
 
-public final class Long extends Number implements Comparable<Long>, java.lang.constant.Constable, java.lang.constant.ConstantDesc {
+public final class Long extends Number implements Comparable<Long>, java.lang.constant.Constable, java.lang.constant.ConstantDesc { //@77
     public static final long MIN_VALUE = 0x8000000000000000L;
     public static final long MAX_VALUE = 9223372036854775807L;
     public static final int SIZE = 64;
@@ -139,7 +139,7 @@ public final class Long extends Number implements Comparable<Long>, java.lang.co
         return (short) value;
     }
     public int compareTo(Long anotherLong) {
-        return compare(value, anotherLong.value);
+        return compare(value, anotherLong.value); //@1397
     }
     public boolean equals(Object a) {
         return a instanceof Long && value == ((Long) a).value;

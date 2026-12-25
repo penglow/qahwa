@@ -1,6 +1,6 @@
 package java.lang;
 
-public final class Double extends Number implements Comparable<Double>, java.lang.constant.Constable, java.lang.constant.ConstantDesc {
+public final class Double extends Number implements Comparable<Double>, java.lang.constant.Constable, java.lang.constant.ConstantDesc { //@360
     public static final double POSITIVE_INFINITY = 1.0 / 0.0;
     public static final double NEGATIVE_INFINITY = -1.0 / 0.0;
     public static final double NaN = 0.0 / 0.0;
@@ -94,7 +94,7 @@ public final class Double extends Number implements Comparable<Double>, java.lan
         return (short) value;
     }
     public int compareTo(Double anotherDouble) {
-        return compare(value, anotherDouble.value);
+        return compare(value, anotherDouble.value); //@1447
     }
     public boolean equals(Object a) {
         return a instanceof Double && doubleToLongBits(value) == doubleToLongBits(((Double) a).value);

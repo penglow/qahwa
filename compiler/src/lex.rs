@@ -45,6 +45,14 @@ impl Toks {
         }
         first
     }
+    /// Adds a token for library code that a stack trace shows with this line. The ones beside it are the same,
+    /// because `javac` sometimes points at the token before.
+    pub fn line(&mut self, line: u32) -> usize {
+        for _ in 0..3 {
+            self.push(IDENT, 0, line)
+        }
+        self.len() - 2
+    }
     #[inline(always)]
     pub fn kind(&self, i: usize) -> u8 {
         self.t.get(i).map_or(EOF, |t| t.w as u8)

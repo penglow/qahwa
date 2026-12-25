@@ -7,8 +7,7 @@ class Text {
     }
 
     static String of(Object x) {
-        if (x == null) return "null";
-        String s = x.toString();
+        String s = String.valueOf(x);
         return s == null ? "null" : s;
     }
 

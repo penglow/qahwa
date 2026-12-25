@@ -59,6 +59,7 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
         number(&mut head, x.flags as u64);
         maybe(&mut head, x.outer);
         number(&mut head, x.own as u64);
+        number(&mut head, c.p.noted(c.p.toks.pos(x.tok)) as u64);
     }
     number(&mut head, vars.len() as u64);
     let classes = head.len();
@@ -350,6 +351,8 @@ struct Writer<'x, 'c, 'p, 'a> {
     first_local: Option<u32>,
     /// The statements around this place that can be left.
     around: Vec<usize>,
+    /// The line in the JDK's own code.
+    line: u32,
 }
 impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
     fn new(c: &'x Checker<'p, 'a>, names: &'c mut Used, texts: &'c mut Texts, class: u32) -> Self {
@@ -363,6 +366,7 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
             first_method,
             first_local: None,
             around: Vec::new(),
+            line: 0,
         }
     }
     fn op(&mut self, op: u8) {
@@ -447,6 +451,22 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
         }
     }
     fn code(&mut self, n: usize) {
+        let c = self.c;
+        let tok = match c.kind(n) {
+            Call => c.tok(n - 1),
+            k if matches!(k, New | ForEach) || c.ty[n] == ERR => c.tok(n),
+            _ => return self.part_of(n),
+        };
+        let line = c.p.noted(c.p.toks.pos(tok));
+        let around = core::mem::replace(&mut self.line, line);
+        if line != around {
+            self.op(O_LINE);
+            self.number(line as usize)
+        }
+        self.part_of(n);
+        self.line = around
+    }
+    fn part_of(&mut self, n: usize) {
         let c = self.c;
         let ty = c.ty[n];
         assert!(c.marks[n] & (BOX | UNBOX) == 0, "the library has to call `valueOf` itself");

@@ -66,7 +66,11 @@ function frames(module, error) {
   const imports = number();
   const functions = Array.from({ length: number() }, () => {
     const name = string();
-    return name && { name, file: files[number()] };
+    if (!name) return name;
+    const file = files[number()];
+    // Of the library, only the calls that the JDK also makes are shown. `java.util.ArrayList$Itr.next` is in ArrayList.java.
+    const library = file === undefined;
+    return { name, library, file: file ?? `${name.match(/(\w+)(\$[^.]*)?\.[^.]+$/)[1]}.java` };
   });
   const lines = new Map();
   let offset = 0;
@@ -81,10 +85,10 @@ function frames(module, error) {
   for (const [, index, at] of error.stack.matchAll(/wasm-function\[(\d+)\]:0x([0-9a-f]+)/g)) {
     const f = functions[index - imports];
     const line = lines.get(parseInt(at, 16));
-    if (f) {
+    if (f && (line || !f.library)) {
       if (shown === 1024) break;
       shown++;
-      out += `\tat ${f.name}(${f.file}${line ? `:${line}` : ""})\n`;
+      out += `\tat ${f.library ? "java.base/" : ""}${f.name}(${f.file}${line ? `:${line}` : ""})\n`;
     }
   }
   return out;

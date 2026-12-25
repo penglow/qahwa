@@ -81,7 +81,7 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
     }
 
     public StringBuilder append(Object obj) {
-        return append(String.valueOf(obj));
+        return append(String.valueOf(obj)); //@173
     }
 
     public StringBuilder append(String str) {
@@ -223,7 +223,7 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
     }
 
     public StringBuilder insert(int offset, Object obj) {
-        return insert(offset, String.valueOf(obj));
+        return insert(offset, obj == null ? "null" : obj.toString());
     }
 
     public StringBuilder insert(int offset, String str) {

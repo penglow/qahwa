@@ -206,6 +206,14 @@ impl<'a> Program<'a> {
         }
         (f, line, column + 1)
     }
+    /// The line of the JDK's own code that a comment like `//@428` in the library's source names, or 0.
+    pub fn noted(&self, pos: u32) -> u32 {
+        let f = self.file_of(pos);
+        let text = &self.files[f].text[(pos - self.spans[f].start) as usize..];
+        let line = text.split(|b| *b == b'\n').next().unwrap_or(&[]);
+        let digits = line.windows(3).position(|w| w == b"//@").map_or(&[][..], |i| &line[i + 3..]);
+        digits.iter().fold(0, |n, d| n * 10 + (*d - b'0') as u32)
+    }
     /// For the lines of many positions.
     pub fn lines(&self) -> Lines<'_, 'a> {
         Lines { p: self, starts: Vec::new() }

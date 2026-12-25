@@ -1,6 +1,6 @@
 package java.lang;
 
-public final class Character implements java.io.Serializable, Comparable<Character>, java.lang.constant.Constable {
+public final class Character implements java.io.Serializable, Comparable<Character>, java.lang.constant.Constable { //@184
     public static final int MIN_RADIX = 2;
     public static final int MAX_RADIX = 36;
     public static final char MIN_VALUE = '\u0000';
@@ -150,7 +150,7 @@ public final class Character implements java.io.Serializable, Comparable<Charact
         return value;
     }
     public int compareTo(Character anotherCharacter) {
-        return compare(value, anotherCharacter.value);
+        return compare(value, anotherCharacter.value); //@12029
     }
     public boolean equals(Object a) {
         return a instanceof Character && value == ((Character) a).value;

@@ -1,6 +1,6 @@
 package java.lang;
 
-public final class Short extends Number implements Comparable<Short>, java.lang.constant.Constable {
+public final class Short extends Number implements Comparable<Short>, java.lang.constant.Constable { //@63
     public static final short MIN_VALUE = -32768;
     public static final short MAX_VALUE = 32767;
     public static final int SIZE = 16;
@@ -82,7 +82,7 @@ public final class Short extends Number implements Comparable<Short>, java.lang.
         return value;
     }
     public int compareTo(Short anotherShort) {
-        return compare(value, anotherShort.value);
+        return compare(value, anotherShort.value); //@506
     }
     public boolean equals(Object a) {
         return a instanceof Short && value == ((Short) a).value;

@@ -1,6 +1,6 @@
 package java.lang;
 
-public final class String implements java.io.Serializable, Comparable<String>, CharSequence, java.lang.constant.Constable, java.lang.constant.ConstantDesc {
+public final class String implements java.io.Serializable, Comparable<String>, CharSequence, java.lang.constant.Constable, java.lang.constant.ConstantDesc { //@144
     // The compiler writes constants with these three fields, in this order. A constant has no `value` until
     // it is first read; until then `hash` is the address of its text in memory.
     private Chars value;
@@ -144,7 +144,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
     }
 
     public int compareTo(String anotherString) {
-        Chars d = anotherString.value;
+        Chars d = anotherString.value; //@2105
         if (d == null) d = anotherString.chars();
         Chars c = chars();
         int n = length < anotherString.length ? length : anotherString.length;
@@ -275,11 +275,12 @@ public final class String implements java.io.Serializable, Comparable<String>, C
     }
 
     public static String join(CharSequence delimiter, CharSequence... elements) {
-        String d = delimiter.toString();
+        String d = delimiter.toString(); //@3541
         StringBuilder b = new StringBuilder();
-        for (int i = 0; i < elements.length; i++) {
+        int n = elements.length; //@3542
+        for (int i = 0; i < n; i++) {
             if (i > 0) b.append(d);
-            b.append(String.valueOf(elements[i]));
+            b.append(String.valueOf(elements[i])); //@3544
         }
         return b.toString();
     }
@@ -459,7 +460,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
     }
 
     public static String valueOf(Object a) {
-        return a == null ? "null" : a.toString();
+        return a == null ? "null" : a.toString(); //@4530
     }
 
     public static String valueOf(boolean a) {
