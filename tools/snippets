@@ -3,7 +3,6 @@
 
     tools/snippets record    # ask javac again and rewrite tests/snippets.txt
     tools/snippets check     # compare compiler/target/release/qahwac with the file
-    tools/snippets types     # the same for snippets with generics, whose code we cannot generate yet
 
 A line is `SNIPPET  =>  ANSWER`. The snippet is the body of `main`, or a whole file after a leading `!`; `\\n` is
 a line end. The class of snippet 17 is called C017 instead of A. The answer is `ok` or `line:column: key`.
@@ -38,17 +37,7 @@ def main():
             got = answers([f"{java}/bin/java", str(ROOT / "tools/fuzz/Javac.java")], paths)
             FILE.write_text("".join(f"{s}  =>  {a}\n" for s, a in zip(snippets, got, strict=True)))
             return 0
-        qahwac = str(ROOT / "compiler/target/release/qahwac")
-        got = answers([qahwac, "check"], paths)
-        if sys.argv[1] == "types":
-            some = [i for i, a in enumerate(got) if a.endswith(": generics")]
-            text = subprocess.run([qahwac, "types", *(paths[i] for i in some)], capture_output=True, text=True, check=True).stdout
-            for i, part in zip(some, text.split("== ")[1:], strict=True):
-                said = part.splitlines()[1:]
-                later = [l for l in said if l.startswith("not supported")]
-                errors = [l.replace(" ", ": ", 1) for l in said if re.match(r"\d+:\d+ ", l)]
-                got[i] = [*later, *errors, "ok"][0]
-            lines, got = [lines[i] for i in some], [got[i] for i in some]
+        got = answers([str(ROOT / "compiler/target/release/qahwac"), "check"], paths)
     wrong = later = 0
     for line, answer in zip(lines, got, strict=True):
         if answer.startswith("not supported"):

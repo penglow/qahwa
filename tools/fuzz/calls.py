@@ -165,14 +165,7 @@ with tempfile.TemporaryDirectory() as d:
         paths.append(str(path))
     java = subprocess.run(["mise", "where", "java@temurin-25"], capture_output=True, text=True, check=True).stdout.strip()
     theirs = answers([f"{java}/bin/java", str(ROOT / "tools/fuzz/Javac.java")], paths)
-    qahwac = str(ROOT / "compiler/target/release/qahwac")
-    ours = answers([qahwac, "check"], paths)
-    # The checker knows generics before the code for them works.
-    waiting = [i for i, a in enumerate(ours) if a.endswith(": generics")]
-    text = subprocess.run([qahwac, "types", *(paths[i] for i in waiting)], capture_output=True, text=True, check=True).stdout if waiting else ""
-    for i, part in zip(waiting, text.split("== ")[1:], strict=True):
-        errors = [l.replace(" ", ": ", 1) for l in part.splitlines()[1:] if l[0].isdigit() and ":" in l.split(" ")[0]]
-        ours[i] = [*(l for l in part.splitlines()[1:] if l.startswith("not supported")), *errors, "ok"][0]
+    ours = answers([str(ROOT / "compiler/target/release/qahwac"), "check"], paths)
     different = later = fine = 0
     for path, a, b in zip(paths, theirs, ours, strict=True):
         fine += a == "ok"
