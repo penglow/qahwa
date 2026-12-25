@@ -526,7 +526,7 @@ impl Linker<'_, '_, '_> {
     /// The method that a call of `m` on an object of exactly this class runs first. If the one of the class
     /// has another result type, that is a method which `javac` adds; stack traces show it.
     fn landing(&mut self, class: u32, m: u32) -> u32 {
-        let to = self.c.implementation(class, m);
+        let to = self.c.chosen(class, m, true);
         if to == NONE {
             return NONE;
         }

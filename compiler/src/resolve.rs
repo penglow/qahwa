@@ -803,6 +803,8 @@ impl Checker<'_, '_> {
                 let parts = self.values_of(*a).unwrap_or(alloc::vec![*a]);
                 parts.into_iter().all(|p| {
                     let t = self.filled(self.ty[p], start);
+                    // The types that its wildcards stood for are not known here any more.
+                    let to = if self.is_open(self.ty[p]) { to } else { self.uncaptured(to, true) };
                     self.assignable(t, to) || self.loose(t, to)
                 })
             });

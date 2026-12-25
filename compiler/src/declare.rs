@@ -1854,6 +1854,10 @@ impl Checker<'_, '_> {
     }
     /// The method that runs when `m` is called on an object of exactly this class, or `NONE`.
     pub fn implementation(&mut self, class: u32, m: u32) -> u32 {
+        self.chosen(class, m, false)
+    }
+    /// The same for a program that runs: there, what replaces `m` in an interface also does so below a raw type.
+    pub fn chosen(&mut self, class: u32, m: u32, runs: bool) -> u32 {
         if self.methods[m as usize].flags & PRIV != 0 {
             return m;
         }
@@ -1862,7 +1866,12 @@ impl Checker<'_, '_> {
         while o != NONE {
             let x = &self.methods[o as usize];
             let (next, c) = (x.next, x.class);
-            if x.flags & (STAT | PRIV) == 0 && self.above[class as usize].contains(&c) && (o == m || self.replaceable(m, c) && self.replaces(o, m, class)) {
+            if x.flags & (STAT | PRIV) == 0
+                && self.above[class as usize].contains(&c)
+                && (o == m
+                    || self.replaceable(m, c)
+                        && (self.replaces(o, m, class) || runs && self.above[c as usize].contains(&self.methods[m as usize].class) && self.same_signature(o, m, c)))
+            {
                 let better = match best {
                     NONE => true,
                     b => {
