@@ -11,6 +11,7 @@ import programs
 
 BASIC = ["int", "int", "int", "long", "char", "boolean", "double", "byte"]
 ZERO = {"int": "0", "long": "0L", "char": "'0'", "boolean": "false", "double": "0.5", "byte": "(byte) 1", "void": ""}
+BOXES = {"Integer": "int", "Long": "long", "Character": "char", "Boolean": "boolean", "Double": "double", "Byte": "byte"}
 TEXTS = ["", "a", "b", "abc", "Qahwa", "x y", "é€", "😀", "0", "-12", "aaa"]
 
 
@@ -37,7 +38,7 @@ class Member:
 
 
 class Program:
-    expected = ("a value of several types", "boxes such as Integer")
+    expected = ("a value of several types",)
     mistaken = False
 
     def __init__(self, seed):
@@ -101,6 +102,8 @@ class Program:
         """Any type for a variable."""
         r = self.r
         pick = r.random()
+        if pick < 0.09:
+            return r.choice(["Integer", *BOXES])
         if pick < 0.45 or not self.types:
             return r.choice(BASIC)
         if pick < 0.62:
@@ -193,6 +196,8 @@ class Program:
             maker = self.number
         elif want.endswith("[]"):
             maker = self.array
+        elif want in BOXES:
+            maker = self.box
         elif not maker:
             maker = self.instance
         general = self.chance(0.4) and self.general(scope, want, depth)
@@ -205,6 +210,8 @@ class Program:
             return str(r.choice([0, 1, 2, 3, 7, 100, -1, 2147483647]))
         if want in BASIC:
             return ZERO[want]
+        if want in BOXES:
+            return f"{want}.valueOf({self.simple(BOXES[want])})"
         if want == "String":
             return '"' + r.choice(TEXTS) + '"'
         if want.endswith("[]"):
@@ -316,6 +323,20 @@ class Program:
             return f"({self.expr(scope, 'String', depth - 1)} + \"xyz\").toCharArray()"
         return self.new_array(scope, want, depth)
 
+    def box(self, scope, want, depth):
+        r = self.r
+        of = BOXES[want]
+        e = lambda t: self.expr(scope, t, depth - 1)
+        return r.choice([
+            lambda: e(of),
+            lambda: self.group(e(of)),
+            lambda: f"{want}.valueOf({e(of)})",
+            lambda: f"(({want}) (Object) {self.group(e(want))})",
+            lambda: f"({e('boolean')} ? {e(of)} : {e(want)})",
+            lambda: f"({e('boolean')} ? {e(want)} : null)" if self.chance(0.2) else e(want),
+            lambda: f"(({want}) (Object) {self.group(e(r.choice(['Object', *BOXES])))})" if self.chance(0.1) else e(want),
+        ])()
+
     def number(self, scope, want, depth):
         r = self.r
         e = lambda t: self.expr(scope, t, depth - 1)
@@ -326,15 +347,20 @@ class Program:
         if want == "double":
             return r.choice([lambda: f"({e('int')} / 8.0)", lambda: f"Math.max({e('double')}, {e('double')})", lambda: f"({e('double')} * {e('int')})"])()
         if want == "byte":
-            return f"(byte) {self.group(e('int'))}"
+            return f"(byte) ({e('int')} + 0)"
         s = lambda: self.group(e("String"))
-        any_ = lambda: self.r.choice(["int", "char", "String", "Object"])
+        any_ = lambda: self.r.choice(["int", "char", "String", "Object", "long", *BOXES])
         return r.choice([
             lambda: f"({e('int')} {r.choice('+-*&|^')} {e('int')})",
             lambda: f"({e('int')} {r.choice('/%')} ({e('int')} {r.choice(['| 1'] * 15 + ['| 0'])}))",
             lambda: f"{e(r.choice(self.types).name + '[]')}.length",
             lambda: f"({e('char')} + {e('byte')})",
             lambda: f"{s()}.length()",
+            lambda: e("Integer"),
+            lambda: f"({e('Integer')} {r.choice('+-*&|^')} {e('Integer')})",
+            lambda: f"(int) (Object) {self.group(e('Integer'))}",
+            lambda: f"((Integer) {self.group(e('Integer'))}).{r.choice(['intValue()', 'hashCode()', 'compareTo(' + e('Integer') + ')'])}",
+            lambda: f"({e('Character')} + {e('Byte')})",
             lambda: f"{s()}.indexOf({e(r.choice(['String', 'char']))})",
             lambda: f"{s()}.compareTo({e('String')})",
             lambda: f"{s()}.hashCode()",
@@ -354,12 +380,16 @@ class Program:
         r = self.r
         e = lambda t: self.expr(scope, t, depth - 1)
         reference = lambda: r.choice(self.types).name
-        any_ = lambda: self.group(f"(Object) {self.group(e(r.choice(['Object', reference()])))}")
+        any_ = lambda: self.group(f"(Object) {self.group(e(r.choice(['Object', reference(), reference(), r.choice(list(BOXES))])))}")
+        same = lambda t: f"({e(t)} {r.choice(['==', '!=', '<', '>='])} {e(t)})"
         return r.choice([
             lambda: f"({e('int')} {r.choice(['<', '>', '<=', '>=', '==', '!='])} {e('int')})",
             lambda: f"({e('boolean')} {r.choice(['&&', '||', '^', '&'])} {e('boolean')})",
             lambda: f"!{self.group(e('boolean'))}",
-            lambda: f"({any_()} instanceof {r.choice([reference(), reference(), 'String', 'Object', 'int[]', reference() + '[]', 'Object[]'])})",
+            lambda: f"({any_()} instanceof {r.choice([reference(), reference(), 'String', 'Object', 'int[]', reference() + '[]', 'Object[]', 'Integer', 'Number', 'Character'])})",
+            lambda: same(r.choice(["Integer", "Long", "Character", "Double"])),
+            lambda: e("Boolean"),
+            lambda: f"((Object) {self.group(e(r.choice(list(BOXES))))}).equals({e(r.choice(list(BOXES)))})",
             lambda: f"({any_()} {r.choice(['==', '!='])} {any_()})",
             lambda: f"({self.group(e(reference()))} {r.choice(['==', '!='])} null)",
             lambda: f"{self.group(e('String'))}.equals({e(r.choice(['String', 'Object']))})",
@@ -372,7 +402,7 @@ class Program:
         r = self.r
         e = lambda t: self.expr(scope, t, depth - 1)
         s = lambda: self.group(e("String"))
-        shown = lambda: e(r.choice(["int", "String", "char", "boolean", "double", "long", r.choice(self.types).name]))
+        shown = lambda: e(r.choice(["int", "String", "char", "boolean", "double", "long", r.choice(self.types).name, *BOXES]))
         return r.choice([
             lambda: f"Main.cut({e('String')} + {shown()})",
             lambda: f"Main.cut({shown()} + \"|\" + {shown()} + {shown()})",
@@ -391,7 +421,7 @@ class Program:
         ])()
 
     def object(self, scope, want, depth):
-        t = self.r.choice(["String", self.r.choice(self.types).name, "int[]", self.r.choice(self.types).name + "[]"])
+        t = self.r.choice(["String", *BOXES, self.r.choice(self.types).name, "int[]", self.r.choice(self.types).name + "[]"])
         return self.expr(scope, t, depth)
 
     def instance(self, scope, want, depth):
@@ -408,7 +438,7 @@ class Program:
     # ---- statements: lists of lines ----
 
     def show(self, scope, depth):
-        t = self.r.choice(["int", "String", "boolean", "char", "double", "long", self.r.choice(self.classes).name])
+        t = self.r.choice(["int", "String", "boolean", "char", "double", "long", self.r.choice(self.classes).name, *BOXES])
         return f"System.out.println({self.expr(scope, t, depth)});"
 
     def store(self, scope, depth):
@@ -497,6 +527,12 @@ class Program:
             if self.chance(0.4):
                 return f"{left}{r.choice(['++', '--'])};"
             return f"{left} {r.choice(['+=', '-=', '*='])} {self.expr(scope, 'int', depth - 1)};"
+        if t in BOXES and self.chance(0.5):
+            if t == "Boolean":
+                return f"{left} {r.choice('&|^')}= {self.expr(scope, r.choice(['boolean', 'Boolean']), depth - 1)};"
+            if t in ("Character", "Byte") or self.chance(0.5):
+                return f"{left}{r.choice(['++', '--'])};"
+            return f"{left} {r.choice(['+=', '-=', '*='])} {self.expr(scope, r.choice(['int', 'Integer']), depth - 1)};"
         if t == "String" and self.chance(0.4):
             return f"{left} += {self.expr(scope, r.choice(['int', 'char', 'boolean']), depth - 1)};"
         return f"{left} = {self.expr(scope, t, depth - 1)};"
@@ -608,7 +644,7 @@ class Program:
             lines += [f"{t.name}({', '.join(f'{p} {n}' for p, n in zip(params, names))}) {{", *("    " + l for l in up + body), "}"]
         for m in t.methods:
             lines += self.method(t, m)
-        shown = [f.name for f in t.fields if f.type in BASIC + ["String"]]
+        shown = [f.name for f in t.fields if f.type in BASIC + ["String", *BOXES]]
         if t.sup is None or self.chance(0.4):
             sup = " + super.toString()" if t.sup and self.chance(0.5) else ""
             lines += ["public String toString() {", f"    return Main.cut(\"{t.name}(\"{''.join(' + ' + n + ' + (char) 44' for n in shown)} + \")\"{sup});", "}"]
@@ -643,6 +679,7 @@ class Program:
                 "    static String cut(String s) {", "        return s.length() > 60 ? s.substring(s.length() - 40) : s;", "    }",
                 "    static int over(int x) {", "        return 1;", "    }", "    static int over(char x) {", "        return 2;", "    }",
                 "    static int over(Object x) {", "        return 3;", "    }", "    static int over(String x) {", "        return 4;", "    }",
+                "    static int over(long x) {", "        return 5;", "    }", "    static int over(Integer x) {", "        return 6;", "    }",
                 "    static int over(int... x) {", "        return x.length;", "    }",
                 "    public static void main(String[] args) {", *("        " + l for l in body), "    }", "}"]
         parts.insert(r.randint(0, len(parts)), main)

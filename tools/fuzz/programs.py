@@ -28,6 +28,7 @@ WIDER = {
 RANGE = {"byte": (-128, 127), "short": (-32768, 32767), "char": (0, 65535), "int": (-(2**31), 2**31 - 1), "long": (-(2**63), 2**63 - 1)}
 # How tightly each operator binds. An operand with a lower number needs parentheses.
 PRIMARY, POSTFIX, UNARY, TIMES, PLUS, SHIFT, LESS, EQUAL, AND, XOR, OR, LAND, LOR, CHOICE, ASSIGN = range(15, 0, -1)
+BOX = {**{t: t.capitalize() for t in TYPES}, "int": "Integer", "char": "Character"}
 ANY = "?"  # a number whose type the generator does not work out
 
 
@@ -38,6 +39,14 @@ def promote(*types):
         if wide in types:
             return wide
     return "int"
+
+
+class Boxed(str):
+    """The type of something in a box. It counts as the type of the value, which it is nearly everywhere."""
+
+
+def written(type):
+    return BOX[type] if isinstance(type, Boxed) else type
 
 
 class Var:
@@ -51,7 +60,7 @@ class Method:
 
 
 class Program:
-    expected = ()  # what the program may use although it is not supported yet
+    expected = ("a value of several types", "switch on this type")  # what the program may use although it is not supported yet
     mistaken = False  # then it may use anything
 
     def __init__(self, seed):
@@ -65,9 +74,11 @@ class Program:
             for _ in range(self.r.randint(1, 5)):
                 name = self.r.choice(names)
                 params = tuple(self.type() for _ in range(self.r.randrange(4)))
-                if (name, params) not in seen:
+                # Between a method with boxes and another one, a call is often ambiguous. calls.py looks at that.
+                mixed = any((m.owner, m.name, len(m.params)) == (owner, name, len(params)) and any(isinstance(t, Boxed) for t in m.params + params) for m in self.methods)
+                if (name, params) not in seen and not mixed:
                     seen.add((name, params))
-                    self.methods.append(Method(owner, name, params, self.r.choice(TYPES + ["void"] * 2)))
+                    self.methods.append(Method(owner, name, params, self.r.choice(TYPES + [Boxed("int"), Boxed("char"), "void", "void"])))
         self.fields = []
 
     # Small helpers
@@ -76,7 +87,8 @@ class Program:
         return self.r.random() < p
 
     def type(self):
-        return self.r.choice(TYPES + ["int"] * 4 + ["long", "double"])
+        type = self.r.choice(TYPES + ["int"] * 4 + ["long", "double"])
+        return Boxed(type) if self.chance(0.15) else type
 
     def fresh(self, letter="v"):
         self.count += 1
@@ -132,11 +144,15 @@ class Program:
         if e[2] == type and self.chance(0.95):
             return e
         operand = self.wrap(e, UNARY)
+        if isinstance(e[2], Boxed) and type != e[2] and type not in WIDER[e[2]]:
+            # A box can only become a wider number.
+            operand = f"({e[2]}) {operand}"
+        type = str(type)
         return f"({type}) {operand}", UNARY, type
 
     def fit(self, e, type):
         """An expression that can be assigned to this type."""
-        return e if e[2] != ANY and type in WIDER[e[2]] and self.chance(0.8) else self.cast(e, type)
+        return e if e[2] != ANY and not isinstance(type, Boxed) and type in WIDER[e[2]] and self.chance(0.8) else self.cast(e, type)
 
     def variables(self, scope, test):
         return [v for v in scope.values() if test(v)]
@@ -160,7 +176,8 @@ class Program:
     def leaf(self, scope, type):
         found = [v for v in self.reachable(scope) if v.type == type]
         if found and self.chance(0.8):
-            return self.name(self.r.choice(found), scope), PRIMARY, type
+            v = self.r.choice(found)
+            return self.name(v, scope), PRIMARY, v.type
         return self.literal(type)
 
     def number(self, scope, depth, type):
@@ -194,6 +211,8 @@ class Program:
         return self.leaf(scope, type)
 
     def choice(self, scope, depth, a, b, type):
+        if type != ANY and (isinstance(a[2], Boxed) or isinstance(b[2], Boxed)):
+            type = Boxed(type)
         test = self.wrap(self.boolean(scope, depth - 1), LOR)
         return f"{test} ? {self.wrap(a, ASSIGN)} : {self.wrap(b, CHOICE)}", CHOICE, type
 
@@ -204,6 +223,7 @@ class Program:
         # Operands of this type or a narrower one, so that the promoted type is often the wanted one.
         near = [t for t in NUMERIC if t == type or type in WIDER[t]]
         a = self.number(scope, depth - 1, r.choice(near))
+        type = str(type)
         b = self.number(scope, depth - 1, r.choice(near if level != SHIFT else INTEGRAL))
         if level not in (PLUS, TIMES):
             a, b = (self.cast(e, "long") if e[2] not in INTEGRAL else e for e in (a, b))
@@ -234,7 +254,8 @@ class Program:
         found = [m for m in self.methods if m.result == type]
         if not found:
             return None
-        return self.invoke(self.r.choice(found), scope, depth), PRIMARY, type
+        m = self.r.choice(found)
+        return self.invoke(m, scope, depth), PRIMARY, m.result
 
     def invoke(self, m, scope, depth):
         arguments = ", ".join(self.argument(scope, depth, t) for t in m.params)
@@ -263,6 +284,12 @@ class Program:
         else:
             ops = ["+=", "-=", "*=", "/=", "%="] + (["<<=", ">>=", ">>>=", "&=", "|=", "^="] if v.type in INTEGRAL else [])
             op = r.choice(["="] * 5 + ops) if v.type != ANY else r.choice(ops[:5])
+            if isinstance(v.type, Boxed) and op != "=":
+                # The result has to have exactly the type in the box.
+                if v.type in ("byte", "short", "char"):
+                    return f"{name}++", POSTFIX, v.type
+                value = self.cast(self.number(scope, depth - 1, v.type), v.type)
+                return f"{name} {op} {(self.divisor(value) if op in ('/=', '%=') and v.type != 'int' else value if op not in ('/=', '%=') else ('7', 0))[0]}", ASSIGN, v.type
             if op == "=":
                 value = self.fit(self.expr(scope, depth - 1, r.choice(NUMERIC)), v.type)
             elif op in ("/=", "%="):
@@ -284,6 +311,8 @@ class Program:
         if pick < 0.45:
             a, b = (self.number(scope, depth - 1, r.choice(NUMERIC)) for _ in range(2))
             op, level = r.choice([("<", LESS), (">", LESS), ("<=", LESS), (">=", LESS), ("==", EQUAL), ("!=", EQUAL)])
+            if isinstance(a[2], Boxed) and isinstance(b[2], Boxed) and a[2] != b[2]:
+                a = f"({a[2]}) {self.wrap(a, UNARY)}", UNARY, str(a[2])
             return f"{self.wrap(a, level + 1)} {op} {self.wrap(b, level + 1)}", level, "boolean"
         if pick < 0.70:
             op, level = r.choice([("&&", LAND), ("||", LOR), ("&", AND), ("|", OR), ("^", XOR), ("==", EQUAL), ("!=", EQUAL)])
@@ -362,7 +391,7 @@ class Program:
                 else:
                     out.append(f"{head}: {{ {body} {last} }}")
         self.jumps, self.can_return = saved
-        result = promote(*results) if mixed else type
+        result = promote(*results) if mixed else Boxed(type)
         return f"(switch ({selector}) {{ {' '.join(out)} }})", PRIMARY, result
 
     def switch_statement(self, scope, depth):
@@ -399,7 +428,11 @@ class Program:
         out = self.r.choice(["System.out.println"] * 6 + ["System.out.print", "IO.println"])
         if self.chance(0.08):
             return f"{out}({self.r.choice(['"text"', '"a\\tb\\n"', '"é€😀"', '"\\u0041\\0"', '""', '"x" + 1 + 2L', '"" + (1 + 2) + \'c\' + 1.5f + true'])});"
-        return f"{out}({self.expr(scope, depth)[0]});"
+        e = self.expr(scope, depth)
+        if isinstance(e[2], Boxed) and "switch" in e[0] and self.chance(0.95):
+            # With both an `int` and an `Integer` as results, no `println` is the best.
+            return f"{out}(({e[2]}) {self.wrap(e, UNARY)});"
+        return f"{out}({e[0]});"
 
     def jump(self):
         options = [f"break {label};" for _, label in self.jumps if label]
@@ -426,10 +459,10 @@ class Program:
             type = e[2]
         elif self.chance(0.1):
             a, b = (self.fit(self.expr(scope, depth - 1, type), type)[0] for _ in range(2))
-            lines = [f"{word}{type} {name};", f"if ({self.boolean(scope, depth - 1)[0]}) {name} = {a};", f"else {name} = {b};"]
+            lines = [f"{word}{written(type)} {name};", f"if ({self.boolean(scope, depth - 1)[0]}) {name} = {a};", f"else {name} = {b};"]
         else:
             value = self.expr(scope, depth, "boolean") if type == "boolean" else self.fit(self.expr(scope, depth, self.r.choice([type, self.r.choice(NUMERIC)])), type)
-            lines = [f"{word}{type} {name} = {value[0]};"]
+            lines = [f"{word}{written(type)} {name} = {value[0]};"]
         scope[name] = Var(name, type, final)
         return lines
 
@@ -520,8 +553,8 @@ class Program:
                     continue
                 final = self.chance(0.3)
                 field = Var(name, type, final, owner)
-                value = self.literal(type)[0] if self.chance(0.5) else self.expr(mine, 2, type)[0]
-                lines.append(f"static {'final ' if final else ''}{type} {name}{f' = {value}' if final or self.chance(0.8) else ''};")
+                value = self.cast(self.literal(type), type)[0] if self.chance(0.5) else self.expr(mine, 2, type)[0]
+                lines.append(f"static {'final ' if final else ''}{written(type)} {name}{f' = {value}' if final or self.chance(0.8) else ''};")
                 mine[name] = field
                 self.fields.append(field)
                 if self.chance(0.15):
@@ -534,12 +567,12 @@ class Program:
             for type in m.params:
                 name = self.fresh("p")
                 scope[name] = Var(name, type)
-                params.append(f"{type} {name}")
+                params.append(f"{written(type)} {name}")
             give = "return;" if m.result == "void" else f"return {self.leaf(scope, m.result)[0]};"
             self.can_return = give
             body = self.block(scope, 2, self.r.randint(1, 5))
             last = [] if m.result == "void" else [f"return {self.fit(self.expr(scope, 3, m.result), m.result)[0]};"]
-            members[m.owner] += [f"static {m.result} {m.name}({', '.join(params)}) {{", f"    if (Main.fuel-- <= 0) {give}", *("    " + l for l in body + last), "}"]
+            members[m.owner] += [f"static {written(m.result)} {m.name}({', '.join(params)}) {{", f"    if (Main.fuel-- <= 0) {give}", *("    " + l for l in body + last), "}"]
         self.owner = "Main"
         scope = {f.name: f for f in self.fields if f.owner == "Main"}
         self.can_return = "return;"

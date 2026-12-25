@@ -12,11 +12,13 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 COUNT = int(sys.argv[1]) if len(sys.argv) > 1 else 3000
 SEED = int(sys.argv[2]) if len(sys.argv) > 2 else random.randrange(10**6)
 PRIMITIVES = ["byte", "short", "char", "int", "long", "float", "double", "boolean"]
+BOXES = ["Byte", "Short", "Character", "Integer", "Long", "Float", "Double", "Boolean", "Number"]
 VALUES = ["1", "'c'", "1L", "2.5", "2.5f", "true", "null", '"s"', "(byte) 1", "(short) 1", "1 + 1", "new int[1]", "new String[1]", "new B()", "new C()", "new Object()", "(I) null", "(J) null", "(A) null", "(Object) null", "new B[1]", "new A[0]", "new int[1][1]", "new StringBuilder()", "true ? 1 : 'c'", 'x ? "a" : null', "x ? new B() : new C()", "x ? 1 : 2L", "null + \"\"", "(CharSequence) \"a\"", "this", "super.toString()", "switch (k) { case 1 -> 1; default -> 'c'; }", 'switch (k) { case 1 -> "a"; default -> null; }']
+VALUES += [f"({b}) null" for b in BOXES] + ["Integer.valueOf(1)", "x ? 1 : null", "x ? (Integer) 1 : (Integer) null", "x ? 1 : (Long) 2L", "x ? 1 : true", "x ? (Byte) null : 1", "x ? 1 : \"a\"", "switch (k) { case 1 -> 1; default -> null; }", "switch (k) { case 1 -> (Integer) 1; default -> 2L; }", "(Integer) 1 + 1", "new Integer[1]", "(Object) 1", "new int[(Integer) 1]"]
 
 
 def program(r, name):
-    types = [*PRIMITIVES, "Object", "String", "CharSequence", "A", "B", "C", "I", "J", "int[]", "Object[]", "String[]", "A[]", "B[]", "I[]", "int[][]", "StringBuilder"]
+    types = [*PRIMITIVES, "Object", "String", "CharSequence", "A", "B", "C", "I", "J", "int[]", "Object[]", "String[]", "A[]", "B[]", "I[]", "int[][]", "StringBuilder", *BOXES, "Integer[]", "Number[]"]
     few = r.sample(types, r.randint(2, 7))
     results = []
     # Most programs replace methods without a mistake, so that the call decides.
