@@ -15,6 +15,7 @@ One file per topic. The questions come from the research list at the start of th
 | `e1-fast-front-end.md`, `e4-few-passes.md`, `e6-small-fast-rust.md`, `a7-parsing-java.md` | E1, E4, E6, E7, D4; A7 is added | `experiments/frontend/`, `experiments/parsing/` |
 | `f1-optimizations.md`, `f4-internal-form.md`, `f6-library-algorithms.md`, `f8-printing-numbers.md`, `f9-more-library-behaviour.md` | F1, F2, F4, F6; F8 and F9 added | `experiments/optimizer/`, `experiments/algorithms/`, `experiments/printing/` |
 | `f10-lists-and-inner-classes.md` | F10, added for milestone 3 | `experiments/library/lists/` |
+| `f11-lambda-trial.md` | F11, step 7 of milestone 3 | `experiments/inference/lambdas/` |
 | `f3-liftoff.md`, `f3-locals.md`, `f7-new-wasm-features.md` | F3, F7 | `experiments/liftoff/`, `experiments/locals/` |
 | `g1-testing-java-compilers.md`, `g2-test-programs-and-licenses.md`, `g3-spec-coverage.md` | G1 to G3 | `experiments/testing/` |
 | `h1-j2cl.md`, `h2-other-java-to-wasm.md`, `h3-agent-built-compilers.md` | H1 to H3 | `experiments/prior-art/` |
@@ -29,6 +30,7 @@ These questions were added to the original research list:
 - **E8 to E10:** whether stored library code can leave room for calls and inlining, how big the library is in each form, and what writing it out from trees costs.
 - **F8, F9:** printing `double` and `float` exactly as Java does, and more behaviour of the collections and `Random`.
 - **F10:** what lists and inner classes do that a program can notice, before milestone 3.
+- **F11:** whether the inference of milestone 3 can carry lambdas.
 
 ## Format of a note
 
