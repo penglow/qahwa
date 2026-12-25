@@ -1,6 +1,6 @@
 # Status
 
-**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestone 2 is being built: steps 1 to 10 and 12 are done; the findings of the reviews of step 13 are fixed. Only the hour of random programs of step 11 is left, and it is put off. Milestone 3 is being built: steps 1 and 2 are done. This page is updated after every step.
+**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestone 2 is being built: steps 1 to 10 and 12 are done; the findings of the reviews of step 13 are fixed. Only the hour of random programs of step 11 is left, and it is put off. Milestone 3 is being built: steps 1 to 4 are done. This page is updated after every step.
 
 ## Milestone 1
 
@@ -45,7 +45,9 @@ The [plan](milestone-3.md) is written, with new measurements of lists and inner 
 |---|---|
 | 1 Tests first | done: 70 programs in `tests/boxes`, `tests/generics`, `tests/inner` and `tests/lists`, 454 more small programs in `tests/snippets.txt`, and [a table of rules and gaps](../tests/generics/RULES.md) |
 | 2 Boxes | done: `Integer`, `Long`, `Double`, `Character`, `Boolean`, `Byte`, `Short` and `Float` are classes with objects under `Number`, with the JDK's shared small values, and values go into boxes and come out of them everywhere. 13 of the 16 programs in `tests/boxes` pass; Conversions, Overloads and OwnNumber use `Comparable<...>` and wait for step 5. `tools/snippets check`: 3,792 small programs, no difference, 448 use later features. `tools/compare/failures` has 191 new failures with boxes (what is null, and on which line): no difference. `tools/compare/methods Library` sends random values through the methods of the boxes. `tools/fuzz/calls.py` has overloads with boxes: 26,000 programs, no difference. The random programs use boxes, and found eight kinds of mistakes, all fixed; the last 8,850 gave no difference. The compiler has 309 KB, and the limit is now 312 |
-| 3 Types | next |
+| 3 Types, 4 Checking | done: the checker knows type parameters, type arguments, raw types, wildcards, bounds and common supertypes. Programs that use them are checked, and then stop with "not supported yet: generics" until step 5 can run them. `tools/snippets types` compares the first errors of the 647 small programs with generics: 617 are the same, and the other 30 call generic methods, which need step 6. `tools/fuzz/questions.py` asks `javac` and us 2,040 random questions about types a run (is this a subtype, can it be cast, what do these have in common): 4 of 18,660 differ, all with wildcards inside wildcards. `tools/fuzz/calls.py` now writes generic class families too: 15,000 programs from 5 seeds, no difference. It found about 15 rules that no text describes, such as when inherited methods clash. `tools/fuzz/hostile.py` has 236 programs made to break a compiler; each gets an answer. Compile time did not change (189 µs for the 4.8 KB program, 194 before step 3) |
+| Size after step 4 | **347 KB; the 400 KB for the finished compiler are in danger.** The plan expected 347 KB at the end of this milestone. Still to come are running generics (about 5 KB), inference (about 14), inner classes (about 9) and lists (about 20), so about 395 KB before step 10 makes parts smaller, and milestones 4 to 6 were to have 50 KB more. The next count is after step 6 |
+| 5 Generics that run | next |
 
 ## Done before
 
@@ -63,6 +65,7 @@ The [plan](milestone-3.md) is written, with new measurements of lists and inner 
 - `System.arraycopy` between two unrelated types of objects has the message for one wrong element.
 - `getBytes`, `String.format`, `new String(bytes, charset)`, `System.nanoTime`, `currentTimeMillis` and `exit` are "not supported yet".
 
+- Class families that mix a raw type and the same type with arguments can give another first error than `javac`, about once in 5,000 random families.
 - A value whose type is a mix of several, such as `x ? a : b` for two classes with a common interface, is "not supported yet" where that mix matters.
 - An array above about 1 GB, or a text above 536 million characters, ends with `OutOfMemoryError: Java heap space`. The JDK may still have room.
 - Which strings are the same object can differ in rare cases: the names of classes (`getName() == "Main"`), texts of special numbers (`Double.toString(0) == "0.0"`), a dynamic string with the text of a constant in a static field that is interned before anything uses that field, and strings that the JDK has interned for itself, such as `"java"` and some texts of one character (we take all of one ASCII character).

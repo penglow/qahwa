@@ -1108,7 +1108,10 @@ impl<'p, 'a> Checker<'p, 'a> {
                             }
                             ty
                         }
-                        Anno => self.todo("annotations on variables", c),
+                        Anno => {
+                            self.annotated(&[c], false);
+                            ty
+                        }
                         TyName if self.word(self.tok(c)) == W_VAR => of,
                         Dims => self.with_dims(ty, c),
                         _ => {
@@ -1181,7 +1184,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         while matches!(self.kind(self.kids[i]), Mods | Anno) {
             let c = self.kids[i];
             if self.kind(c) == Anno {
-                self.todo("annotations on variables", c);
+                self.annotated(&[c], false);
             } else if self.modifiers(self.tok(c)) >> FINAL & 1 != 0 {
                 flags = FIN
             }

@@ -4248,3 +4248,45 @@ boolean b = true; int z = 1; byte c = b ? z : (z = "s");  =>  2:52: prob.found.r
 !class Box<V> { } class Raw<T> extends Box<T> { } class I { int m(Box<String> p) { return 1; } String m(Raw p) { return ""; } void z() { String x = m(null); } }  =>  1:148: ref.ambiguous
 !class Box<V> { } class Raw<T> extends Box<T> { } class I { int m(Box<String>... p) { return 1; } String m(Raw... p) { return ""; } void z() { String x = m(); } }  =>  1:154: ref.ambiguous
 !class Box<V> { } class I { int m(Box<String> p, int i) { return 1; } String m(Box<String> p, long i) { return ""; } void z() { int x = m(new Box(), 1); } }  =>  ok
+!class A { interface I { void m(); } interface J<T> { void m(); } void z(Object o) { var x = (String & Runnable) o; } }  =>  ok
+!class A { interface I { void i(); } interface J<T> { void j(); } void z(Object o) { var x = (I & J<String>) o; x.i(); x.j(); String s = x; } }  =>  1:141: prob.found.req
+!class A { interface I { void i(); } void z(Object o) { var x = (I & String) o; } }  =>  1:73: intf.expected.here
+!class A { interface I { void i(); } void z(Object o) { var x = (I & I) o; } }  =>  1:73: repeated.interface
+!class A { interface I { void i(); } void z(Object o) { var x = (int & I) o; } }  =>  1:69: type.found.req
+!class A { interface I { void i(); } void z(Object o) { var x = (I & int) o; } }  =>  1:73: type.found.req
+!class A { interface I { void i(); } void z(Object o) { var x = (int[] & I) o; } }  =>  1:72: type.found.req
+!class A { interface I { void i(); } void z(Object o) { var x = (I & int[]) o; } }  =>  1:76: type.found.req
+!class A<T> { interface I { void i(); } void z(Object o) { var x = (T & I) o; } }  =>  1:76: type.var.may.not.be.followed.by.other.bounds
+!class A<T> { interface I { void i(); } void z(Object o) { var x = (I & T) o; } }  =>  1:76: type.found.req
+!class A { interface I { void i(); } void z(Object o) { var x = (I & Object) o; } }  =>  1:73: intf.expected.here
+!class A { interface I { void i(); } void z(Object o) { var x = (Object & I) o; x.i(); } }  =>  ok
+!class A { interface I { void i(); } void z(Object o) { var x = (I & Comparable<String> & Comparable<Integer>) o; } }  =>  1:104: repeated.interface
+!class A { interface I { void i(); } void z(Integer o) { var x = (I & Runnable) o; } }  =>  1:84: prob.found.req
+!class A { interface I { void i(); } void z(String o) { var x = (CharSequence & I) o; } }  =>  1:87: prob.found.req
+!class A { interface I { void i(); } void z(Runnable o) { var x = (Integer & I) o; } }  =>  1:84: prob.found.req
+!class A { interface I { void i(); } void z(int o) { var x = (Integer & Comparable<Integer>) o; } }  =>  ok
+!class A { interface I { void i(); } void z(int o) { var x = (Number & Comparable<Integer>) o; } }  =>  ok
+!class A { interface I { void i(); } void z(int o) { var x = (Integer & I) o; } }  =>  1:79: prob.found.req
+!class A { interface I { void i(); } void z() { var x = (String & Comparable<String>) "a"; switch ("a") { case (String & Comparable<String>) "a": } } }  =>  1:115: string.const.req
+!class A { interface I { void i(); } void z() { var x = (I & Bad) null; } }  =>  1:65: cant.resolve.location
+!class A { interface I { void i(); } void z() { var x = (Bad & I) null; var y = (I & Bad) null; } }  =>  1:61: cant.resolve.location
+!class A { interface I { void i(); } void z(Object o) { I x = (I & Runnable) o; Runnable r = (I & Runnable) o; ((I & Runnable) o).run(); } }  =>  ok
+!class A { interface I { void i(); } void z(Integer i) { int x = (Integer & Comparable<Integer>) i; } }  =>  ok
+!class A { interface I { void i(); } void z(Integer i) { int x = (int & Comparable<Integer>) i; } }  =>  1:70: type.found.req
+!class A { interface I<T> { } void z(Object i) { Object x = (I<int> & Runnable) i; } }  =>  1:67: type.found.req
+!class A { interface I<T extends Number> { } void z(Object i) { Object x = (Runnable & I<String>) i; } }  =>  ok
+!class A { void z(Object i) { Object x = (Runnable & Override) i; } }  =>  ok
+!class A { interface I { void i(); } void z(Object i) { Object x = (A & I & Number) i; Object y = (A & Number) i; } }  =>  1:84: intf.expected.here
+!class A { void z(Object i) { @SuppressWarnings("unchecked") String s = ""; @Deprecated int x; @Override int y; } }  =>  1:99: annotation.type.not.applicable
+!class A { void z(Object i) { @Foo int y; } }  =>  1:35: cant.resolve.location
+!class A { void z(@SuppressWarnings("x") int a, @Override int b) { } }  =>  1:52: annotation.type.not.applicable
+!class A { void z(@Foo int a) { } }  =>  1:23: cant.resolve.location
+!class A { void z() { for (@SuppressWarnings("x") int a = 0; a < 1; a++) { } for (@Deprecated int b : new int[1]) { } } }  =>  ok
+!class A { void z() { @FunctionalInterface int y; } }  =>  1:26: annotation.type.not.applicable
+!class A { void z() { @SafeVarargs int y; } }  =>  1:26: annotation.type.not.applicable
+!class A { void z() { @SuppressWarnings({"a", "b"}) int y; @SuppressWarnings(value = "a") int z; } }  =>  ok
+!class A { void z() { @Deprecated(since = "1", forRemoval = true) final int y = 1; } }  =>  ok
+!class A { void z() { @SuppressWarnings("a") var y = 1; final @Deprecated var z = 1; } }  =>  ok
+!class A<T, S extends Runnable & T> { }  =>  1:37: type.found.req
+!class A<T, S extends T & T> { }  =>  1:30: type.var.may.not.be.followed.by.other.bounds
+!class A<T, S extends Runnable & T & Runnable> { }  =>  1:37: type.found.req

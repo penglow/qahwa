@@ -455,42 +455,12 @@ impl Checker<'_, '_> {
                 self.todo("annotations on types", p);
                 continue;
             }
-            let mut all: Vec<Ty> = Vec::new();
             let (a, b) = self.open(p - 1);
-            for j in a..b {
-                let n = self.kids[j];
-                let t = self.type_of(n);
-                let tok = self.type_place(n);
-                let class = self.base(t);
-                let e = match self.types[t as usize] {
-                    _ if t == ERR => continue,
-                    Kind::Var(_) if b > a + 1 => E::VariableBounds,
-                    Kind::Var(_) => {
-                        all.push(t);
-                        continue;
-                    }
-                    Kind::Class(_) | Kind::Of(..) if j > a && !self.has(class, FACE) => E::NotInterface,
-                    Kind::Class(_) | Kind::Of(..) if all.iter().any(|x| self.base(*x) == class) => E::RepeatedInterface,
-                    Kind::Class(_) | Kind::Of(..) => {
-                        all.push(t);
-                        continue;
-                    }
-                    _ => E::TypeNeeded,
-                };
-                // At the second bound if the first is a variable.
-                let tok = if e == E::VariableBounds { self.type_place(self.kids[a + 1]) } else { tok };
-                self.error(e, tok);
-                break;
-            }
+            let bound = self.several(a, b);
             self.done(a);
             let v = self.sym[p];
             // Without a bound that can be used nothing is known about its values.
-            self.g.vars[v as usize].upper = match all[..] {
-                [] => ERR,
-                [one] => one,
-                // `Object` stays, because it is what is left at run time.
-                _ => self.made(Kind::Mix(0), &all),
-            };
+            self.g.vars[v as usize].upper = bound;
         }
         for i in from..to {
             // A variable above itself.
@@ -509,6 +479,42 @@ impl Checker<'_, '_> {
             }
         }
         self.done(from);
+    }
+    /// The type made of the types from `a` to `b`: the bounds of a parameter, or those of a cast.
+    fn several(&mut self, a: usize, b: usize) -> Ty {
+        let mut all: Vec<Ty> = Vec::new();
+        let types: Vec<Ty> = (a..b).map(|j| self.type_of(self.kids[j])).collect();
+        for (j, t) in (a..b).zip(types) {
+            let n = self.kids[j];
+            let tok = self.type_place(n);
+            let class = self.base(t);
+            let e = match self.types[t as usize] {
+                _ if t == ERR => continue,
+                Kind::Var(_) if j > a => E::TypeNeeded,
+                Kind::Var(_) if b > a + 1 => E::VariableBounds,
+                Kind::Var(_) => {
+                    all.push(t);
+                    continue;
+                }
+                Kind::Class(_) | Kind::Of(..) if j > a && !self.has(class, FACE) => E::NotInterface,
+                Kind::Class(_) | Kind::Of(..) if all.iter().any(|x| self.base(*x) == class) => E::RepeatedInterface,
+                Kind::Class(_) | Kind::Of(..) => {
+                    all.push(t);
+                    continue;
+                }
+                _ => E::TypeNeeded,
+            };
+            // At the second bound if the first is a variable.
+            let tok = if e == E::VariableBounds { self.type_place(self.kids[a + 1]) } else { tok };
+            self.error(e, tok);
+            break;
+        }
+        match all[..] {
+            [] => ERR,
+            [one] => one,
+            // `Object` stays, because it is what is left at run time.
+            _ => self.made(Kind::Mix(0), &all),
+        }
     }
     /// The token where `javac` puts an error about a type.
     pub fn type_place(&self, n: usize) -> usize {
@@ -864,6 +870,12 @@ impl Checker<'_, '_> {
                 } else {
                     self.wild(if k == WildExt { EXTENDS } else { SUPER }, of)
                 }
+            }
+            TyInter => {
+                let (from, to) = self.open(n);
+                let t = self.several(from, to);
+                self.done(from);
+                t
             }
             _ => self.todo("this type", n),
         };
@@ -1316,7 +1328,10 @@ impl Checker<'_, '_> {
                 }
                 Field => {
                     let mods = self.head(&mut i);
-                    self.annotated(false);
+                    {
+                        let notes = core::mem::take(&mut self.notes);
+                        self.annotated(&notes, false)
+                    };
                     self.env.stat = interface || mods >> STATIC & 1 != 0;
                     let ty = self.type_of(self.kids[i]);
                     let mut flags = Self::flags(mods);
@@ -1441,22 +1456,19 @@ impl Checker<'_, '_> {
             header: true,
             ..Env::default()
         };
-        self.notes.clear();
         let (from, to) = self.open(node);
         for i in from..to {
             if self.kind(self.kids[i]) == Anno {
-                self.notes.push(self.kids[i])
+                self.annotated(&[self.kids[i]], true)
             }
         }
         self.done(from);
-        self.annotated(true);
     }
     /// The annotations of a declaration that is not a method.
-    fn annotated(&mut self, class: bool) {
-        for i in 0..self.notes.len() {
-            let n = self.notes[i];
+    pub fn annotated(&mut self, notes: &[usize], class: bool) {
+        for &n in notes {
             let name = self.p.names.get(self.word(self.tok(n) + 1));
-            if name == b"Override" || !class && name == b"FunctionalInterface" {
+            if matches!(name, b"Override" | b"SafeVarargs") || !class && name == b"FunctionalInterface" {
                 self.error(E::AnnotationHere, self.tok(n));
             } else {
                 self.note(n);
@@ -1566,7 +1578,10 @@ impl Checker<'_, '_> {
                     // The parser allows only `final`.
                     Mods => ty,
                     Dims => self.with_dims(ty, c),
-                    Anno => self.todo("annotations on parameters", c),
+                    Anno => {
+                        self.annotated(&[c], false);
+                        ty
+                    }
                     TyVoid => self.error(E::VoidHere, self.tok(c)),
                     _ => self.type_of(c),
                 }
