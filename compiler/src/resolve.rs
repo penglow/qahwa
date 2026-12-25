@@ -841,7 +841,7 @@ impl Checker<'_, '_> {
             }
             m = x.next
         }
-        // `super(...)` can use a protected one of another package, `new` cannot.
+        // `super(...)` and `new C() { ... }` can use a protected one of another package, `new C()` cannot.
         let site = if n != NOWHERE && self.kind(n) == New && self.kind(n - 1) != Body {
             class
         } else {
@@ -1199,6 +1199,8 @@ impl Checker<'_, '_> {
         // Of the last round: how many methods it looked at, and how many of them fit but are private.
         let mut last = None;
         let mut refused = 0;
+        // Is it a constructor for a class below?
+        let above = site == NONE && all.first().is_some_and(|m| self.methods[*m as usize].name == self.words.init);
         let seen: Vec<Seen> = all.iter().filter_map(|m| self.candidate(*m, on, given)).collect();
         for (spread, least) in [(false, Fits::Yes), (false, Fits::Boxed), (true, Fits::Boxed)] {
             let count = all.iter().filter(|m| !spread || self.methods[**m as usize].flags & VARIABLE != 0).count();
@@ -1207,7 +1209,7 @@ impl Checker<'_, '_> {
             for &s in &seen {
                 let (flags, class) = (self.methods[s.m as usize].flags, self.methods[s.m as usize].class);
                 if self.applies(s, args, spread) < least {
-                } else if !self.accessible(flags, class, site) {
+                } else if !(above && flags & PROT != 0) && !self.accessible(flags, class, site) {
                     wrong += 1;
                     refused = flags
                 } else {
