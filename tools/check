@@ -28,7 +28,7 @@ GROUPS = [
         "compiler reuse": "mise x node@22 -- node tests/host/compiler-reuse.mjs",
         "unused code": "python3 tests/host/unused.py",
         "stored library": "tools/compare/stored",
-        **{f"library, {name}": f"tools/compare/methods {name} {seed} {n}" for name, seed, n in (("Strings", 1, 40000), ("Library", 1, 20000))},
+        **{f"library, {name}": f"tools/compare/methods {name} {seed} {n}" for name, seed, n in (("Strings", 1, 40000), ("Library", 1, 20000), ("Lists", 1, 200000), ("Overrides", 1, 1))},
         "failures": "tools/compare/failures",
         "both builds": "tools/both-builds",
         **{f"tests, Node {v}": f"QAHWA_NODE={v} tools/tests check --compiler tools/qahwac {AREAS}" for v in (22, 24, 26)},
