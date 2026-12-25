@@ -615,7 +615,7 @@ impl Emitter<'_, '_, '_> {
                     }
                 }
                 if self.c.methods[m as usize].name == self.c.words.init {
-                    self.constructor(m)
+                    self.constructor(m, 0)
                 } else if let Some(b) = body {
                     self.stat(b)
                 } else if let Some(&(_, to)) = self.l.bridges.iter().find(|b| b.0 == m) {
@@ -658,7 +658,8 @@ impl Emitter<'_, '_, '_> {
                 self.creates = true;
                 self.this = self.take(own);
                 self.mark = self.c.classes[class as usize].tok;
-                self.allocate(class);
+                let known = if self.l.method[m as usize] == NONE { self.known_first(m) } else { Vec::new() };
+                self.allocate(class, &known);
                 self.arg(LOCAL_SET, self.this);
                 if self.l.method[m as usize] != NONE {
                     for i in self.first..self.params {
@@ -667,7 +668,7 @@ impl Emitter<'_, '_, '_> {
                     self.arg(LOCAL_GET, self.this);
                     self.call_method(m);
                 } else {
-                    self.constructor(m)
+                    self.constructor(m, known.len())
                 }
                 self.arg(LOCAL_GET, self.this);
             }
@@ -780,8 +781,8 @@ impl Emitter<'_, '_, '_> {
             self.set_raw(v)
         }
     }
-    /// The code of a constructor, on the object in `this`.
-    fn constructor(&mut self, m: u32) {
+    /// The code of a constructor, on the object in `this`, without its first `done` statements.
+    fn constructor(&mut self, m: u32, done: usize) {
         let x = &self.c.methods[m as usize];
         let (class, body, call, sup) = (x.class, x.body, x.call, x.sup);
         if let Some(s) = sup {
@@ -811,7 +812,10 @@ impl Emitter<'_, '_, '_> {
         let Some(body) = body else { return };
         self.c.making = m;
         let depth = (self.scope.len(), self.places);
-        for n in self.children(body) {
+        for (i, n) in self.children(body).into_iter().enumerate() {
+            if (1..=done).contains(&i) {
+                continue;
+            }
             self.stat(n);
             if call == Some(n.wrapping_sub(1)) && self.c.p.toks.kind(self.c.tok(n - 1)) == SUPER {
                 self.c.making = NONE;

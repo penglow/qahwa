@@ -1,0 +1,17 @@
+javac: ok
+exit: 1
+stdout: 62 bytes
+abnull
+<1><2>3 1
+q0
+<3><4>3 48
+21 1
+7 3
+0
+3 1.5
+Loud
+11
+15
+<5>stderr: 166 bytes
+Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 5 out of bounds for length 1
+	at ConstructorsThatStore.main(ConstructorsThatStore.java:28)

@@ -5,6 +5,7 @@
 //! have one type; the class number tells them apart.
 use crate::check::*;
 use crate::fold::*;
+use crate::link::instance_fields;
 use crate::names::Names;
 use crate::wasm::*;
 use alloc::vec::Vec;
@@ -196,13 +197,4 @@ fn header(out: &mut Vec<u8>, last: bool, sup: Option<u32>) {
         unsigned(out, s)
     }
     out.push(0x5f);
-}
-/// The fields of the objects of a class, the hidden ones first, without those of its superclasses.
-pub fn instance_fields(c: &Checker, class: u32) -> impl Iterator<Item = u32> {
-    let (from, to) = c.classes[class as usize].members;
-    let own = c.members[from..to].iter().filter_map(|m| match m {
-        Member::Field(f) if c.fields[*f as usize].flags & STAT == 0 => Some(*f),
-        _ => None,
-    });
-    c.classes[class as usize].hidden.iter().map(|h| h.1).chain(own)
 }

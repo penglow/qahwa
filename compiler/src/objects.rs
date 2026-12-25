@@ -3,7 +3,7 @@
 use crate::check::*;
 use crate::emit::*;
 use crate::fold::*;
-use crate::link::{Func, Need, Target, all_initializers, initializers, may_not_fit, may_throw, text_method};
+use crate::link::{Func, Need, Target, all_initializers, initializers, instance_fields, may_not_fit, may_throw, text_method};
 use crate::literal::Value;
 use crate::tok::{MINUS, PERCENT, PLUS, PLUSPLUS, SLASH};
 use crate::tree::*;
@@ -846,10 +846,27 @@ impl Emitter<'_, '_, '_> {
 
     // ---- objects ----
 
-    /// A new object of the class, with its first values.
-    pub fn allocate(&mut self, class: u32) {
+    /// What a constructor stores first, if nothing runs before it.
+    pub fn known_first(&self, m: u32) -> Vec<(u32, usize)> {
+        let x = &self.c.methods[m as usize];
+        let quiet = x.call.is_none() && x.sup.is_none_or(|s| self.l.plain[self.c.methods[s as usize].class as usize]);
+        if !quiet || !self.own_initializers(x.class).is_empty() {
+            return Vec::new();
+        }
+        self.c.stored_first(m).into_iter().take_while(|k| self.pure(k.1)).collect()
+    }
+    /// The first two fields of every object.
+    fn head(&mut self, class: u32) {
         self.int(self.l.number[self.c.classes[class as usize].ty as usize] as i32);
         self.int(0);
+    }
+    /// A new object of the class, with its first values. Its constructor knows some more.
+    pub fn allocate(&mut self, class: u32, known: &[(u32, usize)]) {
+        self.head(class);
+        self.first_values(class, known, 0)
+    }
+    /// The first values after the first `done`, and then the object.
+    fn first_values(&mut self, class: u32, known: &[(u32, usize)], done: usize) {
         let own = self.c.classes[class as usize].hidden.clone();
         let mut fields = 0;
         let mut chain = Vec::new();
@@ -863,7 +880,10 @@ impl Emitter<'_, '_, '_> {
             for f in instance_fields(self.c, k).collect::<Vec<_>>() {
                 let ty = self.c.fields[f as usize].ty;
                 fields += 1;
-                if early.contains(&f)
+                if fields <= done {
+                } else if let Some(k) = known.iter().find(|k| k.0 == f) {
+                    self.value_as(k.1, ty)
+                } else if early.contains(&f)
                     && let Some(v) = self.c.value(self.c.fields[f as usize].node - 1)
                 {
                     self.constant(convert(v, ty))
@@ -983,7 +1003,13 @@ impl Emitter<'_, '_, '_> {
         let m = self.c.sym[n];
         let class = self.c.methods[m as usize].class;
         self.first_use(class);
-        for (what, _) in self.c.classes[class as usize].hidden.clone() {
+        let direct = self.l.direct[m as usize];
+        if direct {
+            self.head(class)
+        }
+        let hidden = self.c.classes[class as usize].hidden.clone();
+        let done = hidden.len() + self.c.types_of(m).len();
+        for (what, _) in hidden {
             match self.c.outer_object(n) {
                 Some(q) if what == ABOVE || what == OUTER && self.c.kind(n - 1) != Body => self.known_object(q),
                 _ if what == OUTER => self.outer(self.c.holder(class, self.class)),
@@ -991,6 +1017,9 @@ impl Emitter<'_, '_, '_> {
             }
         }
         self.arguments(n);
+        if direct {
+            return self.first_values(class, &[], done);
+        }
         let f = self.l.create[m as usize];
         if f == NONE {
             self.c.todo("this combination", n);
@@ -1175,7 +1204,16 @@ impl Emitter<'_, '_, '_> {
     fn small(&self, m: u32) -> Option<usize> {
         let body = self.c.methods[m as usize].body?;
         let only = self.c.kind(body - 1) == Return && self.c.p.tree.size(body) == self.c.p.tree.size(body - 1) + 2;
-        (only && self.pure(body - 2)).then_some(body - 2)
+        (only && (self.pure(body - 2) || self.fresh(body - 2))).then_some(body - 2)
+    }
+    /// Is this a new object that is made without a call, from values that cannot fail?
+    fn fresh(&self, n: usize) -> bool {
+        let m = self.c.sym[n];
+        self.c.kind(n) == New && self.l.direct[m as usize] && {
+            let class = self.c.methods[m as usize].class as usize;
+            let args = self.children(self.c.args_of(n));
+            self.c.classes[class].hidden.is_empty() && self.l.first[class] == NONE && args.iter().all(|a| self.pure(*a))
+        }
     }
     /// Works out the `value` that a method returns. Its arguments, and then its object, are on the stack.
     fn inline(&mut self, m: u32, value: usize) {

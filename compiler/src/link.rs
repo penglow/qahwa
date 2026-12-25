@@ -79,6 +79,9 @@ pub struct Links {
     pub late: Vec<bool>,
     /// Classes whose constructors do nothing at all.
     pub plain: Vec<bool>,
+    /// Constructors that only store their parameters, in the order of the fields. The object is made in place
+    /// of the call.
+    pub direct: Vec<bool>,
     /// The number of each type of which there are objects, or `NONE`, and the types in that order.
     pub number: Vec<u32>,
     pub order: Vec<Ty>,
@@ -162,6 +165,15 @@ pub fn static_code(c: &Checker, late: &[bool], class: u32) -> Vec<Member> {
     let early = |m: &Member| !needs_code(c, *m) && !matches!(m, Member::Field(f) if late[*f as usize]);
     all_initializers(c, class, true).skip_while(early).collect()
 }
+/// The fields of the objects of a class, the hidden ones first, without those of its superclasses.
+pub fn instance_fields(c: &Checker, class: u32) -> impl Iterator<Item = u32> {
+    let (from, to) = c.classes[class as usize].members;
+    let own = c.members[from..to].iter().filter_map(|m| match m {
+        Member::Field(f) if c.fields[*f as usize].flags & STAT == 0 => Some(*f),
+        _ => None,
+    });
+    c.classes[class as usize].hidden.iter().map(|h| h.1).chain(own)
+}
 /// Can this division fail? Only if the divisor is not a constant other than 0.
 pub fn may_throw(c: &Checker, n: usize) -> bool {
     !matches!(c.value(n - 1), Some(Value::Int(1..) | Value::Int(..=-1) | Value::Long(1..) | Value::Long(..=-1)))
@@ -211,6 +223,44 @@ impl Checker<'_, '_> {
         let Some(body) = x.body else { return Vec::new() };
         let all = x.node + 1 - self.p.tree.size(x.node)..body + 1 - self.p.tree.size(body);
         all.filter(|n| matches!(self.kind(*n), Param | VarParam)).map(|n| self.sym[n] as usize).collect()
+    }
+    fn children_of(&self, n: usize) -> usize {
+        let mut kids = Vec::new();
+        self.p.tree.children(n, &mut kids);
+        kids.len()
+    }
+    /// The fields that a constructor sets before anything else, each once and to a value without a call, a
+    /// conversion or another field.
+    pub fn stored_first(&self, m: u32) -> Vec<(u32, usize)> {
+        let x = &self.methods[m as usize];
+        let mut all: Vec<(u32, usize)> = Vec::new();
+        let Some(body) = x.body else { return all };
+        let mut kids = Vec::new();
+        self.p.tree.children(body, &mut kids);
+        let params = self.parameters(m);
+        for n in kids.into_iter().skip(1) {
+            if self.kind(n) != ExprStmt || self.kind(n - 1) != Assign {
+                break;
+            }
+            let value = n - 2;
+            let to = self.p.tree.before(value);
+            let own = matches!(self.kind(to), Name | NameLv) || self.kind(to) == FieldGet && self.kind(to - 1) == This;
+            let f = self.sym[to];
+            let first = value + 1 - self.p.tree.size(value);
+            let fine = |x: usize| match self.kind(x) {
+                Name => params.contains(&(self.sym[x] as usize)),
+                k => self.value(x).is_some() || matches!(k, TyPrim | Cast | LitNull | Unary | Binary),
+            };
+            if !own || f == NONE || f & FIELD == 0 {
+                break;
+            }
+            let (f, at) = (f & !FIELD, &self.fields[(f & !FIELD) as usize]);
+            if at.class != x.class || at.flags & STAT != 0 || all.iter().any(|a| a.0 == f) || !(first..=value).all(fine) {
+                break;
+            }
+            all.push((f, value))
+        }
+        all
     }
     /// Is `n` a value, not the name of a class?
     pub fn is_value(&self, n: usize) -> bool {
@@ -299,6 +349,7 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
         first: alloc::vec![NONE; c.classes.len()],
         late: alloc::vec![false; c.fields.len()],
         plain: alloc::vec![false; c.classes.len()],
+        direct: alloc::vec![false; c.methods.len()],
         indirect: alloc::vec![false; c.methods.len()],
         wide: alloc::vec![false; c.methods.len()],
         needs: [NONE; NEEDS.len()],
@@ -324,7 +375,9 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
         at: 0,
     };
     for class in 0..k.c.classes.len() as u32 {
-        k.plain(class);
+        if !k.c.classes[class as usize].library {
+            k.plain(class);
+        }
     }
     let class = k.c.main.unwrap_or(OBJECT);
     k.use_class(class);
@@ -368,7 +421,7 @@ impl Linker<'_, '_, '_> {
             self.l.refused = self.library("Start", "refused");
         } else if let Some(m) = found {
             self.l.start = m;
-            self.create(m);
+            self.create_function(m);
         } else {
             self.l.refused = self.library("Start", "constructor");
         }
@@ -424,7 +477,7 @@ impl Linker<'_, '_, '_> {
         self.class = class;
         if init {
             if let Some(s) = sup
-                && !self.l.plain[self.c.methods[s as usize].class as usize]
+                && !self.plain(self.c.methods[s as usize].class)
             {
                 // Its only parameter can be one that takes any number of arguments.
                 if self.c.types_of(s).len() > self.c.types_of(m).len() {
@@ -461,21 +514,59 @@ impl Linker<'_, '_, '_> {
         if self.l.plain[class as usize] {
             return true;
         }
-        let sup = x.sup;
-        if sup == NONE || x.library || !self.plain(sup) || all_initializers(self.c, class, false).any(|m| needs_code(self.c, m)) {
+        let (sup, library, members) = (x.sup, x.library, x.members);
+        // The first values of the library's fields are not unpacked yet.
+        let code = |m| library || needs_code(self.c, m);
+        if sup == NONE || all_initializers(self.c, class, false).any(code) || !self.plain(sup) {
             return false;
         }
-        let init = self.c.words.init;
-        let mut m = self.c.method_of[init as usize];
-        while m != NONE {
-            let x = &self.c.methods[m as usize];
-            if x.class == class && x.body.is_some_and(|b| self.c.p.tree.size(b) > 2) {
-                return false;
+        for i in members.0..members.1 {
+            if let Member::Method(m) = self.c.members[i]
+                && self.c.methods[m as usize].name == self.c.words.init
+            {
+                if library {
+                    self.c.method(m)
+                }
+                let x = &self.c.methods[m as usize];
+                if x.flags & LATER != 0 || x.body.is_some_and(|b| self.c.p.tree.size(b) > 2) {
+                    return false;
+                }
             }
-            m = x.next
         }
         self.l.plain[class as usize] = true;
         true
+    }
+    /// Is this one of the constructors in `Links::direct`?
+    fn direct(&mut self, m: u32) -> bool {
+        self.c.method(m);
+        let x = &self.c.methods[m as usize];
+        let (class, sup, call, body) = (x.class, x.sup, x.call, x.body);
+        if call.is_some() || sup.is_some_and(|s| !self.plain(self.c.methods[s as usize].class)) {
+            return false;
+        }
+        let c = &*self.c;
+        if all_initializers(c, class, false).any(|m| needs_code(c, m)) {
+            return false;
+        }
+        let mut chain = alloc::vec![class];
+        while let Some(k) = chain.last().map(|k| c.classes[*k as usize].sup).filter(|k| *k != NONE) {
+            chain.push(k)
+        }
+        let fields: Vec<u32> = chain.into_iter().rev().flat_map(|k| instance_fields(c, k)).collect();
+        let (hidden, params, stored) = (&c.classes[class as usize].hidden, c.parameters(m), c.stored_first(m));
+        let count = params.len();
+        fields.len() < 9
+            && c.types_of(m).len() == count
+            && stored.len() == count
+            && body.map_or(0, |b| c.children_of(b)) <= count + 1
+            && fields.len() >= hidden.len() + count
+            && hidden.iter().zip(&fields).all(|(h, f)| h.1 == *f)
+            && params.iter().zip(&fields[hidden.len()..]).all(|(p, f)| {
+                let ty = c.locals[*p].ty;
+                stored
+                    .iter()
+                    .any(|(g, n)| g == f && c.kind(*n) == Name && c.sym[*n] == *p as u32 && (ty == c.fields[*f as usize].ty || !primitive(ty)))
+            })
     }
     fn method(&mut self, m: u32) {
         let x = &self.c.methods[m as usize];
@@ -493,6 +584,17 @@ impl Linker<'_, '_, '_> {
         self.l.funcs.push(Func::Method(m));
     }
     fn create(&mut self, m: u32) {
+        if self.l.direct[m as usize] {
+            return;
+        }
+        let x = &self.c.methods[m as usize];
+        if x.flags & LATER == 0 && self.l.create[m as usize] == NONE && self.direct(m) {
+            self.l.direct[m as usize] = true;
+            return self.created(self.c.classes[self.c.methods[m as usize].class as usize].ty);
+        }
+        self.create_function(m)
+    }
+    fn create_function(&mut self, m: u32) {
         if self.l.create[m as usize] == NONE {
             let x = &self.c.methods[m as usize];
             let (class, later) = (x.class, x.flags & LATER != 0);
