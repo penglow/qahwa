@@ -654,6 +654,10 @@ def batch(seed):
                 # The JDK has another method with that name which the library does not have yet.
                 counts["missing overload"] = counts.get("missing overload", 0) + 1
                 continue
+            if got.get("error") not in (None, first) and b"static <" in text and f":{got['error']}:".encode() in diagnostics:
+                # The order of the errors in a call with calls inside it depends on how javac infers; see docs/status.md.
+                counts["another order"] = counts.get("another order", 0) + 1
+                continue
             problem = None if got.get("error") == first else f"javac says {first}, ours {got.get('error') or 'ok'}"
         elif kind == "output" or len(want) == 4 << 20:
             counts["too much output"] = counts.get("too much output", 0) + 1
