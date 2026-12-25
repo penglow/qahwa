@@ -3,7 +3,7 @@
 
     tools/fuzz/hostile.py
 
-The programs come from experiments/javac-behavior/hostile.py, where javac itself crashes on many. Ours has to
+Most programs come from experiments/javac-behavior/hostile.py, where javac itself crashes on many. Ours has to
 answer each one within the limit of computing time, with a module, an error or "not supported yet".
 """
 import pathlib, resource, subprocess, sys, tempfile
@@ -17,6 +17,30 @@ import hostile
 SECONDS = 10
 
 
+def calls(statement):
+    return ("class P<A, C> { P(A a, C c) { } } class B<T> { B(T t) { } } class Main { static <T> T id(T t) { return t; } static <T> T pick(T a, T b) { return a; } "
+            "static <T> T many(T... t) { return t[0]; } public static void main(String[] args) { Object s = " + statement + "; } }")
+
+
+def tree(start, depth):
+    return '"a"' if depth == 0 else f"{start}({tree(start, depth - 1)}, {tree(start, depth - 1)})"
+
+
+def around(start, n):
+    return calls((start + "(") * n + '"a"' + ")" * n)
+
+
+# Calls whose type arguments are all open at the same time.
+OURS = {
+    "calls_deep": (lambda n: around("id", n), (100, 230, 5000)),
+    "calls_second": (lambda n: around('pick("b", id', n).replace(")" * n, "))" * n), (100, 5000)),
+    "new_deep": (lambda n: around("new B<>", n), (100, 230, 5000)),
+    "calls_tree": (lambda n: calls(tree("pick", n)), (6, 10, 12, 15)),
+    "new_tree": (lambda n: calls(tree("new P<>", n)), (6, 10, 12, 14)),
+    "calls_wide": (lambda n: calls("many(" + ", ".join(f"id({i})" for i in range(n)) + ")"), (250, 2500, 20000)),
+    "conditions": (lambda n: calls("id(" + "args == null ? id(1) : " * n + 'id("a"))'), (100, 5000)),
+}
+
 def answer(path):
     limit = lambda: resource.setrlimit(resource.RLIMIT_CPU, (SECONDS, SECONDS))
     run = subprocess.run([ROOT / "compiler/target/release/qahwac", "types", path], capture_output=True, text=True, preexec_fn=limit)
@@ -27,7 +51,7 @@ def answer(path):
 
 with tempfile.TemporaryDirectory() as folder:
     paths = []
-    for name, (program, sizes) in hostile.CASES.items():
+    for name, (program, sizes) in {**hostile.CASES, **OURS}.items():
         for size in sizes:
             path = pathlib.Path(folder, f"{name}_{size}.java")
             # Our library has no lists yet, but these programs only need the names.

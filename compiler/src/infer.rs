@@ -12,7 +12,7 @@ use crate::resolve::{Fits, Seen};
 use crate::tree::*;
 use alloc::vec::Vec;
 
-const BOUNDS: usize = 20_000;
+const BOUNDS: usize = 10_000;
 
 /// Where the type of a bound is, seen from its variable.
 #[derive(Clone, Copy, PartialEq)]
@@ -118,13 +118,13 @@ impl Checker<'_, '_> {
                 // A known type takes the place of its variable in the other bounds.
                 if known && rel == Rel::Same && self.is_open(b.ty) {
                     let t = self.subst(b.ty, &[var], &[ty]);
-                    if !self.bound(b.var, b.rel, t) {
+                    if t != b.ty && !self.bound(b.var, b.rel, t) {
                         return false;
                     }
                 }
                 if !known && other.is_none() && b.rel == Rel::Same && !self.is_open(b.ty) {
                     let t = self.subst(ty, &[b.var], &[b.ty]);
-                    if !self.bound(var, rel, t) {
+                    if t != ty && !self.bound(var, rel, t) {
                         return false;
                     }
                 }
@@ -272,23 +272,25 @@ impl Checker<'_, '_> {
     /// The variables that must get their types together and before the others, starting from `v`: those that
     /// `v` needs, and that need nothing else.
     fn group(&self, v: u32) -> Vec<u32> {
-        let mut needs: Vec<(u32, Vec<u32>)> = Vec::new();
+        let first = self.g.free.first().map_or(0, |v| *v as usize);
+        let mut needs: Vec<Vec<u32>> = alloc::vec![Vec::new(); self.g.vars.len() - first];
         for b in &self.g.bounds {
             if self.is_open(b.ty) && self.g.vars[b.var as usize].lower == T_NULL {
-                let i = needs.iter().position(|n| n.0 == b.var).unwrap_or_else(|| {
-                    needs.push((b.var, Vec::new()));
-                    needs.len() - 1
-                });
-                self.mentions(b.ty, &mut needs[i].1)
+                if let Some(n) = needs.get_mut((b.var as usize).wrapping_sub(first)) {
+                    self.mentions(b.ty, n)
+                }
             }
         }
-        let from = |v: u32, most: usize| {
+        // Which search found a variable last.
+        let mut found = alloc::vec![NONE; needs.len()];
+        let mut from = |v: u32, most: usize| {
             let mut all = alloc::vec![v];
             let mut i = 0;
             while i < all.len() && all.len() < most {
-                if let Some(n) = needs.iter().find(|n| n.0 == all[i]) {
-                    for w in &n.1 {
-                        if self.g.vars[*w as usize].lower == T_NULL && !all.contains(w) {
+                if let Some(n) = needs.get((all[i] as usize).wrapping_sub(first)) {
+                    for w in n {
+                        let last = found.get_mut((*w as usize).wrapping_sub(first));
+                        if *w != v && self.g.vars[*w as usize].lower == T_NULL && last.is_some_and(|f| core::mem::replace(f, v) != v) {
                             all.push(*w)
                         }
                     }
@@ -298,7 +300,7 @@ impl Checker<'_, '_> {
             all
         };
         let mut best = from(v, usize::MAX);
-        for w in best.clone().into_iter().rev() {
+        for w in best.clone().into_iter().skip(1).rev() {
             if best.len() == 1 {
                 break;
             }
@@ -311,6 +313,9 @@ impl Checker<'_, '_> {
     }
     /// Finds types for these variables, and for those they need. Returns false if there are none.
     pub fn solve(&mut self, vars: &[u32]) -> bool {
+        if self.g.stopped {
+            return true;
+        }
         for &v in vars {
             while self.g.vars[v as usize].lower == T_NULL {
                 let group = self.group(v);
