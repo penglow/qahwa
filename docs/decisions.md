@@ -88,6 +88,17 @@ One entry per decision, newest last. An entry is never rewritten; a later entry 
   | `z` | 176 KB | 2.6 ms | 0.30 ms |
 
   For a 33 KB program `z` is 0.2 ms slower than `s` the first time. Measure again when the checker handles generics, because it will do more work for each program. The sizes are from before the standard sort and maps were replaced, which saved another 9 KB.
+- **Measured again (2026-12-25),** with generics, inner classes and the lists. `tools/speed/Main.java`, Node 22, `--liftoff-only`, medians of 21:
+
+  | Setting, then `wasm-opt -Oz` | Size | First compilation | Later ones |
+  |---|---:|---:|---:|
+  | `2`, less inlining | 568 KB | 8.5 ms | 0.76 ms |
+  | `s` | 592 KB | 8.7 ms | 0.79 ms |
+  | `s`, less inlining | 528 KB | 8.2 ms | 0.93 ms |
+  | `z`, a little more inlining | 460 KB | 7.5 ms | 1.34 ms |
+  | `z` | 446 KB | 7.5 ms | 1.58 ms |
+
+  `z` stays: it is the smallest by far and the fastest the first time. Better options for `wasm-opt` (in `tools/web`) take off 6.5 KB more without a change in time. Building Rust's own library from source, with panics that stop at once, made the compiler larger (471 KB), not smaller.
 
 ## 14. Null pointer messages name the variables (2026-12-23)
 
