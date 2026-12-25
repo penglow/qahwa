@@ -754,6 +754,13 @@ impl Checker<'_, '_> {
             (Kind::Mix(c), _) => self.classes[c as usize].direct.clone().into_iter().any(|p| self.attempt(p, b)),
             (Kind::Class(a) | Kind::Of(a, _), Kind::Class(b)) => self.above[a as usize].contains(&b),
             (Kind::Class(x) | Kind::Of(x, _), Kind::Of(c, _)) if self.above[x as usize].contains(&c) => {
+                // Inside another type. The type of a whole expression is captured instead.
+                let a = if x == c && self.is_open(a) && self.g.open.len() > 1 {
+                    let args: Vec<Ty> = (0..self.args(a).len()).map(|i| self.at_most(c, i, self.args(a)[i], self.args(b)[i])).collect();
+                    self.generic(c, &args)
+                } else {
+                    a
+                };
                 let a = if self.g.inner { a } else { self.capture(a) };
                 let s = self.super_type(a, c);
                 !self.is_raw(s) && self.all_within(s, b)

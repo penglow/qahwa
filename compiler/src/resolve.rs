@@ -748,8 +748,15 @@ impl Checker<'_, '_> {
                     }
                 }
                 risky |= self.g.risky;
-                if (late || self.g.risky) && n != NOWHERE && !self.fits_after(args, m, spread) {
-                    self.incompatible(n);
+                if (late || self.g.risky)
+                    && n != NOWHERE
+                    && let Some(open) = self.misfit(args, m, spread)
+                {
+                    match () {
+                        _ if open => self.incompatible(n),
+                        _ if given.diamond => _ = self.error(E::CannotApplyDiamond, tok),
+                        _ => _ = self.error(E::CannotApply, tok),
+                    }
                     return None;
                 }
                 if n != NOWHERE && (risky || !self.is_open(m.gives)) {
@@ -792,24 +799,29 @@ impl Checker<'_, '_> {
         self.error(e, tok);
         None
     }
-    /// Do the arguments still fit when all type arguments are known? A raw type can fit only before.
-    fn fits_after(&mut self, args: &[usize], m: Seen, spread: bool) -> bool {
+    /// Does an argument not fit any more when all type arguments are known? A raw type can fit only before. Tells
+    /// whether its own type was still open.
+    fn misfit(&mut self, args: &[usize], m: Seen, spread: bool) -> Option<bool> {
         let (start, here) = (self.g.start, self.mark());
         let vars = self.g.free[start.free..].to_vec();
-        let yes = !self.solve(&vars)
-            || args.iter().enumerate().all(|(i, a)| {
+        let mut found = None;
+        if self.solve(&vars) {
+            for (i, a) in args.iter().enumerate() {
                 let to = self.parameter(m.asks, i, spread);
                 let to = self.filled(to, start);
-                let parts = self.values_of(*a).unwrap_or(alloc::vec![*a]);
-                parts.into_iter().all(|p| {
+                for p in self.values_of(*a).unwrap_or(alloc::vec![*a]) {
+                    let open = self.is_open(self.ty[p]);
                     let t = self.filled(self.ty[p], start);
                     // The types that its wildcards stood for are not known here any more.
-                    let to = if self.is_open(self.ty[p]) { to } else { self.uncaptured(to, true) };
-                    self.assignable(t, to) || self.loose(t, to)
-                })
-            });
+                    let to = if open { to } else { self.uncaptured(to, true) };
+                    if found.is_none() && !self.assignable(t, to) && !self.loose(t, to) {
+                        found = Some(open)
+                    }
+                }
+            }
+        }
         self.undo(here);
-        yes
+        found
     }
     /// The method `m` of a value of type `site`.
     pub fn seen_method(&mut self, m: u32, site: Ty) -> Seen {
