@@ -698,10 +698,10 @@ impl<'p, 'a> Checker<'p, 'a> {
     pub fn args_of(&self, n: usize) -> usize {
         if self.kind(n - 1) == Body { self.p.tree.before(n - 1) } else { n - 1 }
     }
-    /// The object in front of `.new`.
+    /// The object in front of `.new`. A `new` of the stored library has only its arguments.
     pub fn outer_object(&self, n: usize) -> Option<usize> {
         let q = self.p.tree.before_all(n);
-        (!matches!(self.kind(q), TyName | TyQual | TyArgs | TyPrim)).then_some(q)
+        (!matches!(self.kind(q), TyName | TyQual | TyArgs | TyPrim | Args)).then_some(q)
     }
     /// Notes that `n` means something of the class around the code.
     pub fn at_level(&mut self, n: usize, class: u32) {
