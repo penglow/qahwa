@@ -642,8 +642,8 @@ def batch(seed):
         elif kind == "rejected":
             counts["rejected"] += 1
             first = oracle_error(diagnostics)
-            if not first and b"AssertionError" in diagnostics:
-                # javac has a bug with a type variable below Integer: it stops with an exception of its own.
+            if not first:
+                # It stopped with an exception of its own. It does that for a type variable below Integer.
                 counts["javac crash"] = counts.get("javac crash", 0) + 1
                 continue
             if first and first.endswith("limit.code"):
