@@ -1,20 +1,16 @@
 package java.lang;
 
-public final class Integer {
+public final class Integer extends Number {
     public static final int MIN_VALUE = -2147483648;
     public static final int MAX_VALUE = 2147483647;
     public static final int SIZE = 32;
     public static final int BYTES = 4;
-    public native Integer(int a) { }
-    public native Integer(String a) { }
     public static int bitCount(int a) {
         return Mem.ones(a);
     }
-    public native byte byteValue();
     public static int compare(int a, int b) {
         return a < b ? -1 : a == b ? 0 : 1;
     }
-    public native int compareTo(Integer a);
     public static int compareUnsigned(int a, int b) {
         return compare(a + 0x80000000, b + 0x80000000);
     }
@@ -22,18 +18,12 @@ public final class Integer {
         if (b == 0) Fail.divide();
         return Mem.divide(a, b);
     }
-    public native double doubleValue();
-    public native boolean equals(Object a);
-    public native float floatValue();
-    public native int hashCode();
     public static int hashCode(int a) {
         return a;
     }
     public static int highestOneBit(int a) {
         return a & 0x80000000 >>> Mem.zeros(a);
     }
-    public native int intValue();
-    public native long longValue();
     public static int lowestOneBit(int a) {
         return a & -a;
     }
@@ -53,10 +43,10 @@ public final class Integer {
         return (int) Parse.part(a, b, c, d, false);
     }
     public static int parseInt(String a) {
-        return (int) Parse.integer(a, 10, false, true);
+        return (int) Parse.integer(a, 10, false, "\njava.lang.Integer.parseInt(Integer.java:662)");
     }
     public static int parseInt(String a, int b) {
-        return (int) Parse.integer(a, b, false, false);
+        return (int) Parse.integer(a, b, false, "");
     }
     public static int remainderUnsigned(int a, int b) {
         if (b == 0) Fail.divide();
@@ -76,7 +66,6 @@ public final class Integer {
     public static int rotateRight(int a, int b) {
         return a >>> b | a << -b;
     }
-    public native short shortValue();
     public static int signum(int a) {
         return a >> 31 | -a >>> 31;
     }
@@ -92,7 +81,6 @@ public final class Integer {
     public static String toOctalString(int a) {
         return Numbers.bits(a & 0xFFFFFFFFL, 3);
     }
-    public native String toString();
     public static String toString(int a) {
         return Text.of(a);
     }
@@ -108,7 +96,59 @@ public final class Integer {
     public static String toUnsignedString(int a, int b) {
         return Numbers.radix(a & 0xFFFFFFFFL, b);
     }
-    public static native Integer valueOf(String a);
-    public static native Integer valueOf(String a, int b);
-    public static native Integer valueOf(int a);
+    private final int value;
+    public Integer(int a) {
+        value = a;
+    }
+    public Integer(String a) {
+        value = (int) Parse.integer(a, 10, false, "\njava.lang.Integer.<init>(Integer.java:1052)");
+    }
+    public static Integer valueOf(String a) {
+        return valueOf((int) Parse.integer(a, 10, false, "\njava.lang.Integer.valueOf(Integer.java:912)"));
+    }
+    public static Integer valueOf(String a, int b) {
+        return valueOf((int) Parse.integer(a, b, false, "\njava.lang.Integer.valueOf(Integer.java:886)"));
+    }
+    // The shared ones, made when they are asked for.
+    static Integer[] small;
+    public static Integer valueOf(int a) {
+        if (a + 128 >>> 8 != 0) return new Integer(a);
+        if (small == null) small = new Integer[256];
+        Integer x = small[a + 128];
+        if (x == null) {
+            x = new Integer(a);
+            small[a + 128] = x;
+        }
+        return x;
+    }
+    public byte byteValue() {
+        return (byte) value;
+    }
+    public double doubleValue() {
+        return value;
+    }
+    public float floatValue() {
+        return value;
+    }
+    public int intValue() {
+        return value;
+    }
+    public long longValue() {
+        return value;
+    }
+    public short shortValue() {
+        return (short) value;
+    }
+    public int compareTo(Integer anotherInteger) {
+        return compare(value, anotherInteger.value);
+    }
+    public boolean equals(Object a) {
+        return a instanceof Integer && value == ((Integer) a).value;
+    }
+    public int hashCode() {
+        return hashCode(value);
+    }
+    public String toString() {
+        return Text.of(value);
+    }
 }

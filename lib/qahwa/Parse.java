@@ -37,8 +37,8 @@ class Parse {
         return minus ? x : -x;
     }
 
-    // `ten` is for the method without a radix, which calls the other one.
-    static long integer(String s, int radix, boolean wide, boolean ten) {
+    // `last` has the lines of the methods that call the one with a radix, each after a line end.
+    static long integer(String s, int radix, boolean wide, String last) {
         String m = null;
         int line = 0;
         if (s == null) {
@@ -62,8 +62,7 @@ class Parse {
             m = "For input string: \"" + s + "\"" + (radix == 10 ? "" : " under radix " + radix);
             inside = "java.lang.NumberFormatException.forInputString(NumberFormatException.java:67)\n" + inside;
         }
-        if (ten) inside = inside + "\n" + method + (wide ? 698 : 662) + ")";
-        number(m, inside);
+        number(m, inside + last);
         return 0;
     }
 
@@ -84,9 +83,12 @@ class Parse {
         return x;
     }
 
+    // The last of these lines, which depend on the method that was called.
+    static String last;
+
     static void real(String m, String line) {
         String f = "jdk.internal.math.FloatingDecimal.";
-        number(m, f + line + ")\n" + f + "parseDouble(FloatingDecimal.java:110)\njava.lang.Double.parseDouble(Double.java:971)");
+        number(m, f + line + ")\n" + f + last);
     }
 
     // Java's message has the text before `trim`, and shortens it when it is longer than 1,000.
@@ -104,10 +106,11 @@ class Parse {
 
     // Decimal or hexadecimal text to the bits of a number with `bits` bits of fraction; see
     // docs/research/f8-printing-numbers.md. The other numbers are as in `Numbers.real`.
-    static long real(String s, int bits, int bias, int max, int place) {
+    static long real(String s, int bits, int bias, int max, int place, String caller) {
+        last = caller;
         if (s == null) {
             Fail.raise("java.lang.NullPointerException", "Cannot invoke \"String.length()\" because \"in\" is null",
-                "jdk.internal.math.FloatingDecimal.readJavaFormatString(FloatingDecimal.java:1861)\njdk.internal.math.FloatingDecimal.parseDouble(FloatingDecimal.java:110)\njava.lang.Double.parseDouble(Double.java:971)");
+                "jdk.internal.math.FloatingDecimal.readJavaFormatString(FloatingDecimal.java:1861)\njdk.internal.math.FloatingDecimal." + caller);
         }
         Chars c = s.chars();
         int i = s.strip(true, true), n = s.strip(false, true);

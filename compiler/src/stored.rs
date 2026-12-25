@@ -151,7 +151,8 @@ impl Checker<'_, '_> {
             });
             self.class_of[name as usize] = id;
         }
-        for id in 0..count {
+        // Twice, because the boxes come before `Number`, which is above them.
+        for id in (0..count).chain(0..count) {
             self.above[id as usize] = self.all_above(id);
             self.classes[id as usize].rank = self.rank(id);
         }

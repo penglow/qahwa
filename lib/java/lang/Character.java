@@ -9,15 +9,12 @@ public final class Character {
     public static final int MAX_CODE_POINT = 1114111;
     public static final int SIZE = 16;
     public static final int BYTES = 2;
-    public native Character(char a) { }
     public static int charCount(int a) {
         return a >= 0x10000 ? 2 : 1;
     }
-    public native char charValue();
     public static int compare(char a, char b) {
         return a - b;
     }
-    public native int compareTo(Character a);
     public static int digit(char a, int b) {
         return digit((int) a, b);
     }
@@ -30,7 +27,6 @@ public final class Character {
         if (c >= 'a' && c <= 'z') d = c - 'a' + 10;
         return d < b && b >= MIN_RADIX && b <= MAX_RADIX ? d : -1;
     }
-    public native boolean equals(Object a);
     public static char forDigit(int a, int b) {
         return a < 0 || a >= b || b < MIN_RADIX || b > MAX_RADIX ? '\0' : (char) (a < 10 ? '0' + a : 'a' + a - 10);
     }
@@ -41,7 +37,6 @@ public final class Character {
         int d = digit(a, 36);
         return d >= 0 || a < 128 ? d : Unicode.number(a);
     }
-    public native int hashCode();
     public static int hashCode(char a) {
         return a;
     }
@@ -117,7 +112,6 @@ public final class Character {
     public static int toLowerCase(int a) {
         return a < 128 ? a >= 'A' && a <= 'Z' ? a + 32 : a : a + Unicode.cased(a, 1);
     }
-    public native String toString();
     public static String toString(char a) {
         return Text.of(a);
     }
@@ -132,9 +126,39 @@ public final class Character {
     public static int toUpperCase(int a) {
         return a < 128 ? a >= 'a' && a <= 'z' ? a - 32 : a : a + Unicode.cased(a, 2);
     }
-    public static native Character valueOf(char a);
 
     static boolean isValidCodePoint(int a) {
         return a >>> 16 < 17;
+    }
+    private final char value;
+    public Character(char a) {
+        value = a;
+    }
+    // The shared ones, made when they are asked for.
+    static Character[] small;
+    public static Character valueOf(char a) {
+        if (a >= 128) return new Character(a);
+        if (small == null) small = new Character[128];
+        Character x = small[a];
+        if (x == null) {
+            x = new Character(a);
+            small[a] = x;
+        }
+        return x;
+    }
+    public char charValue() {
+        return value;
+    }
+    public int compareTo(Character anotherCharacter) {
+        return compare(value, anotherCharacter.value);
+    }
+    public boolean equals(Object a) {
+        return a instanceof Character && value == ((Character) a).value;
+    }
+    public int hashCode() {
+        return hashCode(value);
+    }
+    public String toString() {
+        return Text.of(value);
     }
 }

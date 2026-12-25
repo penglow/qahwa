@@ -1,17 +1,11 @@
 package java.lang;
 
 public final class Boolean {
-    public static final Boolean TRUE = null;
-    public static final Boolean FALSE = null;
-    public native Boolean(boolean a) { }
-    public native Boolean(String a) { }
-    public native boolean booleanValue();
+    public static final Boolean TRUE = new Boolean(true);
+    public static final Boolean FALSE = new Boolean(false);
     public static int compare(boolean a, boolean b) {
         return a == b ? 0 : a ? 1 : -1;
     }
-    public native int compareTo(Boolean a);
-    public native boolean equals(Object a);
-    public native int hashCode();
     public static int hashCode(boolean a) {
         return a ? 1231 : 1237;
     }
@@ -27,10 +21,35 @@ public final class Boolean {
     public static boolean parseBoolean(String a) {
         return "true".equalsIgnoreCase(a);
     }
-    public native String toString();
     public static String toString(boolean a) {
         return Text.of(a);
     }
-    public static native Boolean valueOf(String a);
-    public static native Boolean valueOf(boolean a);
+    private final boolean value;
+    public Boolean(boolean a) {
+        value = a;
+    }
+    public Boolean(String a) {
+        value = parseBoolean(a);
+    }
+    public static Boolean valueOf(String a) {
+        return valueOf(parseBoolean(a));
+    }
+    public static Boolean valueOf(boolean a) {
+        return a ? TRUE : FALSE;
+    }
+    public boolean booleanValue() {
+        return value;
+    }
+    public int compareTo(Boolean b) {
+        return compare(value, b.value);
+    }
+    public boolean equals(Object a) {
+        return a instanceof Boolean && value == ((Boolean) a).value;
+    }
+    public int hashCode() {
+        return hashCode(value);
+    }
+    public String toString() {
+        return Text.of(value);
+    }
 }

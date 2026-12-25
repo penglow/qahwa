@@ -1,6 +1,6 @@
 # Status
 
-**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestone 2 is being built: steps 1 to 10 and 12 are done; the findings of the reviews of step 13 are fixed. Only the hour of random programs of step 11 is left, and it is put off. Milestone 3 is planned, not started. This page is updated after every step.
+**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestone 2 is being built: steps 1 to 10 and 12 are done; the findings of the reviews of step 13 are fixed. Only the hour of random programs of step 11 is left, and it is put off. Milestone 3 is being built: step 1 is done. This page is updated after every step.
 
 ## Milestone 1
 
@@ -39,7 +39,12 @@ The [plan](milestone-2.md) is written.
 
 ## Milestone 3
 
-The [plan](milestone-3.md) is written, with new measurements of lists and inner classes ([F10](research/f10-lists-and-inner-classes.md)) and a search for newer work (2026-12-24, nothing that changes the design). Next: step 1, tests first.
+The [plan](milestone-3.md) is written, with new measurements of lists and inner classes ([F10](research/f10-lists-and-inner-classes.md)) and a search for newer work (2026-12-24, nothing that changes the design).
+
+| Step | State |
+|---|---|
+| 1 Tests first | done: 65 programs in `tests/boxes`, `tests/generics`, `tests/inner` and `tests/lists`, 454 more small programs in `tests/snippets.txt`, and [a table of rules and gaps](../tests/generics/RULES.md) |
+| 2 Boxes | next |
 
 ## Done before
 

@@ -1,20 +1,16 @@
 package java.lang;
 
-public final class Long {
+public final class Long extends Number {
     public static final long MIN_VALUE = 0x8000000000000000L;
     public static final long MAX_VALUE = 9223372036854775807L;
     public static final int SIZE = 64;
     public static final int BYTES = 8;
-    public native Long(String a) { }
-    public native Long(long a) { }
     public static int bitCount(long a) {
         return Mem.ones(a);
     }
-    public native byte byteValue();
     public static int compare(long a, long b) {
         return a < b ? -1 : a == b ? 0 : 1;
     }
-    public native int compareTo(Long a);
     public static int compareUnsigned(long a, long b) {
         return compare(a + 0x8000000000000000L, b + 0x8000000000000000L);
     }
@@ -22,18 +18,12 @@ public final class Long {
         if (b == 0) Fail.divide();
         return Mem.divide(a, b);
     }
-    public native double doubleValue();
-    public native boolean equals(Object a);
-    public native float floatValue();
-    public native int hashCode();
     public static int hashCode(long a) {
         return (int) (a ^ a >>> 32);
     }
     public static long highestOneBit(long a) {
         return a & 0x8000000000000000L >>> Mem.zeros(a);
     }
-    public native int intValue();
-    public native long longValue();
     public static long lowestOneBit(long a) {
         return a & -a;
     }
@@ -53,10 +43,10 @@ public final class Long {
         return Parse.part(a, b, c, d, true);
     }
     public static long parseLong(String a) {
-        return Parse.integer(a, 10, true, true);
+        return Parse.integer(a, 10, true, "\njava.lang.Long.parseLong(Long.java:698)");
     }
     public static long parseLong(String a, int b) {
-        return Parse.integer(a, b, true, false);
+        return Parse.integer(a, b, true, "");
     }
     public static long remainderUnsigned(long a, long b) {
         if (b == 0) Fail.divide();
@@ -74,7 +64,6 @@ public final class Long {
     public static long rotateRight(long a, int b) {
         return a >>> b | a << -b;
     }
-    public native short shortValue();
     public static int signum(long a) {
         return (int) (a >> 63 | -a >>> 63);
     }
@@ -90,7 +79,6 @@ public final class Long {
     public static String toOctalString(long a) {
         return Numbers.bits(a, 3);
     }
-    public native String toString();
     public static String toString(long a) {
         return Text.of(a);
     }
@@ -107,7 +95,59 @@ public final class Long {
         long q = Mem.divide(a, (long) b);
         return Text.join(Numbers.radix(q, b), Numbers.radix(a - q * b, b));
     }
-    public static native Long valueOf(String a);
-    public static native Long valueOf(String a, int b);
-    public static native Long valueOf(long a);
+    private final long value;
+    public Long(long a) {
+        value = a;
+    }
+    public Long(String a) {
+        value = Parse.integer(a, 10, true, "\njava.lang.Long.<init>(Long.java:1137)");
+    }
+    public static Long valueOf(String a) {
+        return valueOf(Parse.integer(a, 10, true, "\njava.lang.Long.valueOf(Long.java:950)"));
+    }
+    public static Long valueOf(String a, int b) {
+        return valueOf(Parse.integer(a, b, true, "\njava.lang.Long.valueOf(Long.java:923)"));
+    }
+    // The shared ones, made when they are asked for.
+    static Long[] small;
+    public static Long valueOf(long a) {
+        if (a + 128 >>> 8 != 0) return new Long(a);
+        if (small == null) small = new Long[256];
+        Long x = small[(int) a + 128];
+        if (x == null) {
+            x = new Long(a);
+            small[(int) a + 128] = x;
+        }
+        return x;
+    }
+    public byte byteValue() {
+        return (byte) value;
+    }
+    public double doubleValue() {
+        return value;
+    }
+    public float floatValue() {
+        return value;
+    }
+    public int intValue() {
+        return (int) value;
+    }
+    public long longValue() {
+        return value;
+    }
+    public short shortValue() {
+        return (short) value;
+    }
+    public int compareTo(Long anotherLong) {
+        return compare(value, anotherLong.value);
+    }
+    public boolean equals(Object a) {
+        return a instanceof Long && value == ((Long) a).value;
+    }
+    public int hashCode() {
+        return hashCode(value);
+    }
+    public String toString() {
+        return Text.of(value);
+    }
 }
