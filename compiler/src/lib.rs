@@ -3,7 +3,7 @@
 #![recursion_limit = "512"]
 #![allow(non_upper_case_globals)]
 extern crate alloc;
-#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
 extern crate std;
 
 mod check;
@@ -22,6 +22,8 @@ mod num;
 mod objects;
 mod parse;
 mod resolve;
+#[cfg(not(target_arch = "wasm32"))]
+mod show;
 mod source;
 mod stored;
 mod tok;
@@ -38,6 +40,12 @@ pub use source::{Diagnostic, File, Program};
 
 /// The library, as `stored.rs` describes it. The build script makes it from the sources in `lib`.
 static LIBRARY: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/library.bin"));
+
+/// What the checker says about types, for tests.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn types(files: &[File]) -> std::string::String {
+    show::types(files, LIBRARY)
+}
 
 pub enum Outcome {
     Module(Vec<u8>),

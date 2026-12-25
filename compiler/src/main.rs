@@ -83,6 +83,13 @@ fn main() {
                 }
             }
         }
+        ["types", ref paths @ ..] => {
+            for path in paths {
+                let name = path.rsplit('/').next().unwrap_or(path).as_bytes();
+                print!("== {path}\n{}", qahwa::types(&[File { name, text: &read(path) }]))
+            }
+            return;
+        }
         ["time", path] => return time(&read(path)),
         ["parse" | "check", ..] => (args[0], &args[1..]),
         _ => {
