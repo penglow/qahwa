@@ -37,8 +37,13 @@ if (isMainThread) {
   const total = { programs: 0, modules: 0 };
   const count = Math.max(1, availableParallelism() - 2);
   await Promise.all(Array.from({ length: count }, (_, i) => new Promise((done) => {
-    const worker = new Worker(new URL(import.meta.url), { workerData: { compiler, texts, seconds, seed: seed * 1000 + i } });
-    worker.on("message", (m) => {
+    const now = Buffer.from(new SharedArrayBuffer(1 << 20)); // the program that it is compiling, after its length
+    const worker = new Worker(new URL(import.meta.url), { workerData: { compiler, texts, seconds, seed: seed * 1000 + i, shared: now.buffer } });
+    const late = setTimeout(() => {
+      keep({ kind: "endless", text: now.toString("latin1", 4, 4 + now.readUInt32LE(0)) });
+      worker.terminate();
+    }, seconds * 1000 + 15000);
+    const keep = (m) => {
       if (!m.kind) {
         total.programs += m.programs;
         total.modules += m.modules;
@@ -48,14 +53,16 @@ if (isMainThread) {
         writeFileSync(path, m.text, "latin1");
         console.log(`${m.kind}\n    ${path}`);
       }
-    });
+    };
+    worker.on("message", keep);
     worker.on("error", (e) => { console.log(e); found.add(String(e)); });
-    worker.on("exit", done);
+    worker.on("exit", () => { clearTimeout(late); done(); });
   })));
   console.log(`seed ${seed}: ${total.programs} programs, ${total.modules} modules, ${found.size} kinds of failure`);
   process.exitCode = found.size || !total.modules ? 1 : 0;
 } else {
-  const { compiler, texts, seconds, seed } = workerData;
+  const { compiler, texts, seconds, seed, shared } = workerData;
+  const now = Buffer.from(shared);
   let state = BigInt(seed) * 0x9e3779b97f4a7c15n + 1n;
   const random = (n) => {
     state = BigInt.asUintN(64, state + 0x9e3779b97f4a7c15n);
@@ -93,6 +100,7 @@ if (isMainThread) {
   const end = performance.now() + seconds * 1000;
   while (performance.now() < end) {
     const text = damage();
+    now.writeUInt32LE(now.write(text, 4, "latin1"), 0);
     const start = performance.now();
     let kind;
     try {
