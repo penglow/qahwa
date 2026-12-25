@@ -769,11 +769,11 @@ impl Emitter<'_, '_, '_> {
         Held::Temp(I32, t)
     }
     /// `javac` turns `x.f++` and the like, for a box, into code that keeps `n`, a part of `x.f`, in a variable of
-    /// its own, unless it cannot change. Returns the place of that.
+    /// its own, unless it is a literal or cannot change. Returns the place of that.
     fn hide(&mut self, n: usize) -> Option<u32> {
         let s = self.c.sym[n];
         let local = self.c.kind(n) == Name && s & FIELD == 0;
-        if self.c.kind(n) == This || self.c.value(n).is_some() || local && self.c.locals[s as usize].flags & FIN != 0 {
+        if matches!(self.c.kind(n), This | LitInt | LitChar) || local && self.c.locals[s as usize].flags & FIN != 0 {
             return None;
         }
         self.places += 1;

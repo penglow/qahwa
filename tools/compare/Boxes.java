@@ -6,6 +6,7 @@ class Boxes {
     static Boxes one = new Boxes();
     static Integer[] cells = { null, null };
     static Boolean flag;
+    static final int ONE = 1;
 
     static Integer none() {
         return null;
@@ -361,6 +362,26 @@ class Boxes {
                     q
                     +=
                     x; }
+            case 191 -> ha[1]++;
+            case 192 -> ha[(1)]++;
+            case 193 -> ha[1 & 1]++;
+            case 194 -> ha[-1 + 2]++;
+            case 195 -> ha[j]++;
+            case 196 -> ha[ONE]++;
+            case 197 -> ha['\1']++;
+            case 198 -> ha[+1]++;
+            case 199 -> ha[(int) 1]++;
+            case 200 -> ha[1 & 1] += 1;
+            case 201 -> ha[j] += 1;
+            case 202 -> ++ha[ONE];
+            case 203 -> ++ha[1 & 1];
+            case 204 -> ha[true ? 1 : 2]++;
+            case 205 -> ha[(byte) 1]++;
+            case 206 -> ha[(1) & 1] -= 2;
+            case 207 -> cells[Boxes.ONE]++;
+            case 208 -> ha[-(-1)]--;
+            case 209 -> cells[1 & 1]++;
+            case 210 -> cells[1]++;
             default -> { }
         }
     }
