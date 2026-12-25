@@ -397,6 +397,7 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
     fn code(&mut self, n: usize) {
         let c = self.c;
         let ty = c.ty[n];
+        assert!(c.marks[n] & (BOX | UNBOX) == 0, "the library has to call `valueOf` itself");
         if let Some(v) = c.value(n) {
             return self.constant(ty, v);
         }
@@ -535,7 +536,6 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
         let m = c.sym[n];
         let args = self.kids(n - 1);
         let spread = c.marks[n] & SPREAD;
-        assert!(c.marks[n] & IO == 0);
         let object = if c.kind(n) == Call {
             c.qualifier_of(n).filter(|q| c.is_value(*q) || c.kind(*q) == Super)
         } else {

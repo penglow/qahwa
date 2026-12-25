@@ -39,7 +39,9 @@ The eleven programs of `tests/student` and the benchmarks that wait only for thi
 
 **Random programs.** Every step uses runs of a minute or less. The long run is step 14, after the review, so no fix can make it worthless again. It uses the same generator as step 11 of [milestone 2](milestone-2.md), so one hour without a difference closes both. It starts when Abdullah says so.
 
-**Size limit:** 350,000 bytes for the whole compiler at the end of this milestone. Today it has 301,422, and `tools/check` allows 305,000. The limit goes up step by step, with the reason, never at once. The parts, from `tools/sizes`, whose build is about 4% larger:
+**Size limit:** 350,000 bytes for the whole compiler at the end of this milestone. Today it has 301,422, and `tools/check` allows 305,000. The limit goes up step by step, with the reason, never at once. The steps so far: 312,000 after step 2, because the boxes took 7,600 bytes, more than half of them for the four new classes and the new methods of the others.
+
+The parts, from `tools/sizes`, whose build is about 4% larger:
 
 | Part | Now | After milestone 3 | Budget for the finished compiler |
 |---|---:|---:|---:|

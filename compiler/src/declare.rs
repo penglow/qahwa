@@ -724,12 +724,7 @@ impl Checker<'_, '_> {
                 if self.classes[c as usize].state == 0 && !self.env.header {
                     self.header(c)
                 }
-                let x = &self.classes[c as usize];
-                let boxes: [&[u8]; 5] = [b"Integer", b"Long", b"Double", b"Character", b"Boolean"];
-                if x.library && !self.library_file() && boxes.contains(&self.p.names.get(x.name)) {
-                    return self.todo("boxes such as Integer", n);
-                }
-                x.ty
+                self.classes[c as usize].ty
             }
             Named::Later => self.todo("this class of the library", n),
             Named::Wrong(e) => self.error(e, self.tok(n)),

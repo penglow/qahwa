@@ -3,7 +3,7 @@ use crate::check::*;
 use crate::errors::Error as E;
 use crate::fold::*;
 use crate::literal::{Value, modified_len, utf16_len};
-use crate::resolve::Place;
+use crate::resolve::{Fits, Place};
 use crate::tok::*;
 use crate::tree::*;
 use alloc::vec::Vec;
@@ -31,25 +31,48 @@ impl Checker<'_, '_> {
                 self.ty[n] = to;
                 return ok;
             }
-            Cond => {
+            Cond if self.divided(n) || t == T_MIXED && self.accepts(n, to) != Fits::No => {
                 let (_, a, b) = self.arms(n);
-                if !(primitive(self.ty[a]) && primitive(self.ty[b])) {
-                    if primitive(to) && [a, b].iter().any(|x| self.ty[*x] == T_NULL) && [a, b].iter().any(|x| primitive(self.ty[*x])) {
-                        self.todo("boxes such as Integer", n);
-                        return true;
-                    }
-                    let ok = self.fit(a, to) & self.fit(b, to);
-                    self.ty[n] = to;
-                    return ok;
-                }
+                let ok = self.fit(a, to) & self.fit(b, to);
+                self.ty[n] = to;
+                return ok;
             }
             _ => {}
         }
-        if self.assignable(t, to) || matches!(self.value(n), Some(Value::Int(v)) if t <= T_INT && to < T_INT && fits(v, to)) || self.boxing(t, to, n) {
+        let small = unboxed(to);
+        if small < T_INT && t <= T_INT && matches!(self.value(n), Some(Value::Int(v)) if fits(v, small)) {
+            if is_box(to) {
+                self.ty[n] = small
+            }
+            self.boxes(n, to);
+            return true;
+        }
+        if t != T_MIXED && (self.assignable(t, to) || self.loose(t, to)) {
+            self.boxes(n, to);
             return true;
         }
         self.error_at(E::Incompatible, n);
         false
+    }
+    /// Notes that the value of `n` goes into a box or comes out of one, if it does when it is used as a `to`.
+    pub fn boxes(&mut self, n: usize, to: Ty) {
+        let t = self.ty[n];
+        if primitive(t) && to > T_NULL {
+            self.marks[n] |= BOX
+        } else if is_box(t) && primitive(to) {
+            self.marks[n] |= UNBOX
+        }
+    }
+    /// Is `n` a conditional that hands the question for its type to its two values? One about numbers or
+    /// about `boolean` has a type of its own. For `javac` the word `null` counts as both.
+    pub fn divided(&self, n: usize) -> bool {
+        let own = |n: usize| match self.ty[n] {
+            T_NULL => true,
+            T_MIXED => self.kind(n) == Cond && !self.divided(n),
+            t => primitive(unboxed(t)),
+        };
+        let (_, a, b) = self.arms(n);
+        !(own(a) && own(b))
     }
     /// The condition, and the two values.
     pub fn arms(&self, n: usize) -> (usize, usize, usize) {
@@ -57,8 +80,7 @@ impl Checker<'_, '_> {
         let a = self.p.tree.before(b) - 1;
         (self.p.tree.before(a) - 1, a, b)
     }
-    /// The common type of the parts of a conditional or switch expression; `T_MIXED` if Java would need
-    /// boxes or a type without a name.
+    /// The common type of the parts of a conditional or switch expression; `T_MIXED` for one without a name.
     fn common(&self, parts: &[usize]) -> Ty {
         let ty = |n: &usize| self.ty[*n];
         let first = parts.first().map_or(ERR, ty);
@@ -68,26 +90,31 @@ impl Checker<'_, '_> {
         if parts.iter().all(|n| ty(n) == first) {
             return first;
         }
-        if parts.iter().all(|n| ty(n) >= T_NULL) {
-            return parts[1..].iter().fold(first, |t, n| self.above_both(t, ty(n)));
-        }
-        if !parts.iter().all(|n| primitive(ty(n))) {
+        if parts.iter().any(|n| ty(n) == T_VOID) {
             return T_MIXED;
+        }
+        let inner = |n: &usize| unboxed(self.ty[*n]);
+        let objects = || parts[1..].iter().fold(boxed(first), |t, n| self.above_both(t, boxed(ty(n))));
+        if !parts.iter().all(|n| primitive(inner(n))) {
+            return objects();
+        }
+        if parts.iter().all(|n| inner(n) == inner(&parts[0])) {
+            return inner(&parts[0]);
         }
         // A narrow type wins if every other part is an `int` constant that fits it. Two equal types only
         // count as the same if neither is a constant, as in `javac`.
         for p in parts {
-            let t = ty(p);
+            let t = inner(p);
             if t < T_INT
                 && parts.iter().all(|q| {
-                    q == p || ty(q) == t && self.cst[*p] == 0 && self.cst[*q] == 0 || ty(q) == T_INT && matches!(self.value(*q), Some(Value::Int(v)) if fits(v, t))
+                    q == p || inner(q) == t && self.cst[*p] == 0 && self.cst[*q] == 0 || ty(q) == T_INT && matches!(self.value(*q), Some(Value::Int(v)) if fits(v, t))
                 })
             {
                 return t;
             }
         }
         let wide = [T_BYTE, T_CHAR, T_SHORT, T_INT, T_LONG, T_FLOAT, T_DOUBLE];
-        wide.into_iter().find(|w| parts.iter().all(|n| widens(ty(n), *w))).unwrap_or(T_MIXED)
+        wide.into_iter().find(|w| parts.iter().all(|n| widens(inner(n), *w))).unwrap_or_else(objects)
     }
     /// The most special type above two reference types.
     fn above_both(&self, a: Ty, b: Ty) -> Ty {
@@ -106,8 +133,10 @@ impl Checker<'_, '_> {
         let (x, y) = (&self.above[x as usize], &self.above[y as usize]);
         let shared: Vec<u32> = x.iter().copied().filter(|c| y.contains(c)).collect();
         let mut lowest = shared.iter().filter(|c| shared.iter().all(|d| d == *c || !self.above[*d as usize].contains(c)));
+        // Two classes of the JDK share more than ours do.
+        let ours = |t: Ty| matches!(self.types[t as usize], Kind::Class(c) if !self.classes[c as usize].library);
         match (lowest.next(), lowest.next()) {
-            (Some(c), None) => self.classes[*c as usize].ty,
+            (Some(c), None) if self.has(*c, FACE) || ours(a) || ours(b) => self.classes[*c as usize].ty,
             _ => T_MIXED,
         }
     }
@@ -142,7 +171,8 @@ impl Checker<'_, '_> {
                 }
             }
             Unary => {
-                let a = self.operand(n - 1);
+                let object = self.operand(n - 1);
+                let a = unboxed(object);
                 let op = self.p.toks.kind(self.tok(n));
                 let ok = match op {
                     BANG => a == T_BOOL,
@@ -155,6 +185,7 @@ impl Checker<'_, '_> {
                     self.error(E::UnaryOperator, self.tok(n))
                 } else {
                     let t = if a == T_BOOL { a } else { promote(a) };
+                    self.boxes(n - 1, t);
                     if let Some(v) = self.value(n - 1) {
                         self.set(n, unary(op, convert(v, t)))
                     }
@@ -169,11 +200,12 @@ impl Checker<'_, '_> {
                 let t = self.variable(inner - 1);
                 if t == ERR {
                     ERR
-                } else if !numeric(t) {
+                } else if !numeric(unboxed(t)) {
                     self.error(E::UnaryOperator, self.tok(inner))
                 } else if inner != n {
                     self.error_at(E::UnexpectedType, inner)
                 } else {
+                    self.changes(n - 1);
                     t
                 }
             }
@@ -195,7 +227,12 @@ impl Checker<'_, '_> {
                         None => self.error(E::BinaryOperator, self.tok(n)),
                         Some((_, T_STRING)) if self.subtype(T_STRING, t) => t,
                         Some((_, T_STRING)) => self.error_at(E::Incompatible, n - 1),
-                        Some(_) => t,
+                        Some((_, of)) if is_box(t) && of != unboxed(t) => self.error_at(E::Incompatible, n - 1),
+                        Some((on, _)) => {
+                            self.changes(l);
+                            self.boxes(n - 1, on);
+                            t
+                        }
                     }
                 }
             }
@@ -210,6 +247,8 @@ impl Checker<'_, '_> {
                 {
                     self.set(n, convert(if c != 0 { a } else { b }, t))
                 }
+                self.boxes(a, t);
+                self.boxes(b, t);
                 t
             }
             SwitchExpr => {
@@ -219,7 +258,11 @@ impl Checker<'_, '_> {
                 if parts.is_empty() && !empty {
                     self.error(E::SwitchNoResult, self.tok(n))
                 } else {
-                    self.common(&parts)
+                    let t = self.common(&parts);
+                    for p in parts {
+                        self.boxes(p, t)
+                    }
+                    t
                 }
             }
             Cast => {
@@ -229,9 +272,8 @@ impl Checker<'_, '_> {
                     self.error(E::VoidHere, self.tok(self.p.tree.before(n - 1)))
                 } else if t == ERR || to == ERR {
                     ERR
-                } else if primitive(t) != primitive(to) && (t == T_OBJECT || to == T_OBJECT) {
-                    self.todo("boxes such as Integer", n)
-                } else if t == to || numeric(t) && numeric(to) || t >= T_NULL && to > T_NULL && self.castable(t, to) {
+                } else if self.convertible(t, to) {
+                    self.boxes(n - 1, to);
                     if let Some(v) = self.value(n - 1)
                         && plain(to)
                     {
@@ -284,6 +326,22 @@ impl Checker<'_, '_> {
         };
         self.ty[n] = t;
         t
+    }
+    /// Can a cast turn a value of one type into the other?
+    fn convertible(&self, t: Ty, to: Ty) -> bool {
+        match (primitive(t), primitive(to)) {
+            (true, true) => t == to || numeric(t) && numeric(to),
+            (false, false) => t >= T_NULL && to > T_NULL && self.castable(t, to),
+            // An object that is not known to be a box is first cast to one.
+            (false, true) if !is_box(t) => t > T_NULL && self.subtype(boxed(to), t),
+            _ => self.loose(t, to),
+        }
+    }
+    /// The variable `n` gets a new value that is made of its old one.
+    fn changes(&mut self, n: usize) {
+        if is_box(self.ty[n]) {
+            self.marks[n] |= BOX | UNBOX
+        }
     }
     /// An expression whose own type matters.
     pub fn known(&mut self, n: usize) -> Ty {
@@ -417,17 +475,23 @@ impl Checker<'_, '_> {
         let op = self.op(n);
         let at = self.tok(n);
         if matches!(op, EQ | NE) {
-            let both = primitive(a) && primitive(b);
-            if both && numeric(a) != numeric(b) || a >= T_NULL && b >= T_NULL && !self.castable(a, b) {
+            let (x, y) = (unboxed(a), unboxed(b));
+            let wrong = if primitive(a) || primitive(b) {
+                primitive(x) && primitive(y) && numeric(x) != numeric(y)
+            } else {
+                a >= T_NULL && b >= T_NULL && !self.castable(a, b)
+            };
+            if wrong {
                 return self.error(E::Incomparable, at);
-            }
-            if primitive(a.min(b)) && a.max(b) == T_OBJECT {
-                return self.todo("boxes such as Integer", n);
             }
         }
         let Some((on, t)) = operator(op, a, b) else {
             return self.error(E::BinaryOperator, at);
         };
+        if primitive(on) {
+            self.boxes(l, on);
+            self.boxes(r, on);
+        }
         let (x, y) = (self.value(l), self.value(r));
         if t == T_STRING {
             let (Some(x), Some(y)) = (x, y) else {

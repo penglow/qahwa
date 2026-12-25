@@ -139,7 +139,7 @@ fn needs_code(c: &Checker, m: Member) -> bool {
         Member::Init(..) => true,
         Member::Field(f) => {
             let v = &c.fields[f as usize];
-            v.flags & HAS_INIT != 0 && c.value(v.node - 1).is_none()
+            v.flags & HAS_INIT != 0 && (c.value(v.node - 1).is_none() || c.marks[v.node - 1] & BOX != 0)
         }
         _ => false,
     }
@@ -218,9 +218,17 @@ impl Checker<'_, '_> {
         }
         Target::Virtual(m, on)
     }
+    /// The method that puts a value into the box `t`.
+    pub fn boxing(&mut self, t: Ty) -> u32 {
+        let (class, name) = (self.class_type(t), self.p.names.id("valueOf"));
+        (0..self.methods.len() as u32)
+            .find(|m| Some(self.methods[*m as usize].class) == class && self.methods[*m as usize].name == name && self.types_of(*m) == [unboxed(t)])
+            .unwrap_or(NONE)
+    }
     /// A value that is never null.
     pub fn never_null(&self, n: usize) -> bool {
         match self.kind(n) {
+            _ if primitive(self.ty[n]) => true,
             This | New | NewArray | ArrayInit => true,
             Assign => self.never_null(n - 1),
             Binary | LitStr | LitText => true,
@@ -234,13 +242,6 @@ impl Checker<'_, '_> {
             }
             _ => self.cst[n] != 0,
         }
-    }
-    /// The methods that `IO.print` or `IO.println` can stand for.
-    pub fn printers(&self, m: u32) -> Vec<u32> {
-        let x = &self.methods[m as usize];
-        (0..self.methods.len() as u32)
-            .filter(|o| self.methods[*o as usize].class == x.class && self.methods[*o as usize].name == x.name && self.types_of(*o).len() == 1)
-            .collect()
     }
     /// The types that the arguments of a call are converted to, and how many of them stay out of the array
     /// that a method with any number of arguments gets.
@@ -642,6 +643,12 @@ impl Linker<'_, '_, '_> {
     }
     fn scan(&mut self, root: usize) {
         for n in root + 1 - self.c.p.tree.size(root)..=root {
+            if self.c.marks[n] & BOX != 0 {
+                self.boxing(self.c.ty[n])
+            }
+            if self.c.marks[n] & UNBOX != 0 {
+                self.object(n)
+            }
             if let Some(v) = self.c.value(n) {
                 if matches!(v, Value::Str(_)) {
                     self.created(T_STRING)
@@ -691,18 +698,28 @@ impl Linker<'_, '_, '_> {
                 }
                 ArrayInit => self.created(self.c.ty[n]),
                 InstanceOf => self.test(self.c.ty[n - 1]),
-                Cast if self.c.ty[n] > T_NULL && !self.c.subtype(self.c.ty[n - 1], self.c.ty[n]) => {
+                Cast if self.c.ty[n - 1] >= T_NULL && !is_box(self.c.ty[n - 1]) && !self.c.subtype(self.c.ty[n - 1], self.c.ty[n]) => {
                     self.need(Need::Cast);
-                    self.test(self.c.ty[n])
+                    self.test(boxed(self.c.ty[n]));
+                    if primitive(self.c.ty[n]) {
+                        self.object(n - 1)
+                    }
                 }
                 ForEach => {
                     let v = self.c.each_values(n);
-                    self.object(v)
+                    self.object(v);
+                    let of = self.c.element(self.c.ty[v]);
+                    let to = self.c.locals[self.c.sym[self.c.p.tree.before_all(n)] as usize].ty;
+                    if primitive(of) && !primitive(to) {
+                        self.boxing(of)
+                    } else if primitive(to) && !primitive(of) {
+                        self.need(Need::None)
+                    }
                 }
                 Assign => {
                     let l = self.c.p.tree.before(n - 1);
                     if self.c.kind(l) == Index {
-                        self.store(self.c.ty[self.c.p.tree.before(l - 1)], self.c.ty[n - 1])
+                        self.store(self.c.ty[self.c.p.tree.before(l - 1)], boxed(self.c.ty[n - 1]))
                     }
                 }
                 Switch | SwitchExpr if self.c.ty[self.c.p.tree.before_all(n)] == T_STRING => {
@@ -715,6 +732,14 @@ impl Linker<'_, '_, '_> {
             }
         }
     }
+    /// Something of the type `t`, or of its box, goes into a box.
+    fn boxing(&mut self, t: Ty) {
+        let m = self.c.boxing(boxed(t));
+        if m != NONE {
+            self.use_class(self.c.methods[m as usize].class);
+            self.method(m)
+        }
+    }
     /// Something is done with this value that fails if it is null.
     fn object(&mut self, n: usize) {
         if !self.c.never_null(n) {
@@ -724,11 +749,6 @@ impl Linker<'_, '_, '_> {
     fn scan_call(&mut self, n: usize) {
         if let Some((_, t)) = self.c.spread(n) {
             self.created(t)
-        }
-        if self.c.marks[n] & IO != 0 {
-            for m in self.c.printers(self.c.sym[n]) {
-                self.method(m)
-            }
         }
         match self.c.target(n, self.class) {
             Target::Static(m) => {
@@ -758,16 +778,16 @@ impl Linker<'_, '_, '_> {
     fn scan_binary(&mut self, n: usize) {
         let l = if self.c.kind(n) == Binary { self.c.left(n) } else { self.c.p.tree.before(n - 1) };
         let op = self.c.op(n);
-        let (a, b) = (self.c.ty[l], self.c.ty[n - 1]);
+        let types = operator(op, self.c.ty[l], self.c.ty[n - 1]);
         if matches!(op, SLASH | PERCENT) {
-            if matches!(promote(a).max(promote(b)), T_INT | T_LONG) {
+            if matches!(types, Some((T_INT | T_LONG, _))) {
                 if may_throw(self.c, n) {
                     self.need(Need::Divide)
                 }
             } else if op == PERCENT {
                 self.need(Need::Remainder)
             }
-        } else if matches!(operator(op, a, b), Some((_, T_STRING))) {
+        } else if matches!(types, Some((_, T_STRING))) {
             self.created(T_STRING);
             self.need(Need::Join);
             for x in [l, n - 1] {

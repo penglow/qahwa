@@ -45,10 +45,11 @@ pub const VARIABLE: u16 = 2048;
 /// A `native` method: written by the emitter, or not supported yet.
 pub const LATER: u16 = 4096;
 
-// Marks of calls.
-/// `IO.print` or `IO.println` of a primitive, which the JDK boxes as `Object`.
-pub const IO: u8 = 1;
-/// The last arguments go into a new array.
+// Marks of nodes.
+/// The value goes into a box, or comes out of one, where it is used.
+pub const BOX: u8 = 8;
+pub const UNBOX: u8 = 16;
+/// Of calls: the last arguments go into a new array.
 pub const SPREAD: u8 = 2;
 /// Exactly this method, not one that overrides it.
 pub const EXACT: u8 = 4;
@@ -233,7 +234,7 @@ pub struct Checker<'p, 'a> {
     pub p: &'p mut Program<'a>,
     pub ty: Vec<Ty>,
     pub sym: Vec<u32>,
-    /// Marks of calls.
+    /// Marks of nodes.
     pub marks: Vec<u8>,
     /// The number of the constant in `Values`, plus 1.
     pub cst: Vec<u32>,
@@ -1037,7 +1038,7 @@ impl<'p, 'a> Checker<'p, 'a> {
                 }
                 self.done(a);
                 self.local(p, ty, flags);
-                if of != ERR && ty != ERR && !self.assignable(of, ty) && !self.boxing(of, ty, values) {
+                if of != ERR && ty != ERR && !self.assignable(of, ty) && !self.loose(of, ty) {
                     self.error_at(E::Incompatible, values);
                 }
                 self.jump(JumpKind::Loop, NONE, n);
@@ -1165,16 +1166,19 @@ impl<'p, 'a> Checker<'p, 'a> {
         let statement = self.kind(n) == Switch;
         self.sym[n] = 0;
         let (from, to) = self.open(n);
-        let mut sel = self.expr(self.kids[from]);
+        let object = self.expr(self.kids[from]);
+        let mut sel = unboxed(object);
+        self.boxes(self.kids[from], sel);
         // The parenthesis of the selector.
         let at = self.tok(n) + 1;
         if !matches!(sel, ERR | T_BYTE..=T_INT | T_STRING) {
-            if matches!(sel, T_LONG..=T_BOOL) {
+            if primitive(object) {
                 self.error(E::Preview, at);
-            } else {
+                sel = ERR
+            } else if !is_box(object) {
                 self.todo("switch on this type", n);
+                sel = ERR
             }
-            sel = ERR
         }
         self.jump(if statement { JumpKind::Switch } else { JumpKind::SwitchExpr }, NONE, n);
         let depth = self.env.scope.len();
@@ -1214,6 +1218,9 @@ impl<'p, 'a> Checker<'p, 'a> {
                 self.stmts(j + 1, b)
             }
             self.done(a);
+        }
+        if matches!(sel, T_LONG..=T_BOOL) {
+            self.todo("switch on this type", n);
         }
         self.sym[n] |= default as u32;
         self.leave(depth);
@@ -1257,6 +1264,10 @@ impl<'p, 'a> Checker<'p, 'a> {
             return;
         }
         if !self.fit(l, sel) {
+            return;
+        }
+        if matches!(sel, T_LONG..=T_BOOL) {
+            self.error_at(E::Preview, l);
             return;
         }
         let v = match self.value(l) {

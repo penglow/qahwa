@@ -129,8 +129,10 @@ pub struct Emitter<'c, 'p, 'a> {
     spine: Vec<usize>,
     /// The switch expression being written, and the type its results are converted to.
     switch_ty: (usize, Ty),
-    /// A switch expression whose results are printed, and the method that prints.
-    io_switch: (usize, u32),
+    /// The newest whole condition or selector of a statement, and the parenthesis before it.
+    whole: (usize, usize),
+    /// Nodes whose values are in variables that `javac` adds, and the places of these.
+    pub hidden: Vec<(usize, u32)>,
 }
 
 pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
@@ -172,7 +174,8 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         last_rest: (0, usize::MAX, 0),
         spine: Vec::new(),
         switch_ty: (usize::MAX, T_VOID),
-        io_switch: (usize::MAX, NONE),
+        whole: (usize::MAX, 0),
+        hidden: Vec::new(),
     };
     e.raws.resize(e.c.locals.len(), NONE);
     e.changed.resize(e.c.locals.len(), 0);
@@ -922,6 +925,7 @@ impl Emitter<'_, '_, '_> {
                 let top = self.open(LOOP, EMPTY);
                 self.target(n, end, top);
                 self.mark = self.c.tok(n) + 1;
+                self.whole = (kids[1], self.mark);
                 self.branch(kids[1], false, end);
                 self.stat(kids[3]);
                 self.br(BR, top);
@@ -941,6 +945,7 @@ impl Emitter<'_, '_, '_> {
                     self.end()
                 }
                 self.mark = self.c.tok(kids[2]);
+                self.whole = (kids[3], self.mark);
                 self.branch(kids[3], true, top);
                 self.end();
                 self.end();
@@ -987,7 +992,7 @@ impl Emitter<'_, '_, '_> {
                 self.end();
                 self.targets.pop();
             }
-            Switch => self.switch(n, T_VOID, None),
+            Switch => self.switch(n, T_VOID),
             Break | Continue => self.jump(self.c.sym[n] as usize, k == Continue),
             Yield => self.give_result(self.c.sym[n] as usize, n - 1),
             Return => {
@@ -1005,12 +1010,8 @@ impl Emitter<'_, '_, '_> {
         }
     }
     fn give_result(&mut self, switch: usize, n: usize) {
-        if self.io_switch.0 == switch {
-            self.io_print(n, self.io_switch.1);
-        } else {
-            let to = if self.switch_ty.0 == switch { self.switch_ty.1 } else { self.c.ty[switch] };
-            self.value_as(n, to);
-        }
+        let to = if self.switch_ty.0 == switch { self.switch_ty.1 } else { self.c.ty[switch] };
+        self.value_as(n, to);
         self.jump(switch, false);
     }
     pub fn new_local(&mut self, i: usize, ty: Ty) {
@@ -1175,6 +1176,7 @@ impl Emitter<'_, '_, '_> {
                     break;
                 }
             } else {
+                self.whole = (kids[0], self.mark + 1);
                 let mut inner = kids[0];
                 while self.c.kind(inner) == Unary {
                     inner -= 1
@@ -1209,15 +1211,14 @@ impl Emitter<'_, '_, '_> {
         }
     }
     /// A switch statement or expression.
-    pub fn switch(&mut self, n: usize, ty: Ty, io: Option<u32>) {
+    fn switch(&mut self, n: usize, ty: Ty) {
         let statement = self.c.kind(n) == Switch;
         let kids = self.children(n);
         let groups = &kids[2..];
-        let w = if statement || ty == T_VOID { EMPTY } else { self.wasm(ty) };
+        let w = if statement { EMPTY } else { self.wasm(ty) };
         let end = self.open(BLOCK, w);
         self.target(n, end, 0);
         let outer = core::mem::replace(&mut self.switch_ty, (n, ty));
-        let outer_io = core::mem::replace(&mut self.io_switch, io.map_or((usize::MAX, NONE), |p| (n, p)));
         let depth = (self.scope.len(), self.places);
         let mut cases = Vec::new();
         let mut default = None;
@@ -1247,6 +1248,10 @@ impl Emitter<'_, '_, '_> {
         let label = self.depth;
         let other = default.map_or(if statement { end } else { label + 1 - count }, |d| label - d);
         self.value(kids[0]);
+        self.whole = (kids[0], self.c.tok(n) + 1);
+        if is_box(self.c.ty[kids[0]]) {
+            self.convert_of(kids[0], T_INT)
+        }
         if self.c.ty[kids[0]] == T_STRING {
             self.choose_text(kids[0], groups.is_empty(), texts, label, other);
             // The JVM has two hidden variables here.
@@ -1279,7 +1284,6 @@ impl Emitter<'_, '_, '_> {
             self.op(UNREACHABLE)
         }
         self.switch_ty = outer;
-        self.io_switch = outer_io;
         self.end();
         self.leave(depth.0);
         self.places = depth.1;
@@ -1394,8 +1398,8 @@ impl Emitter<'_, '_, '_> {
         }
     }
     fn compares_whole(&self, n: usize) -> bool {
-        let l = self.c.left(n);
-        matches!(self.c.op(n), LT..=NE) && self.c.ty[l] != T_FLOAT && self.c.ty[l] != T_DOUBLE && self.c.ty[n - 1] != T_FLOAT && self.c.ty[n - 1] != T_DOUBLE
+        let on = operator(self.c.op(n), self.c.ty[self.c.left(n)], self.c.ty[n - 1]);
+        matches!(self.c.op(n), LT..=NE) && !matches!(on, Some((T_FLOAT | T_DOUBLE, _)))
     }
     /// A comparison of whole numbers, booleans or references, or its opposite.
     fn compare(&mut self, n: usize, opposite: bool) {
@@ -1443,10 +1447,10 @@ impl Emitter<'_, '_, '_> {
     /// A condition as 0 or 1. Unlike `value`, the parts of `a ? b : c` do not count as new places for the
     /// line of a failure.
     pub fn truth(&mut self, n: usize) {
-        if self.c.kind(n) == Cond && self.c.value(n).is_none() {
+        if self.c.kind(n) == Cond && self.c.ty[n] == T_BOOL && self.c.value(n).is_none() {
             self.conditional(n, T_BOOL, false)
         } else {
-            self.value(n)
+            self.value_as(n, T_BOOL)
         }
     }
 
@@ -1469,23 +1473,49 @@ impl Emitter<'_, '_, '_> {
         }
     }
     pub fn value_as(&mut self, n: usize, to: Ty) {
+        let ty = self.c.ty[n];
         if let Some(v) = self.c.value(n) {
+            if primitive(ty) && !primitive(to) {
+                self.constant(v);
+                return self.convert_of(n, to);
+            }
             return self.constant(convert(v, to));
         }
-        if self.c.kind(n) == Cond && (primitive(to) || self.c.ty[n] >= T_NULL) {
+        // Whether the value goes into a box or comes out of one, it does so after the choice.
+        let same = primitive(ty) == primitive(to);
+        if self.c.kind(n) == Cond && same {
             if self.c.p.tree.open_paren(n).is_some() {
                 self.value(n);
-                return self.convert(self.c.ty[n], to);
+                return self.convert(ty, to);
             }
             return self.conditional(n, to, true);
         }
-        if self.c.kind(n) == SwitchExpr {
-            return self.switch(n, to, None);
+        if self.c.kind(n) == SwitchExpr && same {
+            return self.switch(n, to);
         }
         self.value(n);
-        self.convert(self.c.ty[n], to);
+        self.convert_of(n, to);
     }
+    /// The value of `n`, in its own type, is on the stack.
+    pub fn convert_of(&mut self, n: usize, to: Ty) {
+        let ty = self.c.ty[n];
+        if primitive(ty) != primitive(to) {
+            self.mark = self.box_mark(n)
+        }
+        if is_box(ty) && primitive(to) {
+            // `javac` has forgotten the type of a `null` that is chosen for certain.
+            let ty = if self.c.kind(self.chosen(n)) == LitNull { boxed(to) } else { ty };
+            self.unbox(n, ty);
+            return self.convert(unboxed(ty), to);
+        }
+        self.convert(ty, to)
+    }
+    /// Turns a number into one of another type, or puts a primitive value into its box.
     pub fn convert(&mut self, from: Ty, to: Ty) {
+        if primitive(from) && to > T_NULL {
+            let m = self.c.boxing(boxed(from));
+            return self.call_method(m);
+        }
         if from == to || !numeric(from) || !numeric(to) {
             return;
         }
@@ -1531,7 +1561,7 @@ impl Emitter<'_, '_, '_> {
             NewArray | ArrayInit => self.array_value(n),
             Index => self.element(n),
             InstanceOf => self.instance_of(n),
-            Cast if self.c.ty[n] > T_NULL => self.cast(n),
+            Cast if self.c.ty[n - 1] >= T_NULL && !(is_box(self.c.ty[n - 1]) && primitive(self.c.ty[n])) => self.cast(n),
             Name | NameLv | FieldGet => {
                 let s = self.c.sym[n];
                 if s == LENGTH {
@@ -1571,26 +1601,43 @@ impl Emitter<'_, '_, '_> {
             }
             Assign | AssignOp | PreInc | PostInc => self.assign(n, true),
             Cond => self.conditional(n, self.c.ty[n], true),
-            SwitchExpr => self.switch(n, self.c.ty[n], None),
+            SwitchExpr => self.switch(n, self.c.ty[n]),
             Cast => {
                 let to = self.c.ty[n];
                 if self.c.kind(n - 1) == SwitchExpr && self.c.p.tree.open_paren(n - 1).is_none() {
                     self.value_as(n - 1, to);
                 } else {
                     self.value(n - 1);
-                    self.convert(self.c.ty[n - 1], to);
+                    self.convert_of(n - 1, to);
                 }
             }
             _ => self.op(UNREACHABLE),
         }
     }
     fn place_mark(&self, n: usize) -> usize {
+        let n = self.chosen(n);
         self.c.p.tree.open_paren(n).unwrap_or_else(|| place(&self.c.p.tree, n))
+    }
+    /// Of a choice that is known, only the chosen part is left.
+    fn chosen(&self, n: usize) -> usize {
+        if self.c.kind(n) != Cond {
+            return n;
+        }
+        let (c, a, b) = self.c.arms(n);
+        self.known(c).map_or(n, |c| self.chosen(if c { a } else { b }))
+    }
+    /// The token whose line `javac` gives to putting `n` into a box or taking it out: the first one.
+    pub fn box_mark(&self, n: usize) -> usize {
+        if self.whole.0 == n {
+            return self.whole.1;
+        }
+        let (n, t) = (self.chosen(n), &self.c.p.tree);
+        (n + 1 - t.size(n)..=n).map(|x| t.open_paren(x).unwrap_or(t.tok(x))).min().unwrap_or(0)
     }
     pub fn operand_as(&mut self, n: usize, to: Ty) {
         if matches!(self.c.kind(n), Cond | SwitchExpr) && self.c.p.tree.open_paren(n).is_some() {
             self.value(n);
-            self.convert(self.c.ty[n], to);
+            self.convert_of(n, to);
         } else {
             self.value_as(n, to)
         }
@@ -1707,8 +1754,9 @@ impl Emitter<'_, '_, '_> {
                 if let Some(v) = self.c.value(r) {
                     self.constant(convert(v, on));
                 } else {
+                    let count = promote(unboxed(self.c.ty[r]));
                     self.value(r);
-                    let count = self.c.ty[r];
+                    self.convert_of(r, count);
                     if on == T_LONG && count != T_LONG {
                         self.op(I64_EXTEND_S)
                     } else if on != T_LONG && count == T_LONG {

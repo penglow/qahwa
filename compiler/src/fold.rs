@@ -23,6 +23,8 @@ pub const T_NULL: Ty = 10;
 /// The first two classes of the library.
 pub const T_OBJECT: Ty = 11;
 pub const T_STRING: Ty = 12;
+/// The boxes come next, in the order of the basic types.
+const BEFORE_BOXES: Ty = T_STRING;
 /// A type that Java can work out but not name, such as that of `b ? 1 : "x"`. It is not in the table.
 pub const T_MIXED: Ty = u32::MAX;
 
@@ -34,6 +36,17 @@ pub fn integral(t: Ty) -> bool {
 }
 pub fn primitive(t: Ty) -> bool {
     (T_BYTE..=T_BOOL).contains(&t)
+}
+/// The class of the box for a basic type; every other type stays as it is.
+pub fn boxed(t: Ty) -> Ty {
+    if primitive(t) { t + BEFORE_BOXES } else { t }
+}
+/// The basic type in a box; every other type stays as it is.
+pub fn unboxed(t: Ty) -> Ty {
+    if is_box(t) { t - BEFORE_BOXES } else { t }
+}
+pub fn is_box(t: Ty) -> bool {
+    t > BEFORE_BOXES && t <= BEFORE_BOXES + T_BOOL
 }
 /// Unary numeric promotion.
 pub fn promote(t: Ty) -> Ty {
@@ -54,8 +67,12 @@ pub fn fits(v: i32, t: Ty) -> bool {
 }
 
 /// The type an operator works on and the type it gives, or `None` if it does not accept these operands.
-/// Shifts work on the promoted type of the left operand.
+/// Shifts work on the promoted type of the left operand. Two objects are only compared as objects.
 pub fn operator(op: u8, a: Ty, b: Ty) -> Option<(Ty, Ty)> {
+    if matches!(op, EQ | NE) && !primitive(a) && !primitive(b) {
+        return if a != T_VOID && b != T_VOID { Some((T_OBJECT, T_BOOL)) } else { None };
+    }
+    let (a, b) = (unboxed(a), unboxed(b));
     let both = promote(a).max(promote(b));
     match op {
         PLUS | MINUS | STAR | SLASH | PERCENT if numeric(a) && numeric(b) => Some((both, both)),
@@ -65,7 +82,7 @@ pub fn operator(op: u8, a: Ty, b: Ty) -> Option<(Ty, Ty)> {
         AMP | BAR | CARET | ANDAND | OROR if a == T_BOOL && b == T_BOOL => Some((T_BOOL, T_BOOL)),
         LT | GT | LE | GE if numeric(a) && numeric(b) => Some((both, T_BOOL)),
         EQ | NE if numeric(a) && numeric(b) => Some((both, T_BOOL)),
-        EQ | NE if primitive(a) == primitive(b) && a != T_VOID && b != T_VOID => Some((if a == T_BOOL { a } else { T_OBJECT }, T_BOOL)),
+        EQ | NE if a == T_BOOL && b == T_BOOL => Some((T_BOOL, T_BOOL)),
         _ => None,
     }
 }

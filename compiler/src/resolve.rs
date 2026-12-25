@@ -36,13 +36,12 @@ enum Pick {
     Denied(E),
     /// None fits; this many have the name.
     Wrong(usize),
-    /// One fits if a primitive becomes an object.
-    Boxed,
 }
 /// Can a value be given to a type?
 #[derive(Clone, Copy, PartialEq, PartialOrd)]
-enum Fits {
+pub enum Fits {
     No,
+    /// It goes into a box or comes out of one.
     Boxed,
     Yes,
 }
@@ -80,13 +79,13 @@ impl Checker<'_, '_> {
             _ => false,
         }
     }
-    /// Reports a value that Java would put into a box, which we cannot yet.
-    pub fn boxing(&mut self, a: Ty, b: Ty, n: usize) -> bool {
-        let boxed = primitive(a) && b == T_OBJECT;
-        if boxed {
-            self.todo("boxes such as Integer", n);
+    /// Can a value be given to a type because it goes into a box or comes out of one?
+    pub fn loose(&self, a: Ty, b: Ty) -> bool {
+        if primitive(a) {
+            b > T_NULL && self.subtype(boxed(a), b)
+        } else {
+            is_box(a) && primitive(b) && widens(unboxed(a), b)
         }
-        boxed
     }
     fn outermost(&self, mut class: u32) -> u32 {
         while class != NONE && self.classes[class as usize].outer != NONE {
@@ -663,10 +662,6 @@ impl Checker<'_, '_> {
                 }
                 return Some(m);
             }
-            Pick::Boxed => {
-                self.unsupported.get_or_insert(("boxes such as Integer", self.p.toks.pos(tok)));
-                return None;
-            }
             Pick::Many(m) => {
                 self.error(E::Ambiguous, tok);
                 return Some(m);
@@ -690,17 +685,17 @@ impl Checker<'_, '_> {
         }
     }
     /// Does an argument fit a parameter? Constants are not narrowed here.
-    fn accepts(&self, n: usize, to: Ty) -> Fits {
+    pub fn accepts(&self, n: usize, to: Ty) -> Fits {
         let least = |parts: &[usize]| parts.iter().map(|v| self.accepts(*v, to)).fold(Fits::Yes, |a, b| if b < a { b } else { a });
         let t = self.ty[n];
         match self.kind(n) {
             SwitchExpr => least(&self.results(n)),
-            Cond if !primitive(t) => {
+            Cond if t == T_MIXED || self.divided(n) => {
                 let (_, a, b) = self.arms(n);
                 least(&[a, b])
             }
             _ if t == ERR || to == ERR || self.assignable(t, to) => Fits::Yes,
-            _ if primitive(t) && to == T_OBJECT => Fits::Boxed,
+            _ if self.loose(t, to) => Fits::Boxed,
             _ => Fits::No,
         }
     }
@@ -728,7 +723,7 @@ impl Checker<'_, '_> {
         };
         (0..count).all(|i| self.assignable(self.parameter(a, i, spread), self.parameter(b, i, spread)))
     }
-    /// Chooses one of the methods: first without boxes or arrays for extra arguments, then with them.
+    /// Chooses one of the methods: first without boxes, then with them, then with arrays for extra arguments.
     fn pick(&self, all: &[u32], args: &[usize], site: u32) -> Pick {
         let over = |a: u32, b: u32| {
             let (a, b) = (self.methods[a as usize].class, self.methods[b as usize].class);
@@ -737,36 +732,25 @@ impl Checker<'_, '_> {
         // Of the last round: how many methods it looked at, and how many of them fit but are private.
         let mut last = None;
         let mut refused = 0;
-        for spread in [false, true] {
+        for (spread, least) in [(false, Fits::Yes), (false, Fits::Boxed), (true, Fits::Boxed)] {
             let count = all.iter().filter(|m| !spread || self.methods[**m as usize].flags & VARIABLE != 0).count();
             let mut wrong = 0;
             let mut fit = Vec::new();
-            let mut boxed = Vec::new();
             for &m in all {
-                let f = self.applies(m, args, spread);
                 let x = &self.methods[m as usize];
-                if f == Fits::No {
+                if self.applies(m, args, spread) < least {
                 } else if !self.accessible(x.flags, x.class, site) {
                     wrong += 1;
                     refused = x.flags
-                } else if f == Fits::Boxed {
-                    boxed.push(m)
                 } else {
                     fit.push(m)
                 }
             }
             if fit.is_empty() {
-                if !boxed.is_empty() {
-                    return Pick::Boxed;
-                }
                 if count > 0 {
                     last = Some((count, wrong))
                 }
                 continue;
-            }
-            // Extra arguments and boxes belong to the same round.
-            if spread {
-                fit.extend(boxed.iter().copied())
             }
             let best: Vec<u32> = fit.iter().copied().filter(|a| fit.iter().all(|b| self.special(*a, *b, args.len(), spread))).collect();
             // Several with the same parameters come from different supertypes.
@@ -790,7 +774,7 @@ impl Checker<'_, '_> {
                     one = m
                 }
             }
-            return if spread && boxed.contains(&one) { Pick::Boxed } else { Pick::One(one, spread) };
+            return Pick::One(one, spread);
         }
         if last == Some((1, 1)) {
             Pick::Denied(denied(refused))
@@ -977,7 +961,7 @@ impl Checker<'_, '_> {
             };
             self.pick(&all, args, site)
         };
-        if matches!(picked, Pick::Boxed) && class != NONE && self.print_boxed(n, class, name, args) {
+        if matches!(picked, Pick::One(..)) && class != NONE && self.print_plain(n, class, name, args) {
             return T_VOID;
         }
         let Some(m) = self.settle(picked, args, at, n) else {
@@ -1019,20 +1003,18 @@ impl Checker<'_, '_> {
         };
         ret
     }
-    /// `IO.print` and `IO.println` take an object; for a primitive we call our own method for its type. The
-    /// results of a switch expression can each need another one.
-    fn print_boxed(&mut self, n: usize, class: u32, name: u32, args: &[usize]) -> bool {
-        let t = match args {
-            [a] if self.kind(*a) == SwitchExpr => T_INT,
-            [a] => self.ty[*a],
-            _ => return false,
-        };
+    /// `IO.print` and `IO.println` take an object; for a primitive we call our own method for its type.
+    fn print_plain(&mut self, n: usize, class: u32, name: u32, args: &[usize]) -> bool {
+        let &[a] = args else { return false };
+        let t = self.ty[a];
+        if !primitive(t) || self.kind(a) == SwitchExpr {
+            return false;
+        }
         let on = if t < T_INT && t != T_CHAR { T_INT } else { t };
         let mut m = self.method_of[name as usize];
         while m != NONE {
             let x = &self.methods[m as usize];
             if x.class == class && self.hidden(class, x.flags) && self.types_of(m) == [on] {
-                self.marks[n] |= IO;
                 self.sym[n] = m;
                 return true;
             }

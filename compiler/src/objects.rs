@@ -41,6 +41,8 @@ enum Act {
     Length,
     /// The method, and the type of the value.
     Call(u32, Ty),
+    /// Taking the value out of a box of this type.
+    Unbox(Ty),
     /// A field whose value is constant. `javac` checks the object with `requireNonNull`.
     Known,
 }
@@ -129,6 +131,14 @@ impl Checker<'_, '_> {
         s.push(b')');
         s
     }
+    /// `java.lang.Integer.intValue()`: the method that takes the value out of the box `t`.
+    fn shown_unboxing(&self, t: Ty) -> Vec<u8> {
+        let mut s = self.shown_name(t);
+        s.push(b'.');
+        s.extend_from_slice(&self.shown_name(unboxed(t)));
+        s.extend_from_slice(b"Value()");
+        s
+    }
     /// The class that the name or the `super` at `n` stands for.
     fn site_at(&self, n: usize) -> Option<u32> {
         self.sites.get(self.sites.partition_point(|s| s.0 < n)).filter(|s| s.0 == n).map(|s| s.1)
@@ -211,10 +221,13 @@ impl Checker<'_, '_> {
         if class == NONE { of } else { class }
     }
     /// The code that makes `n`, as the JVM describes it in the message about a null, with at most `deep`
-    /// parts. `None` where it cannot say.
-    fn describe(&self, n: usize, class: u32, deep: u32) -> Option<Vec<u8>> {
+    /// parts. `None` where it cannot say. The values of the nodes in `hidden` are in variables without names.
+    fn describe(&self, n: usize, class: u32, deep: u32, hidden: &[(usize, u32)]) -> Option<Vec<u8>> {
         if deep == 0 {
             return None;
+        }
+        if let Some((_, place)) = hidden.iter().find(|h| h.0 == n) {
+            return Some(unnamed(*place));
         }
         let n = self.source_of(n);
         if let Some(Value::Int(v)) = self.value(n) {
@@ -240,7 +253,7 @@ impl Checker<'_, '_> {
                     if self.kind(n - 1) == Super {
                         (deep > 1).then(|| b"this".to_vec())
                     } else {
-                        self.describe(n - 1, class, deep - 1)
+                        self.describe(n - 1, class, deep - 1, hidden)
                     }
                 } else {
                     (deep > 1).then(|| b"this".to_vec())
@@ -252,15 +265,18 @@ impl Checker<'_, '_> {
                 text.extend_from_slice(name(s));
                 return Some(text);
             }
-            Index => self.describe(self.p.tree.before(n - 1), class, deep - 1).unwrap_or(b"<array>".to_vec()),
+            Index => self.describe(self.p.tree.before(n - 1), class, deep - 1, hidden).unwrap_or(b"<array>".to_vec()),
             Call => return Some(self.shown_method(self.sym[n], self.call_type(n, class))),
-            Cast if self.ty[n] == self.ty[n - 1] || self.ty[n] == T_INT && self.ty[n - 1] < T_INT => return self.describe(n - 1, class, deep),
-            Unary if self.p.toks.kind(self.tok(n)) == PLUS => return self.describe(n - 1, class, deep),
+            Cast if self.ty[n - 1] >= T_NULL && !is_box(self.ty[n - 1]) => return Some(self.shown_unboxing(boxed(self.ty[n]))),
+            Cast if self.ty[n] == unboxed(self.ty[n - 1]) || self.ty[n] == T_INT && unboxed(self.ty[n - 1]) < T_INT => {
+                return self.describe_number(n - 1, class, deep, hidden);
+            }
+            Unary if self.p.toks.kind(self.tok(n)) == PLUS => return self.describe_number(n - 1, class, deep, hidden),
             PreInc | PostInc => {
                 // A local `int` is counted in place; from elsewhere the old value is still known.
                 let local = self.sym[n - 1] & FIELD == 0 && self.kind(n - 1) != Index;
                 if if local { self.ty[n] == T_INT } else { self.kind(n) == PostInc } {
-                    return self.describe(n - 1, class, deep);
+                    return self.describe(n - 1, class, deep, hidden);
                 }
                 return None;
             }
@@ -269,17 +285,31 @@ impl Checker<'_, '_> {
                 let local = matches!(self.kind(l), Name | NameLv) && self.sym[l] & FIELD == 0;
                 let small = matches!(self.value(n - 1), Some(Value::Int(v)) if v == v as i16 as i32);
                 if local && self.ty[l] == T_INT && small && matches!(self.op(n), PLUS | MINUS) {
-                    return self.describe(l, class, deep);
+                    return self.describe(l, class, deep, hidden);
                 }
                 return None;
             }
             _ => return None,
         };
         text.push(b'[');
-        text.extend_from_slice(&self.describe(n - 1, class, deep).unwrap_or(b"...".to_vec()));
+        text.extend_from_slice(&self.describe_number(n - 1, class, deep, hidden).unwrap_or(b"...".to_vec()));
         text.push(b']');
         Some(text)
     }
+    /// The same for a value that is used as a number.
+    fn describe_number(&self, n: usize, class: u32, deep: u32, hidden: &[(usize, u32)]) -> Option<Vec<u8>> {
+        if is_box(self.ty[n]) && !hidden.iter().any(|h| h.0 == n) {
+            return Some(self.shown_unboxing(self.ty[n]));
+        }
+        self.describe(n, class, deep, hidden)
+    }
+}
+/// How the JVM names a variable that has no name in the source.
+fn unnamed(place: u32) -> Vec<u8> {
+    let mut name = b"<local".to_vec();
+    name.extend(crate::num::integer(place as i64));
+    name.push(b'>');
+    name
 }
 /// The UTF-16 units of a text in UTF-8, in which half a character has its own form.
 fn units(text: &[u8]) -> Vec<u16> {
@@ -569,9 +599,9 @@ impl Emitter<'_, '_, '_> {
     }
     /// The same for a variable that has no name in the source.
     fn null_place(&mut self, action: &[u8], place: u32) {
-        let mut reason = b" because \"<local".to_vec();
-        reason.extend(crate::num::integer(place as i64));
-        reason.extend_from_slice(b">\" is null");
+        let mut reason = b" because \"".to_vec();
+        reason.extend(unnamed(place));
+        reason.extend_from_slice(b"\" is null");
         self.null_exit(action, &reason);
     }
     /// The value of `n` is on the stack. Fails if it is null, because of what is done with it.
@@ -622,11 +652,12 @@ impl Emitter<'_, '_, '_> {
             Act::Store(t) => on_array("Cannot store to ", t),
             Act::Length => b"Cannot read the array length".to_vec(),
             Act::Call(m, on) => quoted("Cannot invoke \"", &self.c.shown_method(m, on)),
+            Act::Unbox(t) => quoted("Cannot invoke \"", &self.c.shown_unboxing(t)),
             Act::Known => return self.null_exit(b"", b""),
         };
         let mut reason = Vec::new();
-        if let Some(d) = self.c.describe(n, self.class, 5) {
-            reason.extend_from_slice(if self.c.kind(self.c.source_of(n)) == Call {
+        if let Some(d) = self.c.describe(n, self.class, 5, &self.hidden) {
+            reason.extend_from_slice(if !self.hidden.iter().any(|h| h.0 == n) && self.c.kind(self.c.source_of(n)) == Call {
                 b" because the return value of \""
             } else {
                 b" because \""
@@ -635,6 +666,18 @@ impl Emitter<'_, '_, '_> {
             reason.extend_from_slice(b"\" is null");
         }
         self.null_exit(&action, &reason);
+    }
+
+    /// The box `n` of the type `t` is on the stack; leaves the value in it.
+    pub fn unbox(&mut self, n: usize, t: Ty) {
+        self.not_null(n, Act::Unbox(t));
+        self.contents(t)
+    }
+    fn contents(&mut self, t: Ty) {
+        let (class, name) = (self.c.class_type(t), self.c.p.names.id("value"));
+        if let Some(f) = self.c.fields.iter().position(|f| Some(f.class) == class && f.name == name) {
+            self.get_field(f as u32)
+        }
     }
 
     // ---- values that are used later ----
@@ -671,6 +714,26 @@ impl Emitter<'_, '_, '_> {
         self.arg(LOCAL_SET, t);
         Held::Temp(w, t)
     }
+    fn hold_index(&mut self, n: usize, until: &[usize]) -> Held {
+        if !is_box(self.c.ty[n]) {
+            return self.hold(n, until);
+        }
+        self.value_as(n, T_INT);
+        let t = self.take(I32);
+        self.arg(LOCAL_SET, t);
+        Held::Temp(I32, t)
+    }
+    /// `javac` turns `x.f++` and the like, for a box, into code that keeps `n`, a part of `x.f`, in a variable of
+    /// its own, unless it cannot change. Returns the place of that.
+    fn hide(&mut self, n: usize) -> Option<u32> {
+        let s = self.c.sym[n];
+        let local = self.c.kind(n) == Name && s & FIELD == 0;
+        if self.c.kind(n) == This || self.c.value(n).is_some() || local && self.c.locals[s as usize].flags & FIN != 0 {
+            return None;
+        }
+        self.places += 1;
+        Some(self.places - 1)
+    }
     fn held(&mut self, h: Held) {
         match h {
             Held::Local(l) | Held::Temp(_, l) => self.arg(LOCAL_GET, l),
@@ -690,6 +753,9 @@ impl Emitter<'_, '_, '_> {
         while x > n + 1 - c.p.tree.size(n) {
             x -= 1;
             room -= 1;
+            if c.marks[x] & (BOX | UNBOX) != 0 {
+                return false;
+            }
             if let Some(v) = c.value(x) {
                 // The first use of a constant can matter.
                 if matches!(v, Value::Str(_)) && self.l.intern != NONE {
@@ -713,7 +779,7 @@ impl Emitter<'_, '_, '_> {
                     let own = c.kind(x) == Name || c.kind(x - 1) == This;
                     own && (s & FIELD == 0 || c.fields.get((s & !FIELD) as usize).is_some_and(|f| f.flags & STAT == 0))
                 }
-                Cast => c.ty[x] < T_NULL,
+                Cast => primitive(c.ty[x]) && primitive(c.ty[x - 1]),
                 Call => c.methods.get(s as usize).is_some_and(|m| {
                     let name = c.p.names.get(m.name);
                     m.flags & LATER != 0
@@ -891,9 +957,6 @@ impl Emitter<'_, '_, '_> {
     pub fn invoke(&mut self, n: usize) {
         let m = self.c.sym[n];
         let args = self.children(n - 1);
-        if self.c.marks[n] & IO != 0 && args.len() == 1 {
-            return self.io_print(args[0], m);
-        }
         let target = self.c.target(n, self.class);
         let q = self.c.qualifier_of(n).filter(|q| self.c.is_value(*q) && self.c.kind(*q) != Super);
         if let Target::Static(m) = target {
@@ -1082,20 +1145,6 @@ impl Emitter<'_, '_, '_> {
         }
         self.give(I32, number);
     }
-    /// `IO.print` or `IO.println`: each result of a switch expression goes to the method for its type.
-    pub fn io_print(&mut self, n: usize, m: u32) {
-        if self.c.kind(n) == SwitchExpr {
-            return self.switch(n, T_VOID, Some(m));
-        }
-        let on = match self.c.ty[n] {
-            T_BYTE | T_SHORT => T_INT,
-            t if t >= T_NULL => T_OBJECT,
-            t => t,
-        };
-        self.value(n);
-        let to = self.c.printers(m).into_iter().find(|m| self.c.types_of(*m) == [on]);
-        self.call_method(to.unwrap_or(NONE));
-    }
 
     // ---- casts and type tests ----
 
@@ -1178,7 +1227,8 @@ impl Emitter<'_, '_, '_> {
         }
     }
     pub fn cast(&mut self, n: usize) {
-        let (from, to) = (self.c.ty[n - 1], self.c.ty[n]);
+        let (from, ty) = (self.c.ty[n - 1], self.c.ty[n]);
+        let to = boxed(ty);
         if self.c.subtype(from, to) {
             return self.value_as(n - 1, to);
         }
@@ -1212,6 +1262,10 @@ impl Emitter<'_, '_, '_> {
             }
         }
         self.give(w, object);
+        if to != ty {
+            self.mark = self.box_mark(n - 1);
+            self.unbox(n - 1, to)
+        }
     }
 
     // ---- arrays ----
@@ -1524,7 +1578,7 @@ impl Emitter<'_, '_, '_> {
         if raw.is_none() {
             self.value(a)
         }
-        let index = self.hold(n - 1, &[]);
+        let index = self.hold_index(n - 1, &[]);
         let data = self.checked(n, index, false, raw);
         self.arg(LOCAL_GET, data);
         self.held(index);
@@ -1568,7 +1622,21 @@ impl Emitter<'_, '_, '_> {
         self.arg(LOCAL_GET, data);
         self.arg(LOCAL_GET, i);
         self.load(of);
-        self.convert(of, ty);
+        if is_box(of) && primitive(ty) {
+            let mut action = b"Cannot invoke \"".to_vec();
+            action.extend(self.c.shown_unboxing(of));
+            action.push(b'"');
+            let mut reason = b" because \"".to_vec();
+            reason.extend(unnamed(depth.1));
+            reason.push(b'[');
+            reason.extend(unnamed(depth.1 + 2));
+            reason.extend_from_slice(b"]\" is null");
+            self.null_exit(&action, &reason);
+            self.contents(of);
+            self.convert(unboxed(of), ty)
+        } else {
+            self.convert(of, ty)
+        }
         self.arg(LOCAL_SET, self.c.locals[v].slot);
         self.set_raw(v);
         let again = self.open(BLOCK, EMPTY);
@@ -1643,11 +1711,11 @@ impl Emitter<'_, '_, '_> {
     fn change(&mut self, n: usize, l: usize) {
         let ty = self.c.ty[l];
         if matches!(self.c.kind(n), PreInc | PostInc) {
-            let on = promote(ty);
-            self.convert(ty, on);
+            let on = promote(unboxed(ty));
+            self.old_value(l, on);
             self.constant(convert(Value::Int(1), on));
             self.arithmetic(if self.c.p.toks.kind(self.c.tok(n)) == PLUSPLUS { PLUS } else { MINUS }, on);
-            return self.convert(on, ty);
+            return self.convert_back(on, ty);
         }
         let op = self.c.op(n);
         let on = operator(op, ty, self.c.ty[n - 1]).map_or(ty, |o| o.0);
@@ -1656,11 +1724,30 @@ impl Emitter<'_, '_, '_> {
             self.text(n - 1);
             return self.needed(Need::Join);
         }
-        self.convert(ty, on);
+        self.old_value(l, on);
         self.operate(n, op, on, n - 1);
-        self.convert(on, ty);
+        self.convert_back(on, ty);
+    }
+    fn old_value(&mut self, l: usize, on: Ty) {
+        let ty = self.c.ty[l];
+        self.changes_box(l);
+        if is_box(ty) {
+            self.unbox(l, ty)
+        }
+        self.convert(unboxed(ty), on);
+    }
+    /// The code of `x++` and the like, for a box.
+    fn changes_box(&mut self, l: usize) {
+        if is_box(self.c.ty[l]) {
+            self.mark = self.box_mark(l)
+        }
+    }
+    fn convert_back(&mut self, on: Ty, ty: Ty) {
+        self.convert(on, unboxed(ty));
+        self.convert(unboxed(ty), ty);
     }
     fn assign_field(&mut self, n: usize, l: usize, f: u32, keep: bool) {
+        let outer = (self.hidden.len(), self.places);
         let k = self.c.kind(n);
         let ty = self.c.ty[l];
         let w = self.wasm(ty);
@@ -1692,10 +1779,13 @@ impl Emitter<'_, '_, '_> {
             }
         } else {
             // Unlike `=`, this reads first.
+            let hidden = owner.filter(|_| is_box(ty)).and_then(|q| self.hide(q).map(|p| (q, p)));
             let object = match owner {
                 None => Held::Local(self.this),
                 Some(q) => self.hold(q, right),
             };
+            self.hidden.extend(hidden);
+            self.changes_box(l);
             self.held(object);
             if let Some(q) = owner {
                 self.not_null(q, Act::Read(f))
@@ -1720,6 +1810,8 @@ impl Emitter<'_, '_, '_> {
             self.arg(LOCAL_GET, v);
             self.give(w, v);
         }
+        self.hidden.truncate(outer.0);
+        self.places = outer.1;
     }
     fn assign_element(&mut self, n: usize, l: usize, keep: bool) {
         let k = self.c.kind(n);
@@ -1728,9 +1820,10 @@ impl Emitter<'_, '_, '_> {
         let w = self.wasm(ty);
         let r = self.s.types.raw(storage(ty));
         let right: &[usize] = if matches!(k, PreInc | PostInc) { &[] } else { &[n - 1] };
+        let outer = (self.hidden.len(), self.places);
         let value = match k {
-            Assign => self.c.ty[n - 1],
-            AssignOp if ty >= T_NULL => T_STRING,
+            Assign => boxed(self.c.ty[n - 1]),
+            AssignOp if ty >= T_NULL && !is_box(ty) => T_STRING,
             _ => ty,
         };
         let check = ty > T_NULL && may_not_fit(self.c, &self.l.order, t, value);
@@ -1744,13 +1837,19 @@ impl Emitter<'_, '_, '_> {
         };
         let (data, index);
         if k != Assign {
+            let hides = is_box(ty);
+            let hidden = if hides { self.hide(a) } else { None };
             let array = if check { Some(self.hold(a, &[i, n - 1])) } else { None };
             match array {
                 Some(h) => self.held(h),
                 None if raw.is_none() => self.value(a),
                 None => {}
             }
-            index = self.hold(i, right);
+            self.hidden.extend(hidden.map(|p| (a, p)));
+            let hidden = if hides { self.hide(i) } else { None };
+            index = self.hold_index(i, right);
+            self.hidden.extend(hidden.map(|p| (i, p)));
+            self.changes_box(l);
             data = self.checked(l, index, false, raw);
             for _ in 0..2 {
                 self.arg(LOCAL_GET, data);
@@ -1776,7 +1875,7 @@ impl Emitter<'_, '_, '_> {
             if raw.is_none() {
                 self.value(a)
             }
-            index = self.hold(i, &[]);
+            index = self.hold_index(i, &[]);
             data = self.checked(l, index, true, raw);
             self.arg(LOCAL_GET, data);
             self.held(index);
@@ -1786,7 +1885,7 @@ impl Emitter<'_, '_, '_> {
             }
         } else {
             let array = self.hold(a, &[i, n - 1]);
-            index = self.hold(i, right);
+            index = self.hold_index(i, right);
             self.value_as(n - 1, ty);
             keep_new(self);
             self.op(DROP);
@@ -1815,6 +1914,8 @@ impl Emitter<'_, '_, '_> {
             }
             self.give(w, v);
         }
+        self.hidden.truncate(outer.0);
+        self.places = outer.1;
     }
     /// Checks that the array takes the value on the stack.
     fn fits(&mut self, array: Held) {
