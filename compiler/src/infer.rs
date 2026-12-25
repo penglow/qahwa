@@ -168,6 +168,10 @@ impl Checker<'_, '_> {
         if self.open_var(a).is_some() || self.open_var(b).is_some() {
             return true;
         }
+        // Of two where one is below the other, only that one counts.
+        if !self.is_open(a) && !self.is_open(b) && (self.attempt(a, b) || self.attempt(b, a)) {
+            return true;
+        }
         // Only the lowest classes that both have, as for the common type of the two.
         let mut shared = self.above[x as usize].clone();
         shared.retain(|c| self.above[y as usize].contains(c));
@@ -199,7 +203,6 @@ impl Checker<'_, '_> {
         let m = self.mark();
         if let Some(v) = self.open_var(t)
             && to > T_NULL
-            && !self.is_open(to)
             && self.settles_first(v, to)
         {
             let yes = self.solve(&[v]) && {

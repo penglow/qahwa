@@ -15,8 +15,13 @@ impl Checker<'_, '_> {
         let mark = self.mark();
         let t = self.expr(n);
         if t != ERR && to != ERR {
+            let before = self.p.errors.len();
+            let parts = self.kind(n) == Cond && (t == T_MIXED || self.divided(n));
             if self.fit(n, to) && !self.close(n, mark) {
                 self.incompatible(n)
+            }
+            if parts {
+                self.sort_errors(first, before, u32::MAX)
             }
         } else if to != ERR && matches!(self.kind(n), Cond | SwitchExpr) {
             // One part is wrong. `javac` has compared those in front of it by then.
@@ -121,6 +126,7 @@ impl Checker<'_, '_> {
         let own = |n: usize| match self.ty[n] {
             T_NULL => true,
             T_MIXED => self.kind(n) == Cond && !self.divided(n),
+            _ if self.kind(n) == Cond && self.divided(n) => false,
             t => primitive(self.unboxes(t)) && !self.is_open(t) && !(is_box(t) && self.kind(n) == Call && self.gives_own(self.sym[n])),
         };
         let (_, a, b) = self.arms(n);
