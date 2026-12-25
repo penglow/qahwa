@@ -6269,3 +6269,11 @@ boolean b = true; int z = 1; byte c = b ? z : (z = "s");  =>  2:52: prob.found.r
 !class A { static void f(Iterable<String> s) { s.iterator().forEachRemaining(null); } }  =>  ok
 !class A { static void f(Iterable<String> s) { s.iterator().remove(1); } }  =>  1:63: cant.apply.symbol
 !class A<I extends Integer> { static long g(long i) { return i; } void h(I i) { g(i); for (long k : new Integer[1]) { } for (long k : (I[]) null) { } } }  =>  ok
+!class G<T> { class I<U extends T> { I(U u) {} } static void f(G<String> g) { Object o = g.new I(1); } }  =>  1:95: improperly.formed.type.param.missing
+!class G<T> { class I<U extends T> { I(U u) {} } static void f(G<String> g) { Object o = g.new I("a"); G<String>.I<String> x = g.new I("a"); } }  =>  1:95: improperly.formed.type.param.missing
+!class G<T> { class I<U> { T t; I(U u) {} } static void f(G<String> g) { String o = g.new I(1).t; } }  =>  1:90: improperly.formed.type.param.missing
+!class G<T> { class I<U> { U u; I(U u) {} } static void f(G<String> g) { var o = g.new I(1); int i = o; } }  =>  1:87: improperly.formed.type.param.missing
+!class G<T> { class I<U> { U u; I(U u) {} } static void f(G g) { var o = g.new I(1); int i = o; } }  =>  1:93: prob.found.req
+!class G<T> { class I<U> { U u; } static void f(G<String> g) { var o = g.new I() { }; int i = o.u; } }  =>  1:77: improperly.formed.type.param.missing
+!class G { class I<U> { U u; } static void f(G g) { var o = g.new I(); int i = o; } }  =>  1:79: prob.found.req
+!class G<T> { class I<U> { U u; class J { } } static void f(G<String> g) { var o = g.new I().new J(); int i = o; } }  =>  1:89: improperly.formed.type.param.missing

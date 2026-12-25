@@ -655,8 +655,16 @@ impl Checker<'_, '_> {
         if self.kind(n) == TyArgs && !whole || diamond {
             return self.any_of(class, &around, self.tok(new));
         }
+        let raw = args.len() < own;
+        if raw && whole && !around.is_empty() {
+            self.error(E::MissingArguments, tok);
+        }
         args.extend(around);
-        let t = if whole { self.generic(class, &args) } else { self.classes[class as usize].ty };
+        let t = if whole && !raw {
+            self.generic(class, &args)
+        } else {
+            self.classes[class as usize].ty
+        };
         self.ty[n] = t;
         t
     }
