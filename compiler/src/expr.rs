@@ -93,6 +93,7 @@ impl Checker<'_, '_> {
             return true;
         }
         match self.diamond(n) {
+            _ if !self.is_open(t) => self.error_at(E::Incompatible, n),
             NOWHERE => self.error_at(E::Incompatible, n),
             tok => self.error(E::Incompatible, tok),
         };
@@ -377,9 +378,14 @@ impl Checker<'_, '_> {
         let t = if primitive(to) { self.as_box(t) } else { t };
         match (primitive(t), primitive(to)) {
             (true, true) => t == to || numeric(t) && numeric(to),
-            (false, false) => t >= T_NULL && to > T_NULL && self.castable(t, to),
+            (false, false) => {
+                t >= T_NULL && to > T_NULL && {
+                    let t = if let Kind::Var(_) = self.types[t as usize] { t } else { self.upward(t) };
+                    self.castable(t, to)
+                }
+            }
             // An object that is not known to be a box is first cast to one.
-            (false, true) if !is_box(t) => t > T_NULL && self.subtype(boxed(to), t),
+            (false, true) if !is_box(t) => t > T_NULL && self.castable(t, boxed(to)) && self.subtype(boxed(to), self.end_of(t)),
             _ => self.loose(t, to),
         }
     }

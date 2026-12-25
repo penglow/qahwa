@@ -61,9 +61,12 @@ impl Checker<'_, '_> {
     }
     pub fn undo(&mut self, m: Mark) {
         self.forget(m);
-        self.g.free.truncate(m.free);
         for v in &self.g.free {
             self.g.vars[*v as usize].lower = T_NULL
+        }
+        self.g.free.truncate(m.free);
+        if m.free == 0 {
+            self.g.caught.clear()
         }
     }
 
@@ -100,13 +103,13 @@ impl Checker<'_, '_> {
             let known = !self.is_open(ty);
             for i in 0..at {
                 let b = self.g.bounds[i];
-                if b.var == var && (other.is_none() || self.open_var(b.ty).is_none()) {
+                if b.var == var && (other.is_none() || self.open_var(b.ty).is_none()) && !self.outdated(ty) && !self.outdated(b.ty) {
                     let yes = match (rel, b.rel) {
                         (Rel::Same, Rel::Same) => self.same(ty, b.ty),
                         (Rel::Below, Rel::Below) => true,
                         (Rel::Above, Rel::Above) => self.both_above(ty, b.ty),
-                        (Rel::Below, _) | (_, Rel::Above) => self.subtype(ty, b.ty),
-                        _ => self.subtype(b.ty, ty),
+                        (Rel::Below, _) | (_, Rel::Above) => self.fits_below(ty, b.ty),
+                        _ => self.fits_below(b.ty, ty),
                     };
                     if !yes {
                         return false;
@@ -128,6 +131,34 @@ impl Checker<'_, '_> {
             }
         }
         true
+    }
+    /// Like in an assignment, a raw type may be below one with arguments.
+    fn fits_below(&mut self, mut a: Ty, b: Ty) -> bool {
+        // The wildcards stay the same however often this is asked.
+        match self.g.caught.iter().find(|c| c.0 == a) {
+            Some(c) => a = c.1,
+            None => {
+                let t = self.capture(a);
+                if t != a {
+                    self.g.caught.push((a, t));
+                    a = t
+                }
+            }
+        }
+        self.attempt(a, b)
+            || self.unchecked(a, b) && {
+                self.g.risky = true;
+                true
+            }
+    }
+    /// Is there a copy of this bound with the type of one of its variables?
+    fn outdated(&self, t: Ty) -> bool {
+        let mut all = Vec::new();
+        self.mentions(t, &mut all);
+        self.open_var(t).is_none()
+            && all
+                .iter()
+                .any(|v| self.g.bounds.iter().any(|b| b.var == *v && b.rel == Rel::Same && !self.is_open(b.ty)))
     }
     /// Can a type be below both? If they have the same generic class above them, it needs the same arguments.
     fn both_above(&mut self, a: Ty, b: Ty) -> bool {
@@ -185,20 +216,20 @@ impl Checker<'_, '_> {
 
     // ---- choosing the types ----
 
-    /// The variables without a type in `t`.
-    fn waits(&self, t: Ty, all: &mut Vec<u32>) {
+    /// The variables in `t`.
+    fn mentions(&self, t: Ty, all: &mut Vec<u32>) {
         if !self.is_open(t) {
             return;
         }
         match self.types[t as usize] {
             Kind::Var(v) => {
-                if self.g.vars[v as usize].lower == T_NULL && !all.contains(&v) {
+                if !all.contains(&v) {
                     all.push(v)
                 }
             }
-            Kind::Array(of) | Kind::Wild(_, of) => self.waits(of, all),
-            Kind::Mix(c) => self.classes[c as usize].direct.iter().for_each(|p| self.waits(*p, all)),
-            _ => self.args(t).iter().for_each(|a| self.waits(*a, all)),
+            Kind::Array(of) | Kind::Wild(_, of) => self.mentions(of, all),
+            Kind::Mix(c) => self.classes[c as usize].direct.iter().for_each(|p| self.mentions(*p, all)),
+            _ => self.args(t).iter().for_each(|a| self.mentions(*a, all)),
         }
     }
     /// The variables that must get their types together and before the others, starting from `v`: those that
@@ -211,7 +242,7 @@ impl Checker<'_, '_> {
                     needs.push((b.var, Vec::new()));
                     needs.len() - 1
                 });
-                self.waits(b.ty, &mut needs[i].1)
+                self.mentions(b.ty, &mut needs[i].1)
             }
         }
         let from = |v: u32, most: usize| {
@@ -220,7 +251,7 @@ impl Checker<'_, '_> {
             while i < all.len() && all.len() < most {
                 if let Some(n) = needs.iter().find(|n| n.0 == all[i]) {
                     for w in &n.1 {
-                        if !all.contains(w) {
+                        if self.g.vars[*w as usize].lower == T_NULL && !all.contains(w) {
                             all.push(*w)
                         }
                     }
@@ -246,89 +277,108 @@ impl Checker<'_, '_> {
         for &v in vars {
             while self.g.vars[v as usize].lower == T_NULL {
                 let group = self.group(v);
-                if self.g.stopped {
-                    self.g.vars[v as usize].lower = T_OBJECT;
-                    break;
+                let mark = self.mark();
+                if self.solve_group(&group) {
+                    continue;
                 }
-                let tied = self
-                    .g
-                    .bounds
-                    .iter()
-                    .any(|b| group.contains(&b.var) && self.open_var(b.ty).is_none() && !self.is_solved(b.ty));
-                let mut found: Vec<(u32, Ty)> = Vec::new();
-                for rel in [Rel::Same, Rel::Below, Rel::Above] {
-                    if rel == Rel::Above && tied || !found.is_empty() {
-                        break;
-                    }
-                    for &w in &group {
-                        let all: Vec<Ty> = self
-                            .g
-                            .bounds
-                            .iter()
-                            .filter(|b| b.var == w && b.rel == rel && !self.is_open(b.ty))
-                            .map(|b| b.ty)
-                            .collect();
-                        let t = match rel {
-                            Rel::Above => all.iter().fold(T_OBJECT, |a, b| if a == ERR { a } else { self.both(a, *b) }),
-                            _ if all.is_empty() => continue,
-                            Rel::Same => all[0],
-                            Rel::Below => self.common_type(&all),
-                        };
-                        if t == ERR {
-                            return false;
-                        }
-                        found.push((w, t))
-                    }
-                }
-                if found.is_empty() {
-                    // Bounds that go around in a circle: a new type that is only known by them.
-                    let new: Vec<Ty> = group
-                        .iter()
-                        .map(|_| {
-                            let y = self.new_var(NONE);
-                            self.g.vars[y as usize].ty
-                        })
-                        .collect();
-                    for (w, y) in group.iter().zip(&new) {
-                        let all: Vec<Ty> = self.g.bounds.iter().filter(|b| b.var == *w && b.rel == Rel::Above).map(|b| b.ty).collect();
-                        let mut all: Vec<Ty> = all.into_iter().map(|t| self.subst(t, &group, &new)).collect();
-                        all.retain(|t| !self.is_open(*t));
-                        if let Kind::Var(v) = self.types[*y as usize] {
-                            let upper = all.iter().fold(T_OBJECT, |a, b| if a == ERR { a } else { self.both(a, *b) });
-                            if upper == ERR {
-                                return false;
-                            }
-                            self.g.vars[v as usize].upper = upper
-                        }
-                        found.push((*w, *y))
-                    }
-                }
-                for (w, t) in found {
-                    self.g.vars[w as usize].lower = t;
-                    if !self.bound(w, Rel::Same, t) {
-                        return false;
-                    }
-                }
-                if !self.consistent() {
+                self.forget(mark);
+                if !self.solve_by_bounds(&group) {
                     return false;
                 }
             }
         }
         true
     }
-    fn is_solved(&self, t: Ty) -> bool {
-        let mut all = Vec::new();
-        self.waits(t, &mut all);
-        all.is_empty()
+    /// Gives these variables the types that their bounds name.
+    fn solve_group(&mut self, group: &[u32]) -> bool {
+        'again: loop {
+            for rel in [Rel::Same, Rel::Below, Rel::Above] {
+                let mut found: Vec<(u32, Ty)> = Vec::new();
+                for &v in group.iter() {
+                    let mut all = self.bounds_of(v, rel);
+                    all.retain(|t| !self.is_open(*t));
+                    if self.g.vars[v as usize].lower != T_NULL || all.is_empty() && rel != Rel::Above {
+                        continue;
+                    }
+                    let t = match rel {
+                        Rel::Same => all[0],
+                        Rel::Below => self.common_type(&all),
+                        Rel::Above => self.all_of(&all),
+                    };
+                    found.push((v, t))
+                }
+                if !found.is_empty() {
+                    if self.take(&found) {
+                        continue 'again;
+                    }
+                    return false;
+                }
+            }
+            return true;
+        }
     }
-    /// Are there types for all variables since `m`? Only bounds that mention their own variable can fail so late.
+    /// The same if that led to a contradiction or in a circle: only what the variables are below of counts. If that
+    /// mentions a variable, the type is a new one that is only known by it.
+    fn solve_by_bounds(&mut self, group: &[u32]) -> bool {
+        let mut types: Vec<Ty> = Vec::new();
+        let mut new: Vec<(u32, u32, Vec<Ty>)> = Vec::new();
+        for &v in group {
+            self.g.vars[v as usize].lower = T_NULL;
+            let all = self.bounds_of(v, Rel::Above);
+            types.push(if all.iter().any(|t| self.is_open(*t) && !self.outdated(*t)) {
+                let y = self.new_var(NONE);
+                new.push((v, y, all));
+                self.g.vars[y as usize].ty
+            } else {
+                self.all_of(&all)
+            })
+        }
+        while !new.is_empty() {
+            // Those above come first.
+            let waits = |n: &(u32, u32, Vec<Ty>)| n.2.iter().any(|t| self.open_var(*t).is_some_and(|w| new.iter().any(|m| m.0 == w)));
+            let next = new.iter().position(|n| !waits(n)).unwrap_or(0);
+            let (_, y, mut all) = new.remove(next);
+            for t in &mut all {
+                *t = self.subst(*t, group, &types)
+            }
+            let upper = self.all_of(&all);
+            if upper == ERR {
+                return false;
+            }
+            self.g.vars[y as usize].upper = upper
+        }
+        let found: Vec<(u32, Ty)> = group.iter().copied().zip(types).collect();
+        self.take(&found)
+    }
+    fn bounds_of(&self, v: u32, rel: Rel) -> Vec<Ty> {
+        self.g.bounds.iter().filter(|b| b.var == v && b.rel == rel).map(|b| b.ty).collect()
+    }
+    /// What is all of these types at once, as far as they are known, or `ERR`.
+    fn all_of(&mut self, all: &[Ty]) -> Ty {
+        let mut t = T_OBJECT;
+        for &u in all {
+            if t != ERR && !self.is_open(u) {
+                t = self.both(t, u)
+            }
+        }
+        t
+    }
+    /// Uses these types. Returns false if they contradict the bounds.
+    fn take(&mut self, found: &[(u32, Ty)]) -> bool {
+        for &(v, t) in found {
+            if t == ERR || !self.bound(v, Rel::Same, t) {
+                return false;
+            }
+            self.g.vars[v as usize].lower = t
+        }
+        self.consistent()
+    }
+    /// Are there types for all variables since `m`? Only what must be below several types, or below one with a
+    /// variable in it, can fail so late.
     pub fn solvable(&mut self, m: Mark) -> bool {
-        if !self
-            .g
-            .bounds
-            .iter()
-            .any(|b| b.rel == Rel::Above && self.open_var(b.ty).is_none() && !self.is_solved(b.ty))
-        {
+        let all = &self.g.bounds;
+        let above = |b: &Bound| b.rel == Rel::Above && self.open_var(b.ty).is_none();
+        if !(0..all.len()).any(|i| above(&all[i]) && (self.is_open(all[i].ty) || all[..i].iter().any(|b| b.var == all[i].var && above(b)))) {
             return true;
         }
         let vars = self.g.free[m.free..].to_vec();

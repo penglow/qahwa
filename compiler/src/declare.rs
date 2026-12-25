@@ -1656,7 +1656,7 @@ impl Checker<'_, '_> {
             if self.methods[o as usize].class == class && (self.takes_generic(m) || self.takes_generic(o)) && self.same_erasure(m, o) {
                 let e = if (self.methods[m as usize].flags ^ self.methods[o as usize].flags) & VARIABLE != 0 {
                     E::ArrayAndVariable
-                } else if self.same_params(m, o, class) {
+                } else if self.same_params(m, o, class) || self.methods[o as usize].vars.is_empty() && self.same_written(m, o) {
                     E::AlreadyDefined
                 } else {
                     E::SameErasure
@@ -1672,6 +1672,10 @@ impl Checker<'_, '_> {
     fn written_params(&self, m: u32) -> (usize, usize) {
         let m = &self.methods[m as usize];
         m.full.map_or(m.params, |f| f.0)
+    }
+    fn same_written(&self, a: u32, b: u32) -> bool {
+        let (p, q) = (self.written_params(a), self.written_params(b));
+        self.params[p.0..p.1] == self.params[q.0..q.1]
     }
     fn takes_generic(&self, m: u32) -> bool {
         let p = self.written_params(m);
@@ -2030,7 +2034,7 @@ impl Checker<'_, '_> {
                     && if c == d { weak == weaker } else { weak || !weaker }
                     && self.above[c as usize].contains(&d)
                     && (self.same_signature(a, b, class) || self.same_signature(b, a, class))
-                    && (c == d || !self.same_signature(a, b, c))
+                    && (c == d || !self.same_signature(a, b, c) && !self.classes[c as usize].params.is_empty())
                     && !self.settled(class, a)
                     && !self.settled(class, b)
                 {

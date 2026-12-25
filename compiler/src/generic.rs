@@ -79,6 +79,10 @@ pub struct Generics {
     pub free: Vec<u32>,
     /// Inside the arguments of a type, where wildcards are not captured.
     inner: bool,
+    /// The types with wildcards that were compared, and what they became for that.
+    pub caught: Vec<(Ty, Ty)>,
+    /// Was a raw type taken for one with arguments?
+    pub risky: bool,
     /// The state before the arguments of the call that is being looked at.
     pub start: Mark,
 }
@@ -441,7 +445,7 @@ impl Checker<'_, '_> {
             };
             let bound = self.subst(self.g.vars[params[i] as usize].upper, &params, &new);
             let upper = if mode == EXTENDS { self.both(of, bound) } else { bound };
-            if mode == SUPER && self.same(upper, of) {
+            if mode == SUPER && !self.is_open(of) && self.same(upper, of) {
                 new[i] = of
             }
             let var = &mut self.g.vars[v as usize];
@@ -652,7 +656,7 @@ impl Checker<'_, '_> {
         }
     }
     /// `subtype` where another answer comes next if this one is no.
-    fn attempt(&mut self, a: Ty, b: Ty) -> bool {
+    pub fn attempt(&mut self, a: Ty, b: Ty) -> bool {
         let m = self.mark();
         let yes = self.subtype(a, b);
         if !yes {
@@ -707,7 +711,11 @@ impl Checker<'_, '_> {
             (Kind::Wild(SUPER, a), Kind::Wild(SUPER, b)) => self.subtype(b, a),
             (Kind::Wild(..), _) => false,
             (_, Kind::Wild(EXTENDS, b)) => self.inner_subtype(a, b),
-            (_, Kind::Wild(_, b)) => self.subtype(b, a),
+            (_, Kind::Wild(_, b)) => {
+                // While type arguments are looked for, what is above of a wildcard does not count.
+                let low = self.lowest(a);
+                self.subtype(b, if low != T_NULL && self.is_open(b) { low } else { a })
+            }
             _ => self.same(a, b),
         }
     }
@@ -895,7 +903,7 @@ impl Checker<'_, '_> {
         self.mix(&types)
     }
     /// The bound of a type variable that is not one itself. Other types stay.
-    fn end_of(&self, mut t: Ty) -> Ty {
+    pub fn end_of(&self, mut t: Ty) -> Ty {
         while let Kind::Var(v) = self.types[t as usize] {
             t = self.g.vars[v as usize].upper
         }

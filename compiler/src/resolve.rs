@@ -714,6 +714,7 @@ impl Checker<'_, '_> {
         let e = match picked {
             Pick::One(mut m, spread) => {
                 self.begin(m);
+                self.g.risky = false;
                 let mut risky = false;
                 for (i, a) in args.iter().enumerate() {
                     // A switch expression now learns its type.
@@ -730,6 +731,7 @@ impl Checker<'_, '_> {
                         self.ty[n - 1] = if self.is_open(t) { t } else { self.erased(t) }
                     }
                 }
+                risky |= self.g.risky;
                 if n != NOWHERE && (risky || !self.is_open(m.gives)) {
                     if self.g.free.len() > start.free {
                         // What the call is given to has nothing to say.
