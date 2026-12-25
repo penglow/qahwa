@@ -1,0 +1,13 @@
+javac: ok
+exit: 1
+stdout: 164 bytes
+true true false false, true true false true, false true true false, false true true false, true false false false, false false false false
+2x121
+true
+3 true
+2
+true
+stderr: 324 bytes
+Exception in thread "main" java.lang.ClassCastException: class ArrayTypes$Own cannot be cast to class java.io.Serializable (ArrayTypes$Own is in unnamed module of loader 'app'; java.io.Serializable is in module java.base of loader 'bootstrap')
+	at ArrayTypes.try1(ArrayTypes.java:31)
+	at ArrayTypes.main(ArrayTypes.java:29)
