@@ -5,7 +5,8 @@
 
 It works like programs.py. The class families have type parameters with bounds, methods replaced with other
 erased types (bridges), raw types, wildcards and generic arrays. Some casts are wrong on purpose: they pass
-unchecked, and the program fails later, at the place where the JDK notices it, or never.
+unchecked, and the program fails later, at the place where the JDK notices it, or never. Calls of generic
+methods and `new C<>(...)` mostly leave the type arguments out.
 """
 import random, re, sys
 import programs
@@ -100,7 +101,9 @@ class Program:
 
     def __init__(self, seed):
         self.r = random.Random(seed)
-        self.count = 0
+        self.count, self.told = 0, True
+        # Without type arguments, `T extends Object & I` lets a wrong object pass as an `I`, which we stop earlier.
+        self.infers = self.chance(0.8)
 
     def chance(self, p):
         return self.r.random() < p
@@ -257,7 +260,7 @@ class Program:
                 b = self.filled(r.choice(old))
                 self.here = c
                 if b:
-                    c.bounds[v] = [OBJECT, b] if self.chance(0.3) and self.known[b[1]].face else [b]
+                    c.bounds[v] = [OBJECT, b] if not self.infers and self.chance(0.6) and self.known[b[1]].face else [b]
         del self.known[c.name]
         faces, classes = [k for k in old if k.face], [k for k in old if not k.face]
         chosen = [must] if must else []
@@ -341,7 +344,17 @@ class Program:
 
     # ---- expressions ----
 
-    def expr(self, scope, want, depth):
+    def exact(self, scope, want, depth):
+        """An expression in a place that does not say which type it needs, so it has to say its own."""
+        return self.expr(scope, want, depth, False)
+
+    def expr(self, scope, want, depth, told=True):
+        old, self.told = self.told, self.told if told is None else told
+        text = self.expression(scope, want, depth)
+        self.told = old
+        return text
+
+    def expression(self, scope, want, depth):
         r = self.r
         found = [n for n, t in scope.items() if self.below(t, want)]
         if found and self.chance(0.4 if depth > 0 else 0.8):
@@ -349,21 +362,73 @@ class Program:
         if depth <= 0:
             return self.simple(scope, want, depth)
         pick = r.random()
-        if pick < 0.4:
+        if pick < 0.4 or pick < 0.5 and not self.infers:
             text = self.member(scope, want, depth)
             if text:
                 return text
-        elif pick < 0.45:
-            return f"({self.expr(scope, 'boolean', depth - 1)} ? {self.expr(scope, want, depth - 1)} : {self.expr(scope, want, depth - 1)})"
-        elif pick < 0.48 and not isinstance(want, str):
+        elif pick < 0.5:
+            return self.helped(scope, want, depth)
+        elif pick < 0.55:
+            return f"({self.expr(scope, 'boolean', depth - 1)} ? {self.expr(scope, want, depth - 1, None)} : {self.expr(scope, want, depth - 1, None)})"
+        elif pick < 0.58 and not isinstance(want, str):
             return self.polluted(scope, want, depth)
-        elif pick < 0.52 and not isinstance(want, str):
-            return f"(({written(want)}) (Object) ({self.expr(scope, want, depth - 1)}))"
-        elif pick < 0.54:
+        elif pick < 0.62 and not isinstance(want, str):
+            return f"(({written(want)}) (Object) ({self.exact(scope, want, depth - 1)}))"
+        elif pick < 0.64:
             names_ = [n for n, t in scope.items() if t == want and n not in self.fixed]
             if names_:
                 return f"({r.choice(names_)} = {self.expr(scope, want, depth - 1)})"
         return self.made(scope, want, depth)
+
+    def helped(self, scope, want, depth):
+        """A call of one of the generic methods in Main."""
+        r = self.r
+        t = of(next(b for b, x in BOXES.items() if x == want)) if isinstance(want, str) else want
+        makers = [c for c in self.known.values() if t[0] == "C" and t[1] == c.name and t[2] and not c.face and not c.abstract and all(a[0] != "W" for a in t[2])]
+        if makers and self.chance(0.6):
+            c = makers[0]
+            say = self.explicit(*t[2])
+            args = [self.expr(scope, fill(p, dict(zip(c.vars, t[2]))), depth - 1, True if say else None) for p in self.ctor(c)]
+            return f"Main.{say}make{c.name}({', '.join(args)})"
+        getters = [c for c in self.known.values() if self.reader(c)]
+        if getters and self.chance(0.4):
+            c = r.choice(getters)
+            on = self.filled(c, 1, False, {self.reader(c)[1][1]: t})
+            if on:
+                say = self.explicit(*on[2])
+                return f"Main.{say}read{c.name}({self.expr(scope, on, depth - 1, bool(say))})"
+        some = self.explicit(t)
+        e = lambda t: self.expr(scope, t, depth - 1, True if some else None)
+        if not some and not self.told:
+            return self.made(scope, want, depth)
+        return r.choice([
+            lambda: f"Main.{some}id({e(t)})",
+            lambda: f"Main.{some}pick({e('boolean')}, {e(t)}, {e(t)})",
+            lambda: f"Main.{some}first({e(t)}, {e(t)})",
+            lambda: f"Main.{some}first({e(('A', t))})",
+            lambda: f"Main.{some}pick({e('boolean')}, {e(t)}, {e(t)})" if some else f"Main.second({self.exact(scope, self.reference(1), depth - 1)}, {e(t)})",
+            lambda: f"Main.{f'<{written(t)}, {written(t)}>' if some else ''}last({e(('A', t))})",
+        ])()
+
+    def explicit(self, *types):
+        return f"<{', '.join(map(written, types))}>" if (not self.told or self.chance(0.12)) and all(t[0] != "W" for t in types) else ""
+
+    def reader(self, c):
+        """The first field of `c` whose type is a variable of it."""
+        return next(((n, t) for n, t in c.fields if t[0] == "V"), None)
+
+    def helpers(self):
+        lines = ["static <T> T id(T t) { return t; }", "static <T> T pick(boolean b, T t, T u) { return b ? t : u; }", "@SafeVarargs static <T> T first(T... t) { return t[0]; }",
+                 "static <T, U> U second(T t, U u) { return u; }", "static <T, U extends T> T last(U[] u) { T t = u[u.length - 1]; return t; }"]
+        for c in self.known.values():
+            if c.vars and not c.face:
+                me = written(c.me())
+                if not c.abstract:
+                    lines.append(f"static {self.parameters(c)} {me} make{c.name}({', '.join(f'{written(t)} {n}' for n, t in c.fields)}) {{ return new {c.name}<>({', '.join(n for n, _ in c.fields)}); }}")
+                if self.reader(c):
+                    n, t = self.reader(c)
+                    lines.append(f"static {self.parameters(c)} {written(t)} read{c.name}({me} c) {{ return c == null ? null : c.{n}; }}")
+        return lines
 
     def polluted(self, scope, want, depth):
         """A cast that is wrong, and may pass."""
@@ -371,9 +436,9 @@ class Program:
             c = self.known.get(want[1])
             other = self.filled(c) if c else None
             if other:
-                e = self.expr(scope, other, depth - 1)
+                e = self.exact(scope, other, depth - 1)
                 return f"(({written(want)}) (Object) ({e}))" if self.chance(0.6) else f"(({written(want)}) ({want[1]}) ({e}))"
-        return f"(({written(want)}) (Object) ({self.expr(scope, self.reference(1), depth - 1)}))"
+        return f"(({written(want)}) (Object) ({self.exact(scope, self.reference(1), depth - 1)}))"
 
     def simple(self, scope, want, depth=0):
         r = self.r
@@ -400,7 +465,7 @@ class Program:
     def made(self, scope, want, depth):
         """A new value of the type."""
         r = self.r
-        e = lambda t: self.expr(scope, t, depth - 1)
+        e = lambda t: self.exact(scope, t, depth - 1)
         if isinstance(want, str):
             box = of(next(b for b, t in BOXES.items() if t == want))
             any_ = lambda: e(self.reference(1))
@@ -414,7 +479,7 @@ class Program:
             shown = lambda: self.shown(scope, depth - 1)
             return r.choice([lambda: f"Main.cut({e(STRING)} + {shown()})", lambda: f"Main.cut({shown()} + \"|\" + {shown()})", lambda: f"Main.cut(\"\" + {shown()})", lambda: f"((Object) {e(OBJECT)}).getClass().getName()" if self.chance(0.3) else f"{self.on(e(OBJECT), OBJECT)}.getClass().getName()"])()
         if want == OBJECT:
-            return self.expr(scope, self.reference(1), depth - 1)
+            return self.exact(scope, self.reference(1), depth - 1)
         if want[1] in BOXES:
             return e(BOXES[want[1]])
         if want[0] == "A":
@@ -427,7 +492,7 @@ class Program:
 
     def compared(self, scope, depth):
         t = self.r.choice([v for v in map(lambda v: ("V", v), self.here.vars if self.here else []) if self.upper(v)[0][1] == "Comparable"] or [of("Integer"), STRING])
-        return f"{self.on(self.expr(scope, t, depth - 1), t)}.compareTo({self.expr(scope, t, depth - 1)})" if t[0] == "V" else f"(({written(t)}) {self.expr(scope, t, depth - 1)}).compareTo({self.expr(scope, t, depth - 1)})"
+        return f"{self.on(self.exact(scope, t, depth - 1), t)}.compareTo({self.expr(scope, t, depth - 1)})" if t[0] == "V" else f"(({written(t)}) {self.exact(scope, t, depth - 1)}).compareTo({self.expr(scope, t, depth - 1)})"
 
     def tested(self):
         t = self.erased(self.reference(1))
@@ -435,7 +500,7 @@ class Program:
         return ("C", t[1], tuple(("W", "", None) for _ in c.vars)) if c and c.vars and self.chance(0.5) else t
 
     def shown(self, scope, depth):
-        return f"({self.expr(scope, self.type(), depth)})"
+        return f"({self.exact(scope, self.type(), depth)})"
 
     def array(self, scope, want, depth):
         r = self.r
@@ -462,7 +527,8 @@ class Program:
                 m = dict(zip(c.vars, t[2] or ()))
                 args = [self.expr(scope, fill(p, m) if t[2] is not None else self.erased(p), depth - 1) if depth > 0 or depth == 0 and self.chance(0.6) else "null" for p in self.ctor(c)]
                 args = [f"({written(fill(p, m) if t[2] is not None else self.erased(p))}) null" if a == "null" and not isinstance(p, str) and self.chance(0.1) else a if a != "null" or not isinstance(p, str) else self.simple(scope, p) for a, p in zip(args, self.ctor(c))]
-                return f"new {written(t)}({', '.join(args)})"
+                text = f"{t[1]}<>" if t[2] and self.infers and self.told and self.chance(0.6) else written(t)
+                return f"new {text}({', '.join(args)})"
         return None
 
     def fitting(self, c, want):
@@ -508,7 +574,7 @@ class Program:
                 continue
             return self.used(scope, t, c, method, name, depth)
         if self.chance(0.5) and not isinstance(want, str):
-            return f"({self.expr(scope, ('A', want), depth - 1)})[{r.choice(['0', '1', '0', '1', '2'])}]"
+            return f"({self.exact(scope, ('A', want), depth - 1)})[{r.choice(['0', '1', '0', '1', '2'])}]"
         return None
 
     def gives(self, result, want, m, c):
@@ -529,7 +595,7 @@ class Program:
         if own and self.chance(0.6):
             on = r.choice(["this.", "", "super." if method and not method.abstract and self.here.sup and self.here.sup == t and not c.face else ""])
         else:
-            e = self.expr(scope, t, depth - 1)
+            e = self.exact(scope, t, depth - 1)
             on = f"(({written(t)}) {e})." if self.chance(0.4) or "?" in e else self.on(e, t) + "."
         if not method:
             return on + name
@@ -574,7 +640,7 @@ class Program:
             else:
                 t, n = self.reference(1), self.fresh("e")
                 item = self.r.choice([t, OBJECT, "int" if t == of("Integer") else t])
-                lines += [f"for ({written(item)} {n} : {self.expr(scope, ('A', t), 2)}) {{", "    if (Main.fuel-- <= 0) break;", *("    " + l for l in self.block({**scope, n: item}, depth - 1, 2)), "}"]
+                lines += [f"for ({written(item)} {n} : {self.exact(scope, ('A', t), 2)}) {{", "    if (Main.fuel-- <= 0) break;", *("    " + l for l in self.block({**scope, n: item}, depth - 1, 2)), "}"]
         return lines
 
     def call(self, scope):
@@ -598,7 +664,7 @@ class Program:
                 return self.assignment(scope, left, t)
         if self.chance(0.5):
             t = self.reference(1)
-            return self.assignment(scope, f"({self.expr(scope, ('A', t), 2)})[{r.choice('0011012')}]", t)
+            return self.assignment(scope, f"({self.exact(scope, ('A', t), 2)})[{r.choice('0011012')}]", t)
         found = [n for n in scope if n not in self.fixed]
         if not found:
             return ";"
@@ -629,10 +695,13 @@ class Program:
             body.append(f"return {self.expr(scope, m.result, 3)};")
         return [f"{'default' if c.face else 'public'} {head} {{", f"    if (Main.fuel-- <= 0) {give}", *("    " + l for l in body), "}"]
 
+    def parameters(self, c):
+        params = [f"{written(('V', v))}{' extends ' + ' & '.join(map(written, c.bounds[v])) if c.bounds[v] else ''}" for v in c.vars]
+        return "<" + ", ".join(params) + ">" if params else ""
+
     def declare(self, c):
         self.here = c
-        params = [f"{written(('V', v))}{' extends ' + ' & '.join(map(written, c.bounds[v])) if c.bounds[v] else ''}" for v in c.vars]
-        head = f"{'abstract ' if c.abstract else ''}{'interface' if c.face else 'class'} {c.name}{'<' + ', '.join(params) + '>' if params else ''}"
+        head = f"{'abstract ' if c.abstract else ''}{'interface' if c.face else 'class'} {c.name}{self.parameters(c)}"
         if c.sup:
             head += f" extends {written(c.sup)}"
         if c.faces:
@@ -667,7 +736,7 @@ class Program:
         if inner:
             inner = [l for p in parts for l in ["static " + p[0], *p[1:]]] + inner
             parts = []
-        main = ["class Main {", "    static int fuel = 300;", *("    " + l for l in inner),
+        main = ["class Main {", "    static int fuel = 300;", *("    " + l for l in inner), *("    " + l for l in self.helpers()),
                 "    static String cut(String s) {", "        if (s.indexOf('@') >= 0) s = s.substring(0, s.indexOf('@'));", "        return s.length() > 60 ? s.substring(s.length() - 40) : s;", "    }",
                 "    public static void main(String[] args) {", *("        " + l for l in body), "    }", "}"]
         parts.insert(r.randint(0, len(parts)), main)
