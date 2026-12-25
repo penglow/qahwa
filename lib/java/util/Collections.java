@@ -1,6 +1,6 @@
 package java.util;
 
-public class Collections {
+public final class Collections {
     private Collections() { }
     public static final List EMPTY_LIST = new EmptyList<Object>();
     static final Object REVERSE = new ReverseComparator();
