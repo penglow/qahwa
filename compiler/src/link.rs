@@ -563,9 +563,14 @@ impl Linker<'_, '_, '_> {
             && hidden.iter().zip(&fields).all(|(h, f)| h.1 == *f)
             && params.iter().zip(&fields[hidden.len()..]).all(|(p, f)| {
                 let ty = c.locals[*p].ty;
-                stored
-                    .iter()
-                    .any(|(g, n)| g == f && c.kind(*n) == Name && c.sym[*n] == *p as u32 && (ty == c.fields[*f as usize].ty || !primitive(ty)))
+                stored.iter().any(|(g, n)| {
+                    g == f
+                        && c.kind(*n) == Name
+                        && c.sym[*n] == *p as u32
+                        && c.marks[*n] & (BOX | UNBOX) == 0
+                        && !c.casts(*n)
+                        && (ty == c.fields[*f as usize].ty || !primitive(ty))
+                })
             })
     }
     fn method(&mut self, m: u32) {
@@ -574,9 +579,13 @@ impl Linker<'_, '_, '_> {
             return;
         }
         if x.flags & LATER != 0 {
+            let name = x.name;
             if self.c.p.names.get(self.c.classes[x.class as usize].name) != b"Mem" {
                 self.l.method[m as usize] = 0;
                 self.c.todo("this method of the library", self.at);
+            } else if self.c.p.names.get(name) == b"raise" && !self.l.throws {
+                self.l.throws = true;
+                self.l.report = self.library("Uncaught", "report");
             }
             return;
         }
@@ -698,10 +707,6 @@ impl Linker<'_, '_, '_> {
         if self.l.needs[n as usize] == NONE {
             let (class, name) = NEEDS[n as usize];
             self.l.needs[n as usize] = self.library(class, name);
-        }
-        if (n as usize) < Need::Remainder as usize && !self.l.throws {
-            self.l.throws = true;
-            self.l.report = self.library("Uncaught", "report");
         }
     }
     /// The method of `Text` that turns a value of type `t` into a string.

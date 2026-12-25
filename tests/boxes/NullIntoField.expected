@@ -1,0 +1,9 @@
+javac: ok
+exit: 1
+stdout: 2 bytes
+1
+stderr: 265 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "java.lang.Integer.intValue()" because "x" is null
+	at NullIntoField$Out.<init>(NullIntoField.java:3)
+	at NullIntoField.make(NullIntoField.java:4)
+	at NullIntoField.main(NullIntoField.java:7)
