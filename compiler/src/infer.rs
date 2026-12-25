@@ -169,7 +169,7 @@ impl Checker<'_, '_> {
     /// Can a type be below both? If they have the same generic class above them, it needs the same arguments.
     fn both_above(&mut self, a: Ty, b: Ty) -> bool {
         let (x, y) = (self.base(a), self.base(b));
-        if self.open_var(a).is_some() || self.open_var(b).is_some() {
+        if x == NONE || y == NONE || self.open_var(a).is_some() || self.open_var(b).is_some() {
             return true;
         }
         // Of two where one is below the other, only that one counts.

@@ -5539,3 +5539,4 @@ boolean b = true; int z = 1; byte c = b ? z : (z = "s");  =>  2:52: prob.found.r
 !interface I<T> { } interface J<T> { } class Main { static class P { <T extends I<T> & J<T>> void f(T t) { } } static class Q extends P { <T extends J<T> & I<T>> void f(T t) { } } }  =>  ok
 !interface I<T> { } interface J<T> { } class Main { static class P { <T extends I<T> & J<T>> void f(T t) { } } static class Q extends P { <U extends I<U> & J<U>> void f(U t) { } } }  =>  ok
 !interface I<T> { } interface J<T> { } class Main { <T extends I<T> & J<T>> void f(T t) { } <T extends J<T> & I<T>> void f(T t) { } }  =>  1:121: already.defined
+!class B<T> { } class D<T extends Number> { } class Main { static <T extends Comparable<T>> T j(D<? super Textends> b) { return null; } void t(B<?> w) { j(w); } }  =>  1:106: cant.resolve.location
