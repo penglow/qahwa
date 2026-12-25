@@ -134,7 +134,7 @@ impl Checker<'_, '_> {
     }
     /// Like in an assignment, a raw type may be below one with arguments.
     fn fits_below(&mut self, mut a: Ty, b: Ty) -> bool {
-        if self.open_var(b).is_none() {
+        if !self.is_open(b) {
             // The wildcards stay the same however often this is asked.
             match self.g.caught.iter().find(|c| c.0 == a) {
                 Some(c) => a = c.1,
@@ -147,11 +147,15 @@ impl Checker<'_, '_> {
                 }
             }
         }
-        self.attempt(a, b)
-            || self.unchecked(a, b) && {
-                self.g.risky = true;
-                true
-            }
+        // What is known about the types of another call keeps its wildcards.
+        let inner = self.is_open(b);
+        let before = core::mem::replace(&mut self.g.inner, inner);
+        let yes = self.attempt(a, b);
+        self.g.inner = before;
+        yes || self.unchecked(a, b) && {
+            self.g.risky = true;
+            true
+        }
     }
     /// Is there a copy of this bound with the type of one of its variables?
     fn outdated(&self, t: Ty) -> bool {

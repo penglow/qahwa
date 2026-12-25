@@ -1039,11 +1039,7 @@ impl Checker<'_, '_> {
                     !self.has(self.methods[m.m as usize].class, FACE)
                         || !both.iter().any(|o| {
                             let x = &self.methods[o.m as usize];
-                            !self.has(x.class, FACE)
-                                && x.flags & ABS == 0
-                                && self.over(o.m, m.m)
-                                && self.same_signature(o.m, m.m, class)
-                                && (self.methods[m.m as usize].flags & ABS != 0 || self.same_erasure(o.m, m.m))
+                            !self.has(x.class, FACE) && x.flags & ABS == 0 && self.over(o.m, m.m) && self.same_signature(o.m, m.m, class) && self.same_erasure(o.m, m.m)
                         })
                 });
             }
@@ -1083,7 +1079,10 @@ impl Checker<'_, '_> {
         let mut count = 0;
         let class = self.base(on);
         for m in all {
-            count += usize::from(!all.iter().any(|o| self.over(*o, *m) && self.same_signature(*o, *m, class)))
+            count += usize::from(
+                !all.iter()
+                    .any(|o| self.over(*o, *m) && (self.same_signature(*o, *m, class) || self.same_signature(*o, *m, self.methods[*o as usize].class))),
+            )
         }
         Pick::Wrong(if count == 1 && seen.is_empty() { 0 } else { count })
     }

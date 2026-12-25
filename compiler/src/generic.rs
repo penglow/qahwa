@@ -78,7 +78,7 @@ pub struct Generics {
     /// The variables for them that have no type yet.
     pub free: Vec<u32>,
     /// Inside the arguments of a type, where wildcards are not captured.
-    inner: bool,
+    pub inner: bool,
     /// The types with wildcards that were compared, and what they became for that.
     pub caught: Vec<(Ty, Ty)>,
     /// Was a raw type taken for one with arguments?
