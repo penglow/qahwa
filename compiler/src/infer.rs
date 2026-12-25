@@ -168,9 +168,11 @@ impl Checker<'_, '_> {
         if self.open_var(a).is_some() || self.open_var(b).is_some() {
             return true;
         }
-        for i in 0..self.above[x as usize].len() {
-            let c = self.above[x as usize][i];
-            if self.classes[c as usize].params.is_empty() || !self.above[y as usize].contains(&c) {
+        // Only the lowest classes that both have, as for the common type of the two.
+        let mut shared = self.above[x as usize].clone();
+        shared.retain(|c| self.above[y as usize].contains(c));
+        for &c in &shared {
+            if self.classes[c as usize].params.is_empty() || shared.iter().any(|d| *d != c && self.above[*d as usize].contains(&c)) {
                 continue;
             }
             let (s, t) = (self.super_type(a, c), self.super_type(b, c));

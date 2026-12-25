@@ -16,7 +16,7 @@ impl Checker<'_, '_> {
         let t = self.expr(n);
         if t != ERR && to != ERR {
             if self.fit(n, to) && !self.close(n, mark) {
-                self.error_at(E::Incompatible, n);
+                self.incompatible(n)
             }
         } else if to != ERR && matches!(self.kind(n), Cond | SwitchExpr) {
             // One part is wrong. `javac` has compared those in front of it by then.

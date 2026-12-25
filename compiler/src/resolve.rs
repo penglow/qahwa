@@ -799,8 +799,12 @@ impl Checker<'_, '_> {
         let yes = !self.solve(&vars)
             || args.iter().enumerate().all(|(i, a)| {
                 let to = self.parameter(m.asks, i, spread);
-                let (t, to) = (self.filled(self.ty[*a], start), self.filled(to, start));
-                self.assignable(t, to) || self.loose(t, to)
+                let to = self.filled(to, start);
+                let parts = self.values_of(*a).unwrap_or(alloc::vec![*a]);
+                parts.into_iter().all(|p| {
+                    let t = self.filled(self.ty[p], start);
+                    self.assignable(t, to) || self.loose(t, to)
+                })
             });
         self.undo(here);
         yes
@@ -908,8 +912,9 @@ impl Checker<'_, '_> {
                 let t = if self.is_open(to) && t != T_MIXED { self.capture(t) } else { t };
                 self.g.risky = false;
                 match self.agrees(t, to) {
-                    // `javac` compares once more when it knows the type arguments.
-                    f if f != Fits::No && self.g.risky && !self.is_open(to) && self.is_open(t) => {
+                    // `javac` compares once more when it knows the type arguments, which `settle` does for a call that
+                    // leaves them out.
+                    f if f != Fits::No && self.g.risky && !self.g.leaves_out && !self.is_open(to) && self.is_open(t) => {
                         let mut vars = Vec::new();
                         self.mentions(t, &mut vars);
                         let found = self.solve(&vars);
@@ -948,6 +953,7 @@ impl Checker<'_, '_> {
         }
         let mark = self.mark();
         self.begin(m);
+        self.g.leaves_out = m.vars.0 != m.vars.1;
         let mut all = Fits::Yes;
         for (i, a) in args.iter().enumerate() {
             let f = self.accepts(*a, self.parameter(m.asks, i, spread));
@@ -955,6 +961,7 @@ impl Checker<'_, '_> {
                 all = f
             }
         }
+        self.g.leaves_out = false;
         if all != Fits::No && !self.solvable(self.g.start) {
             all = Fits::No
         }

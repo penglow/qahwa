@@ -83,6 +83,8 @@ pub struct Generics {
     pub caught: Vec<(Ty, Ty)>,
     /// Was a raw type taken for one with arguments?
     pub risky: bool,
+    /// Does the call whose arguments are being compared leave type arguments out?
+    pub leaves_out: bool,
     /// The state before the arguments of the call that is being looked at.
     pub start: Mark,
 }

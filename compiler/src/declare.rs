@@ -1838,13 +1838,13 @@ impl Checker<'_, '_> {
         }
         false
     }
-    /// The method of `class` itself with the name and parameters that `m` has in `site`, or `NONE`.
     /// Does `a` replace `b` in the class `site`? If it does so in its own class, a raw type between the two
-    /// does not matter.
+    /// does not matter. That class need not know the one of `b`.
     fn replaces(&mut self, a: u32, b: u32, site: u32) -> bool {
-        let (c, d) = (self.methods[a as usize].class, self.methods[b as usize].class);
-        self.same_signature(a, b, site) || c != site && !self.has(c, FACE) && self.above[c as usize].contains(&d) && self.same_signature(a, b, c)
+        let c = self.methods[a as usize].class;
+        self.same_signature(a, b, site) || c != site && !self.has(c, FACE) && self.same_signature(a, b, c)
     }
+    /// The method of `class` itself with the name and parameters that `m` has in `site`, or `NONE`.
     fn own(&mut self, class: u32, m: u32, site: u32) -> u32 {
         let mut o = self.method_of[self.methods[m as usize].name as usize];
         while o != NONE && !(self.methods[o as usize].class == class && self.replaces(o, m, site)) {
@@ -1890,8 +1890,9 @@ impl Checker<'_, '_> {
             let o = self.own(c, m, class);
             if o != NONE && (c == class || self.methods[o as usize].flags & PRIV == 0) {
                 // In a superclass, the result only had to fit there. Whether it still does is checked later.
-                let there = c != class && self.above[c as usize].contains(&self.methods[m as usize].class) && self.same_signature(o, m, c);
-                if there || self.result_fits(o, m, class) {
+                let there = c != class && self.same_signature(o, m, c);
+                let knows = self.above[c as usize].contains(&self.methods[m as usize].class);
+                if there && (knows || self.result_fits(o, m, c)) || (!there || self.same_params(o, m, class)) && self.result_fits(o, m, class) {
                     return o != m;
                 }
             }
@@ -2169,7 +2170,7 @@ impl Checker<'_, '_> {
                 let (from, flags) = (y.class, y.flags);
                 let related = !self.has(from, FACE) || self.above[from as usize].contains(&self.methods[m as usize].class) && self.same_signature(i, m, from);
                 // If the erased parameters made it an answer, its result was checked there.
-                let below = self.above[from as usize].contains(&self.methods[m as usize].class) && !self.same_params(i, m, class);
+                let below = !self.same_params(i, m, class) && (self.above[from as usize].contains(&self.methods[m as usize].class) || self.same_signature(i, m, from));
                 if flags & ABS != 0 || !related || !self.result_fits(i, m, if below { from } else { class }) {
                     self.error(E::NotAbstract, at);
                     return;
