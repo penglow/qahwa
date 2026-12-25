@@ -998,7 +998,9 @@ pub fn text_method(c: &mut Checker, t: Ty) -> u32 {
         t => t,
     };
     let (class, name) = (c.library("Text"), c.p.names.id("of"));
-    (0..c.methods.len() as u32)
-        .find(|m| c.methods[*m as usize].class == class && c.methods[*m as usize].name == name && c.types_of(*m) == [on])
-        .unwrap_or(NONE)
+    let mut m = c.method_of[name as usize];
+    while m != NONE && !(c.methods[m as usize].class == class && c.types_of(m) == [on]) {
+        m = c.methods[m as usize].next
+    }
+    m
 }
