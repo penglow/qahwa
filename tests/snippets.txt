@@ -623,6 +623,9 @@ switch (args.length) { case 0 -> int x = 3; default -> { } }  =>  2:38: variable
 !interface I { static void m(); }  =>  1:27: missing.meth.body.or.decl.abstract
 !interface I { { } }  =>  1:15: initializer.not.allowed
 !interface I { static { } }  =>  1:22: initializer.not.allowed
+!interface I { { int a = ; } }  =>  1:15: initializer.not.allowed
+!interface I { static { } int x }  =>  1:22: initializer.not.allowed
+!interface I extends J { { void f(); } }  =>  1:25: initializer.not.allowed
 !interface I { I() { } }  =>  1:16: expected
 !class A { A() { if (true) super(); } }  =>  1:38: ctor.calls.not.allowed.here
 !class A { A() { { super(); } } }  =>  1:30: ctor.calls.not.allowed.here
@@ -995,9 +998,9 @@ switch (args.length) { case 0 -> int x = 3; default -> { } }  =>  2:38: variable
 !class A { final int a; { a = 1; } int z = a; }  =>  ok
 !class A { final int a; { this.a = 1; } int z = this.a; }  =>  ok
 !class A { final int a; A() { int k = 0; for (;;) { if (k > 1) break; a = 1; } } }  =>  1:76: var.might.be.assigned.in.loop
-!class A { final int a; A() { a++; } }  =>  1:36: var.might.not.have.been.initialized
-!class A { final int a; A() { this.a = 1; a = 1; } }  =>  1:48: var.might.already.be.assigned
-!class A { final int a; A() { a = 1; } void m(A o) { o.a++; } }  =>  1:63: cant.assign.val.to.var
+!class A { final int a; A() { a++; } }  =>  1:38: var.might.not.have.been.initialized
+!class A { final int a; A() { this.a = 1; a = 1; } }  =>  1:50: var.might.already.be.assigned
+!class A { final int a; A() { a = 1; } void m(A o) { o.a++; } }  =>  1:66: cant.assign.val.to.var
 !class A { final int a = 1; void m(A o) { o.a++; this.a = 1; a = 1; } }  =>  1:51: cant.assign.val.to.var
 !class Foo { } static void main() { new Foo(); Foo x = null; }  =>  1:36: non-static.cant.be.ref
 !class Foo { int y = z; } int z; static void main() { }  =>  ok

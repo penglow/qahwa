@@ -630,16 +630,17 @@ impl P<'_> {
     fn member(&mut self, ctx: Ctx) {
         let m = self.b.len();
         if ctx != Ctx::Top {
-            if self.k == LBRACE {
-                let t = self.i;
-                self.block();
-                return self.node(Init, t, m);
+            let t = self.i;
+            let stat = self.k == STATIC && self.peek(1) == LBRACE;
+            if stat {
+                self.bump()
             }
-            if self.k == STATIC && self.peek(1) == LBRACE {
-                let t = self.i;
-                self.bump();
+            if self.k == LBRACE {
+                if ctx == Ctx::Interface {
+                    self.fail(E::InitializerHere)
+                }
                 self.block();
-                return self.node(StaticInit, t, m);
+                return self.node(if stat { StaticInit } else { Init }, t, m);
             }
         }
         self.modifiers();

@@ -1407,9 +1407,6 @@ impl Checker<'_, '_> {
             match self.kind(n) {
                 Init | StaticInit => {
                     let stat = self.kind(n) == StaticInit;
-                    if interface {
-                        self.error(E::InitializerHere, self.tok(n - 1));
-                    }
                     self.members.push(Member::Init(n, stat))
                 }
                 Field => {
