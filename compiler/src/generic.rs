@@ -591,6 +591,15 @@ impl Checker<'_, '_> {
                 self.generic(c, &args)
             }
             Kind::Mix(_) => self.upward(t),
+            Kind::Wild(mode, of) if all => {
+                let of = match self.types[of as usize] {
+                    Kind::Var(v) if mode == EXTENDS => self.g.vars[v as usize].upper,
+                    Kind::Var(v) => self.g.vars[v as usize].lower,
+                    _ => of,
+                };
+                let of = self.uncaptured(of, all);
+                self.wild(mode, of)
+            }
             _ => t,
         }
     }

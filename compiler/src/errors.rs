@@ -81,6 +81,7 @@ errors! {
     NotCanonical "import.requires.canonical";
     CannotResolve "cant.resolve.location";
     CannotResolveArgs "cant.resolve.location.args";
+    CannotResolveParams "cant.resolve.location.args.params";
     AlreadyDefined "already.defined";
     DefinedInBlock "already.defined.in.clinit";
     DuplicateClass "duplicate.class";
@@ -142,6 +143,7 @@ errors! {
     FinalParameter "final.parameter.may.not.be.assigned";
     ResolveType "cant.resolve";
     ResolveArgs "cant.resolve.args";
+    ResolveParams "cant.resolve.args.params";
     ImportTwice "already.defined.single.import";
     ImportTwiceStatic "already.defined.static.single.import";
     ImportOwn "already.defined.this.unit";

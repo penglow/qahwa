@@ -561,9 +561,10 @@ impl Checker<'_, '_> {
             t = ERR
         }
         let (args, wrong, held) = self.arguments(args);
-        let given = self.given(given);
+        let types = self.given(given);
+        self.validate_given(given);
         self.order = Order::Same;
-        let mut t = self.create_class(n, t, &args, wrong, Given { diamond, ..given });
+        let mut t = self.create_class(n, t, &args, wrong, Given { diamond, ..types });
         let order = if body.is_none() { self.order } else { Order::Same };
         if let Some(b) = body
             && t != ERR

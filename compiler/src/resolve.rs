@@ -673,7 +673,7 @@ impl Checker<'_, '_> {
             let t = self.expr(a);
             let parts = matches!(self.kind(a), Cond | SwitchExpr);
             wrong |= t == ERR && !parts;
-            let calls = parts || self.kind(a) == Call || self.diamond(a) != NOWHERE;
+            let calls = parts || self.kind(a) == Call && self.in_front(a).1 == NOWHERE || self.diamond(a) != NOWHERE;
             // An argument without a value comes after the errors reported by now and after what the method is called on.
             if let Some(v) = self.void_part(a) {
                 held.push((true, alloc::vec![(E::VoidHere, self.pos(crate::parse::place(&self.p.tree, v)))]));
@@ -714,7 +714,6 @@ impl Checker<'_, '_> {
             let (from, to) = self.open(n);
             for i in from..to {
                 let t = self.type_of(self.kids[i]);
-                self.validate(self.kids[i]);
                 given.types.push(t);
                 if primitive(t) {
                     given.basic.push(self.tok(self.kids[i]))
@@ -723,6 +722,16 @@ impl Checker<'_, '_> {
             self.done(from)
         }
         given
+    }
+    /// Checks the type arguments of a call against their bounds.
+    pub fn validate_given(&mut self, n: usize) {
+        if n != NOWHERE {
+            let (from, to) = self.open(n);
+            for i in from..to {
+                self.validate(self.kids[i])
+            }
+            self.done(from)
+        }
     }
     /// The part of a value that is a call without a result.
     fn void_part(&self, n: usize) -> Option<usize> {
@@ -749,6 +758,7 @@ impl Checker<'_, '_> {
             self.call_method(n, &args, wrong)
         };
         self.report(held, self.order);
+        self.validate_given(self.in_front(n).1);
         self.env.early = early;
         if constructor {
             self.constructor_call_allowed(n);
@@ -862,13 +872,22 @@ impl Checker<'_, '_> {
                 for (i, a) in args.iter().enumerate() {
                     // A switch expression now learns its type.
                     let t = self.parameter(m.asks, i, spread);
-                    let parts = self.values_of(*a).unwrap_or(alloc::vec![*a]);
+                    // A choice inside a choice gets the type `t` now.
+                    let mut parts = alloc::vec![*a];
+                    let mut k = 0;
+                    while let Some(&p) = parts.get(k) {
+                        match self.values_of(p) {
+                            Some(more) => _ = parts.splice(k..=k, more),
+                            None => k += 1,
+                        }
+                    }
+                    let raw = self.risky(*a, t);
                     self.fit(*a, t);
                     let open = parts.into_iter().any(|p| {
                         let t = self.ty[p];
                         self.is_open(t) && self.open_var(t).is_none_or(|v| self.g.vars[v as usize].lower == T_NULL)
                     });
-                    if self.risky(*a, t) {
+                    if raw || self.risky(*a, t) {
                         (risky, late) = (risky || !open, late || open)
                     }
                 }
@@ -1476,7 +1495,13 @@ impl Checker<'_, '_> {
             }
             let plain = matches!(self.kind(q.min(n)), This | Super) && q != NOWHERE;
             let e = self.unknown(site);
-            return self.error(if plain || e == E::ResolveType { E::ResolveArgs } else { E::CannotResolveArgs }, at);
+            let e = match (plain || e == E::ResolveType, given.types.is_empty()) {
+                (true, true) => E::ResolveArgs,
+                (true, _) => E::ResolveParams,
+                (_, true) => E::CannotResolveArgs,
+                _ => E::CannotResolveParams,
+            };
+            return self.error(e, at);
         }
         // An array's own `clone` is public.
         let copies = array != ERR && name == self.words.clone && args.is_empty();
