@@ -15,7 +15,7 @@ It can compile programs with numbers, control flow, static methods and `println`
 
 ## Setup
 
-Java 25, Rust 1.100 with the `wasm32-unknown-unknown` target, and Node 22 come from `mise`. The test tools are installed into `.tools/` with:
+Java 25 and Node 22 come from `mise`. Rust is 1.100.1, called directly by `tools/cargo`, so that no newer version slips in. If it is missing: `rustup toolchain install 1.100.1`. The test tools, and Rust's own library for WebAssembly, are installed into `.tools/` with:
 
 ```
 tools/setup

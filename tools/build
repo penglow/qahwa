@@ -2,9 +2,7 @@
 # Builds the compiler twice: compiler/target/release/qahwac for this machine, and compiler/target/qahwa.wasm.
 set -e
 cd "$(dirname "$0")/../compiler"
-mise x rust -- cargo build --quiet --release &
+../tools/cargo build --quiet --release &
 native=$!
-# Without the source position of every place that could panic, which nothing reads and which takes 20 KB.
-CARGO_TARGET_DIR=target/web RUSTC_BOOTSTRAP=1 RUSTFLAGS=-Zlocation-detail=none mise x rust -- cargo build --quiet --lib --profile wasm --target wasm32-unknown-unknown
+../tools/web target/web target/qahwa.wasm
 wait $native
-../.tools/binaryen/bin/wasm-opt -Oz --all-features target/web/wasm32-unknown-unknown/wasm/qahwa.wasm -o target/qahwa.wasm

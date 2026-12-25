@@ -1,0 +1,12 @@
+#!/bin/sh
+# Builds the compiler as WebAssembly: tools/web FOLDER OUT [OPTION OF CARGO...]
+# FOLDER, seen from compiler/, keeps cargo's files, so that builds with other options stay apart.
+# WASM_OPT holds more options for wasm-opt.
+set -e
+cd "$(dirname "$0")/../compiler"
+folder=$1 out=$2
+shift 2
+# Without the source position of every place that could panic, which nothing reads and which takes 20 KB.
+CARGO_TARGET_DIR=$folder RUSTC_BOOTSTRAP=1 RUSTFLAGS="-Zlocation-detail=none --sysroot=$PWD/../.tools/rust-wasm" \
+  ../tools/cargo build --quiet --lib --profile wasm --target wasm32-unknown-unknown "$@"
+../.tools/binaryen/bin/wasm-opt -Oz --all-features $WASM_OPT "$folder/wasm32-unknown-unknown/wasm/qahwa.wasm" -o "$out"

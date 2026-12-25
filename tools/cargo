@@ -1,0 +1,6 @@
+#!/bin/sh
+# Cargo of the Rust version that this repository is built with. It is called directly, because `mise` and
+# `rustup` can install or update toolchains on the way. Its library for WebAssembly is in .tools/rust-wasm.
+bin="${RUSTUP_HOME:-$HOME/.rustup}/toolchains/1.100.1-aarch64-apple-darwin/bin"
+[ -x "$bin/cargo" ] || { echo "tools/cargo needs Rust 1.100.1 in $bin" >&2; exit 1; }
+PATH="$bin:$PATH" exec "$bin/cargo" "$@"

@@ -15,12 +15,8 @@ if sys.argv[1:2] == ["limit"]:
     print(f"{size} of {sys.argv[2]} bytes")
     sys.exit(size > int(sys.argv[2]))
 
-subprocess.run(
-    "mise x rust -- cargo build --quiet --lib --profile wasm --target wasm32-unknown-unknown".split(),
-    cwd=ROOT / "compiler", check=True, env={**os.environ, "CARGO_TARGET_DIR": str(TARGET), "CARGO_PROFILE_WASM_STRIP": "none", "RUSTC_BOOTSTRAP": "1", "RUSTFLAGS": "-Zlocation-detail=none"},
-)
 module = TARGET / "qahwa.wasm"
-subprocess.run([ROOT / ".tools/binaryen/bin/wasm-opt", "-Oz", "-g", "--all-features", TARGET / "wasm32-unknown-unknown/wasm/qahwa.wasm", "-o", module], check=True)
+subprocess.run([ROOT / "tools/web", TARGET, module], check=True, env={**os.environ, "CARGO_PROFILE_WASM_STRIP": "none", "WASM_OPT": "-g"})
 
 
 def tool(*arguments):

@@ -16,8 +16,8 @@ AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/s
 GROUPS = [
     {"build": "tools/build"},
     {
-        "format": "cd compiler && mise x rust -- cargo fmt --check -- --config max_width=170",
-        "unit tests": "cd compiler && mise x rust -- cargo test --quiet",
+        "format": "cd compiler && ../tools/cargo fmt --check -- --config max_width=170",
+        "unit tests": "cd compiler && ../tools/cargo test --quiet",
         "test runner": "python3 tests/selftest/selftest.py",
         "size": f"tools/sizes limit {SIZE_LIMIT}",
         "snippets": "tools/snippets check",

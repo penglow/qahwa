@@ -58,11 +58,7 @@ if (process.argv[2] === "child") {
 } else {
   const run = (command, args, options) => execFileSync(command, args, { encoding: "utf8", ...options });
   run("tools/build", [], { cwd: root });
-  run("mise", "x rust -- cargo build --quiet --lib --profile wasm --features clock --target wasm32-unknown-unknown".split(" "), {
-    cwd: join(root, "compiler"),
-    env: { ...process.env, CARGO_TARGET_DIR: target, RUSTC_BOOTSTRAP: "1", RUSTFLAGS: "-Zlocation-detail=none" },
-  });
-  run(join(root, ".tools/binaryen/bin/wasm-opt"), ["-Oz", "--all-features", join(target, "wasm32-unknown-unknown/wasm/qahwa.wasm"), "-o", module]);
+  run(join(root, "tools/web"), [target, module, "--features", "clock"]);
   const median = (list) => list.sort((a, b) => a - b)[list.length >> 1];
   const measure = (once) => {
     const runs = Array.from({ length: 21 }, once);

@@ -10,5 +10,14 @@ if [ ! -x .tools/binaryen/bin/wasm-opt ]; then
   rm -rf .tools/binaryen
   mv ".tools/binaryen-$version" .tools/binaryen
 fi
+# Rust's own library for WebAssembly, for the version of Rust in tools/cargo.
+if [ ! -d .tools/rust-wasm ]; then
+  library=rust-std-1.100.1-wasm32-unknown-unknown
+  curl -fsSLO --output-dir .tools "https://static.rust-lang.org/dist/$library.tar.xz"
+  curl -fsSL "https://static.rust-lang.org/dist/$library.tar.xz.sha256" | (cd .tools && shasum -a 256 -c -)
+  mkdir .tools/rust-wasm
+  tar -xf ".tools/$library.tar.xz" -C .tools/rust-wasm --strip-components 2
+  rm ".tools/$library.tar.xz"
+fi
 .tools/bin/wasm-tools --version
 .tools/binaryen/bin/wasm-opt --version
