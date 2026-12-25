@@ -114,7 +114,7 @@ impl Checker<'_, '_> {
         let x = &self.methods[m as usize];
         let mut s = if x.name == self.words.clone && self.element(on) != ERR {
             self.runtime_name(on)
-        } else if x.class == OBJECT {
+        } else if x.class == OBJECT && !self.has(self.base(on), FACE) {
             self.shown_class(OBJECT)
         } else {
             self.shown_name(on)

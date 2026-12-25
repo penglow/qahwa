@@ -258,7 +258,7 @@ impl Checker<'_, '_> {
             return None;
         }
         let p = self.types_of(self.sym[n]);
-        p.last().map(|t| (p.len() - 1, *t))
+        p.last().map(|t| (p.len() - 1, if self.ty[n - 1] == ERR { *t } else { self.ty[n - 1] }))
     }
 }
 
@@ -532,6 +532,9 @@ impl Linker<'_, '_, '_> {
                 k = self.c.classes[k as usize].sup
             }
         }
+        // Below a raw type, the method it goes to can be replaced by one that does not replace `m`.
+        let to = self.landing(class, to);
+        let (x, y) = (&self.c.methods[m as usize], &self.c.methods[to as usize]);
         let bridge = Method {
             class: on,
             name: x.name,

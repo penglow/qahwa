@@ -151,6 +151,10 @@ impl Checker<'_, '_> {
                     self.need[n - 1] = ANY_TYPE
                 }
             }
+            Assign if t > T_NULL => {
+                // What the variable or field is kept as, not what the checker knows about it.
+                self.need[n - 1] = self.ty[self.p.tree.before(n - 1)]
+            }
             Cond if t > T_NULL => {
                 let (_, a, b) = self.arms(n);
                 self.at_least(a, t);
