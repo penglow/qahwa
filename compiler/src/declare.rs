@@ -845,8 +845,16 @@ impl Checker<'_, '_> {
             TyName if (W_VAR..=W_PERMITS).contains(&self.word(self.tok(n))) => self.error(E::RestrictedUse, self.tok(n)),
             TyName | TyQual | TyArgs => self.named_type(n),
             TyArray => {
-                let of = self.type_of(n - 1);
-                self.array(of, n)
+                let mut leaf = n;
+                while self.kind(leaf) == TyArray {
+                    leaf -= 1
+                }
+                let mut t = self.type_of(leaf);
+                for m in leaf + 1..=n {
+                    t = self.array(t, m);
+                    self.ty[m] = t
+                }
+                t
             }
             Wild => self.wild(ANY, T_OBJECT),
             k @ (WildExt | WildSup) => {
@@ -925,10 +933,13 @@ impl Checker<'_, '_> {
         self.done(from)
     }
     /// Compares the type arguments in the type `n` with the bounds of their parameters.
-    pub fn validate(&mut self, n: usize) {
+    pub fn validate(&mut self, mut n: usize) {
+        while self.kind(n) == TyArray {
+            n -= 1
+        }
         if !matches!(
             self.kind(n),
-            TyArgs | TyArray | TyQual | WildExt | WildSup | Params | Param | VarParam | TypeParams | TypeParam | Extends | Implements
+            TyArgs | TyQual | WildExt | WildSup | Params | Param | VarParam | TypeParams | TypeParam | Extends | Implements
         ) {
             return;
         }
@@ -1118,6 +1129,9 @@ impl Checker<'_, '_> {
         }
         if self.deep > 200 {
             self.todo("a chain of this many classes", node);
+            // The chain ends here, so that it cannot become a circle later.
+            let x = &mut self.classes[class as usize];
+            (x.state, x.sup) = (2, OBJECT);
             return;
         }
         self.deep += 1;
