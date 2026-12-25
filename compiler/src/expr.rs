@@ -144,14 +144,7 @@ impl Checker<'_, '_> {
                 return t;
             }
         }
-        let t = self.common_type(&types);
-        // Two classes of the JDK share more than ours do.
-        let ours = |t: Ty| matches!(self.types[t as usize], Kind::Class(c) if self.classes[c as usize].library && c != OBJECT);
-        if matches!(self.types[t as usize], Kind::Class(c) if !self.has(c, FACE)) && types.iter().all(|t| ours(*t)) {
-            T_MIXED
-        } else {
-            t
-        }
+        self.common_type(&types)
     }
 
     pub fn expr(&mut self, n: usize) -> Ty {

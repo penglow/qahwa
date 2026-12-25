@@ -134,7 +134,7 @@ impl Checker<'_, '_> {
             c = x.next
         }
         let package = self.p.names.get(package);
-        if package != b"module" && package != b"package" && jdk_has(package, self.p.names.get(name)) {
+        if !matches!(package, b"" | b"module" | b"package") && jdk_has(package, self.p.names.get(name)) {
             return Named::Later;
         }
         Named::None
@@ -485,7 +485,12 @@ impl Checker<'_, '_> {
             self.done(a);
             let v = self.sym[p];
             // Without a bound that can be used nothing is known about its values.
-            self.g.vars[v as usize].upper = if all.is_empty() { ERR } else { self.mix(&all) };
+            self.g.vars[v as usize].upper = match all[..] {
+                [] => ERR,
+                [one] => one,
+                // `Object` stays, because it is what is left at run time.
+                _ => self.made(Kind::Mix(0), &all),
+            };
         }
         for i in from..to {
             // A variable above itself.
@@ -906,6 +911,9 @@ impl Checker<'_, '_> {
     }
     /// Compares the type arguments in the parts of `n` of these kinds with the bounds of their parameters.
     pub fn validate_parts(&mut self, n: usize, kinds: &[u8]) {
+        if self.generic_at.is_none() {
+            return;
+        }
         let (from, to) = self.open(n);
         for &k in kinds {
             for i in from..to {
@@ -1871,7 +1879,8 @@ impl Checker<'_, '_> {
     pub fn clashes(&mut self, m: u32) {
         let x = &self.methods[m as usize];
         let (class, stat, tok) = (x.class, x.flags & STAT != 0, self.tok(x.node));
-        if self.classes[class as usize].library {
+        let y = &self.classes[class as usize];
+        if y.library || y.supers.is_empty() && self.generic_at.is_none() {
             return;
         }
         let mut all = alloc::vec![m];

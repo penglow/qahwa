@@ -9,8 +9,8 @@ java/lang/Float.java
 java/lang/Double.java
 java/lang/Boolean.java
 java/io/Serializable.java
-java/lang/Comparable.java
 java/lang/Cloneable.java
+java/lang/Comparable.java
 java/lang/constant/Constable.java
 java/lang/constant/ConstantDesc.java
 java/lang/Number.java

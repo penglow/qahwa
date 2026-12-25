@@ -36,6 +36,10 @@ pub struct TyVar {
     pub upper: Ty,
 }
 /// More about each type.
+/// Every array is also one of these.
+const T_SERIALIZABLE: Ty = T_OBJECT + 10;
+const T_CLONEABLE: Ty = T_OBJECT + 11;
+
 #[derive(Default, Clone, Copy)]
 pub struct Info {
     /// The next type at the same place of `Generics::table`.
@@ -117,7 +121,7 @@ impl Checker<'_, '_> {
         }
     }
     /// The type that is `k` with these parts, which is made only once.
-    fn made(&mut self, k: Kind, parts: &[Ty]) -> Ty {
+    pub fn made(&mut self, k: Kind, parts: &[Ty]) -> Ty {
         if self.g.table.is_empty() {
             self.g.table.resize(1024, 0)
         }
@@ -167,6 +171,15 @@ impl Checker<'_, '_> {
         self.made(Kind::Of(class, 0), args)
     }
     pub fn wild(&mut self, mode: u8, of: Ty) -> Ty {
+        // A wildcard in the place of a variable inside a wildcard.
+        let (mode, of) = match self.types[of as usize] {
+            Kind::Wild(EXTENDS, of) if mode == EXTENDS => (EXTENDS, of),
+            Kind::Wild(SUPER, of) if mode == SUPER => (SUPER, of),
+            // Everything is above this, but nothing is known to be the same.
+            Kind::Wild(..) if mode == SUPER => (SUPER, T_NULL),
+            Kind::Wild(..) => (ANY, T_OBJECT),
+            _ => (mode, of),
+        };
         if of == ERR { ERR } else { self.made(Kind::Wild(mode, of), &[]) }
     }
     pub fn array_of(&mut self, of: Ty) -> Ty {
@@ -268,6 +281,9 @@ impl Checker<'_, '_> {
     }
     /// The type that is left at run time.
     pub fn erased(&mut self, t: Ty) -> Ty {
+        if self.g.info.get(t as usize).is_none_or(|i| i.marks & GENERIC == 0) {
+            return t;
+        }
         match self.types.get(t as usize) {
             Some(Kind::Of(c, _)) => self.classes[*c as usize].ty,
             Some(Kind::Var(v)) => self.erased(self.g.vars[*v as usize].upper),
@@ -426,6 +442,9 @@ impl Checker<'_, '_> {
             };
             let bound = self.subst(self.g.vars[params[i] as usize].upper, &params, &new);
             let upper = if mode == EXTENDS { self.both(of, bound) } else { bound };
+            if mode == SUPER && self.same(upper, of) {
+                new[i] = of
+            }
             let var = &mut self.g.vars[v as usize];
             var.upper = upper;
             if mode == SUPER {
@@ -434,17 +453,54 @@ impl Checker<'_, '_> {
         }
         self.generic(class, &new)
     }
-    /// The type of values that are both.
+    /// The type of values that are both. Of two types with the same class the one from `a` counts. `ERR` for two
+    /// classes or type variables where neither is above the other: `javac` accepts no value of both.
     pub fn both(&mut self, a: Ty, b: Ty) -> Ty {
         if self.subtype(a, b) {
-            a
-        } else if self.subtype(b, a) {
-            b
-        } else if self.has(self.base(b), FACE) {
-            self.mix(&[a, b])
-        } else {
-            self.mix(&[b, a])
+            return a;
         }
+        if self.subtype(b, a) {
+            return b;
+        }
+        let parts = |c: &Self, t: Ty| {
+            if let Kind::Mix(m) = c.types[t as usize] {
+                c.classes[m as usize].direct.clone()
+            } else {
+                alloc::vec![t]
+            }
+        };
+        let mut all = parts(self, a);
+        for p in parts(self, b) {
+            let class = self.base(p);
+            if matches!(self.types[p as usize], Kind::Var(_)) || !all.iter().any(|q| self.above[self.base(*q) as usize].contains(&class)) {
+                all.push(p)
+            }
+        }
+        let every = all.clone();
+        all.retain(|p| !every.iter().any(|q| q != p && self.subtype(*q, *p)));
+        if all
+            .iter()
+            .filter(|p| matches!(self.types[**p as usize], Kind::Var(_)) || !self.has(self.base(**p), FACE))
+            .count()
+            > 1
+        {
+            return ERR;
+        }
+        let all = self.in_order(&all);
+        self.mix(&all)
+    }
+    /// These types in the order of `javac`: a class first, then those with the longest way up, then by name.
+    fn in_order(&self, all: &[Ty]) -> Vec<Ty> {
+        let place = |t: Ty| {
+            let c = self.base(t);
+            let x = &self.classes[c as usize];
+            (self.has(c, FACE), u32::MAX - x.rank, self.p.names.get(x.package), self.p.names.get(x.name))
+        };
+        let mut sorted: Vec<Ty> = Vec::new();
+        for &t in all {
+            sorted.insert(sorted.iter().position(|s| place(*s) > place(t)).unwrap_or(sorted.len()), t)
+        }
+        sorted
     }
     /// The most special type above `t` that does not mention a variable made for a wildcard.
     pub fn upward(&mut self, t: Ty) -> Ty {
@@ -493,10 +549,13 @@ impl Checker<'_, '_> {
             };
         }
         let up = self.upward(of);
+        if of != a {
+            return self.wild(EXTENDS, up);
+        }
         let v = self.classes[class as usize].params[i];
         let bound = self.g.vars[v as usize].upper;
         let own = self.g.info[bound as usize].marks & VARIES != 0;
-        if up != T_OBJECT && (mode == EXTENDS && a != of || own || !self.subtype(bound, up)) {
+        if up != T_OBJECT && (own || !self.subtype(bound, up)) {
             return self.wild(EXTENDS, up);
         }
         match self.downward(a) {
@@ -510,7 +569,12 @@ impl Checker<'_, '_> {
             return t;
         }
         match self.types[t as usize] {
-            Kind::Var(v) if self.g.vars[v as usize].lower != T_NULL => self.downward(self.g.vars[v as usize].lower),
+            Kind::Var(v) if self.g.vars[v as usize].lower != T_NULL && !self.g.leaving.contains(&v) => {
+                self.g.leaving.push(v);
+                let of = self.downward(self.g.vars[v as usize].lower);
+                self.g.leaving.pop();
+                of
+            }
             Kind::Array(of) => {
                 let of = self.downward(of);
                 self.array_of(of)
@@ -528,6 +592,7 @@ impl Checker<'_, '_> {
         }
         match (self.types[a as usize], self.types[b as usize]) {
             (_, Kind::Class(OBJECT)) => true,
+            (Kind::Array(_), _) if b == T_SERIALIZABLE || b == T_CLONEABLE => true,
             (Kind::Class(a), Kind::Class(b)) => self.above[a as usize].contains(&b),
             (Kind::Array(a), Kind::Array(b)) => self.is_a(a, b),
             _ => false,
@@ -556,6 +621,7 @@ impl Checker<'_, '_> {
         }
         match (self.types[a as usize], self.types[b as usize]) {
             (_, Kind::Class(OBJECT)) => true,
+            (Kind::Array(_), _) if b == T_SERIALIZABLE || b == T_CLONEABLE => true,
             (Kind::Class(a), Kind::Class(b)) => self.above[a as usize].contains(&b),
             (Kind::Array(a), Kind::Array(b)) => self.subtype(a, b),
             // A question that needs its own answer has none.
@@ -664,6 +730,16 @@ impl Checker<'_, '_> {
         match (self.types[a as usize], self.types[b as usize]) {
             (Kind::Array(a), Kind::Array(b)) => self.safe(a, b),
             (Kind::Var(v), _) => self.safe(self.g.vars[v as usize].upper, b),
+            (Kind::Class(x) | Kind::Of(x, _), Kind::Of(c, _)) if !self.above[x as usize].contains(&c) && !self.above[c as usize].contains(&x) => {
+                // What both have above them counts, if there is something.
+                let mut shared = self.above[c as usize].clone();
+                shared.retain(|s| *s != OBJECT && self.above[x as usize].contains(s));
+                !shared.is_empty()
+                    && shared.into_iter().all(|s| {
+                        let (p, q) = (self.super_type(a, s), self.super_type(b, s));
+                        self.all_within(p, q)
+                    })
+            }
             (Kind::Of(x, _), Kind::Of(c, _)) => {
                 // What the arguments of `a` say about those of the other class.
                 let own = self.this_type(c);
@@ -696,17 +772,8 @@ impl Checker<'_, '_> {
             bound != ERR
                 && !match self.types[a as usize] {
                     Kind::Wild(ANY, _) => true,
-                    Kind::Wild(EXTENDS, of) => self.castable(above, of),
-                    Kind::Wild(_, of) => {
-                        let upper = |c: &Self, mut t: Ty| {
-                            while let Kind::Var(v) = c.types[t as usize] {
-                                t = c.g.vars[v as usize].upper
-                            }
-                            t
-                        };
-                        let (low, high) = (upper(self, of), upper(self, above));
-                        of == bound || if low != of { self.castable(low, high) } else { self.subtype(of, high) }
-                    }
+                    Kind::Wild(EXTENDS, of) => self.castable(above, of) && self.both(of, bound) != ERR,
+                    Kind::Wild(_, of) => self.may_be_below(of, bound),
                     _ => self.subtype(a, bound),
                 }
         })?;
@@ -734,10 +801,30 @@ impl Checker<'_, '_> {
         if all.len() == 1 || !self.step() {
             return first;
         }
-        for &p in &all {
-            if all.iter().all(|q| self.subtype(*q, p)) {
+        // A type variable, if the others are variables below it. What a wildcard is above of does not count.
+        for p in &mut all {
+            let end = self.end_of(*p);
+            if end == ERR {
+                return ERR;
+            }
+            if matches!(self.types[end as usize], Kind::Array(_)) {
+                *p = end
+            }
+        }
+        let up = |c: &Self, mut t: Ty, to: Ty| {
+            while let Kind::Var(v) = c.types[t as usize]
+                && t != to
+            {
+                t = c.g.vars[v as usize].upper
+            }
+            t == to
+        };
+        let mut p = all[0];
+        while let Kind::Var(v) = self.types[p as usize] {
+            if all.iter().all(|q| up(self, *q, p)) {
                 return p;
             }
+            p = self.g.vars[v as usize].upper
         }
         let inner: Vec<Ty> = all
             .iter()
@@ -748,33 +835,36 @@ impl Checker<'_, '_> {
             return self.array_of(of);
         }
         if !inner.is_empty() {
-            return T_OBJECT;
+            let any = self.mix(&[T_SERIALIZABLE, T_CLONEABLE]);
+            all.retain(|p| !matches!(self.types[*p as usize], Kind::Array(_)));
+            all.push(any)
         }
+        let first = all[0];
         // The classes that all have above them, without those above another one of them.
         let mut shared = self.above[self.base(first) as usize].clone();
         shared.retain(|c| all.iter().all(|p| self.above[self.base(*p) as usize].contains(c)));
         shared.retain(|c| self.classes[*c as usize].name != NONE);
         let mut lowest = shared.clone();
         lowest.retain(|c| shared.iter().all(|d| d == c || !self.above[*d as usize].contains(c)));
-        // A class first, then those with the longest way up, then by name.
-        lowest.sort_by_key(|c| {
-            let x = &self.classes[*c as usize];
-            (x.flags & FACE != 0, u32::MAX - x.rank, self.p.names.get(x.package), self.p.names.get(x.name))
-        });
+        let lowest: Vec<Ty> = lowest.into_iter().map(|c| self.classes[c as usize].ty).collect();
         let mut types = Vec::new();
-        for c in lowest {
+        for raw in self.in_order(&lowest) {
+            let c = self.base(raw);
             let mut t = self.super_type(first, c);
             for p in &all[1..] {
                 let s = self.super_type(*p, c);
-                t = if self.is_raw(s) || self.is_raw(t) {
-                    self.classes[c as usize].ty
-                } else {
-                    self.joined(t, s)
-                }
+                t = if self.is_raw(s) || self.is_raw(t) { raw } else { self.joined(t, s) }
             }
             types.push(t)
         }
         self.mix(&types)
+    }
+    /// The bound of a type variable that is not one itself. Other types stay.
+    fn end_of(&self, mut t: Ty) -> Ty {
+        while let Kind::Var(v) = self.types[t as usize] {
+            t = self.g.vars[v as usize].upper
+        }
+        t
     }
     /// Two types of one class, as one with wildcards.
     fn joined(&mut self, a: Ty, b: Ty) -> Ty {
@@ -782,11 +872,12 @@ impl Checker<'_, '_> {
         let again = self.g.joining.contains(&(a, b)) || self.g.joining.len() >= 32;
         self.g.joining.push((a, b));
         let (x, y) = (self.args(a).to_vec(), self.args(b).to_vec());
-        let args: Vec<Ty> = x.into_iter().zip(y).map(|(x, y)| self.joined_argument(x, y, again)).collect();
+        let params = self.classes[self.base(a) as usize].params.clone();
+        let args: Vec<Ty> = params.into_iter().zip(x).zip(y).map(|((p, x), y)| self.joined_argument(p, x, y, again)).collect();
         self.g.joining.pop();
         if args.is_empty() { a } else { self.generic(self.base(a), &args) }
     }
-    fn joined_argument(&mut self, a: Ty, b: Ty, again: bool) -> Ty {
+    fn joined_argument(&mut self, param: u32, a: Ty, b: Ty, again: bool) -> Ty {
         if self.within(a, b) {
             return b;
         }
@@ -798,7 +889,7 @@ impl Checker<'_, '_> {
         }
         let above = |c: &Self, t: Ty| match c.types[t as usize] {
             Kind::Wild(EXTENDS, of) => of,
-            Kind::Wild(..) => T_OBJECT,
+            Kind::Wild(..) => c.g.vars[param as usize].upper,
             _ => t,
         };
         let parts = [above(self, a), above(self, b)];
@@ -810,7 +901,9 @@ impl Checker<'_, '_> {
 
     /// Can a cast turn a value of one reference type into the other?
     pub fn castable(&mut self, a: Ty, b: Ty) -> bool {
-        if self.subtype(a, b) || self.subtype(b, a) || self.unchecked(a, b) {
+        let args = |t: Ty| matches!(self.types[self.end_of(t) as usize], Kind::Of(..));
+        // For two types with arguments `javac` does not ask this, and the answer can differ with odd wildcards.
+        if !(args(a) && args(b)) && (self.subtype(a, b) || self.subtype(b, a) || self.unchecked(a, b)) {
             return true;
         }
         if a <= T_NULL || b <= T_NULL || a == T_MIXED || b == T_MIXED {
@@ -826,24 +919,49 @@ impl Checker<'_, '_> {
     }
     fn may_be(&mut self, a: Ty, b: Ty) -> bool {
         match (self.types[a as usize], self.types[b as usize]) {
+            // The place of a variable can have a wildcard.
+            (Kind::Wild(..), _) | (_, Kind::Wild(..)) => false,
             (Kind::Mix(c), _) => self.classes[c as usize].direct.clone().into_iter().all(|p| self.castable(p, b)),
             (_, Kind::Mix(c)) => self.classes[c as usize].direct.clone().into_iter().all(|p| self.castable(a, p)),
             (Kind::Var(v), _) => self.castable(self.g.vars[v as usize].upper, b),
             (_, Kind::Var(v)) => self.castable(a, self.g.vars[v as usize].upper),
             (Kind::Array(a), Kind::Array(b)) => a > T_NULL && b > T_NULL && self.castable(a, b),
             (Kind::Array(_), _) => false,
-            (_, Kind::Array(_)) => a == T_OBJECT,
+            (_, Kind::Array(_)) => self.subtype(b, a),
             _ => {
                 let (x, y) = (self.base(a), self.base(b));
                 let related = self.above[x as usize].contains(&y) || self.above[y as usize].contains(&x);
                 let (face, last) = (self.has(x, FACE) || self.has(y, FACE), self.has(x, FIN) || self.has(y, FIN));
-                (related || face && !last) && !self.apart_above(a, b)
+                if self.above[x as usize].contains(&y) {
+                    !self.never(a, b)
+                } else if related {
+                    !self.never(b, a)
+                } else {
+                    face && !last && !self.apart_above(a, b)
+                }
             }
         }
     }
+    /// Is no object of type `a` one of type `b`, whose class is the same or above that of `a`?
+    fn never(&mut self, a: Ty, b: Ty) -> bool {
+        let (x, y) = (self.base(a), self.base(b));
+        if self.is_raw(a) || self.args(b).is_empty() {
+            return false;
+        }
+        let own = self.this_type(x);
+        let (pattern, found) = (self.super_type(own, y), self.super_type(a, y));
+        let (pattern, found, wanted) = (self.args(pattern).to_vec(), self.args(found).to_vec(), self.args(b).to_vec());
+        (0..wanted.len()).any(|i| {
+            if self.g.info[pattern[i] as usize].marks & VARIES != 0 {
+                return self.distinct(found[i], wanted[i]);
+            }
+            // The class has this argument for good.
+            let loose = self.loose_argument(wanted[i]);
+            !self.within(found[i], wanted[i]) && !self.within(found[i], loose)
+        })
+    }
     /// Do two types have the same generic class above them with arguments that cannot be the same?
     fn apart_above(&mut self, a: Ty, b: Ty) -> bool {
-        let (a, b) = (self.capture(a), self.capture(b));
         let (x, y) = (self.base(a), self.base(b));
         for i in 0..self.above[x as usize].len() {
             let c = self.above[x as usize][i];
@@ -859,13 +977,71 @@ impl Checker<'_, '_> {
         false
     }
     fn distinct(&mut self, a: Ty, b: Ty) -> bool {
-        if self.same(a, b) {
-            return false;
+        match (self.types[a as usize], self.types[b as usize]) {
+            (Kind::Wild(ANY, _), _) | (_, Kind::Wild(ANY, _)) | (Kind::Wild(SUPER, _), Kind::Wild(SUPER, _)) => false,
+            (Kind::Wild(_, T_NULL), _) | (_, Kind::Wild(_, T_NULL)) => true,
+            (Kind::Wild(EXTENDS, a), Kind::Wild(EXTENDS, b)) => !self.castable(a, b),
+            (Kind::Wild(EXTENDS, a), Kind::Wild(_, b)) | (Kind::Wild(_, b), Kind::Wild(_, a)) => !self.may_be_below(b, a),
+            (Kind::Wild(EXTENDS, a), _) => !self.may_be_below(b, a),
+            (Kind::Wild(_, a), _) => !self.may_be_below(a, b),
+            (_, Kind::Wild(EXTENDS, b)) => !self.may_be_below(a, b),
+            (_, Kind::Wild(_, b)) => !self.may_be_below(b, a),
+            _ => !self.may_be_below(a, b) || !self.may_be_below(b, a),
         }
-        let open = |c: &Self, t: Ty| matches!(c.types[t as usize], Kind::Var(_) | Kind::Wild(..));
-        if !open(self, a) && !open(self, b) {
+    }
+    /// Can `a` be a subtype of `b`, for some choice of the type variables?
+    fn may_be_below(&mut self, a: Ty, b: Ty) -> bool {
+        if a == b {
             return true;
         }
-        !self.castable(a, b)
+        let high = self.loosened(b);
+        if let Kind::Var(v) = self.types[a as usize] {
+            return self.castable(self.g.vars[v as usize].upper, high);
+        }
+        self.subtype(a, high)
+    }
+    /// The bound of a type variable, with wildcards in the place of the variables in it. Other types stay.
+    fn loosened(&mut self, t: Ty) -> Ty {
+        let u = self.end_of(t);
+        if u == t { t } else { self.without_variables(u) }
+    }
+    fn without_variables(&mut self, t: Ty) -> Ty {
+        let Kind::Of(c, _) = self.types[t as usize] else { return t };
+        let mut args = self.args(t).to_vec();
+        for a in &mut args {
+            *a = self.loose_argument(*a)
+        }
+        self.generic(c, &args)
+    }
+    fn loose_argument(&mut self, a: Ty) -> Ty {
+        if self.g.info[a as usize].marks & VARIES == 0 {
+            return a;
+        }
+        match self.types[a as usize] {
+            Kind::Var(v) => {
+                let upper = self.g.vars[v as usize].upper;
+                let of = if self.g.leaving.contains(&v) || self.subst(upper, &[v], &[T_OBJECT]) != upper {
+                    self.erased(a)
+                } else {
+                    self.g.leaving.push(v);
+                    let of = self.loose_argument(upper);
+                    self.g.leaving.pop();
+                    of
+                };
+                self.wild(EXTENDS, of)
+            }
+            Kind::Wild(SUPER, of) => {
+                if let Kind::Var(_) = self.types[of as usize] {
+                    return self.wild(ANY, T_OBJECT);
+                }
+                let of = self.without_variables(of);
+                self.wild(SUPER, of)
+            }
+            Kind::Wild(EXTENDS, of) => {
+                let of = self.loose_argument(of);
+                self.wild(EXTENDS, of)
+            }
+            _ => self.without_variables(a),
+        }
     }
 }
