@@ -36,7 +36,7 @@ GROUPS = [
     },
     {"crashes": f"tools/fuzz/crash {600 if LONG else 5}"},
     {"programs": f"tools/fuzz/programs.py {600 if LONG else 5}"},
-    {"generics": f"tools/fuzz/generics.py {600 if LONG else 5} {random.randrange(10**6)}"},
+    {"generics": f"tools/fuzz/generics.py {600 if LONG else 5} {random.randrange(10**6) if LONG else 1}"},
     {"objects": f"tools/fuzz/objects.py {600 if LONG else 5} {random.randrange(10**6)} 0"},
 ]
 
