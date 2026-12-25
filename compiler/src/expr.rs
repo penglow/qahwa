@@ -25,8 +25,16 @@ impl Checker<'_, '_> {
         match self.kind(n) {
             SwitchExpr => {
                 let mut ok = true;
+                let before = self.p.errors.len();
                 for v in self.results(n) {
                     ok &= self.fit(v, to)
+                }
+                // `javac` compares each result when it comes to it, before it looks at the code after it.
+                let end = self.pos(self.p.toks.val(self.tok(self.p.tree.before_all(n) + 1)) as usize);
+                for i in before..self.p.errors.len() {
+                    let at = self.p.errors[i].1;
+                    let place = self.p.errors[..i].iter().position(|e| e.1 > at && e.1 < end).unwrap_or(i);
+                    self.p.errors[place..=i].rotate_right(1)
                 }
                 self.ty[n] = to;
                 return ok;
@@ -360,7 +368,10 @@ impl Checker<'_, '_> {
             _ => self.results(n),
         };
         match parts.into_iter().find(|p| self.ty[*p] == T_VOID) {
-            Some(p) => self.error_at(E::VoidHere, p),
+            Some(p) => {
+                self.error_before(E::VoidHere, p);
+                ERR
+            }
             None => self.todo("a value of several types", n),
         }
     }
