@@ -298,7 +298,7 @@ The native build should be 2 to 3 times faster, as the parser is.
 
 For the WebAssembly build, uncompressed.
 
-The target was 300 KB until 2026-12-24, when Abdullah set 400 KB ([decision 18](decisions.md)). The budget of each part, next to what it takes now, is in [milestone-2.md](milestone-2.md).
+The target was 300 KB until 2026-12-24, when Abdullah set 400 KB, and 500 KB since 2026-12-25 ([decision 18](decisions.md)). The budget of each part, next to what it takes now, is in [milestone-2.md](milestone-2.md).
 
 Rust settings: `opt-level = "s"`, one code unit, link-time optimization, stop on panic. Compiling the parser for three tree types made it 4.3 times bigger, so no large generic code ([E6](research/e6-small-fast-rust.md)).
 
