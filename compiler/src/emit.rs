@@ -87,6 +87,8 @@ pub struct Emitter<'c, 'p, 'a> {
     pub code: Vec<u8>,
     locals: Vec<W>,
     pub params: u32,
+    /// How many of them, at the start of a `new`, are for hidden fields.
+    first: u32,
     /// Locals whose scope has ended, by type.
     free: Vec<(W, u32)>,
     pub scope: Vec<(W, u32)>,
@@ -151,6 +153,7 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         code: Vec::new(),
         locals: Vec::new(),
         params: 0,
+        first: 0,
         free: Vec::new(),
         scope: Vec::new(),
         depth: 0,
@@ -550,6 +553,7 @@ impl Emitter<'_, '_, '_> {
         (self.last_set.1, self.last_rest.1) = (usize::MAX, usize::MAX);
         self.depth = 0;
         self.params = 0;
+        self.first = 0;
         self.class = NONE;
         self.creates = false;
         self.places = 0;
@@ -603,6 +607,12 @@ impl Emitter<'_, '_, '_> {
                 sig.0.pop();
                 let own = SOLID | REF | self.s.types.class(self.c, class);
                 sig.1.push(own);
+                let hidden: Vec<Ty> = self.c.classes[class as usize].hidden.iter().map(|h| self.c.fields[h.1 as usize].ty).collect();
+                self.first = hidden.len() as u32;
+                for (i, t) in hidden.into_iter().enumerate() {
+                    let w = self.wasm(t);
+                    sig.0.insert(i, w)
+                }
                 self.params = sig.0.len() as u32;
                 self.begin(m);
                 self.creates = true;
@@ -611,7 +621,7 @@ impl Emitter<'_, '_, '_> {
                 self.allocate(class);
                 self.arg(LOCAL_SET, self.this);
                 if self.l.method[m as usize] != NONE {
-                    for i in 0..self.params {
+                    for i in self.first..self.params {
                         self.arg(LOCAL_GET, i)
                     }
                     self.arg(LOCAL_GET, self.this);
@@ -718,7 +728,7 @@ impl Emitter<'_, '_, '_> {
         self.ret = x.ret;
         self.places = u32::from(x.flags & STAT == 0);
         for (i, v) in self.c.parameters(m).into_iter().enumerate() {
-            self.c.locals[v].slot = i as u32;
+            self.c.locals[v].slot = self.first + i as u32;
             self.places += places(self.c.locals[v].ty);
             self.fixed[v] = true;
         }
@@ -738,11 +748,18 @@ impl Emitter<'_, '_, '_> {
             let x = &self.c.classes[class as usize];
             self.mark = body.map_or(x.tok.saturating_sub(usize::from(!x.implicit)), |b| self.c.tok(b));
             let above = self.c.methods[s as usize].class;
+            self.supers(above, None);
             if !self.l.plain[above as usize] {
                 // Its only parameter can be one that takes any number of arguments.
-                for t in self.c.types_of(s).to_vec() {
+                let types = self.c.types_of(s).to_vec();
+                if types.len() > self.c.types_of(m).len() {
                     self.int(0);
-                    self.new_array(t);
+                    self.new_array(types[0]);
+                } else {
+                    // An anonymous class passes everything on.
+                    for i in 0..types.len() as u32 {
+                        self.arg(LOCAL_GET, self.first + i)
+                    }
                 }
                 self.arg(LOCAL_GET, self.this);
                 self.call_method(s);
@@ -752,13 +769,17 @@ impl Emitter<'_, '_, '_> {
             self.fields_first(class)
         }
         let Some(body) = body else { return };
+        self.c.making = m;
         let depth = (self.scope.len(), self.places);
         for n in self.children(body) {
             self.stat(n);
             if call == Some(n.wrapping_sub(1)) && self.c.p.toks.kind(self.c.tok(n - 1)) == SUPER {
-                self.fields_first(class)
+                self.c.making = NONE;
+                self.fields_first(class);
+                self.c.making = m
             }
         }
+        self.c.making = NONE;
         self.leave(depth.0);
         self.places = depth.1;
     }
@@ -1030,7 +1051,7 @@ impl Emitter<'_, '_, '_> {
     }
     /// Notes the variables that never change, and those with arrays that a loop looks into again and again.
     fn loops(&mut self, root: usize) {
-        for n in root + 1 - self.c.p.tree.size(root)..=root {
+        for n in self.c.code_in(root) {
             let first = n + 1 - self.c.p.tree.size(n);
             match self.c.kind(n) {
                 VarDecl => {
@@ -1074,7 +1095,7 @@ impl Emitter<'_, '_, '_> {
                             _ => continue,
                         };
                         let s = self.c.sym[a] as usize;
-                        if self.c.kind(a) == Name && s < self.changed.len() && self.changed[s] < first {
+                        if self.c.kind(a) == Name && s < self.changed.len() && !self.is_captured(s as u32) && self.changed[s] < first {
                             self.raws[s] = 0
                         }
                     }
@@ -1569,7 +1590,7 @@ impl Emitter<'_, '_, '_> {
         let k = self.c.kind(n);
         match k {
             LitNull => self.code.extend_from_slice(&[REF_NULL, NULLREF as u8]),
-            This => self.arg(LOCAL_GET, self.this),
+            This => self.own_or_outer(n, true),
             New => self.create(n),
             NewArray | ArrayInit => self.array_value(n),
             Index => self.element(n),
@@ -1582,7 +1603,7 @@ impl Emitter<'_, '_, '_> {
                 } else if s & FIELD != 0 {
                     self.read_field(n, s & !FIELD)
                 } else {
-                    self.arg(LOCAL_GET, self.c.locals[s as usize].slot);
+                    self.variable(s);
                 }
             }
             Call => self.invoke(n),

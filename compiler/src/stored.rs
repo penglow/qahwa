@@ -370,6 +370,7 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
             name,
             ty,
             flags,
+            class: self.class,
             ..Var::default()
         });
         self.push(kind, 0, from, ERR, id);
@@ -444,6 +445,7 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
             name,
             ty,
             flags: if op == O_VAR { 0 } else { HAS_INIT },
+            class: self.class,
             ..Var::default()
         });
         if op != O_VAR {

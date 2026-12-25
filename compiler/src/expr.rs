@@ -3,7 +3,7 @@ use crate::check::*;
 use crate::errors::Error as E;
 use crate::fold::*;
 use crate::literal::{Value, modified_len, utf16_len};
-use crate::resolve::{Fits, Given, Place};
+use crate::resolve::{Fits, Given, Place, Seen};
 use crate::tok::*;
 use crate::tree::*;
 use alloc::vec::Vec;
@@ -29,7 +29,8 @@ impl Checker<'_, '_> {
             self.fit_parts(n, to);
             self.sort_errors(first, before, u32::MAX);
         }
-        self.undo(mark)
+        self.undo(mark);
+        self.bodies()
     }
     /// Moves the errors from `before` on in front of those since `first` that stand behind them, up to `end`.
     fn sort_errors(&mut self, first: usize, before: usize, end: u32) {
@@ -230,10 +231,10 @@ impl Checker<'_, '_> {
             This => {
                 if self.p.tree.size(n) == 1 {
                     let c = self.env.class;
-                    self.this_of(c, self.tok(n))
+                    self.this_of(c, self.tok(n), n)
                 } else {
                     match self.type_site(n - 1, false) {
-                        Place::Class(c) => self.this_of(c, self.tok(n) - 1),
+                        Place::Class(c) => self.this_of(c, self.tok(n) - 1, n),
                         _ => ERR,
                     }
                 }
@@ -428,6 +429,7 @@ impl Checker<'_, '_> {
             self.cannot_apply(n);
             self.ty[n] = ERR
         }
+        self.bodies();
         match self.ty[n] {
             T_MIXED => self.unnamed(n),
             t => t,
@@ -482,8 +484,8 @@ impl Checker<'_, '_> {
 
     /// The place of the `<>` if `n` is a `new C<>()`.
     pub fn diamond(&self, n: usize) -> usize {
-        let ty = if self.kind(n) == New && self.kind(n - 1) == Args {
-            self.p.tree.before(n - 1)
+        let ty = if self.kind(n) == New && self.kind(self.args_of(n)) == Args {
+            self.p.tree.before(self.args_of(n))
         } else {
             return NOWHERE;
         };
@@ -511,63 +513,290 @@ impl Checker<'_, '_> {
 
     fn create(&mut self, n: usize) -> Ty {
         let (from, to) = self.open(n);
-        let mut i = from;
-        let mut plain = true;
+        let nodes = self.kids[from..to].to_vec();
+        self.done(from);
+        let mut i = 0;
+        let outer = self.outer_object(n);
+        i += usize::from(outer.is_some());
         // Type arguments for the constructor.
-        let given = if self.kind(self.kids[i]) == TyArgs && i + 2 < to && self.kind(self.kids[i + 1]) != Args {
-            i += 1;
-            self.kids[i - 1]
-        } else {
-            NOWHERE
-        };
-        while !matches!(self.kind(self.kids[i]), TyName | TyQual | TyArgs | TyPrim) && i + 1 < to {
-            // An outer object.
-            plain = false;
+        let mut given = NOWHERE;
+        if self.kind(nodes[i]) == TyArgs && nodes.get(i + 1).is_some_and(|k| self.kind(*k) != Args) {
+            given = nodes[i];
             i += 1
         }
-        let ty = self.kids[i];
-        let nodes: Vec<usize> = self.kids[i + 1..to].to_vec();
-        self.done(from);
-        let Some(&args) = nodes.first().filter(|a| plain && nodes.len() == 1 && self.kind(**a) == Args) else {
-            return self.todo("anonymous and inner classes", n);
+        let (Some(&ty), Some(&args)) = (nodes.get(i), nodes.get(i + 1)) else {
+            return self.todo("this expression", n);
         };
+        let body = nodes.get(i + 2).copied();
         let diamond = self.kind(ty) == TyArgs && self.kind(ty - 1) == Diamond;
-        let mut t = if diamond {
-            self.gate(ty);
-            self.type_of(self.p.tree.before(ty - 1))
-        } else {
-            self.type_of(ty)
+        let mut t = match outer {
+            Some(q) => {
+                let on = self.known(q);
+                self.inner_type(n, ty, q, on, diamond)
+            }
+            None if diamond => {
+                self.gate(ty);
+                self.type_of(self.p.tree.before(ty - 1))
+            }
+            None => self.type_of(ty),
         };
         self.validate(ty);
         if matches!(self.types[t as usize], Kind::Var(_)) || self.has_wildcard(ty) {
             t = self.error(E::TypeNeeded, self.type_place(ty))
         }
+        let tok = self.tok(n);
+        if let Kind::Class(c) | Kind::Of(c, _) = self.types[t as usize] {
+            self.captured_by(c, outer.is_none(), tok)
+        }
         let (args, wrong, held) = self.arguments(args);
         let given = self.given(given);
-        let t = self.create_class(n, t, &args, wrong, Given { diamond, ..given });
+        let mut t = self.create_class(n, t, &args, wrong, Given { diamond, ..given });
         self.report(held);
+        if let Some(b) = body
+            && t != ERR
+        {
+            self.pending.push(n);
+            self.sym[b] = NONE;
+            if !self.is_open(t) {
+                self.ty[n] = t;
+                self.bodies();
+                t = self.ty[n]
+            }
+        }
         t
+    }
+    /// The type of `new`, `q.new n`, where `q` is of the type `on`.
+    fn inner_type(&mut self, new: usize, n: usize, q: usize, on: Ty, diamond: bool) -> Ty {
+        let (from, to) = self.open(n);
+        let parts = self.kids[from..to].to_vec();
+        self.done(from);
+        let (name, body) = (parts.first().copied().unwrap_or(n), self.kind(new - 1) == Body);
+        let tok = self.tok(name);
+        if on == ERR {
+            return ERR;
+        }
+        if primitive(on) || self.base(on) == NONE {
+            return if primitive(on) {
+                self.error_at(E::TypeNeeded, q)
+            } else {
+                self.error(E::CannotResolve, tok)
+            };
+        }
+        let class = match self.inside(Place::Class(self.base(on)), self.word(tok), tok, false) {
+            Place::Class(c) => c,
+            Place::Later => return self.todo("this class of the library", n),
+            _ => return ERR,
+        };
+        if self.has(class, STAT) {
+            return self.error_at(
+                if body && self.has(class, FACE) {
+                    E::InterfaceWithOuter
+                } else {
+                    E::StaticWithOuter
+                },
+                q,
+            );
+        }
+        let on = self.capture(on);
+        let around = self.super_type(on, self.classes[class as usize].outer);
+        let mut args = Vec::new();
+        if !diamond {
+            for &a in parts.iter().skip(1) {
+                let t = self.type_of(a);
+                args.push(if primitive(t) { self.error(E::TypeNeeded, self.tok(a)) } else { t })
+            }
+        }
+        let own = self.classes[class as usize].own;
+        if args.len() != own && self.kind(n) == TyArgs && !diamond {
+            return self.error(if own == 0 { E::NoTypeParameters } else { E::TypeCount }, self.tok(new));
+        }
+        args.extend(self.args(around).to_vec());
+        let whole = args.len() == self.classes[class as usize].params.len();
+        let t = if whole { self.generic(class, &args) } else { self.classes[class as usize].ty };
+        self.ty[n] = t;
+        t
+    }
+    /// The new object of `class` needs the variables of the method around it, which must be in reach, and if it is
+    /// `alone`, without `outer.` in front, an outer object.
+    fn captured_by(&mut self, class: u32, alone: bool, tok: usize) {
+        if self.in_method(class) && !self.has(class, STAT) {
+            let mut l = self.here();
+            while l.class != NONE && l.code != self.classes[class as usize].place.code {
+                l = self.outward(l)
+            }
+            if l.cut {
+                self.error(E::LocalFromStatic, tok);
+                return;
+            }
+        }
+        if alone && !self.has(class, FACE) {
+            self.needs_outer(class, self.here(), tok)
+        }
+        self.keep_vars(class, self.here())
     }
     fn create_class(&mut self, n: usize, t: Ty, args: &[usize], wrong: bool, given: Given) -> Ty {
         let (Kind::Class(c) | Kind::Of(c, _)) = self.types[t as usize] else {
             return ERR;
         };
-        let outer = self.classes[c as usize].outer;
-        if outer != NONE && self.classes[outer as usize].implicit && !self.has(c, STAT) && self.env.stat {
-            return self.error(E::NonStatic, self.tok(n));
-        }
-        if self.has(c, ABS) {
+        let body = self.kind(n - 1) == Body;
+        if self.has(c, ABS) && !body {
             return self.error(E::CannotCreate, self.tok(n));
         }
         if given.diamond && self.classes[c as usize].params.is_empty() {
             return self.error(E::CannotApplyDiamond, self.diamond(n));
         }
+        let mut t = if given.diamond { self.this_type(c) } else { t };
+        if body && self.has(c, FACE) {
+            if !args.is_empty() || wrong {
+                let first = args.first().copied().unwrap_or(n);
+                return self.error_at(E::InterfaceArguments, first);
+            }
+            if !given.types.is_empty() {
+                let first = n + 1 - self.p.tree.size(n);
+                return self.error(E::InterfaceTypeArguments, self.tok(first));
+            }
+        }
         // With a wrong argument `javac` still looks for a constructor, but says nothing.
         let before = if wrong { self.p.errors.len() } else { usize::MAX };
-        let t = if given.diamond { self.this_type(c) } else { t };
-        let found = self.find_constructor(t, args, self.tok(n), n, &given);
+        let found = if body && self.has(c, FACE) {
+            self.interface_type(n, &mut t, given.diamond)
+        } else {
+            self.find_constructor(t, args, self.tok(n), n, &given).map(|s| s.gives)
+        };
         self.p.errors.truncate(before);
-        if wrong && given.diamond { ERR } else { found.map_or(ERR, |s| s.gives) }
+        if wrong && given.diamond { ERR } else { found.unwrap_or(ERR) }
+    }
+    /// The type of a `new I() { ... }`, as if the interface had a constructor.
+    fn interface_type(&mut self, n: usize, t: &mut Ty, diamond: bool) -> Option<Ty> {
+        let init = self.words.init;
+        let mut m = self.method_of[init as usize];
+        while m != NONE && self.methods[m as usize].class != OBJECT {
+            m = self.methods[m as usize].next
+        }
+        self.sym[n] = m;
+        if !diamond {
+            return Some(*t);
+        }
+        let class = self.base(*t);
+        let vars = self.classes[class as usize].params[..self.classes[class as usize].own].to_vec();
+        let seen = Seen {
+            m,
+            params: (0, 0),
+            ret: *t,
+            on: *t,
+            vars: (0, 0),
+            asks: (0, 0),
+            gives: *t,
+        };
+        let seen = self.opened(seen, &vars);
+        self.begin(seen);
+        Some(seen.gives)
+    }
+    /// Checks the bodies of the `new C(...) { ... }` whose types are known.
+    pub fn bodies(&mut self) {
+        let mut i = 0;
+        while let Some(&n) = self.pending.get(i) {
+            let t = self.ty[n];
+            if self.is_open(t) {
+                i += 1;
+                continue;
+            }
+            self.pending.remove(i);
+            if t != ERR && self.sym[n] != NONE {
+                self.ty[n] = self.anonymous(n, t)
+            }
+        }
+    }
+    /// Has the type a part that no program can write?
+    fn unnamed_parts(&self, t: Ty) -> bool {
+        match self.types[t as usize] {
+            Kind::Mix(_) => true,
+            Kind::Var(v) => self.g.vars[v as usize].name == NONE,
+            Kind::Array(of) | Kind::Wild(_, of) => self.unnamed_parts(of),
+            Kind::Of(..) => self.args(t).iter().any(|a| self.unnamed_parts(*a)),
+            _ => false,
+        }
+    }
+    /// Makes the class of `n`, which extends or implements the type `t`, and checks it. Returns its type.
+    fn anonymous(&mut self, n: usize, t: Ty) -> Ty {
+        let (b, above) = (n - 1, self.base(t));
+        let (place, name) = (self.here(), self.words.empty);
+        let mut body = Vec::new();
+        self.p.tree.children(b, &mut body);
+        let interface = self.has(above, FACE);
+        if self.has(above, FIN) {
+            return self.error(E::FinalClass, self.type_place(self.p.tree.before(self.args_of(n))));
+        }
+        if self.diamond(n) != NOWHERE
+            && self
+                .args(t)
+                .iter()
+                .any(|a| !matches!(self.types[*a as usize], Kind::Var(_)) && self.unnamed_parts(*a))
+        {
+            return self.error(E::CannotApplyDiamond, self.diamond(n));
+        }
+        let (outer, file) = (place.class, self.env.file);
+        let id = self.new_class(Class {
+            name,
+            package: self.imports[file].package,
+            tok: self.tok(b) + 1,
+            node: b,
+            file,
+            outer,
+            params: if place.stat { Vec::new() } else { self.classes[outer as usize].params.clone() },
+            place,
+            vars: self.env.vars.clone(),
+            number: self.next_number(outer, name),
+            sup: if interface { OBJECT } else { above },
+            interfaces: if interface { alloc::vec![above] } else { Vec::new() },
+            direct: if interface {
+                alloc::vec![self.classes[OBJECT as usize].ty, t]
+            } else {
+                alloc::vec![t]
+            },
+            diamond: self.diamond(n) != NOWHERE,
+            state: 2,
+            ..Class::default()
+        });
+        self.sym[b] = id;
+        self.above[id as usize] = self.all_above(id);
+        self.classes[id as usize].rank = self.rank(id);
+        self.set_supers(id);
+        if self.inner(id) {
+            self.hide_in(id, OUTER, self.classes[outer as usize].ty)
+        }
+        if self.outer_object(n).is_some() {
+            let around = self.classes[above as usize].outer;
+            self.hide_in(id, ABOVE, self.classes[around as usize].ty)
+        }
+        for &m in &body {
+            if matches!(self.kind(m), Class | Interface | Enum | Record | AnnoType) {
+                self.enter(m, file, Level { class: id, ..Level::default() })
+            }
+        }
+        self.classes[id as usize].body = body;
+        let made = core::mem::replace(&mut self.sym[n], NONE);
+        self.nested(|c| {
+            for m in c.classes[id as usize].body.clone() {
+                if matches!(c.kind(m), Class | Interface) && c.sym[m] != NONE {
+                    c.headers(c.sym[m])
+                }
+            }
+            c.members(id);
+            c.read_members();
+            // Its constructor passes everything on.
+            let last = c.classes[id as usize].members.1 - 1;
+            if let Member::Method(m) = c.members[last] {
+                let x = &c.methods[made as usize];
+                let (params, full, variable) = (x.params, x.full, x.flags & VARIABLE);
+                let x = &mut c.methods[m as usize];
+                (x.params, x.full, x.sup, x.checked) = (params, full, Some(made), true);
+                x.flags |= variable;
+                c.sym[n] = m
+            }
+            c.class(id)
+        });
+        self.this_type(id)
     }
     fn create_array(&mut self, n: usize) -> Ty {
         let (from, to) = self.open(n);
@@ -724,7 +953,7 @@ impl Checker<'_, '_> {
         // counts by its simple name or as `this.x`, where its own class sets up its fields.
         let own = named || self.kind(n - 1) == This && self.p.tree.size(n - 1) == 1;
         let place = (self.env.init || self.env.ctor) && v.class == self.env.class && (v.flags & STAT != 0) == self.env.stat;
-        let blank = v.flags & HAS_INIT == 0 && (s & FIELD == 0 || own && place);
+        let blank = v.flags & HAS_INIT == 0 && if s & FIELD == 0 { v.code == self.env.code } else { own && place };
         if v.flags & FIN != 0 && !blank {
             self.error_at(E::AssignFinal, n);
         }

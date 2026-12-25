@@ -1983,6 +1983,7 @@ impl P<'_> {
     }
     fn creator(&mut self, m: usize) {
         let t = self.i;
+        let outer = self.b.len() > m;
         self.bump();
         if self.k == LT {
             let a = self.b.len();
@@ -1990,6 +1991,10 @@ impl P<'_> {
         }
         if self.k != IDENT && self.k != AT && !self.flag(PRIM) {
             return self.no_name();
+        }
+        if outer && self.peek(1) == DOT {
+            self.bump();
+            return self.fail(E::Expected);
         }
         self.ty_no_dims();
         if self.k == LPAREN {

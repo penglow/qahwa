@@ -168,7 +168,7 @@ impl Checker<'_, '_> {
             }
             Call | New if self.sym[n] != NONE => {
                 let m = self.sym[n];
-                let args = self.children(n - 1);
+                let args = self.children(self.args_of(n));
                 let types = self.types_of(m).to_vec();
                 let spread = self.spread(n);
                 for (i, a) in args.into_iter().enumerate() {
@@ -179,10 +179,15 @@ impl Checker<'_, '_> {
                     self.at_least(a, to)
                 }
                 let x = &self.methods[m as usize];
-                let (class, stat) = (x.class, x.flags & STAT != 0);
-                if k == Call
-                    && let Some(q) = self.qualifier_of(n)
-                {
+                let (mut class, stat) = (x.class, x.flags & STAT != 0);
+                let q = if k == Call { self.qualifier_of(n) } else { self.outer_object(n) };
+                if let Some(q) = q {
+                    if self.kind(n - 1) == Body {
+                        class = self.classes[class as usize].sup
+                    }
+                    if k == New || self.is_constructor_call(n) {
+                        class = self.classes[class as usize].outer
+                    }
                     self.object(q, class, stat)
                 }
             }

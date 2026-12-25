@@ -200,4 +200,14 @@ errors! {
     ResultsOfOne "incompatible.diff.ret.same.type";
     TwoBodies "concrete.inheritance.conflict";
     UnassignedDefault "var.not.initialized.in.default.constructor";
+    OuterNeeded "encl.class.required";
+    OuterOfStatic "illegal.qual.not.icls";
+    StaticWithOuter "qualified.new.of.static.class";
+    OuterInScope "no.encl.instance.of.type.in.scope";
+    LocalFromStatic "local.cant.be.inst.static";
+    InterfaceWithOuter "anon.class.impl.intf.no.qual.for.new";
+    InterfaceArguments "anon.class.impl.intf.no.args";
+    InterfaceTypeArguments "anon.class.impl.intf.no.typeargs";
+    DiamondMethod "anonymous.diamond.method.does.not.override.superclass";
+    NotFinal "cant.ref.non.effectively.final.var";
 }

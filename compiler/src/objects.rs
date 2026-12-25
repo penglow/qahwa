@@ -55,6 +55,9 @@ impl Checker<'_, '_> {
         if x.outer != NONE {
             full = self.full_name(x.outer);
             full.push(b'$');
+            if x.number > 0 {
+                full.extend(crate::num::integer(x.number as i64))
+            }
         } else if x.package != NONE {
             full.extend_from_slice(self.p.names.get(x.package));
             full.push(b'.');
@@ -147,7 +150,7 @@ impl Checker<'_, '_> {
     fn call_type(&self, n: usize, class: u32) -> Ty {
         let owner = self.methods[self.sym[n] as usize].class;
         let on = match self.qualifier_of(n) {
-            None if self.above[class as usize].contains(&owner) => class,
+            None if self.above[self.level(n).unwrap_or(class) as usize].contains(&owner) => self.level(n).unwrap_or(class),
             Some(q) if self.is_value(q) => return self.ty[q],
             Some(q) => self.site_at(q).unwrap_or(owner),
             None => owner,
@@ -220,6 +223,36 @@ impl Checker<'_, '_> {
         }
         if class == NONE { of } else { class }
     }
+    /// How the code of `class` reaches the object of the class `to` around it.
+    fn shown_outer(&self, class: u32, to: u32, deep: u32) -> Option<Vec<u8>> {
+        if deep == 0 {
+            return None;
+        }
+        if class == to {
+            return Some(b"this".to_vec());
+        }
+        let (mut last, mut next) = (class, self.classes[class as usize].outer);
+        while next != to {
+            (last, next) = (next, self.classes[next as usize].outer);
+            if next == NONE {
+                return None;
+            }
+        }
+        // A constructor has it as a parameter.
+        let given = last == class && self.making != NONE;
+        let mut text = if given { None } else { self.shown_outer(class, last, deep - 1) }.unwrap_or_default();
+        if !text.is_empty() {
+            text.push(b'.')
+        }
+        text.extend_from_slice(b"this$");
+        let mut levels = 0;
+        while self.inner(next) {
+            levels += 1;
+            next = self.classes[next as usize].outer
+        }
+        text.extend(crate::num::integer(levels));
+        Some(text)
+    }
     /// The code that makes `n`, as the JVM describes it in the message about a null, with at most `deep`
     /// parts. `None` where it cannot say. The values of the nodes in `hidden` are in variables without names.
     fn describe(&self, n: usize, class: u32, deep: u32, hidden: &[(usize, u32)]) -> Option<Vec<u8>> {
@@ -237,26 +270,38 @@ impl Checker<'_, '_> {
         let name = |sym: u32| self.p.names.get(self.var(sym).name);
         let mut text = match self.kind(n) {
             LitNull => return Some(b"null".to_vec()),
-            This => return Some(b"this".to_vec()),
+            This => return self.shown_outer(class, self.level(n).unwrap_or(class), deep),
             Name | NameLv | FieldGet => {
                 let s = self.sym[n];
                 if s >= LENGTH {
                     return None;
                 }
                 if s & FIELD == 0 {
-                    return Some(name(s).to_vec());
+                    if self.locals[s as usize].class == class {
+                        return Some(name(s).to_vec());
+                    }
+                    if self.making != NONE {
+                        let held = &self.classes[class as usize].hidden;
+                        let outer = held.iter().filter(|h| h.0 >= ABOVE).count();
+                        let before = held.iter().take_while(|h| h.0 != s).filter(|h| h.0 < ABOVE).count();
+                        let place = outer + self.types_of(self.making).len() + before + 1;
+                        return Some([b"<parameter", &crate::num::integer(place as i64)[..], b">"].concat());
+                    }
+                    let mut text = if deep > 1 { b"this.val$".to_vec() } else { b"val$".to_vec() };
+                    text.extend_from_slice(name(s));
+                    return Some(text);
                 }
                 let f = &self.fields[(s & !FIELD) as usize];
                 let mut text = if f.flags & STAT != 0 {
                     Some(self.shown_class(self.named_class(n, f.class, class)))
                 } else if self.kind(n) == FieldGet {
                     if self.kind(n - 1) == Super {
-                        (deep > 1).then(|| b"this".to_vec())
+                        self.shown_outer(class, self.level(n - 1).unwrap_or(class), deep - 1)
                     } else {
                         self.describe(n - 1, class, deep - 1, hidden)
                     }
                 } else {
-                    (deep > 1).then(|| b"this".to_vec())
+                    self.shown_outer(class, self.level(n).unwrap_or(class), deep - 1)
                 };
                 if let Some(t) = &mut text {
                     t.push(b'.')
@@ -613,7 +658,7 @@ impl Emitter<'_, '_, '_> {
             return;
         }
         let s = self.c.sym[n] as usize;
-        if self.c.kind(n) == Name && self.fixed.get(s) == Some(&true) {
+        if self.c.kind(n) == Name && self.fixed.get(s) == Some(&true) && !self.is_captured(s as u32) {
             if self.solid.iter().any(|v| v.0 == s) {
                 if matches!(act, Act::Call(..)) {
                     self.op(REF_AS_NON_NULL)
@@ -684,14 +729,14 @@ impl Emitter<'_, '_, '_> {
 
     /// Is this a local variable or `this`, which no code in `until` changes?
     fn stays(&self, n: usize, until: &[usize]) -> Option<Held> {
-        if self.c.kind(n) == This {
+        if self.c.kind(n) == This && self.c.level(n).is_none() {
             return Some(Held::Local(self.this));
         }
         if let Some(Value::Int(v)) = self.c.value(n) {
             return Some(Held::Const(v));
         }
         let s = self.c.sym[n];
-        if !matches!(self.c.kind(n), Name | NameLv) || s & FIELD != 0 || self.c.cst[n] != 0 || self.c.casts(n) {
+        if !matches!(self.c.kind(n), Name | NameLv) || s & FIELD != 0 || self.is_captured(s) || self.c.cst[n] != 0 || self.c.casts(n) {
             return None;
         }
         let changes = |u: &usize| {
@@ -805,6 +850,7 @@ impl Emitter<'_, '_, '_> {
     pub fn allocate(&mut self, class: u32) {
         self.int(self.l.number[self.c.classes[class as usize].ty as usize] as i32);
         self.int(0);
+        let own = self.c.classes[class as usize].hidden.clone();
         let mut fields = 0;
         let mut chain = Vec::new();
         let mut k = class;
@@ -821,6 +867,8 @@ impl Emitter<'_, '_, '_> {
                     && let Some(v) = self.c.value(self.c.fields[f as usize].node - 1)
                 {
                     self.constant(convert(v, ty))
+                } else if let Some(i) = own.iter().position(|h| h.1 == f) {
+                    self.arg(LOCAL_GET, i as u32)
                 } else {
                     let w = self.wasm(ty);
                     self.zero(w)
@@ -880,6 +928,10 @@ impl Emitter<'_, '_, '_> {
     fn owner(&self, n: usize) -> Option<usize> {
         (self.c.kind(n) == FieldGet && !matches!(self.c.kind(n - 1), This | Super)).then(|| n - 1)
     }
+    /// The node that says whose object the field `n` without an owner belongs to.
+    fn this_of(&self, n: usize) -> usize {
+        if self.c.kind(n) == FieldGet { n - 1 } else { n }
+    }
     pub fn read_field(&mut self, n: usize, f: u32) {
         let v = &self.c.fields[f as usize];
         let (class, stat) = (v.class, v.flags & STAT != 0);
@@ -908,7 +960,7 @@ impl Emitter<'_, '_, '_> {
             return self.constant(v);
         }
         match self.owner(n) {
-            None => self.arg(LOCAL_GET, self.this),
+            None => self.own_or_outer(self.this_of(n), false),
             Some(q) => {
                 self.value(q);
                 self.not_null(q, Act::Read(f));
@@ -929,7 +981,15 @@ impl Emitter<'_, '_, '_> {
     }
     pub fn create(&mut self, n: usize) {
         let m = self.c.sym[n];
-        self.first_use(self.c.methods[m as usize].class);
+        let class = self.c.methods[m as usize].class;
+        self.first_use(class);
+        for (what, _) in self.c.classes[class as usize].hidden.clone() {
+            match self.c.outer_object(n) {
+                Some(q) if what == ABOVE || what == OUTER && self.c.kind(n - 1) != Body => self.known_object(q),
+                _ if what == OUTER => self.outer(self.c.holder(class, self.class)),
+                _ => self.variable(what),
+            }
+        }
         self.arguments(n);
         let f = self.l.create[m as usize];
         if f == NONE {
@@ -938,9 +998,79 @@ impl Emitter<'_, '_, '_> {
         }
         self.call(f);
     }
+    /// The value of `q`, which may not be null.
+    fn known_object(&mut self, q: usize) {
+        self.value(q);
+        self.not_null(q, Act::Known)
+    }
+    /// Is this a variable of a method around the class?
+    pub fn is_captured(&self, v: u32) -> bool {
+        self.c.locals[v as usize].class != self.class
+    }
+    /// The value of a local variable, which can be in a hidden field.
+    pub fn variable(&mut self, v: u32) {
+        if !self.is_captured(v) {
+            return self.arg(LOCAL_GET, self.c.locals[v as usize].slot);
+        }
+        let mut class = self.class;
+        self.arg(LOCAL_GET, self.this);
+        while class != NONE {
+            if let Some(f) = self.c.hidden_field(class, v) {
+                return self.get_field(f);
+            }
+            class = self.step_out(class)
+        }
+    }
+    /// The object of `class` is on the stack; puts the one of the class around in its place.
+    fn step_out(&mut self, class: u32) -> u32 {
+        let Some(f) = self.c.hidden_field(class, OUTER) else {
+            self.c.todo("this combination", self.mark.min(self.c.p.tree.len() - 1));
+            return NONE;
+        };
+        self.get_field(f);
+        self.c.classes[class as usize].outer
+    }
+    /// The object of the class `to`, which is the one of this code or one around it.
+    fn outer(&mut self, to: u32) {
+        let mut class = self.class;
+        self.arg(LOCAL_GET, self.this);
+        while class != NONE && class != to {
+            class = self.step_out(class)
+        }
+    }
+    /// The object that the name, call or `this` at `n` means; `solid` if its type must say that it is not null.
+    pub fn own_or_outer(&mut self, n: usize, solid: bool) {
+        match self.c.level(n) {
+            None => self.arg(LOCAL_GET, self.this),
+            Some(class) => {
+                self.outer(class);
+                if solid {
+                    self.op(REF_AS_NON_NULL)
+                }
+            }
+        }
+    }
+    /// Gives the hidden fields of the superclass `above` their values, before its constructor runs. `q` is the outer
+    /// object that `q.super(...)` names.
+    pub fn supers(&mut self, above: u32, q: Option<usize>) {
+        for (what, f) in self.c.classes[above as usize].hidden.clone() {
+            self.arg(LOCAL_GET, self.this);
+            if let (OUTER, Some(q)) = (what, q) {
+                self.known_object(q)
+            } else if what != OUTER {
+                self.variable(what)
+            } else if let Some(own) = self.c.hidden_field(self.class, ABOVE) {
+                self.arg(LOCAL_GET, self.this);
+                self.get_field(own)
+            } else {
+                self.outer(self.c.holder(above, self.c.classes[self.class as usize].outer))
+            }
+            self.set_field(f)
+        }
+    }
     /// Puts the arguments of a call or `new` on the stack.
     fn arguments(&mut self, n: usize) {
-        let args = self.children(n - 1);
+        let args = self.children(self.c.args_of(n));
         let types = self.c.types_of(self.c.sym[n]).to_vec();
         let spread = self.c.spread(n);
         let count = spread.map_or(args.len(), |s| s.0);
@@ -958,7 +1088,10 @@ impl Emitter<'_, '_, '_> {
         let m = self.c.sym[n];
         let args = self.children(n - 1);
         let target = self.c.target(n, self.class);
-        let q = self.c.qualifier_of(n).filter(|q| self.c.is_value(*q) && self.c.kind(*q) != Super);
+        let mut q = self.c.qualifier_of(n).filter(|q| self.c.is_value(*q) && self.c.kind(*q) != Super);
+        if self.c.is_constructor_call(n) && self.c.methods[m as usize].class != self.class {
+            self.supers(self.c.methods[m as usize].class, q.take())
+        }
         if let Target::Static(m) = target {
             if let Some(q) = q {
                 self.effect(q)
@@ -1002,7 +1135,10 @@ impl Emitter<'_, '_, '_> {
             }
             self.not_null(q, Act::Call(m, self.c.ty[q]));
         } else {
-            self.arg(LOCAL_GET, self.this)
+            // `Outer.super.m()`
+            let at = self.c.qualifier_of(n).filter(|q| self.c.kind(*q) == Super).unwrap_or(n);
+            self.own_or_outer(at, true);
+            on = self.c.level(at).unwrap_or(on)
         }
         match target {
             Target::Copy(t) => {
@@ -1788,7 +1924,7 @@ impl Emitter<'_, '_, '_> {
         if k == Assign {
             match owner {
                 None => {
-                    self.arg(LOCAL_GET, self.this);
+                    self.own_or_outer(self.this_of(l), false);
                     self.value_as(n - 1, ty);
                 }
                 Some(q) if self.pure(n - 1) => {
@@ -1812,7 +1948,14 @@ impl Emitter<'_, '_, '_> {
             // Unlike `=`, this reads first.
             let hidden = owner.filter(|_| is_box(ty)).and_then(|q| self.hide(q).map(|p| (q, p)));
             let object = match owner {
-                None => Held::Local(self.this),
+                None if self.c.level(self.this_of(l)).is_none() => Held::Local(self.this),
+                None => {
+                    self.own_or_outer(self.this_of(l), false);
+                    let w = REF | self.s.types.class(self.c, self.c.fields[f as usize].class);
+                    let t = self.take(w);
+                    self.arg(LOCAL_SET, t);
+                    Held::Temp(w, t)
+                }
                 Some(q) => self.hold(q, right),
             };
             self.hidden.extend(hidden);

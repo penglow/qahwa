@@ -153,7 +153,7 @@ impl Checker<'_, '_> {
         let mut c = self.class_of[name as usize];
         while c != NONE {
             let x = &self.classes[c as usize];
-            if x.outer == class {
+            if x.outer == class && x.place.code == 0 {
                 return if self.accessible(x.flags, class, site) {
                     Named::Class(c)
                 } else {
@@ -188,18 +188,27 @@ impl Checker<'_, '_> {
         if let Some(v) = self.var_named(&self.env.vars, name) {
             return Named::Var(v);
         }
-        let (mut c, mut stat) = (self.env.class, self.env.stat);
+        let (mut l, mut last) = (self.here(), NONE);
         let mut denied = Named::None;
-        while c != NONE {
+        while l.class != NONE {
+            let c = l.class;
+            // What the method around the class before this one has.
+            if let Some(x) = self.class_in_code(name, l.code) {
+                return Named::Class(x);
+            }
+            if last != NONE
+                && let Some(v) = self.var_named(&self.classes[last as usize].vars, name)
+            {
+                return if l.cut { Named::Wrong(E::NonStatic) } else { Named::Var(v) };
+            }
             let found = self.member_class(c, name);
             let x = &self.classes[c as usize];
             // The class's own member classes come before its parameters, and those before inherited ones.
             if let Some(v) = self.var_named(&x.params[..x.own], name)
                 && !matches!(found, Named::Class(m) if self.classes[m as usize].outer == c)
             {
-                return if stat { Named::Wrong(E::NonStatic) } else { Named::Var(v) };
+                return if l.stat { Named::Wrong(E::NonStatic) } else { Named::Var(v) };
             }
-            stat |= x.flags & STAT != 0;
             match found {
                 Named::None => {}
                 Named::Wrong(E::Access | E::NotPublic) => denied = found,
@@ -209,7 +218,8 @@ impl Checker<'_, '_> {
             if self.classes[c as usize].name == name {
                 return Named::Class(c);
             }
-            c = self.classes[c as usize].outer
+            last = c;
+            l = self.outward(l)
         }
         let file = self.env.file;
         let i = &self.imports[file];
@@ -256,6 +266,18 @@ impl Checker<'_, '_> {
             }
         }
         later
+    }
+    /// The class of this name in a method.
+    fn class_in_code(&self, name: u32, code: u32) -> Option<u32> {
+        let mut c = if code == 0 {
+            NONE
+        } else {
+            self.class_of.get(name as usize).copied().unwrap_or(NONE)
+        };
+        while c != NONE && self.classes[c as usize].place.code != code {
+            c = self.classes[c as usize].next
+        }
+        (c != NONE).then_some(c)
     }
     fn var_named(&self, vars: &[u32], name: u32) -> Option<u32> {
         vars.iter().copied().find(|v| self.g.vars[*v as usize].name == name)
@@ -313,7 +335,14 @@ impl Checker<'_, '_> {
                     if matches!(k, Method | Field) {
                         own.push(n)
                     } else {
-                        self.enter(n, file, outer);
+                        self.enter(
+                            n,
+                            file,
+                            Level {
+                                class: outer,
+                                ..Level::default()
+                            },
+                        );
                         own.push(n);
                     }
                 }
@@ -521,7 +550,8 @@ impl Checker<'_, '_> {
         if self.kind(n) == TyQual { self.tok(n) - 1 } else { self.tok(n) }
     }
     /// Enters a class and the classes inside it.
-    fn enter(&mut self, n: usize, file: usize, outer: u32) {
+    pub fn enter(&mut self, n: usize, file: usize, place: Level) {
+        let (outer, local) = (place.class, place.code != 0);
         let interface = self.kind(n) == Interface;
         if !interface && self.kind(n) != Class {
             self.todo("enums, records and annotation types", n);
@@ -534,8 +564,8 @@ impl Checker<'_, '_> {
         let mut i = from;
         let mods = self.head(&mut i);
         let mut flags = Self::flags(mods);
-        let member = outer != NONE && !self.classes[outer as usize].implicit;
-        if !member && mods >> PUBLIC & 1 != 0 && !library && self.p.files[file].name.strip_suffix(b".java") != Some(self.p.names.get(name)) {
+        let member = !local && outer != NONE && !self.classes[outer as usize].implicit;
+        if !member && !local && mods >> PUBLIC & 1 != 0 && !library && self.p.files[file].name.strip_suffix(b".java") != Some(self.p.names.get(name)) {
             self.error(E::PublicFile, tok - 1);
         }
         // A member hides nothing that is around it.
@@ -548,22 +578,25 @@ impl Checker<'_, '_> {
         let mut c = self.class_of.get(name as usize).copied().unwrap_or(NONE);
         while c != NONE {
             let x = &self.classes[c as usize];
-            twice |= x.outer == outer && x.package == package && x.library == library;
+            twice |= x.outer == outer && x.place.code == place.code && x.package == package && x.library == library;
             c = x.next
         }
-        if twice && member {
+        if twice && (member || local) {
             self.error(E::AlreadyDefined, tok - 1);
         }
         let within = member && self.has(outer, FACE);
         let mut allowed = alloc::vec![PUBLIC, ABSTRACT, STRICTFP, FINAL];
-        if outer != NONE {
+        if outer != NONE && !local {
             allowed.extend([STATIC, PRIVATE, PROTECTED])
+        }
+        if local && interface {
+            allowed.push(STATIC)
         }
         // What an interface is without saying so counts as said.
         let implied = if interface { 1 << ABSTRACT } else { 0 } | if within { 1 << PUBLIC } else { 0 };
         self.allow(mods | implied, &allowed, tok - 1);
         if twice {
-            if !member {
+            if !member && !local {
                 self.error(E::DuplicateClass, tok - 1);
             }
             return self.done(from);
@@ -574,14 +607,15 @@ impl Checker<'_, '_> {
         if within {
             flags |= STAT | PUB
         }
-        if member && flags & STAT == 0 {
-            self.todo("inner classes", n);
+        let inner = outer != NONE && flags & STAT == 0 && !place.stat;
+        if inner && library {
+            self.todo("inner classes in the library", n);
         }
         let mut body = Vec::new();
         self.p.tree.children(self.kids[to - 1], &mut body);
         let mut params = self.type_params();
         let own = params.len();
-        if member && flags & STAT == 0 {
+        if inner {
             params.extend_from_slice(&self.classes[outer as usize].params)
         }
         let id = self.new_class(Class {
@@ -595,18 +629,28 @@ impl Checker<'_, '_> {
             outer,
             flags,
             file,
+            place,
+            vars: if local { self.env.vars.clone() } else { Vec::new() },
+            number: if local { self.next_number(outer, name) } else { 0 },
             next: self.class_of.get(name as usize).copied().unwrap_or(NONE),
             ..Class::default()
         });
         self.sym[n] = id;
         self.class_of[name as usize] = id;
+        if inner {
+            self.hide_in(id, OUTER, self.classes[outer as usize].ty)
+        }
         for &m in &body {
             if matches!(self.kind(m), Class | Interface | Enum | Record | AnnoType) {
-                self.enter(m, file, id)
+                self.enter(m, file, Level { class: id, ..Level::default() })
             }
         }
         self.classes[id as usize].body = body;
         self.done(from);
+    }
+    /// The number for the next class with this name in a method of `outer`.
+    pub fn next_number(&self, outer: u32, name: u32) -> u32 {
+        1 + self.classes.iter().filter(|c| c.number > 0 && c.outer == outer && c.name == name).count() as u32
     }
     /// Reads the imports of a file, once.
     pub fn read_imports(&mut self, file: usize) {
@@ -893,7 +937,7 @@ impl Checker<'_, '_> {
                 let e = if self.env.header && self.env.class == NONE {
                     E::ResolveType
                 } else {
-                    E::CannotResolve
+                    self.unknown(self.env.class)
                 };
                 return self.error(e, self.tok(n));
             }
@@ -998,15 +1042,14 @@ impl Checker<'_, '_> {
     /// The arguments that the parameters of `class` and of those around it have in the code here.
     /// `None` if there is no object of them.
     fn args_here(&mut self, class: u32) -> Option<Vec<Ty>> {
-        let (mut c, mut stat) = (self.env.class, self.env.stat);
-        while c != NONE {
-            let t = self.this_type(c);
+        let mut l = self.here();
+        while l.class != NONE {
+            let t = self.this_type(l.class);
             let s = self.super_type(t, class);
             if s != ERR {
-                return (!stat).then(|| self.args(s).to_vec());
+                return (!l.stat).then(|| self.args(s).to_vec());
             }
-            stat |= self.has(c, STAT);
-            c = self.classes[c as usize].outer
+            l = self.outward(l)
         }
         Some(Vec::new())
     }
@@ -1138,7 +1181,7 @@ impl Checker<'_, '_> {
                     if self.known_member(c, name) {
                         return Place::Later;
                     }
-                    self.error(E::CannotResolve, dot);
+                    self.error(self.unknown(c), dot);
                     Place::Wrong
                 }
             },
@@ -1198,18 +1241,8 @@ impl Checker<'_, '_> {
                 }
                 let (a, b) = self.open(c);
                 for j in a..b {
-                    let stat = self.has(class, STAT);
-                    let env = core::mem::replace(
-                        &mut self.env,
-                        Env {
-                            class: outer,
-                            file,
-                            header: true,
-                            stat,
-                            vars: own.clone(),
-                            ..Env::default()
-                        },
-                    );
+                    let env = self.header_env(class, true);
+                    let env = core::mem::replace(&mut self.env, env);
                     let n = self.kids[j];
                     let t = self.type_of(n);
                     let place = self.type_place(n);
@@ -1280,13 +1313,7 @@ impl Checker<'_, '_> {
             self.set_supers(class)
         }
         if !own.is_empty() {
-            let env = Env {
-                class: outer,
-                file,
-                stat: self.has(class, STAT),
-                vars: own,
-                ..Env::default()
-            };
+            let env = self.header_env(class, false);
             let env = core::mem::replace(&mut self.env, env);
             self.bounds(node);
             self.env = env
@@ -1300,6 +1327,21 @@ impl Checker<'_, '_> {
             while let Some(c) = self.fresh.pop() {
                 self.unread.push(c)
             }
+        }
+    }
+    /// Where the header of a class stands.
+    fn header_env(&self, class: u32, header: bool) -> Env {
+        let x = &self.classes[class as usize];
+        let mut vars = x.params[..x.own].to_vec();
+        vars.extend_from_slice(&x.vars);
+        Env {
+            class: x.outer,
+            code: x.place.code,
+            file: x.file,
+            header,
+            stat: x.flags & STAT != 0 || x.place.stat,
+            vars,
+            ..Env::default()
         }
     }
     pub fn rank(&self, class: u32) -> u32 {
@@ -1478,13 +1520,8 @@ impl Checker<'_, '_> {
         if x.implicit {
             return;
         }
-        let (node, outer, file) = (x.node, x.outer, x.file);
-        self.env = Env {
-            class: outer,
-            file,
-            header: true,
-            ..Env::default()
-        };
+        let node = x.node;
+        self.env = self.header_env(class, true);
         let (from, to) = self.open(node);
         for i in from..to {
             if self.kind(self.kids[i]) == Anno {
@@ -1516,7 +1553,7 @@ impl Checker<'_, '_> {
                 if qualified || self.find_class(word) != Named::None {
                     self.todo("this annotation", n);
                 } else {
-                    let e = if self.env.class == NONE { E::ResolveType } else { E::CannotResolve };
+                    let e = if self.env.class == NONE { E::ResolveType } else { self.unknown(self.env.class) };
                     self.error(e, t);
                 }
             }
@@ -1658,7 +1695,7 @@ impl Checker<'_, '_> {
         if slots > 255 {
             self.error(E::LimitParameters, tok);
         }
-        if m.node != NOWHERE && self.kind(m.node) != Class {
+        if m.node != NOWHERE && !matches!(self.kind(m.node), Class | Body) {
             self.sym[m.node] = self.methods.len() as u32;
         }
         let name = m.name;
@@ -2119,6 +2156,9 @@ impl Checker<'_, '_> {
         }
         if flags & DEFAULTS != 0 && others.iter().any(|o| self.methods[*o as usize].class == OBJECT) {
             self.error(E::OverrideObject, at);
+        }
+        if self.classes[class as usize].diamond && flags & PRIV == 0 && others.is_empty() {
+            self.error(E::DiamondMethod, at);
         }
         if let Some(n) = over {
             if flags & STAT != 0 {

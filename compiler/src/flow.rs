@@ -41,7 +41,6 @@ fn alive(c: &mut Checker, class: u32) {
     }
 }
 fn assigned(c: &mut Checker, class: u32) {
-    let members = members(c, class);
     let mut a = Assigned {
         c,
         state: Vec::new(),
@@ -50,20 +49,23 @@ fn assigned(c: &mut Checker, class: u32) {
         first: Vec::new(),
         fields: 0,
         exits: Vec::new(),
+        outside: Vec::new(),
+        base: 0,
+        width: 0,
+        sees: true,
+        written: Vec::new(),
     };
-    a.statics(&members);
-    // A constructor that is not written down is the last member, but it goes first.
-    let hidden = members
-        .iter()
-        .rposition(|m| matches!(m, Member::Method(m) if a.c.methods[*m as usize].body.is_none() && a.c.methods[*m as usize].name == a.c.words.init));
-    let last = hidden.unwrap_or(members.len());
-    for m in members[last..].iter().chain(&members[..last]) {
-        a.method(*m, &members)
-    }
-    for m in members {
-        if let Member::Class(inner) = m {
-            assigned(c, inner)
-        }
+    a.class(class);
+    // At last, the variables that a class uses inside a method.
+    let mut all = core::mem::take(&mut a.written);
+    all.extend(
+        core::mem::take(&mut c.held)
+            .into_iter()
+            .filter(|n| c.sym[*n] != NONE && c.var(c.sym[*n]).flags & CHANGED != 0),
+    );
+    all.sort_unstable();
+    for n in all {
+        c.error_at(E::NotFinal, n);
     }
 }
 
@@ -153,7 +155,8 @@ impl Alive<'_, '_, '_> {
                 LocalVar => children(self.c, n).into_iter().find(|v| self.c.kind(*v) == VarDecl).unwrap_or(n),
                 _ => n,
             };
-            self.c.error(E::Unreachable, self.c.tok(at));
+            let tok = if k == LocalClass { self.c.tok(n - 1) - 1 } else { self.c.tok(at) };
+            self.c.error(E::Unreachable, tok);
             if k != Empty {
                 self.alive = Life::Told
             }
@@ -163,6 +166,7 @@ impl Alive<'_, '_, '_> {
                 let kids = children(self.c, n);
                 self.stats(&kids)
             }
+            LocalClass => alive(self.c, self.c.sym[n - 1]),
             If => {
                 // Each `else if` adds the outcome of the statement before it.
                 let mut n = n;
@@ -300,20 +304,20 @@ impl Alive<'_, '_, '_> {
         }
         self.arrive();
     }
-    /// Only switch expressions hold statements; everything else in an expression is passed over.
+    /// Only switch expressions and classes hold statements; everything else in an expression is passed over.
     fn expr(&mut self, n: usize) {
         let first = n + 1 - self.c.p.tree.size(n);
         let mut found = Vec::new();
         let mut i = n + 1;
         while i > first {
             i -= 1;
-            if self.c.kind(i) == SwitchExpr {
+            if matches!(self.c.kind(i), SwitchExpr | Body) {
                 found.push(i);
                 i = i + 1 - self.c.p.tree.size(i);
             }
         }
         for s in found.into_iter().rev() {
-            self.switch(s)
+            if self.c.kind(s) == Body { alive(self.c, self.c.sym[s]) } else { self.switch(s) }
         }
     }
 }
@@ -346,11 +350,50 @@ struct Assigned<'c, 'p, 'a> {
     fields: usize,
     /// In a constructor: the state at every `return`, and where it is.
     exits: Vec<(State, usize)>,
+    /// For a class in a method: the state in front of it, and how many variables that has.
+    outside: State,
+    base: u32,
+    /// Can the code run before the constructor around it is done? Then it must not read a final field too early.
+    sees: bool,
+    /// How many variables have a place now.
+    width: u32,
+    /// Where a class gives a variable of the method around it a value.
+    written: Vec<usize>,
 }
 impl Assigned<'_, '_, '_> {
+    fn class(&mut self, class: u32) {
+        let members = members(self.c, class);
+        self.statics(&members);
+        // A constructor that is not written down is the last member, but it goes first.
+        let hidden = members
+            .iter()
+            .rposition(|m| matches!(m, Member::Method(m) if self.c.methods[*m as usize].body.is_none() && self.c.methods[*m as usize].name == self.c.words.init));
+        let last = hidden.unwrap_or(members.len());
+        for m in members[last..].iter().chain(&members[..last]) {
+            self.method(*m, &members)
+        }
+        for m in members {
+            if let Member::Class(inner) = m {
+                self.class(inner)
+            }
+        }
+    }
+    /// A class in the code that is being read. Its code sees the variables as they are in front of it.
+    fn nested(&mut self, class: u32) {
+        let state = self.state.clone();
+        let outside = core::mem::replace(&mut self.outside, state.clone());
+        let around = (self.base, self.width, self.fields, self.again, self.sees);
+        self.sees &= self.c.classes[class as usize].name == self.c.words.empty;
+        let (first, exits, targets) = (core::mem::take(&mut self.first), core::mem::take(&mut self.exits), core::mem::take(&mut self.targets));
+        (self.base, self.again) = (self.width, false);
+        self.class(class);
+        (self.base, self.width, self.fields, self.again, self.sees) = around;
+        (self.first, self.exits, self.targets) = (first, exits, targets);
+        (self.outside, self.state) = (outside, state);
+    }
     /// Gives every variable declared below `n` a place, and starts with an empty state.
     fn places(&mut self, n: usize, mut next: u32) -> u32 {
-        for i in n + 1 - self.c.p.tree.size(n)..n {
+        for i in self.c.code_in(n) {
             if matches!(self.c.kind(i), VarDecl | Param | VarParam) {
                 self.c.locals[self.c.sym[i] as usize].slot = next;
                 next += 1;
@@ -365,7 +408,7 @@ impl Assigned<'_, '_, '_> {
             if let Member::Field(f) = m
                 && self.c.fields[*f as usize].flags & (FIN | HAS_INIT | STAT) == FIN | if stat { STAT } else { 0 }
             {
-                self.c.fields[*f as usize].slot = blank.len() as u32;
+                self.c.fields[*f as usize].slot = self.base + blank.len() as u32;
                 blank.push(*f)
             }
         }
@@ -389,17 +432,23 @@ impl Assigned<'_, '_, '_> {
     }
     /// An empty state in which the fields, whose places come first, have no value yet.
     fn start(&mut self, fields: usize, width: u32) {
-        self.state = alloc::vec![[0; 2]; width as usize / 64 + 1];
-        for i in 0..fields {
-            self.state[i / 64][1] |= 1 << (i % 64)
+        self.width = width;
+        self.state = self.outside.clone();
+        self.state.resize(width as usize / 64 + 1, [0; 2]);
+        for i in self.base as usize..self.state.len() * 64 {
+            let bit = 1 << (i % 64);
+            let w = &mut self.state[i / 64];
+            w[0] &= !bit;
+            if i < self.base as usize + fields { w[1] |= bit } else { w[1] &= !bit }
         }
     }
     fn statics(&mut self, members: &[Member]) {
         let blank = self.blank(members, true);
         let nodes = self.initializers(members, true);
-        let mut width = blank.len() as u32;
+        let first = self.base + blank.len() as u32;
+        let mut width = first;
         for n in &nodes {
-            width = width.max(self.places(*n, blank.len() as u32));
+            width = width.max(self.places(*n, first));
         }
         self.start(blank.len(), width);
         self.run(&nodes);
@@ -418,12 +467,15 @@ impl Assigned<'_, '_, '_> {
         if body.is_none() && !ctor {
             return;
         }
+        let sees = self.sees;
+        self.sees &= ctor;
         let blank = if ctor { self.blank(members, false) } else { Vec::new() };
         let fields = blank.len();
         self.first = if ctor { self.initializers(members, false) } else { Vec::new() };
-        let mut width = (fields + count) as u32;
+        let first = self.base as usize + fields;
+        let mut width = (first + count) as u32;
         if body.is_some() {
-            width = self.places(node, fields as u32)
+            width = self.places(node, first as u32)
         }
         for i in 0..self.first.len() {
             width = width.max(self.places(self.first[i], width));
@@ -431,7 +483,7 @@ impl Assigned<'_, '_, '_> {
         self.start(fields, width);
         self.fields = fields;
         // The parameters come after the fields.
-        for i in fields..fields + count {
+        for i in first..first + count {
             self.state[i / 64][0] |= 1 << (i % 64)
         }
         self.exits.clear();
@@ -458,6 +510,7 @@ impl Assigned<'_, '_, '_> {
         for f in blank {
             self.c.fields[f as usize].slot = NONE
         }
+        self.sees = sees
     }
     /// At the end of `super(...)`: the initializers run.
     fn object(&mut self) {
@@ -498,6 +551,14 @@ impl Assigned<'_, '_, '_> {
     }
     fn write(&mut self, n: usize) {
         if let Some((slot, flags)) = self.slot(n) {
+            if slot < self.base {
+                return if flags & FIN == 0 {
+                    self.written.push(n)
+                };
+            }
+            if flags & HELD != 0 && self.state[slot as usize / 64][1] & 1 << (slot % 64) == 0 {
+                self.c.locals[self.c.sym[n] as usize].flags |= CHANGED
+            }
             self.set(slot, flags, place(&self.c.p.tree, n))
         }
     }
@@ -591,6 +652,8 @@ impl Assigned<'_, '_, '_> {
                 self.dead()
             }
             ExprStmt => self.expr(n - 1),
+            LocalClass => self.nested(self.c.sym[n - 1]),
+            Body => self.nested(self.c.sym[n]),
             _ => {}
         }
     }
@@ -607,7 +670,7 @@ impl Assigned<'_, '_, '_> {
         let w = &mut self.state[slot as usize / 64];
         let bit = 1 << (slot % 64);
         w[0] &= !bit;
-        if flags & FIN != 0 { w[1] |= bit } else { w[1] &= !bit }
+        if flags & (FIN | HELD) != 0 { w[1] |= bit } else { w[1] &= !bit }
     }
     fn repeat(&mut self, n: usize, k: u8) {
         let kids = children(self.c, n);
@@ -730,7 +793,7 @@ impl Assigned<'_, '_, '_> {
                 for v in children(self.c, s) {
                     if self.c.kind(v) == VarDecl {
                         let x = &self.c.locals[self.c.sym[v] as usize];
-                        self.fresh(x.slot, x.flags & FIN)
+                        self.fresh(x.slot, x.flags)
                     }
                 }
             }
@@ -776,7 +839,9 @@ impl Assigned<'_, '_, '_> {
     fn expr(&mut self, n: usize) {
         let k = self.c.kind(n);
         if self.simple(n) {
-            if let Some((slot, _)) = self.slot(n) {
+            if let Some((slot, _)) = self.slot(n)
+                && (self.sees || slot >= self.base || self.c.sym[n] & FIELD == 0)
+            {
                 self.read(slot, place(&self.c.p.tree, n), E::Unassigned)
             }
             return;
@@ -836,7 +901,7 @@ impl Assigned<'_, '_, '_> {
             SwitchExpr => _ = self.switch(n),
             _ => {
                 for c in children(self.c, n) {
-                    self.expr(c)
+                    if self.c.kind(c) == Body { self.stat(c) } else { self.expr(c) }
                 }
                 if self.c.is_constructor_call(n) {
                     if self.c.p.toks.kind(self.c.tok(n)) == SUPER {
@@ -844,7 +909,7 @@ impl Assigned<'_, '_, '_> {
                     } else {
                         // The other constructor gives every field its value.
                         for i in 0..self.fields {
-                            self.set(i as u32, FIN, place(&self.c.p.tree, n))
+                            self.set(self.base + i as u32, FIN, place(&self.c.p.tree, n))
                         }
                     }
                 }

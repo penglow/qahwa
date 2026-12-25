@@ -45,6 +45,9 @@ pub const DEFAULTS: u16 = 1024;
 pub const VARIABLE: u16 = 2048;
 /// A `native` method: written by the emitter, or not supported yet.
 pub const LATER: u16 = 4096;
+/// Of local variables: a class in the method uses it, and it gets a value more than once.
+pub const HELD: u16 = 8192;
+pub const CHANGED: u16 = 16384;
 
 // Marks of nodes.
 /// The value goes into a box, or comes out of one, where it is used.
@@ -108,6 +111,16 @@ pub struct Class {
     /// Whether the supertypes are being read (1) or known (2).
     pub state: u8,
     pub checked: bool,
+    /// Where it is declared. The `code` is 0 for a member, and `NONE` after the block of a class in a method.
+    pub place: Level,
+    /// The type parameters of the methods around it, up to the next class.
+    pub vars: Vec<u32>,
+    /// Tells classes in methods with one name apart, from 1 on. 0 for others.
+    pub number: u32,
+    /// The fields that its objects have although nobody wrote them: `OUTER`, `ABOVE` or a local variable, and the field.
+    pub hidden: Vec<(u32, u32)>,
+    /// Was it made for `new C<>(...) { ... }`?
+    pub diamond: bool,
     /// The next class with the same name.
     pub next: u32,
 }
@@ -136,9 +149,31 @@ impl Default for Class {
             supers: Vec::new(),
             state: 0,
             checked: false,
+            place: Level::default(),
+            vars: Vec::new(),
+            number: 0,
+            hidden: Vec::new(),
+            diamond: false,
             next: NONE,
         }
     }
+}
+/// The hidden field with the object of the class around.
+pub const OUTER: u32 = NONE;
+/// In an anonymous class: that object for its superclass, if the program names it.
+pub const ABOVE: u32 = NONE - 1;
+/// How the code being checked sees one of the classes around it.
+#[derive(Clone, Copy, Default)]
+pub struct Level {
+    pub class: u32,
+    /// The number of the method or initializer that the code is in, or 0.
+    pub code: u32,
+    /// Is there no object of the class?
+    pub stat: bool,
+    /// Can the local variables of that method not be used, because something static is in between?
+    pub cut: bool,
+    /// Has the object not been set up yet?
+    pub early: bool,
 }
 #[derive(Clone, Copy)]
 pub enum Member {
@@ -182,12 +217,14 @@ pub struct Var {
     /// The `VarDecl` or `Param`.
     pub node: usize,
     pub cst: u32,
-    /// The class of a field.
+    /// The class of a field, or that of the code with the variable.
     pub class: u32,
+    /// The method or initializer with the variable: see `Level`.
+    pub code: u32,
     /// Its place in the sets of flow analysis, while that runs.
     pub slot: u32,
     pub busy: bool,
-    /// The next field with the same name.
+    /// The next field with the same name, or the variable that this one hides.
     pub next: u32,
 }
 impl Default for Var {
@@ -200,6 +237,7 @@ impl Default for Var {
             node: NOWHERE,
             cst: 0,
             class: NONE,
+            code: 0,
             slot: NONE,
             busy: false,
             next: NONE,
@@ -225,6 +263,8 @@ pub struct Jump {
 #[derive(Default)]
 pub struct Env {
     pub class: u32,
+    /// The number of the method or initializer.
+    pub code: u32,
     pub file: usize,
     pub stat: bool,
     /// Inside an initializer, where fields declared later may not be read.
@@ -244,6 +284,7 @@ pub struct Env {
     /// The statement of the constructor's body that is being checked.
     pub top: usize,
     pub jumps: Vec<Jump>,
+    /// The variables that can be used here, and the classes in the method, with `FIELD`.
     pub scope: Vec<u32>,
     /// The type parameters of the method, or of the class whose header this is.
     pub vars: Vec<u32>,
@@ -258,7 +299,7 @@ macro_rules! words {
     };
 }
 words! {
-    main "main" length "length" init "<init>" lang "java.lang" qahwa "qahwa" clone "clone" get_class "getClass"
+    main "main" length "length" init "<init>" lang "java.lang" qahwa "qahwa" clone "clone" get_class "getClass" empty ""
 }
 
 pub struct Checker<'p, 'a> {
@@ -304,6 +345,18 @@ pub struct Checker<'p, 'a> {
     pub stored: Stored,
     pub imports: Vec<Imports>,
     pub env: Env,
+    /// How many methods and initializers have a number.
+    codes: u32,
+    /// The constructor whose body is being written out: it has what goes to the hidden fields as parameters, too.
+    pub making: u32,
+    /// Names and calls that mean something of a class around the one with the code, and that class.
+    pub levels: Vec<(usize, u32)>,
+    /// Errors that `javac` only finds when it writes out a program without others.
+    pub lowered: Vec<(E, u32)>,
+    /// The names that stand for a local variable of a method around the class.
+    pub held: Vec<usize>,
+    /// Those `new C<>(...) { ... }` whose type arguments are not known yet.
+    pub pending: Vec<usize>,
     /// How many constants wait for each other.
     waiting: u32,
     /// How many class headers, or names and calls joined by dots, are being read inside each other.
@@ -376,6 +429,12 @@ impl<'p, 'a> Checker<'p, 'a> {
             stored: Stored::default(),
             imports: (0..files).map(|_| Imports::default()).collect(),
             env: Env::default(),
+            codes: 0,
+            making: NONE,
+            levels: Vec::new(),
+            lowered: Vec::new(),
+            held: Vec::new(),
+            pending: Vec::new(),
             waiting: 0,
             deep: 0,
             fresh: Vec::new(),
@@ -431,6 +490,10 @@ impl<'p, 'a> Checker<'p, 'a> {
                     flow::class(&mut c, class)
                 }
             }
+        }
+        if c.p.errors.is_empty() {
+            let late = core::mem::take(&mut c.lowered);
+            c.report(late)
         }
         c.start();
         c
@@ -542,6 +605,122 @@ impl<'p, 'a> Checker<'p, 'a> {
             _ => k,
         }
     }
+    /// The level of the code being checked.
+    pub fn here(&self) -> Level {
+        let e = &self.env;
+        Level {
+            class: e.class,
+            code: e.code,
+            stat: e.stat,
+            cut: false,
+            early: e.early,
+        }
+    }
+    /// The next one: how code at the level `l` sees the class around.
+    pub fn outward(&self, l: Level) -> Level {
+        let x = &self.classes[l.class as usize];
+        let cut = l.stat || x.flags & STAT != 0;
+        Level {
+            class: x.outer,
+            code: x.place.code,
+            stat: cut || x.place.stat,
+            cut,
+            early: x.place.early,
+        }
+    }
+    /// Have the objects of this class one of the class around?
+    pub fn inner(&self, class: u32) -> bool {
+        let x = &self.classes[class as usize];
+        x.outer != NONE && x.flags & STAT == 0 && !x.place.stat
+    }
+    /// Is this a class in a method?
+    pub fn in_method(&self, class: u32) -> bool {
+        self.classes[class as usize].place.code != 0
+    }
+    /// The nodes below `root` and itself, without those of the classes inside.
+    pub fn code_in(&self, root: usize) -> Vec<usize> {
+        let mut all = Vec::new();
+        let (mut n, end) = (root + 1, root + 1 - self.p.tree.size(root));
+        while n > end {
+            n -= 1;
+            if matches!(self.kind(n), LocalClass | Body) {
+                n = n + 1 - self.p.tree.size(n)
+            } else {
+                all.push(n)
+            }
+        }
+        all.reverse();
+        all
+    }
+    /// The arguments of a call or a `new`.
+    pub fn args_of(&self, n: usize) -> usize {
+        if self.kind(n - 1) == Body { self.p.tree.before(n - 1) } else { n - 1 }
+    }
+    /// The object in front of `.new`.
+    pub fn outer_object(&self, n: usize) -> Option<usize> {
+        let q = self.p.tree.before_all(n);
+        (!matches!(self.kind(q), TyName | TyQual | TyArgs | TyPrim)).then_some(q)
+    }
+    /// Notes that `n` means something of the class around the code.
+    pub fn at_level(&mut self, n: usize, class: u32) {
+        if class != self.env.class {
+            let i = self.levels.partition_point(|l| l.0 < n);
+            if self.levels.get(i).is_none_or(|l| l.0 != n) {
+                self.levels.insert(i, (n, class))
+            }
+        }
+    }
+    /// That class, if `n` was noted.
+    pub fn level(&self, n: usize) -> Option<u32> {
+        self.levels.binary_search_by_key(&n, |l| l.0).ok().map(|i| self.levels[i].1)
+    }
+    /// The class whose object is the outer one of a new `class`, seen from the code of the class `from`: the first
+    /// around it, or below that.
+    pub fn holder(&self, class: u32, mut from: u32) -> u32 {
+        let outer = self.classes[class as usize].outer;
+        while from != NONE && from != outer && (self.in_method(class) || !self.above[from as usize].contains(&outer)) {
+            from = self.classes[from as usize].outer
+        }
+        from
+    }
+    /// The hidden field of a class for `OUTER`, `ABOVE` or a variable.
+    pub fn hidden_field(&self, class: u32, what: u32) -> Option<u32> {
+        self.classes[class as usize].hidden.iter().find(|h| h.0 == what).map(|h| h.1)
+    }
+    /// Gives the objects of a class a hidden field.
+    pub fn hide_in(&mut self, class: u32, what: u32, ty: Ty) {
+        if self.hidden_field(class, what).is_none() {
+            let f = self.fields.len() as u32;
+            self.fields.push(Var {
+                ty,
+                class,
+                flags: FIN,
+                ..Var::default()
+            });
+            self.classes[class as usize].hidden.push((what, f))
+        }
+    }
+    /// The code at the level `l` uses the local variable `v` of a method around. The outermost class between them
+    /// keeps a copy, which the others reach through it.
+    pub fn keep_var(&mut self, v: u32, mut l: Level) {
+        let mut inside = NONE;
+        while l.class != NONE && l.code != self.locals[v as usize].code {
+            inside = l.class;
+            l = self.outward(l)
+        }
+        if inside != NONE && l.class != NONE && self.locals[v as usize].cst == 0 {
+            self.locals[v as usize].flags |= HELD;
+            self.hide_in(inside, v, self.locals[v as usize].ty)
+        }
+    }
+    /// The same for all variables that a new object of `class` needs.
+    pub fn keep_vars(&mut self, class: u32, l: Level) {
+        for (what, _) in self.classes[class as usize].hidden.clone() {
+            if what < ABOVE {
+                self.keep_var(what, l)
+            }
+        }
+    }
     /// The left operand of a binary expression. The right one is the node before `n`.
     pub fn left(&self, n: usize) -> usize {
         let l = self.p.tree.before(n - 1);
@@ -635,7 +814,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
     }
     /// Checks a class, after its superclass and the class around it.
-    fn class(&mut self, class: u32) {
+    pub fn class(&mut self, class: u32) {
         let x = &self.classes[class as usize];
         if x.checked || x.library {
             return;
@@ -647,6 +826,11 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         if core::mem::replace(&mut self.classes[class as usize].checked, true) {
             return;
+        }
+        let sup = self.classes[class as usize].sup;
+        if sup != NONE {
+            let inside = Level { class, ..Level::default() };
+            self.keep_vars(sup, inside)
         }
         let late = core::mem::take(&mut self.late);
         self.class_notes(class);
@@ -672,8 +856,10 @@ impl<'p, 'a> Checker<'p, 'a> {
                     self.initializer(f)
                 }
                 Member::Init(n, stat) => {
+                    let code = self.new_code();
                     self.env = Env {
                         class,
+                        code,
                         file: self.classes[class as usize].file,
                         stat,
                         init: true,
@@ -764,8 +950,11 @@ impl<'p, 'a> Checker<'p, 'a> {
             return self.keep_constant(f);
         }
         let (node, ty) = (v.node, v.ty);
+        let code = self.new_code();
+        let v = &self.fields[f as usize];
         let env = Env {
             class: v.class,
+            code,
             file: self.classes[v.class as usize].file,
             stat: v.flags & STAT != 0,
             init: true,
@@ -778,15 +967,8 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         self.waiting += 1;
         let env = core::mem::replace(&mut self.env, env);
-        // No local variable of the method that needs the constant is visible here.
-        for l in &env.scope {
-            self.local_of[self.locals[*l as usize].name as usize] = NONE
-        }
         self.first_value(node - 1, ty);
         self.keep_constant(f);
-        for l in &env.scope {
-            self.local_of[self.locals[*l as usize].name as usize] = *l
-        }
         self.env = env;
         self.waiting -= 1;
     }
@@ -829,8 +1011,10 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         let (class, node, body, ret, flags, params) = (x.class, x.node, x.body, x.ret, x.flags, x.params);
         let ctor = x.name == self.words.init;
+        let code = self.new_code();
         self.env = Env {
             class,
+            code,
             file: self.classes[class as usize].file,
             stat: flags & STAT != 0,
             ret: Some(ret),
@@ -894,7 +1078,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         self.leave(0);
         let mut bytes = 0usize;
-        for i in body + 1 - self.p.tree.size(body)..=body {
+        for i in self.code_in(body) {
             bytes += match self.kind(i) {
                 Name => 1,
                 LitInt..=LitNull => 1,
@@ -925,8 +1109,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             }
         }
         self.methods[m as usize].call = self.env.call;
-        let calls = |n| self.is_constructor_call(n);
-        if self.env.call.is_none() && !(body + 1 - self.p.tree.size(body)..body).any(calls) {
+        if self.env.call.is_none() && !self.code_in(body).into_iter().any(|n| self.is_constructor_call(n)) {
             self.first_constructor(m, self.tok(body));
         }
         for i in from..to {
@@ -947,6 +1130,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         let class = self.methods[m as usize].class;
         let sup = self.classes[class as usize].sup;
         if sup != NONE && !self.has(class, FACE) {
+            self.outer_above(tok);
             let on = self.this_type(class);
             let on = self.super_type(on, sup);
             self.g.start = self.mark();
@@ -966,12 +1150,16 @@ impl<'p, 'a> Checker<'p, 'a> {
             ty,
             flags,
             node,
+            class: self.env.class,
+            code: self.env.code,
+            next: self.local_of[name as usize],
             ..Var::default()
         });
         self.sym[node] = id;
+        let before = self.local_of[name as usize];
         if self.p.toks.kind(tok) != IDENT {
             self.todo("unnamed variables", node);
-        } else if self.local_of[name as usize] != NONE {
+        } else if before != NONE && self.locals[before as usize].code == self.env.code {
             self.error(E::AlreadyDefined, tok);
         } else {
             self.local_of[name as usize] = id;
@@ -981,8 +1169,46 @@ impl<'p, 'a> Checker<'p, 'a> {
     }
     fn leave(&mut self, depth: usize) {
         while self.env.scope.len() > depth {
-            if let Some(l) = self.env.scope.pop() {
-                self.local_of[self.locals[l as usize].name as usize] = NONE
+            match self.env.scope.pop() {
+                Some(c) if c & FIELD != 0 => self.classes[(c & !FIELD) as usize].place.code = NONE,
+                Some(l) => self.local_of[self.locals[l as usize].name as usize] = self.locals[l as usize].next,
+                None => {}
+            }
+        }
+    }
+
+    fn new_code(&mut self) -> u32 {
+        self.codes += 1;
+        self.codes
+    }
+    /// Checks a class in a method as if nothing were around it.
+    pub fn nested(&mut self, check: impl FnOnce(&mut Self)) {
+        let env = core::mem::take(&mut self.env);
+        let (deep, start, written) = (core::mem::take(&mut self.deep), self.g.start, self.written);
+        check(self);
+        (self.env, self.deep, self.g.start, self.written) = (env, deep, start, written);
+    }
+    fn local_class(&mut self, n: usize) {
+        let place = self.here();
+        self.sym[n] = NONE;
+        self.enter(n, self.env.file, place);
+        let class = self.sym[n];
+        if class == NONE {
+            return;
+        }
+        self.env.scope.push(class | FIELD);
+        self.nested(|c| {
+            c.headers(class);
+            c.read_members();
+            c.class(class)
+        })
+    }
+    /// Reads the header of a class and of those inside it.
+    pub fn headers(&mut self, class: u32) {
+        self.header(class);
+        for n in self.classes[class as usize].body.clone() {
+            if matches!(self.kind(n), Class | Interface) && self.sym[n] != NONE {
+                self.headers(self.sym[n])
             }
         }
     }
@@ -1106,7 +1332,7 @@ impl<'p, 'a> Checker<'p, 'a> {
                     _ => {}
                 }
             }
-            LocalClass => _ = self.todo("classes inside methods", n),
+            LocalClass => self.local_class(n - 1),
             Throw | Try => _ = self.todo("exceptions", n),
             ForEach => {
                 let depth = self.env.scope.len();

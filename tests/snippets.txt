@@ -5539,4 +5539,148 @@ boolean b = true; int z = 1; byte c = b ? z : (z = "s");  =>  2:52: prob.found.r
 !interface I<T> { } interface J<T> { } class Main { static class P { <T extends I<T> & J<T>> void f(T t) { } } static class Q extends P { <T extends J<T> & I<T>> void f(T t) { } } }  =>  ok
 !interface I<T> { } interface J<T> { } class Main { static class P { <T extends I<T> & J<T>> void f(T t) { } } static class Q extends P { <U extends I<U> & J<U>> void f(U t) { } } }  =>  ok
 !interface I<T> { } interface J<T> { } class Main { <T extends I<T> & J<T>> void f(T t) { } <T extends J<T> & I<T>> void f(T t) { } }  =>  1:121: already.defined
+!class A { class I { } static void m() { new I(); } }  =>  1:45: non-static.cant.be.ref
+!class A { class I { } static class B { void m() { new I(); } } }  =>  1:55: non-static.cant.be.ref
+!class A { class I { } } class B { void m() { new A.I(); } }  =>  1:50: encl.class.required
+!class A { class I { } } class B extends A.I { }  =>  1:29: encl.class.required
+!class A { class I { } } class B extends A.I { B() { } }  =>  1:59: encl.class.required
+!class A { class I { } } class B extends A.I { B(A a) { a.super(); } }  =>  ok
+!class A { class I { } } class B extends A.I { B(A a) { super(); } }  =>  1:68: encl.class.required
+!class A { class I { } } class B extends A.I { B(int a) { a.super(); } }  =>  1:66: prob.found.req
+!class A { class I { } } class B extends A.I { B(String a) { a.super(); } }  =>  1:69: prob.found.req
+!class A { static class I { } } class B extends A.I { B(A a) { a.super(); } }  =>  1:76: illegal.qual.not.icls
+!class A { class I { } } class B extends A.I { B(A a) { a.this(); } }  =>  1:69: not.stmt
+!class A { class I { } A() { this(new I()); } A(I i) { } }  =>  1:42: cant.ref.before.ctor.called
+!class A { class I { } } class B extends A { class J extends A { J() { super(); new I(); } J(int x) { this(new I()); } J(I i) { } } }  =>  1:119: cant.ref.before.ctor.called
+!class A { class I { } } class B { class J extends A { J(int x) { this(new I()); } J(I i) { } } }  =>  1:79: cant.ref.before.ctor.called
+!class A { void m() { int x; class L { int y = x; } } }  =>  1:51: var.might.not.have.been.initialized
+!class A { void m() { int x; class L { int y = x; } x = 1; new L(); } }  =>  1:51: var.might.not.have.been.initialized
+!class A { void m() { int x = 1; class L { int y = x; } x = 2; } }  =>  1:55: cant.ref.non.effectively.final.var
+!class A { void m() { class L { } class L { } } }  =>  1:38: already.defined
+!class A { void m() { class A { } } }  =>  1:26: already.defined
+!class A { void m() { { class L { } } class L { } } }  =>  ok
+!class A { void m() { { class L { } } new L(); } }  =>  1:46: cant.resolve.location
+!class A { void m() { new L(); class L { } } }  =>  1:30: cant.resolve.location
+!class A { void m() { class L { class L { } } } }  =>  1:36: already.defined
+!class A { static void m() { class L { int y = x; } } int x; }  =>  1:51: non-static.cant.be.ref
+!class A { static void m() { class L { static int f() { return 1; } int y = f(); } } int x; }  =>  ok
+!class A { void m() { int x = 1; class L { static int f() { return x; } } } }  =>  1:71: non-static.cant.be.ref
+!class A { void m() { int x = 1; interface L { int y = x; } } }  =>  1:59: non-static.cant.be.ref
+!class A<T> { static void m() { class L { T t; } } }  =>  1:46: non-static.cant.be.ref
+!class A<T> { void m() { class L { T t; } } }  =>  ok
+!class A<T> { void m() { interface L { T t(); } } }  =>  1:43: non-static.cant.be.ref
+!class A { <U> void m() { class L { U t; } } }  =>  ok
+!class A { <U> void m() { class L { static U t; } } }  =>  1:47: non-static.cant.be.ref
+!class A { <U> void m() { interface L { U t(); } } }  =>  1:44: non-static.cant.be.ref
+!class A { void m() { private class L { } } }  =>  1:26: illegal.start.of.expr
+!class A { void m() { static class L { } } }  =>  1:26: illegal.start.of.expr
+!class A { void m() { final abstract class L { } } }  =>  1:41: illegal.combination.of.modifiers
+!class A { void m() { final static interface L { } } }  =>  1:39: illegal.combination.of.modifiers
+!interface I { void f(); } class A { Object o = new I() { }; }  =>  1:60: does.not.override.abstract
+!interface I { } class A { Object o = new I(1) { }; }  =>  1:48: anon.class.impl.intf.no.args
+!interface I { } class A { Object o = new <String>I() { }; }  =>  1:47: anon.class.impl.intf.no.typeargs
+!interface I { } class A { A a; Object o = a.new I() { }; }  =>  1:57: cant.resolve.location
+!final class I { } class A { Object o = new I() { }; }  =>  1:48: cant.inherit.from.final
+!class I { I(int x) { } } class A { Object o = new I("") { int y = z; }; }  =>  1:51: cant.apply.symbol
+!class I { I(int x) { } } class A { Object o = new I() { }; }  =>  1:51: cant.apply.symbol
+!abstract class I { abstract void f(); } class A { Object o = new I() { void g() { } }; }  =>  1:74: does.not.override.abstract
+!class A { class I { } Object o = this.new I() { }; Object p = this.new Object() { }; }  =>  1:76: cant.resolve.location
+!class A { class I { } Object o = "".new I(); }  =>  1:45: cant.resolve.location
+!class A { static class I { } Object o = new A().new I(); }  =>  1:45: qualified.new.of.static.class
+!class A { class I<T> { } Object o = new A().new I<>(); Object p = new A().new I<String>(); Object q = new A().new J(); }  =>  1:131: cant.resolve.location
+!class A { class I { } Object o = new A().new A.I(); }  =>  1:59: expected
+!class A { class I { } void m() { Object o = 1.new I(); } }  =>  1:51: expected
+!interface F<T> { } class A { F<String> o = new F<>() { }; F<String> p = new F<Integer>() { }; }  =>  1:77: prob.found.req
+!interface F<T> { } class A { static <T> F<T> id(F<T> f) { return f; } F<String> o = id(new F<>() { int x = z; }); }  =>  1:112: cant.resolve
+!interface F<T> { void f(T t); } class A { F<String> o = new F<>() { public void f(String s) { } void g() { } }; }  =>  1:106: anonymous.diamond.method.does.not.override.superclass
+!interface F<T> { void f(T t); } class A { F<String> o = new F<>() { public void f(Object s) { } }; }  =>  1:71: does.not.override.abstract
+!class B { } class A { B b = new B(1).new C(); }  =>  1:33: cant.apply.symbol
+!class A { int x; Object o = x.new C(); }  =>  1:33: type.found.req
+!class A { int[] x; Object o = x.new C(); }  =>  1:41: cant.resolve.location
+!class A { class I { class J { } } Object o = new A().new I().new J(1); }  =>  1:70: cant.apply.symbol
+!class A { class I<T> { T t; I(T t) { } } Object o = new A().new I<>("").t.foo(); }  =>  1:82: cant.resolve.location.args
+!class A { class I<T> { T t; } Object o = new A().new I<String>().t.foo(); Object p = new A().new I<int>(); }  =>  1:75: cant.resolve.location.args
+!class A { class I<T> { T t; } Object o = new A().new I<String, String>(); }  =>  1:58: wrong.number.type.args
+!class A { class I { } Object o = new A().new I<String>(); }  =>  1:50: type.doesnt.take.params
+!class A { interface I { } Object o = new A().new I() { }; }  =>  1:42: anon.class.impl.intf.no.qual.for.new
+!class A { abstract class I { } Object o = new A().new I(); }  =>  1:59: abstract.cant.be.instantiated
+!class A { void m() { int x = 1; class L { int y = x; static void f() { new L(); } } } }  =>  1:76: local.cant.be.inst.static
+!class A { void m() { class L { static void f() { new L(); } } } }  =>  1:54: local.cant.be.inst.static
+!class A { static void m() { class L { static void f() { new L(); } } } }  =>  1:61: local.cant.be.inst.static
+!class A { static void m() { int x = 1; class L { int y = x; static void f() { new L(); } } } }  =>  1:83: local.cant.be.inst.static
+!class A { void m() { class K { } class L { static void f() { new K(); } } } }  =>  1:66: local.cant.be.inst.static
+!class A { void m() { class K { } interface L { class M extends K { } } } }  =>  1:52: no.encl.instance.of.type.in.scope
+!class A { static void m() { class K { } class L { static class M extends K { } } } }  =>  ok
+!class A { class I extends A { } class M extends I { class N extends A { } } }  =>  ok
+!class A { class I extends A { } class M extends I { M() { super(); } } }  =>  ok
+!class A { class I { } class M extends A { class N extends I { } } }  =>  ok
+!class A { class I { } class M extends A { M() { this(new I() { }); } M(I i) { } } }  =>  1:62: cant.ref.before.ctor.called
+!class A { class I { } A() { this(new I() { }); } A(I i) { } }  =>  1:42: cant.ref.before.ctor.called
+!class A { class I { } static class B extends I { } }  =>  1:34: no.encl.instance.of.type.in.scope
+!class A { class I { } static void m() { new I() { }; } }  =>  1:45: non-static.cant.be.ref
+!class A { class I { } static void m() { class L extends I { } } }  =>  1:45: non-static.cant.be.ref
+!class A { int f; A() { this(new Object() { int g() { return f; } }); } A(Object o) { } }  =>  1:69: cant.ref.before.ctor.called
+!class A { int f; A() { class L { int g() { return f; } } this(new L()); } A(Object o) { } }  =>  1:59: cant.ref.before.ctor.called
+!class A { int f; A() { class L { } this(new L()); } A(Object o) { } }  =>  ok
+!class A { int f; class B { A a; B() { this(new Object() { int g() { return f; } }); } B(Object o) { } } }  =>  ok
+!class A { void g() { } A() { this(new Object() { void h() { g(); A.this.g(); } }); } A(Object o) { } }  =>  1:79: cant.ref.before.ctor.called
+!class A { final int x; A() { new Object() { int f() { return x; } }; x = 1; } }  =>  ok
+!class A { final int x = 1; A() { this(new Object() { int f() { return x; } }); } A(Object o) { } }  =>  1:79: cant.ref.before.ctor.called
+!class A { void m() { return; class L { } } }  =>  1:34: unreachable.stmt
+!class A { void m() { return; abstract class L { } } }  =>  1:43: unreachable.stmt
+!class A { void m() { new Object() { int f() { } }; return; new Object() { int f() { } }; } }  =>  1:51: missing.ret.stmt
+!class A { void m() { int x = 1; new Object() { void f() { x = 2; } }; } }  =>  1:63: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 1; new Object() { void f() { x++; } }; } }  =>  1:63: cant.ref.non.effectively.final.var
+!class A { void m() { int x; new Object() { void f() { x = 2; } }; } }  =>  1:59: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 1; new Object() { int y = x; void f() { x = 2 + x; } }; } }  =>  1:74: cant.ref.non.effectively.final.var
+!class A { void m() { final int x; new Object() { void f() { x = 2; } }; } }  =>  1:65: cant.assign.val.to.var
+!class A { void m() { int x = 0; x++; new Object() { int y = x; }; int z = 1; z = 2; new Object() { int y = z; }; } }  =>  1:65: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 0; new Object() { int y = x; }; for (;;) { x++; } } }  =>  1:60: cant.ref.non.effectively.final.var
+!class A { void m() { for (;;) { int x; x = 1; new Object() { int y = x; }; } } }  =>  ok
+!class A { void m() { int x; for (;;) { x = 1; new Object() { int y = x; }; } } }  =>  1:74: cant.ref.non.effectively.final.var
+!class A { void m() { int x; while (true) { x = 1; break; } new Object() { int y = x; }; } }  =>  ok
+!interface F<T> { void f(T t); } class A { F<String> o = new F<>() { public void f(String s) { } private void g() { } static void h() { } }; }  =>  1:134: anonymous.diamond.method.does.not.override.superclass
+!interface F<T> { void f(T t); } class A { F<String> o = new F<>() { public void f(String s) { } public String toString() { return ""; } static void h() { } }; }  =>  1:153: anonymous.diamond.method.does.not.override.superclass
+!interface F<T> { } class A { F<?> a = new F<?>() { }; F<?> b = new F<>() { }; F<? extends Number> c = new F<>() { }; }  =>  1:48: type.found.req
+!interface F<T> { } class A { <T extends Number & Comparable<T>> F<T> g(T t) { return null; } static <T> T id(T a, T b) { return a; } Object b = new G<>(id(1, "")) { }; } class G<T> { G(T t) { } }  =>  1:154: cant.apply.diamond.1
+!class A { var x = new Object() { int y; }; }  =>  1:15: restricted.type.not.allowed.here
+!class A { Object o = (Cloneable) new Object() { }; }  =>  ok
+!class A { Object o = new Object() { } instanceof Cloneable; }  =>  ok
+!class A { void m() { class L { } L l = (L) new Object(); int L = 1; L k = null; } }  =>  ok
+!class A { void m() { class L { class M { } } L.M x = new L().new M(); L.M y = new L.M(); } }  =>  1:83: encl.class.required
+!class A { void m() { interface I { int K = 1; } int z = I.K; class L implements I { int y = K; } } }  =>  ok
+!class A { void m() { class L { static int s; } L.s = 1; int y = L.t; } }  =>  1:70: cant.resolve.location
+!class A { void m() { class L { private int p; } new L().p = 1; } int q = new L().p; }  =>  1:82: cant.resolve.location
+!class A { int f() { return 1; } void m() { new Object() { int f(int x) { return f(); } }; } }  =>  1:85: cant.apply.symbol
+!class A { void m() { class L extends L { } } }  =>  1:26: cyclic.inheritance
+!class A { void m() { class L extends M { } class M { } } }  =>  1:42: cant.resolve.location
+!class A { void m() { final class L { } new L() { }; } }  =>  1:48: cant.inherit.from.final
+!class A { void m() { @Override class L { } @Deprecated class M { } } }  =>  1:26: annotation.type.not.applicable
+!class A { void m() { enum E { X } record R(int x) { } } }  =>  ok
+!class A { void m() { static interface L { } } }  =>  1:26: illegal.start.of.expr
+!class A { void m() { abstract interface L { } } }  =>  ok
+!class A { void m() { strictfp interface L { } } }  =>  ok
+!class A { void m() { final interface L { } } }  =>  1:32: illegal.combination.of.modifiers
+!class A { void m() { int x; class L { int f() { return x; } } } }  =>  1:60: var.might.not.have.been.initialized
+!class A { final int x; A() { class L { int y = x; } x = 1; } }  =>  ok
+!class A { final int x; A() { class L { int y; { y = x; } } new Object() { L z; { int y = x; } }; x = 1; } }  =>  1:98: var.might.not.have.been.initialized
+!class A { void m() { int x; new Object() { int f() { return x; } }; } }  =>  1:65: var.might.not.have.been.initialized
+!class A { void m() { int x; new Object() { int f() { int x = 1; return x; } }; } }  =>  ok
+!class A { final int x; A() { new Object() { int f() { new Object() { int y = x; }; return 1; } }; x = 1; } }  =>  ok
+!class A { final int x; A() { new Object() { { new Object() { int y = x; }; } }; x = 1; } }  =>  1:78: var.might.not.have.been.initialized
+!class A { void m() { new Object() { int y = z; void f() { q(); this.q(); r.s(); } }; } }  =>  1:49: cant.resolve
+!class A { void m() { new Object() { Foo y; Bar.Baz z; void f(String s) { s.foo(); s.bar = 1; new Q(); } }; } }  =>  1:41: cant.resolve
+!class A { void m() { new Object() { }.q(); Object o = new Object() { }.z; new Object() { @Foo void g() { } }; } }  =>  1:42: cant.resolve.args
+!class A { void m() { new Object() { class C { int y = z; void f() { q(); } } }; } }  =>  1:59: cant.resolve.location
+!class A { void m() { class L { int y = z; void f() { q(); super.q(); } } } }  =>  1:44: cant.resolve.location
+!interface I { void f(); } class A { void m() { new I() { }; new I() { void f() { } }; } }  =>  1:60: does.not.override.abstract
+!class A { void m() { new Object() { void f(int f) { int x = f; int x = 2; } }; } }  =>  1:72: already.defined
+!class A { void m(int a) { new Object() { void f(int a) { int x = a; } void g() { a = 1; } }; } }  =>  1:86: cant.ref.non.effectively.final.var
+!class G<T> { G(T t) { } } interface C<T> { } class N implements C<N> { } class M implements C<M> { } class A { static <T> T id(T a, T b) { return a; } Object b = new G<>(id(new N(), new M())) { }; }  =>  1:172: cant.apply.diamond.1
+!class G<T> { G(T t) { } } class A { void m(G<?> g) { Object b = new G<>(g) { }; } }  =>  1:74: cant.apply.diamond.1
+!class G<T> { T t; G(T t) { this.t = t; } } class A { void m(G<?> g) { Object b = new G<>(g.t) { }; } }  =>  ok
+!class G<T> { G() { } } class A { void m() { Object b = new G<>() { T x; }; G<String> c = new G<>() { void f() { } }; } }  =>  1:72: cant.resolve
+!class A { class I { } A() { this(new Object() { Object z = new I(); }); } A(Object o) { } }  =>  1:68: cant.ref.before.ctor.called
+!class A { A() { this(new Object() { Object z = A.super.toString(); }); } A(Object o) { } }  =>  1:61: cant.ref.before.ctor.called
+!class A { void g() { } A() { class L { L() { g(); } } this(new L()); } A(Object o) { } }  =>  1:54: no.encl.instance.of.type.in.scope
 !class B<T> { } class D<T extends Number> { } class Main { static <T extends Comparable<T>> T j(D<? super Textends> b) { return null; } void t(B<?> w) { j(w); } }  =>  1:106: cant.resolve.location

@@ -207,17 +207,28 @@ impl Checker<'_, '_> {
     pub fn lookup(&mut self, n: usize) -> Option<u32> {
         let tok = self.tok(n);
         let name = self.word(tok);
-        let l = self.local_of[name as usize];
-        if l != NONE {
-            return Some(l);
-        }
-        let mut class = self.env.class;
-        let mut stat = self.env.stat;
+        let mut l = self.here();
         let mut denied = None;
-        while class != NONE {
+        while l.class != NONE {
+            let class = l.class;
+            let mut v = self.local_of[name as usize];
+            while v != NONE && self.locals[v as usize].code != l.code {
+                v = self.locals[v as usize].next
+            }
+            if v != NONE {
+                if l.cut {
+                    self.error(E::NonStatic, tok);
+                    return Some(NONE);
+                }
+                if class != self.env.class {
+                    self.held.push(n);
+                    self.keep_var(v, self.here())
+                }
+                return Some(v);
+            }
             match self.field_in(class, name, class) {
                 Found::One(f) => {
-                    self.use_here(f, class, stat, tok, n);
+                    self.use_here(f, l, tok, n);
                     self.ty[n] = self.this_type(class);
                     return Some(f | FIELD);
                 }
@@ -228,8 +239,7 @@ impl Checker<'_, '_> {
                 Found::Denied(e) => denied = Some(e),
                 Found::None => {}
             }
-            stat |= self.has(class, STAT);
-            class = self.classes[class as usize].outer;
+            l = self.outward(l)
         }
         for all in [false, true] {
             let mut found = NONE;
@@ -260,16 +270,17 @@ impl Checker<'_, '_> {
         None
     }
     /// Reports what is wrong with using this field, found in `class`, by its simple name.
-    fn use_here(&mut self, f: u32, class: u32, stat: bool, tok: usize, n: usize) {
+    fn use_here(&mut self, f: u32, l: Level, tok: usize, n: usize) {
+        if self.fields[f as usize].flags & STAT == 0 {
+            self.at_level(n, l.class)
+        }
         let v = &self.fields[f as usize];
         let (flags, own) = (v.flags, self.env.field == f + 1);
         // `x = 1` may come before the declaration of `x`; `x += 1` may not.
         let written = self.written == n;
-        if flags & STAT == 0 && class != self.env.class && self.classes[class as usize].implicit {
-            self.todo("inner classes", n);
-        } else if flags & STAT == 0 && stat {
+        if flags & STAT == 0 && l.stat {
             self.error(E::NonStatic, tok);
-        } else if flags & STAT == 0 && self.env.early && class == self.env.class {
+        } else if flags & STAT == 0 && l.early {
             self.early(f, tok, n);
         } else if self.env.init && v.class == self.env.class && !written && (flags & STAT != 0) == self.env.stat && (own || v.tok > tok) {
             self.error(if own { E::SelfReference } else { E::ForwardReference }, tok);
@@ -331,7 +342,15 @@ impl Checker<'_, '_> {
         Some(t)
     }
     pub fn name(&mut self, n: usize) -> Ty {
-        self.variable_named(n).unwrap_or_else(|| self.error(E::CannotResolve, self.tok(n)))
+        self.variable_named(n).unwrap_or_else(|| self.error(self.unknown(self.env.class), self.tok(n)))
+    }
+    /// The error for a name that `class` does not have: the message has no place for a class without a name.
+    pub fn unknown(&self, class: u32) -> E {
+        if self.classes.get(class as usize).is_some_and(|c| c.name == self.words.empty) {
+            E::ResolveType
+        } else {
+            E::CannotResolve
+        }
     }
     /// What `n`, which stands before a dot, means. If `package`, it may be a package.
     pub fn site(&mut self, n: usize, package: bool) -> Place {
@@ -351,7 +370,7 @@ impl Checker<'_, '_> {
                     Named::Later => Place::Later,
                     Named::Wrong(e) => Place::Value(self.error(e, self.tok(n))),
                     Named::None if package => Place::Package(self.word(self.tok(n))),
-                    Named::None => Place::Value(self.error(E::CannotResolve, self.tok(n))),
+                    Named::None => Place::Value(self.error(self.unknown(self.env.class), self.tok(n))),
                 },
             },
             FieldGet => {
@@ -401,7 +420,7 @@ impl Checker<'_, '_> {
                 Named::Later => Place::Later,
                 Named::Wrong(e) => Place::Value(self.error(e, self.tok(n))),
                 Named::None if package => Place::Package(self.word(self.tok(n))),
-                Named::None => Place::Value(self.error(E::CannotResolve, self.tok(n))),
+                Named::None => Place::Value(self.error(self.unknown(self.env.class), self.tok(n))),
             },
             FieldGet => {
                 self.deep += 1;
@@ -432,7 +451,7 @@ impl Checker<'_, '_> {
             } else if self.env.early {
                 self.error(E::EarlyUse, tok);
             } else if self.has(class, FACE) {
-                self.error(E::CannotResolve, tok);
+                self.error(self.unknown(self.env.class), tok);
                 return Place::Wrong;
             }
             return match self.classes[class as usize].sup {
@@ -456,36 +475,57 @@ impl Checker<'_, '_> {
             }
             return Place::Wrong;
         }
-        match self.this_of(c, tok - 1) {
+        match self.this_of(c, tok - 1, n) {
             ERR => Place::Wrong,
             _ => Place::Super(self.classes[c as usize].sup),
         }
     }
     /// The type of `this`, or of `A.this` for the class `c`.
-    pub fn this_of(&mut self, c: u32, tok: usize) -> Ty {
-        let mut class = self.env.class;
-        let mut stat = self.env.stat;
-        while class != NONE && class != c {
-            stat |= self.has(class, STAT);
-            class = self.classes[class as usize].outer
+    pub fn this_of(&mut self, c: u32, tok: usize, n: usize) -> Ty {
+        let mut l = self.here();
+        while l.class != NONE && l.class != c {
+            l = self.outward(l)
         }
-        if class == NONE {
-            self.error(E::NotEnclosing, tok)
-        } else if class == self.env.class {
-            if stat {
-                self.error(E::NonStatic, tok);
-            } else if self.env.early {
-                self.error(E::EarlyUse, tok);
-            }
-            self.this_type(c)
-        } else if stat {
-            self.error(E::NonStatic, tok)
-        } else if class != self.env.class {
-            let n = self.classes[self.env.class as usize].node;
-            self.todo("inner classes", n)
-        } else {
-            self.this_type(c)
+        if l.class == NONE {
+            return self.error(E::NotEnclosing, tok);
         }
+        if l.stat {
+            self.error(E::NonStatic, tok);
+        } else if l.early {
+            self.error(E::EarlyUse, tok);
+        }
+        self.at_level(n, c);
+        self.this_type(c)
+    }
+    /// Reports at `tok` that a new object of the inner `class` has no outer one, seen from the level `l`.
+    pub fn needs_outer(&mut self, class: u32, mut l: Level, tok: usize) {
+        if !self.inner(class) {
+            return;
+        }
+        let holder = self.holder(class, l.class);
+        while l.class != holder {
+            l = self.outward(l)
+        }
+        if holder == NONE {
+            self.error(E::OuterNeeded, tok);
+        } else if l.early && self.classes[class as usize].place.early {
+            // Its class was declared there, too, and can do without.
+        } else if l.stat {
+            self.error(E::NonStatic, tok);
+        } else if l.early {
+            self.error(E::EarlyUse, tok);
+        }
+    }
+    /// The same for the superclass of the class that is checked.
+    pub fn outer_above(&mut self, tok: usize) {
+        let sup = self.classes[self.env.class as usize].sup;
+        let around = self.outward(self.here());
+        if self.has(self.env.class, STAT) && self.inner(sup) && self.holder(sup, around.class) != NONE {
+            // At the parenthesis of a call.
+            let tok = tok + usize::from(self.p.toks.kind(tok) == SUPER);
+            return self.lowered.push((E::OuterInScope, self.pos(tok)));
+        }
+        self.needs_outer(sup, around, tok)
     }
     /// The name after a dot: a field, or if `types` also a class, or if `package` a package.
     fn select(&mut self, n: usize, before: Place, types: bool, package: bool) -> Place {
@@ -533,7 +573,7 @@ impl Checker<'_, '_> {
             Found::None if self.may_be_field(name) && self.known_member(class, name) => Place::Value(self.todo("this member of the library", n)),
             Found::None => {
                 let bare = matches!(self.kind(n - 1), This | Super);
-                Place::Value(self.error(if bare { E::ResolveType } else { E::CannotResolve }, tok - 1))
+                Place::Value(self.error(if bare { E::ResolveType } else { self.unknown(class) }, tok - 1))
             }
         }
     }
@@ -549,7 +589,11 @@ impl Checker<'_, '_> {
             Place::Value(t) => self.capture(t),
             Place::Class(c) => self.classes[c as usize].ty,
             Place::Super(c) => {
-                let here = self.this_type(self.env.class);
+                let mut l = self.here();
+                while l.class != NONE && !self.above[l.class as usize].contains(&c) {
+                    l = self.outward(l)
+                }
+                let here = self.this_type(if l.class == NONE { self.env.class } else { l.class });
                 let t = self.super_type(here, c);
                 if t == ERR { self.classes[c as usize].ty } else { t }
             }
@@ -683,20 +727,35 @@ impl Checker<'_, '_> {
     fn call_constructor(&mut self, n: usize, args: &[usize]) {
         let tok = self.tok(n);
         let (q, given) = self.in_front(n);
-        if q != NOWHERE {
-            self.todo("a constructor call with an outer object", n);
-            return;
-        }
         let given = self.given(given);
         let class = self.env.class;
         let on = self.this_type(class);
         let sup = self.classes[class as usize].sup;
+        if q != NOWHERE && sup != NONE {
+            if self.inner(sup) {
+                let above = self.super_type(on, sup);
+                let to = self.type_around(above);
+                self.assign(q, to)
+            } else {
+                self.error(E::OuterOfStatic, tok - 1);
+                self.known(q);
+            }
+        } else if self.p.toks.kind(tok) == SUPER && sup != NONE {
+            self.outer_above(tok)
+        }
         if self.p.toks.kind(tok) == THIS {
             self.find_constructor(on, args, tok, n, &given);
         } else if sup != NONE {
             let on = self.super_type(on, sup);
             self.find_constructor(on, args, tok, n, &given);
         }
+    }
+    /// The type of the outer object for objects of the type `t`.
+    pub fn type_around(&mut self, t: Ty) -> Ty {
+        let class = self.base(t);
+        let (outer, own) = (self.classes[class as usize].outer, self.classes[class as usize].own);
+        let args = self.args(t).to_vec();
+        self.generic(outer, args.get(own..).unwrap_or(&[]))
     }
     /// The constructor of the class type `on` for these arguments; errors are reported at `tok`.
     pub fn find_constructor(&mut self, on: Ty, args: &[usize], tok: usize, n: usize, given: &Given) -> Option<Seen> {
@@ -712,7 +771,11 @@ impl Checker<'_, '_> {
             m = x.next
         }
         // `super(...)` can use a protected one of another package, `new` cannot.
-        let site = if n != NOWHERE && self.kind(n) == New { class } else { NONE };
+        let site = if n != NOWHERE && self.kind(n) == New && self.kind(n - 1) != Body {
+            class
+        } else {
+            NONE
+        };
         let picked = self.pick(&all, args, site, on, given);
         self.settle(picked, args, tok, n, given)
     }
@@ -744,7 +807,8 @@ impl Checker<'_, '_> {
                         self.marks[n] |= SPREAD;
                         // The new array has the type that this call sees, not the declared one.
                         let t = self.params[m.asks.1 - 1];
-                        self.ty[n - 1] = if self.is_open(t) { t } else { self.erased(t) }
+                        let list = self.args_of(n);
+                        self.ty[list] = if self.is_open(t) { t } else { self.erased(t) }
                     }
                 }
                 risky |= self.g.risky;
@@ -1230,9 +1294,9 @@ impl Checker<'_, '_> {
         let given = self.given(given);
         let start = self.g.start;
         let alone = q == NOWHERE;
-        let mut stat = self.env.stat;
+        let mut l = self.here();
         let mut at = tok;
-        let mut class = self.env.class;
+        let mut class = l.class;
         let mut place = Place::Wrong;
         let mut array = ERR;
         let mut all;
@@ -1243,8 +1307,8 @@ impl Checker<'_, '_> {
                 if !all.is_empty() {
                     break;
                 }
-                stat |= self.has(class, STAT);
-                class = self.classes[class as usize].outer;
+                l = self.outward(l);
+                class = l.class;
                 if class == NONE {
                     all = self.imported(name);
                     break;
@@ -1292,7 +1356,8 @@ impl Checker<'_, '_> {
                 return self.todo("this method of the library", n);
             }
             let plain = matches!(self.kind(q.min(n)), This | Super) && q != NOWHERE;
-            return self.error(if plain { E::ResolveArgs } else { E::CannotResolveArgs }, at);
+            let e = self.unknown(site);
+            return self.error(if plain || e == E::ResolveType { E::ResolveArgs } else { E::CannotResolveArgs }, at);
         }
         // An array's own `clone` is public.
         let copies = array != ERR && name == self.words.clone && args.is_empty();
@@ -1334,12 +1399,13 @@ impl Checker<'_, '_> {
             Place::Value(_) | Place::Super(_) if flags & STAT != 0 && self.has(owner, FACE) => E::StaticInterfaceCall,
             Place::Super(c) if self.has(c, FACE) && self.replaced_for(m, c) => E::DefaultCall,
             _ if alone && flags & STAT == 0 && class != NONE => {
-                if class != self.env.class && self.classes[class as usize].implicit {
-                    return self.todo("inner classes", n);
-                }
-                if stat {
+                self.at_level(n, class);
+                if l.stat {
                     E::NonStatic
-                } else if self.env.early {
+                } else if l.early && class != self.env.class {
+                    self.lowered.push((E::OuterInScope, self.pos(at)));
+                    return ret;
+                } else if l.early {
                     E::EarlyUse
                 } else {
                     return ret;

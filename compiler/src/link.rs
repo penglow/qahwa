@@ -223,7 +223,7 @@ impl Checker<'_, '_> {
         if x.flags & STAT != 0 {
             return Target::Static(m);
         }
-        let mut on = class;
+        let mut on = self.level(n).unwrap_or(class);
         if let Some(q) = self.qualifier_of(n)
             && self.kind(q) != Super
         {
@@ -270,7 +270,8 @@ impl Checker<'_, '_> {
             return None;
         }
         let p = self.types_of(self.sym[n]);
-        p.last().map(|t| (p.len() - 1, if self.ty[n - 1] == ERR { *t } else { self.ty[n - 1] }))
+        let list = self.ty[self.args_of(n)];
+        p.last().map(|t| (p.len() - 1, if list == ERR { *t } else { list }))
     }
 }
 
@@ -426,8 +427,8 @@ impl Linker<'_, '_, '_> {
                 && !self.l.plain[self.c.methods[s as usize].class as usize]
             {
                 // Its only parameter can be one that takes any number of arguments.
-                for t in self.c.types_of(s).to_vec() {
-                    self.created(t)
+                if self.c.types_of(s).len() > self.c.types_of(m).len() {
+                    self.created(self.c.types_of(s)[0])
                 }
                 self.method(s)
             }
@@ -681,7 +682,7 @@ impl Linker<'_, '_, '_> {
         }
     }
     fn scan(&mut self, root: usize) {
-        for n in root + 1 - self.c.p.tree.size(root)..=root {
+        for n in self.c.code_in(root) {
             if self.c.marks[n] & BOX != 0 {
                 self.boxing(self.c.ty[n])
             }
@@ -709,6 +710,9 @@ impl Linker<'_, '_, '_> {
                         self.created(t)
                     }
                     self.create(s);
+                    if let Some(q) = self.c.outer_object(n) {
+                        self.object(q)
+                    }
                 }
                 Name | NameLv | FieldGet if s == LENGTH => self.object(n - 1),
                 Name | NameLv | FieldGet if s != NONE && s & FIELD != 0 => {
