@@ -3,6 +3,7 @@ use crate::check::*;
 use crate::declare::{Named, denied};
 use crate::errors::Error as E;
 use crate::fold::*;
+use crate::generic::EXTENDS;
 use crate::tok::*;
 use crate::tree::*;
 use alloc::vec::Vec;
@@ -1228,13 +1229,19 @@ impl Checker<'_, '_> {
         for &tok in &given.basic {
             self.error(E::TypeNeeded, tok);
         }
-        let Some(Seen { m, gives: ret, .. }) = settled else {
+        let Some(Seen { m, gives: mut ret, .. }) = settled else {
             return ERR;
         };
         let x = &self.methods[m as usize];
         let (flags, owner) = (x.flags, x.class);
         if owner == OBJECT && !copies && matches!(self.p.names.get(name), b"clone" | b"finalize" | b"wait") {
             return self.todo("exceptions", n); // each declares one that has to be caught
+        }
+        if owner == OBJECT && name == self.words.get_class && args.is_empty() {
+            // The class of a value is that of its type or one below it.
+            let known = self.erased(if array == ERR { on } else { array });
+            let below = self.wild(EXTENDS, known);
+            ret = self.generic(self.base(ret), &[below])
         }
         let e = match place {
             Place::Class(_) if flags & STAT == 0 => E::NonStatic,

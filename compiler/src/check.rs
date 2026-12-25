@@ -256,7 +256,7 @@ macro_rules! words {
     };
 }
 words! {
-    main "main" length "length" init "<init>" lang "java.lang" qahwa "qahwa" clone "clone"
+    main "main" length "length" init "<init>" lang "java.lang" qahwa "qahwa" clone "clone" get_class "getClass"
 }
 
 pub struct Checker<'p, 'a> {

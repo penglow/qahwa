@@ -4574,3 +4574,166 @@ boolean b = true; int z = 1; byte c = b ? z : (z = "s");  =>  2:52: prob.found.r
 !class B<U, T extends Number> { } class D { B<? super Object, Object> a; }  =>  1:62: not.within.bounds
 !class B<U, T extends Number> { } class D { B<String, ? super String> a; }  =>  1:54: not.within.bounds
 !class B<U, T extends Number> { } class D { B<? super Object, ? super Object> a; }  =>  1:62: not.within.bounds
+!class A { static <T extends Comparable<T>> T max(T a, T b) { return a; } static void f() { max(1, "x"); } }  =>  1:96: cant.apply.symbol
+!class A { static <T extends Comparable<T>> T max(T a, T b) { return a; } static void f() { var x = max(1, "x"); } }  =>  1:104: cant.apply.symbol
+!class A { static <T extends Number> T id(T t) { return t; } static void f() { A.id("s"); } }  =>  1:88: cant.apply.symbol
+!class A { static <T extends Number> T id(T t) { return t; } static void f() { id("s"); } }  =>  1:83: cant.apply.symbol
+!class A { static <T> T id(T t) { return t; } static void f() { String s = A.id(3); } }  =>  1:87: prob.found.req
+!class A { static <T> T id(T t) { return t; } static void f() { String s = id(3); } }  =>  1:81: prob.found.req
+!class A { static <T> T id(T t) { return t; } static void f() { boolean s = !id(true); } }  =>  ok
+!class A { static <T> T id(T t) { return t; } static void f() { int s = id("a"); } }  =>  1:78: prob.found.req
+!class A { static <T> T no() { return null; } static void f() { boolean s = !no(); } }  =>  1:80: operator.cant.be.applied
+!class A { static <T> T no() { return null; } static void f() { if (no() && true) {} } }  =>  1:77: operator.cant.be.applied.1
+!class A { static <T> T no() { return null; } static void f() { if (no()) {} } }  =>  ok
+!class A { static <T> T no() { return null; } static void f() { int x = no() + 1; } }  =>  1:81: operator.cant.be.applied.1
+!class A { static <T> T no() { return null; } static void f() { no().foo(); } }  =>  1:72: cant.resolve.location.args
+!class A { static <T> void g(T a, T b) {} static void g(int x) {} static void f() { g(); } }  =>  1:88: cant.apply.symbols
+!class A<S> { <U> void m(S p) { } } class E<Q> extends A<Integer> { <U> void m(Q q) { } } class F extends E<Integer> { }  =>  1:85: name.clash.same.erasure.no.override
+!class A<S> { <U> void m(S p) { } } class E<Q> extends A<Integer> { void m(Q q) { } } class F extends E<Integer> { }  =>  1:81: name.clash.same.erasure.no.override
+!class A<S> { <V> void m(S p) { } } class F extends A<Integer> { <U, V> void m(Integer p) { } } class G extends F { }  =>  ok
+!class A<S> { void m(S p) { } <U> void m(Integer p) { } } class G extends A<Integer> { }  =>  1:62: concrete.inheritance.conflict
+!class A<S> { void m(S p) { } void m(Integer p) { } } class G extends A<Integer> { }  =>  1:58: concrete.inheritance.conflict
+!class A<S> { void m(S p) { } } class E<Q> extends A<Integer> { <U> void m(Q q) { } } class F extends E<Integer> { }  =>  1:81: name.clash.same.erasure.no.override
+!class A<S> { void m(S p) { } } class E<Q> extends A<Integer> { void m(Q q) { } } class F extends E<Integer> { }  =>  1:77: name.clash.same.erasure.no.override
+!class A<S> { void m(S p) { } } class E<Q> extends A<Integer> { void m(Q q) { } } class F extends E<String> { <U> void m(Integer p) { } } class G extends F { }  =>  1:77: name.clash.same.erasure.no.override
+!class A<S> { void m(S p) { } } class F extends A<Integer> { <U> void m(Integer p) { } } class G extends F { }  =>  ok
+!class A<S> { void m(S p) { } } class F extends A<Integer> { <U> void m(Integer p) { } } class G<X> extends F { }  =>  ok
+!class A<S> { void m(S p) { } } class F<X> extends A<Integer> { <U> void m(Integer p) { } } class G extends F<String> { }  =>  1:100: concrete.inheritance.conflict
+!class A<S> { void m(S p) { } } class F<X> extends A<Integer> { <U> void m(Integer p) { } } class G<Y> extends F<Y> { }  =>  1:100: concrete.inheritance.conflict
+!class A<S> { void m(S p) { } } class F<X> extends A<X> { <U> void m(X p) { } } class G extends F<String> { }  =>  1:75: name.clash.same.erasure.no.override
+!class A<T> { <U, V> void m(T p) { } } class E<S extends Number> extends A<Number> { <U> void m(S p) { } } class F extends E<Number> { }  =>  ok
+!class A<T> { <U> void m(T p) { } } class E<S extends Number> extends A<Number> { <U> void m(S p) { } } class F extends E<Number> { }  =>  1:112: concrete.inheritance.conflict
+!class A<T> { <U> void m(T p) { } } class E<S extends Number> extends A<Number> { void m(S p) { } } class F extends E<Number> { }  =>  1:108: concrete.inheritance.conflict
+!class A<T> { void m(T p) { } } class E<S extends Number> extends A<Number> { <U> void m(S p) { } } class F extends E<Number> { }  =>  1:108: concrete.inheritance.conflict
+!class A<T> { void m(T p) { } } class E<S extends Number> extends A<Number> { void m(S p) { } } class F extends E<Number> { }  =>  1:104: concrete.inheritance.conflict
+!class B<V> { <U> int n(B<U> a) { return 1; } <X> void n(B<V> a) { }  }  =>  1:55: name.clash.same.erasure
+!class B<V> { <U> int n(B<V> a) { return 1; } void n(B<V> a) { }  }  =>  1:51: name.clash.same.erasure
+!class B<V> { <U> int n(String a) { return 1; } void n(String a) { }  }  =>  1:53: name.clash.same.erasure
+!class B<V> { <U> int n(U a) { return 1; } <T extends Object> void n(T a) { }  }  =>  1:67: already.defined
+!class B<V> { <U> int n(U a) { return 1; } <X> void n(Object a) { }  }  =>  1:52: name.clash.same.erasure
+!class B<V> { <U> int n(U a) { return 1; } void n(Object a) { }  }  =>  1:48: name.clash.same.erasure
+!class B<V> { <U> int n(V a) { return 1; } <U, T> void n(V a) { }  }  =>  1:55: name.clash.same.erasure
+!class B<V> { <U> int n(V a) { return 1; } <U> void n(V a) { }  }  =>  1:52: already.defined
+!class B<V> { <U> int n(V a) { return 1; } void n(V a) { }  }  =>  1:48: name.clash.same.erasure
+!class B<V> { <U> void n(V a) { } void n(V a) { } }  =>  1:39: name.clash.same.erasure
+!class B<V> { V get() { return null; } static <T> B<T> of(T t) { return null; } static void f(B<? extends Integer> b) { Object w = (B<B<String>>) of(b).get(); } }  =>  1:155: prob.found.req
+!class B<V> { V get() { return null; } static <T> B<T> of(T t) { return null; } static void f(B<? super Integer> b) { Object w = (B<B<String>>) of(b).get(); } }  =>  1:153: prob.found.req
+!class B<V> { V get() { return null; } static <T> B<T> of(T t) { return null; } static void f(B<? super Integer> b) { var x = of(b); Object w = (B<B<String>>) x.get(); } }  =>  1:164: prob.found.req
+!class B<V> { V get() { return null; } static <T> T id(T t) { return t; } static void f(B<? super Integer> b) { Object w = (B<B<String>>) b; } }  =>  1:138: prob.found.req
+!class B<V> { V get() { return null; } static <T> T id(T t) { return t; } static void f(B<? super Integer> b) { Object w = (B<B<String>>) id(b); } }  =>  1:140: prob.found.req
+!class B<V> { V get() { return null; } static <T> T m(B<? super T> p) { return null; } static void f(B<? super Number> a) { Number v = m(a); Integer q = m(a); Object o = m(a); String s = m(a); } }  =>  1:188: prob.found.req
+!class B<V> { V get() { return null; } static <T> T m(B<? super T> p) { return null; } static void f(B<? super Number> a) { var v = m(a); int z = v; } }  =>  1:146: prob.found.req
+!class B<V> { V get() { return null; } static <T> void m(B<? super T> p) { } static void f(B<? extends Number> a) { m(a); } }  =>  ok
+!class B<V> { V get() { return null; } static <T> void m(B<? super T> p) { } static void f(B<? super Number> a) { m(a); } }  =>  ok
+!class B<V> { V get() { return null; } static <T> void m(B<? super T> p) { } static void f(B<?> a) { m(a); } }  =>  ok
+!class B<V> { V get() { return null; } static <T> void m(B<? super T> p, B<? extends T> q) { } static void f(B<? super Number> a) { m(a, a); } }  =>  1:132: cant.apply.symbol
+!class B<V> { V get() { return null; } static <T> void m(B<? super T> p, B<T> q) { } static <T> void h(B<T> b) { m(b, null); } }  =>  ok
+!class B<V> { V get() { return null; } static <T> void m(B<? super T> p, B<T> q) { } static void f(B<?> a) { h(a); } static <T> void h(B<T> b) { m(b, b); } }  =>  ok
+!class B<V> { V get() { return null; } static <T> void m(B<? super T> p, T q) { } static void f(B<? super Number> a) { m(a, 1); m(a, ""); } }  =>  1:128: cant.apply.symbol
+!class B<V> { V get() { return null; } static <T> void m(B<? super T> p, T q) { } static void f(B<? super Number> a) { m(a, a.get()); } }  =>  1:119: cant.apply.symbol
+!class B<V> { V get() { return null; } static <T> void m(B<? super T> p, T q) { } static void f(B<?> a) { m(a, null); m(a, 1); } }  =>  1:118: cant.apply.symbol
+!class B<V> { V get() { return null; } static void f(B<B<? super Integer>> b) { Object w = (B<B<String>>) b.get(); } }  =>  1:111: prob.found.req
+!class B<V> { V v; B(V v){} static <T, U extends T> T n(B<? super U> p, T q) { return null; } static void f(B<String> s, B<?> a) { boolean v = n(s, new B<>(a)); } }  =>  1:144: prob.found.req
+!class B<V> { V v; B(V v){} static <T, U extends T> U n(B<? super U> p, T q) { return null; } static void f(B<String> s, B<?> a) { var v = n(s, 1); int i = v; } }  =>  1:156: prob.found.req
+!class B<V> { V v; B(V v){} static <T, U extends T> U n(B<? super U> p, T q) { return null; } static void f(B<String> s, B<?> a) { var v = n(s, new B<>("")); int i = v; } }  =>  1:166: prob.found.req
+!class B<V> { V v; B(V v){} static <T, U extends T> U n(B<? super U> p, T q) { return null; } static void f(B<String> s, B<?> a) { var v = n(s, new B<>(a)); int i = v; } }  =>  1:165: prob.found.req
+!class B<V> { V v; B(V v){} static <T, U extends T> U n(B<? super U> p, T q) { return null; } static void f(B<String> s, B<?> a) { var v = n(s, new B<String>("")); int i = v; } }  =>  1:172: prob.found.req
+!class B<V> { V v; B(V v){} static <T, U extends T> U n(U p, B<? extends T> q) { return null; } static void f(B<String> s, B<?> a) { var v = n(null, a); int i = v; } }  =>  1:161: prob.found.req
+!class B<V> { V v; B(V v){} static <U> U n(B<? super U> p, B<? super U> q) { return null; } static void f(B<String> s, B<?> a, B<Integer> i, B<B<String>> bs) { var v = n(s, bs); int t = v; n(s, i); } }  =>  1:168: cant.apply.symbol
+!class B<V> { V v; static <T extends B<U>, U> U n(B<T> p) { return null; } static <U> B<U> to(U u) { return null; } static void f(B raw) { boolean v = n(to(raw)); v = to(raw); var z = n(to(raw)); v = z; } }  =>  1:152: prob.found.req
+!class B<V> { V v; static <T, U extends B<T>> B<T> n(U p) { return null; } static <T, U extends B<T>> T k(U p, T q) { return null; } static <T, U extends B<T>> U l(U p) { return null; }static void f(B raw) { var v = n(raw); int z = v; var y = k(raw, ""); z = y; var x = l(raw); z = x; B<String> bs = n(raw); String s = k(raw, "s"); } }  =>  1:232: prob.found.req
+!class B<V> { int n(V a) { return 1; } <U> void n(V a) { }  }  =>  1:48: already.defined
+!class B<V> { static <T, U extends T> B<B<B<U>>> n(B<? extends T> q, B<? super U> p) { return null; } static <T, U extends T> B<B<B<T>>> m(B<? extends T> q, B<? super U> p) { return null; } static void f(B<String> s, B<Number> nu, B<Integer> i, B<? super Integer> si) { var v = n(i, s); int x = v; var w = m(i, s); int y = w; } }  =>  1:295: prob.found.req
+!class B<V> { static <T, U extends T> B<B<B<U>>> n(B<? super T> q) { return null; } static <T, U extends T> B<B<B<T>>> m(B<? super T> q) { return null; } static void f(B<String> s, B<Number> nu, B<Integer> i, B<? super Integer> si) { var v = n(i); int x = v; var w = m(i); int y = w; } }  =>  1:256: prob.found.req
+!class B<V> { static <T, U extends T> B<B<B<U>>> n(B<? super T> q, B<? super U> p) { return null; } static <T, U extends T> B<B<B<T>>> m(B<? super T> q, B<? super U> p) { return null; } static void f(B<String> s, B<Number> nu, B<Integer> i, B<? super Integer> si) { var v = n(nu, i); int x = v; var w = m(nu, i); int y = w; } }  =>  1:292: prob.found.req
+!class B<V> { static <T, U extends T> B<B<B<U>>> n(B<? super T> q, U p) { return null; } static <T, U extends T> B<B<B<T>>> m(B<? super T> q, U p) { return null; } static void f(B<String> s, B<Number> nu, B<Integer> i, B<? super Integer> si) { var v = n(nu, 1); int x = v; var w = m(nu, 1); int y = w; } }  =>  1:270: prob.found.req
+!class B<V> { static <T, U extends T> B<B<B<U>>> n(B<? super U> p, T q) { return null; } static <T, U extends T> B<B<B<T>>> m(B<? super U> p, T q) { return null; } static void f(B<String> s, B<Number> nu, B<Integer> i, B<? super Integer> si) { var v = n(s, 1); int x = v; var w = m(s, 1); int y = w; } }  =>  1:269: prob.found.req
+!class B<V> { static <T, U extends T> B<B<B<U>>> n(B<? super U> q) { return null; } static <T, U extends T> B<B<B<T>>> m(B<? super U> q) { return null; } static void f(B<String> s, B<Number> nu, B<Integer> i, B<? super Integer> si) { var v = n(i); int x = v; var w = m(i); int y = w; } }  =>  1:256: prob.found.req
+!class B<V> { static <T, U extends T> B<B<B<U>>> n(T q) { return null; } static <T, U extends T> B<B<B<T>>> m(T q) { return null; } static void f(B<String> s, B<Number> nu, B<Integer> i, B<? super Integer> si) { var v = n(1); int x = v; var w = m(1); int y = w; } }  =>  1:234: prob.found.req
+!class B<V> { static <T, U extends T> B<B<B<U>>> n(T q, B<? super T> p) { return null; } static <T, U extends T> B<B<B<T>>> m(T q, B<? super T> p) { return null; } static void f(B<String> s, B<Number> nu, B<Integer> i, B<? super Integer> si) { var v = n(1, nu); int x = v; var w = m(1, nu); int y = w; } }  =>  1:270: prob.found.req
+!class B<V> { static <T, U extends T> B<B<B<U>>> n(T q, B<? super U> p) { return null; } static <T, U extends T> B<B<B<T>>> m(T q, B<? super U> p) { return null; } static void f(B<String> s, B<Number> nu, B<Integer> i, B<? super Integer> si) { var v = n("", i); int x = v; var w = m("", i); int y = w; } }  =>  1:270: prob.found.req
+!class B<V> { static <T, U extends T> B<B<B<U>>> n(T q, B<? super U> p) { return null; } static <T, U extends T> B<B<B<T>>> m(T q, B<? super U> p) { return null; } static void f(B<String> s, B<Number> nu, B<Integer> i, B<? super Integer> si) { var v = n(1, s); int x = v; var w = m(1, s); int y = w; } }  =>  1:269: prob.found.req
+!class B<V> { static <T, U extends T> B<B<B<U>>> n(U q) { return null; } static <T, U extends T> B<B<B<T>>> m(U q) { return null; } static void f(B<String> s, B<Number> nu, B<Integer> i, B<? super Integer> si) { var v = n(1); int x = v; var w = m(1); int y = w; } }  =>  1:234: prob.found.req
+!class B<V> { static <T, U extends T> B<B<B<U>>> n(U q, B<? super T> p) { return null; } static <T, U extends T> B<B<B<T>>> m(U q, B<? super T> p) { return null; } static void f(B<String> s, B<Number> nu, B<Integer> i, B<? super Integer> si) { var v = n(1, nu); int x = v; var w = m(1, nu); int y = w; } }  =>  1:270: prob.found.req
+!class B<V> { static <T, U extends T> B<B<B<U>>> n(U q, B<? super T> p) { return null; } static <T, U extends T> B<B<B<T>>> m(U q, B<? super T> p) { return null; } static void f(B<String> s, B<Number> nu, B<Integer> i, B<? super Integer> si) { var v = n(1, s); int x = v; var w = m(1, s); int y = w; } }  =>  1:252: cant.apply.symbol
+!class B<V> { static <T, U extends T> B<B<B<U>>> n(U q, T r) { return null; } static <T, U extends T> B<B<B<T>>> m(U q, T r) { return null; } static void f(B<String> s, B<Number> nu, B<Integer> i, B<? super Integer> si) { var v = n(1, ""); int x = v; var w = m(1, ""); int y = w; } }  =>  1:248: prob.found.req
+!class B<V> { static <T, U extends T> B<B<B<U>>> n(U q, T r, B<? super U> z) { return null; } static <T, U extends T> B<B<B<T>>> m(U q, T r, B<? super U> z) { return null; } static void f(B<String> s, B<Number> nu, B<Integer> i, B<? super Integer> si) { var v = n(1, "", nu); int x = v; var w = m(1, "", nu); int y = w; } }  =>  1:284: prob.found.req
+!class B<V> { static <T> void m(B<? extends T> b) { } static <T> T n() { return null; } void f() { m(n()); } }  =>  ok
+!class B<V> { static <T> void m(B<? super T> b) { } static <T> T n() { return null; } void f() { m(n()); } }  =>  ok
+!class B<V> { static <T> void m(B<? super T>[] b) { } static <T> T n() { return null; } void f() { m(n()); } }  =>  ok
+!class B<V> { static <T> void m(B<B<? super T>> b) { } static <T> T n() { return null; } void f() { m(n()); } }  =>  ok
+!class B<V> { static <T> void m(B<T> b) { } static <T> T n() { return null; } void f() { m(n()); } }  =>  ok
+!class B<V> { static <T> void m(T a, B<? extends T> b) { } static <T> T n() { return null; } void f() { m(n(), n()); } }  =>  ok
+!class B<V> { void n(String a) { } <U> int n(String a) { return 1; } }  =>  1:43: already.defined
+!class B<V> { void n(String a) { } <U> void n(String a) { } }  =>  1:44: already.defined
+!class B<V> { void n(V a) { } <U> void n(V a) { }  }  =>  1:39: already.defined
+!class Box<T> { <U extends Number & Comparable<U>> void m(T t, U u, Box<String> b) { Class<? extends Number> c = u.getClass(); Class<? extends Box<String>> d = b.getClass(); } }  =>  1:170: prob.found.req
+!class Box<T> { boolean equals(Box<T> o) { return o != null && o.getClass() == getClass(); } }  =>  ok
+!class Box<T> { public boolean equals(Object o) { return o != null && getClass() != o.getClass(); } }  =>  ok
+!class Box<T> { static class S { } static class R { } boolean q(S s, R r) { return s.getClass() == r.getClass(); } }  =>  1:96: incomparable.types
+!class Box<T> { static final class S { } boolean q(S s, Runnable r, Comparable<S> c) { return s.getClass() == c.getClass(); } }  =>  1:107: incomparable.types
+!class Box<T> { static void m() { getClass(); } }  =>  1:34: non-static.cant.be.ref
+!class Box<T> { void m(Integer i, Number n) { boolean b = i.getClass() == n.getClass(); Class<Integer> c = (Class<Integer>) i.getClass(); Class<String> d = (Class<String>) i.getClass(); } }  =>  1:182: prob.found.req
+!class Box<T> { void m(Object t) { Class<Object> e = t.getClass(); } }  =>  1:63: prob.found.req
+!class Box<T> { void m(Object t, String s) { Class<? extends String> e = s.getClass(); boolean b = s.getClass() == t.getClass(); boolean c = s.getClass() == this.getClass(); } }  =>  1:154: incomparable.types
+!class Box<T> { void m(T t) { Class<? extends Number> e = super.getClass(); } }  =>  1:72: prob.found.req
+!class Box<T> { void m(T t, Box<String> b) { Class<? extends Box> d = b.getClass(); Class<? extends Box> e = getClass(); Class<? extends T> f = t.getClass(); } }  =>  1:154: prob.found.req
+!class Box<T> { void m(int[] t) { Class<? extends int[]> e = t.getClass(); Class<int[]> f = t.getClass(); } }  =>  1:102: prob.found.req
+!class C { static void f() { new C<>(); } }  =>  1:34: cant.apply.diamond.1
+!class C<T extends Number> { C(T t) {} static void f() { new C<>("s"); } }  =>  1:57: cant.apply.diamond.1
+!class C<T> { <T> T id(T x) { return x; } static void f(C r) { Object x = r.<String>id(3); } }  =>  ok
+!class C<T> { <T> T id(T x) { return x; } static void f(C r) { String x = r.id("s"); } }  =>  1:78: prob.found.req
+!class C<T> { C() {} C(C<T> x) {} static void f(C r) { var x = new C<>(r); boolean y = x; var z = new C<>(new C<>()); y = z; } }  =>  1:87: prob.found.req
+!class C<T> { C(T a, T b) {} static void f() { var x = new C<>(1, "a"); boolean y = x; } }  =>  1:84: prob.found.req
+!class C<T> { C(T t) {} C() {} static void f() { C<String> c = new C<>(1, 2); } }  =>  1:63: cant.apply.diamond
+!class C<T> { C(T t) {} static void f() { C<String> c = new C<>(); } }  =>  1:56: cant.apply.diamond.1
+!class C<T> { C(T t) {} static void f() { C<String> c = new C<>(3); } }  =>  1:61: prob.found.req
+!class C<T> { static <A, B extends A> C<B> no(A a) { return null; } static void f() { int i = no(3); C<Object> o = no(3); C<Integer> p = no("s");} }  =>  1:108: prob.found.req
+!class C<T> { static <T extends Comparable<? super T>> T max(C<? extends T> x) { return null; } static void f(C<Integer> r, C<Number> n) { int x = max(r); max(n); } }  =>  1:155: cant.apply.symbol
+!class C<T> { static <T extends Comparable<T>> C<T> no() { return null; } static void f() { var v = no(); v.x(); int i = no(); C<String> s = v; C<Object> o = no(); } }  =>  1:107: cant.resolve.location.args
+!class C<T> { static <T extends Comparable<T>> T no() { return null; } static void f() { int i = no().x; var v = no(); v = 3; v = no(); String s = v; } }  =>  1:101: cant.resolve.location
+!class C<T> { static <T extends Integer> T no() { return null; } static void f(boolean b) { Object o = b ? no() : 0; String s = b ? no() : 0; } }  =>  1:134: prob.found.req
+!class C<T> { static <T extends Number & Comparable<T>> T no() { return null; } static void f() { var x = no(); boolean b = x; } }  =>  1:124: prob.found.req
+!class C<T> { static <T extends Number> C<T> no(T a) { return null; } static void f() { boolean b = no(1); C<Number> n = no(1); var x = no(null); boolean y = x; } }  =>  1:102: prob.found.req
+!class C<T> { static <T extends Number> T id(T t) { return t; } static <T extends Integer> T no() { return null; } static void f() { int a = id(null); int b = no(); long c = no(); String s = no(); Double d = no(); } }  =>  1:193: prob.found.req
+!class C<T> { static <T extends Number> T id(T t) { return t; } static void f() { C.<String>id("s"); } }  =>  1:83: cant.apply.symbol.noargs
+!class C<T> { static <T extends Number> T id(T t) { return t; } static void f() { C.<int>id(1); } }  =>  1:83: cant.apply.symbol.noargs
+!class C<T> { static <T extends Number> T id(T t) { return t; } static void g(String s) {} static void f() { g(id("s")); } }  =>  1:111: cant.apply.symbol
+!class C<T> { static <T extends Number> T last(T a, C<T> t) { return null; } static void f() { C c = null; Integer q = last(1, c); } }  =>  ok
+!class C<T> { static <T extends Number> int id(T x) { return 1; } static <T> String id(T x) { return null; } static void f() { boolean b = id(1); b = id("s"); } }  =>  1:141: prob.found.req
+!class C<T> { static <T extends Number> int id(T x) { return 1; } static String id(Object x) { return null; } static void f() { boolean b = id(1); b = id("s"); } }  =>  1:142: prob.found.req
+!class C<T> { static <T, U extends C<T>> T no(U a) { return null; } static void f() { boolean y = no(new C<String>()); String s = no(new C<String>()); String z = no(null); } }  =>  1:100: prob.found.req
+!class C<T> { static <T, U extends C<T>> T no(U a) { return null; } static void f() { var x = no(new C<String>()); boolean y = x; } }  =>  1:127: prob.found.req
+!class C<T> { static <T, U extends T> C<T> no(U a) { return null; } static void f() { var x = no(1); boolean y = x; } }  =>  1:113: prob.found.req
+!class C<T> { static <T> C<? extends T> w(T t) { return null; } T t; static void f() { var a = w(3); int i = a; C<? extends Number> c = w(3); C<Number> d = w(3); String x = w("").t; int y = w("").t; } }  =>  1:109: prob.found.req
+!class C<T> { static <T> C<T> of(T a, C<T> t) { return null; } static void f() { C c = null; C<String> q = of(1, c); String z = of(1, c); } }  =>  1:130: prob.found.req
+!class C<T> { static <T> C<T> of(T t) { return null; } static void f() { C<Number> s = of(3); C<Integer> z = s; } }  =>  1:109: prob.found.req
+!class C<T> { static <T> C<T> of(T t) { return null; } static void f() { C<String> s = of(3); } }  =>  1:89: prob.found.req
+!class C<T> { static <T> T id(T t) { return t; } static <T> int g(T s, int i) {return 1;} static <T> String g(int s, T i) {return null;} static void f() { g(1, 2); } }  =>  1:155: ref.ambiguous
+!class C<T> { static <T> T id(T t) { return t; } static int g(int s) {return 1;} static String g(Object s) {return null;} static void f() { String y = g(id(3)); int z = g(id(3)); } }  =>  1:170: prob.found.req
+!class C<T> { static <T> T id(T t) { return t; } static int g(int s) {return 1;} static String g(Object s) {return null;} static void f() { boolean q = g(id(3)); int z = g(id(3)); String y = g(id(3)); } }  =>  1:153: prob.found.req
+!class C<T> { static <T> T id(T t) { return t; } static int g(int s) {return 1;} static String g(long s) {return null;} static void f() { boolean y = g(id(3));  y = g(id('c')); y = g(id((byte) 1)); } }  =>  1:151: prob.found.req
+!class C<T> { static <T> T id(T t) { return t; } static int g(long s) {return 1;} static String g(Object s) {return null;} static void f() { boolean y = g(id(3)); y = g(id(3L)); y = g(id('c')); } }  =>  1:154: prob.found.req
+!class C<T> { static <T> T id(T t) { return t; } static void f() { C.<String, String>id("s"); } }  =>  1:68: cant.apply.symbol.noargs
+!class C<T> { static <T> T id(T t) { return t; } static void f() { C.<String>id(3); } }  =>  1:68: cant.apply.symbol
+!class C<T> { static <T> T id(T t) { return t; } static void f() { String s = (String) id(3); } }  =>  1:89: prob.found.req
+!class C<T> { static <T> T id(T t) { return t; } static void f() { String s = (id(3)); } }  =>  1:81: prob.found.req
+!class C<T> { static <T> T id(T t) { return t; } static void f() { String s = id(id(3)); } }  =>  1:80: prob.found.req
+!class C<T> { static <T> T id(T t) { return t; } static void f() { String s = true ? id(3) : id("s"); } }  =>  1:87: prob.found.req
+!class C<T> { static <T> T id(T t) { return t; } static void f() { long a = id(3); double b = id(3f); byte c = id(3); Long d = id(3); int e = id((Object) null); } }  =>  1:113: prob.found.req
+!class C<T> { static <T> T id(T t) { return t; } static void g(String s) {} static void f() { g(id(3)); } }  =>  1:94: cant.apply.symbol
+!class C<T> { static <T> T id(T t) { return t; } static void g(int s) {} static void g(Object s) {} static void f() { int q = g(id(3)); } }  =>  1:127: prob.found.req
+!class C<T> { static <T> T id(T x) { return x; } static void f(C<?> r, C<? extends Number>[] a) { var x = id(r); boolean y = x; var z = id(a[0]); y = z; y = id(a); } }  =>  1:125: prob.found.req
+!class C<T> { static <T> T id(T... x) { return null; } static void f() { int x = id(1, 2); boolean y = id(1, "s"); y = id(); y = id(new int[0]); y = id(new String[0]); } }  =>  1:105: prob.found.req
+!class C<T> { static <T> T last(T a, C<T> t) { return null; } static void f() { C c = null; String q = last("", c); } }  =>  ok
+!class C<T> { static <T> T no() { return null; } static int g(long s) {return 1;}  static void f() { boolean y = g(no());} }  =>  1:114: prob.found.req
+!class C<T> { static <T> T no() { return null; } static int g(long s) {return 1;} static String g(Integer s) {return null;} static void f() { boolean y = g(no());} }  =>  1:155: prob.found.req
+!class C<T> { static <T> T no() { return null; } static int g(long s) {return 1;} static String g(Object s) {return null;} static void f() { boolean y = g(no());} }  =>  1:154: prob.found.req
+!class C<T> { static <T> T two(T a, T b) { return a; } static void f() { int i = two(new C<String>(), new C<Integer>()); boolean b = two(1, 2L); boolean c = two(null, null); boolean d = two(new int[0], new int[0][0]); } }  =>  1:84: prob.found.req
+!class C<T> { static <T> T un(C<T> x) { return null; } static void f(C<?> r, C<? extends Number>[] a) { var x = un(r); boolean y = x; var z = un(a[0]); y = z; } }  =>  1:131: prob.found.req
+!class C<T> { static <T> int id(C<? extends T> x) { return 1; } static <T> String id(C<T> x) { return null; } static void f() { boolean b = id(new C<Integer>()); } }  =>  1:82: name.clash.same.erasure
+!class C<T> { static <T> int id(T x) { return 1; } static <T> String id(C<T> x) { return null; } static void f() { boolean b = id(1); b = id(new C<>()); } }  =>  1:129: prob.found.req
+!class C<T> { static <T> void id(T x) { } static void id(Object x) { } static void f() { id(1); } }  =>  1:54: name.clash.same.erasure
+!class C<T> { static <T> void two(C<T> x, C<T> y) { } static void f(C<?> r, C<? extends Number>[] a) { two(r, r); two(a[0], a[0]); } }  =>  1:103: cant.apply.symbol
+!class C<T> { static Object id(Object t) { return t; } static void f() { String s = C.<String>id("s"); } }  =>  1:96: prob.found.req
+!class C<T> { static void f() { String s = new C<>(); } }  =>  1:48: prob.found.req
