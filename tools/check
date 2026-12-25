@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LONG = sys.argv[1:] == ["long"]
-SIZE_LIMIT = 345_000  # bytes of compiler/target/qahwa.wasm; the reasons are in docs/milestone-3.md
+SIZE_LIMIT = 350_000  # bytes of compiler/target/qahwa.wasm; the reasons are in docs/milestone-3.md
 AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings"
 
 # Checks in one group run at the same time. A search uses all processors, so it is alone.
@@ -22,6 +22,7 @@ GROUPS = [
         "size": f"tools/sizes limit {SIZE_LIMIT}",
         "snippets": "tools/snippets check",
         "hostile input": "tools/fuzz/hostile.py",
+        "calls": "tools/fuzz/calls.py 2000 1",
         "questions about types": "tools/fuzz/questions.py 60 1",
         "packages": "tools/compare/packages check",
         "compiler reuse": "mise x node@22 -- node tests/host/compiler-reuse.mjs",

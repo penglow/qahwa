@@ -4,9 +4,9 @@
     tools/fuzz/hostile.py
 
 The programs come from experiments/javac-behavior/hostile.py, where javac itself crashes on many. Ours has to
-answer each one within the time limit, with a module, an error or "not supported yet".
+answer each one within the limit of computing time, with a module, an error or "not supported yet".
 """
-import pathlib, subprocess, sys, tempfile
+import pathlib, resource, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -18,10 +18,10 @@ SECONDS = 10
 
 
 def answer(path):
-    try:
-        run = subprocess.run([ROOT / "compiler/target/release/qahwac", "types", path], capture_output=True, text=True, timeout=SECONDS)
-    except subprocess.TimeoutExpired:
-        return f"no answer after {SECONDS} s"
+    limit = lambda: resource.setrlimit(resource.RLIMIT_CPU, (SECONDS, SECONDS))
+    run = subprocess.run([ROOT / "compiler/target/release/qahwac", "types", path], capture_output=True, text=True, preexec_fn=limit)
+    if run.returncode < 0:
+        return f"ended by signal {-run.returncode}; it has {SECONDS} s of computing time"
     return run.stderr[-300:] if run.returncode else ""
 
 
