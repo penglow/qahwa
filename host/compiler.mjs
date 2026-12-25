@@ -60,6 +60,7 @@ const MESSAGES = {
   "compiler.err.doesnt.exist": "this package does not exist",
   "compiler.err.cant.deref": "this type has no fields or methods",
   "compiler.err.report.access": "this is private to its class",
+  "compiler.err.not.def.access.class.intf.cant.access": "this is private to its class",
   "compiler.err.not.def.public.cant.access": "this is only visible in its own package",
   "compiler.err.cant.resolve.location": "this name is not known here",
   "compiler.err.cant.resolve.location.args": "no method has this name",

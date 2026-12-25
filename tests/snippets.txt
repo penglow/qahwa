@@ -6383,3 +6383,15 @@ boolean b = true; int z = 1; byte c = b ? z : (z = "s");  =>  2:52: prob.found.r
 !class A { static <T> T id(T t){return t;} static class P{private int x;} static <T extends P> int f(T t){return id(t).x;} }  =>  1:122: report.access
 !class A { static final class C<T>{} static class P extends C<P>{} }  =>  1:64: cant.inherit.from.final
 !class A { interface Q<T> extends java.util.ArrayList<T>{} }  =>  1:47: intf.expected.here
+!class A { static void f() { class J extends A { class K { } class L extends J { } } new J().new L() { void h() { if (3 > 0) { } else { K b = new K(); } } }; } }  =>  ok
+!class A { static void f() { class J extends A { class K { } class L extends J { } } new J().new L() { void h() { if (3 < 0) { K b = new K(); } } }; } }  =>  ok
+!class A { static void f() { class J extends A { class K { } class L extends J { } } new J().new L() { void h() { if (3 > 0) { K b = new K(); } else { } } }; } }  =>  1:141: no.encl.instance.of.type.in.scope
+!class A { static void f() { class J extends A { class K { } class L extends J { } } new J().new L() { void h() { K b = 3 > 0 ? null : new K(); } }; } }  =>  ok
+!class A { static void f() { class J extends A { class K { } class L extends J { } } new J().new L() { void h() { K b = 3 < 0 ? null : new K(); } }; } }  =>  1:143: no.encl.instance.of.type.in.scope
+!class A { static void f() { class J extends A { class K { } class L extends J { } } new J().new L() { void h() { boolean b = 3 < 0 && new K() == null; } }; } }  =>  ok
+!class A { static void f() { class J extends A { class K { } class L extends J { } } new J().new L() { void h() { boolean b = 3 > 0 || new K() == null; } }; } }  =>  ok
+!class A { static void f() { class J extends A { class K { } class L extends J { } } new J().new L() { void h() { boolean b = 3 > 0 && new K() == null; } }; } }  =>  1:143: no.encl.instance.of.type.in.scope
+!class A { static void f() { class J extends A { class K { } class L extends J { } } new J().new L() { void h() { while (3 < 4) { } } void g() { for (; 3 < 0; ) { new K(); } } }; } }  =>  1:169: unreachable.stmt
+!class A { static void f() { class J extends A { class K { } class L extends J { } } new J().new L() { void h() { if (3 < 0) { new Object() { K b = new K(); }; } } }; } }  =>  1:156: no.encl.instance.of.type.in.scope
+!class A { static void f() { class J extends A { class K { } class L extends J { } } if (3 < 0) new J().new L() { void h() { K b = new K(); } }; } }  =>  1:139: no.encl.instance.of.type.in.scope
+!class A { static void f() { class J extends A { class K { } class L extends J { } } if (3 < 0) { class Q extends J { void h() { K b = new K(); } } } } }  =>  1:143: no.encl.instance.of.type.in.scope

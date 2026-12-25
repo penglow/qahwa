@@ -521,12 +521,48 @@ impl<'p, 'a> Checker<'p, 'a> {
                 }
             }
         }
-        if c.p.errors.is_empty() {
-            let late = core::mem::take(&mut c.lowered);
+        if c.p.errors.is_empty() && !c.lowered.is_empty() {
+            let mut late = core::mem::take(&mut c.lowered);
+            let dead = c.dead_places();
+            late.retain(|e| !dead.contains(&e.1));
             c.report(alloc::vec![(false, late)], Order::Same)
         }
         c.start();
         c
+    }
+
+    /// The places in code that can never run because of a constant condition. `javac` drops it before it finds the
+    /// errors in `lowered`, but it keeps the classes inside.
+    fn dead_places(&self) -> Vec<u32> {
+        let mut all = Vec::new();
+        for n in 0..self.p.tree.len() {
+            let known = |c: usize| if let Some(Value::Int(v)) = self.value(c) { Some(v != 0) } else { None };
+            let dead = match self.kind(n) {
+                If => {
+                    let mut kids = Vec::new();
+                    self.p.tree.children(n, &mut kids);
+                    known(kids[0]).and_then(|yes| if yes { kids.get(4).copied() } else { Some(kids[2]) })
+                }
+                Cond => {
+                    let (c, a, b) = self.arms(n);
+                    known(c).map(|yes| if yes { b } else { a })
+                }
+                And | Or => known(self.left(n)).filter(|yes| *yes == (self.kind(n) == Or)).map(|_| n - 1),
+                _ => None,
+            };
+            let Some(top) = dead else { continue };
+            let mut k = top + 1;
+            let first = k - self.p.tree.size(top);
+            while k > first {
+                k -= 1;
+                if self.kind(k) == Body {
+                    k = k + 1 - self.p.tree.size(k)
+                } else {
+                    all.push(self.pos(self.tok(k)))
+                }
+            }
+        }
+        all
     }
 
     // ---- helpers ----

@@ -1439,6 +1439,11 @@ impl Emitter<'_, '_, '_> {
                 }
                 // One false part decides `&&`, one true part decides `||`.
                 let decides = k == Or;
+                if self.known(m) == Some(decides) {
+                    // The rest never runs.
+                    self.spine.truncate(from);
+                    return self.branch(m, when, label);
+                }
                 if decides == when {
                     self.branch(m, when, label);
                     while self.spine.len() > from {
@@ -1799,8 +1804,19 @@ impl Emitter<'_, '_, '_> {
             let (op, r) = (self.c.op(b), b - 1);
             let left = self.c.ty[m];
             if matches!(self.c.kind(b), And | Or) {
-                if start {
+                let decides = self.c.kind(b) == Or;
+                let known = if start { self.known(m) } else { None };
+                if start && known.is_none() {
                     self.truth(m)
+                }
+                (start, m) = (false, b);
+                match known {
+                    Some(v) if v == decides => self.int(v as i32),
+                    Some(_) => self.truth(r),
+                    None => {}
+                }
+                if known.is_some() {
+                    continue;
                 }
                 self.open(IF, I32);
                 if self.c.kind(b) == And {
