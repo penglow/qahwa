@@ -1676,10 +1676,12 @@ impl Checker<'_, '_> {
         let mut o = self.methods[m as usize].next;
         while o != NONE {
             let next = self.methods[o as usize].next;
-            if self.methods[o as usize].class == class && (self.takes_generic(m) || self.takes_generic(o)) && self.same_erasure(m, o) {
+            let generic = self.methods[o as usize].class == class && (self.takes_generic(m) || self.takes_generic(o));
+            let same = generic && self.same_params(m, o, class);
+            if same || generic && self.same_erasure(m, o) {
                 let e = if (self.methods[m as usize].flags ^ self.methods[o as usize].flags) & VARIABLE != 0 {
                     E::ArrayAndVariable
-                } else if self.same_params(m, o, class) || self.methods[o as usize].vars.is_empty() && self.same_written(m, o) {
+                } else if same || self.methods[o as usize].vars.is_empty() && self.same_written(m, o) {
                     E::AlreadyDefined
                 } else {
                     E::SameErasure
