@@ -3541,8 +3541,8 @@ Integer x = 1; assert x > 0; assert x;  =>  2:37: prob.found.req
 !class A { int x; static class B { int y = x; } }  =>  1:47: non-static.cant.be.ref
 !class A { int x; class B { int y = x; int z = A.this.x; } }  =>  ok
 !class A { static class B { A a = A.this; } }  =>  1:47: non-static.cant.be.ref
-!class A { class B { } class C extends B { C() { super(); } } static class D extends B { } }  =>  ok
-!class A { class B { } static class D extends B { D(A a) { a.super(); } } static class E extends B { E(A a) { super(); } } }  =>  ok
+!class A { class B { } class C extends B { C() { super(); } } static class D extends B { } }  =>  1:73: no.encl.instance.of.type.in.scope
+!class A { class B { } static class D extends B { D(A a) { a.super(); } } static class E extends B { E(A a) { super(); } } }  =>  1:127: no.encl.instance.of.type.in.scope
 !class A { class B { } class D extends B { D(A a) { A.this.super(); } } class E { E(A a) { a.super(); } } }  =>  1:108: illegal.qual.not.icls
 !class A { static class B { } static class D extends B { D(A a) { a.super(); } } }  =>  1:75: illegal.qual.not.icls
 !class A { void m() { class B { } class B { } } }  =>  1:38: already.defined

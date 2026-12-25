@@ -15,7 +15,7 @@ class Javac {
         var out = Stream.of(paths).map(path -> pool.submit(() -> {
             try (var files = compiler.getStandardFileManager(null, null, null)) {
                 var text = new StringWriter();
-                var options = List.of("-XDrawDiagnostics", "-proc:none", "-Xlint:none", "-XDshould-stop.ifNoError=FLOW");
+                var options = List.of("-XDrawDiagnostics", "-proc:none", "-Xlint:none", "-XDshould-stop.ifNoError=LOWER");
                 String error = "ok";
                 try {
                     compiler.getTask(text, files, null, options, null, files.getJavaFileObjects(path)).call();
