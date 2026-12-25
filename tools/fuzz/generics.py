@@ -6,13 +6,27 @@
 It works like programs.py. The class families have type parameters with bounds, methods replaced with other
 erased types (bridges), raw types, wildcards and generic arrays. Some casts are wrong on purpose: they pass
 unchecked, and the program fails later, at the place where the JDK notices it, or never. Calls of generic
-methods and `new C<>(...)` mostly leave the type arguments out.
+methods and `new C<>(...)` mostly leave the type arguments out. Lists of the library, and an `Iterable` of our own,
+are values like the others.
 """
 import random, re, sys
 import programs
 
 BASIC = ["int", "int", "long", "char", "boolean", "double"]
 BOXES = {"Integer": "int", "Long": "long", "Character": "char", "Boolean": "boolean", "Double": "double"}
+# Types of the library with one parameter, and what each extends. `Some` is written into the program.
+LISTS = {"ArrayList": "List", "LinkedList": "List", "List": "Collection", "Collection": "Iterable", "Iterable": None, "Some": "Iterable"}
+SOME = """class Some<S> implements Iterable<S> {
+    final S[] a;
+    @SafeVarargs Some(S... a) { this.a = a; }
+    public Iterator<S> iterator() {
+        return new Iterator<>() {
+            int i;
+            public boolean hasNext() { return i < a.length; }
+            public S next() { return a[i++]; }
+        };
+    }
+}"""
 TEXTS = ["", "a", "b", "abc", "Qahwa", "x y"]
 
 
@@ -124,6 +138,8 @@ class Program:
             for s in c.supers():
                 s = ("C", s[1], None if self.known.get(s[1]) and self.known[s[1]].vars else ()) if raw else fill(s, m)
                 out += [x for x in self.above(s) if x not in out]
+        elif LISTS.get(t[1]):
+            out += [x for x in self.above(("C", LISTS[t[1]], t[2])) if x != OBJECT]
         elif t[1] in BOXES or t[1] == "String":
             out.append(of("Comparable", t))
         return out + ([OBJECT] if t != OBJECT and OBJECT not in out else [])
@@ -212,10 +228,21 @@ class Program:
             return OBJECT
         if pick < 0.6:
             return "A", self.reference(depth + 1)
+        if pick < 0.68:
+            return self.list_type(r.choice(list(LISTS)), depth)
         c = r.choice(list(self.known.values()))
         if c.vars and depth < 2 and self.chance(0.06):
             return "C", c.name, None
         return self.filled(c, depth, wild=depth < 2) or STRING
+
+    def list_type(self, name, depth):
+        if depth < 2 and self.chance(0.05):
+            return "C", name, None
+        t = self.reference(depth + 1)
+        if depth < 2 and self.chance(0.2):
+            kind = self.r.choice(["", "extends", "super"])
+            t = "W", kind, t if kind else None
+        return of(name, t)
 
     def type(self):
         return self.r.choice(BASIC) if self.chance(0.25) else self.reference()
@@ -471,8 +498,9 @@ class Program:
             any_ = lambda: e(self.reference(1))
             return r.choice({
                 "int": [lambda: f"({e('int')} {r.choice('+-*')} {e('int')})", lambda: f"({e('int')} + {e(box)})", lambda: f"({e(STRING)} + \"\").length()", lambda: f"({e(('A', self.reference(1)))}).length", lambda: e(box),
-                        lambda: self.compared(scope, depth)],
-                "boolean": [lambda: f"({e('int')} < {e('int')})", lambda: f"((Object) ({any_()}) {r.choice(['==', '!='])} (Object) ({any_()}))", lambda: f"((Object) ({any_()}) instanceof {written(self.tested())})", lambda: f"((Object) ({any_()}) == null)", lambda: e(box)],
+                        lambda: self.compared(scope, depth), lambda: f"{self.on_list(scope, self.reference(1), depth)}.size()", lambda: f"{self.on_list(scope, self.reference(1), depth)}.indexOf({any_()})"],
+                "boolean": [lambda: f"({e('int')} < {e('int')})", lambda: f"((Object) ({any_()}) {r.choice(['==', '!='])} (Object) ({any_()}))", lambda: f"((Object) ({any_()}) instanceof {written(self.tested())})", lambda: f"((Object) ({any_()}) == null)", lambda: e(box),
+                            lambda: f"{self.on_list(scope, self.reference(1), depth)}.contains({any_()})", lambda: f"{self.on_list(scope, self.reference(1), depth)}.equals({any_()})"],
                 "char": [lambda: f"({e(STRING)} + \"ab\").charAt(1)", lambda: e(box)],
             }.get(want, [lambda: f"({e(want)} + {e('int')})", lambda: e(box)]))()
         if want == STRING:
@@ -484,11 +512,48 @@ class Program:
             return e(BOXES[want[1]])
         if want[0] == "A":
             return self.array(scope, want, depth)
+        if want[1] in LISTS:
+            return self.list(scope, want, depth)
         if want[1] in self.known:
             text = self.new(scope, want, depth)
             if text:
                 return text
         return self.simple(scope, want)
+
+    def list(self, scope, want, depth):
+        """A new list, or another `Iterable`."""
+        r = self.r
+        t = want[2][0] if want[2] else self.reference(1)
+        if t[0] == "W":
+            t = t[2] or self.reference(1)
+        name = want[1]
+        if name not in ("ArrayList", "LinkedList", "Some"):
+            name = r.choice(["ArrayList", "LinkedList", "Arrays", "List"] + ["Some"] * (name == "Iterable"))
+        # Two of them, because a single null is no element.
+        elements = lambda: ", ".join(self.expr(scope, t, depth - 1, False) for _ in range(r.randint(2, 4)))
+        made = lambda: f"Arrays.<{written(t)}>asList({elements()})"
+        if name == "Arrays":
+            return made()
+        if name == "List":
+            return r.choice([f"List.<{written(t)}>of({elements()})", f"{made()}.subList(1, 2)", f"{made()}.reversed()"])
+        args = elements() if name == "Some" else made() if self.chance(0.8) else ""
+        return f"new {name}<{'' if self.infers and self.told and want[2] and self.chance(0.6) else written(t)}>({args})"
+
+    def on_list(self, scope, t, depth, name="List"):
+        t = of(name, t)
+        return self.on(self.exact(scope, t, depth - 1), t)
+
+    def change(self, scope):
+        """A statement that changes a list."""
+        r = self.r
+        t = self.reference(1)
+        l = self.on_list(scope, t, 3, r.choice(["ArrayList", "LinkedList", "ArrayList", "LinkedList", "List"]))
+        e = lambda: self.expr(scope, t, 2)
+        i = r.choice("0012")
+        sorted_ = [lambda: f"{l}.sort(null);", lambda: f"Collections.sort({l}, Comparator.reverseOrder());", lambda: f"Collections.sort({l});"] if t in (STRING, of("Integer"), of("Character")) else []
+        return r.choice([
+            lambda: f"{l}.add({e()});", lambda: f"{l}.add({i}, {e()});", lambda: f"{l}.set({i}, {e()});", lambda: f"{l}.remove({i});", lambda: f"{l}.addAll({self.on_list(scope, t, 2, 'Collection')});",
+            lambda: f"Collections.reverse({l});", lambda: f"{l}.clear();", lambda: f"Collections.addAll({l}, {e()}, {e()});", lambda: f"{l}.addFirst({e()});", *sorted_, *sorted_])()
 
     def compared(self, scope, depth):
         t = self.r.choice([v for v in map(lambda v: ("V", v), self.here.vars if self.here else []) if self.upper(v)[0][1] == "Comparable"] or [of("Integer"), STRING])
@@ -573,6 +638,10 @@ class Program:
             if not t:
                 continue
             return self.used(scope, t, c, method, name, depth)
+        if self.chance(0.5):
+            t = of(next(b for b, x in BOXES.items() if x == want)) if isinstance(want, str) else want
+            l = self.on_list(scope, t, depth, r.choice(["List", "ArrayList", "LinkedList"]))
+            return l + r.choice([".get(0)", ".get(1)", ".getFirst()", ".removeLast()", ".iterator().next()", f".set(0, {self.expr(scope, t, depth - 1)})"])
         if self.chance(0.5) and not isinstance(want, str):
             return f"({self.exact(scope, ('A', want), depth - 1)})[{r.choice(['0', '1', '0', '1', '2'])}]"
         return None
@@ -631,8 +700,10 @@ class Program:
                 lines.append(f"System.out.println({self.expr(scope, self.r.choice([STRING, 'int', of('Integer'), 'char', 'boolean']), 3)});" if self.chance(0.9) else ";")
             elif pick < 0.75:
                 lines.append(self.store(scope))
-            elif pick < 0.85:
+            elif pick < 0.8:
                 lines += self.call(scope)
+            elif pick < 0.85:
+                lines.append(self.change(scope))
             elif depth <= 0:
                 lines.append(self.store(scope))
             elif pick < 0.92:
@@ -640,7 +711,7 @@ class Program:
             else:
                 t, n = self.reference(1), self.fresh("e")
                 item = self.r.choice([t, OBJECT, "int" if t == of("Integer") else t])
-                lines += [f"for ({written(item)} {n} : {self.exact(scope, ('A', t), 2)}) {{", "    if (Main.fuel-- <= 0) break;", *("    " + l for l in self.block({**scope, n: item}, depth - 1, 2)), "}"]
+                lines += [f"for ({written(item)} {n} : {self.exact(scope, ('A', t) if self.chance(0.4) else of(self.r.choice(list(LISTS)), t), 2)}) {{", "    if (Main.fuel-- <= 0) break;", *("    " + l for l in self.block({**scope, n: item}, depth - 1, 2)), "}"]
         return lines
 
     def call(self, scope):
@@ -740,7 +811,8 @@ class Program:
                 "    static String cut(String s) {", "        if (s.indexOf('@') >= 0) s = s.substring(0, s.indexOf('@'));", "        return s.length() > 60 ? s.substring(s.length() - 40) : s;", "    }",
                 "    public static void main(String[] args) {", *("        " + l for l in body), "    }", "}"]
         parts.insert(r.randint(0, len(parts)), main)
-        return "\n".join("\n".join(p) for p in parts) + "\n"
+        parts.append(SOME.splitlines())
+        return "import java.util.*;\n" + "\n".join("\n".join(p) for p in parts) + "\n"
 
 
 programs.Program = Program
