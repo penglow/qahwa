@@ -584,7 +584,7 @@ def batch(seed):
     rest = {n: t.decode() for n, t in texts.items()}
     while rest:
         try:
-            out, _ = ours.communicate(json.dumps(rest).encode(), timeout=120)
+            out, _ = ours.communicate(json.dumps(rest).encode(), timeout=60)
         except subprocess.TimeoutExpired:
             ours.kill()
             out, _ = ours.communicate()
