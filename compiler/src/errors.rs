@@ -192,5 +192,8 @@ errors! {
     UnsafeTest "instanceof.reifiable.not.safe";
     SameErasure "name.clash.same.erasure";
     SameErasureAbove "name.clash.same.erasure.no.override";
+    SameErasureTwo "name.clash.same.erasure.no.override.1";
+    SameErasureHidden "name.clash.same.erasure.no.hide";
+    TwoBodies "concrete.inheritance.conflict";
     UnassignedDefault "var.not.initialized.in.default.constructor";
 }

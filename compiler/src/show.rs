@@ -1,4 +1,4 @@
-//! What the checker found out, as text, for `tools/fuzz/types.py`. Only in the build for this machine.
+//! What the checker found out, as text, for `tools/fuzz/questions.py`. Only in the build for this machine.
 use crate::check::*;
 use crate::fold::*;
 use crate::generic::{ANY, EXTENDS};

@@ -84,6 +84,11 @@ impl Checker<'_, '_> {
         }
         if is_box(u) || u == ERR { unboxed(u) } else { t }
     }
+    /// The box instead of a type variable below it, as operators see it.
+    pub fn as_box(&self, t: Ty) -> Ty {
+        let u = self.unboxes(t);
+        if u != t { boxed(u) } else { t }
+    }
     fn outermost(&self, mut class: u32) -> u32 {
         while class != NONE && self.classes[class as usize].outer != NONE {
             class = self.classes[class as usize].outer
@@ -326,7 +331,7 @@ impl Checker<'_, '_> {
                 }
                 None => match self.find_class(self.word(self.tok(n))) {
                     Named::Class(c) => Place::Class(c),
-                    Named::Var(v) => Place::Class(self.base(self.g.vars[v as usize].ty)),
+                    Named::Var(v) => self.class_of(self.g.vars[v as usize].ty),
                     Named::Later => Place::Later,
                     Named::Wrong(e) => Place::Value(self.error(e, self.tok(n))),
                     Named::None if package => Place::Package(self.word(self.tok(n))),
@@ -376,7 +381,7 @@ impl Checker<'_, '_> {
             _ if self.deep > 500 => return self.site(n, package),
             Name => match self.find_class(self.word(self.tok(n))) {
                 Named::Class(c) => Place::Class(c),
-                Named::Var(v) => Place::Class(self.base(self.g.vars[v as usize].ty)),
+                Named::Var(v) => self.class_of(self.g.vars[v as usize].ty),
                 Named::Later => Place::Later,
                 Named::Wrong(e) => Place::Value(self.error(e, self.tok(n))),
                 Named::None if package => Place::Package(self.word(self.tok(n))),
@@ -641,13 +646,18 @@ impl Checker<'_, '_> {
             return;
         }
         let class = self.env.class;
-        let class = if self.p.toks.kind(tok) == THIS { class } else { self.classes[class as usize].sup };
-        if class != NONE {
-            self.find_constructor(class, args, tok, n);
+        let on = self.this_type(class);
+        let sup = self.classes[class as usize].sup;
+        if self.p.toks.kind(tok) == THIS {
+            self.find_constructor(on, args, tok, n);
+        } else if sup != NONE {
+            let on = self.super_type(on, sup);
+            self.find_constructor(on, args, tok, n);
         }
     }
-    /// The constructor of `class` for these arguments; errors are reported at `tok`.
-    pub fn find_constructor(&mut self, class: u32, args: &[usize], tok: usize, n: usize) -> Option<u32> {
+    /// The constructor of the class type `on` for these arguments; errors are reported at `tok`.
+    pub fn find_constructor(&mut self, on: Ty, args: &[usize], tok: usize, n: usize) -> Option<u32> {
+        let class = self.base(on);
         let init = self.words.init;
         let mut all = Vec::new();
         let mut m = self.method_of[init as usize];
@@ -660,7 +670,6 @@ impl Checker<'_, '_> {
         }
         // `super(...)` can use a protected one of another package, `new` cannot.
         let site = if n != NOWHERE && self.kind(n) == New { class } else { NONE };
-        let on = self.this_type(class);
         let picked = self.pick(&all, args, site, on);
         self.settle(picked, args, tok, n).map(|s| s.m)
     }

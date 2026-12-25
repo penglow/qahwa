@@ -887,6 +887,54 @@ impl Checker<'_, '_> {
         }
         x.ty
     }
+    /// The class whose static members a type variable has.
+    pub fn class_of(&self, t: Ty) -> Place {
+        match self.base(t) {
+            NONE => Place::Wrong,
+            c => Place::Class(c),
+        }
+    }
+    /// Has the type `n` a wildcard as an argument, so that it cannot stand for a class?
+    pub fn has_wildcard(&mut self, n: usize) -> bool {
+        if self.kind(n) != TyArgs {
+            return false;
+        }
+        let (from, to) = self.open(n);
+        let wild = (from + 1..to).any(|i| matches!(self.kind(self.kids[i]), Wild | WildExt | WildSup));
+        self.done(from);
+        wild
+    }
+    /// Compares the type arguments in the parts of `n` of these kinds with the bounds of their parameters.
+    pub fn validate_parts(&mut self, n: usize, kinds: &[u8]) {
+        let (from, to) = self.open(n);
+        for &k in kinds {
+            for i in from..to {
+                if self.kind(self.kids[i]) == k {
+                    self.validate(self.kids[i])
+                }
+            }
+        }
+        self.done(from)
+    }
+    /// Compares the type arguments in the type `n` with the bounds of their parameters.
+    pub fn validate(&mut self, n: usize) {
+        if !matches!(
+            self.kind(n),
+            TyArgs | TyArray | TyQual | WildExt | WildSup | Params | Param | VarParam | TypeParams | TypeParam | Extends | Implements
+        ) {
+            return;
+        }
+        let (from, to) = self.open(n);
+        if self.kind(n) == TyArgs
+            && let Some(i) = self.out_of_bounds(self.ty[n])
+        {
+            self.error(E::TypeBounds, self.type_place(self.kids[from + 1 + i]));
+        }
+        for i in from..to {
+            self.validate(self.kids[i])
+        }
+        self.done(from)
+    }
     /// The arguments that the parameters of `class` and of those around it have in the code here.
     /// `None` if there is no object of them.
     fn args_here(&mut self, class: u32) -> Option<Vec<Ty>> {
@@ -948,7 +996,7 @@ impl Checker<'_, '_> {
         // The parent of a type name is another name, or it is the whole type.
         let inner = self.kind(n + 1) == TyQual && self.p.tree.size(n + 1) == self.p.tree.size(n) + 1;
         let before = match before {
-            Place::Value(t) => Place::Class(self.base(t)),
+            Place::Value(t) => self.class_of(t),
             p => p,
         };
         let place = self.inside(before, name, tok - 1, inner);
@@ -975,7 +1023,11 @@ impl Checker<'_, '_> {
         let tok = self.tok(n);
         let (from, to) = self.open(n);
         let base = self.kids[from];
-        let (place, around) = self.qualifier(base);
+        let (mut place, around) = self.qualifier(base);
+        if let Place::Package(_) = place {
+            self.named_type(base);
+            place = Place::Wrong
+        }
         let mut args = Vec::new();
         for i in from + 1..to {
             let a = self.kids[i];
@@ -994,10 +1046,6 @@ impl Checker<'_, '_> {
                 self.error(E::TypeNeeded, self.tok(base));
                 return (Place::Wrong, args);
             }
-            Place::Package(_) => {
-                self.named_type(base);
-                return (Place::Wrong, args);
-            }
             p => return (p, args),
         };
         let x = &self.classes[class as usize];
@@ -1011,6 +1059,7 @@ impl Checker<'_, '_> {
             return (Place::Wrong, args);
         } else {
             args.extend(around);
+            self.ty[n] = self.generic(class, &args);
             return (place, args);
         };
         self.error(e, tok);
@@ -1101,7 +1150,9 @@ impl Checker<'_, '_> {
                     let n = self.kids[j];
                     let t = self.type_of(n);
                     let place = self.type_place(n);
-                    if let Kind::Class(s) | Kind::Of(s, _) = self.types[t as usize] {
+                    if self.has_wildcard(n) {
+                        self.error(E::TypeNeeded, self.tok(n + 1 - self.p.tree.size(n)));
+                    } else if let Kind::Class(s) | Kind::Of(s, _) = self.types[t as usize] {
                         let before = self.p.errors.len();
                         if k == Implements && self.classes[s as usize].flags & FACE == 0 {
                             self.error(E::NotInterface, place);
@@ -1544,7 +1595,58 @@ impl Checker<'_, '_> {
         if m.node != NOWHERE && self.kind(m.node) != Class {
             self.sym[m.node] = self.methods.len() as u32;
         }
-        self.enter_method(m)
+        let name = m.name;
+        self.enter_method(m);
+        if self.same_as_before(self.methods.len() as u32 - 1, tok) {
+            let next = self.methods.pop().map_or(NONE, |m| m.next);
+            self.method_of[name as usize] = next;
+            self.members.pop();
+        }
+    }
+    /// Reports a method that has the parameters of another one in its class, or the same ones at run time.
+    /// Returns whether it does not count.
+    fn same_as_before(&mut self, m: u32, tok: usize) -> bool {
+        let class = self.methods[m as usize].class;
+        let mut o = self.methods[m as usize].next;
+        while o != NONE {
+            let next = self.methods[o as usize].next;
+            if self.methods[o as usize].class == class && (self.takes_generic(m) || self.takes_generic(o)) && self.same_erasure(m, o) {
+                let e = if (self.methods[m as usize].flags ^ self.methods[o as usize].flags) & VARIABLE != 0 {
+                    E::ArrayAndVariable
+                } else if self.same_params(m, o, class) {
+                    E::AlreadyDefined
+                } else {
+                    E::SameErasure
+                };
+                self.error(e, tok);
+                return e == E::AlreadyDefined;
+            }
+            o = next
+        }
+        false
+    }
+    /// The types of the parameters as they are written.
+    fn written_params(&self, m: u32) -> (usize, usize) {
+        let m = &self.methods[m as usize];
+        m.full.map_or(m.params, |f| f.0)
+    }
+    fn takes_generic(&self, m: u32) -> bool {
+        let p = self.written_params(m);
+        !self.methods[m as usize].vars.is_empty() || self.params[p.0..p.1].iter().any(|t| self.is_generic(*t))
+    }
+    /// Do two methods have the same parameters at run time?
+    fn same_erasure(&mut self, a: u32, b: u32) -> bool {
+        let (p, q) = (self.written_params(a), self.written_params(b));
+        p.1 - p.0 == q.1 - q.0 && (0..p.1 - p.0).all(|i| self.erased(self.params[p.0 + i]) == self.erased(self.params[q.0 + i]))
+    }
+    /// Do two methods have the same parameters as members of `site`?
+    fn same_params(&mut self, a: u32, b: u32, site: u32) -> bool {
+        let start = self.params.len();
+        let (s, t) = self.pair(a, b, site);
+        let count = s.params.1 - s.params.0;
+        let same = t.is_some_and(|t| t.params.1 - t.params.0 == count && (0..count).all(|i| self.same(self.params[s.params.0 + i], self.params[t.params.0 + i])));
+        self.params.truncate(start);
+        same
     }
 
     // ---- what a class owes its supertypes ----
@@ -1598,17 +1700,16 @@ impl Checker<'_, '_> {
                 return p == q;
             }
         }
+        if self.same_params(a, b, site) {
+            return true;
+        }
         let start = self.params.len();
-        let (s, t) = self.pair(a, b, site);
-        let count = s.params.1 - s.params.0;
-        let same = t.is_some_and(|t| (0..count).all(|i| self.same(self.params[s.params.0 + i], self.params[t.params.0 + i])));
         let on = self.this_type(site);
-        let t = self.seen_method(b, on);
-        let same = same
-            || (0..count).all(|i| {
-                let left = self.erased(self.params[t.params.0 + i]);
-                self.params[s.params.0 + i] == left
-            });
+        let (s, t) = (self.seen_method(a, on), self.seen_method(b, on));
+        let same = (0..s.params.1 - s.params.0).all(|i| {
+            let left = self.erased(self.params[t.params.0 + i]);
+            self.params[s.params.0 + i] == left
+        });
         self.params.truncate(start);
         same
     }
@@ -1722,9 +1823,13 @@ impl Checker<'_, '_> {
         {
             return true;
         }
+        if self.same_params(m, other, site) {
+            return false;
+        }
         let on = self.this_type(site);
-        let b = self.seen(self.methods[other as usize].ret, self.methods[other as usize].class, on);
-        a > T_NULL && a == self.erased(b)
+        let b = self.seen_method(other, on).ret;
+        let b = self.erased(b);
+        a == b || a > T_NULL && b > T_NULL && self.subtype(a, b)
     }
     /// Do the results of two methods with the same parameters not fit, without one among `all` that fits both?
     fn apart(&mut self, all: &[u32], a: u32, b: u32, site: u32) -> bool {
@@ -1760,6 +1865,76 @@ impl Checker<'_, '_> {
             return true;
         };
         self.error(e, at);
+        false
+    }
+    /// Reports a method that is the same at run time as an inherited one, which it does not replace.
+    pub fn clashes(&mut self, m: u32) {
+        let x = &self.methods[m as usize];
+        let (class, stat, tok) = (x.class, x.flags & STAT != 0, self.tok(x.node));
+        if self.classes[class as usize].library {
+            return;
+        }
+        let mut all = alloc::vec![m];
+        let mut o = self.method_of[x.name as usize];
+        while o != NONE {
+            let x = &self.methods[o as usize];
+            if x.class != class && self.above[class as usize].contains(&x.class) && self.replaceable(o, class) && !(stat && self.has(x.class, FACE)) {
+                all.push(o)
+            }
+            o = x.next
+        }
+        if !all.iter().any(|o| self.takes_generic(*o)) {
+            return;
+        }
+        for &one in &all {
+            if one != m && (stat || !self.same_signature(m, one, class)) {
+                continue;
+            }
+            for &two in &all[1..] {
+                if two != one && self.same_erasure(one, two) && !self.same_signature(m, two, class) {
+                    let e = match one {
+                        _ if stat => E::SameErasureHidden,
+                        _ if one == m => E::SameErasureAbove,
+                        _ => E::SameErasureTwo,
+                    };
+                    self.error(e, tok);
+                    return;
+                }
+            }
+        }
+    }
+    /// Reports two inherited methods that are the same at run time but not for the compiler, or the other way
+    /// round. Returns whether there are some.
+    fn inherits_clash(&mut self, class: u32, all: &[u32], at: usize) -> bool {
+        if self.classes[class as usize].torn {
+            self.error(E::TwoArguments, at);
+            return true;
+        }
+        for &a in all {
+            for &b in all {
+                let (x, y) = (&self.methods[a as usize], &self.methods[b as usize]);
+                let (c, d) = (x.class, y.class);
+                if a == b || x.name != y.name || !(self.takes_generic(a) || self.takes_generic(b)) || c == class || d == class {
+                    continue;
+                }
+                let e = if self.has(c, FACE) && self.has(d, FACE) {
+                    if self.related(a, b) || !self.same_erasure(a, b) || self.same_signature(a, b, class) || self.same_signature(b, a, class) {
+                        continue;
+                    }
+                    E::SameErasureAbove
+                } else {
+                    let bodies = !self.has(c, FACE) && !self.has(d, FACE) && (x.flags | y.flags) & ABS == 0;
+                    if !bodies || !self.above[c as usize].contains(&d) || !self.same_signature(a, b, class) || c != d && self.same_signature(a, b, c) {
+                        continue;
+                    }
+                    E::TwoBodies
+                };
+                if self.own(class, a, class) == NONE && self.own(class, b, class) == NONE {
+                    self.error(e, at);
+                    return true;
+                }
+            }
+        }
         false
     }
     /// What a method owes the ones it replaces.
@@ -1880,6 +2055,9 @@ impl Checker<'_, '_> {
                     }
                 }
             }
+        }
+        if !self.classes[class as usize].supers.is_empty() && self.inherits_clash(class, &all, at) {
+            return;
         }
         // Two interfaces, neither above the other.
         for &m in &all {

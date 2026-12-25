@@ -67,7 +67,7 @@ impl Checker<'_, '_> {
         let t = self.ty[n];
         if primitive(t) && to > T_NULL {
             self.marks[n] |= BOX
-        } else if is_box(t) && primitive(to) {
+        } else if self.unboxes(t) != t && primitive(to) {
             self.marks[n] |= UNBOX
         }
     }
@@ -77,7 +77,7 @@ impl Checker<'_, '_> {
         let own = |n: usize| match self.ty[n] {
             T_NULL => true,
             T_MIXED => self.kind(n) == Cond && !self.divided(n),
-            t => primitive(unboxed(t)),
+            t => primitive(self.unboxes(t)),
         };
         let (_, a, b) = self.arms(n);
         !(own(a) && own(b))
@@ -102,7 +102,7 @@ impl Checker<'_, '_> {
         if parts.iter().any(|n| ty(n) == T_VOID) {
             return T_MIXED;
         }
-        let inner = |n: &usize| unboxed(self.ty[*n]);
+        let inner = |n: &usize| self.unboxes(self.ty[*n]);
         if !parts.iter().all(|n| primitive(inner(n))) {
             return self.common_object(parts);
         }
@@ -186,7 +186,7 @@ impl Checker<'_, '_> {
             }
             Unary => {
                 let object = self.operand(n - 1);
-                let a = unboxed(object);
+                let a = self.unboxes(object);
                 let op = self.p.toks.kind(self.tok(n));
                 let ok = match op {
                     BANG => a == T_BOOL,
@@ -214,7 +214,7 @@ impl Checker<'_, '_> {
                 let t = self.variable(inner - 1);
                 if t == ERR {
                     ERR
-                } else if !numeric(unboxed(t)) {
+                } else if !numeric(self.unboxes(t)) {
                     self.error(E::UnaryOperator, self.tok(inner))
                 } else if inner != n {
                     self.error_at(E::UnexpectedType, inner)
@@ -237,11 +237,12 @@ impl Checker<'_, '_> {
                 if t == ERR || r == ERR {
                     t
                 } else {
-                    match operator(self.op(n), t, r) {
+                    let (own, r) = (self.as_box(t), self.as_box(r));
+                    match operator(self.op(n), own, r) {
                         None => self.error(E::BinaryOperator, self.tok(n)),
                         Some((_, T_STRING)) if self.subtype(T_STRING, t) => t,
                         Some((_, T_STRING)) => self.error_at(E::Incompatible, n - 1),
-                        Some((_, of)) if is_box(t) && of != unboxed(t) => self.error_at(E::Incompatible, n - 1),
+                        Some((_, of)) if is_box(own) && (own != t || of != unboxed(t)) => self.error_at(E::Incompatible, n - 1),
                         Some((on, _)) => {
                             self.changes(l);
                             self.boxes(n - 1, on);
@@ -281,6 +282,7 @@ impl Checker<'_, '_> {
             }
             Cast => {
                 let to = self.type_of(self.p.tree.before(n - 1));
+                self.validate(self.p.tree.before(n - 1));
                 let t = self.known(n - 1);
                 if to == T_VOID {
                     self.error(E::VoidHere, self.tok(self.p.tree.before(n - 1)))
@@ -306,7 +308,7 @@ impl Checker<'_, '_> {
                     return self.todo("patterns", n);
                 }
                 let to = self.type_of(n - 1);
-                self.ty[n - 1] = to;
+                self.validate(n - 1);
                 if t != ERR && to != ERR {
                     if t < T_NULL {
                         self.error_at(if t == T_VOID { E::Incompatible } else { E::Preview }, q);
@@ -314,6 +316,8 @@ impl Checker<'_, '_> {
                         self.error(E::Preview, self.tok(n - 1));
                     } else if !self.castable(t, to) {
                         self.error_before(E::Incompatible, q);
+                    } else if !self.reifiable(to) && !self.safe(t, to) {
+                        self.error_before(E::UnsafeTest, q);
                     }
                 }
                 T_BOOL
@@ -343,6 +347,7 @@ impl Checker<'_, '_> {
     }
     /// Can a cast turn a value of one type into the other?
     fn convertible(&mut self, t: Ty, to: Ty) -> bool {
+        let t = if primitive(to) { self.as_box(t) } else { t };
         match (primitive(t), primitive(to)) {
             (true, true) => t == to || numeric(t) && numeric(to),
             (false, false) => t >= T_NULL && to > T_NULL && self.castable(t, to),
@@ -353,7 +358,7 @@ impl Checker<'_, '_> {
     }
     /// The variable `n` gets a new value that is made of its old one.
     fn changes(&mut self, n: usize) {
-        if is_box(self.ty[n]) {
+        if self.unboxes(self.ty[n]) != self.ty[n] {
             self.marks[n] |= BOX | UNBOX
         }
     }
@@ -409,14 +414,18 @@ impl Checker<'_, '_> {
         let Some(&args) = nodes.first().filter(|a| plain && nodes.len() == 1 && self.kind(**a) == Args) else {
             return self.todo("anonymous and inner classes", n);
         };
-        let t = self.type_of(ty);
+        let mut t = self.type_of(ty);
+        self.validate(ty);
+        if matches!(self.types[t as usize], Kind::Var(_)) || self.has_wildcard(ty) {
+            t = self.error(E::TypeNeeded, self.type_place(ty))
+        }
         let (args, wrong, held) = self.arguments(args);
         let t = self.create_class(n, t, &args, wrong);
         self.report(held);
         t
     }
     fn create_class(&mut self, n: usize, t: Ty, args: &[usize], wrong: bool) -> Ty {
-        let Kind::Class(c) = self.types[t as usize] else {
+        let (Kind::Class(c) | Kind::Of(c, _)) = self.types[t as usize] else {
             return ERR;
         };
         let outer = self.classes[c as usize].outer;
@@ -427,13 +436,14 @@ impl Checker<'_, '_> {
             return self.error(E::CannotCreate, self.tok(n));
         }
         if !wrong {
-            self.find_constructor(c, args, self.tok(n), n);
+            self.find_constructor(t, args, self.tok(n), n);
         }
         t
     }
     fn create_array(&mut self, n: usize) -> Ty {
         let (from, to) = self.open(n);
         let mut t = self.type_of(self.kids[from]);
+        self.validate(self.kids[from]);
         let mut values = None;
         for i in from + 1..to {
             let c = self.kids[i];
@@ -451,7 +461,14 @@ impl Checker<'_, '_> {
         if let Some(v) = values {
             self.array_values(v, t)
         }
+        self.made_array(t, n);
         t
+    }
+    /// Reports an array of type `t` whose elements the program could not check at run time.
+    pub fn made_array(&mut self, t: Ty, n: usize) {
+        if !self.reifiable(t) {
+            self.error(E::GenericArray, self.tok(n));
+        }
     }
     /// `{ a, b, c }` as a value of type `t`.
     pub fn array_values(&mut self, n: usize, t: Ty) {
@@ -492,7 +509,7 @@ impl Checker<'_, '_> {
         let op = self.op(n);
         let at = self.tok(n);
         if matches!(op, EQ | NE) {
-            let (x, y) = (unboxed(a), unboxed(b));
+            let (x, y) = (self.unboxes(a), self.unboxes(b));
             let wrong = if primitive(a) || primitive(b) {
                 primitive(x) && primitive(y) && numeric(x) != numeric(y)
             } else {
@@ -502,7 +519,7 @@ impl Checker<'_, '_> {
                 return self.error(E::Incomparable, at);
             }
         }
-        let Some((on, t)) = operator(op, a, b) else {
+        let Some((on, t)) = operator(op, self.as_box(a), self.as_box(b)) else {
             return self.error(E::BinaryOperator, at);
         };
         if primitive(on) {

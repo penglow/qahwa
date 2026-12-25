@@ -347,11 +347,13 @@ impl Checker<'_, '_> {
             let c = self.above[class as usize][i];
             let mut t = self.classes[c as usize].ty;
             if !self.classes[c as usize].params.is_empty() {
+                let mut found = false;
                 for j in 0..self.classes[class as usize].direct.len() {
                     let s = self.super_type(self.classes[class as usize].direct[j], c);
-                    if s != ERR {
-                        t = s;
-                        break;
+                    if s != ERR && !found {
+                        (t, found) = (s, true)
+                    } else if s != ERR && !self.same(s, t) {
+                        self.classes[class as usize].torn = true
                     }
                 }
             }
@@ -639,6 +641,79 @@ impl Checker<'_, '_> {
                 s != ERR && self.is_raw(s)
             }
             _ => false,
+        }
+    }
+
+    /// Can the program check at run time that an object has this type?
+    pub fn reifiable(&self, t: Ty) -> bool {
+        match self.types[t as usize] {
+            Kind::Array(of) => self.reifiable(of),
+            Kind::Var(_) | Kind::Mix(_) => false,
+            Kind::Of(..) => self
+                .args(t)
+                .iter()
+                .all(|a| matches!(self.types[*a as usize], Kind::Wild(ANY, _) | Kind::Wild(EXTENDS, T_OBJECT))),
+            _ => true,
+        }
+    }
+    /// Is every value of type `a` that has the class of `b` also of type `b`?
+    pub fn safe(&mut self, a: Ty, b: Ty) -> bool {
+        if self.subtype(a, b) {
+            return true;
+        }
+        match (self.types[a as usize], self.types[b as usize]) {
+            (Kind::Array(a), Kind::Array(b)) => self.safe(a, b),
+            (Kind::Var(v), _) => self.safe(self.g.vars[v as usize].upper, b),
+            (Kind::Of(x, _), Kind::Of(c, _)) => {
+                // What the arguments of `a` say about those of the other class.
+                let own = self.this_type(c);
+                let above = self.super_type(own, x);
+                let (from, to) = (self.args(above).to_vec(), self.args(a).to_vec());
+                let known: Vec<Ty> = self
+                    .args(own)
+                    .to_vec()
+                    .iter()
+                    .map(|v| from.iter().position(|f| f == v).map_or(*v, |i| to[i]))
+                    .collect();
+                known.into_iter().zip(self.args(b).to_vec()).all(|(k, b)| self.within(k, b))
+            }
+            _ => false,
+        }
+    }
+    /// The first argument of a type that is not within the bound of its parameter, or an earlier equal one.
+    pub fn out_of_bounds(&mut self, t: Ty) -> Option<usize> {
+        let Kind::Of(c, _) = self.types.get(t as usize)? else { return None };
+        let own = self.classes[*c as usize].own;
+        let (params, args) = (self.classes[*c as usize].params.clone(), self.args(t).to_vec());
+        let i = (0..own).find(|i| {
+            let bound = self.subst(self.g.vars[params[*i] as usize].upper, &params, &args);
+            let above = match self.types[bound as usize] {
+                Kind::Wild(EXTENDS, of) => of,
+                Kind::Wild(..) => T_OBJECT,
+                _ => bound,
+            };
+            let a = args[*i];
+            bound != ERR
+                && !match self.types[a as usize] {
+                    Kind::Wild(ANY, _) => true,
+                    Kind::Wild(EXTENDS, of) => self.castable(above, of),
+                    Kind::Wild(_, of) => {
+                        let upper = |c: &Self, mut t: Ty| {
+                            while let Kind::Var(v) = c.types[t as usize] {
+                                t = c.g.vars[v as usize].upper
+                            }
+                            t
+                        };
+                        let (low, high) = (upper(self, of), upper(self, above));
+                        of == bound || if low != of { self.castable(low, high) } else { self.subtype(of, high) }
+                    }
+                    _ => self.subtype(a, bound),
+                }
+        })?;
+        if let Kind::Wild(..) = self.types[args[i] as usize] {
+            Some(i)
+        } else {
+            args.iter().position(|a| *a == args[i])
         }
     }
 

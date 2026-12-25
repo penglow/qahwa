@@ -99,6 +99,8 @@ pub struct Class {
     pub direct: Vec<Ty>,
     /// The type of each class in `above`, if some of them are generic.
     pub supers: Vec<Ty>,
+    /// Does it have a generic class above it twice, with different arguments?
+    pub torn: bool,
     /// The number of steps on the longest way up to `Object`.
     pub rank: u32,
     /// Whether the supertypes are being read (1) or known (2).
@@ -128,6 +130,7 @@ impl Default for Class {
             params: Vec::new(),
             own: 0,
             direct: Vec::new(),
+            torn: false,
             supers: Vec::new(),
             state: 0,
             checked: false,
@@ -627,6 +630,9 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         let late = core::mem::take(&mut self.late);
         self.class_notes(class);
+        if !self.classes[class as usize].implicit {
+            self.validate_parts(self.classes[class as usize].node, &[TypeParams, Implements, Extends])
+        }
         self.owes(class);
         let members = self.classes[class as usize].members;
         // A constructor that nobody wrote is the last member here, but the first for `javac`.
@@ -638,7 +644,12 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         for i in members.0..members.1 {
             match self.members[i] {
-                Member::Field(f) => self.initializer(f),
+                Member::Field(f) => {
+                    // The type stands before the first name.
+                    let n = self.fields[f as usize].node;
+                    self.validate(self.p.tree.before(n));
+                    self.initializer(f)
+                }
                 Member::Init(n, stat) => {
                     self.env = Env {
                         class,
@@ -771,7 +782,12 @@ impl<'p, 'a> Checker<'p, 'a> {
     }
     /// The value a variable is declared with, which can be `{ ... }`.
     pub fn first_value(&mut self, n: usize, ty: Ty) {
-        if self.kind(n) == ArrayInit { self.array_values(n, ty) } else { self.assign(n, ty) }
+        if self.kind(n) == ArrayInit {
+            self.array_values(n, ty);
+            self.made_array(ty, n)
+        } else {
+            self.assign(n, ty)
+        }
     }
     /// Checks all code, also that of the library, which is otherwise only checked when it is used.
     pub fn all_code(&mut self) {
@@ -806,7 +822,13 @@ impl<'p, 'a> Checker<'p, 'a> {
             return;
         }
         if !ctor {
-            self.overrides(m);
+            self.clashes(m);
+            self.overrides(m)
+        }
+        if !self.classes[class as usize].library && node != NOWHERE && matches!(self.kind(node), Method | Ctor) {
+            self.validate_parts(node, &[Params, TypeParams, TyArgs, TyArray, TyQual])
+        }
+        if !ctor {
             if !self.classes[class as usize].library {
                 let tok = self.tok(node);
                 match body {
@@ -900,7 +922,9 @@ impl<'p, 'a> Checker<'p, 'a> {
         let class = self.methods[m as usize].class;
         let sup = self.classes[class as usize].sup;
         if sup != NONE && !self.has(class, FACE) {
-            let found = self.find_constructor(sup, &[], tok, NOWHERE);
+            let on = self.this_type(class);
+            let on = self.super_type(on, sup);
+            let found = self.find_constructor(on, &[], tok, NOWHERE);
             self.methods[m as usize].sup = found
         }
     }
@@ -1087,7 +1111,11 @@ impl<'p, 'a> Checker<'p, 'a> {
                         Anno => self.todo("annotations on variables", c),
                         TyName if self.word(self.tok(c)) == W_VAR => of,
                         Dims => self.with_dims(ty, c),
-                        _ => self.type_of(c),
+                        _ => {
+                            let t = self.type_of(c);
+                            self.validate(c);
+                            t
+                        }
                     }
                 }
                 self.done(a);
@@ -1162,6 +1190,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         let t = self.kids[i];
         let infer = self.kind(t) == TyName && self.word(self.tok(t)) == W_VAR;
         let ty = if infer { ERR } else { self.type_of(t) };
+        self.validate(t);
         for j in i + 1..to {
             let v = self.kids[j];
             let mut ty = ty;
@@ -1224,7 +1253,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         self.sym[n] = 0;
         let (from, to) = self.open(n);
         let object = self.expr(self.kids[from]);
-        let mut sel = unboxed(object);
+        let mut sel = self.unboxes(object);
         self.boxes(self.kids[from], sel);
         // The parenthesis of the selector.
         let at = self.tok(n) + 1;
@@ -1232,10 +1261,14 @@ impl<'p, 'a> Checker<'p, 'a> {
             if primitive(object) {
                 self.error(E::Preview, at);
                 sel = ERR
-            } else if !is_box(object) {
+            } else if self.unboxes(object) == object {
                 self.todo("switch on this type", n);
                 sel = ERR
             }
+        }
+        if self.as_box(object) != object {
+            // No constant fits a type variable.
+            sel = object
         }
         self.jump(if statement { JumpKind::Switch } else { JumpKind::SwitchExpr }, NONE, n);
         let depth = self.env.scope.len();
