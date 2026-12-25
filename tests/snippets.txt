@@ -4568,3 +4568,9 @@ boolean b = true; int z = 1; byte c = b ? z : (z = "s");  =>  2:52: prob.found.r
 !interface I<U> { default U m(U p) { return null; } } class C<U extends Number> implements I<U> { public Number m(Number p) { return null; } } class D { void f(C<Integer> c) { Integer i = c.m(1); } }  =>  ok
 !interface I<U> { default U m(U p) { return null; } } class C<U extends Number> implements I<U> { public U m(Number p) { return null; } } class D { void f(C<Integer> c) { Integer i = c.m(1); } }  =>  ok
 !interface I<U> { default void m(U p) { } } class C<U extends Number> implements I<U> { public void m(Number p) { } } class D { void f(C<Integer> c) { int i = c.m(1); } }  =>  1:162: prob.found.req
+!interface I0<U> { } class C1<U, T extends I0<C1<Object, ? super Object>>> { }  =>  1:57: not.within.bounds
+!class B<U, T extends Number> { } class D { B<Object, ? super Object> a; }  =>  1:54: not.within.bounds
+!class B<U, T extends Number> { } class D { B<Object, Object> a; }  =>  1:46: not.within.bounds
+!class B<U, T extends Number> { } class D { B<? super Object, Object> a; }  =>  1:62: not.within.bounds
+!class B<U, T extends Number> { } class D { B<String, ? super String> a; }  =>  1:54: not.within.bounds
+!class B<U, T extends Number> { } class D { B<? super Object, ? super Object> a; }  =>  1:62: not.within.bounds

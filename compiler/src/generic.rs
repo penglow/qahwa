@@ -749,7 +749,7 @@ impl Checker<'_, '_> {
         let Kind::Of(c, _) = self.types.get(t as usize)? else { return None };
         let own = self.classes[*c as usize].own;
         let (params, args) = (self.classes[*c as usize].params.clone(), self.args(t).to_vec());
-        let i = (0..own).find(|i| {
+        (0..own).find(|i| {
             let bound = self.subst(self.g.vars[params[*i] as usize].upper, &params, &args);
             let above = match self.types[bound as usize] {
                 Kind::Wild(EXTENDS, of) => of,
@@ -764,12 +764,7 @@ impl Checker<'_, '_> {
                     Kind::Wild(_, of) => self.may_be_below(of, bound),
                     _ => self.subtype(a, bound),
                 }
-        })?;
-        if let Kind::Wild(..) | Kind::Of(..) | Kind::Array(_) = self.types[args[i] as usize] {
-            Some(i)
-        } else {
-            args.iter().position(|a| *a == args[i])
-        }
+        })
     }
 
     // ---- common supertypes ----

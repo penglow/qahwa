@@ -959,7 +959,13 @@ impl Checker<'_, '_> {
         if self.kind(n) == TyArgs
             && let Some(i) = self.out_of_bounds(self.ty[n])
         {
-            self.error(E::TypeBounds, self.type_place(self.kids[from + 1 + i]));
+            // At the first argument that is written like it, if it is a name.
+            let bad = self.kids[from + 1 + i];
+            let named = |c: &Self, k: usize| !matches!(c.kind(k), Wild | WildExt | WildSup) && !matches!(c.types[c.ty[k] as usize], Kind::Of(..) | Kind::Array(_));
+            let first = (from + 1..to)
+                .map(|j| self.kids[j])
+                .find(|k| named(self, *k) && named(self, bad) && self.ty[*k] == self.ty[bad]);
+            self.error(E::TypeBounds, self.type_place(first.unwrap_or(bad)));
         }
         for i in from..to {
             self.validate(self.kids[i])

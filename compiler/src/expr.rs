@@ -19,11 +19,15 @@ impl Checker<'_, '_> {
             // One part is wrong. `javac` has compared those in front of it by then.
             let before = self.p.errors.len();
             self.fit_parts(n, to);
-            for i in before..self.p.errors.len() {
-                let at = self.p.errors[i].1;
-                let place = first + self.p.errors[first..i].iter().position(|e| e.1 > at).unwrap_or(i - first);
-                self.p.errors[place..=i].rotate_right(1)
-            }
+            self.sort_errors(first, before, u32::MAX);
+        }
+    }
+    /// Moves the errors from `before` on in front of those since `first` that stand behind them, up to `end`.
+    fn sort_errors(&mut self, first: usize, before: usize, end: u32) {
+        for i in before..self.p.errors.len() {
+            let at = self.p.errors[i].1;
+            let place = self.p.errors[first..i].iter().position(|e| e.1 > at && e.1 < end).map_or(i, |x| first + x);
+            self.p.errors[place..=i].rotate_right(1)
         }
     }
     fn fit_parts(&mut self, n: usize, to: Ty) {
@@ -58,11 +62,7 @@ impl Checker<'_, '_> {
                 }
                 // `javac` compares each result when it comes to it, before it looks at the code after it.
                 let end = self.pos(self.p.toks.val(self.tok(self.p.tree.before_all(n) + 1)) as usize);
-                for i in before..self.p.errors.len() {
-                    let at = self.p.errors[i].1;
-                    let place = self.p.errors[..i].iter().position(|e| e.1 > at && e.1 < end).unwrap_or(i);
-                    self.p.errors[place..=i].rotate_right(1)
-                }
+                self.sort_errors(0, before, end);
                 self.ty[n] = to;
                 return ok;
             }
