@@ -184,7 +184,9 @@ class Program:
             for f in own:
                 f.final = False
             t.stores = own if self.chance(0.7) else r.sample(own, r.randint(1, len(own)))
-            stored = tuple(f.type for f in t.stores)
+            # Sometimes the parameter has another type that Java converts.
+            near = {**BOXES, **{b: x for x, b in BOXES.items()}, "long": "int", "double": "Integer", "Object": "int"}
+            stored = tuple(near.get(f.type, f.type) if self.chance(0.2) else f.type for f in t.stores)
             t.ctors = [c for c in t.ctors if c != stored and self.chance(0.5)] + [stored]
 
     def static_name(self, t):
