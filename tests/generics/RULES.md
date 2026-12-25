@@ -9,7 +9,7 @@ By section of JLS 25, for milestone 3. "Snippets" are lines of `tests/snippets.t
 | 4.5.2 members of parameterized types | generics/Box, generics/Inherited, inner/Generic | |
 | 4.6 erasure | generics/Erased, generics/GenericArrays | |
 | 4.7 types known at run time | generics/Erased, snippets | |
-| 4.8 raw types | generics/Raw, snippets | an inner class of a raw type (step 8) |
+| 4.8 raw types | generics/Raw, snippets |  |
 | 4.9 intersections | generics/Mixed, generics/Intersected, snippets | |
 | 4.10.2, 4.10.3 subtypes of classes and arrays | snippets | |
 | 4.10.4 common supertype | traces T4, T6, T7, generics/Mixed, snippets | |
@@ -33,7 +33,7 @@ By section of JLS 25, for milestone 3. "Snippets" are lines of `tests/snippets.t
 | 14.11 `switch` on boxes | boxes/Conditionals, boxes/NullSwitch, snippets | |
 | 14.14.2 `for` over an `Iterable` | lists/OwnIterable, lists/NullLoop, lists/NullElement, lists/WrongElement, snippets | |
 | 15.8.3, 15.8.4 `this`, `Outer.this` | inner/Members, inner/Hiding, snippets | |
-| 15.9.1, 15.9.2 which class, which outer object | inner/Members, inner/NullOuter, snippets | an inherited inner class that another class around it has too |
+| 15.9.1, 15.9.2 which class, which outer object | inner/Members, inner/NullOuter, snippets |  |
 | 15.9.3 constructors, the diamond | generics/Inference, snippets | |
 | 15.9.5 anonymous classes | inner/Anonymous, inner/Names, snippets | |
 | 15.12.1 where to look for a method | inner/Hiding, snippets | |

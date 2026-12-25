@@ -1072,7 +1072,7 @@ impl Checker<'_, '_> {
     /// A name in front of a dot in a type: a class, or else a package. For the whole type, `n` is the last part.
     /// A class comes with the arguments known for it: all, only those of the classes around it, or none. A type
     /// parameter is a value.
-    fn qualifier(&mut self, n: usize) -> (Place, Vec<Ty>) {
+    pub fn qualifier(&mut self, n: usize) -> (Place, Vec<Ty>) {
         let tok = self.tok(n);
         if self.kind(n) == TyArgs {
             return self.with_args(n);

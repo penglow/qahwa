@@ -539,12 +539,17 @@ impl Checker<'_, '_> {
             }
             None if diamond => {
                 self.gate(ty);
-                self.type_of(self.p.tree.before(ty - 1))
+                let name = self.p.tree.before(ty - 1);
+                match self.qualifier(name) {
+                    (Place::Class(c), around) if self.classes[c as usize].own > 0 => self.any_of(c, &around, self.tok(ty)),
+                    _ => self.type_of(name),
+                }
             }
             None => self.type_of(ty),
         };
         self.validate(ty);
         if matches!(self.types[t as usize], Kind::Var(_)) || self.has_wildcard(ty) {
+            let ty = if diamond { self.p.tree.before(ty - 1) } else { ty };
             t = self.error(E::TypeNeeded, self.type_place(ty))
         }
         let tok = self.tok(n);
@@ -581,11 +586,21 @@ impl Checker<'_, '_> {
     }
     /// Reports `new C<>` for a class without type parameters.
     fn no_diamond(&mut self, n: usize, class: u32) -> bool {
-        let wrong = self.diamond(n) != NOWHERE && self.classes[class as usize].params.is_empty();
+        let wrong = self.diamond(n) != NOWHERE && self.classes[class as usize].own == 0;
         if wrong {
             self.error(E::CannotApplyDiamond, self.diamond(n));
         }
         wrong
+    }
+    /// The type of `new C<>` at `tok`, whose own arguments are still open, in a type with the arguments `around`.
+    fn any_of(&mut self, class: u32, around: &[Ty], tok: usize) -> Ty {
+        let x = &self.classes[class as usize];
+        if x.own + around.len() != x.params.len() {
+            return self.error(E::RawOuter, tok);
+        }
+        let mut args: Vec<Ty> = x.params[..x.own].iter().map(|v| self.g.vars[*v as usize].ty).collect();
+        args.extend(around);
+        self.generic(class, &args)
     }
     /// The type of `new`, `q.new n`, where `q` is of the type `on`.
     fn inner_type(&mut self, new: usize, n: usize, q: usize, on: Ty, diamond: bool) -> Ty {
@@ -635,8 +650,12 @@ impl Checker<'_, '_> {
         if args.len() != own && self.kind(n) == TyArgs && !diamond {
             return self.error(if own == 0 { E::NoTypeParameters } else { E::TypeCount }, self.tok(new));
         }
-        args.extend(self.args(around).to_vec());
-        let whole = args.len() == self.classes[class as usize].params.len();
+        let around = self.args(around).to_vec();
+        let whole = own + around.len() == self.classes[class as usize].params.len();
+        if self.kind(n) == TyArgs && !whole || diamond {
+            return self.any_of(class, &around, self.tok(new));
+        }
+        args.extend(around);
         let t = if whole { self.generic(class, &args) } else { self.classes[class as usize].ty };
         self.ty[n] = t;
         t
@@ -652,7 +671,7 @@ impl Checker<'_, '_> {
         }
         self.keep_vars(class, self.here())
     }
-    fn create_class(&mut self, n: usize, t: Ty, args: &[usize], wrong: bool, given: Given) -> Ty {
+    fn create_class(&mut self, n: usize, mut t: Ty, args: &[usize], wrong: bool, given: Given) -> Ty {
         let (Kind::Class(c) | Kind::Of(c, _)) = self.types[t as usize] else {
             return ERR;
         };
@@ -660,7 +679,6 @@ impl Checker<'_, '_> {
         if self.has(c, ABS) && !body {
             return self.error(E::CannotCreate, self.tok(n));
         }
-        let mut t = if given.diamond { self.this_type(c) } else { t };
         if body && self.has(c, FACE) {
             if !args.is_empty() || wrong {
                 self.error_before(E::InterfaceArguments, args.first().copied().unwrap_or(n));

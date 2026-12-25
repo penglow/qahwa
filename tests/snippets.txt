@@ -6097,3 +6097,112 @@ boolean b = true; int z = 1; byte c = b ? z : (z = "s");  =>  2:52: prob.found.r
 !class A { public static void main(String[] a) { Object o = new A.B.class(); } }  =>  1:76: expected
 !class A { public static void main(String[] a) { Object o = new A<String>.class(); } }  =>  1:82: expected
 !class A { public static void main(String[] a) { Object o = new A.class[1]; } }  =>  1:74: expected
+!class G<T> { class I { T v; } static void f(G g) { G.I i = g.new I(); String s = i.v; } }  =>  1:83: prob.found.req
+!class G<T> { class I { T v; } static void f(G g) { G.I i = g.new I(); Object s = i.v; } }  =>  ok
+!class G<T> { class I { T v; } static void f(G<String> g) { G<String>.I i = g.new I(); Integer s = i.v; } }  =>  1:100: prob.found.req
+!class G<T> { class I { T v; } static void f(G<String> g) { G<String>.I i = g.new I(); String s = i.v; } }  =>  ok
+!class G<T> { class I { T v; } static void f(G g) { G<String>.I i = g.new I(); String s = i.v; } }  =>  ok
+!class G<T> { class I<U> { T v; U u; } static void f(G g) { G.I<String> i = null; } }  =>  1:63: improperly.formed.type.inner.raw.param
+!class G<T> { class I<U> { T v; U u; } static void f(G<String> g) { G<String>.I i = null; } }  =>  1:77: improperly.formed.type.param.missing
+!class G<T> { class I<U> { T v; U u; } static void f(G<String> g) { G<String>.I<Integer> i = g.new I<Integer>(); int x = i.u; String y = i.v; } }  =>  ok
+!class G<T> { class I<U> { T v; U u; } static void f(G<String> g) { G<String>.I<Integer> i = g.new I<>(); int x = i.u; String y = i.v; } }  =>  ok
+!class G<T> { class I<U> { T v; U u; } static void f(G g) { G<String>.I<Integer> i = g.new I<Integer>(); } }  =>  1:87: improperly.formed.type.inner.raw.param
+!class G<T> { class I { T v; T get() { return v; } } I m() { return new I(); } static void f(G g) { String s = g.m().get(); } }  =>  1:120: prob.found.req
+!class G<T> { class I { T v; T get() { return v; } } I m() { return new I(); } static void f(G<String> g) { String s = g.m().get(); } }  =>  ok
+!class G<T> { class I { T v; } } class H extends G { void f() { I i = new I(); String s = i.v; } }  =>  1:91: prob.found.req
+!class G<T> { class I { T v; } } class H extends G<String> { void f() { I i = new I(); String s = i.v; } }  =>  ok
+!class G<T> { class I { T v; } } class H extends G<String> { void f() { I i = new I(); Integer s = i.v; } }  =>  1:100: prob.found.req
+!class G<T> { class I { T v; } } class H extends G { void f() { I i = new I(); Object s = i.v; } }  =>  ok
+!class G<T> { class I { T v; } } class H<T> { class K extends G<String> { void f() { I i = new I(); String s = i.v; } } }  =>  ok
+!class A { class I { int a; } class B extends C { int f() { return new I().c; } } } class C { class I { int c; } }  =>  ok
+!class A { class I { int a; } class B extends C { int f() { return new I().a; } } } class C { class I { int c; } }  =>  1:78: cant.resolve.location
+!class A { class I { int a; } class B extends C { int f() { I i = new I(); return i.c; } } } class C { class I { int c; } }  =>  ok
+!class A { class I { int a; } class B extends C { int f() { return new A.I().a; } } } class C { class I { int c; } }  =>  ok
+!class A { class I { int a; } class B extends C { int f() { return A.this.new I().a; } } } class C { class I { int c; } }  =>  ok
+!class A { class I { int a; } class B extends C { int f() { I i = A.this.new I(); return i.a; } } } class C { class I { int c; } }  =>  1:81: prob.found.req
+!class A { class I { int a; } class B extends C { int f() { return new I().a; } } } class C { private class I { int c; } }  =>  ok
+!class A { class I { int a; } class B extends C { int f() { return super.new I().c; } } } class C { class I { int c; } }  =>  1:77: expected
+!class A extends C { class B extends C { int f() { return new I().c; } } } class C { class I { int c; } }  =>  ok
+!class A extends C { class B extends D { int f() { return new I().c; } } } class C { class I { int c; } } class D extends C {}  =>  ok
+!class A extends C { static class B extends C { int f() { return new I().c; } } } class C { class I { int c; } }  =>  ok
+!class A extends C { static class B { int f() { return new I().c; } } } class C { class I { int c; } }  =>  1:59: non-static.cant.be.ref
+!class A<T> { class I { T a; } class B extends C<String> { String f() { return new I().c; } } } class C<Q> { class I { Q c; } }  =>  ok
+!class A<T> { class I { T a; } class B extends C { String f() { return new I().c; } } } class C<Q> { class I { Q c; } }  =>  1:82: prob.found.req
+!class G<T> { class I<U> { T v; I(U... x) {} } T f() { return new I<>("").v; } }  =>  ok
+!class G<T> { class I<U> { T v; I(U... x) {} } T f() { I<String> i = new I<>(""); return i.v; } }  =>  ok
+!class G<T> { class I<U> { T v; I(U... x) {} } Integer f() { return new I<>("").v; } }  =>  1:79: prob.found.req
+!class G<T> { class I<U> { T v; I(U... x) {} } static void f(G<String> g) { String s = g.new I<>(1).v; } }  =>  ok
+!class G<T> { class I<U> { T v; I(U... x) {} } static void f(G<String> g) { Integer s = g.new I<>(1).v; } }  =>  1:100: prob.found.req
+!class G<T> { class I<U> { T v; I(U... x) {} } static void f(G<String> g) { G<Integer>.I<Integer> s = g.new I<>(1); } }  =>  1:109: prob.found.req
+!class G<T> { class I<U> { T v; I(T x) {} } static void f(G<String> g) { G<String>.I<Integer> s = g.new I<>(1); } }  =>  1:100: cant.apply.diamond.1
+!class G<T> { class I<U> { T v; I(T x) {} } static void f(G<String> g) { G<String>.I<Integer> s = g.new I<>(""); } }  =>  ok
+!class G<T> { class I<U> { T v; I(T x) {} } void f(T t) { I<Integer> s = new I<>(t); } }  =>  ok
+!class G<T> { class I<U> { T v; I(T x) {} } void f(T t) { I<Integer> s = new I<>(""); } }  =>  1:73: cant.apply.diamond.1
+!class G<T> { class I<U> { T v; I(T x) {} } void f(G<String> t) { G<String>.I<Integer> s = new I<>(""); } }  =>  1:91: cant.apply.diamond.1
+!class G<T> { class I<U> { T v; I(T x) {} } void f(G<String> t) { G<String>.I<Integer> s = new I<>(null); } }  =>  1:96: prob.found.req
+!class G<T> { class I<U> { T v; U u; } } class H extends G<String> { void f() { String s = new I<>().v; } }  =>  ok
+!class G<T> { class I<U> { T v; U u; } } class H extends G<String> { void f() { I<Integer> s = new I<>(); String t = s.v; } }  =>  ok
+!class G<T> { class I<U> { T v; U u; } } class H extends G { void f() { I<Integer> s = new I<Integer>(); } }  =>  1:73: improperly.formed.type.inner.raw.param
+!class G<T> { class I<U> { T v; U u; } } class H extends G { void f() { Object s = new I<>(); } }  =>  1:88: improperly.formed.type.inner.raw.param
+!class G<T> { class I<U> { T v; U u; } } class H extends G { void f() { I s = new I<>(); } }  =>  1:83: improperly.formed.type.inner.raw.param
+!class G<T> { class I<U> { T v; U u; } } class H extends G { void f() { I s = new I(); } }  =>  ok
+!class G<T> { class I<U> { T v; U u; } } class H { void f(G g) { Object s = g.new I<>(); } }  =>  1:78: improperly.formed.type.inner.raw.param
+!class G<T> { class I<U> { T v; U u; } } class H { void f(G g) { G.I s = g.new I<>(); } }  =>  1:75: improperly.formed.type.inner.raw.param
+!class G<T> { class I<U> { T v; U u; } } class H { void f(G g) { G.I s = g.new I<String>(); } }  =>  1:75: improperly.formed.type.inner.raw.param
+!class G<T> { class I<U> { T v; U u; } } class H { void f(G g) { String s = g.new I<String>(); } }  =>  1:78: improperly.formed.type.inner.raw.param
+!class G<T> { class I<U> { T v; U u; } } class H { void f(G<?> g) { Object s = g.new I<>().v; } }  =>  ok
+!class G<T> { class I<U> { T v; U u; } } class H { void f(G<?> g) { String s = g.new I<>().v; } }  =>  1:90: prob.found.req
+!class G<T> { class I<U> { T v; U u; } } class H { void f(G<? extends String> g) { String s = g.new I<>().v; } }  =>  ok
+!class G<T> { class I<U> { T v; I(U x) {} } static <X> void m(G<X>.I<X> i) {} static void f(G<String> g) { m(g.new I<>(null)); } }  =>  ok
+!class G<T> { class I<U> { T v; I(U x) {} } static <X> void m(G<X>.I<X> i) {} static void f(G<String> g) { m(g.new I<>(1)); } }  =>  1:107: cant.apply.symbol
+!class G<T> { class I<U> { T v; U u; void m(U a, T b) {} } static void f(G<String> g) { G<String>.I<Integer> i = g.new I<>() { void m(Integer a, String b) {} }; } }  =>  ok
+!class G<T> { class I<U> { T v; U u; void m(U a, T b) {} } static void f(G<String> g) { G<String>.I<Integer> i = g.new I<>() { @Override public void m(Integer a, String b) {} }; } }  =>  ok
+!class G<T> { void f(T t) { class L<U> { T a = t; U u; } L<String> l = new L<>(); T x = l.a; T y = new L<>().a; } }  =>  ok
+!class G { <T> void f(T t) { class L<U> { T a = t; U u; } L<String> l = new L<>(); T x = l.a; T y = new L<>().a; } }  =>  ok
+!class G { <T> void f(T t) { class L<U> { T a = t; U u; } String y = new L<>().a; } }  =>  1:78: prob.found.req
+!class G<T> { class I<U> { T v; I(U x) {} U u() { return null; } } static void k(Object o) {} static void k(String o) {} static void f(G<String> g) { k(g.new I<>(1).u()); k(g.new I<>("").v); } }  =>  ok
+!class G<T> { class I<U> { T v; I(U x) {} U u() { return null; } } static void k(Object o) {} static void k(String o) {} static void f(G<String> g) { k(g.new I<>("").u()); } }  =>  ok
+!class G<T> { class I<U> { } static <X> X id(X x) { return x; } static void f(G<String> g) { G<String>.I<Integer> i = id(g.new I<>()); } }  =>  ok
+!class G<T> { class I<U> { } static <X> X id(X x) { return x; } static void f(G<String> g) { G<Integer>.I<Integer> i = id(g.new I<>()); } }  =>  1:121: prob.found.req
+!class G<T> { class I<U> { } static <X> X id(X x) { return x; } static void f(G<?> g) { var i = id(g.new I<>()); } }  =>  ok
+!class G<T> { class I<U> { class J<V> { T t; U u; V v; } } static void f(G<String>.I<Integer> i) { G<String>.I<Integer>.J<Long> j = i.new J<>(); String s = j.t; int u = j.u; long v = j.v; } }  =>  ok
+!class G<T> { class I<U> { class J<V> { T t; U u; V v; J(V v) {} } } static void f(G<String>.I<Integer> i) { long l = i.new J<>(1L).v; int u = i.new J<>("").u; String s = i.new J<>("").t; } }  =>  ok
+!class G<T> { class I<U extends T> { I(U u) {} } static void f(G<Number> g) { G<Number>.I<Integer> i = g.new I<>(1); } }  =>  ok
+!class G<T> { class I<U extends T> { I(U u) {} } static void f(G<Number> g) { g.new I<>(""); } }  =>  1:80: cant.apply.diamond.1
+!class G<T> { class I<U extends T> { I(U u) {} } static void f(G<String> g) { Object o = g.new I<>(1); } }  =>  1:91: cant.apply.diamond.1
+!class G<T> { class I<U extends T> { I(U u) {} I(U u, int i) {} } static void f(G<String> g) { Object o = g.new I<>(1); } }  =>  1:108: cant.apply.diamond
+!class G<T> { class I { } static void f(G<String> g) { Object o = g.new I<>(); } }  =>  1:73: cant.apply.diamond.1
+!class G<T> { class I<U> { } static void f(G<String> g) { Object o = g.new I<zz>(); } }  =>  1:77: cant.resolve.location
+!class G<T> { class I<U> { } static void f(G g) { Object o = g.new I<zz>(); } }  =>  1:69: cant.resolve.location
+!class G<T> { class I<U> { } static void f(G g) { Object o = g.new I<>(zz); } }  =>  1:63: improperly.formed.type.inner.raw.param
+!class G<T> { class I<U> { } static void f(G g) { Object o = g.new I<String, String>(); } }  =>  1:63: wrong.number.type.args
+!class G<T> { class I<U> { } } class H extends G { void f() { Object o = new I<>(zz); } }  =>  1:78: improperly.formed.type.inner.raw.param
+!class G<T> { class I<U> { } } class H { void f() { Object o = new G.I<>(); } }  =>  1:70: improperly.formed.type.inner.raw.param
+!class G<T> { class I<U> { } } class H { void f() { Object o = new G<String>.I<>(); } }  =>  1:63: encl.class.required
+!class G<T> { class I<U> { } void f() { Object o = new G<String>.I<>(); } }  =>  ok
+!class G<T> { class I<U> { } void f() { G<T>.I<String> o = new G<T>.I<>(); } }  =>  ok
+!class G<T> { class I<U> { } void f() { G<String>.I<String> o = new G<String>.I<>(); } }  =>  ok
+!class G<T> { class I<U> { } static void f() { Object o = new I<>(); } }  =>  1:62: non-static.cant.be.ref
+!class G<T> { class I<U> { } static void f() { Object o = new I<String>(); } }  =>  1:62: non-static.cant.be.ref
+!class G<T> { class I<U> { } static void f(G<String> g) { class K extends G<String> { void m() { G<String>.I<Integer> x = new I<>(), y = g.new I<>(); } } } }  =>  ok
+!class G<T> { interface P<Q> { Q q(T t); } class I<U> { I(P<U> p) {} } }  =>  1:35: non-static.cant.be.ref
+!class G<T> { static class S<U> { U u; } void f() { S<T> s = new S<>(); S<T> t = new G.S<>(); } }  =>  ok
+!class G<T> { static class S<U> { U u; } void f() { S<T> t = new G<T>.S<>(); } }  =>  1:69: cant.select.static.class.from.param.type
+!class G<T> { class I { } void f() { I i = new I<>(); } }  =>  1:48: cant.apply.diamond.1
+!class G<T> { class I { } void f() { G<String>.I i = new G<String>.I<>(); } }  =>  1:68: cant.apply.diamond.1
+!class G<T> { class I { } void f() { G<String>.I i = new G<String>.I(); } }  =>  ok
+!class G<T> { class I { } void f() { new G.I<>(); } }  =>  1:44: cant.apply.diamond.1
+!class G { void f() { new zz<>(); } }  =>  1:26: cant.resolve.location
+!class G { void f() { new G.zz<>(); } }  =>  1:27: cant.resolve.location
+!class G { void f() { new zz.G<>(); } }  =>  1:28: doesnt.exist
+!class G<T> { void f() { new T<>(); } }  =>  1:29: type.found.req
+!class G<T> { private class I<U> { } } class H<T> extends G<T> { void f() { new I<>(); } }  =>  1:80: report.access
+!class G<T> { private class I<U> { } } class H<T> extends G<T> { void f() { new G<T>.I<>(); } }  =>  1:84: report.access
+!class G<T> { void f() { new java.util<>(); } }  =>  1:33: cant.resolve.location
+!class G<T> { void f() { new java.lang.String<>(); } }  =>  1:45: cant.apply.diamond.1
+!class G<T> { void f() { new T<>(); } }  =>  1:29: type.found.req
+!class G<T> { void f() { new T<String>(); } }  =>  1:29: type.found.req
+!class G<T> { void f() { new T(); } }  =>  1:29: type.found.req
+!class G<T> { void f() { new G<?>(); } }  =>  1:30: type.found.req
+!class G<T> { void f() { new G<?>.X<>(); } class X<Q> {} }  =>  ok
+!class G<T> { void f() { new T<>() {}; } }  =>  1:29: type.found.req
