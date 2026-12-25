@@ -3,7 +3,7 @@ use crate::check::*;
 use crate::errors::Error as E;
 use crate::fold::*;
 use crate::literal::{Value, modified_len, utf16_len};
-use crate::resolve::{Fits, Place};
+use crate::resolve::{Fits, Given, Place};
 use crate::tok::*;
 use crate::tree::*;
 use alloc::vec::Vec;
@@ -12,15 +12,19 @@ impl Checker<'_, '_> {
     /// Checks `n` as a value for a variable, result or condition of type `to`.
     pub fn assign(&mut self, n: usize, to: Ty) {
         let first = self.p.errors.len();
+        let mark = self.mark();
         let t = self.expr(n);
         if t != ERR && to != ERR {
-            self.fit(n, to);
+            if self.fit(n, to) && !self.close(n, mark) {
+                self.error_at(E::Incompatible, n);
+            }
         } else if to != ERR && matches!(self.kind(n), Cond | SwitchExpr) {
             // One part is wrong. `javac` has compared those in front of it by then.
             let before = self.p.errors.len();
             self.fit_parts(n, to);
             self.sort_errors(first, before, u32::MAX);
         }
+        self.undo(mark)
     }
     /// Moves the errors from `before` on in front of those since `first` that stand behind them, up to `end`.
     fn sort_errors(&mut self, first: usize, before: usize, end: u32) {
@@ -82,12 +86,16 @@ impl Checker<'_, '_> {
             self.boxes(n, to);
             return true;
         }
-        if t != T_MIXED && (self.assignable(t, to) || self.loose(t, to)) {
+        let t = if self.is_open(to) { self.caught(n) } else { t };
+        if t != T_MIXED && self.agrees(t, to) != Fits::No {
             self.need[n] = to;
             self.boxes(n, to);
             return true;
         }
-        self.error_at(E::Incompatible, n);
+        match self.diamond(n) {
+            NOWHERE => self.error_at(E::Incompatible, n),
+            tok => self.error(E::Incompatible, tok),
+        };
         false
     }
     /// Notes that the value of `n` goes into a box or comes out of one, if it does when it is used as a `to`.
@@ -95,7 +103,7 @@ impl Checker<'_, '_> {
         let t = self.ty[n];
         if primitive(t) && to > T_NULL {
             self.marks[n] |= BOX
-        } else if self.unboxes(t) != t && primitive(to) {
+        } else if primitive(to) && (self.unboxes(t) != t || self.open_var(t).is_some()) {
             self.marks[n] |= UNBOX
         }
     }
@@ -105,7 +113,7 @@ impl Checker<'_, '_> {
         let own = |n: usize| match self.ty[n] {
             T_NULL => true,
             T_MIXED => self.kind(n) == Cond && !self.divided(n),
-            t => primitive(self.unboxes(t)),
+            t => primitive(self.unboxes(t)) && !self.is_open(t),
         };
         let (_, a, b) = self.arms(n);
         !(own(a) && own(b))
@@ -122,6 +130,10 @@ impl Checker<'_, '_> {
         let first = parts.first().map_or(ERR, ty);
         if parts.iter().any(|n| ty(n) == ERR) {
             return ERR;
+        }
+        // Types that are still looked for wait until it is known what the whole is given to.
+        if parts.iter().any(|n| self.is_open(ty(n)) || ty(n) == T_MIXED) {
+            return T_MIXED;
         }
         if parts.iter().all(|n| ty(n) == first) && (first <= T_NULL || self.caught(parts[0]) == first) {
             return first;
@@ -279,15 +291,7 @@ impl Checker<'_, '_> {
                 self.assign(c, T_BOOL);
                 self.expr(a);
                 self.expr(b);
-                let t = self.common(&[a, b]);
-                if let (Some(Value::Int(c)), Some(a), Some(b)) = (self.value(c), self.value(a), self.value(b))
-                    && plain(t)
-                {
-                    self.set(n, convert(if c != 0 { a } else { b }, t))
-                }
-                self.boxes(a, t);
-                self.boxes(b, t);
-                t
+                self.whole(n)
             }
             SwitchExpr => {
                 self.switch(n);
@@ -387,7 +391,13 @@ impl Checker<'_, '_> {
     }
     /// An expression whose own type matters.
     pub fn known(&mut self, n: usize) -> Ty {
-        match self.expr(n) {
+        let mark = self.mark();
+        self.expr(n);
+        if !self.close(n, mark) {
+            self.cannot_apply(n);
+            self.ty[n] = ERR
+        }
+        match self.ty[n] {
             T_MIXED => self.unnamed(n),
             t => t,
         }
@@ -401,13 +411,32 @@ impl Checker<'_, '_> {
             }
             _ => self.results(n),
         };
-        match parts.into_iter().find(|p| self.ty[*p] == T_VOID) {
-            Some(p) => {
+        for &p in &parts {
+            if self.ty[p] == T_MIXED {
+                self.unnamed(p);
+            } else if self.ty[p] == T_VOID {
                 self.error_before(E::VoidHere, p);
-                ERR
+                self.ty[p] = ERR
             }
-            None => self.todo("a value of several types", n),
         }
+        self.ty[n] = match self.kind(n) {
+            Cond => self.whole(n),
+            _ => self.common(&parts),
+        };
+        self.ty[n]
+    }
+    /// The type of a conditional whose parts are checked.
+    fn whole(&mut self, n: usize) -> Ty {
+        let (c, a, b) = self.arms(n);
+        let t = self.common(&[a, b]);
+        if let (Some(Value::Int(c)), Some(a), Some(b)) = (self.value(c), self.value(a), self.value(b))
+            && plain(t)
+        {
+            self.set(n, convert(if c != 0 { a } else { b }, t))
+        }
+        self.boxes(a, t);
+        self.boxes(b, t);
+        t
     }
     /// An operand must have a value.
     pub fn operand(&mut self, n: usize) -> Ty {
@@ -420,14 +449,48 @@ impl Checker<'_, '_> {
         }
     }
 
+    /// The place of the `<>` if `n` is a `new C<>()`.
+    pub fn diamond(&self, n: usize) -> usize {
+        let ty = if self.kind(n) == New && self.kind(n - 1) == Args {
+            self.p.tree.before(n - 1)
+        } else {
+            return NOWHERE;
+        };
+        if self.kind(ty) == TyArgs && self.kind(ty - 1) == Diamond {
+            self.tok(ty)
+        } else {
+            NOWHERE
+        }
+    }
+    /// Reports that no types were found for the type arguments that a call leaves out.
+    fn cannot_apply(&mut self, n: usize) {
+        if self.kind(n) == New {
+            self.error(E::CannotApplyDiamond, self.tok(n));
+        } else {
+            let at = match self.in_front(n) {
+                (NOWHERE, _) => self.tok(n),
+                (_, NOWHERE) => self.tok(n) - 1,
+                (_, given) => self.tok(given) - 1,
+            };
+            self.error(E::CannotApply, at);
+        }
+    }
+
     // ---- new ----
 
     fn create(&mut self, n: usize) -> Ty {
         let (from, to) = self.open(n);
         let mut i = from;
         let mut plain = true;
+        // Type arguments for the constructor.
+        let given = if self.kind(self.kids[i]) == TyArgs && i + 2 < to && self.kind(self.kids[i + 1]) != Args {
+            i += 1;
+            self.kids[i - 1]
+        } else {
+            NOWHERE
+        };
         while !matches!(self.kind(self.kids[i]), TyName | TyQual | TyArgs | TyPrim) && i + 1 < to {
-            // An outer object or type arguments.
+            // An outer object.
             plain = false;
             i += 1
         }
@@ -437,17 +500,24 @@ impl Checker<'_, '_> {
         let Some(&args) = nodes.first().filter(|a| plain && nodes.len() == 1 && self.kind(**a) == Args) else {
             return self.todo("anonymous and inner classes", n);
         };
-        let mut t = self.type_of(ty);
+        let diamond = self.kind(ty) == TyArgs && self.kind(ty - 1) == Diamond;
+        let mut t = if diamond {
+            self.gate(ty);
+            self.type_of(self.p.tree.before(ty - 1))
+        } else {
+            self.type_of(ty)
+        };
         self.validate(ty);
         if matches!(self.types[t as usize], Kind::Var(_)) || self.has_wildcard(ty) {
             t = self.error(E::TypeNeeded, self.type_place(ty))
         }
         let (args, wrong, held) = self.arguments(args);
-        let t = self.create_class(n, t, &args, wrong);
+        let given = self.given(given);
+        let t = self.create_class(n, t, &args, wrong, Given { diamond, ..given });
         self.report(held);
         t
     }
-    fn create_class(&mut self, n: usize, t: Ty, args: &[usize], wrong: bool) -> Ty {
+    fn create_class(&mut self, n: usize, t: Ty, args: &[usize], wrong: bool, given: Given) -> Ty {
         let (Kind::Class(c) | Kind::Of(c, _)) = self.types[t as usize] else {
             return ERR;
         };
@@ -458,11 +528,15 @@ impl Checker<'_, '_> {
         if self.has(c, ABS) {
             return self.error(E::CannotCreate, self.tok(n));
         }
+        if given.diamond && self.classes[c as usize].params.is_empty() {
+            return self.error(E::CannotApplyDiamond, self.diamond(n));
+        }
         // With a wrong argument `javac` still looks for a constructor, but says nothing.
         let before = if wrong { self.p.errors.len() } else { usize::MAX };
-        let found = self.find_constructor(t, args, self.tok(n), n).is_some();
+        let t = if given.diamond { self.this_type(c) } else { t };
+        let found = self.find_constructor(t, args, self.tok(n), n, &given);
         self.p.errors.truncate(before);
-        if found { t } else { ERR }
+        if wrong && given.diamond { ERR } else { found.map_or(ERR, |s| s.gives) }
     }
     fn create_array(&mut self, n: usize) -> Ty {
         let (from, to) = self.open(n);

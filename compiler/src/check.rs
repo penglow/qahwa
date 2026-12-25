@@ -927,7 +927,9 @@ impl<'p, 'a> Checker<'p, 'a> {
         if sup != NONE && !self.has(class, FACE) {
             let on = self.this_type(class);
             let on = self.super_type(on, sup);
-            let found = self.find_constructor(on, &[], tok, NOWHERE);
+            self.g.start = self.mark();
+            let found = self.find_constructor(on, &[], tok, NOWHERE, &Default::default()).map(|s| s.m);
+            self.undo(self.g.start);
             self.methods[m as usize].sup = found
         }
     }
@@ -974,7 +976,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         let k = self.kind(n);
         match k {
             Empty | BlockMark => {}
-            ExprStmt => _ = self.expr(n - 1),
+            ExprStmt => _ = self.known(n - 1),
             Block => {
                 let depth = self.env.scope.len();
                 let (from, to) = self.open(n);
@@ -1070,12 +1072,12 @@ impl<'p, 'a> Checker<'p, 'a> {
                     Some(_) if inside => {
                         self.error(E::ReturnOutOfSwitch, self.tok(n));
                         if k == Return {
-                            self.expr(n - 1);
+                            self.known(n - 1);
                         }
                     }
                     Some(T_VOID) if k == Return => {
                         self.error_before(E::Incompatible, n - 1);
-                        self.expr(n - 1);
+                        self.known(n - 1);
                     }
                     Some(ret) if k == Return => self.assign(n - 1, ret),
                     Some(ret) if ret != T_VOID => _ = self.error(E::Incompatible, self.tok(n)),
@@ -1220,17 +1222,13 @@ impl<'p, 'a> Checker<'p, 'a> {
             if infer {
                 let t = match init {
                     Some(e) if self.kind(e) != ArrayInit => {
-                        self.expr(e);
+                        self.known(e);
                         self.caught(e)
                     }
                     _ => T_VOID,
                 };
                 let t = match t {
                     T_VOID | T_NULL => self.error(E::CannotInfer, self.tok(v)),
-                    T_MIXED => match init {
-                        Some(e) => self.unnamed(e),
-                        None => ERR,
-                    },
                     _ => self.upward(t),
                 };
                 let l = &mut self.locals[id as usize];
@@ -1258,7 +1256,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         let statement = self.kind(n) == Switch;
         self.sym[n] = 0;
         let (from, to) = self.open(n);
-        let object = self.expr(self.kids[from]);
+        let object = self.known(self.kids[from]);
         let mut sel = self.unboxes(object);
         self.boxes(self.kids[from], sel);
         // The parenthesis of the selector.
@@ -1307,8 +1305,10 @@ impl<'p, 'a> Checker<'p, 'a> {
                 let s = self.kids[b - 1];
                 if !statement && self.kind(s) == ExprStmt {
                     self.result(n, s - 1);
+                    self.expr(s - 1);
+                } else {
+                    self.stmt(s)
                 }
-                self.stmt(s);
                 self.leave(inner);
             } else {
                 self.stmts(j + 1, b)
@@ -1355,7 +1355,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             }
             return;
         }
-        let t = self.expr(l);
+        let t = self.known(l);
         if t == ERR || sel == ERR {
             return;
         }

@@ -7,6 +7,7 @@
 use crate::check::*;
 use crate::errors::Error as E;
 use crate::fold::*;
+use crate::infer::{Bound, Mark, Rel};
 use alloc::vec::Vec;
 
 // The kinds of wildcards.
@@ -19,6 +20,10 @@ const VARIES: u8 = 1;
 const CAPTURED: u8 = 2;
 /// Not only classes and arrays without type arguments.
 const GENERIC: u8 = 4;
+/// They mention a type argument that is not known yet; see `infer.rs`.
+const OPEN: u8 = 8;
+/// The name of a variable for such an argument.
+pub const LEFT_OUT: u32 = NONE - 1;
 
 /// How many questions can be nested, how many a single one can lead to, and all together.
 const NESTED: usize = 100;
@@ -28,11 +33,12 @@ const TYPES: usize = 1_000_000;
 
 /// A type parameter, or what stands for a wildcard while its type is used.
 pub struct TyVar {
-    /// `NONE` for a wildcard.
+    /// `NONE` for a wildcard, `LEFT_OUT` for a type argument that the program leaves out.
     pub name: u32,
     pub ty: Ty,
-    /// `T_NULL` if there is none.
+    /// `T_NULL` if there is none. For a type argument that was left out: the type found for it.
     pub lower: Ty,
+    /// For a type argument that was left out: its parameter.
     pub upper: Ty,
 }
 /// More about each type.
@@ -65,7 +71,16 @@ pub struct Generics {
     leaving: Vec<u32>,
     steps: u32,
     all_steps: u32,
-    stopped: bool,
+    pub stopped: bool,
+    /// What is known about type arguments that are left out, and how many of these bounds have been compared.
+    pub bounds: Vec<Bound>,
+    pub done: usize,
+    /// The variables for them that have no type yet.
+    pub free: Vec<u32>,
+    /// Inside the arguments of a type, where wildcards are not captured.
+    inner: bool,
+    /// The state before the arguments of the call that is being looked at.
+    pub start: Mark,
 }
 
 impl Generics {
@@ -75,6 +90,9 @@ impl Generics {
             info: alloc::vec![Info::default(); T_OBJECT as usize],
             ..Generics::default()
         }
+    }
+    pub fn open_type(&self, t: Ty) -> bool {
+        self.info[t as usize].marks & OPEN != 0
     }
 }
 
@@ -99,10 +117,10 @@ impl Checker<'_, '_> {
             self.stop()
         }
         if let Kind::Var(v) = k {
-            info.marks = if self.g.vars.get(v as usize).is_some_and(|v| v.name == NONE) {
-                VARIES | CAPTURED
-            } else {
-                VARIES
+            info.marks = match self.g.vars.get(v as usize).map(|v| v.name) {
+                Some(NONE) => VARIES | CAPTURED,
+                Some(LEFT_OUT) => VARIES | OPEN,
+                _ => VARIES,
             }
         }
         if matches!(k, Kind::Of(..) | Kind::Var(_) | Kind::Mix(_)) {
@@ -115,7 +133,7 @@ impl Checker<'_, '_> {
     }
     /// The questions became too many.
     #[cold]
-    fn stop(&mut self) {
+    pub fn stop(&mut self) {
         if !core::mem::replace(&mut self.g.stopped, true) {
             self.error_at(E::TooComplex, self.here);
         }
@@ -527,9 +545,11 @@ impl Checker<'_, '_> {
         let any = self.wild(ANY, T_OBJECT);
         let (mode, of) = match self.types[a as usize] {
             Kind::Wild(mode, of) => (mode, of),
-            Kind::Var(v) if self.g.leaving.contains(&v) => return any,
             _ => (EXTENDS, a),
         };
+        if matches!(self.types[of as usize], Kind::Var(v) if self.g.leaving.contains(&v)) {
+            return any;
+        }
         if mode == SUPER {
             return match self.downward(of) {
                 ERR => any,
@@ -607,6 +627,12 @@ impl Checker<'_, '_> {
         if a == T_MIXED || b == T_MIXED {
             return false;
         }
+        if let Some(v) = self.open_var(a) {
+            return self.bound(v, Rel::Above, b);
+        }
+        if let Some(v) = self.open_var(b) {
+            return self.bound(v, Rel::Below, a);
+        }
         match (self.types[a as usize], self.types[b as usize]) {
             (_, Kind::Class(OBJECT)) => true,
             (Kind::Array(_), _) if b == T_SERIALIZABLE || b == T_CLONEABLE => true,
@@ -625,23 +651,41 @@ impl Checker<'_, '_> {
             }
         }
     }
+    /// `subtype` where another answer comes next if this one is no.
+    fn attempt(&mut self, a: Ty, b: Ty) -> bool {
+        let m = self.mark();
+        let yes = self.subtype(a, b);
+        if !yes {
+            self.forget(m)
+        }
+        yes
+    }
+    /// `subtype` for an argument or the bound of a variable: while type arguments are looked for, their wildcards
+    /// stand for no types of their own.
+    fn inner_subtype(&mut self, a: Ty, b: Ty) -> bool {
+        let inner = self.is_open(b);
+        let before = core::mem::replace(&mut self.g.inner, inner);
+        let yes = self.subtype(a, b);
+        self.g.inner = before;
+        yes
+    }
     fn below(&mut self, a: Ty, b: Ty) -> bool {
         match self.types[b as usize] {
             Kind::Mix(c) => return self.classes[c as usize].direct.clone().into_iter().all(|p| self.subtype(a, p)),
             Kind::Var(v) => {
                 let lower = self.g.vars[v as usize].lower;
-                if lower != T_NULL && self.subtype(a, lower) {
+                if lower != T_NULL && self.attempt(a, lower) {
                     return true;
                 }
             }
             _ => {}
         }
         match (self.types[a as usize], self.types[b as usize]) {
-            (Kind::Var(v), _) => self.subtype(self.g.vars[v as usize].upper, b),
-            (Kind::Mix(c), _) => self.classes[c as usize].direct.clone().into_iter().any(|p| self.subtype(p, b)),
+            (Kind::Var(v), _) => self.inner_subtype(self.g.vars[v as usize].upper, b),
+            (Kind::Mix(c), _) => self.classes[c as usize].direct.clone().into_iter().any(|p| self.attempt(p, b)),
             (Kind::Class(a) | Kind::Of(a, _), Kind::Class(b)) => self.above[a as usize].contains(&b),
             (Kind::Class(x) | Kind::Of(x, _), Kind::Of(c, _)) if self.above[x as usize].contains(&c) => {
-                let a = self.capture(a);
+                let a = if self.g.inner { a } else { self.capture(a) };
                 let s = self.super_type(a, c);
                 !self.is_raw(s) && self.all_within(s, b)
             }
@@ -659,16 +703,24 @@ impl Checker<'_, '_> {
             _ if a == b => true,
             (_, Kind::Wild(ANY, _)) => true,
             (Kind::Wild(EXTENDS, a), Kind::Wild(EXTENDS, b)) => self.subtype(a, b),
-            (Kind::Wild(..), Kind::Wild(EXTENDS, b)) => b == T_OBJECT,
+            (Kind::Wild(..), Kind::Wild(EXTENDS, b)) => self.subtype(T_OBJECT, b),
             (Kind::Wild(SUPER, a), Kind::Wild(SUPER, b)) => self.subtype(b, a),
             (Kind::Wild(..), _) => false,
-            (_, Kind::Wild(EXTENDS, b)) => self.subtype(a, b),
+            (_, Kind::Wild(EXTENDS, b)) => self.inner_subtype(a, b),
             (_, Kind::Wild(_, b)) => self.subtype(b, a),
             _ => self.same(a, b),
         }
     }
     /// Do two types mean the same? `A<?>` and `A<? extends Object>` do, for example.
     pub fn same(&mut self, a: Ty, b: Ty) -> bool {
+        if a != b && a > T_NULL && b > T_NULL {
+            if let Some(v) = self.open_var(a) {
+                return self.bound(v, Rel::Same, b);
+            }
+            if let Some(v) = self.open_var(b) {
+                return self.bound(v, Rel::Same, a);
+            }
+        }
         match (self.types[a as usize], self.types[b as usize]) {
             _ if a == b => true,
             (Kind::Of(c, _), Kind::Of(d, _)) if c == d => {
@@ -685,7 +737,7 @@ impl Checker<'_, '_> {
     /// Is `a` a raw type, or an array of one, where `b` is the same class or one above it with arguments? Java
     /// allows that with a warning.
     pub fn unchecked(&mut self, a: Ty, b: Ty) -> bool {
-        if a <= T_NULL || b <= T_NULL || a == T_MIXED || b == T_MIXED {
+        if a <= T_NULL || b <= T_NULL || a == T_MIXED || b == T_MIXED || self.open_var(a).is_some() {
             return false;
         }
         match (self.types[a as usize], self.types[b as usize]) {

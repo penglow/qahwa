@@ -91,6 +91,9 @@ errors! {
     VoidHere "void.not.allowed.here";
     CannotApply "cant.apply.symbol";
     CannotApplyAny "cant.apply.symbols";
+    WrongTypeArguments "cant.apply.symbol.noargs";
+    CannotApplyDiamond "cant.apply.diamond.1";
+    CannotApplyDiamonds "cant.apply.diamond";
     Ambiguous "ref.ambiguous";
     NonStatic "non-static.cant.be.ref";
     AssignFinal "cant.assign.val.to.var";

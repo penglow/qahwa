@@ -1695,7 +1695,7 @@ impl Checker<'_, '_> {
     // ---- what a class owes its supertypes ----
 
     /// The type parameters of a method as a member of `on`. In a raw type it has none.
-    fn vars_in(&mut self, m: u32, on: Ty) -> Vec<u32> {
+    pub fn vars_in(&mut self, m: u32, on: Ty) -> Vec<u32> {
         let x = &self.methods[m as usize];
         let (class, vars, stat) = (x.class, x.vars.clone(), x.flags & STAT != 0);
         if vars.is_empty() || stat || self.classes[class as usize].params.is_empty() {

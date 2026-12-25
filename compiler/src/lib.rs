@@ -14,6 +14,7 @@ mod expr;
 mod flow;
 mod fold;
 mod generic;
+mod infer;
 mod lex;
 mod link;
 mod literal;

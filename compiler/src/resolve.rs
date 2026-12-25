@@ -34,6 +34,20 @@ pub struct Seen {
     /// Range in `params`.
     pub params: (usize, usize),
     pub ret: Ty,
+    /// The type of the object it is a member of.
+    pub on: Ty,
+    /// The variables for the type arguments that a call leaves out, and the types with them.
+    pub vars: (usize, usize),
+    pub asks: (usize, usize),
+    pub gives: Ty,
+}
+/// What a call says about type arguments: `f.<A, B>g()` or `new C<>()`.
+#[derive(Default)]
+pub struct Given {
+    pub types: Vec<Ty>,
+    /// Those of them that are basic types, which `javac` reports last.
+    pub basic: Vec<usize>,
+    pub diamond: bool,
 }
 /// The result of choosing a method.
 enum Pick {
@@ -560,6 +574,7 @@ impl Checker<'_, '_> {
     /// choosing a method, and the errors that `javac` reports after those about the call itself: the ones
     /// inside an argument that is a call, a conditional or a switch.
     pub fn arguments(&mut self, args: usize) -> (Vec<usize>, bool, Vec<(E, u32)>) {
+        let start = self.mark();
         let (from, to) = self.open(args);
         let (mut wrong, mut held, mut void) = (false, Vec::new(), None);
         for i in from..to {
@@ -568,7 +583,7 @@ impl Checker<'_, '_> {
             let t = self.expr(a);
             let parts = matches!(self.kind(a), Cond | SwitchExpr);
             wrong |= t == ERR && !parts;
-            let calls = parts || self.kind(a) == Call;
+            let calls = parts || self.kind(a) == Call || self.diamond(a) != NOWHERE;
             if calls || t != ERR && self.kind(a) != New && self.p.tree.open_paren(a).is_some() {
                 // `javac` reports an impossible cast at once.
                 let casts: Vec<u32> = (a + 1 - self.p.tree.size(a)..=a)
@@ -586,7 +601,25 @@ impl Checker<'_, '_> {
         }
         let nodes = self.kids[from..to].to_vec();
         self.done(from);
+        self.g.start = start;
         (nodes, wrong, held)
+    }
+    /// The type arguments that a call writes, in the node `n` if there are any.
+    pub fn given(&mut self, n: usize) -> Given {
+        let mut given = Given::default();
+        if n != NOWHERE {
+            let (from, to) = self.open(n);
+            for i in from..to {
+                let t = self.type_of(self.kids[i]);
+                self.validate(self.kids[i]);
+                given.types.push(t);
+                if primitive(t) {
+                    given.basic.push(self.tok(self.kids[i]))
+                }
+            }
+            self.done(from)
+        }
+        given
     }
     /// The part of a value that is a call without a result.
     fn void_part(&self, n: usize) -> Option<usize> {
@@ -641,22 +674,24 @@ impl Checker<'_, '_> {
     }
     fn call_constructor(&mut self, n: usize, args: &[usize]) {
         let tok = self.tok(n);
-        if self.p.tree.size(n) != self.p.tree.size(n - 1) + 1 {
+        let (q, given) = self.in_front(n);
+        if q != NOWHERE {
             self.todo("a constructor call with an outer object", n);
             return;
         }
+        let given = self.given(given);
         let class = self.env.class;
         let on = self.this_type(class);
         let sup = self.classes[class as usize].sup;
         if self.p.toks.kind(tok) == THIS {
-            self.find_constructor(on, args, tok, n);
+            self.find_constructor(on, args, tok, n, &given);
         } else if sup != NONE {
             let on = self.super_type(on, sup);
-            self.find_constructor(on, args, tok, n);
+            self.find_constructor(on, args, tok, n, &given);
         }
     }
     /// The constructor of the class type `on` for these arguments; errors are reported at `tok`.
-    pub fn find_constructor(&mut self, on: Ty, args: &[usize], tok: usize, n: usize) -> Option<u32> {
+    pub fn find_constructor(&mut self, on: Ty, args: &[usize], tok: usize, n: usize, given: &Given) -> Option<Seen> {
         let class = self.base(on);
         let init = self.words.init;
         let mut all = Vec::new();
@@ -670,39 +705,60 @@ impl Checker<'_, '_> {
         }
         // `super(...)` can use a protected one of another package, `new` cannot.
         let site = if n != NOWHERE && self.kind(n) == New { class } else { NONE };
-        let picked = self.pick(&all, args, site, on);
-        self.settle(picked, args, tok, n).map(|s| s.m)
+        let picked = self.pick(&all, args, site, on, given);
+        self.settle(picked, args, tok, n, given)
     }
     /// Reports a failed choice, or completes a good one.
-    fn settle(&mut self, picked: Pick, args: &[usize], tok: usize, n: usize) -> Option<Seen> {
+    fn settle(&mut self, picked: Pick, args: &[usize], tok: usize, n: usize, given: &Given) -> Option<Seen> {
+        let start = self.g.start;
         let e = match picked {
             Pick::One(mut m, spread) => {
+                self.begin(m);
+                let mut risky = false;
                 for (i, a) in args.iter().enumerate() {
                     // A switch expression now learns its type.
-                    let t = self.parameter(m, i, spread);
+                    let t = self.parameter(m.asks, i, spread);
                     self.fit(*a, t);
-                    if self.risky(*a, t) {
-                        // Nobody knows what is in the argument, so nothing is known about the result.
-                        m.ret = self.erased(m.ret)
-                    }
+                    risky |= self.risky(*a, t)
                 }
                 if n != NOWHERE {
                     self.sym[n] = m.m;
                     if spread {
                         self.marks[n] |= SPREAD;
                         // The new array has the type that this call sees, not the declared one.
-                        let t = self.params_of(m).last().map_or(ERR, |t| *t);
-                        self.ty[n - 1] = self.erased(t)
+                        let t = self.params[m.asks.1 - 1];
+                        self.ty[n - 1] = if self.is_open(t) { t } else { self.erased(t) }
+                    }
+                }
+                if n != NOWHERE && (risky || !self.is_open(m.gives)) {
+                    if self.g.free.len() > start.free {
+                        // What the call is given to has nothing to say.
+                        let ret = core::mem::replace(&mut self.ty[n], m.gives);
+                        if !self.close(n, start) {
+                            self.error(if given.diamond { E::CannotApplyDiamond } else { E::CannotApply }, tok);
+                            return None;
+                        }
+                        m.gives = core::mem::replace(&mut self.ty[n], ret)
+                    }
+                    if risky && (given.diamond || self.kind(n) != New) {
+                        // Nobody knows what is in the argument, so nothing is known about the result.
+                        m.gives = self.erased(m.gives)
                     }
                 }
                 return Some(m);
             }
-            Pick::Many(m) => {
+            Pick::Many(mut m) => {
                 self.error(E::Ambiguous, tok);
+                if self.is_open(m.gives) {
+                    m.gives = ERR
+                }
                 return Some(m);
             }
             Pick::Denied(e) => e,
+            Pick::Wrong(1) if given.diamond => E::CannotApplyDiamond,
+            Pick::Wrong(_) if given.diamond => E::CannotApplyDiamonds,
             Pick::Wrong(1) => E::CannotApply,
+            Pick::Wrong(0) => E::WrongTypeArguments,
             Pick::Wrong(_) => E::CannotApplyAny,
         };
         self.error(e, tok);
@@ -714,7 +770,15 @@ impl Checker<'_, '_> {
         let class = x.class;
         let (params, mut ret) = x.full.unwrap_or((x.params, x.ret));
         if x.flags & STAT != 0 || self.classes[class as usize].params.is_empty() {
-            return Seen { m, params, ret };
+            return Seen {
+                m,
+                params,
+                ret,
+                on: site,
+                vars: (0, 0),
+                asks: params,
+                gives: ret,
+            };
         }
         let first = self.params.len();
         for i in params.0..params.1 {
@@ -722,18 +786,59 @@ impl Checker<'_, '_> {
             self.params.push(t)
         }
         ret = self.seen(ret, class, site);
+        let params = (first, self.params.len());
         Seen {
             m,
-            params: (first, self.params.len()),
+            params,
             ret,
+            on: site,
+            vars: (0, 0),
+            asks: params,
+            gives: ret,
         }
+    }
+    /// The method `m` of a value of type `on` as a call with these type arguments sees it; `None` if they do not
+    /// fit its type parameters.
+    fn candidate(&mut self, m: u32, on: Ty, given: &Given) -> Option<Seen> {
+        let mut s = self.seen_method(m, on);
+        let mut vars = self.vars_in(m, on);
+        let class = self.methods[m as usize].class;
+        if self.methods[m as usize].name == self.words.init {
+            (s.ret, s.gives) = (on, on)
+        }
+        if !given.types.is_empty() && !vars.is_empty() {
+            if vars.len() != given.types.len() || !given.basic.is_empty() {
+                return None;
+            }
+            for (v, t) in vars.iter().zip(&given.types) {
+                let bound = self.bound_of(*v, m, on);
+                let bound = self.subst(bound, &vars, &given.types);
+                if !self.assignable(*t, bound) && !self.unchecked(*t, bound) {
+                    return None;
+                }
+            }
+            // To compare it with other methods `javac` still takes the declared types.
+            let first = self.params.len();
+            for i in s.params.0..s.params.1 {
+                let t = self.subst(self.params[i], &vars, &given.types);
+                self.params.push(t)
+            }
+            s.asks = (first, self.params.len());
+            s.gives = self.subst(s.ret, &vars, &given.types);
+            vars.clear()
+        }
+        if given.diamond {
+            let x = &self.classes[class as usize];
+            vars.extend(&x.params[..x.own])
+        }
+        Some(if vars.is_empty() { s } else { self.opened(s, &vars) })
     }
     fn params_of(&self, s: Seen) -> &[Ty] {
         &self.params[s.params.0..s.params.1]
     }
     /// The type of the parameter for argument `i`.
-    fn parameter(&self, m: Seen, i: usize, spread: bool) -> Ty {
-        let p = self.params_of(m);
+    fn parameter(&self, params: (usize, usize), i: usize, spread: bool) -> Ty {
+        let p = &self.params[params.0..params.1];
         match p.last() {
             Some(last) if spread && i + 1 >= p.len() => match self.types[*last as usize] {
                 Kind::Array(of) => of,
@@ -749,9 +854,12 @@ impl Checker<'_, '_> {
             return parts.into_iter().map(|p| self.accepts(p, to)).min().unwrap_or(Fits::Yes);
         }
         match () {
-            _ if t == ERR || to == ERR || self.assignable(t, to) || self.unchecked(t, to) => Fits::Yes,
-            _ if self.loose(t, to) => Fits::Boxed,
-            _ => Fits::No,
+            _ if t == ERR || to == ERR => Fits::Yes,
+            _ if t == T_MIXED => Fits::No,
+            _ => {
+                let t = if self.is_open(to) { self.caught(n) } else { t };
+                self.agrees(t, to)
+            }
         }
     }
     /// The values an argument gives, if each of them must fit on its own.
@@ -770,7 +878,7 @@ impl Checker<'_, '_> {
         let t = self.ty[n];
         match self.values_of(n) {
             Some(parts) => parts.into_iter().any(|p| self.risky(p, to)),
-            None => t != ERR && to != ERR && !self.reifiable(to) && !self.assignable(t, to) && self.unchecked(t, to),
+            None => t != ERR && to != ERR && !self.reifiable(to) && self.unchecked(t, to) && !self.assignable(t, to),
         }
     }
     /// Can `m` be called with these arguments?
@@ -779,13 +887,19 @@ impl Checker<'_, '_> {
         if spread && (self.methods[m.m as usize].flags & VARIABLE == 0 || args.len() + 1 < count) || !spread && args.len() != count {
             return Fits::No;
         }
+        let mark = self.mark();
+        self.begin(m);
         let mut all = Fits::Yes;
         for (i, a) in args.iter().enumerate() {
-            let f = self.accepts(*a, self.parameter(m, i, spread));
+            let f = self.accepts(*a, self.parameter(m.asks, i, spread));
             if f < all {
                 all = f
             }
         }
+        if all != Fits::No && !self.solvable(self.g.start) {
+            all = Fits::No
+        }
+        self.undo(mark);
         all
     }
     /// Is `a` at least as special as `b` for this many arguments?
@@ -795,12 +909,23 @@ impl Checker<'_, '_> {
         } else {
             count
         };
-        (0..count).all(|i| {
-            let from = self.parameter(a, i, spread);
+        let mark = self.mark();
+        let vars = self.vars_in(b.m, b.on);
+        let b = if !vars.is_empty() && b.vars == (0, 0) { self.opened(b, &vars) } else { b };
+        self.begin(b);
+        let yes = (0..count).all(|i| {
+            let from = self.parameter(a.params, i, spread);
             // For `javac`, a wildcard is no more than what it is above of.
             let from = self.lowest(from);
-            self.assignable(from, self.parameter(b, i, spread))
-        })
+            self.assignable(from, self.parameter(b.asks, i, spread))
+        });
+        let yes = yes && self.consistent() && self.solvable(mark);
+        self.undo(mark);
+        yes
+    }
+    /// Do two methods have the same parameters, apart from the names of their type parameters?
+    fn equal(&mut self, a: Seen, b: Seen) -> bool {
+        self.params_of(a) == self.params_of(b) || a.vars != b.vars && self.same_signature(a.m, b.m, self.base(a.on))
     }
     /// Is the class of one method below that of the other?
     fn over(&self, a: u32, b: u32) -> bool {
@@ -809,14 +934,11 @@ impl Checker<'_, '_> {
     }
     /// Chooses one of the methods: first without boxes, then with them, then with arrays for extra arguments.
     /// They are members of the type `on`.
-    fn pick(&mut self, all: &[u32], args: &[usize], site: u32, on: Ty) -> Pick {
+    fn pick(&mut self, all: &[u32], args: &[usize], site: u32, on: Ty, given: &Given) -> Pick {
         // Of the last round: how many methods it looked at, and how many of them fit but are private.
         let mut last = None;
         let mut refused = 0;
-        if all.iter().any(|m| !self.methods[*m as usize].vars.is_empty()) {
-            self.todo("generic methods", self.here);
-        }
-        let seen: Vec<Seen> = all.iter().map(|m| self.seen_method(*m, on)).collect();
+        let seen: Vec<Seen> = all.iter().filter_map(|m| self.candidate(*m, on, given)).collect();
         for (spread, least) in [(false, Fits::Yes), (false, Fits::Boxed), (true, Fits::Boxed)] {
             let count = all.iter().filter(|m| !spread || self.methods[**m as usize].flags & VARIABLE != 0).count();
             let mut wrong = 0;
@@ -854,15 +976,14 @@ impl Checker<'_, '_> {
                 });
             }
             let mut best = fit.clone();
-            best.retain(|a| fit.iter().all(|b| self.special(*a, *b, args.len(), spread)));
+            best.retain(|a| fit.iter().all(|b| a.m == b.m || self.special(*a, *b, args.len(), spread)));
             // Several with the same parameters come from different supertypes.
             let Some(&first) = best.first() else { return self.many(&fit, args.len(), spread) };
-            let stat = |m: Seen| self.methods[m.m as usize].flags & STAT != 0;
             // Static ones that are not related come from imports.
-            if best[1..]
-                .iter()
-                .any(|m| self.params_of(*m) != self.params_of(first) || stat(*m) && stat(first) && !self.over(m.m, first.m) && !self.over(first.m, m.m))
-            {
+            if best[1..].iter().any(|m| {
+                let both = self.methods[m.m as usize].flags & self.methods[first.m as usize].flags;
+                !self.equal(*m, first) || both & STAT != 0 && !self.over(m.m, first.m) && !self.over(first.m, m.m)
+            }) {
                 return self.many(&fit, args.len(), spread);
             }
             let mut one = first;
@@ -887,7 +1008,7 @@ impl Checker<'_, '_> {
         for m in all {
             count += usize::from(!all.iter().any(|o| self.over(*o, *m) && self.same_signature(*o, *m, class)))
         }
-        Pick::Wrong(count)
+        Pick::Wrong(if count == 1 && seen.is_empty() { 0 } else { count })
     }
     /// None of several methods is the best. For what comes next, `javac` takes the one with which it noticed
     /// that: it goes from each class to those above it, and there from the last method to the first.
@@ -954,7 +1075,7 @@ impl Checker<'_, '_> {
     fn still_same(&mut self, a: u32, b: u32, on: Ty) -> bool {
         let (x, y) = (self.seen_method(a, on), self.seen_method(b, on));
         (0..self.params_of(x).len()).all(|i| {
-            let (p, q) = (self.parameter(x, i, false), self.parameter(y, i, false));
+            let (p, q) = (self.parameter(x.params, i, false), self.parameter(y.params, i, false));
             p == q || p == self.erased(q)
         })
     }
@@ -1016,12 +1137,11 @@ impl Checker<'_, '_> {
     fn call_method(&mut self, n: usize, args: &[usize], wrong: bool) -> Ty {
         let tok = self.tok(n);
         let name = self.word(tok);
-        let mut q = self.p.tree.before(n - 1);
-        let alone = self.p.tree.size(n) == self.p.tree.size(n - 1) + 1;
-        if !alone && self.kind(q) == TyArgs {
-            self.todo("generic methods", n);
-            return ERR;
-        }
+        let (q, given) = self.in_front(n);
+        let first = if given == NOWHERE { tok } else { self.tok(given) };
+        let given = self.given(given);
+        let start = self.g.start;
+        let alone = q == NOWHERE;
         let mut stat = self.env.stat;
         let mut at = tok;
         let mut class = self.env.class;
@@ -1029,7 +1149,6 @@ impl Checker<'_, '_> {
         let mut array = ERR;
         let mut all;
         if alone {
-            q = NOWHERE;
             // The innermost class with a method of this name counts, whatever its parameters are.
             loop {
                 all = self.methods_in(class, name, ERR);
@@ -1044,7 +1163,7 @@ impl Checker<'_, '_> {
                 }
             }
         } else {
-            at = tok - 1;
+            at = first - 1;
             place = self.site(q, false);
             class = match place {
                 Place::Class(c) | Place::Super(c) => c,
@@ -1070,8 +1189,8 @@ impl Checker<'_, '_> {
         if wrong {
             // `javac` still sees that the only methods which could be meant need an object.
             all.retain(|m| {
-                let m = self.seen_method(*m, on);
-                [false, true].iter().any(|s| self.applies(m, args, *s) != Fits::No)
+                let m = self.candidate(*m, on, &given);
+                m.is_some_and(|m| [false, true].iter().any(|s| self.applies(m, args, *s) != Fits::No))
             });
             if matches!(place, Place::Class(_)) && !all.is_empty() && all.iter().all(|m| self.methods[*m as usize].flags & STAT == 0) {
                 self.error(E::NonStatic, at);
@@ -1097,12 +1216,17 @@ impl Checker<'_, '_> {
                 _ if class == NONE => self.env.class,
                 _ => class,
             };
-            self.pick(&all, args, site, on)
+            self.g.start = start;
+            self.pick(&all, args, site, on, &given)
         };
         if matches!(picked, Pick::One(..)) && class != NONE && self.print_plain(n, class, name, args) {
             return T_VOID;
         }
-        let Some(Seen { m, ret, .. }) = self.settle(picked, args, at, n) else {
+        let settled = self.settle(picked, args, at, n, &given);
+        for &tok in &given.basic {
+            self.error(E::TypeNeeded, tok);
+        }
+        let Some(Seen { m, gives: ret, .. }) = settled else {
             return ERR;
         };
         let x = &self.methods[m as usize];
