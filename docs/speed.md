@@ -5,6 +5,51 @@ Measured on the development Mac (Apple M6) with Node 22.24.0 and `--liftoff-only
 - Compile time and size: `tools/bench tools/speed/speed.mjs`. The input is `tools/speed/Main.java`, 4.8 KB. Cold means the first compilation in a fresh process, without starting Node: the median of 21 processes. Warm is the fastest of 200 later ones.
 - Run time: `RESULT=bench-qahwa ENGINES=teavm,qahwa ROUNDS=5 tools/bench mise x node@22.24.0 java@temurin-25 -- node --liftoff-only experiments/baseline/bench.mjs` and the names of the programs. It needs a copy of Leet70 for TeaVM; see `experiments/baseline/README.md`.
 
+## 2026-12-25, milestone 3: generics, boxes and lists
+
+Quiet machine. Measured with the change "Make objects in place of the call" in the compiler; TeaVM's times are from the same day.
+
+| Compile time, ms | WebAssembly cold | warm | native cold | warm |
+|---|---:|---:|---:|---:|
+| Load the compiler | 0.53 | | | |
+| Lex and parse | 1.10 | 0.11 | 0.06 | 0.04 |
+| Check | 3.28 | 0.81 | 0.27 | 0.17 |
+| Link | 1.03 | 0.34 | 0.09 | 0.06 |
+| Emit | 1.57 | 0.38 | 0.12 | 0.09 |
+| **Whole compilation** | **7.08** | **1.66** | **0.54** | **0.36** |
+
+The targets are 9 and 3 ms. A program that prints one number takes 5.5 ms cold and 0.54 warm. In the native build 79 of its 125 µs are the check, and most of that is entering the signatures of the library's classes, whatever the program uses. This part grows with the library, so it is the one to watch in milestones 4 to 6. A profile shows no single slow place: allocating memory, copying it and reading numbers take most of the time.
+
+Size: **440,756 bytes** for the WebAssembly build, 931,728 for the native one.
+
+| Run time, ms, median of 5 | Qahwa | TeaVM | JDK, first call | Module: Qahwa | TeaVM |
+|---|---:|---:|---:|---:|---:|
+| ArrayListSum | **91** | 101 | 25 | 12,124 | 23,565 |
+| BinaryTrees | **42** | 82 | 33 | 6,173 | 20,408 |
+| Boxes | **51** | 57 | 44 | 16,095 | 38,523 |
+| Collatz | **110** | 179 | 85 | 756 | 20,142 |
+| CommonSubsequence | **153** | 189 | 27 | 8,562 | 21,002 |
+| Digits | 30 | 30 | 20 | 934 | 20,891 |
+| DispatchMany | **85** | 167 | 39 | 7,718 | 22,216 |
+| DispatchOne | **80** | 89 | 47 | 6,037 | 20,360 |
+| Fib | **71** | 185 | 22 | 658 | 19,995 |
+| LinkedLists | **78** | 101 | 36 | 11,480 | 23,909 |
+| LongMix | **56** | 58 | 51 | 5,879 | 20,352 |
+| Mandelbrot | 60 | **55** | 26 | 1,071 | 20,214 |
+| MatrixMultiply | **127** | 144 | 22 | 7,373 | 21,071 |
+| PrintDoubles | 183 | 103, wrong output | 31 | 9,293 | 35,105 |
+| PrintLines | 1.0 | 1.1 | 7 | 5,661 | 19,861 |
+| PrintNumbers | **17** | 24, wrong output | 19 | 7,916 | 35,585 |
+| Sieve | 50 | **49** | 23 | 6,202 | 20,358 |
+| Statics | **123** | 209 | 55 | 791 | 20,117 |
+| StringBuild | **54** | 143 | 26 | 8,466 | 21,271 |
+| StringCompare | **48** | 95 | 16 | 9,703 | 22,695 |
+| SwitchLoop | **28** | 29 | 18 | 786 | 20,201 |
+
+- **New objects without calls.** A constructor that only stores its parameters in the order of the fields, as in list nodes, pairs and all boxes, is no longer called: the object is made where `new` stands. Other constructors give the values they store first to the new object at once. Constructors of the library that do nothing are left out. Boxes went from 64 to 51 ms, BinaryTrees from 56 to 42, ArrayListSum from 102 to 91 and LinkedLists from 87 to 78. It took 4,300 bytes of the compiler.
+- **Where TeaVM is faster:** Mandelbrot, PrintDoubles and Sieve, for the reasons given for milestone 2 below. In a part of Boxes, sorting pairs by `getKey().compareTo(...)`, TeaVM takes 4.8 ms and we take 6.2: `javac` adds a method that casts the argument, and we call it, because a wrong object has to fail there with its own line in the trace.
+- **Numbers without boxes** were not tried: the profile does not ask for it.
+
 ## 2026-12-24, milestone 2: classes, arrays, strings
 
 Quiet machine, commit `d9ce205`. The library is now stored as checked trees, and the whole check of a program covers classes.
