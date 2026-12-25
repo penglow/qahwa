@@ -754,14 +754,14 @@ impl Checker<'_, '_> {
             }
             let best: Vec<u32> = fit.iter().copied().filter(|a| fit.iter().all(|b| self.special(*a, *b, args.len(), spread))).collect();
             // Several with the same parameters come from different supertypes.
-            let Some(&first) = best.first() else { return self.many(&fit) };
+            let Some(&first) = best.first() else { return self.many(&fit, args.len(), spread) };
             let stat = |m: u32| self.methods[m as usize].flags & STAT != 0;
             // Static ones that are not related come from imports.
             if best[1..]
                 .iter()
                 .any(|m| self.types_of(*m) != self.types_of(first) || stat(*m) && stat(first) && !over(*m, first) && !over(first, *m))
             {
-                return self.many(&fit);
+                return self.many(&fit, args.len(), spread);
             }
             let rank = |m: u32| {
                 let x = &self.methods[m as usize];
@@ -782,17 +782,27 @@ impl Checker<'_, '_> {
             Pick::Wrong(all.iter().filter(|m| !all.iter().any(|o| self.same_signature(*o, **m) && over(*o, **m))).count())
         }
     }
-    /// Of several methods, the first one of the highest class.
-    fn many(&self, fit: &[u32]) -> Pick {
-        let mut first = fit[0];
+    /// None of several methods is the best. For what comes next, `javac` takes the one with which it noticed
+    /// that: it goes from each class to those above it, and there from the last method to the first.
+    fn many(&self, fit: &[u32], count: usize, spread: bool) -> Pick {
+        let mut order: Vec<u32> = Vec::new();
         for &m in fit {
-            let (a, b) = (self.methods[m as usize].class, self.methods[first as usize].class);
-            let earlier = if a == b { m < first } else { self.above[b as usize].contains(&a) };
-            if earlier {
-                first = m
+            let before = |o: &u32| {
+                let (a, b) = (self.methods[m as usize].class, self.methods[*o as usize].class);
+                if a == b { m > *o } else { self.above[a as usize].contains(&b) }
+            };
+            order.insert(order.iter().position(before).unwrap_or(order.len()), m)
+        }
+        let better = |a: u32, b: u32| self.special(a, b, count, spread) && !self.special(b, a, count, spread);
+        let mut open = alloc::vec![order[0]];
+        for &m in &order[1..] {
+            if open.iter().all(|o| better(m, *o)) {
+                open = alloc::vec![m]
+            } else if !open.iter().all(|o| better(*o, m)) {
+                open.push(m)
             }
         }
-        Pick::Many(first)
+        Pick::Many(open.get(1).copied().unwrap_or(open[0]))
     }
     /// The methods with a name that `site` has or inherits. Static ones of interfaces are not inherited.
     pub fn methods_in(&self, site: u32, name: u32) -> Vec<u32> {
