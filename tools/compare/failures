@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs every case of Failures.java, Boxes.java, Casts.java, Pollution.java, Inner.java and Loops.java with the JDK and with Qahwa, and compares what an uncaught exception prints:
+"""Runs every case of Failures.java, Boxes.java, Casts.java, Pollution.java, Inner.java, Loops.java and ListFailures.java with the JDK and with Qahwa, and compares what an uncaught exception prints:
 the first line, and the lines of the program. The JDK's own lines are compared where Qahwa prints some, too."""
 import concurrent.futures, os, re, subprocess, sys, tempfile
 
@@ -52,4 +52,4 @@ def compare(name):
     return bad
 
 
-sys.exit(sum(map(compare, sys.argv[1:] or ["Failures", "Boxes", "Casts", "Pollution", "Inner", "Loops"])) > 0)
+sys.exit(sum(map(compare, sys.argv[1:] or ["Failures", "Boxes", "Casts", "Pollution", "Inner", "Loops", "ListFailures"])) > 0)
