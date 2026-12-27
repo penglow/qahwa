@@ -210,12 +210,17 @@ impl Thrown<'_, '_, '_> {
                     LocalClass => self.class(self.c.sym[s - 1], false),
                     Lambda => {
                         let all = self.c.lambda_throws(s);
-                        let around = (core::mem::take(&mut self.caught), core::mem::take(&mut self.thrown));
+                        let around = (
+                            core::mem::take(&mut self.caught),
+                            core::mem::take(&mut self.thrown),
+                            core::mem::take(&mut self.pending),
+                        );
                         for t in all {
                             self.c.include(t, &mut self.caught)
                         }
                         self.walk(s - 1);
-                        (self.caught, self.thrown) = around
+                        self.report();
+                        (self.caught, self.thrown, self.pending) = around
                     }
                     _ => {
                         let all = self.thrown_by(s + 1);
