@@ -29,10 +29,15 @@ class Fail {
     // The program uses such a class again.
     static void again(int name) {
         ExceptionInInitializerError e = failed;
-        while (e.name != name) e = e.next;
+        // With a full stack, `start` can have failed too.
+        while (e != null && e.name != name) e = e.next;
         Throwable t = new NoClassDefFoundError("Could not initialize class " + String.at(name));
         t.cause = e;
         raise(t, "");
+    }
+
+    static void overflow() {
+        throw new StackOverflowError();
     }
 
     // Both are texts in memory; the second can be 0. Both are 0 for the check of `requireNonNull`.

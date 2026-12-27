@@ -120,6 +120,13 @@ pub struct Emitter<'c, 'p, 'a> {
     /// The ways out of the function by a failure, and the token whose line each reports.
     pub cold: Vec<(Cold, usize)>,
     pub regions: Regions,
+    /// The global with the bytes that are left on the stack, or `NONE` if nothing could notice that it is full.
+    left: u32,
+    /// The locals with its value before the function, and inside. `NONE` for a function that does not count, and
+    /// the second for one without a `try`.
+    frame: (u32, u32),
+    /// The most values that wait during a call.
+    waiting: u32,
     /// Those with a `finally` that the code is in.
     pub guards: Vec<Guard>,
     /// The result type of the method.
@@ -177,6 +184,9 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         places: 0,
         cold: Vec::new(),
         regions: Regions::default(),
+        left: NONE,
+        frame: (NONE, NONE),
+        waiting: 0,
         guards: Vec::new(),
         ret: T_VOID,
         mark: 0,
@@ -214,6 +224,9 @@ impl Emitter<'_, '_, '_> {
                 unsigned(&mut imports.bytes, t);
             }
         }
+        if self.l.needs[Need::Overflow as usize] != NONE {
+            self.left = self.global(I32, Some(Value::Int(0)))
+        }
         let mut functions = List::default();
         let mut code = List::default();
         let mut starts = Vec::new();
@@ -245,6 +258,9 @@ impl Emitter<'_, '_, '_> {
             let mut head = Vec::new();
             unsigned(&mut head, groups);
             head.extend_from_slice(&locals);
+            if self.frame.0 != NONE {
+                self.spend(params.len() as u32)
+            }
             code.next();
             unsigned(&mut code.bytes, (head.len() + self.code.len()) as u32);
             code.bytes.extend_from_slice(&head);
@@ -292,7 +308,10 @@ impl Emitter<'_, '_, '_> {
         let mut exports = List::default();
         let run = self.index(self.l.funcs.len() as u32 - 1);
         let flush = self.index(self.l.method[self.l.flush as usize]);
-        for (n, kind, i) in [("memory", 2, 0), ("run", 0, run), ("flush", 0, flush)] {
+        for (n, kind, i) in [("memory", 2, 0), ("run", 0, run), ("flush", 0, flush), ("probe", 0, run - 1), ("left", 3, self.left)] {
+            if self.left == NONE && matches!(n, "probe" | "left") {
+                continue;
+            }
             exports.next();
             name(&mut exports.bytes, n.as_bytes());
             exports.bytes.push(kind);
@@ -592,6 +611,107 @@ impl Emitter<'_, '_, '_> {
 
     // ---- functions ----
 
+    /// The bytes of a frame are an upper bound for V8's first compiler: 48, and 8 for each value. Parameters after
+    /// the first eight lie on the stack twice.
+    fn spend(&mut self, params: u32) {
+        let size = 48 + 8 * (params + params.saturating_sub(8) + self.locals.len() as u32 + self.waiting);
+        let mark = self.sites.first().filter(|_| !self.in_library()).map_or(self.c.nowhere(), |s| s.1 as usize);
+        let code = core::mem::take(&mut self.code);
+        let sites = core::mem::take(&mut self.sites);
+        self.last_set.1 = usize::MAX;
+        self.arg(GLOBAL_GET, self.left);
+        self.arg(LOCAL_TEE, self.frame.0);
+        self.int((size + 15 & !15) as i32);
+        self.op(I32_SUB);
+        self.arg(GLOBAL_SET, self.left);
+        self.arg(GLOBAL_GET, self.left);
+        if self.frame.1 != NONE {
+            self.arg(LOCAL_TEE, self.frame.1)
+        }
+        self.int(0);
+        self.op(I32_LT_S);
+        self.open(IF, EMPTY);
+        // Room to make the exception. The host leaves more than that below the limit.
+        self.int(1 << 14);
+        self.arg(GLOBAL_SET, self.left);
+        self.mark = mark;
+        self.needed(Need::Overflow);
+        self.end();
+        let shift = self.code.len() as u32;
+        self.code.extend_from_slice(&code);
+        self.sites.extend(sites.into_iter().map(|s| (s.0 + shift, s.1)))
+    }
+    /// Starts to count the stack that a function uses, unless it calls nothing that could come back to it.
+    fn counts(&mut self, f: Func) {
+        if self.left == NONE {
+            return;
+        }
+        let mut roots = Vec::new();
+        let (mut counts, mut tries) = (false, false);
+        match f {
+            Func::Create(m) if self.l.method[m as usize] != NONE => counts = true,
+            Func::Method(m) | Func::Create(m) => {
+                let x = &self.c.methods[m as usize];
+                let (class, call) = (x.class, x.call);
+                match x.body {
+                    Some(b) => roots.push(b),
+                    None => counts = x.name != self.c.words.init,
+                }
+                if x.name == self.c.words.init && call.is_none() {
+                    roots.extend(self.own_initializers(class).into_iter().filter_map(|m| match m {
+                        Member::Init(n, _) => Some(n - 1),
+                        Member::Field(f) => Some(self.c.fields[f as usize].node - 1),
+                        _ => None,
+                    }))
+                }
+            }
+            Func::First(_) | Func::Run => {
+                let old = self.take(I32);
+                self.arg(GLOBAL_GET, self.left);
+                self.arg(LOCAL_SET, old);
+                self.frame = (NONE, old);
+                return;
+            }
+            _ => return,
+        }
+        for root in roots {
+            let mut waits = alloc::vec![0; self.c.p.tree.size(root)];
+            let first = root + 1 - waits.len();
+            for n in self.c.code_in(root) {
+                let k = self.c.kind(n);
+                tries |= k == Try;
+                counts |= matches!(k, Call | New | ForEach | Try) || matches!(k, Binary | AssignOp) && self.c.ty[n] == T_STRING;
+                // What is worked out before a part of an expression waits for it.
+                let (mut most, mut before) = (0, 0);
+                for x in self.children(n) {
+                    most = most.max(waits[x - first] + before);
+                    before += u32::from(k >= Name && self.c.kind(x) >= Name && self.c.is_value(x))
+                }
+                waits[n - first] = most
+            }
+            self.waiting = self.waiting.max(waits[root - first] + 2)
+        }
+        if counts {
+            self.frame.0 = self.take(I32);
+            if tries {
+                self.frame.1 = self.take(I32)
+            }
+        }
+    }
+    /// The function ends, so its frame is free again.
+    pub fn freed(&mut self) {
+        if self.frame.0 != NONE {
+            self.arg(LOCAL_GET, self.frame.0);
+            self.arg(GLOBAL_SET, self.left)
+        }
+    }
+    /// The function goes on after something below it threw.
+    pub fn caught(&mut self) {
+        if self.frame.1 != NONE {
+            self.arg(LOCAL_GET, self.frame.1);
+            self.arg(GLOBAL_SET, self.left)
+        }
+    }
     /// Writes the code of a function and returns its parameters and results.
     fn function(&mut self, f: Func) -> (Vec<W>, Vec<W>) {
         self.code.clear();
@@ -602,6 +722,8 @@ impl Emitter<'_, '_, '_> {
         self.cold.clear();
         self.regions.found.clear();
         self.regions.base = 0;
+        self.frame = (NONE, NONE);
+        self.waiting = 0;
         self.solid.clear();
         self.counts.clear();
         (self.last_set.1, self.last_rest.1) = (usize::MAX, usize::MAX);
@@ -620,6 +742,7 @@ impl Emitter<'_, '_, '_> {
                 let x = &self.c.methods[m as usize];
                 let (body, ret, stat, class) = (x.body, x.ret, x.flags & STAT != 0, x.class);
                 self.params = sig.0.len() as u32;
+                self.counts(f);
                 self.begin(m);
                 if !stat {
                     self.this = self.params - 1;
@@ -652,11 +775,10 @@ impl Emitter<'_, '_, '_> {
                         e.arg(LOCAL_GET, e.this);
                         e.exact(m, to, class)
                     });
+                    self.freed();
                     self.op(RETURN)
                 }
-                if ret != T_VOID {
-                    self.op(UNREACHABLE)
-                }
+                if ret != T_VOID { self.op(UNREACHABLE) } else { self.freed() }
             }
             Func::Create(m) => {
                 let class = self.c.methods[m as usize].class;
@@ -671,6 +793,7 @@ impl Emitter<'_, '_, '_> {
                     sig.0.insert(i, w)
                 }
                 self.params = sig.0.len() as u32;
+                self.counts(f);
                 self.begin(m);
                 self.creates = true;
                 self.this = self.take(own);
@@ -687,6 +810,7 @@ impl Emitter<'_, '_, '_> {
                 } else {
                     self.constructor(m, known.len())
                 }
+                self.freed();
                 self.arg(LOCAL_GET, self.this);
             }
             Func::Static(class) => {
@@ -696,6 +820,7 @@ impl Emitter<'_, '_, '_> {
                 }
             }
             Func::First(class) => {
+                self.counts(f);
                 let g = self.started(class);
                 let name = self.c.full_name(class);
                 let name = self.text_address(&name).0 as i32;
@@ -724,6 +849,7 @@ impl Emitter<'_, '_, '_> {
                     self.end();
                     self.op(RETURN);
                     self.end();
+                    self.caught();
                     self.int(2);
                     self.arg(GLOBAL_SET, g);
                     self.int(name);
@@ -760,7 +886,18 @@ impl Emitter<'_, '_, '_> {
             Func::Run => {
                 sig = (alloc::vec![I32; 2], alloc::vec![I32]);
                 self.params = 2;
+                self.counts(f);
                 self.run();
+            }
+            Func::Probe => {
+                sig.0.push(I32);
+                self.params = 1;
+                self.arg(GLOBAL_GET, self.left);
+                self.int(48);
+                self.op(I32_ADD);
+                self.arg(GLOBAL_SET, self.left);
+                self.arg(LOCAL_GET, 0);
+                self.arg(CALL, self.index(self.l.funcs.len() as u32 - 2))
             }
         }
         self.finish();
@@ -947,6 +1084,7 @@ impl Emitter<'_, '_, '_> {
         if self.l.throws {
             self.op(RETURN);
             self.end();
+            self.caught();
             self.call_method(self.l.report);
             self.call_method(self.l.flush);
             self.int(1);
@@ -1722,7 +1860,36 @@ impl Emitter<'_, '_, '_> {
             return n;
         }
         let (c, a, b) = self.c.arms(n);
-        self.known(c).map_or(n, |c| self.chosen(if c { a } else { b }))
+        self.decided(c).map_or(n, |c| self.chosen(if c { a } else { b }))
+    }
+    /// The result of a condition for which `javac` writes no code, because its left side decides it.
+    fn decided(&self, mut n: usize) -> Option<bool> {
+        let k = self.c.kind(n);
+        if let Some(v) = self.known(n) {
+            return Some(v);
+        }
+        match k {
+            Unary => self.decided(n - 1).map(|x| !x),
+            Cond => {
+                let (c, a, b) = self.c.arms(n);
+                self.decided(if self.decided(c)? { a } else { b })
+            }
+            And | Or => {
+                let mut parts = Vec::new();
+                while self.c.kind(n) == k {
+                    parts.push(n - 1);
+                    n = self.c.left(n)
+                }
+                let mut left = self.decided(n)?;
+                while left == (k == And)
+                    && let Some(n) = parts.pop()
+                {
+                    left = self.decided(n)?
+                }
+                Some(left)
+            }
+            _ => None,
+        }
     }
     /// The token whose line `javac` gives to putting `n` into a box or taking it out: the first one.
     pub fn box_mark(&self, n: usize) -> usize {
@@ -1752,7 +1919,7 @@ impl Emitter<'_, '_, '_> {
                 e.truth(x)
             }
         };
-        match self.known(c) {
+        match self.decided(c) {
             Some(true) => {
                 if marks {
                     self.operand_as(a, ty)

@@ -68,6 +68,7 @@ impl Emitter<'_, '_, '_> {
         }
         match x {
             Exit::Return => {
+                self.freed();
                 if self.creates {
                     self.arg(LOCAL_GET, self.this)
                 }
@@ -321,6 +322,7 @@ impl Emitter<'_, '_, '_> {
         let w = self.thrown();
         let error = self.take(w);
         self.arg(LOCAL_SET, error);
+        self.caught();
         Some(error)
     }
 }

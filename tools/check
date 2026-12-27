@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LONG = sys.argv[1:] == ["long"]
-SIZE_LIMIT = 480_000
+SIZE_LIMIT = 485_000
 AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists"
 
 # Checks in one group run at the same time. A search uses all processors, so it is alone.
@@ -27,6 +27,7 @@ GROUPS = [
         "library's API": "tools/api check",
         "packages": "tools/compare/packages check",
         "compiler reuse": "mise x node@22 -- node tests/host/compiler-reuse.mjs",
+        "counted stack": "mise x node@24 -- node tests/host/stack.mjs",
         "unused code": "python3 tests/host/unused.py",
         "stored library": "tools/compare/stored",
         **{f"library, {name}": f"tools/compare/methods {name} {seed} {n}" for name, seed, n in (("Strings", 1, 40000), ("Library", 1, 20000), ("Lists", 1, 200000), ("Overrides", 1, 1))},

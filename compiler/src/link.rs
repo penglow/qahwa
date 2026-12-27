@@ -31,6 +31,8 @@ pub enum Func {
     Store,
     /// The export that starts everything.
     Run,
+    /// Calls itself until the stack is full, and adds up the bytes.
+    Probe,
 }
 /// A call of `method` on a value of a class, when more than one method can run.
 pub struct Reach {
@@ -55,8 +57,10 @@ pub enum Need {
     Start,
     Again,
     Suppress,
+    /// Only if some code of the program could notice that the stack is full.
+    Overflow,
 }
-const NEEDS: [(&str, &str); 13] = [
+const NEEDS: [(&str, &str); 14] = [
     ("Fail", "none"),
     ("Fail", "index"),
     ("Fail", "size"),
@@ -70,6 +74,7 @@ const NEEDS: [(&str, &str); 13] = [
     ("Fail", "start"),
     ("Fail", "again"),
     ("", "addSuppressed"),
+    ("Fail", "overflow"),
 ];
 
 #[derive(Default)]
@@ -413,6 +418,9 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
         let (class, name) = (k.c.library("Pool"), k.c.p.names.id("intern"));
         let used = |m: &usize| k.c.methods[*m].class == class && k.c.methods[*m].name == name && k.l.method[*m] != NONE;
         k.l.intern = (0..k.l.method.len()).find(used).map_or(NONE, |m| m as u32);
+        if k.l.needs[Need::Overflow as usize] != NONE {
+            k.l.funcs.push(Func::Probe)
+        }
         k.l.funcs.push(Func::Run);
     }
     k.l
@@ -724,6 +732,12 @@ impl Linker<'_, '_, '_> {
             self.l.needs[n as usize] = self.library(class, name);
         }
     }
+    /// The code here could notice a full stack.
+    fn notices(&mut self) {
+        if !self.c.classes[self.class as usize].library {
+            self.need(Need::Overflow)
+        }
+    }
     /// The method of `Text` that turns a value of type `t` into a string.
     fn text(&mut self, t: Ty) {
         let m = text_method(self.c, t);
@@ -851,13 +865,20 @@ impl Linker<'_, '_, '_> {
                     let class = self.c.methods[s as usize].class;
                     self.call(s, class);
                     self.cast(self.c.resource_type(n), self.c.classes[class as usize].ty);
-                    self.need(Need::Suppress)
+                    self.need(Need::Suppress);
+                    self.notices()
                 }
                 Catch => {
+                    let full = self.c.library_class(self.c.words.lang, "StackOverflowError");
+                    let full = self.c.classes[full as usize].ty;
                     for t in self.c.caught_types(self.c.p.tree.before(n - 1)) {
-                        self.test(t)
+                        self.test(t);
+                        if self.c.is_a(full, t) {
+                            self.notices()
+                        }
                     }
                 }
+                Finally => self.notices(),
                 Index => {
                     self.need(Need::Index);
                     self.object(self.c.p.tree.before(n - 1))

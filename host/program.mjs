@@ -27,6 +27,8 @@ export function run(bytes, write, args = []) {
     },
   };
   let exports;
+  // What the host's own functions and those that do not count get of the stack, in bytes.
+  const reserve = 1 << 16;
   try {
     ({ exports } = new WebAssembly.Instance(module, { host }));
     memory = exports.memory;
@@ -35,6 +37,15 @@ export function run(bytes, write, args = []) {
     const pages = Math.ceil(text.length / 65536);
     const at = pages && memory.grow(pages) * 65536;
     new Uint8Array(memory.buffer).set(text, at);
+    if (exports.probe) {
+      // The program could notice a full stack, so it counts what it uses. How much there is it finds out here.
+      try {
+        exports.probe(0);
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+      }
+      exports.left.value -= reserve;
+    }
     return exports.run(at, text.length);
   } catch (error) {
     if (error instanceof Exit) return error.status & 255;
