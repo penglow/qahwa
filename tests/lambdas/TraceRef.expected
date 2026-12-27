@@ -1,0 +1,31 @@
+javac: ok
+exit: 1
+stdout: 407 bytes
+[bound]
+TraceRef.fail:6
+TraceRef$Target.method:20
+TraceRef.main:39
+[unbound]
+TraceRef.fail:6
+TraceRef$Target.method:20
+TraceRef.main:44
+[ctor]
+TraceRef.fail:6
+TraceRef$Target.<init>:19
+TraceRef.main:49
+[bad ctor]
+TraceRef.fail:6
+TraceRef$BadCtor.<init>:23
+TraceRef.main:54
+[varargs]
+TraceRef.fail:6
+TraceRef.varargs:9
+TraceRef.main:59
+[array ctor]
+TraceRef.lambda$main$0:37
+TraceRef.main:64
+before uncaught
+stderr: 152 bytes
+Exception in thread "main" java.lang.IllegalStateException: uncaught from ref 7
+	at TraceRef.boom(TraceRef.java:27)
+	at TraceRef.main(TraceRef.java:70)

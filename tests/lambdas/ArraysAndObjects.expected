@@ -1,0 +1,28 @@
+javac: ok
+exit: 0
+stdout: 463 bytes
+s0 s1 s2 s3 -> [v0, v1, v2, v3]
+i0 i1 i2 -> [0, 1, 4]
+l0 l1 l2 -> [10, 11, 12]
+d0 d1 d2 -> [0.0, 0.5, 1.0]
+[a, e, bb, dd, ccc]
+[bb, dd, ccc, a, e]
+[p, r, q, s]
+[z]
+[5, 1, 2, 4, 3]
+[1, 2, 3, 4, 5]
+given calls 0
+fallback calls 1
+elseGet null -> NullPointerException
+kept calls 1
+nonNull -> custom message calls 2
+nonNull null msg -> null calls 3
+[a, e, bb, dd, ccc]
+[a, b, c]
+[c, b, a]
+3 [alpha, beta, gamma] String[]
+0 String[]
+3 [x, null, y]
+true true
+[one, two]
+stderr: 0 bytes

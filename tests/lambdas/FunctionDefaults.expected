@@ -1,0 +1,46 @@
+javac: ok
+exit: 0
+stdout: 701 bytes
+t( a ) u(a) -> A
+u( a ) t( A ) -> A
+identity x true
+pos1 pos-1 false true
+pos-2 false
+pos2 even2 true
+pos1 true
+pos-2 even-2 true
+pos-3 true
+true false false true false
+a a b a dd
+e(x) true x!
+e(y) y!
+add dbl 14
+c1(x) c2(x) 
+b1(q1) b2(q1) 
+two inc 7
+inc two 8
+9
+ltwo linc 7
+linc ltwo 8
+dtwo dinc 7.0
+dinc dtwo 8.0
+ip1 ip5 ip-1 false true true
+bp bq bp bq bp true false false
+ic4 ic24 
+andThen null npe
+compose null npe
+pred and null npe
+pred or null npe
+pred not null npe
+consumer andThen null npe
+bi andThen null npe
+biConsumer andThen null npe
+iuo compose null npe
+iuo andThen null npe
+luo andThen null npe
+duo compose null npe
+minBy null npe
+maxBy null npe
+null receiver npe
+null receiver call npe
+stderr: 0 bytes

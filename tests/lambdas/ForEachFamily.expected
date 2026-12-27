@@ -1,0 +1,28 @@
+javac: ok
+exit: 0
+stdout: 370 bytes
+a b c 
+X Y 
+1 2 3 
+own 10 20 
+v1 v2 v3 v4 v5 v6 -> true [1, 3, 5] visits 6
+true [1, 2]
+false [1, 2, 3]
+ra rbb rccc -> [A, BB, CCC]
+[pp, qq]
+empty []
+first 1 rest 2 3 4 after false
+
+i5 i6 
+a 1 0
+[a, B, new, c, d] c c
+[a, B, new, d] 3 2
+new d | d
+fB fnew fd 
+[1, 3, 3, 5, 9]
+[9, 5, 3, 3, 1]
+[1, 3, 3, 5, 9]
+[a, d, bb, cc, ee]
+[z, m, a]
+unmod UnsupportedOperationException
+stderr: 0 bytes

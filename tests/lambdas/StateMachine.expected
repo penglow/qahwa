@@ -1,0 +1,31 @@
+javac: ok
+exit: 0
+stdout: 474 bytes
+expect sees 1
+number ends at + total 12
+expect sees 3
+number ends at - total 15
+expect sees 4
+number ends at + total -25
+expect sees 7
+number ends at = total -18
+state 2 total -18
+expect sees -
+expect sees 5
+number ends at + total -5
+expect sees 1
+number ends at = total 5
+state 2 total 5
+expect sees 4
+number ends at * total 4
+error at 2
+error at =
+state 3 total 4
+expect sees 9
+number ends at = total 9
+state 2 total 9
+expect sees =
+bad start =
+state 3 total 0
+path 11001
+stderr: 0 bytes

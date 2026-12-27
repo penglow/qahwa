@@ -1,0 +1,28 @@
+javac: ok
+exit: 0
+stdout: 285 bytes
+before lambda
+after create
+body later
+body later
+create first
+create second
+in runAll
+run first
+run second
+mark one
+mark two
+in runAll
+next 1
+A 10
+next 2
+B 20
+after conditional
+chose yes
+operator 7
+before change cell 1
+after change cell 9
+create inside factory
+run inside factory
+done
+stderr: 0 bytes

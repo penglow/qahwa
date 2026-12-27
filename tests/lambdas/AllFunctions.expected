@@ -1,0 +1,44 @@
+javac: ok
+exit: 0
+stdout: 205 bytes
+true
+bc a1
+bf5
+20
+true false
+c v
+4.0
+dc 3.5
+df4.5
+true false
+2.5
+7 7
+4.5
+4
+5
+ic 6
+if8
+true false
+7
+2.5 300
+11
+42
+lc 12
+lf13
+true false
+9
+4.5 7
+14
+odc d1.5
+oic i2
+olc l3
+true false
+sup
+3.5
+1.5
+5
+4
+30
+40
+z!
+stderr: 0 bytes

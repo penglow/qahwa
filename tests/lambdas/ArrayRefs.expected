@@ -1,0 +1,23 @@
+javac: ok
+exit: 0
+stdout: 162 bytes
+3 0 7
+2 0
+2 true
+3 true
+3
+4
+2
+1
+1 99 3
+b z
+changed changed true
+2
+int[]
+neg int NegativeArraySizeException
+neg grid
+neg boxed
+neg lambda
+npe clone
+neg second dim
+stderr: 0 bytes

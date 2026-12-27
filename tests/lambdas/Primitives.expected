@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 168 bytes
+5 5 5.0 5 2.5
+5 5.0 97 a 5
+7 9 97 C true
+2 12 3 8 n9 true 42
+int 11
+15 7 3 4 5 true false 3
+boxed 6
+npe on unbox
+npe at call
+3 4.0 d1.5 2.5 3.0
+l4 12 9
+100 5 6
+8 7 7.0
+stderr: 0 bytes

@@ -1,0 +1,22 @@
+javac: ok
+exit: 0
+stdout: 140 bytes
+4
+npe on null receiver
+AB
+AB
+hi you from I
+woof meow woof 
+x 3
+npe unbound call
+y
+e
+abcd
+fallback has
+15
+num7
+npe own null
+B
+[t]
+true false
+stderr: 0 bytes

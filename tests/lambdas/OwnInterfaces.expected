@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 94 bytes
+12 4 n7
+abab default x
+s!! s!! s
+4 3 2 both
+9 true false true false
+go
+help
+v3 ABC abc
+<7> 11
+stderr: 0 bytes

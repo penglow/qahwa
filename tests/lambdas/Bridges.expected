@@ -1,0 +1,26 @@
+javac: ok
+exit: 0
+stdout: 491 bytes
+put direct
+put raw ok
+raw int java.lang.ClassCastException
+ss sub ok
+sub int java.lang.ClassCastException
+ins 6
+ins 7
+num double java.lang.ClassCastException
+intnum long java.lang.ClassCastException
+k:3
+pair int java.lang.ClassCastException
+pair str java.lang.ClassCastException
+b t
+b t
+boxed int java.lang.ClassCastException
+ss super
+super raw int java.lang.ClassCastException
+value true
+put sent
+send int java.lang.ClassCastException
+ss narrow
+narrow via sink java.lang.ClassCastException
+stderr: 0 bytes

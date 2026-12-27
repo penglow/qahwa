@@ -1,0 +1,27 @@
+javac: ok
+exit: 0
+stdout: 250 bytes
+new r
+r:1 r:2
+make once
+new once
+after creation
+once:a
+once:b
+npe at creation
+new a0
+new a1
+index
+new replaced
+after replace
+a1:z
+npe array element
+new tmp
+TMP:q
+5
+MIXED CASE
+r#4 r#5
+Base.hi base1 | Sub.hi sub2
+Outer.out outer3 | Inner.in inner4
+r:5
+stderr: 0 bytes

@@ -1,0 +1,8 @@
+javac: ok
+exit: 1
+stdout: 2 bytes
+4
+stderr: 198 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "String.length()" because "s" is null
+	at NullResult.lambda$main$1(NullResult.java:7)
+	at NullResult.main(NullResult.java:9)

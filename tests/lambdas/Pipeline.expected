@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 475 bytes
+built
+even(1) even(2) times(2) even(3) even(4) times(4) even(5) even(6) times(6) list [20, 40, 60]
+even(1) even(2) times(2) even(3) even(4) times(4) even(5) even(6) times(6) sum 120
+gt2(1) gt2(2) gt2(3) add(3) out 103; gt2(4) add(4) out 104; 
+sq(1) big(1) sq(2) big(4) sq(3) big(9) sq(4) big(16) sq(5) big(25) sq(6) big(36) total 77
+len(a) isEven(1) len(bb) isEven(2) len(ccc) isEven(3) len(dddd) isEven(4) joined 24
+empty [] 42
+one 1
+id(1) neg(1) id(2) neg(2) no match done
+stderr: 0 bytes

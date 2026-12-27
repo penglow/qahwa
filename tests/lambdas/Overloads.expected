@@ -1,0 +1,30 @@
+javac: ok
+exit: 0
+stdout: 327 bytes
+side
+run
+sup:v
+fun:a!
+bi:ab
+hi
+cons
+fun hi!
+fun HI
+hi
+cons
+int 5
+int 8
+pred true
+consumer
+function 2
+toInt2
+toInt2
+102
+iuo 6
+fun 6
+zero String Object Object int Object Object
+int long int String Object Object
+int long int int long int int int
+plain:x generic:y plain:z generic:w
+genericObj:5 plainObj:q plainObj:r genericObj:5
+stderr: 0 bytes

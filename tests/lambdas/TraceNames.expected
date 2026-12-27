@@ -1,0 +1,63 @@
+javac: ok
+exit: 1
+stdout: 1162 bytes
+[static field]
+TraceNames.fail:10
+TraceNames.lambda$static$0:12
+TraceNames.report:54
+TraceNames.main:65
+[static block]
+TraceNames.fail:10
+TraceNames.lambda$static$1:15
+TraceNames.report:54
+TraceNames.main:66
+[instance field]
+TraceNames.fail:10
+TraceNames.lambda$new$0:17
+TraceNames.report:54
+TraceNames.main:67
+[constructor]
+TraceNames.fail:10
+TraceNames.lambda$new$1:20
+TraceNames.report:54
+TraceNames.main:68
+[over int]
+TraceNames.fail:10
+TraceNames.lambda$over$0:23
+TraceNames.report:54
+TraceNames.main:69
+[over string]
+TraceNames.fail:10
+TraceNames.lambda$over$1:26
+TraceNames.report:54
+TraceNames.main:70
+[nested]
+TraceNames.fail:10
+TraceNames.lambda$nested$1:30
+TraceNames.lambda$nested$0:31
+TraceNames.report:54
+TraceNames.main:71
+[inner]
+TraceNames.fail:10
+TraceNames$Inner.lambda$make$0:35
+TraceNames.report:54
+TraceNames.main:72
+[local]
+TraceNames.fail:10
+TraceNames$1Local.lambda$make$0:39
+TraceNames.report:54
+TraceNames.main:73
+[anonymous]
+TraceNames.fail:10
+TraceNames$1.lambda$run$0:46
+TraceNames$1.run:47
+TraceNames.report:54
+TraceNames.main:74
+[default]
+TraceNames.fail:10
+TraceNames$Task.lambda$make$0:5
+TraceNames.report:54
+TraceNames.main:75
+stderr: 104 bytes
+Exception in thread "main" java.lang.IllegalStateException: end
+	at TraceNames.main(TraceNames.java:76)

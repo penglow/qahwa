@@ -1,0 +1,23 @@
+javac: ok
+exit: 0
+stdout: 396 bytes
+upper START
+stamp [start]
+all start
+upper ERROR ONE
+stamp [error one]
+all error one
+upper TICK
+stamp [tick]
+all tick
+log L:start L:error one L:tick 
+errors [error one] counts 3 18
+all after off
+log L:start L:error one L:tick L:after off  handlers 4
+all a
+once a
+all b
+handlers 5 seen [start, error one, tick, after off, a, b]
+1x 2x 1y 2y 
+collecting one; collecting three; lengths [3, 5] count 2
+stderr: 0 bytes

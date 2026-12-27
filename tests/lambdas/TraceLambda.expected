@@ -1,0 +1,11 @@
+javac: ok
+exit: 1
+stdout: 26 bytes
+inside outer
+inside inner
+stderr: 260 bytes
+Exception in thread "main" java.lang.IllegalStateException: deep failure
+	at TraceLambda.lambda$main$0(TraceLambda.java:10)
+	at TraceLambda.lambda$main$1(TraceLambda.java:14)
+	at TraceLambda.invoke(TraceLambda.java:5)
+	at TraceLambda.main(TraceLambda.java:16)

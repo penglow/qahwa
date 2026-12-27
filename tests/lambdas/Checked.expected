@@ -1,0 +1,20 @@
+javac: ok
+exit: 0
+stdout: 368 bytes
+io caught boom
+data
+caught IllegalStateException state
+caught inferred io inferred io
+caught inferred unchecked inferred unchecked
+runtime inferred caught runtime
+throwable inferred throwable bound
+error inferred error bound
+empty ok
+twice caught twice
+ref caught ref
+task ref caught task ref
+compute caught compute
+explicit caught explicit
+broad io broad
+runtime arg
+stderr: 0 bytes

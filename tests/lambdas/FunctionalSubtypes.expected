@@ -1,0 +1,19 @@
+javac: ok
+exit: 0
+stdout: 149 bytes
+put pick
+stringSink
+cast pick
+stringSink
+pick
+stringSink
+sub one
+sub two
+unary x!
+unary x?
+strfunc x#
+function x$
+small 5
+small 6
+supplier p / sub s
+stderr: 0 bytes

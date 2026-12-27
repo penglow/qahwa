@@ -1,0 +1,41 @@
+javac: ok
+exit: 0
+stdout: 463 bytes
+created A::f
+created lambda B.g
+created B::h
+created C::new
+init A
+call A.f
+result 6
+call A.f
+result 7
+init B
+call B.g
+result B
+call B.h
+result Bx
+init C
+new C
+result C
+created G array 2
+init G
+new G
+filled G array
+created G::new
+new G
+read constant 7
+init Holder
+read boxed 8
+call Holder.read
+read static call 7
+init WithDefault
+init ImplDefault
+WithDefault.d
+made ImplDefault d
+read WithDefault.Z 1
+init ImplNone
+made ImplNone
+init NoDefault
+read NoDefault.Z 2
+stderr: 0 bytes

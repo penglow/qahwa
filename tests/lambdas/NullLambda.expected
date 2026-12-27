@@ -1,0 +1,8 @@
+javac: ok
+exit: 1
+stdout: 7 bytes
+ok one
+stderr: 205 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "NullLambda$Sink.put(String)" because "sink" is null
+	at NullLambda.send(NullLambda.java:5)
+	at NullLambda.main(NullLambda.java:11)

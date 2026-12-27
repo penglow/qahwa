@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 129 bytes
+after assign 5
+after compound 7
+after increment 8
+made h1
+made h2
+supplied h2
+object true
+caught nope
+caught also
+a|block|expr
+5
+stderr: 0 bytes

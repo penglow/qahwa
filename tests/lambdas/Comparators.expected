@@ -1,0 +1,31 @@
+javac: ok
+exit: 0
+stdout: 495 bytes
+-1 0 1
+1 -1
+byA [q, s, p, r, t]
+byB [r, q, s, p, t]
+byC [r, p, s, q, t]
+byName [p, q, r, s, t]
+byNameRev [t, s, r, q, p]
+1 0
+1
+thenName [q, s, p, r, t]
+thenNameRev [s, q, r, p, t]
+thenCmp [q, s, r, p, t]
+thenInt [q, s, p, r, t]
+thenLong [q, s, r, p, t]
+thenDouble [s, q, r, p, t]
+revA [t, p, r, q, s]
+twice 1 true
+[bbb, cc, dd, a, e]
+[a, e, cc, dd, bbb]
+[null, null, a, b, c]
+[a, b, c, null, null]
+[null, b, a]
+0 1 1
+stable [q, s, p, r, t]
+tie [r, s, q, p, t]
+collections [t, r, p, s, q]
+eq 0 0
+stderr: 0 bytes

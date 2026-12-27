@@ -1,0 +1,26 @@
+javac: ok
+exit: 0
+stdout: 157 bytes
+[1, 2, 3] [1, 2, 3] [n1, n2, n3]
+6
+abc
+2
+3
+6
+3 4
+12
+3 ABC!
+3 HEY
+v5 6
+[a, cc, dd, bbb]
+-1
+[a, cc, dd, bbb]
+a
+2
+true false true false [q]
+seq 3
+run
+true
+q!
+5
+stderr: 0 bytes

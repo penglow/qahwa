@@ -1,0 +1,24 @@
+javac: ok
+exit: 0
+stdout: 268 bytes
+assigned x
+made y
+arr0 a arr1 b
+grid c row d
+cast e
+inline f
+yes g
+t h
+T1 Z2
+sw-a a
+sw-b b
+sw-other c
+pv|qv|
+rv|sv|
+empty:
+h ctor
+static field i | instance field j | static init k | instance init l
+this arg base | from op this arg sub
+super direct 7base | x7
+nested m
+stderr: 0 bytes

@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 75 bytes
+6
+10
+6 [a1, mid, b2, inner, c3]
+<ab2>
+{CD}
+deep!
+6 10 5
+17
+42
+2
+bottom
+x,x
+stderr: 0 bytes

@@ -1,0 +1,10 @@
+javac: ok
+exit: 1
+stdout: 5 bytes
+8
+13
+stderr: 226 bytes
+Exception in thread "main" java.lang.IllegalStateException: boom 17
+	at TraceOverLines$Chain.boom(TraceOverLines.java:8)
+	at TraceOverLines.lambda$make$0(TraceOverLines.java:17)
+	at TraceOverLines.main(TraceOverLines.java:34)

@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 98 bytes
+zero / zero block
+25 6 11 15 4
+a1 b:2 c=3 d#4
+act one
+expr two
+multi fourfour
+n 8
+cell 5
+15
+9
+104
+stderr: 0 bytes

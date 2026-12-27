@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 54 bytes
+Base.m I.m Sub.m
+Base! I.n+
+Base.m Sub.m Sub!
+I.n I.m
+stderr: 0 bytes

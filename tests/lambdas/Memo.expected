@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 148 bytes
+16 16 49 49 16 calls 2
+outside 144 144 calls 2
+compute a
+compute bb
+compute ccc
+null BB null BB CCC calls 3
+fib 55 610 calls 16
+120 120 720 calls 2
+stderr: 0 bytes

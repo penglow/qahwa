@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 150 bytes
+Child/Base/child
+Child/Base/child
+Child(child)
+Base!
+anon/Child(child)
+anon Child Child
+lambda Child Child
+true false
+2 2 1
+3 3 2 1
+nested1
+Base Both
+stderr: 0 bytes

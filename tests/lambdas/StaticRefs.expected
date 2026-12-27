@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 92 bytes
+6 sx 5
+a-b 7 0 11 8
+8 10 v6
+8 4.0
+produce hi
+zeroProduce
+p s t 9
+int Integer int Integer
+sw
+stderr: 0 bytes

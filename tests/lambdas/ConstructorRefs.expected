@@ -1,0 +1,24 @@
+javac: ok
+exit: 0
+stdout: 215 bytes
+P(empty) P(int3) P(stra) P(b:4) P(int5)
+[x] [y]
+box v
+Box(v) Box(null) Box(null)
+Nested n
+N(n)
+Circle 2
+circle2 square3
+Inner 7
+Inner 9
+Inner(7) true true false
+Inner2 T 8
+T8
+Local 15
+L15
+Local 12
+L12
+[q]
+[g] [7]
+0
+stderr: 0 bytes
