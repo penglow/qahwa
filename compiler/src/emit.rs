@@ -615,7 +615,11 @@ impl Emitter<'_, '_, '_> {
     /// the first eight lie on the stack twice.
     fn spend(&mut self, params: u32) {
         let size = 48 + 8 * (params + params.saturating_sub(8) + self.locals.len() as u32 + self.waiting);
-        let mark = self.sites.first().filter(|_| !self.in_library()).map_or(self.c.nowhere(), |s| s.1 as usize);
+        let mark = if self.in_library() || self.class == NONE {
+            self.c.nowhere()
+        } else {
+            self.sites.first().map_or(self.c.classes[self.class as usize].tok, |s| s.1 as usize)
+        };
         let code = core::mem::take(&mut self.code);
         let sites = core::mem::take(&mut self.sites);
         self.last_set.1 = usize::MAX;
