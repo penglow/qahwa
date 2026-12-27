@@ -1,0 +1,132 @@
+javac: ok
+exit: 0
+stdout: 9004 bytes
+java.base/jdk.internal.util.Preconditions.outOfBounds(Preconditions.java:100) java.base
+java.base/jdk.internal.util.Preconditions.outOfBoundsCheckIndex(Preconditions.java:106) java.base
+java.base/jdk.internal.util.Preconditions.checkIndex(Preconditions.java:302) java.base
+java.base/java.util.Objects.checkIndex(Objects.java:365) java.base
+java.base/java.util.ArrayList.get(ArrayList.java:428) java.base
+ElementFormats.main(ElementFormats.java:10) null
+A.B.m(ElementFormats.java:5) | null null null A.B m ElementFormats.java 5 false -272377507
+A.B.m(ElementFormats.java:5) | null null  A.B m ElementFormats.java 5 false -272377507
+A.B.m(ElementFormats.java:5) | null null 25 A.B m ElementFormats.java 5 false -270837024
+A.B.m(ElementFormats.java:5) | null null 9 A.B m ElementFormats.java 5 false -272322730
+A.B.m(ElementFormats.java:5) | null  null A.B m ElementFormats.java 5 false -272377507
+A.B.m(ElementFormats.java:5) | null   A.B m ElementFormats.java 5 false -272377507
+A.B.m(ElementFormats.java:5) | null  25 A.B m ElementFormats.java 5 false -270837024
+A.B.m(ElementFormats.java:5) | null  9 A.B m ElementFormats.java 5 false -272322730
+java.base/A.B.m(ElementFormats.java:5) | null java.base null A.B m ElementFormats.java 5 false -396128992
+java.base/A.B.m(ElementFormats.java:5) | null java.base  A.B m ElementFormats.java 5 false -396128992
+java.base@25/A.B.m(ElementFormats.java:5) | null java.base 25 A.B m ElementFormats.java 5 false -394588509
+java.base@9/A.B.m(ElementFormats.java:5) | null java.base 9 A.B m ElementFormats.java 5 false -396074215
+mod/A.B.m(ElementFormats.java:5) | null mod null A.B m ElementFormats.java 5 false -1341277413
+mod/A.B.m(ElementFormats.java:5) | null mod  A.B m ElementFormats.java 5 false -1341277413
+mod@25/A.B.m(ElementFormats.java:5) | null mod 25 A.B m ElementFormats.java 5 false -1339736930
+mod@9/A.B.m(ElementFormats.java:5) | null mod 9 A.B m ElementFormats.java 5 false -1341222636
+A.B.m(ElementFormats.java:5) |  null null A.B m ElementFormats.java 5 false -272377507
+A.B.m(ElementFormats.java:5) |  null  A.B m ElementFormats.java 5 false -272377507
+A.B.m(ElementFormats.java:5) |  null 25 A.B m ElementFormats.java 5 false -270837024
+A.B.m(ElementFormats.java:5) |  null 9 A.B m ElementFormats.java 5 false -272322730
+A.B.m(ElementFormats.java:5) |   null A.B m ElementFormats.java 5 false -272377507
+A.B.m(ElementFormats.java:5) |    A.B m ElementFormats.java 5 false -272377507
+A.B.m(ElementFormats.java:5) |   25 A.B m ElementFormats.java 5 false -270837024
+A.B.m(ElementFormats.java:5) |   9 A.B m ElementFormats.java 5 false -272322730
+java.base/A.B.m(ElementFormats.java:5) |  java.base null A.B m ElementFormats.java 5 false -396128992
+java.base/A.B.m(ElementFormats.java:5) |  java.base  A.B m ElementFormats.java 5 false -396128992
+java.base@25/A.B.m(ElementFormats.java:5) |  java.base 25 A.B m ElementFormats.java 5 false -394588509
+java.base@9/A.B.m(ElementFormats.java:5) |  java.base 9 A.B m ElementFormats.java 5 false -396074215
+mod/A.B.m(ElementFormats.java:5) |  mod null A.B m ElementFormats.java 5 false -1341277413
+mod/A.B.m(ElementFormats.java:5) |  mod  A.B m ElementFormats.java 5 false -1341277413
+mod@25/A.B.m(ElementFormats.java:5) |  mod 25 A.B m ElementFormats.java 5 false -1339736930
+mod@9/A.B.m(ElementFormats.java:5) |  mod 9 A.B m ElementFormats.java 5 false -1341222636
+app//A.B.m(ElementFormats.java:5) | app null null A.B m ElementFormats.java 5 false -1068934402
+app//A.B.m(ElementFormats.java:5) | app null  A.B m ElementFormats.java 5 false -1068934402
+app//A.B.m(ElementFormats.java:5) | app null 25 A.B m ElementFormats.java 5 false -1067393919
+app//A.B.m(ElementFormats.java:5) | app null 9 A.B m ElementFormats.java 5 false -1068879625
+app//A.B.m(ElementFormats.java:5) | app  null A.B m ElementFormats.java 5 false -1068934402
+app//A.B.m(ElementFormats.java:5) | app   A.B m ElementFormats.java 5 false -1068934402
+app//A.B.m(ElementFormats.java:5) | app  25 A.B m ElementFormats.java 5 false -1067393919
+app//A.B.m(ElementFormats.java:5) | app  9 A.B m ElementFormats.java 5 false -1068879625
+app/java.base/A.B.m(ElementFormats.java:5) | app java.base null A.B m ElementFormats.java 5 false -1192685887
+app/java.base/A.B.m(ElementFormats.java:5) | app java.base  A.B m ElementFormats.java 5 false -1192685887
+app/java.base@25/A.B.m(ElementFormats.java:5) | app java.base 25 A.B m ElementFormats.java 5 false -1191145404
+app/java.base@9/A.B.m(ElementFormats.java:5) | app java.base 9 A.B m ElementFormats.java 5 false -1192631110
+app/mod/A.B.m(ElementFormats.java:5) | app mod null A.B m ElementFormats.java 5 false -2137834308
+app/mod/A.B.m(ElementFormats.java:5) | app mod  A.B m ElementFormats.java 5 false -2137834308
+app/mod@25/A.B.m(ElementFormats.java:5) | app mod 25 A.B m ElementFormats.java 5 false -2136293825
+app/mod@9/A.B.m(ElementFormats.java:5) | app mod 9 A.B m ElementFormats.java 5 false -2137779531
+x//A.B.m(ElementFormats.java:5) | x null null A.B m ElementFormats.java 5 false -161554987
+x//A.B.m(ElementFormats.java:5) | x null  A.B m ElementFormats.java 5 false -161554987
+x//A.B.m(ElementFormats.java:5) | x null 25 A.B m ElementFormats.java 5 false -160014504
+x//A.B.m(ElementFormats.java:5) | x null 9 A.B m ElementFormats.java 5 false -161500210
+x//A.B.m(ElementFormats.java:5) | x  null A.B m ElementFormats.java 5 false -161554987
+x//A.B.m(ElementFormats.java:5) | x   A.B m ElementFormats.java 5 false -161554987
+x//A.B.m(ElementFormats.java:5) | x  25 A.B m ElementFormats.java 5 false -160014504
+x//A.B.m(ElementFormats.java:5) | x  9 A.B m ElementFormats.java 5 false -161500210
+x/java.base/A.B.m(ElementFormats.java:5) | x java.base null A.B m ElementFormats.java 5 false -285306472
+x/java.base/A.B.m(ElementFormats.java:5) | x java.base  A.B m ElementFormats.java 5 false -285306472
+x/java.base@25/A.B.m(ElementFormats.java:5) | x java.base 25 A.B m ElementFormats.java 5 false -283765989
+x/java.base@9/A.B.m(ElementFormats.java:5) | x java.base 9 A.B m ElementFormats.java 5 false -285251695
+x/mod/A.B.m(ElementFormats.java:5) | x mod null A.B m ElementFormats.java 5 false -1230454893
+x/mod/A.B.m(ElementFormats.java:5) | x mod  A.B m ElementFormats.java 5 false -1230454893
+x/mod@25/A.B.m(ElementFormats.java:5) | x mod 25 A.B m ElementFormats.java 5 false -1228914410
+x/mod@9/A.B.m(ElementFormats.java:5) | x mod 9 A.B m ElementFormats.java 5 false -1230400116
+A.B.m(ElementFormats.java:0) | null null null A.B m ElementFormats.java 0 false -272377512
+A.B.m(ElementFormats.java) | null null null A.B m ElementFormats.java -1 false -272377513
+A.B.m(Native Method) | null null null A.B m ElementFormats.java -2 true -272377514
+A.B.m(ElementFormats.java) | null null null A.B m ElementFormats.java -3 false -272377515
+A.B.m(Unknown Source) | null null null A.B m null 4 false -1389248052
+A.B.m(Native Method) | null null null A.B m null -2 true -1389248058
+.(:4) | null null null    4 false 4
+63957 109 2114238064
+java.lang.NullPointerException: Declaring class is null
+	at java.base/java.util.Objects.requireNonNull(Objects.java:246)
+	at java.base/java.lang.StackTraceElement.<init>(StackTraceElement.java:166)
+	at java.base/java.lang.StackTraceElement.<init>(StackTraceElement.java:124)
+	at ElementFormats$1.run(ElementFormats.java:21)
+	at ElementFormats.t(ElementFormats.java:8)
+	at ElementFormats.main(ElementFormats.java:21)
+java.lang.NullPointerException: Method name is null
+	at java.base/java.util.Objects.requireNonNull(Objects.java:246)
+	at java.base/java.lang.StackTraceElement.<init>(StackTraceElement.java:167)
+	at java.base/java.lang.StackTraceElement.<init>(StackTraceElement.java:124)
+	at ElementFormats$2.run(ElementFormats.java:22)
+	at ElementFormats.t(ElementFormats.java:8)
+	at ElementFormats.main(ElementFormats.java:22)
+java.lang.NullPointerException: Cannot invoke "[Ljava.lang.StackTraceElement;.clone()" because "stackTrace" is null
+	at java.base/java.lang.Throwable.setStackTrace(Throwable.java:905)
+	at ElementFormats$3.run(ElementFormats.java:23)
+	at ElementFormats.t(ElementFormats.java:8)
+	at ElementFormats.main(ElementFormats.java:23)
+java.lang.NullPointerException: stackTrace[1]
+	at java.base/java.lang.Throwable.setStackTrace(Throwable.java:908)
+	at ElementFormats$4.run(ElementFormats.java:24)
+	at ElementFormats.t(ElementFormats.java:8)
+	at ElementFormats.main(ElementFormats.java:24)
+true false false false
+false false
+0
+ElementFormats$1Q: q
+0
+0
+ElementFormats$1T
+ElementFormats$1T
+	at A.B.m(ElementFormats.java:5)
+java.lang.Exception: z
+	at ElementFormats.main(ElementFormats.java:33)
+java.lang.Exception: w
+	at ElementFormats.main(ElementFormats.java:33)
+Caused by: java.lang.Exception: z
+	... 1 more
+java.lang.Exception: w
+	at A.B.m(ElementFormats.java:5)
+	at ElementFormats.main(ElementFormats.java:33)
+Caused by: java.lang.Exception: z
+	... 1 more
+java.lang.Exception: w
+	at A.B.m(ElementFormats.java:5)
+	at A.B.m(ElementFormats.java:5)
+	at A.B.m(ElementFormats.java:5)
+Caused by: java.lang.Exception: z
+	... 3 more
+stderr: 0 bytes

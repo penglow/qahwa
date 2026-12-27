@@ -1,0 +1,194 @@
+javac: ok
+exit: 0
+stdout: 7218 bytes
+k 0
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.f(ResourceLines.java:28)
+	at ResourceLines.main(ResourceLines.java:100)
+	Suppressed: java.lang.IllegalStateException: c
+		at ResourceLines$C.close(ResourceLines.java:4)
+		at ResourceLines.f(ResourceLines.java:8)
+		... 1 more
+fin
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.g(ResourceLines.java:42)
+	at ResourceLines.main(ResourceLines.java:101)
+	Suppressed: java.lang.IllegalStateException: c
+		at ResourceLines$C.close(ResourceLines.java:4)
+		at ResourceLines.g(ResourceLines.java:34)
+		... 1 more
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.h(ResourceLines.java:52)
+	at ResourceLines.main(ResourceLines.java:102)
+j
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.j(ResourceLines.java:71)
+	at ResourceLines.main(ResourceLines.java:104)
+java.lang.Exception: l
+	at ResourceLines.l(ResourceLines.java:76)
+	at ResourceLines.main(ResourceLines.java:105)
+	Suppressed: java.lang.IllegalStateException: c
+		at ResourceLines$C.close(ResourceLines.java:4)
+		at ResourceLines.l(ResourceLines.java:74)
+		... 1 more
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.m(ResourceLines.java:83)
+	at ResourceLines.main(ResourceLines.java:106)
+
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.n(ResourceLines.java:92)
+	at ResourceLines.main(ResourceLines.java:107)
+k 1
+java.lang.RuntimeException: body
+	at ResourceLines.f(ResourceLines.java:19)
+	at ResourceLines.main(ResourceLines.java:100)
+	Suppressed: java.lang.IllegalStateException: c
+		at ResourceLines$C.close(ResourceLines.java:4)
+		at ResourceLines.f(ResourceLines.java:8)
+		... 1 more
+	Suppressed: java.lang.IllegalStateException: c
+		at ResourceLines$C.close(ResourceLines.java:4)
+		at ResourceLines.f(ResourceLines.java:8)
+		... 1 more
+fin
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.g(ResourceLines.java:42)
+	at ResourceLines.main(ResourceLines.java:101)
+	Suppressed: java.lang.IllegalStateException: c
+		at ResourceLines$C.close(ResourceLines.java:4)
+		at ResourceLines.g(ResourceLines.java:34)
+		... 1 more
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.h(ResourceLines.java:52)
+	at ResourceLines.main(ResourceLines.java:102)
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.i(ResourceLines.java:58)
+	at ResourceLines.main(ResourceLines.java:103)
+j
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.j(ResourceLines.java:71)
+	at ResourceLines.main(ResourceLines.java:104)
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.l(ResourceLines.java:77)
+	at ResourceLines.main(ResourceLines.java:105)
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.m(ResourceLines.java:83)
+	at ResourceLines.main(ResourceLines.java:106)
+
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.n(ResourceLines.java:92)
+	at ResourceLines.main(ResourceLines.java:107)
+k 2
+last
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.f(ResourceLines.java:28)
+	at ResourceLines.main(ResourceLines.java:100)
+	Suppressed: java.lang.IllegalStateException: c
+		at ResourceLines$C.close(ResourceLines.java:4)
+		at ResourceLines.f(ResourceLines.java:8)
+		... 1 more
+fin
+java.lang.RuntimeException: g
+	at ResourceLines.g(ResourceLines.java:41)
+	at ResourceLines.main(ResourceLines.java:101)
+	Suppressed: java.lang.IllegalStateException: c
+		at ResourceLines$C.close(ResourceLines.java:4)
+		at ResourceLines.g(ResourceLines.java:34)
+		... 1 more
+	Suppressed: java.lang.IllegalStateException: c
+		at ResourceLines$C.close(ResourceLines.java:4)
+		at ResourceLines.g(ResourceLines.java:34)
+		... 1 more
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.h(ResourceLines.java:52)
+	at ResourceLines.main(ResourceLines.java:102)
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.i(ResourceLines.java:58)
+	at ResourceLines.main(ResourceLines.java:103)
+java.lang.Exception: j
+	at ResourceLines.j(ResourceLines.java:69)
+	at ResourceLines.main(ResourceLines.java:104)
+	Suppressed: java.lang.IllegalStateException: c
+		at ResourceLines$C.close(ResourceLines.java:4)
+		at ResourceLines.j(ResourceLines.java:67)
+		... 1 more
+java.lang.Exception: l
+	at ResourceLines.l(ResourceLines.java:76)
+	at ResourceLines.main(ResourceLines.java:105)
+	Suppressed: java.lang.IllegalStateException: c
+		at ResourceLines$C.close(ResourceLines.java:4)
+		at ResourceLines.l(ResourceLines.java:74)
+		... 1 more
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.m(ResourceLines.java:83)
+	at ResourceLines.main(ResourceLines.java:106)
+
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.n(ResourceLines.java:92)
+	at ResourceLines.main(ResourceLines.java:107)
+k 3
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.f(ResourceLines.java:28)
+	at ResourceLines.main(ResourceLines.java:100)
+	Suppressed: java.lang.IllegalStateException: c
+		at ResourceLines$C.close(ResourceLines.java:4)
+		at ResourceLines.f(ResourceLines.java:8)
+		... 1 more
+fin
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.g(ResourceLines.java:42)
+	at ResourceLines.main(ResourceLines.java:101)
+	Suppressed: java.lang.IllegalStateException: c
+		at ResourceLines$C.close(ResourceLines.java:4)
+		at ResourceLines.g(ResourceLines.java:34)
+		... 1 more
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.h(ResourceLines.java:52)
+	at ResourceLines.main(ResourceLines.java:102)
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.i(ResourceLines.java:58)
+	at ResourceLines.main(ResourceLines.java:103)
+j
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.j(ResourceLines.java:71)
+	at ResourceLines.main(ResourceLines.java:104)
+java.lang.Exception: l
+	at ResourceLines.l(ResourceLines.java:76)
+	at ResourceLines.main(ResourceLines.java:105)
+	Suppressed: java.lang.IllegalStateException: c
+		at ResourceLines$C.close(ResourceLines.java:4)
+		at ResourceLines.l(ResourceLines.java:74)
+		... 1 more
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.m(ResourceLines.java:83)
+	at ResourceLines.main(ResourceLines.java:106)
+
+java.lang.IllegalStateException: c
+	at ResourceLines$C.close(ResourceLines.java:4)
+	at ResourceLines.n(ResourceLines.java:92)
+	at ResourceLines.main(ResourceLines.java:107)
+stderr: 0 bytes
