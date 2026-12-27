@@ -29,6 +29,10 @@ RANGE = {"byte": (-128, 127), "short": (-32768, 32767), "char": (0, 65535), "int
 # How tightly each operator binds. An operand with a lower number needs parentheses.
 PRIMARY, POSTFIX, UNARY, TIMES, PLUS, SHIFT, LESS, EQUAL, AND, XOR, OR, LAND, LOR, CHOICE, ASSIGN = range(15, 0, -1)
 BOX = {**{t: t.capitalize() for t in TYPES}, "int": "Integer", "char": "Character"}
+THROWN = [
+    "static class Oops extends RuntimeException { int n; Oops(int n) { super(n < 3 ? null : \"oops \" + n); this.n = n; } }",
+    "static class Bad extends Exception { Bad(int n) { super(\"bad\", n < 5 ? null : new Oops(n)); } public String getMessage() { return super.getMessage() + 1; } }",
+]
 ANY = "?"  # a number whose type the generator does not work out
 
 
@@ -80,6 +84,7 @@ class Program:
                     seen.add((name, params))
                     self.methods.append(Method(owner, name, params, self.r.choice(TYPES + [Boxed("int"), Boxed("char"), "void", "void"])))
         self.fields = []
+        self.trying = 0
 
     # Small helpers
 
@@ -235,7 +240,9 @@ class Program:
         return f"{self.wrap(a, level)}{space}{op}{space}{right}", level, result
 
     def divisor(self, e):
-        """Almost never zero, because an exception ends the program."""
+        """Almost never zero outside of `try`, because an exception ends the program."""
+        if self.trying and self.chance(0.3):
+            return e
         if self.chance(0.25):
             return self.constant()
         if e[2] == ANY:
@@ -510,6 +517,54 @@ class Program:
                 lines += [*("    " + l for l in self.block(dict(scope), depth - 1, self.r.randint(1, 3))), "}"]
         return lines
 
+    def attempt(self, scope, depth):
+        """A `try`, with everything that it catches from the lowest class to the highest."""
+        r = self.r
+        checked = self.chance(0.3)
+        last = self.chance(0.5)
+        all = ["Main.Oops", "ArithmeticException", "NullPointerException", "RuntimeException", *(["Main.Bad"] if checked else []), "Exception", "Throwable"]
+        caught = sorted(r.sample(all, r.randrange(0 if last and not checked else 1, 4)), key=all.index)
+        if checked and not {"Main.Bad", "Exception", "Throwable"} & set(caught):
+            caught.append("Main.Bad")
+        self.trying += 1
+        # A variable that perhaps only one of the ways gives a value.
+        late = None
+        lines = []
+        if self.chance(0.15):
+            late = self.fresh()
+            lines.append(f"{'final ' if self.chance(0.2) else ''}int {late};")
+        inner = dict(scope)
+        body = self.block(inner, depth - 1, r.randint(1, 3))
+        if late:
+            body.insert(r.randint(0, len(body)) if not depth else 0, f"{late} = {self.fit(self.expr(scope, 2, 'int'), 'int')[0]};")
+        kind = "Bad" if checked else "Oops" if self.chance(0.4) else None
+        if kind:
+            body.append(f"if ({self.boolean(inner, 1)[0]}) throw new Main.{kind}({r.randrange(9)});")
+        lines += ["try {", *("    " + l for l in body)]
+        self.trying -= 1
+        if len(caught) > 1 and caught[1] == "ArithmeticException" and self.chance(0.5):
+            caught[:2] = [" | ".join(caught[:2])]
+        for type in caught:
+            name = self.fresh("x")
+            body = [r.choice(["System.out.println({});", "System.out.println({}.getMessage());", "{}.printStackTrace();"]).format(name)] if self.chance(0.7) else []
+            body += self.block(dict(scope), depth - 1, r.randrange(3))
+            if late and self.chance(0.7):
+                body.append(f"{late} = {r.randrange(9)};")
+            elif self.chance(0.2) and not checked:
+                body.append(f"throw {name};")
+            elif self.chance(0.2) and self.jump():
+                body.append(self.jump())
+            lines += [f"}} catch ({'final ' if self.chance(0.1) else ''}{type} {name}) {{", *("    " + l for l in body)]
+        if last:
+            body = self.block(dict(scope), depth - 1, r.randrange(1, 3))
+            if self.chance(0.1) and self.jump():
+                body.append(f"if ({self.boolean(scope, 1)[0]}) {self.jump()}")
+            lines += ["} finally {", *("    " + l for l in body)]
+        lines.append("}")
+        if late:
+            lines.append(f"System.out.println({late});")
+        return lines
+
     def block(self, scope, depth, count):
         lines = []
         for _ in range(count):
@@ -524,7 +579,9 @@ class Program:
                 lines += self.branch(scope, depth)
             elif pick < 0.90:
                 lines += self.loop(scope, depth)
-            elif pick < 0.97:
+            elif pick < 0.94:
+                lines += self.attempt(scope, depth)
+            elif pick < 0.98:
                 lines += self.switch_statement(scope, depth)
             else:
                 label = self.fresh("l")
@@ -544,7 +601,7 @@ class Program:
         # The fields of all classes first, so that every method can use them.
         for owner in self.classes:
             self.owner = owner
-            members[owner] = lines = ["static int fuel = 400;"] if owner == "Main" else []
+            members[owner] = lines = ["static int fuel = 400;", *THROWN] if owner == "Main" else []
             mine = {}
             for _ in range(self.r.randint(1, 5)):
                 type = self.type()
