@@ -8,7 +8,7 @@ macro_rules! modules {
 modules! {
     check "src/check.rs" declare "src/declare.rs" errors "src/errors.rs" expr "src/expr.rs" flow "src/flow.rs"
     fold "src/fold.rs" generic "src/generic.rs" infer "src/infer.rs" lambda "src/lambda.rs" lex "src/lex.rs" link "src/link.rs" literal "src/literal.rs" lower "src/lower.rs" names "src/names.rs" num "src/num.rs"
-    parse "src/parse.rs" resolve "src/resolve.rs" source "src/source.rs" store "store.rs" stored "src/stored.rs" thrown "src/thrown.rs"
+    parse "src/parse.rs" refs "src/refs.rs" resolve "src/resolve.rs" source "src/source.rs" store "store.rs" stored "src/stored.rs" thrown "src/thrown.rs"
     tok "src/tok.rs" tree "src/tree.rs"
 }
 use source::{File, Program};

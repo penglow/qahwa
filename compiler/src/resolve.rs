@@ -5,6 +5,7 @@ use crate::errors::Error as E;
 use crate::fold::*;
 use crate::generic::EXTENDS;
 use crate::infer::Mark;
+use crate::refs::TYPED;
 use crate::tok::*;
 use crate::tree::*;
 use alloc::vec::Vec;
@@ -59,7 +60,7 @@ pub struct Held {
     pub errors: Vec<(E, u32)>,
 }
 /// The result of choosing a method.
-enum Pick {
+pub enum Pick {
     /// The last arguments go into an array if the second value is true.
     One(Seen, bool),
     /// Several; `javac` goes on with the result of this one.
@@ -641,7 +642,7 @@ impl Checker<'_, '_> {
         !name[0].is_ascii_lowercase() || [&b"in"[..], b"out", b"err", b"modCount"].contains(&name)
     }
     /// The type of the object that a member is taken from.
-    fn site_type(&mut self, place: Place) -> Ty {
+    pub fn site_type(&mut self, place: Place) -> Ty {
         match place {
             Place::Value(t) => self.capture(t),
             Place::Class(c) => self.classes[c as usize].ty,
@@ -711,8 +712,7 @@ impl Checker<'_, '_> {
                     .collect();
                 let late = self.p.errors.extract_if(before.., |x| x.0 != E::Incompatible || !casts.contains(&x.1));
                 let errors = late.collect();
-                held.push(Held { arg: a, nothing: false, errors });
-                self.neither(a)
+                held.push(Held { arg: a, nothing: false, errors })
             }
         }
         self.renumber(&made.concat());
@@ -866,12 +866,9 @@ impl Checker<'_, '_> {
         let args = self.args(t).to_vec();
         self.generic(outer, args.get(own..).unwrap_or(&[]))
     }
-    /// The constructor of the class type `on` for these arguments; errors are reported at `tok`.
-    pub fn find_constructor(&mut self, on: Ty, args: &[usize], tok: usize, n: usize, given: &Given) -> Option<Seen> {
-        let class = self.base(on);
-        let init = self.words.init;
+    pub fn constructors(&self, class: u32) -> Vec<u32> {
         let mut all = Vec::new();
-        let mut m = self.method_of[init as usize];
+        let mut m = self.method_of[self.words.init as usize];
         while m != NONE {
             let x = &self.methods[m as usize];
             if x.class == class && !self.hidden(class, x.flags) {
@@ -879,6 +876,12 @@ impl Checker<'_, '_> {
             }
             m = x.next
         }
+        all
+    }
+    /// The constructor of the class type `on` for these arguments; errors are reported at `tok`.
+    pub fn find_constructor(&mut self, on: Ty, args: &[usize], tok: usize, n: usize, given: &Given) -> Option<Seen> {
+        let class = self.base(on);
+        let all = self.constructors(class);
         // `super(...)` and `new C() { ... }` can use a protected one of another package, `new C()` cannot.
         let site = if n != NOWHERE && self.kind(n) == New && self.kind(n - 1) != Body {
             class
@@ -891,12 +894,13 @@ impl Checker<'_, '_> {
     /// Reports a failed choice, or completes a good one.
     fn settle(&mut self, picked: Pick, args: &[usize], tok: usize, n: usize, given: &Given) -> Option<Seen> {
         let start = self.g.start;
+        self.report_neither(args);
         let e = match picked {
             Pick::One(mut m, spread) => {
                 self.begin(m);
                 // An argument whose type is known, or not known yet, is raw where it should not be.
                 self.g.risky = false;
-                let (mut risky, mut late) = (false, false);
+                let (mut risky, mut late, mut fits) = (false, false, true);
                 for (i, a) in args.iter().enumerate() {
                     // A switch expression now learns its type.
                     let t = self.parameter(m.asks, i, spread);
@@ -911,15 +915,28 @@ impl Checker<'_, '_> {
                     }
                     let raw = self.risky(*a, t);
                     let asking = core::mem::replace(&mut self.asking, n);
-                    self.fit(*a, t);
+                    let lambda = n != NOWHERE && self.holds_lambda(*a);
+                    if lambda && parts.len() > 1 && self.waits_for_types(*a, t) {
+                        // If one waits, then all references next to it.
+                        parts.iter().for_each(|p| self.let_wait(*p))
+                    }
+                    let ok = if lambda { self.quietly(|c| c.fit(*a, t)) } else { self.fit(*a, t) };
                     self.asking = asking;
+                    if lambda && !ok {
+                        fits = false;
+                        // This did not count for the choice, so now the call is wrong.
+                        self.misfits.push((if m.vars.0 != m.vars.1 { E::Incompatible } else { E::CannotApply }, n))
+                    }
                     let open = parts.into_iter().any(|p| {
                         let t = self.ty[p];
-                        self.is_open(t) && self.open_var(t).is_none_or(|v| self.g.vars[v as usize].lower == T_NULL)
+                        !self.holds_lambda(p) && self.is_open(t) && self.open_var(t).is_none_or(|v| self.g.vars[v as usize].lower == T_NULL)
                     });
                     if raw || self.risky(*a, t) {
                         (risky, late) = (risky || !open, late || open)
                     }
+                }
+                if !fits {
+                    return None;
                 }
                 if n != NOWHERE {
                     self.note_thrown(n, m, given);
@@ -944,7 +961,9 @@ impl Checker<'_, '_> {
                     }
                     return None;
                 }
-                if n != NOWHERE && (risky || !self.is_open(m.gives)) {
+                // `javac` compares the result with what is expected before it looks at lambdas that wait.
+                let waits = m.vars.0 != m.vars.1 && self.g.waits.len() > start.waits;
+                if n != NOWHERE && (risky || !self.is_open(m.gives) && !waits) {
                     if self.g.free.len() > start.free || self.g.waits.len() > start.waits {
                         // What the call is given to has nothing to say.
                         let ret = core::mem::replace(&mut self.ty[n], m.gives);
@@ -1024,6 +1043,17 @@ impl Checker<'_, '_> {
         if merged.is_empty() && !self.methods[s.m as usize].throws.iter().any(|t| var(self, *t)) {
             return;
         }
+        let mut all = self.thrown_by(s, given);
+        // Of several methods that one object has to be, each keeps its promise.
+        for m in merged {
+            let other = self.throws_on(m, s.on);
+            all = self.both_thrown(&all, &other)
+        }
+        let i = self.thrown.partition_point(|x| x.0 < n);
+        self.thrown.insert(i, (n, all))
+    }
+    /// What a method throws, with its type arguments.
+    pub fn thrown_by(&mut self, s: Seen, given: &Given) -> Vec<Ty> {
         let vars = self.vars_in(s.m, s.on);
         let own = self.methods[s.m as usize].vars.clone();
         let mut all = self.throws_on(s.m, s.on);
@@ -1037,13 +1067,7 @@ impl Checker<'_, '_> {
                 None => *t,
             }
         }
-        // Of several methods that one object has to be, each keeps its promise.
-        for m in merged {
-            let other = self.throws_on(m, s.on);
-            all = self.both_thrown(&all, &other)
-        }
-        let i = self.thrown.partition_point(|x| x.0 < n);
-        self.thrown.insert(i, (n, all))
+        all
     }
     /// Does an argument not fit any more when all type arguments are known? A raw type can fit only before. Tells
     /// whether its own type was still open.
@@ -1149,7 +1173,7 @@ impl Checker<'_, '_> {
         &self.params[s.params.0..s.params.1]
     }
     /// The type of the parameter for argument `i`.
-    fn parameter(&self, params: (usize, usize), i: usize, spread: bool) -> Ty {
+    pub fn parameter(&self, params: (usize, usize), i: usize, spread: bool) -> Ty {
         let p = &self.params[params.0..params.1];
         match p.last() {
             Some(last) if spread && i + 1 >= p.len() => match self.types[*last as usize] {
@@ -1161,9 +1185,19 @@ impl Checker<'_, '_> {
     }
     /// Does an argument fit a parameter? Constants are not narrowed here.
     pub fn accepts(&mut self, n: usize, to: Ty) -> Fits {
+        if n & TYPED != 0 {
+            return self.agrees((n & !TYPED) as Ty, to);
+        }
         let t = self.ty[n];
+        if to != ERR && self.waits_for_types(n, to) {
+            // One that waits makes everything around it count only by its form.
+            return if self.has_form(n, to) { Fits::Yes } else { Fits::No };
+        }
         if let Some(id) = self.lambda_at(n) {
             return if to == ERR { Fits::Yes } else { self.accepts_lambda(id, to) };
+        }
+        if let Some(id) = self.ref_at(n) {
+            return if to == ERR { Fits::Yes } else { self.accepts_ref(id, to) };
         }
         if let Some(parts) = self.values_of(n) {
             return parts.into_iter().map(|p| self.accepts(p, to)).min().unwrap_or(Fits::Yes);
@@ -1201,8 +1235,11 @@ impl Checker<'_, '_> {
         }
     }
     /// Does an argument fit only because a raw type may be anything?
-    fn risky(&mut self, n: usize, to: Ty) -> bool {
+    pub fn risky(&mut self, n: usize, to: Ty) -> bool {
         let t = self.ty[n];
+        if self.lambda_at(n).is_some() {
+            return self.risky_result(n, to);
+        }
         match self.values_of(n) {
             Some(parts) => parts.into_iter().any(|p| self.risky(p, to)),
             None => t != ERR && t != T_MIXED && to != ERR && !self.reifiable(to) && self.unchecked(t, to) && !self.assignable(t, to),
@@ -1218,10 +1255,13 @@ impl Checker<'_, '_> {
         self.begin(m);
         self.g.leaves_out = m.vars.0 != m.vars.1;
         let mut all = Fits::Yes;
-        for (i, a) in args.iter().enumerate() {
-            let f = self.accepts(*a, self.parameter(m.asks, i, spread));
-            if f < all {
-                all = f
+        // `javac` looks at what waits after the others.
+        for late in [false, true] {
+            for (i, a) in args.iter().enumerate() {
+                let to = self.parameter(m.asks, i, spread);
+                if all != Fits::No && late == (*a & TYPED == 0 && self.waits_for_types(*a, to)) {
+                    all = all.min(self.accepts(*a, to))
+                }
             }
         }
         self.g.leaves_out = false;
@@ -1248,7 +1288,7 @@ impl Checker<'_, '_> {
             // For `javac`, a wildcard is no more than what it is above of.
             let from = self.lowest(from);
             let to = self.parameter(b.asks, i, spread);
-            self.assignable(from, to) || args.get(i).is_some_and(|n| self.better_function(*n, from, to))
+            self.assignable(from, to) || args.get(i).is_some_and(|n| *n & TYPED == 0 && self.better_function(*n, from, to))
         });
         let yes = yes && self.consistent() && self.solvable(mark);
         self.undo(mark);
@@ -1293,9 +1333,9 @@ impl Checker<'_, '_> {
             }
         }
     }
-    fn pick(&mut self, all: &[u32], args: &[usize], site: u32, on: Ty, given: &Given) -> Pick {
+    pub fn pick(&mut self, all: &[u32], args: &[usize], site: u32, on: Ty, given: &Given) -> Pick {
         let mut bare = Vec::new();
-        args.iter().for_each(|a| self.bare(*a, &mut bare));
+        args.iter().filter(|a| **a & TYPED == 0).for_each(|a| self.bare(*a, &mut bare));
         let mut swap = |c: &mut Self| bare.iter_mut().for_each(|(n, t)| core::mem::swap(&mut c.ty[*n], t));
         swap(self);
         let picked = self.pick_method(all, args, site, on, given);
@@ -1589,6 +1629,7 @@ impl Checker<'_, '_> {
                 let m = self.candidate(*m, on, &given);
                 m.is_some_and(|m| [false, true].iter().any(|s| self.applies(m, args, *s) != Fits::No))
             });
+            self.report_neither(args);
             if matches!(place, Place::Class(_)) && !all.is_empty() && all.iter().all(|m| self.methods[*m as usize].flags & STAT == 0) {
                 self.error(E::NonStatic, at);
             }

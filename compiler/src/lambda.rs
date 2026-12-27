@@ -22,17 +22,21 @@ pub struct Lambda {
     /// Can it stand for a method without a result, and for one with a result?
     nothing: bool,
     value: bool,
+    /// Did a method that could be meant see that it is neither of the two?
+    neither: bool,
     /// Can its block end without a `return`?
     ends: bool,
     checked: bool,
     /// Did a result not fit the call that the lambda is an argument of?
     misfit: bool,
+    /// What is visible where it stands, until it waits or is checked.
+    env: Option<Env>,
     /// The values it can give, and each `return` without one.
     results: Vec<usize>,
 }
-/// A lambda that waits for the types of its parameters.
+/// A lambda or method reference that waits for the types of its parameters.
 pub struct Wait {
-    lambda: u32,
+    node: usize,
     to: Ty,
     env: Env,
     /// The call it is an argument of, or `NOWHERE`.
@@ -123,7 +127,7 @@ impl Checker<'_, '_> {
         false
     }
     /// The method that a lambda of the type `t` stands for, with the types it has there. `typed` are those that the
-    /// lambda names.
+    /// lambda names; whether these fit the wildcards of `t` does not count for the choice of a method.
     pub fn function(&mut self, t: Ty, typed: Option<(usize, usize)>) -> Option<Seen> {
         let (Kind::Class(class) | Kind::Of(class, _) | Kind::Mix(class)) = *self.types.get(t as usize)? else {
             return None;
@@ -132,14 +136,13 @@ impl Checker<'_, '_> {
             NONE => return None,
             m => m,
         };
-        // In the place of a wildcard comes its bound, or what the lambda says.
+        // In the place of a wildcard comes its bound.
         let mut args = self.args(t).to_vec();
         let mut wild = false;
         for i in 0..args.len() {
             let Kind::Wild(mode, of) = self.types[args[i] as usize] else { continue };
             wild = true;
-            let v = self.classes[class as usize].params[i];
-            let (own, upper) = (self.g.vars[v as usize].ty, self.g.vars[v as usize].upper);
+            let upper = self.g.vars[self.classes[class as usize].params[i] as usize].upper;
             args[i] = if mode == ANY { upper } else { of };
             if mode == EXTENDS && !self.is_open(of) {
                 args[i] = match self.both(of, upper) {
@@ -147,18 +150,24 @@ impl Checker<'_, '_> {
                     t => t,
                 }
             }
-            if let Some((from, to)) = typed {
-                let this = self.this_type(class);
-                let s = self.seen_method(m, this);
-                if let Some(j) = (0..to - from).find(|j| s.params.0 + j < s.params.1 && self.params[s.params.0 + j] == own) {
-                    args[i] = self.params[from + j]
+        }
+        // If there was one, everything that the lambda says counts more.
+        if let Some((from, to)) = typed
+            && wild
+        {
+            let this = self.this_type(class);
+            let s = self.seen_method(m, this);
+            for j in 0..(to - from).min(s.params.1 - s.params.0) {
+                let (own, t) = (self.params[s.params.0 + j], self.params[from + j]);
+                if let Some(i) = self.args(this).iter().position(|v| *v == own) {
+                    if primitive(t) {
+                        return None;
+                    }
+                    args[i] = t
                 }
             }
         }
         let on = if wild { self.generic(class, &args) } else { t };
-        if wild && typed.is_some() && !self.assignable(on, t) {
-            return None;
-        }
         Some(self.seen_method(m, on))
     }
     /// The same, if the lambda has as many parameters.
@@ -182,11 +191,7 @@ impl Checker<'_, '_> {
         let (list, body) = self.lambda_parts(n);
         let id = self.lambdas.len();
         let block = self.kind(body) == Block;
-        let written = self.kind(list) == Params && {
-            let last = list - 1;
-            // The names alone have no nodes inside; `var` is as good as no type.
-            self.p.tree.size(list) == 1 || self.p.tree.size(last) > 1 && !self.infers(last)
-        };
+        let written = self.written(n);
         let (mut typed, mut nothing) = (None, Vec::new());
         if written {
             let (from, before) = (self.params.len(), self.p.errors.len());
@@ -201,9 +206,11 @@ impl Checker<'_, '_> {
             typed,
             nothing: !block && self.is_statement(body),
             value: true,
+            neither: false,
             ends: false,
             checked: false,
             misfit: false,
+            env: if typed.is_none() { Some(self.env.clone()) } else { None },
             results: Vec::new(),
         });
         if let Some((from, to)) = typed {
@@ -232,6 +239,34 @@ impl Checker<'_, '_> {
         }
         T_MIXED
     }
+    /// Has a lambda types for all its parameters?
+    fn written(&mut self, n: usize) -> bool {
+        let list = self.lambda_parts(n).0;
+        self.kind(list) == Params && {
+            let last = list - 1;
+            // The names alone have no nodes inside; `var` is as good as no type.
+            self.p.tree.size(list) == 1 || self.p.tree.size(last) > 1 && !self.infers(last)
+        }
+    }
+    /// The values that a lambda gives, also if it was not checked yet.
+    fn given_back(&self, n: usize) -> Vec<usize> {
+        let body = self.lambda_parts(n).1;
+        if self.kind(body) != Block {
+            return alloc::vec![body];
+        }
+        let (mut all, mut i, end) = (Vec::new(), body, body - self.p.tree.size(body));
+        while i > end {
+            if self.kind(i) == Return {
+                all.push(i - 1)
+            }
+            i -= if matches!(self.kind(i), Lambda | Body | LocalClass) {
+                self.p.tree.size(i)
+            } else {
+                1
+            }
+        }
+        all
+    }
     /// Is the type of this parameter `var`?
     fn infers(&mut self, p: usize) -> bool {
         let (from, to) = self.open(p);
@@ -243,12 +278,16 @@ impl Checker<'_, '_> {
     fn is_statement(&self, n: usize) -> bool {
         matches!(self.kind(n), Call | New | Assign | AssignOp | PreInc | PostInc) && self.p.tree.open_paren(n).is_none()
     }
-    /// Can a block be used neither as a method with a result nor as one without? `javac` finds this in arguments only.
-    pub fn neither(&mut self, n: usize) {
-        if let Some(id) = self.lambda_at(n) {
-            let l = &self.lambdas[id];
-            if !l.nothing && !l.value && l.typed.is_none() {
-                self.error(E::LambdaNeither, self.tok(n - 1));
+    /// Reports each block among these arguments that can be used neither as a method with a result nor as one without.
+    /// `javac` sees this only when it compares it with the parameter of a method.
+    pub fn report_neither(&mut self, args: &[usize]) {
+        for &a in args {
+            if let Some(id) = self.lambda_at(a) {
+                if core::mem::take(&mut self.lambdas[id].neither) {
+                    self.error(E::LambdaNeither, self.tok(a - 1));
+                }
+            } else if let Some(parts) = self.values_of(a) {
+                self.report_neither(&parts)
             }
         }
     }
@@ -258,12 +297,16 @@ impl Checker<'_, '_> {
             return Fits::Yes;
         }
         let Some(f) = self.function_for(id, to) else { return Fits::No };
-        let l = &self.lambdas[id];
-        if !(if f.ret == T_VOID { l.nothing } else { l.value }) {
+        if !self.has_result(id, f) {
             return Fits::No;
         }
+        let l = &self.lambdas[id];
         if let Some((from, _)) = l.typed {
             let results = l.results.clone();
+            // What the lambda says counts also if it is not what the wildcards allow, which is reported later.
+            if !self.args(to).is_empty() {
+                self.assignable(f.on, to);
+            }
             if !self.same_types(from, f) {
                 return Fits::No;
             }
@@ -272,6 +315,53 @@ impl Checker<'_, '_> {
             }
         }
         Fits::Yes
+    }
+    fn has_result(&self, id: usize, f: Seen) -> bool {
+        let l = &self.lambdas[id];
+        if f.ret == T_VOID { l.nothing } else { l.value }
+    }
+    /// Is there a lambda or a reference among the values of `n` that says nothing before the types of its parameters
+    /// are known, if they are for a `to`? A result counts if it is for an interface with one method too.
+    pub fn waits_for_types(&mut self, n: usize, to: Ty) -> bool {
+        match (self.lambda_at(n), self.ref_at(n)) {
+            (Some(_), _) | (_, Some(_)) if self.open_var(to).is_some() => true,
+            (Some(id), _) => {
+                let l = &self.lambdas[id];
+                let (typed, results) = (l.typed, l.results.clone());
+                let waits = |f: Option<Seen>, c: &mut Self| f.is_some_and(|f| results.into_iter().any(|r| c.waits_for_types(r, f.ret)));
+                typed.is_none() || waits(self.function(to, None), self)
+            }
+            (_, Some(id)) => !self.is_exact(id),
+            _ => self.values_of(n).is_some_and(|parts| parts.into_iter().any(|p| self.waits_for_types(p, to))),
+        }
+    }
+    /// Could the lambdas and references among the values of `n` be for `to`, by the number of their parameters and by
+    /// whether they have a result?
+    pub fn has_form(&mut self, n: usize, to: Ty) -> bool {
+        if self.open_var(to).is_some() {
+            return true;
+        }
+        if let Some(id) = self.lambda_at(n) {
+            let Some(f) = self.function(to, None) else { return false };
+            if f.params.1 - f.params.0 != self.lambda_params(n).len() {
+                return false;
+            }
+            let l = &mut self.lambdas[id];
+            l.neither |= f.ret != T_VOID && !l.nothing && !l.value;
+            return self.has_result(id, f);
+        }
+        if let Some(id) = self.ref_at(n) {
+            return self.function(to, None).is_some_and(|f| self.arity_fits(id, f.params.1 - f.params.0));
+        }
+        self.values_of(n).is_none_or(|parts| parts.into_iter().all(|p| self.has_form(p, to)))
+    }
+    /// The same as `risky` for what a lambda gives, if its body is checked.
+    pub fn risky_result(&mut self, n: usize, to: Ty) -> bool {
+        let results = self.lambda_at(n).map_or(Vec::new(), |id| self.lambdas[id].results.clone());
+        !results.is_empty()
+            && self
+                .function(to, None)
+                .is_some_and(|f| f.ret != T_VOID && results.into_iter().any(|r| self.risky(r, f.ret)))
     }
     /// Are the types that a lambda names, from `from` on in `params`, those of the method?
     fn same_types(&mut self, from: usize, f: Seen) -> bool {
@@ -290,14 +380,17 @@ impl Checker<'_, '_> {
         if let Some(parts) = self.values_of(n) {
             return parts.into_iter().all(|p| self.better_function(p, a, b));
         }
-        let Some(id) = self.lambda_at(n) else { return false };
-        let typed = self.lambdas[id].typed;
-        if typed.is_none() || self.open_var(a).is_some() || self.open_var(b).is_some() {
+        let (id, reference) = (self.lambda_at(n), self.ref_at(n));
+        if self.waits_for_types(n, a) || self.waits_for_types(n, b) || id.is_none() && reference.is_none() || self.open_var(a).is_some() || self.open_var(b).is_some() {
             return false;
         }
-        let (Some(f), Some(g)) = (self.function_for(id, a), self.function_for(id, b)) else {
+        let typed = id.and_then(|id| self.lambdas[id].typed);
+        let (Some(f), Some(g)) = (self.function(a, typed), self.function(b, typed)) else {
             return false;
         };
+        if f.params.1 - f.params.0 != g.params.1 - g.params.0 {
+            return false;
+        }
         if self.above[self.base(a) as usize].contains(&self.base(b)) || self.above[self.base(b) as usize].contains(&self.base(a)) {
             return false;
         }
@@ -308,6 +401,9 @@ impl Checker<'_, '_> {
         if s == T_VOID || r != T_VOID && self.assignable(r, s) {
             return true;
         }
+        let Some(id) = id else {
+            return r != T_VOID && reference.is_some_and(|id| self.better_ref(id, r, s));
+        };
         let results = self.lambdas[id].results.clone();
         match (primitive(r), primitive(s)) {
             _ if r == T_VOID => false,
@@ -331,20 +427,20 @@ impl Checker<'_, '_> {
         if self.lambdas[id].typed.is_some() && self.open_var(to).is_none() {
             return self.fit_typed(id, to);
         }
-        let wait = Wait {
-            lambda: id as u32,
-            to,
-            env: self.env.clone(),
-            call: self.asking,
-        };
-        self.g.waits.push(wait);
+        self.wait(n, to);
         true
+    }
+    pub fn wait(&mut self, node: usize, to: Ty) {
+        // The lambda around it may be left by now.
+        let env = self.lambda_at(node).and_then(|id| self.lambdas[id].env.take());
+        let (env, call) = (env.unwrap_or_else(|| self.env.clone()), self.asking);
+        self.g.waits.push(Wait { node, to, env, call })
     }
     /// Compares a lambda whose body is checked with its type.
     fn fit_typed(&mut self, id: usize, to: Ty) -> bool {
         let n = self.lambdas[id].node;
         let f = match (self.function_for(id, to), self.lambdas[id].typed) {
-            (Some(f), Some((from, _))) if self.same_types(from, f) => f,
+            (Some(f), Some((from, _))) if self.same_types(from, f) && self.assignable(f.on, to) => f,
             _ => return self.no_function(id, to),
         };
         let mut ok = true;
@@ -369,7 +465,7 @@ impl Checker<'_, '_> {
             self.error_at(E::Incompatible, n);
             ok = false
         }
-        self.lambda_bounds(id, f);
+        self.body_bounds(id, f);
         ok
     }
     /// Reports a lambda in the place of something that is no interface for it.
@@ -388,30 +484,30 @@ impl Checker<'_, '_> {
         self.ty[n] = ERR;
         false
     }
-    /// The checked exceptions in the body say what a type parameter after `throws` is.
-    fn lambda_bounds(&mut self, id: usize, f: Seen) {
+    /// The checked exceptions of a body say what a type parameter after `throws` is. Are all others allowed?
+    pub fn lambda_bounds(&mut self, f: Seen, thrown: Vec<Ty>) -> bool {
         let (open, known): (Vec<Ty>, Vec<Ty>) = self.throws_on(f.m, f.on).into_iter().partition(|t| self.open_var(*t).is_some());
-        if open.is_empty() {
-            return;
-        }
-        let n = self.lambdas[id].node;
+        let open: Vec<u32> = open.into_iter().filter_map(|t| self.open_var(t)).collect();
         let mut any = false;
-        for t in thrown::body(self, n) {
+        for t in thrown {
             if !self.is_open(t) && self.checked(t) && !known.iter().any(|k| self.assignable(t, *k)) {
                 any = true;
                 for v in &open {
-                    if let Some(v) = self.open_var(*v) {
-                        self.bound(v, Rel::Below, t);
-                    }
+                    self.bound(*v, Rel::Below, t);
                 }
             }
         }
-        for v in open {
-            if let Some(v) = self.open_var(v) {
-                self.g.vars[v as usize].thrown |= !any
-            }
+        for v in &open {
+            self.g.vars[*v as usize].thrown |= !any
         }
         self.consistent();
+        !any || !open.is_empty()
+    }
+    fn body_bounds(&mut self, id: usize, f: Seen) {
+        if self.throws_on(f.m, f.on).into_iter().any(|t| self.is_open(t)) {
+            let thrown = thrown::body(self, self.lambdas[id].node);
+            self.lambda_bounds(f, thrown);
+        }
     }
     /// Checks the body of a lambda. `ret` is `T_MIXED` if the results are to stay open, `ERR` if nobody knows what they
     /// should be. If `quiet`, a result that does not fit is noted and not reported.
@@ -479,8 +575,12 @@ impl Checker<'_, '_> {
             if wrong && self.kind(r + 1) == Return && !self.env.quiet {
                 self.error_before(E::Incompatible, r);
             }
-            let t = self.known(r);
-            if wrong && t != ERR {
+            let lambda = self.holds_lambda(r);
+            if lambda {
+                self.expr(r);
+                self.recover(r)
+            }
+            if lambda || self.known(r) != ERR && wrong {
                 self.lambdas[id].misfit = true;
                 if !self.env.quiet {
                     self.error_at(E::Incompatible, r);
@@ -493,16 +593,19 @@ impl Checker<'_, '_> {
         }
         let mark = self.mark();
         let t = self.expr(r);
-        let before = self.p.errors.len();
         let parts = matches!(self.kind(r), Cond | SwitchExpr);
         if ret != ERR && (t != ERR || parts) {
-            let fits = self.fit(r, ret);
-            if !fits {
-                self.p.errors.truncate(before)
+            // If the call around the lambda takes the blame for a result, then also for one that is a lambda.
+            let (asking, misfits) = (self.asking, self.misfits.len());
+            if self.env.quiet {
+                self.asking = r
             }
+            let fits = self.quietly(|c| c.fit(r, ret));
+            self.asking = asking;
             if !fits || !self.is_open(ret) && !self.close(r, mark) {
                 self.lambdas[id].misfit = true
             }
+            self.misfits.truncate(misfits)
         }
         if !self.is_open(ret) {
             self.give_up(r, mark)
@@ -522,20 +625,46 @@ impl Checker<'_, '_> {
     }
     /// The type arguments that must be known before the body of a waiting lambda can be checked.
     fn needed(&mut self, i: usize) -> Vec<u32> {
-        let (id, to) = (self.g.waits[i].lambda as usize, self.g.waits[i].to);
-        let to = self.known_by_now(to);
+        let to = self.known_by_now(self.g.waits[i].to);
         self.g.waits[i].to = to;
         let mut vars = Vec::new();
+        self.needs_for(self.g.waits[i].node, to, &mut vars);
+        vars
+    }
+    /// The same for a value `n` that is for a `to`; for a lambda also what its results need.
+    fn needs_for(&mut self, n: usize, to: Ty, vars: &mut Vec<u32>) {
+        match self.kind(n) {
+            Cond => {
+                let (_, a, b) = self.arms(n);
+                self.needs_for(a, to, vars);
+                return self.needs_for(b, to, vars);
+            }
+            Lambda | MethodRef | NewRef => {}
+            _ => return,
+        }
         if self.open_var(to).is_some() {
-            self.mentions(to, &mut vars)
-        } else if self.lambdas[id].typed.is_none()
-            && let Some(f) = self.function(to, None)
-        {
+            return self.mentions(to, vars);
+        }
+        let Some(f) = self.function(to, None) else { return };
+        let lambda = self.kind(n) == Lambda;
+        if lambda && self.lambda_params(n).len() != f.params.1 - f.params.0 {
+            return;
+        }
+        let known = if lambda {
+            self.written(n)
+        } else {
+            self.ref_at(n).is_some_and(|id| self.is_exact(id))
+        };
+        if !known {
             for p in f.params.0..f.params.1 {
-                self.mentions(self.params[p], &mut vars)
+                self.mentions(self.params[p], vars)
             }
         }
-        vars
+        if lambda {
+            for r in self.given_back(n) {
+                self.needs_for(r, f.ret, vars)
+            }
+        }
     }
     /// Checks the lambdas that wait since `m`, in the expression `n`.
     pub fn run_waits(&mut self, n: usize, m: Mark) -> bool {
@@ -548,12 +677,11 @@ impl Checker<'_, '_> {
             let vars = self.needed(next);
             let mut w = self.g.waits.remove(next);
             ok = ok && self.solve(&vars);
-            let id = w.lambda as usize;
             let to = if ok { self.known_by_now(w.to) } else { ERR };
-            self.ty[self.lambdas[id].node] = to;
+            self.ty[w.node] = to;
             let env = core::mem::take(&mut w.env);
             let quiet = w.call != NOWHERE;
-            if !self.in_env(env, |c| c.run(id, to, quiet)) && ok {
+            if !self.in_env(env, |c| c.run(w.node, to, quiet)) && ok {
                 ok = false;
                 if quiet {
                     self.note_misfit(&w, n)
@@ -562,19 +690,36 @@ impl Checker<'_, '_> {
         }
         ok
     }
+    /// Does something that returns false after an error, but forgets that error.
+    pub fn quietly(&mut self, act: impl FnOnce(&mut Self) -> bool) -> bool {
+        let before = core::mem::take(&mut self.p.errors);
+        let ok = act(self);
+        let new = core::mem::replace(&mut self.p.errors, before);
+        if ok {
+            self.p.errors.extend(new)
+        }
+        ok
+    }
     /// Checks one lambda that waited. Returns whether it fits its type.
-    fn run(&mut self, id: usize, to: Ty, quiet: bool) -> bool {
-        let before = self.p.errors.len();
+    fn run(&mut self, n: usize, to: Ty, quiet: bool) -> bool {
         if to == ERR {
-            self.recover_lambda(id);
+            self.recover(n);
             return false;
         }
+        let Some(id) = self.lambda_at(n) else {
+            let Some(id) = self.ref_at(n) else { return true };
+            return if quiet {
+                self.quietly(|c| c.fit_ref_now(id, to))
+            } else {
+                self.fit_ref_now(id, to)
+            };
+        };
         if self.lambdas[id].typed.is_some() {
-            let ok = self.fit_typed(id, to);
-            if quiet && !ok {
-                self.p.errors.truncate(before)
-            }
-            return ok;
+            return if quiet { self.quietly(|c| c.fit_typed(id, to)) } else { self.fit_typed(id, to) };
+        }
+        if self.lambdas[id].checked {
+            // After an error.
+            return true;
         }
         let Some(f) = self.function_for(id, to) else {
             if quiet {
@@ -585,13 +730,20 @@ impl Checker<'_, '_> {
         };
         let types = self.params[f.params.0..f.params.1].to_vec();
         self.lambda_body(id, &types, f.ret, quiet);
-        self.lambda_bounds(id, f);
+        self.body_bounds(id, f);
         !self.lambdas[id].misfit
     }
     /// Checks a body whose lambda has no type, for its other errors.
     fn recover_lambda(&mut self, id: usize) {
         if !self.lambdas[id].checked {
-            self.lambda_body(id, &[], ERR, false)
+            match self.lambdas[id].env.take() {
+                Some(env) => self.in_env(env, |c| c.lambda_body(id, &[], ERR, false)),
+                None => self.lambda_body(id, &[], ERR, false),
+            }
+        } else {
+            for r in self.lambdas[id].results.clone() {
+                self.recover(r)
+            }
         }
     }
     /// The same for all lambdas among the values of `n`.
@@ -606,7 +758,7 @@ impl Checker<'_, '_> {
     /// Does `n` have a lambda among its values?
     pub fn holds_lambda(&self, n: usize) -> bool {
         match self.kind(n) {
-            Lambda => true,
+            Lambda | MethodRef | NewRef => true,
             Cond => {
                 let (_, a, b) = self.arms(n);
                 self.holds_lambda(a) || self.holds_lambda(b)
@@ -620,10 +772,10 @@ impl Checker<'_, '_> {
         for h in held {
             let before = self.p.errors.len();
             let (a, from) = (h.arg, h.arg + 1 - self.p.tree.size(h.arg));
-            let inside = |c: &Self, w: &Wait| (from..=a).contains(&c.lambdas[w.lambda as usize].node);
-            while let Some(i) = (0..self.g.waits.len()).find(|i| inside(self, &self.g.waits[*i])) {
+            let inside = |w: &Wait| (from..=a).contains(&w.node);
+            while let Some(i) = (0..self.g.waits.len()).find(|i| inside(&self.g.waits[*i])) {
                 let w = self.g.waits.remove(i);
-                self.in_env(w.env, |c| c.recover_lambda(w.lambda as usize))
+                self.in_env(w.env, |c| c.recover(w.node))
             }
             self.recover(a);
             h.errors.extend(self.p.errors.drain(before..))
@@ -633,7 +785,7 @@ impl Checker<'_, '_> {
     pub fn give_up(&mut self, n: usize, mark: Mark) {
         while self.g.waits.len() > mark.waits {
             let w = self.g.waits.remove(mark.waits);
-            self.in_env(w.env, |c| c.recover_lambda(w.lambda as usize))
+            self.in_env(w.env, |c| c.recover(w.node))
         }
         self.recover(n);
         self.undo(mark);
@@ -644,10 +796,16 @@ impl Checker<'_, '_> {
     fn note_misfit(&mut self, w: &Wait, n: usize) {
         let mut open = n;
         if !self.leaves_out(n) {
-            // The outermost call that takes part in the search.
-            let lambda = self.lambdas[w.lambda as usize].node;
-            let first = |c: &Self, k: usize| k + 1 - c.p.tree.size(k);
-            open = (lambda..n).rev().find(|k| first(self, *k) <= lambda && self.leaves_out(*k)).unwrap_or(n);
+            // The outermost call that takes part in the search. What is around one whose type is known does not.
+            let lambda = w.node;
+            for k in lambda..n {
+                if k + 1 - self.p.tree.size(k) <= lambda && self.leaves_out(k) {
+                    open = k;
+                    if !self.is_open(self.ty[k]) {
+                        break;
+                    }
+                }
+            }
             if self.leaves_out(open) {
                 self.misfits.push((E::Incompatible, open))
             }
@@ -663,7 +821,9 @@ impl Checker<'_, '_> {
         if !matches!(self.kind(n), Call | New) || self.sym[n] == NONE {
             return false;
         }
-        self.diamond(n) != NOWHERE || !self.methods[self.sym[n] as usize].vars.is_empty() && self.in_front(n).1 == NOWHERE
+        let (q, given) = self.in_front(n);
+        let raw = self.kind(n) == Call && q != NOWHERE && self.ty[q] > T_OBJECT && self.is_raw(self.ty[q]);
+        self.diamond(n) != NOWHERE || !self.methods[self.sym[n] as usize].vars.is_empty() && given == NOWHERE && !raw
     }
     pub fn report_misfits(&mut self) {
         for (e, n) in core::mem::take(&mut self.misfits) {

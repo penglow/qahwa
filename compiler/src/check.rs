@@ -12,6 +12,7 @@ use crate::generic::Generics;
 use crate::lambda::Lambda;
 use crate::literal::Value;
 use crate::parse::place;
+use crate::refs::Ref;
 use crate::source::Program;
 use crate::stored::{STORED, Stored};
 use crate::tok::*;
@@ -404,6 +405,7 @@ pub struct Checker<'p, 'a> {
     /// Those `new C<>(...) { ... }` whose type arguments are not known yet, with their place if it is in a lambda.
     pub pending: Vec<(usize, Option<Env>)>,
     pub lambdas: Vec<Lambda>,
+    pub refs: Vec<Ref>,
     /// The call whose arguments get their types, or `NOWHERE`.
     pub asking: usize,
     /// The calls with a lambda whose result does not fit, and their errors.
@@ -495,6 +497,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             thrown: Vec::new(),
             pending: Vec::new(),
             lambdas: Vec::new(),
+            refs: Vec::new(),
             asking: NOWHERE,
             misfits: Vec::new(),
             postponed: Vec::new(),

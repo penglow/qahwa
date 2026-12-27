@@ -20,7 +20,7 @@ impl Checker<'_, '_> {
             if self.fit(n, to) && !self.close(n, mark) && self.misfits.is_empty() && !self.holds_lambda(n) {
                 self.incompatible(n)
             }
-            if parts {
+            if parts && !(before == first && self.holds_lambda(n)) {
                 self.sort_errors(first, before, u32::MAX)
             }
         } else if to != ERR && matches!(self.kind(n), Cond | SwitchExpr) {
@@ -65,6 +65,7 @@ impl Checker<'_, '_> {
         }
         match self.kind(n) {
             Lambda => return self.fit_lambda(self.sym[n] as usize, to),
+            MethodRef | NewRef => return self.fit_ref(self.sym[n] as usize, to),
             SwitchExpr => {
                 let mut ok = true;
                 let before = self.p.errors.len();
@@ -341,7 +342,7 @@ impl Checker<'_, '_> {
                     self.check_mixed(to, self.tok(n))
                 }
                 let torn = self.p.errors.len() > before;
-                if self.holds_lambda(n - 1) && to != T_VOID {
+                if matches!(self.kind(n - 1), Lambda | MethodRef | NewRef) && to != T_VOID {
                     self.assign(n - 1, to);
                     self.ty[n] = to;
                     return to;
@@ -399,7 +400,7 @@ impl Checker<'_, '_> {
             }
             ClassLit => self.todo("class literals", n),
             Lambda => self.lambda(n),
-            MethodRef | NewRef => self.todo("method references", n),
+            MethodRef | NewRef => self.reference(n),
             Super => {
                 self.site(n, false);
                 ERR
@@ -458,6 +459,10 @@ impl Checker<'_, '_> {
     /// A value whose type has no name, where that type matters.
     pub fn unnamed(&mut self, n: usize) -> Ty {
         let parts = match self.kind(n) {
+            MethodRef | NewRef => {
+                self.ty[n] = ERR;
+                return self.error_at(E::UnexpectedRef, n);
+            }
             Lambda => {
                 self.error_at(E::UnexpectedLambda, n);
                 self.recover(n);
@@ -631,7 +636,7 @@ impl Checker<'_, '_> {
         both
     }
     /// The type of `new C<>` at `tok`, whose own arguments are still open, in a type with the arguments `around`.
-    fn any_of(&mut self, class: u32, around: &[Ty], tok: usize) -> Ty {
+    pub fn any_of(&mut self, class: u32, around: &[Ty], tok: usize) -> Ty {
         let x = &self.classes[class as usize];
         if x.own + around.len() != x.params.len() {
             return self.error(E::RawOuter, tok);
@@ -708,7 +713,7 @@ impl Checker<'_, '_> {
     }
     /// The new object of `class` needs the variables of the method around it, which must be in reach, and if it is
     /// `alone`, without `outer.` in front, an outer object.
-    fn captured_by(&mut self, class: u32, alone: bool, tok: usize, late: usize) {
+    pub fn captured_by(&mut self, class: u32, alone: bool, tok: usize, late: usize) {
         if self.out_of_reach(class, self.here(), false, tok, late) {
             return;
         }

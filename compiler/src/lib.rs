@@ -25,6 +25,7 @@ mod names;
 mod num;
 mod objects;
 mod parse;
+mod refs;
 mod resolve;
 #[cfg(not(target_arch = "wasm32"))]
 mod show;
@@ -77,8 +78,8 @@ pub fn compile_with(files: &[File], library: usize, stored: &'static [u8], check
     }
     let mut c = Checker::new(&mut p, library, stored);
     done("check");
-    if !check_only && let Some(l) = c.lambdas.first() {
-        c.todo("lambdas", l.node);
+    if !check_only && let Some(n) = c.lambdas.first().map(|l| l.node).or(c.refs.first().map(|r| r.node)) {
+        c.todo("lambdas", n);
     }
     let mut todo = c.unsupported;
     if c.p.errors.is_empty() && todo.is_none() && !check_only {

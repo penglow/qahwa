@@ -179,6 +179,11 @@ impl Checker<'_, '_> {
         if !self.is_open(a) && !self.is_open(b) && (self.attempt(a, b) || self.attempt(b, a)) {
             return true;
         }
+        // No class extends two others.
+        let class = |c: &Self, x: u32, t: Ty| x != OBJECT && !c.has(x, FACE) && matches!(c.types[t as usize], Kind::Class(_) | Kind::Of(..));
+        if class(self, x, a) && class(self, y, b) && !self.above[x as usize].contains(&y) && !self.above[y as usize].contains(&x) {
+            return false;
+        }
         // Only the lowest classes that both have, as for the common type of the two.
         let mut shared = self.above[x as usize].clone();
         shared.retain(|c| self.above[y as usize].contains(c));
@@ -453,7 +458,9 @@ impl Checker<'_, '_> {
             .map(|v| {
                 let w = self.new_var(LEFT_OUT) as usize;
                 self.g.vars[w].upper = self.g.vars[*v as usize].ty;
-                self.g.vars[w].thrown = self.methods[s.m as usize].throws.contains(&self.g.vars[w].upper);
+                // For a diamond the parameters of the class are not the ones that the constructor throws.
+                let m = &self.methods[s.m as usize];
+                self.g.vars[w].thrown = m.vars.contains(v) && m.throws.contains(&self.g.vars[w].upper);
                 self.g.vars[w].ty
             })
             .collect();

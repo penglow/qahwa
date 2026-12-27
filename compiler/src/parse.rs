@@ -2186,6 +2186,18 @@ pub fn place(b: &Tree, n: usize) -> usize {
         }
         FieldGet | ClassLit => k - 1,
         This | Super if b.size(n) > 1 => k - 1,
+        MethodRef | NewRef => {
+            // The first token of what is in front.
+            let (mut i, first) = (n - 1, n + 1 - b.size(n));
+            let mut at = k;
+            loop {
+                at = at.min(b.open_paren(i).unwrap_or(k)).min(b.tok(i));
+                if i == first {
+                    return at;
+                }
+                i = b.before_all(i)
+            }
+        }
         // The first token of its parameters.
         Lambda => b.tok(b.before(n - 1) - 1),
         _ => k,

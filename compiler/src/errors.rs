@@ -64,6 +64,9 @@ errors! {
     EnumAsIdentifier "enum.as.identifier";
     ThisAsIdentifier "this.as.identifier";
     UnexpectedLambda "unexpected.lambda";
+    UnexpectedRef "unexpected.mref";
+    InvalidRef "invalid.mref";
+    RefThrows "incompatible.thrown.types.in.mref";
     LambdaNeither "lambda.body.neither.value.nor.void.compatible";
     NotFunctional "bad.functional.intf.anno.1";
     LambdaParameter "invalid.lambda.parameter.declaration";
