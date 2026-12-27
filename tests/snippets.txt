@@ -6395,3 +6395,835 @@ boolean b = true; int z = 1; byte c = b ? z : (z = "s");  =>  2:52: prob.found.r
 !class A { static void f() { class J extends A { class K { } class L extends J { } } new J().new L() { void h() { if (3 < 0) { new Object() { K b = new K(); }; } } }; } }  =>  1:156: no.encl.instance.of.type.in.scope
 !class A { static void f() { class J extends A { class K { } class L extends J { } } if (3 < 0) new J().new L() { void h() { K b = new K(); } }; } }  =>  1:139: no.encl.instance.of.type.in.scope
 !class A { static void f() { class J extends A { class K { } class L extends J { } } if (3 < 0) { class Q extends J { void h() { K b = new K(); } } } } }  =>  1:143: no.encl.instance.of.type.in.scope
+!abstract class A { abstract void f() throws Exception; void g() throws Exception { f(); } }  =>  ok
+!abstract class A { abstract void f() throws Exception; void g() { f(); } }  =>  1:72: unreported.exception.need.to.catch.or.throw
+!abstract class B<T extends Exception> { abstract void f() throws T; } class A extends B<java.io.IOException> { void f() throws Exception {} }  =>  1:121: override.meth.doesnt.throw
+!class A extends Exception { static void f() { throw new A(); } }  =>  1:51: unreported.exception.need.to.catch.or.throw
+!class A extends Exception { static void main(String[] a) { throw new A(); } }  =>  1:64: unreported.exception.need.to.catch.or.throw
+!class A extends Exception { void f() throws A { throw this; } }  =>  ok
+!class A extends Exception { void f() throws Exception { throw this; } }  =>  ok
+!class A extends RuntimeException { void f() { throw this; } }  =>  ok
+!class A extends RuntimeException { void f() { try { throw new A(); } catch (A a) { } } }  =>  ok
+!class A implements AutoCloseable { public void close() {} void f() { throw this; } }  =>  1:74: prob.found.req
+!class A { <E extends Exception> void f() throws E {} <E extends Exception> void f(E e) throws E {} }  =>  ok
+!class A { <E extends Exception> void f() throws E {} } class B extends A { <E extends Exception> void f() throws E {} }  =>  ok
+!class A { <E extends Exception> void f() throws E {} } class B extends A { <E extends java.io.IOException> void f() throws E {} }  =>  1:121: name.clash.same.erasure.no.override
+!class A { <E extends Exception> void f() throws E {} } class B extends A { void f() throws Exception {} }  =>  ok
+!class A { <T extends Exception & Runnable> void f() throws T {} }  =>  ok
+!class A { <T extends Exception> A() throws T {} }  =>  ok
+!class A { <T extends Exception> A(T t) throws T {} }  =>  ok
+!class A { <T extends Exception> void f() throws T {} }  =>  ok
+!class A { <T extends Exception> void f() { try { } catch (T x) { } } }  =>  1:63: type.found.req
+!class A { <T extends Exception> void f(T t) throws T {} }  =>  ok
+!class A { <T extends Exception> void f(T t) { try { throw t; } catch (T x) { } } }  =>  1:75: type.found.req
+!class A { <T extends Exception> void f(T t) { try { throw t; } catch (java.io.IOException | T e) { } } }  =>  1:97: type.found.req
+!class A { <T extends Object> void f() throws T {} }  =>  1:50: prob.found.req
+!class A { <T extends Runnable & Exception> void f() throws T {} }  =>  1:37: intf.expected.here
+!class A { <T extends RuntimeException> void f() throws T {} }  =>  ok
+!class A { <T extends Throwable> void f() throws T {} }  =>  ok
+!class A { <T> void f() throws T {} }  =>  1:35: prob.found.req
+!class A { A() throws Exception { h(); } static void h() throws Exception {} }  =>  ok
+!class A { A() throws Exception { this(1); } A(int x) throws Exception {} }  =>  ok
+!class A { A() throws Exception { throw new Exception(); } }  =>  ok
+!class A { A() throws Exception {} } class B { java.util.function.Supplier<A> s = A::new; }  =>  1:94: incompatible.thrown.types.in.mref
+!class A { A() throws Exception {} } interface S { A get() throws Exception; } class B { S s = A::new; }  =>  ok
+!class A { A() throws Exception, Exception {} }  =>  ok
+!class A { A() throws RuntimeException {} }  =>  ok
+!class A { A() throws String {} }  =>  1:30: prob.found.req
+!class A { A() throws java.io.IOException { h(); } static void h() throws Exception {} }  =>  1:53: unreported.exception.need.to.catch.or.throw
+!class A { A() throws java.io.IOException { throw new java.io.IOException(); } }  =>  ok
+!class A { A() { h(); } static void h() throws Exception {} }  =>  1:26: unreported.exception.need.to.catch.or.throw
+!class A { A() { this(1); } A(int x) throws Exception {} }  =>  1:29: unreported.exception.need.to.catch.or.throw
+!class A { A() { throw new Exception(); } }  =>  1:25: unreported.exception.need.to.catch.or.throw
+!class A { A() { try { throw new java.io.IOException(); } catch (java.io.IOException e) { e = null; } } }  =>  ok
+!class A { final int x = 1; void f() { x = 2; } }  =>  1:43: cant.assign.val.to.var
+!class A { final int x; A() { this(1); x = 2; } A(int a) { x = a; } }  =>  1:47: var.might.already.be.assigned
+!class A { final int x; A() { this(1); } A(int a) { x = a; } }  =>  ok
+!class A { final int x; A() { try { return; } finally { x = 1; } } }  =>  ok
+!class A { final int x; A() { try { throw new RuntimeException(); } finally { x = 2; } } }  =>  ok
+!class A { final int x; A() { try { x = 1; } catch (RuntimeException e) { throw e; } } }  =>  ok
+!class A { final int x; A() { try { x = 1; } catch (RuntimeException e) { x = 2; } } }  =>  1:82: var.might.already.be.assigned
+!class A { final int x; A() { try { x = 1; } finally { x = 2; } } }  =>  1:63: var.might.already.be.assigned
+!class A { final int x; A() { try { x = 1; } finally { } } }  =>  ok
+!class A { final int x; A() { try { } finally { x = 1; } } }  =>  ok
+!class A { final int x; A() { x = 1; } A(int a) { x = a; } }  =>  ok
+!class A { final int x; A(boolean b) { if (b) x = 1; else x = 2; } }  =>  ok
+!class A { final int x; A(int y) { switch (y) { case 1: x = 1; break; case 2: x = 2; } } }  =>  1:95: var.might.not.have.been.initialized
+!class A { final int x; A(int y) { switch (y) { case 1: x = 1; break; default: x = 2; } } }  =>  ok
+!class A { final int x; int y = 2; { x = 1; } }  =>  ok
+!class A { final int x; { x = 1; } { x = 2; } }  =>  1:41: var.might.already.be.assigned
+!class A { int e; void f() { try { } catch (Exception e) { e.hashCode(); } } }  =>  ok
+!class A { int f() throws Exception { throw new Exception(); } }  =>  ok
+!class A { int f() { return 1; int y = 2; } }  =>  1:39: unreachable.stmt
+!class A { int f() { throw new Error(); } }  =>  ok
+!class A { int f() { throw new Exception(); } }  =>  1:25: unreported.exception.need.to.catch.or.throw
+!class A { int f() { throw new RuntimeException(); } }  =>  ok
+!class A { int f() { try { return 1; } catch (Exception e) { return 2; } } }  =>  ok
+!class A { int f() { try { return 1; } catch (Exception e) { throw new java.io.IOException(); } } }  =>  1:65: unreported.exception.need.to.catch.or.throw
+!class A { int f() { try { return 1; } catch (Exception e) { } } }  =>  1:67: missing.ret.stmt
+!class A { int f() { try { return 1; } catch (RuntimeException e) { return 2; } } }  =>  ok
+!class A { int f() { try { return 1; } finally { return 2; } } }  =>  ok
+!class A { int f() { try { return 1; } finally { } return 2; } }  =>  1:55: unreachable.stmt
+!class A { int f() { try { return 1; } finally { } } }  =>  ok
+!class A { int f() { try { throw new RuntimeException(); } finally { return 1; } } }  =>  ok
+!class A { int f() { try { } catch (Exception e) { return 1; } finally { return 2; } } }  =>  ok
+!class A { int f() { try { } catch (Exception e) { return 1; } finally { } } }  =>  1:79: missing.ret.stmt
+!class A { int f() { try { } finally { return 1; } } }  =>  ok
+!class A { int f() { try { } finally { throw new RuntimeException(); } } }  =>  ok
+!class A { int f() { try { } finally { while (true) { } } } }  =>  ok
+!class A { int f() { try { } finally { } return 2; } }  =>  ok
+!class A { int f() { while (true) { break; } } }  =>  1:49: missing.ret.stmt
+!class A { int f() { while (true) { try { return 1; } finally { break; } } } }  =>  1:79: missing.ret.stmt
+!class A { int f() { while (true) { } } }  =>  ok
+!class A { int f(boolean b) throws java.io.IOException { if (b) return 1; else throw new java.io.IOException(); } }  =>  ok
+!class A { int f(boolean b) { if (b) return 1; else throw new RuntimeException(); } }  =>  ok
+!class A { int f(boolean b) { if (b) return 1; else throw new java.io.IOException(); } }  =>  1:56: unreported.exception.need.to.catch.or.throw
+!class A { int f(boolean b) { if (b) { return 1; } } }  =>  1:55: missing.ret.stmt
+!class A { int f(int k) { return switch (k) { default -> { try { yield 1; } finally { return 2; } } }; } }  =>  1:90: return.outside.switch.expression
+!class A { int f(int k) { return switch (k) { default -> { try { yield 1; } finally { while (true) { } } } }; } }  =>  ok
+!class A { int f(int k) { return switch (k) { default -> { try { } finally { yield 1; } } }; } }  =>  ok
+!class A { int g(int k) throws Exception { return switch (k) { default -> throw new Exception(); }; } }  =>  1:54: switch.expression.no.result.expressions
+!class A { int g(int k) throws java.io.IOException { return switch (k) { default -> throw new java.io.IOException(); }; } }  =>  1:64: switch.expression.no.result.expressions
+!class A { int g(int k) { return switch (k) { default -> throw new Exception(); }; } }  =>  1:37: switch.expression.no.result.expressions
+!class A { int g(int k) { return switch (k) { default -> throw new RuntimeException(); }; } }  =>  1:37: switch.expression.no.result.expressions
+!class A { int x = f(); static int f() throws Exception { return 1; } void g() { throw new String(); } }  =>  1:85: prob.found.req
+!class A { int x = h(); static int h() throws Exception { return 1; } A() throws Exception {} }  =>  ok
+!class A { int x = h(); static int h() throws Exception { return 1; } }  =>  1:24: unreported.exception.need.to.catch.or.throw
+!class A { int x = h(); static int h() { throw new RuntimeException(); } }  =>  ok
+!class A { int x; { x = h(); } static int h() throws Exception { return 1; } }  =>  1:29: unreported.exception.need.to.catch.or.throw
+!class A { java.io.StringReader r; void f() { try (r) { } } }  =>  1:55: try.with.resources.expr.effectively.final.var
+!class A { java.io.StringReader r; void f() { try (this.r) { } } }  =>  1:59: try.with.resources.expr.effectively.final.var
+!class A { static <E extends Exception> E f() throws E { return null; } void g() { Object o = f(); } }  =>  ok
+!class A { static <E extends Exception> E f() throws E { return null; } void g() { String s = f(); } }  =>  1:99: prob.found.req
+!class A { static <E extends Exception> E g() throws E { return null; } void f() { g(); } }  =>  ok
+!class A { static <E extends Exception> void f() throws E {} void g() { A.<RuntimeException>f(); } }  =>  ok
+!class A { static <E extends Exception> void f() throws E {} void g() { A.<java.io.IOException>f(); } }  =>  1:104: unreported.exception.need.to.catch.or.throw
+!class A { static <E extends Exception> void f() throws E {} void g() { try { A.<java.io.IOException>f(); } catch (RuntimeException e) {} } }  =>  1:110: unreported.exception.need.to.catch.or.throw
+!class A { static <E extends Exception> void f() throws E {} void g() { try { A.<java.io.IOException>f(); } catch (java.io.IOException e) {} } }  =>  ok
+!class A { static <E extends Exception> void f(E e) throws E { throw e; } void g() { f(new java.io.IOException()); } }  =>  1:90: unreported.exception.need.to.catch.or.throw
+!class A { static <E extends Exception> void f(E e) throws E { throw e; } void g() { try { f(new java.io.IOException()); } catch (Exception e) {} } }  =>  ok
+!class A { static <E extends Exception> void f(E e) throws E { throw e; } void g() { try { f(new java.io.IOException()); } catch (RuntimeException e) {} } }  =>  1:96: unreported.exception.need.to.catch.or.throw
+!class A { static <E extends Exception> void f(E e) throws E { throw e; } void g() { try { f(new java.io.IOException()); } catch (java.io.IOException e) {} } }  =>  ok
+!class A { static <E extends Exception> void g() throws E {} void f() { g(); } }  =>  ok
+!class A { static <E extends Exception> void g(E e) throws E {} void f() throws java.io.IOException { g(new java.io.IOException()); } }  =>  ok
+!class A { static <E extends Exception> void g(E e) throws E {} void f() { g(new RuntimeException()); } }  =>  ok
+!class A { static <E extends Exception> void g(E e) throws E {} void f() { g(new java.io.IOException()); } }  =>  1:80: unreported.exception.need.to.catch.or.throw
+!class A { static <E extends Throwable> void f() throws E {} void g() { f(); } }  =>  ok
+!class A { static <E extends java.io.IOException> void g() throws E {} void f() { g(); } }  =>  1:87: unreported.exception.need.to.catch.or.throw
+!class A { static <T extends AutoCloseable> void f(T t) throws Exception { try (T x = t) { } } }  =>  ok
+!class A { static <T extends AutoCloseable> void f(T t) throws Exception { try (t) { } } }  =>  ok
+!class A { static <T extends AutoCloseable> void f(T t) { try (T x = t) { } } }  =>  1:69: unreported.exception.implicit.close
+!class A { static <T extends AutoCloseable> void f(T t) { try (t) { } catch (Exception e) {} } }  =>  ok
+!class A { static <T extends AutoCloseable> void f(T t) { try (t) { } } }  =>  1:67: unreported.exception.need.to.catch.or.throw
+!class A { static <T extends Error> void f(T t) { throw t; } }  =>  ok
+!class A { static <T extends Exception> void f(T t) throws T { throw t; } }  =>  ok
+!class A { static <T extends Exception> void f(T t) { throw t; } }  =>  1:58: unreported.exception.need.to.catch.or.throw
+!class A { static <T extends Object & Throwable> void f(T t) throws Throwable { throw t; } }  =>  1:42: intf.expected.here
+!class A { static <T extends RuntimeException> void f(T t) { throw t; } }  =>  ok
+!class A { static <T extends Throwable> void f(T t) throws T { throw t; } }  =>  ok
+!class A { static <T extends Throwable> void f(T t) { throw t; } }  =>  1:58: unreported.exception.need.to.catch.or.throw
+!class A { static <T extends java.io.Closeable & AutoCloseable> void f(T t) { try (t) { } } }  =>  1:87: unreported.exception.need.to.catch.or.throw
+!class A { static <T> void f(T t) throws Exception { throw t; } }  =>  1:57: prob.found.req
+!class A { static <T> void f(T t) { throw t; } }  =>  1:40: prob.found.req
+!class A { static class R implements AutoCloseable { public void close() throws Error {} } void f() { try (R r = new R()) { } } }  =>  ok
+!class A { static class R implements AutoCloseable { public void close() throws Exception {} } void f() throws Exception { try (R r = new R()) { } } }  =>  ok
+!class A { static class R implements AutoCloseable { public void close() throws Exception {} } void f() { try (R r = new R()) { } catch (Exception e) { } } }  =>  ok
+!class A { static class R implements AutoCloseable { public void close() throws Exception {} } void f() { try (R r = new R()) { } } }  =>  1:117: unreported.exception.implicit.close
+!class A { static class R implements AutoCloseable { public void close() throws InterruptedException {} } void f() throws Exception { try (R r = new R()) { } } }  =>  ok
+!class A { static class R implements AutoCloseable { public void close() throws InterruptedException {} } void f() { try (R r = new R()) { } catch (InterruptedException e) {} } }  =>  ok
+!class A { static class R implements AutoCloseable { public void close() throws InterruptedException {} } void f() { try (R r = new R()) { } } }  =>  1:128: unreported.exception.implicit.close
+!class A { static class R implements AutoCloseable { public void close() throws RuntimeException {} } void f() { try (R r = new R()) { } } }  =>  ok
+!class A { static class R implements AutoCloseable { public void close() throws Throwable {} } void f() { try (R r = new R()) { } } }  =>  1:69: override.meth.doesnt.throw
+!class A { static class R implements AutoCloseable { public void close() throws java.io.IOException {} } void f() throws java.io.IOException { try (R r = new R()) { } } }  =>  ok
+!class A { static class R implements AutoCloseable { public void close() throws java.io.IOException {} } void f() { try (R r = new R()) { throw new java.io.IOException(); } catch (java.io.IOException e) {} } }  =>  ok
+!class A { static class R implements AutoCloseable { public void close() throws java.io.IOException {} } void f() { try (R r = new R()) { throw new java.io.IOException(); } } }  =>  1:127: unreported.exception.implicit.close
+!class A { static class R implements AutoCloseable { public void close() throws java.io.IOException {} } void f() { try (R r = new R()) { } catch (Throwable t) {} } }  =>  ok
+!class A { static class R implements AutoCloseable { public void close() throws java.io.IOException {} } void f() { try (R r = new R()) { } catch (java.io.FileNotFoundException e) {} } }  =>  1:127: unreported.exception.implicit.close
+!class A { static class R implements AutoCloseable { public void close() throws java.io.IOException {} } void f() { try (R r = new R()) { } catch (java.io.IOException e) {} } }  =>  ok
+!class A { static class R implements AutoCloseable { public void close() throws java.io.IOException {} } void f() { try (R r = new R()) { } } }  =>  1:127: unreported.exception.implicit.close
+!class A { static class R implements AutoCloseable { public void close() {} } int f() { try (R r = new R()) { return 1; } } }  =>  ok
+!class A { static class R implements AutoCloseable { public void close() {} } static R make() { return null; } void f() { try (R r = make(); R s = make()) { } } }  =>  ok
+!class A { static class R implements AutoCloseable { public void close() {} } void f() { R r = null; try (r) { r = null; } } }  =>  1:110: try.with.resources.expr.effectively.final.var
+!class A { static class R implements AutoCloseable { public void close() {} } void f() { R r = null; try (r) { } R r = null; } }  =>  1:119: already.defined
+!class A { static class R implements AutoCloseable { public void close() {} } void f() { R r = null; try (r) { } } }  =>  ok
+!class A { static class R implements AutoCloseable { public void close() {} } void f() { int x = 0; try (R r = new R()) { x = 1; } System.out.println(x); } }  =>  ok
+!class A { static class R implements AutoCloseable { public void close() {} } void f() { try (R r = new R()) { r = null; } } }  =>  1:115: try.resource.may.not.be.assigned
+!class A { static class R implements AutoCloseable { public void close() {} } void f() { try (R r = new R()) { r.close(); } } }  =>  ok
+!class A { static class R implements AutoCloseable { public void close() {} } void f() { try (R r = new R()) { return; } int x = 1; } }  =>  1:129: unreachable.stmt
+!class A { static class R implements AutoCloseable { public void close() {} } void f() { try (R r = new R()) { } R x = r; } }  =>  1:123: cant.resolve.location
+!class A { static class R implements AutoCloseable { public void close() {} } void f() { try (R r = new R()) { } catch (RuntimeException e) { r.close(); } } }  =>  1:146: cant.resolve.location
+!class A { static class R implements AutoCloseable { public void close() {} } void f() { try (R r = new R()) { } finally { r.close(); } } }  =>  1:127: cant.resolve.location
+!class A { static class R implements AutoCloseable { public void close() {} } void f() { try (R r = new R()) { } finally { return; } int x = 1; } }  =>  1:141: unreachable.stmt
+!class A { static class R implements AutoCloseable { public void close() {} } void f() { try (R r = new R()) { } } void g() { try (R r = new R()) { } } }  =>  ok
+!class A { static class R implements AutoCloseable { public void close() {} } void f() { try (R r = new R()) { } } }  =>  ok
+!class A { static class R implements AutoCloseable { public void close() {} } void f() { try (R r = null) { } catch (RuntimeException r) { } } }  =>  ok
+!class A { static class R implements AutoCloseable { public void close() {} } void f() { try (R r = null) { } try (R r = null) { } } }  =>  ok
+!class A { static class R implements AutoCloseable { public void close() {} } void f(R r) { try (R r2 = r; R r = null) { } } }  =>  1:113: already.defined
+!class A { static class R implements java.io.Closeable { public void close() throws java.io.IOException {} } void f() { try (R r = new R()) { } } }  =>  1:131: unreported.exception.implicit.close
+!class A { static class R<T extends AutoCloseable> implements AutoCloseable { public void close() {} } void f() { try (R<java.io.StringReader> r = new R<java.io.StringReader>()) { } } }  =>  ok
+!class A { static class R<T> implements AutoCloseable { public void close() {} } void f() { try (R<String> r = new R<String>()) { } } }  =>  ok
+!class A { static int f() throws java.io.IOException { return 1; } int g(int k) throws java.io.IOException { return switch (k) { default -> f(); }; } }  =>  ok
+!class A { static int f() throws java.io.IOException { return 1; } int g(int k) { return switch (k) { default -> f(); }; } }  =>  1:118: unreported.exception.need.to.catch.or.throw
+!class A { static int f() throws java.io.IOException { return 1; } int g(int k) { try { return switch (k) { default -> f(); }; } catch (java.io.IOException e) { return 0; } } }  =>  ok
+!class A { static int f() { int x; try { return x = 1; } finally { x = 2; } } }  =>  ok
+!class A { static int h() throws Exception { return 1; } interface S { int get() throws Exception; } S s = () -> h(); }  =>  ok
+!class A { static int h() throws Exception { return 1; } java.util.function.IntSupplier s = () -> h(); }  =>  1:103: unreported.exception.need.to.catch.or.throw
+!class A { static int h() throws Exception { return 1; } java.util.function.Supplier<Integer> s = A::h; }  =>  1:102: incompatible.thrown.types.in.mref
+!class A { static int h() throws Exception { return 1; } static class B { int x = h(); } }  =>  1:87: unreported.exception.need.to.catch.or.throw
+!class A { static int n; int f() { if (n > 0) throw new RuntimeException(); return 1; } }  =>  ok
+!class A { static int n; int f() { try { } finally { if (n > 0) return 1; } } }  =>  1:80: missing.ret.stmt
+!class A { static int n; int x = n > 0 ? h() : 1; static int h() throws Exception { return 1; } }  =>  1:46: unreported.exception.need.to.catch.or.throw
+!class A { static int n; static int f() throws java.io.IOException { return 1; } int g() throws java.io.IOException { return n > 0 ? f() : 2; } }  =>  ok
+!class A { static int n; static int f() throws java.io.IOException { return 1; } static int h() { return 1; } void g() { int x = n > 0 ? f() : h(); } }  =>  1:142: unreported.exception.need.to.catch.or.throw
+!class A { static int n; static int f() throws java.io.IOException { return 1; } void g() throws java.io.IOException { int x = n > 0 ? f() : 2; } }  =>  ok
+!class A { static int n; static int f() throws java.io.IOException { return 1; } void g() { int x = n > 0 ? (true ? f() : 2) : 3; } }  =>  1:121: unreported.exception.need.to.catch.or.throw
+!class A { static int n; static int f() throws java.io.IOException { return 1; } void g() { int x = n > 0 ? 1 : 2; } }  =>  ok
+!class A { static int n; static int f() throws java.io.IOException { return 1; } void g() { int x = n > 0 ? f() : 2; } }  =>  1:113: unreported.exception.need.to.catch.or.throw
+!class A { static int n; static int f() throws java.io.IOException { return 1; } void g() { java.util.function.IntSupplier s = () -> n > 0 ? f() : 2; } }  =>  1:146: unreported.exception.need.to.catch.or.throw
+!class A { static int n; static int f() throws java.io.IOException { return 1; } void g() { try { int x = n > 0 ? f() : 2; } catch (java.io.IOException e) {} } }  =>  ok
+!class A { static int n; static void f() { throw (n == 0 ? new RuntimeException() : null); } }  =>  ok
+!class A { static int n; void f() throws java.io.IOException { try { throw new java.io.IOException(); } catch (Exception e) { if (n > 0) throw e; } } }  =>  ok
+!class A { static int n; void f() { int x = switch (n) { default -> { try { yield 1; } finally { yield 2; } } }; } }  =>  ok
+!class A { static int n; void f() { int x = switch (n) { default -> { try { yield 1; } finally { } } }; } }  =>  ok
+!class A { static int n; void f() { try { if (n > 0) return; } finally { } int x = 1; } }  =>  ok
+!class A { static int n; void f() { try { } finally { } } int g() { if (n > 0) return 1; } }  =>  1:93: missing.ret.stmt
+!class A { static int n; void f() { while (true) { if (n > 0) break; } int y = 2; } }  =>  ok
+!class A { static int x = h(); static int h() throws Exception { return 1; } }  =>  1:31: unreported.exception.need.to.catch.or.throw
+!class A { static int x = h(); static int h() { return 1; } }  =>  ok
+!class A { static java.io.StringReader make() throws java.io.IOException { return null; } void f() throws java.io.IOException { try (java.io.StringReader r = make()) { } } }  =>  ok
+!class A { static java.io.StringReader make() throws java.io.IOException { return null; } void f() { try (java.io.StringReader r = make()) { } } }  =>  1:139: unreported.exception.need.to.catch.or.throw
+!class A { static java.io.StringReader r; static void f() { try (r) { } } }  =>  1:69: try.with.resources.expr.effectively.final.var
+!class A { static void f() throws Exception { throw null; } }  =>  ok
+!class A { static void f() throws Exception {} static void main(String[] a) throws Exception { f(); } }  =>  ok
+!class A { static void f() throws Exception {} static void main(String[] a) { try { f(); } catch (Exception e) {} } }  =>  ok
+!class A { static void f() throws Exception {} static void main(String[] a) { try { f(); } catch (Throwable t) {} } }  =>  ok
+!class A { static void f() throws Exception {} static void main(String[] a) { try { f(); } catch (java.io.IOException e) {} } }  =>  1:89: unreported.exception.need.to.catch.or.throw
+!class A { static void f() throws java.io.FileNotFoundException {} static void main(String[] a) { try { f(); } catch (java.io.IOException e) {} } }  =>  ok
+!class A { static void f() throws java.io.IOException { throw new java.io.IOException(); } void g(int k) { switch (k) { default -> f(); } } }  =>  1:136: unreported.exception.need.to.catch.or.throw
+!class A { static void f() throws java.io.IOException { throw new java.io.IOException(); } void g(int k) { switch (k) { default: f(); } } }  =>  1:134: unreported.exception.need.to.catch.or.throw
+!class A { static void f() throws java.io.IOException {} static void main(String[] a) { try { f(); } catch (Exception | java.io.IOException e) {} } }  =>  1:131: multicatch.types.must.be.disjoint
+!class A { static void f() throws java.io.IOException {} static void main(String[] a) { try { f(); } catch (RuntimeException e) {} } }  =>  1:99: unreported.exception.need.to.catch.or.throw
+!class A { static void f() throws java.io.IOException {} static void main(String[] a) { try { f(); } catch (java.io.FileNotFoundException e) {} } }  =>  1:99: unreported.exception.need.to.catch.or.throw
+!class A { static void f() throws java.io.IOException {} static void main(String[] a) { try { f(); } catch (java.io.IOException | Exception e) {} } }  =>  1:134: multicatch.types.must.be.disjoint
+!class A { static void f() { Runnable r = () -> h(); } static void h() throws Exception {} }  =>  1:53: unreported.exception.need.to.catch.or.throw
+!class A { static void f() { Runnable r = () -> { try { h(); } catch (Exception e) {} }; } static void h() throws Exception {} }  =>  ok
+!class A { static void f() { throw new A(); } }  =>  1:33: prob.found.req
+!class A { static void f() { throw new Error("m") {}; } }  =>  ok
+!class A { static void f() { throw new Error(new Throwable()); } }  =>  ok
+!class A { static void f() { throw new Exception() {}; } }  =>  1:33: unreported.exception.need.to.catch.or.throw
+!class A { static void f() { throw new RuntimeException("x", new java.io.IOException()); } }  =>  ok
+!class A { static void f() { throw new RuntimeException(new Exception()); } }  =>  ok
+!class A { static void f() { throw new java.io.IOException() {}; } }  =>  1:33: unreported.exception.need.to.catch.or.throw
+!class A { static void f(AutoCloseable c) { throw c; } }  =>  1:48: prob.found.req
+!class A { static void f(Error t) { throw t; } }  =>  ok
+!class A { static void f(Exception t) { throw t; } }  =>  1:44: unreported.exception.need.to.catch.or.throw
+!class A { static void f(Integer i) { throw i; } }  =>  1:42: prob.found.req
+!class A { static void f(Object o) throws Throwable { throw (Throwable) o; } }  =>  ok
+!class A { static void f(Object o) { throw (RuntimeException) o; } }  =>  ok
+!class A { static void f(Object o) { throw (String) o; } }  =>  1:41: prob.found.req
+!class A { static void f(Object o) { throw (Throwable) o; } }  =>  1:41: unreported.exception.need.to.catch.or.throw
+!class A { static void f(Object o) { throw o; } }  =>  1:41: prob.found.req
+!class A { static void f(RuntimeException t) { throw t; } }  =>  ok
+!class A { static void f(String s) { throw s; } }  =>  1:41: prob.found.req
+!class A { static void f(Throwable t) throws Exception { throw new Exception(t); } }  =>  ok
+!class A { static void f(Throwable t) throws Throwable { throw t; } }  =>  ok
+!class A { static void f(Throwable t) { throw new Exception(t); } }  =>  1:44: unreported.exception.need.to.catch.or.throw
+!class A { static void f(Throwable t) { throw new RuntimeException(t); } }  =>  ok
+!class A { static void f(boolean b) throws Exception { if (b) throw new Error(); else throw new Exception(); } }  =>  ok
+!class A { static void f(boolean b) throws Exception { throw b ? new Exception() : new Error(); } }  =>  1:59: unreported.exception.need.to.catch.or.throw
+!class A { static void f(boolean b) throws Exception { throw b ? new Exception() : new RuntimeException(); } }  =>  ok
+!class A { static void f(boolean b) throws RuntimeException { throw b ? new Exception() : new Error(); } }  =>  1:66: unreported.exception.need.to.catch.or.throw
+!class A { static void f(boolean b) throws RuntimeException { throw b ? new RuntimeException() : new Error(); } }  =>  1:66: unreported.exception.need.to.catch.or.throw
+!class A { static void f(boolean b) throws Throwable { throw b ? new Exception() : new Error(); } }  =>  ok
+!class A { static void f(boolean b) { Object o = b ? new Exception() : new Error(); throw o; } }  =>  1:88: prob.found.req
+!class A { static void f(boolean b) { if (b) throw new Error(); else throw new Exception(); } }  =>  1:73: unreported.exception.need.to.catch.or.throw
+!class A { static void f(boolean b) { if (b) throw new Error(); else throw new RuntimeException(); } }  =>  ok
+!class A { static void f(boolean b) { throw b ? new Error() : new RuntimeException(); } }  =>  1:42: unreported.exception.need.to.catch.or.throw
+!class A { static void f(boolean b) { throw b ? new RuntimeException() : new Error(); } }  =>  1:42: unreported.exception.need.to.catch.or.throw
+!class A { static void f(boolean b) { throw b ? new String() : new Exception(); } }  =>  1:42: prob.found.req
+!class A { static void f(boolean b) { throw b ? null : new Exception(); } }  =>  1:42: unreported.exception.need.to.catch.or.throw
+!class A { static void f(boolean i) { throw i; } }  =>  1:42: prob.found.req
+!class A { static void f(byte i) { throw i; } }  =>  1:39: prob.found.req
+!class A { static void f(char i) { throw i; } }  =>  1:39: prob.found.req
+!class A { static void f(double i) { throw i; } }  =>  1:41: prob.found.req
+!class A { static void f(float i) { throw i; } }  =>  1:40: prob.found.req
+!class A { static void f(int i) { throw i; } }  =>  1:38: prob.found.req
+!class A { static void f(int k) throws Exception { throw switch (k) { case 1 -> new Error(); default -> new RuntimeException(); }; } }  =>  1:55: unreported.exception.need.to.catch.or.throw
+!class A { static void f(int k) throws Exception { throw switch (k) { case 1 -> new Exception(); default -> new RuntimeException(); }; } }  =>  ok
+!class A { static void f(int x) { throw new RuntimeException(String.valueOf(x)); } }  =>  ok
+!class A { static void f(long i) { throw i; } }  =>  1:39: prob.found.req
+!class A { static void f(short i) { throw i; } }  =>  1:40: prob.found.req
+!class A { static void h() throws Exception {} A() { this(1); } A(int x) { h(); } }  =>  1:88: unreported.exception.need.to.catch.or.throw
+!class A { static void h() throws Exception {} class B { B() throws Exception { h(); } } }  =>  ok
+!class A { static void h() throws Exception {} class B { B() { h(); } } }  =>  1:68: unreported.exception.need.to.catch.or.throw
+!class A { static void h() throws Exception {} static class B { void f() { h(); } } }  =>  1:80: unreported.exception.need.to.catch.or.throw
+!class A { static void h() throws Exception {} static void f() throws Exception { h(); } }  =>  ok
+!class A { static void h() throws Exception {} static void f() throws java.io.IOException { h(); } }  =>  1:97: unreported.exception.need.to.catch.or.throw
+!class A { static void h() throws Exception {} static void f() { h(); } static void main(String[] a) {} }  =>  1:70: unreported.exception.need.to.catch.or.throw
+!class A { static void h() throws Exception {} static void f() { h(); } }  =>  1:70: unreported.exception.need.to.catch.or.throw
+!class A { static void h() throws Exception {} static void f() { new A().g(1); } void g(int x) throws Exception {} }  =>  1:82: unreported.exception.need.to.catch.or.throw
+!class A { static void h() throws Exception {} static void f() { try { h(); } catch (Exception e) {} } }  =>  ok
+!class A { static void h() throws Exception {} static void f() { try { h(); } catch (java.io.IOException e) {} } }  =>  1:76: unreported.exception.need.to.catch.or.throw
+!class A { static void h() throws Exception {} static void h(int i) {} void f() { h(1); } }  =>  ok
+!class A { static void h() throws Exception {} void f() throws Exception { try { h(); } finally { } } }  =>  ok
+!class A { static void h() throws Exception {} void f() { Object o = new Object() { void g() throws Exception { h(); } }; } }  =>  ok
+!class A { static void h() throws Exception {} void f() { Object o = new Object() { void g() { h(); } }; } }  =>  1:100: unreported.exception.need.to.catch.or.throw
+!class A { static void h() throws Exception {} void f() { Runnable r = new Runnable() { public void run() { h(); } }; } }  =>  1:113: unreported.exception.need.to.catch.or.throw
+!class A { static void h() throws Exception {} void f() { Runnable r = new Runnable() { public void run() { try { h(); } catch (Exception e) {} } }; } }  =>  ok
+!class A { static void h() throws Exception {} void f() { class L { L() { h(); } } } }  =>  1:79: unreported.exception.need.to.catch.or.throw
+!class A { static void h() throws Exception {} void f() { class L { int x = init(); int init() throws Exception { h(); return 1; } } } }  =>  1:84: unreported.exception.need.to.catch.or.throw
+!class A { static void h() throws Exception {} void f() { class L { void g() throws Exception { h(); } } } }  =>  ok
+!class A { static void h() throws Exception {} void f() { class L { void g() { h(); } } } }  =>  1:84: unreported.exception.need.to.catch.or.throw
+!class A { static void h() throws Exception {} void f() { try { h(); } catch (RuntimeException e) {} } }  =>  1:69: unreported.exception.need.to.catch.or.throw
+!class A { static void h() throws Exception {} void f() { try { h(); } finally { } } }  =>  1:69: unreported.exception.need.to.catch.or.throw
+!class A { static void h() throws Exception {} void f() { while (true) h(); } }  =>  1:76: unreported.exception.need.to.catch.or.throw
+!class A { static void h() throws java.io.IOException {} static void f() throws Exception { h(); } }  =>  ok
+!class A { static void h() {} static void f() { h(); } }  =>  ok
+!class A { static void main(String[] a) throws Exception {} }  =>  ok
+!class A { static void main(String[] a) throws RuntimeException {} }  =>  ok
+!class A { static void main(String[] a) throws String {} }  =>  1:51: prob.found.req
+!class A { static { h(); } static void h() throws Exception {} }  =>  1:25: unreported.exception.need.to.catch.or.throw
+!class A { static { throw new Exception(); } }  =>  1:15: initializer.must.be.able.to.complete.normally
+!class A { static { try { h(); } catch (Exception e) {} } static void h() throws Exception {} }  =>  ok
+!class A { void f() throws A {} }  =>  1:31: prob.found.req
+!class A { void f() throws Exception { throw new Throwable(); } }  =>  1:43: unreported.exception.need.to.catch.or.throw
+!class A { void f() throws Exception { throw new java.io.IOException(); } }  =>  ok
+!class A { void f() throws Exception { try (AutoCloseable a = null; AutoCloseable b = null) { } } }  =>  ok
+!class A { void f() throws Exception { try { throw new Exception(); } catch (java.io.IOException | Exception e) {} } }  =>  1:103: multicatch.types.must.be.disjoint
+!class A { void f() throws Exception { try { throw new java.io.IOException(); } catch (Exception e) { Object o = new Object() { void g() throws Exception { throw e; } }; } } }  =>  ok
+!class A { void f() throws Exception { try { throw new java.io.IOException(); } catch (Exception e) { throw (Exception) e; } } }  =>  ok
+!class A { void f() throws Exception { try { throw new java.io.IOException(); } catch (Exception e) { throw e; } } }  =>  ok
+!class A { void f() throws Exception { try { throw new java.io.IOException(); } catch (Throwable t) { throw t; } } }  =>  ok
+!class A { void f() throws Exception {} Runnable r = () -> f(); }  =>  1:64: unreported.exception.need.to.catch.or.throw
+!class A { void f() throws Exception {} static void g(A a) throws Exception { a.f(); } }  =>  ok
+!class A { void f() throws Exception {} static void g(A a) throws java.io.IOException { a.f(); } }  =>  1:99: unreported.exception.need.to.catch.or.throw
+!class A { void f() throws Exception, Exception {} }  =>  ok
+!class A { void f() throws Exception, java.io.IOException {} }  =>  ok
+!class A { void f() throws Integer {} }  =>  1:31: prob.found.req
+!class A { void f() throws Object {} }  =>  1:31: prob.found.req
+!class A { void f() throws RuntimeException { try { throw new java.io.IOException(); } catch (Exception e) { throw e; } } }  =>  1:113: unreported.exception.need.to.catch.or.throw
+!class A { void f() throws RuntimeException, Error {} }  =>  ok
+!class A { void f() throws RuntimeException, String {} }  =>  1:49: prob.found.req
+!class A { void f() throws String {} }  =>  1:31: prob.found.req
+!class A { void f() throws Throwable { throw new AssertionError(); } }  =>  ok
+!class A { void f() throws Throwable { throw new Exception(); } }  =>  ok
+!class A { void f() throws Throwable { throw new Throwable(); } }  =>  ok
+!class A { void f() throws Throwable, Exception {} }  =>  ok
+!class A { void f() throws int {} }  =>  1:30: expected
+!class A { void f() throws int[] {} }  =>  1:30: expected
+!class A { void f() throws java.io.FileNotFoundException { throw new java.io.IOException(); } }  =>  1:63: unreported.exception.need.to.catch.or.throw
+!class A { void f() throws java.io.FileNotFoundException { try { throw new java.io.FileNotFoundException(); } catch (Exception e) { throw e; } } }  =>  ok
+!class A { void f() throws java.io.IOException { try { throw new java.io.FileNotFoundException(); } catch (Exception e) { throw e; } } }  =>  ok
+!class A { void f() throws java.io.IOException { try { throw new java.io.IOException(); } catch (Exception e) { Object o = new Object() { void g() throws java.io.IOException { throw e; } }; } } }  =>  ok
+!class A { void f() throws java.io.IOException { try { throw new java.io.IOException(); } catch (Exception e) { Object o = new Object() { void g() { throw e; } }; } } }  =>  1:153: unreported.exception.need.to.catch.or.throw
+!class A { void f() throws java.io.IOException { try { throw new java.io.IOException(); } catch (Exception e) { Runnable r = () -> { throw e; }; } } }  =>  1:137: unreported.exception.need.to.catch.or.throw
+!class A { void f() throws java.io.IOException { try { throw new java.io.IOException(); } catch (Exception e) { final Exception f = e; throw f; } } }  =>  1:139: unreported.exception.need.to.catch.or.throw
+!class A { void f() throws java.io.IOException { try { throw new java.io.IOException(); } catch (Exception e) { throw (Exception) e; } } }  =>  1:116: unreported.exception.need.to.catch.or.throw
+!class A { void f() throws java.io.IOException { try { throw new java.io.IOException(); } catch (Exception e) { throw e; } } }  =>  ok
+!class A { void f() throws java.io.IOException { try { throw new java.io.IOException(); } catch (Exception e) { throw new RuntimeException(e); } } }  =>  ok
+!class A { void f() throws java.io.IOException { try { throw new java.io.IOException(); } catch (Exception e) { try { throw e; } catch (InterruptedException i) {} } } }  =>  1:133: except.never.thrown.in.try
+!class A { void f() throws java.io.IOException { try { throw new java.io.IOException(); } catch (Exception e) { try { throw e; } catch (java.io.IOException i) {} } } }  =>  ok
+!class A { void f() throws java.io.IOException { try { throw new java.io.IOException(); } catch (RuntimeException e) { throw e; } } }  =>  ok
+!class A { void f() throws java.io.IOException { try { throw new java.io.IOException(); } catch (Throwable t) { throw t; } } }  =>  ok
+!class A { void f() throws java.io.IOException { try { throw new java.io.IOException(); } catch (java.io.IOException e) { throw new java.io.IOException(); } } }  =>  ok
+!class A { void f() throws java.io.IOException { try { throw new java.io.IOException(); } catch (java.io.IOException | InterruptedException e) { throw e; } } }  =>  1:123: except.never.thrown.in.try
+!class A { void f() throws java.io.IOException { try { throw new java.io.IOException(); } finally { return; } } }  =>  ok
+!class A { void f() throws java.io.IOException {} static void g(A a) throws Exception { a.f(); } }  =>  ok
+!class A { void f() throws java.io.IOException {} void f(int x) throws Exception {} }  =>  ok
+!class A { void f() throws java.io.IOException, Exception {} }  =>  ok
+!class A { void f() throws java.io.IOException, InterruptedException { try { throw new java.io.IOException(); } catch (java.io.IOException | InterruptedException e) { throw e; } } }  =>  1:145: except.never.thrown.in.try
+!class A { void f() throws java.io.IOException, RuntimeException {} }  =>  ok
+!class A { void f() throws java.io.IOException, int {} }  =>  1:51: expected
+!class A { void f() throws java.io.IOException, java.io.IOException {} }  =>  ok
+!class A { void f() throws void {} }  =>  1:30: expected
+!class A { void f() throws {} }  =>  1:30: expected
+!class A { void f() { a: while (true) { b: while (true) { try { break a; } finally { continue b; } } } } }  =>  ok
+!class A { void f() { for (;;) { break; } int y = 2; } }  =>  ok
+!class A { void f() { for (;;) { return; } int y = 2; } }  =>  1:51: unreachable.stmt
+!class A { void f() { for (int i = 0; i < 2; i++) { try { continue; } finally { continue; } } } }  =>  ok
+!class A { void f() { for (int i = 0; i < 2; i++) { try { } finally { continue; } } } }  =>  ok
+!class A { void f() { if (false) return; int y = 2; } }  =>  ok
+!class A { void f() { if (true) return; int y = 2; } }  =>  ok
+!class A { void f() { int x = 1; try { x = 2; } catch (RuntimeException e) { x = 3; } finally { x = 4; } } void g() { try { } catch (Exception e) { } } }  =>  ok
+!class A { void f() { outer: try { break outer; } finally { } } }  =>  ok
+!class A { void f() { outer: try { } catch (RuntimeException e) { break outer; } } }  =>  ok
+!class A { void f() { outer: try { } catch (RuntimeException e) { } while (true) { continue outer; } } }  =>  1:87: undef.label
+!class A { void f() { outer: try { } finally { break outer; } } }  =>  ok
+!class A { void f() { outer: try { } finally { } } }  =>  ok
+!class A { void f() { outer: while (true) { try { break outer; } finally { } } } }  =>  ok
+!class A { void f() { outer: while (true) { try { continue outer; } finally { } } } }  =>  ok
+!class A { void f() { outer: while (true) { try { } finally { break outer; } } } }  =>  ok
+!class A { void f() { outer: while (true) { try { } finally { continue outer; } } } }  =>  ok
+!class A { void f() { outer: { try { break outer; } finally { } } } }  =>  ok
+!class A { void f() { return; int y = 2; } }  =>  1:38: unreachable.stmt
+!class A { void f() { throw new RuntimeException(); int y = 2; } }  =>  1:60: unreachable.stmt
+!class A { void f() { throw new RuntimeException(); throw new Error(); } }  =>  1:56: unreachable.stmt
+!class A { void f() { throw new Throwable(); } }  =>  1:26: unreported.exception.need.to.catch.or.throw
+!class A { void f() { try (AutoCloseable a = null; AutoCloseable b = null) { } catch (Exception e) {} } }  =>  ok
+!class A { void f() { try (java.io.StringReader r = null) { r = null; int x = "a"; } } }  =>  1:64: try.resource.may.not.be.assigned
+!class A { void f() { try (java.io.StringReader r = null) { } catch (java.io.IOException e) { } } }  =>  1:66: except.never.thrown.in.try
+!class A { void f() { try { g(); } catch (Exception e) {} } void g() throws java.io.IOException {} }  =>  ok
+!class A { void f() { try { g(); } catch (Throwable t) {} } void g() throws java.io.IOException {} }  =>  ok
+!class A { void f() { try { g(); } catch (java.io.FileNotFoundException e) {} } void g() throws java.io.IOException {} }  =>  1:33: unreported.exception.need.to.catch.or.throw
+!class A { void f() { try { g(); } catch (java.io.IOException e) {} } void g() throws Exception {} }  =>  1:33: unreported.exception.need.to.catch.or.throw
+!class A { void f() { try { int x = 1; } catch (Exception e) { e.printStackTrace(); } } }  =>  ok
+!class A { void f() { try { int x = 1; } catch (Exception e) { throw new RuntimeException(); } int y = 2; } }  =>  ok
+!class A { void f() { try { new java.io.FileInputStream("x"); } catch (java.io.FileNotFoundException e) {} } }  =>  ok
+!class A { void f() { try { new java.io.FileInputStream("x"); } catch (java.io.IOException e) {} } }  =>  ok
+!class A { void f() { try { return; } catch (RuntimeException e) { return; } int y = 2; } }  =>  1:85: unreachable.stmt
+!class A { void f() { try { return; } catch (RuntimeException e) { while (true) { } } int x = 1; } }  =>  1:94: unreachable.stmt
+!class A { void f() { try { return; } finally { return; } } }  =>  ok
+!class A { void f() { try { return; } finally { while (true) { } } } }  =>  ok
+!class A { void f() { try { return; } finally { } int x = 1; } }  =>  1:58: unreachable.stmt
+!class A { void f() { try { throw new InterruptedException(); } catch (InterruptedException | java.io.IOException e) { } } }  =>  1:105: except.never.thrown.in.try
+!class A { void f() { try { throw new InterruptedException(); } catch (java.io.IOException e) { } } }  =>  1:68: except.never.thrown.in.try
+!class A { void f() { try { throw new InterruptedException(); } catch (java.io.IOException | InterruptedException e) { } } }  =>  1:82: except.never.thrown.in.try
+!class A { void f() { try { throw new InterruptedException(); } catch (java.io.IOException | RuntimeException e) { } } }  =>  1:82: except.never.thrown.in.try
+!class A { void f() { try { throw new Object(); } catch (Exception e) { } } }  =>  1:32: prob.found.req
+!class A { void f() { try { throw new RuntimeException(); } catch (Exception e) { e = null; } } }  =>  ok
+!class A { void f() { try { throw new RuntimeException(); } catch (Exception e) { throw e; } } }  =>  ok
+!class A { void f() { try { throw new RuntimeException(); } catch (RuntimeException e) { return; } int y = 2; } }  =>  1:107: unreachable.stmt
+!class A { void f() { try { throw new RuntimeException(); } catch (RuntimeException | Error e) { throw e; } } }  =>  ok
+!class A { void f() { try { throw new RuntimeException(); } catch (java.io.IOException e) {} catch (RuntimeException e) {} } }  =>  1:64: except.never.thrown.in.try
+!class A { void f() { try { throw new RuntimeException(); } finally { continue; } } }  =>  1:74: cont.outside.loop
+!class A { void f() { try { throw new RuntimeException(); } finally { return; } } }  =>  ok
+!class A { void f() { try { throw new RuntimeException(); } finally { } } }  =>  ok
+!class A { void f() { try { throw new java.io.FileNotFoundException(); } catch (java.io.FileNotFoundException e) {} catch (java.io.IOException | InterruptedException e) {} } }  =>  1:149: except.never.thrown.in.try
+!class A { void f() { try { throw new java.io.FileNotFoundException(); } catch (java.io.IOException e) {} catch (java.io.FileNotFoundException e) {} } }  =>  1:110: except.already.caught
+!class A { void f() { try { throw new java.io.IOException() {}; } catch (java.io.IOException e) { } } }  =>  ok
+!class A { void f() { try { throw new java.io.IOException(); } catch (Error e) { } } }  =>  1:32: unreported.exception.need.to.catch.or.throw
+!class A { void f() { try { throw new java.io.IOException(); } catch (Error e) {} catch (Throwable e) {} } }  =>  ok
+!class A { void f() { try { throw new java.io.IOException(); } catch (Exception e) { throw (Exception) e; } } }  =>  1:89: unreported.exception.need.to.catch.or.throw
+!class A { void f() { try { throw new java.io.IOException(); } catch (Exception e) { throw e; } } void g() { int y = "a"; } }  =>  1:121: prob.found.req
+!class A { void f() { try { throw new java.io.IOException(); } catch (Exception e) { throw e; } } }  =>  1:89: unreported.exception.need.to.catch.or.throw
+!class A { void f() { try { throw new java.io.IOException(); } catch (Exception e) { } } }  =>  ok
+!class A { void f() { try { throw new java.io.IOException(); } catch (Exception e) {} catch (Throwable e) {} } }  =>  ok
+!class A { void f() { try { throw new java.io.IOException(); } catch (Exception e) {} catch (Throwable t) {} } }  =>  ok
+!class A { void f() { try { throw new java.io.IOException(); } catch (Exception e) {} catch (java.io.IOException e) {} } }  =>  1:90: except.already.caught
+!class A { void f() { try { throw new java.io.IOException(); } catch (NullPointerException e) { } } }  =>  1:32: unreported.exception.need.to.catch.or.throw
+!class A { void f() { try { throw new java.io.IOException(); } catch (RuntimeException e) { } catch (java.io.IOException e) { } } }  =>  ok
+!class A { void f() { try { throw new java.io.IOException(); } catch (RuntimeException e) {} catch (java.io.IOException e) {} } }  =>  ok
+!class A { void f() { try { throw new java.io.IOException(); } catch (RuntimeException | Error e) { throw e; } } }  =>  1:32: unreported.exception.need.to.catch.or.throw
+!class A { void f() { try { throw new java.io.IOException(); } catch (Throwable e) { } } }  =>  ok
+!class A { void f() { try { throw new java.io.IOException(); } catch (Throwable e) {} catch (Error e) {} } }  =>  1:90: except.already.caught
+!class A { void f() { try { throw new java.io.IOException(); } catch (Throwable t) {} catch (Exception e) {} } }  =>  1:90: except.already.caught
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.FileNotFoundException e) { } } }  =>  1:32: unreported.exception.need.to.catch.or.throw
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.FileNotFoundException | InterruptedException e) {} } }  =>  1:106: except.never.thrown.in.try
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException e) { Object o = e; } } }  =>  ok
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException e) { RuntimeException r = e; } } }  =>  1:120: prob.found.req
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException e) { String m = e.getMessage(); } } }  =>  ok
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException e) { Throwable t = e; } } }  =>  ok
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException e) { e = null; } int z = 1; } }  =>  ok
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException e) { for (String e : new String[0]) {} } } }  =>  1:111: already.defined
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException e) { for (int e = 0; e < 1; e++) {} } } }  =>  1:108: already.defined
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException e) { int e = 1; } } }  =>  1:103: already.defined
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException e) { throw new RuntimeException(); } } }  =>  ok
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException e) { throw new java.io.IOException(); } } }  =>  1:99: unreported.exception.need.to.catch.or.throw
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException e) { try { } catch (Exception e2) { } } } }  =>  ok
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException e) { try { } catch (Exception x) { int y = e.hashCode(); } } } }  =>  ok
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException e) { } catch (InterruptedException e) { } } }  =>  1:101: except.never.thrown.in.try
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException e) { } catch (RuntimeException e) { } } }  =>  ok
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException e) { } catch (java.io.IOException | InterruptedException e) { } } }  =>  1:115: except.already.caught
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException e) { } e.getMessage(); } }  =>  1:101: cant.resolve.location
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException e) { } } void g() { Object e = null; } }  =>  ok
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException e) {} catch (Exception e) {} } }  =>  ok
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException e) {} catch (java.io.FileNotFoundException e) {} } }  =>  1:100: except.already.caught
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException e) {} catch (java.io.IOException e) {} } }  =>  1:100: except.already.caught
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException | InterruptedException e) { e.getCause(); } } }  =>  1:96: except.never.thrown.in.try
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException | InterruptedException e) { e.getMessage(); } } }  =>  1:96: except.never.thrown.in.try
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException | InterruptedException e) { int x = e; } } }  =>  1:130: prob.found.req
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException | InterruptedException e) { throw e; } } }  =>  1:96: except.never.thrown.in.try
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException | InterruptedException e) { } } }  =>  1:96: except.never.thrown.in.try
+!class A { void f() { try { throw new java.io.IOException(); } catch (java.io.IOException | InterruptedException e) {} catch (java.io.FileNotFoundException e) {} } }  =>  1:96: except.never.thrown.in.try
+!class A { void f() { try { throw new java.io.IOException(); } finally { return; } } }  =>  ok
+!class A { void f() { try { throw new java.io.IOException(); } finally { } } }  =>  1:32: unreported.exception.need.to.catch.or.throw
+!class A { void f() { try { while (true) { } } finally { } int x = 1; } }  =>  1:67: unreachable.stmt
+!class A { void f() { try { } catch (Exception e) { } finally { } } }  =>  ok
+!class A { void f() { try { } catch (RuntimeException e) { while (true) { } } int x = 1; } }  =>  ok
+!class A { void f() { try { } catch (RuntimeException e) { } int y = 2; } }  =>  ok
+!class A { void f() { try { } catch (String e) { } } int g() { return "a"; } }  =>  1:41: prob.found.req
+!class A { void f() { try { } catch (java.io.IOException e) { } try { } catch (InterruptedException e) { } } }  =>  1:34: except.never.thrown.in.try
+!class A { void f() { try { } finally { break; } } int g() { return "a"; } }  =>  1:44: break.outside.switch.loop
+!class A { void f() { try { } finally { break; } } }  =>  1:44: break.outside.switch.loop
+!class A { void f() { try { } finally { continue; } } }  =>  1:44: cont.outside.loop
+!class A { void f() { try { } finally { return; } int x = 1; } int g() { return "x"; } }  =>  1:84: prob.found.req
+!class A { void f() { try { } finally { return; } int x = 1; } }  =>  1:58: unreachable.stmt
+!class A { void f() { try { } finally { throw new RuntimeException(); } int x = 1; } }  =>  1:80: unreachable.stmt
+!class A { void f() { try { } finally { while (true) { } } int x = 1; } }  =>  1:67: unreachable.stmt
+!class A { void f() { try { } finally { } return; } }  =>  ok
+!class A { void f() { try { } finally { } while (true) { } } }  =>  ok
+!class A { void f() { while (true) { continue; } int y = 2; } }  =>  1:57: unreachable.stmt
+!class A { void f() { while (true) { return; } int y = 2; } }  =>  1:55: unreachable.stmt
+!class A { void f() { while (true) { try { break; } finally { break; } } } }  =>  ok
+!class A { void f() { while (true) { try { throw new RuntimeException(); } finally { break; } } } }  =>  ok
+!class A { void f() { while (true) { try { } finally { break; } } int x = 1; } }  =>  ok
+!class A { void f() { while (true) { try { } finally { break; } } } }  =>  ok
+!class A { void f() { while (true) { try { } finally { return; } } } }  =>  ok
+!class A { void f() { while (true) { } int y = 2; } }  =>  1:47: unreachable.stmt
+!class A { void f() { { return; } int y = 2; } }  =>  1:42: unreachable.stmt
+!class A { void f(AutoCloseable c) { try { } catch (AutoCloseable x) { } } }  =>  1:56: prob.found.req
+!class A { void f(boolean b) { if (b) return; else return; int y = 2; } }  =>  1:67: unreachable.stmt
+!class A { void f(boolean b) { while (b) { return; } int y = 2; } }  =>  ok
+!class A { { h(); } static void h() throws Exception {} }  =>  1:18: unreported.exception.need.to.catch.or.throw
+!class A { { throw new Exception(); } }  =>  1:15: initializer.must.be.able.to.complete.normally
+!class B { B() throws Exception {} } class A extends B { A() throws Exception { super(); } }  =>  ok
+!class B { B() throws Exception {} } class A extends B { A() { super(); } }  =>  1:76: unreported.exception.need.to.catch.or.throw
+!class B { B() throws Exception {} } class A extends B { A() {} }  =>  1:69: unreported.exception.need.to.catch.or.throw
+!class B { B() throws Exception {} } class A extends B { }  =>  1:37: unreported.exception.default.constructor
+!class B { B() throws Exception {} } class A { void f() throws Exception { B b = new B() {}; } }  =>  ok
+!class B { B() throws Exception {} } class A { void f() { B b = new B() {}; } }  =>  1:68: unreported.exception.need.to.catch.or.throw
+!class B { B() throws RuntimeException {} } class A extends B { }  =>  ok
+!class B { final void f() throws java.io.IOException {} } class A extends B { void f() {} }  =>  1:87: override.meth
+!class B { private void f() throws Exception {} } class A extends B { void f() throws Throwable {} }  =>  ok
+!class B { static void f() throws Exception {} } class A extends B { static void f() throws java.io.IOException {} }  =>  ok
+!class B { static void f() throws java.io.IOException {} } class A extends B { static void f() throws Exception {} }  =>  1:95: override.meth.doesnt.throw
+!class B { static void f() throws java.io.IOException {} } class A extends B { static void f() throws java.io.IOException {} }  =>  ok
+!class B { static void f() throws java.io.IOException {} } class A extends B { static void f() {} }  =>  ok
+!class B { static void f() {} } class A extends B { static void f() throws RuntimeException {} }  =>  ok
+!class B { static void f() {} } class A extends B { static void f() throws java.io.IOException {} }  =>  1:68: override.meth.doesnt.throw
+!class B { static void f() {} } class A extends B { void f() {} }  =>  1:61: override.meth
+!class B { void f() throws Error {} } class A extends B { void f() throws Throwable {} }  =>  1:67: override.meth.doesnt.throw
+!class B { void f() throws Exception {} } class A extends B { void f() throws RuntimeException {} }  =>  ok
+!class B { void f() throws Exception {} } class A extends B { void f() throws Throwable {} }  =>  1:71: override.meth.doesnt.throw
+!class B { void f() throws Exception {} } class A extends B { void f() throws java.io.IOException {} void g() { Runnable r = () -> f(); } }  =>  1:136: unreported.exception.need.to.catch.or.throw
+!class B { void f() throws Exception {} } class A extends B { void f() throws java.io.IOException {} }  =>  ok
+!class B { void f() throws Exception {} } class A extends B { void f() {} }  =>  ok
+!class B { void f() throws RuntimeException {} } class A extends B { void f() throws Exception {} }  =>  1:78: override.meth.doesnt.throw
+!class B { void f() throws Throwable {} } class A extends B { void f() throws Exception {} }  =>  ok
+!class B { void f() throws java.io.IOException {} } class A extends B { @Override void f() throws Exception {} }  =>  1:91: override.meth.doesnt.throw
+!class B { void f() throws java.io.IOException {} } class A extends B { @Override void f() throws RuntimeException {} }  =>  ok
+!class B { void f() throws java.io.IOException {} } class A extends B { void f() throws Error {} }  =>  ok
+!class B { void f() throws java.io.IOException {} } class A extends B { void f() throws Exception {} }  =>  1:81: override.meth.doesnt.throw
+!class B { void f() throws java.io.IOException {} } class A extends B { void f() throws RuntimeException {} }  =>  ok
+!class B { void f() throws java.io.IOException {} } class A extends B { void f() throws java.io.FileNotFoundException {} }  =>  ok
+!class B { void f() throws java.io.IOException {} } class A extends B { void f() throws java.io.IOException, InterruptedException {} }  =>  1:81: override.meth.doesnt.throw
+!class B { void f() {} } class A extends B { static void f() {} }  =>  1:61: override.static
+!class B { void f() {} } class A extends B { void f() throws Error {} }  =>  ok
+!class B { void f() {} } class A extends B { void f() throws RuntimeException {} }  =>  ok
+!class B { void f() {} } class A extends B { void f() throws java.io.IOException {} }  =>  1:54: override.meth.doesnt.throw
+!class B<T extends Exception> { void f() throws T {} } class A extends B<java.io.IOException> { void f() throws Exception {} }  =>  1:105: override.meth.doesnt.throw
+!class B<T extends Exception> { void f() throws T {} } class A extends B<java.io.IOException> { void f() throws java.io.IOException {} }  =>  ok
+!class B<T extends Exception> { void f() throws T {} } class A extends B<java.io.IOException> { void f() {} }  =>  ok
+!class B<T extends Exception> { void f() throws T {} } class A<U extends Exception> extends B<U> { void f() throws Exception {} }  =>  ok
+!class B<T extends Exception> { void f() throws T {} } class A<U extends Exception> extends B<U> { void f() throws U {} }  =>  ok
+!class B<T> { void f() throws Exception {} } class A extends B<String> { void f() {} }  =>  ok
+!class B<T> { void f() throws Exception {} } class A<T> extends B<T> { void f() throws java.io.IOException {} }  =>  ok
+!interface F { void run() throws Exception; } class A { static <E extends java.io.IOException> void f() throws E {} F r = A::f; }  =>  ok
+!interface F { void run() throws Exception; } class A { static void f() { F r = () -> h(); } static void h() throws Exception {} }  =>  ok
+!interface F { void run() throws Exception; } class A { static void f() { F r = () -> h(); } static void h() {} }  =>  ok
+!interface F { void run() throws Exception; } class A { static void f() { F r = A::h; } static void h() throws Exception {} }  =>  ok
+!interface F { void run() throws Exception; } class A { static void f() { Runnable r = A::h; } static void h() throws Exception {} }  =>  1:91: incompatible.thrown.types.in.mref
+!interface F { void run() throws Exception; } class A { static void h() throws Exception {} F r = () -> h(); }  =>  ok
+!interface F { void run() throws Exception; } class A { static void h() throws Exception {} Runnable r = () -> h(); }  =>  1:116: unreported.exception.need.to.catch.or.throw
+!interface F { void run() throws Exception; } class A { void f() throws Throwable {} F r = () -> f(); }  =>  1:102: unreported.exception.need.to.catch.or.throw
+!interface F { void run() throws Exception; } class A { void f() { try { throw new java.io.IOException(); } catch (Exception e) { F r = () -> { throw e; }; } } }  =>  ok
+!interface F { void run() throws Throwable; } class A { void f() throws Exception {} F r = this::f; }  =>  ok
+!interface F { void run() throws Throwable; } class A { void f() throws Throwable {} F r = () -> f(); }  =>  ok
+!interface F { void run() throws java.io.IOException; } class A { static <E extends Exception> void f() throws E {} F r = A::f; }  =>  ok
+!interface F { void run() throws java.io.IOException; } class A { static void f() { F r = () -> h(); } static void h() throws Exception {} }  =>  1:101: unreported.exception.need.to.catch.or.throw
+!interface F { void run() throws java.io.IOException; } class A { void f() throws java.io.IOException { try { throw new java.io.IOException(); } catch (Exception e) { F r = () -> { throw e; }; } } }  =>  ok
+!interface F { void run(); } class A { static <E extends Exception> void f() throws E {} F r = A::f; }  =>  ok
+!interface I { default void f() throws Exception { A.h(); } } class A { static void h() throws Exception {} }  =>  ok
+!interface I { default void f() throws Exception {} }  =>  ok
+!interface I { default void f() throws Exception {} } class A implements I { public void f() throws Throwable {} }  =>  1:93: override.meth.doesnt.throw
+!interface I { default void f() throws Exception {} } class A implements I { public void f() throws java.io.IOException {} }  =>  ok
+!interface I { default void f() { A.h(); } } class A { static void h() throws Exception {} }  =>  1:41: unreported.exception.need.to.catch.or.throw
+!interface I { int X = A.h(); } class A { static int h() throws Exception { return 1; } }  =>  1:30: unreported.exception.need.to.catch.or.throw
+!interface I { private void f() throws Exception {} }  =>  ok
+!interface I { static void f() throws Exception { A.h(); } } class A { static void h() throws Exception {} }  =>  ok
+!interface I { static void f() throws Exception {} }  =>  ok
+!interface I { static void f() { A.h(); } } class A { static void h() throws Exception {} }  =>  1:40: unreported.exception.need.to.catch.or.throw
+!interface I { void f() throws Exception; }  =>  ok
+!interface I { void f() throws Exception; } class A implements I { public void f() throws Exception {} }  =>  ok
+!interface I { void f() throws Exception; } class A implements I { public void f() throws java.io.IOException {} }  =>  ok
+!interface I { void f() throws Exception; } class A implements I { public void f() {} }  =>  ok
+!interface I { void f() throws Exception; } interface J extends I { void f() throws Exception; }  =>  ok
+!interface I { void f() throws Exception; } interface J extends I { void f() throws java.io.IOException; }  =>  ok
+!interface I { void f() throws Exception; } interface J { void f() throws Throwable; } class A implements I, J { public void f() throws Exception {} }  =>  ok
+!interface I { void f() throws Exception; } interface J { void f() {} } class A implements I, J { public void f() {} }  =>  1:67: intf.meth.cant.have.body
+!interface I { void f() throws java.io.IOException; } abstract class A implements I { public abstract void f() throws Exception; }  =>  1:111: override.meth.doesnt.throw
+!interface I { void f() throws java.io.IOException; } abstract class A implements I { public abstract void f() throws java.io.FileNotFoundException; }  =>  ok
+!interface I { void f() throws java.io.IOException; } abstract class A implements I {}  =>  ok
+!interface I { void f() throws java.io.IOException; } class A implements I { public void f() throws Exception {} }  =>  1:93: override.meth.doesnt.throw
+!interface I { void f() throws java.io.IOException; } class A implements I { public void f() throws RuntimeException {} }  =>  ok
+!interface I { void f() throws java.io.IOException; } interface J extends I { void f() throws Exception; }  =>  1:83: override.meth.doesnt.throw
+!interface I { void f() throws java.io.IOException; } interface J { void f() throws InterruptedException; } class A implements I, J { public void f() throws java.io.IOException {} }  =>  1:150: override.meth.doesnt.throw
+!interface I { void f() throws java.io.IOException; } interface J { void f() throws InterruptedException; } class A implements I, J { public void f() throws java.io.IOException, InterruptedException {} }  =>  1:150: override.meth.doesnt.throw
+!interface I { void f() throws java.io.IOException; } interface J { void f() throws InterruptedException; } class A implements I, J { public void f() {} }  =>  ok
+!interface I { void f() throws java.io.IOException; } interface J { void f() throws java.io.FileNotFoundException; } class A implements I, J { public void f() throws java.io.FileNotFoundException {} }  =>  ok
+!interface I { void f(); } class A implements I { public void f() throws Exception {} }  =>  1:66: override.meth.doesnt.throw
+!interface I { void f(); } class A implements I { public void f() throws RuntimeException {} }  =>  ok
+!interface I { void f(); } interface J extends I { void f() throws java.io.IOException; }  =>  1:56: override.meth.doesnt.throw
+!interface S { int get() throws Exception; } class A { static int h() throws Exception { return 1; } S s = A::h; }  =>  ok
+!interface S { int get() throws java.io.IOException; } class A { static int n; static int f() throws java.io.IOException { return 1; } void g() { S s = () -> n > 0 ? f() : 2; } }  =>  ok
+final int x = 1; try { x = 2; } catch (RuntimeException e) { }  =>  2:24: cant.assign.val.to.var
+final int x; if (args.length > 0) { x = 1; } else { x = 2; } System.out.println(x);  =>  ok
+final int x; try { System.out.println(); } finally { x = 1; }  =>  ok
+final int x; try { x = 1; } catch (Exception e) { throw new RuntimeException(); } System.out.println(x);  =>  ok
+final int x; try { x = 1; } catch (RuntimeException e) { throw e; } System.out.println(x);  =>  ok
+final int x; try { x = 1; } catch (RuntimeException e) { x = 2; }  =>  2:58: var.might.already.be.assigned
+final int x; try { x = 1; } catch (RuntimeException e) { x = 2; } System.out.println(x);  =>  2:58: var.might.already.be.assigned
+final int x; try { x = 1; } catch (RuntimeException e) { } System.out.println(x);  =>  2:79: var.might.not.have.been.initialized
+final int x; try { x = 1; } finally { x = 2; }  =>  2:39: var.might.already.be.assigned
+final int x; try { x = 1; } finally { } System.out.println(x);  =>  ok
+final java.io.StringReader r = new java.io.StringReader("x"); try (r) { }  =>  ok
+for (int i = 0; i < 1; i++) { try { } catch (Exception i) { } }  =>  2:56: already.defined
+int e = 0; try { } catch (Exception e) { }  =>  2:37: already.defined
+int x = 1; try { System.out.println(x); x = 2; } catch (RuntimeException e) { System.out.println(x); }  =>  ok
+int x = 1; try { x = 2; } catch (RuntimeException e) { x = 3; } finally { x = 4; } System.out.println(x);  =>  ok
+int x; try { System.out.println(x); } finally { x = 1; }  =>  2:33: var.might.not.have.been.initialized
+int x; try { if (args.length > 0) x = 1; else throw new RuntimeException(); } catch (RuntimeException e) { x = 2; } System.out.println(x);  =>  ok
+int x; try { if (args.length > 0) x = 1; } catch (RuntimeException e) { x = 2; } System.out.println(x);  =>  2:101: var.might.not.have.been.initialized
+int x; try { throw new RuntimeException(); } catch (RuntimeException e) { x = 1; } System.out.println(x);  =>  ok
+int x; try { throw new RuntimeException(); } catch (RuntimeException e) { } System.out.println(x);  =>  2:96: var.might.not.have.been.initialized
+int x; try { throw new RuntimeException(); } finally { x = 1; } System.out.println(x);  =>  2:65: unreachable.stmt
+int x; try { try { x = 1; } finally { } } finally { System.out.println(x); }  =>  2:72: var.might.not.have.been.initialized
+int x; try { x = 1; } catch (Exception e) { return; } System.out.println(x);  =>  ok
+int x; try { x = 1; } catch (Exception e) { throw e; } System.out.println(x);  =>  ok
+int x; try { x = 1; } catch (Exception e) { } System.out.println(x);  =>  2:66: var.might.not.have.been.initialized
+int x; try { x = 1; } catch (Exception e) { } finally { x = 3; } System.out.println(x);  =>  ok
+int x; try { x = 1; } catch (Exception e) { } finally { } System.out.println(x);  =>  2:78: var.might.not.have.been.initialized
+int x; try { x = 1; } catch (RuntimeException e) { System.out.println(x); }  =>  2:71: var.might.not.have.been.initialized
+int x; try { x = 1; } catch (RuntimeException e) { return; } System.out.println(x);  =>  ok
+int x; try { x = 1; } catch (RuntimeException e) { x = 2; } System.out.println(x);  =>  ok
+int x; try { x = 1; } catch (RuntimeException e) { x = 2; } catch (Error e) { x = 3; } System.out.println(x);  =>  ok
+int x; try { x = 1; } catch (RuntimeException e) { x = 2; } catch (Error e) { } System.out.println(x);  =>  2:100: var.might.not.have.been.initialized
+int x; try { x = 1; } catch (RuntimeException e) { x = 2; } finally { int y = x; }  =>  2:79: var.might.not.have.been.initialized
+int x; try { x = 1; } catch (RuntimeException e) { x = 2; } finally { x = 3; } System.out.println(x);  =>  ok
+int x; try { x = 1; } catch (RuntimeException e) { } System.out.println(x);  =>  2:73: var.might.not.have.been.initialized
+int x; try { x = 1; } finally { System.out.println(x); }  =>  2:52: var.might.not.have.been.initialized
+int x; try { x = 1; } finally { return; } System.out.println(x);  =>  2:43: unreachable.stmt
+int x; try { x = 1; } finally { throw new RuntimeException(); } System.out.println(x);  =>  2:65: unreachable.stmt
+int x; try { x = 1; } finally { try { System.out.println(x); } catch (RuntimeException e) {} }  =>  2:58: var.might.not.have.been.initialized
+int x; try { x = 1; } finally { } System.out.println(x);  =>  ok
+int x; try { } catch (RuntimeException e) { x = 1; } System.out.println(x);  =>  2:73: var.might.not.have.been.initialized
+java.io.StringReader r = new java.io.StringReader("x"); r = null; try (r) { }  =>  2:72: try.with.resources.expr.effectively.final.var
+java.io.StringReader r = new java.io.StringReader("x"); try (r) { r = null; }  =>  2:62: try.with.resources.expr.effectively.final.var
+java.io.StringReader r = new java.io.StringReader("x"); try (r) { }  =>  ok
+java.io.StringReader r = null; r = new java.io.StringReader("x"); try (r) { }  =>  2:72: try.with.resources.expr.effectively.final.var
+throw "boom";  =>  2:1: prob.found.req
+throw 'c';  =>  2:1: prob.found.req
+throw (RuntimeException) null;  =>  ok
+throw 1.5;  =>  2:1: prob.found.req
+throw 1;  =>  2:1: prob.found.req
+throw args.length > 0 ? new Exception() : new RuntimeException();  =>  2:1: unreported.exception.need.to.catch.or.throw
+throw args.length > 0 ? new RuntimeException() : new Error();  =>  2:1: unreported.exception.need.to.catch.or.throw
+throw args.length > 0 ? null : new RuntimeException();  =>  ok
+throw new AssertionError();  =>  ok
+throw new CloneNotSupportedException();  =>  2:1: unreported.exception.need.to.catch.or.throw
+throw new Error() {};  =>  ok
+throw new Error();  =>  ok
+throw new Exception() {};  =>  2:1: unreported.exception.need.to.catch.or.throw
+throw new Exception();  =>  2:1: unreported.exception.need.to.catch.or.throw
+throw new InterruptedException();  =>  2:1: unreported.exception.need.to.catch.or.throw
+throw new Object();  =>  2:1: prob.found.req
+throw new ReflectiveOperationException();  =>  2:1: unreported.exception.need.to.catch.or.throw
+throw new RuntimeException() {};  =>  ok
+throw new RuntimeException();  =>  ok
+throw new StackOverflowError();  =>  ok
+throw new Throwable() { };  =>  2:1: unreported.exception.need.to.catch.or.throw
+throw new Throwable();  =>  2:1: unreported.exception.need.to.catch.or.throw
+throw new int[0];  =>  2:1: prob.found.req
+throw new java.io.FileNotFoundException();  =>  2:1: unreported.exception.need.to.catch.or.throw
+throw new java.io.IOException();  =>  2:1: unreported.exception.need.to.catch.or.throw
+throw new java.util.ConcurrentModificationException();  =>  ok
+throw new java.util.NoSuchElementException();  =>  ok
+throw null;  =>  ok
+throw switch (args.length) { default -> new Exception(); };  =>  2:1: unreported.exception.need.to.catch.or.throw
+throw switch (args.length) { default -> new RuntimeException(); };  =>  ok
+throw true;  =>  2:1: prob.found.req
+try ((AutoCloseable) null) { }  =>  2:6: try.with.resources.expr.needs.var
+try () { }  =>  2:6: illegal.start.of.expr
+try (;) { }  =>  2:6: illegal.start.of.expr
+try (AutoCloseable a = null) { throw new Exception(); } catch (Exception e) {}  =>  ok
+try (AutoCloseable a = null) { }  =>  2:20: unreported.exception.implicit.close
+try (AutoCloseable a = null) { } catch (RuntimeException e) {}  =>  2:20: unreported.exception.implicit.close
+try (AutoCloseable a = null; AutoCloseable b = null) { }  =>  2:20: unreported.exception.implicit.close
+try (Object o = null) { }  =>  2:13: prob.found.req
+try (String s = "x") { }  =>  2:13: prob.found.req
+try (final java.io.StringReader r = null) { }  =>  ok
+try (final var r = new java.io.StringReader("x")) { }  =>  ok
+try (int x = 1) { }  =>  2:10: prob.found.req
+try (java.io.Closeable c = null) { }  =>  2:24: unreported.exception.implicit.close
+try (java.io.FileInputStream r = new java.io.FileInputStream("x")) { }  =>  2:34: unreported.exception.need.to.catch.or.throw
+try (java.io.StringReader r = null) { Runnable x = () -> { int y = r.hashCode(); }; }  =>  ok
+try (java.io.StringReader r = null) { for (String r = ""; ; ) {} }  =>  2:51: already.defined
+try (java.io.StringReader r = null) { int r = 1; }  =>  2:43: already.defined
+try (java.io.StringReader r = null) { throw new java.io.IOException(); } catch (java.io.IOException e) { }  =>  ok
+try (java.io.StringReader r = null) { try { r.close(); } catch (Exception e) {} }  =>  ok
+try (java.io.StringReader r = null) { }  =>  ok
+try (java.io.StringReader r = null) { } catch (Exception e) { }  =>  ok
+try (java.io.StringReader r = null) { } catch (Exception r) { }  =>  ok
+try (java.io.StringReader r = null) { } catch (java.io.IOException e) { }  =>  2:41: except.never.thrown.in.try
+try (java.io.StringReader r = null) { } finally { int r = 1; }  =>  ok
+try (java.io.StringReader r = null, s = null) { }  =>  2:35: expected
+try (java.io.StringReader r = null; java.io.StringReader s = null) { }  =>  ok
+try (java.io.StringReader r = null; r) { }  =>  ok
+try (java.io.StringReader r = null;) { }  =>  ok
+try (java.io.StringReader[] r = null) { }  =>  2:29: prob.found.req
+try (java.util.function.Function<String, String> f = x -> x) { }  =>  2:50: prob.found.req
+try (new java.io.StringReader("x")) { }  =>  2:6: try.with.resources.expr.needs.var
+try (null) { }  =>  2:6: try.with.resources.expr.needs.var
+try (var r = (AutoCloseable) null) { }  =>  2:10: unreported.exception.implicit.close
+try (var r = (java.io.Closeable) null) { }  =>  2:10: unreported.exception.implicit.close
+try (var r = (java.io.StringReader) null) { }  =>  ok
+try (var r = new java.io.StringReader("x")) { }  =>  ok
+try (var r = new java.io.StringReader("x")) { } catch (java.io.IOException e) {}  =>  2:49: except.never.thrown.in.try
+try (var r = new java.io.StringReader("x"); var s = new java.io.StringReader("y")) { }  =>  ok
+try (var s = "x") { }  =>  2:10: prob.found.req
+try (var s = (AutoCloseable) null) { }  =>  2:10: unreported.exception.implicit.close
+try { int x = 1; }  =>  2:1: try.without.catch.finally.or.resource.decls
+try { int x = 1; } catch (IllegalStateException e) { }  =>  ok
+try { throw (RuntimeException) null; } catch (java.io.IOException e) { }  =>  2:40: except.never.thrown.in.try
+try { throw new Error(); } catch (Exception e) { }  =>  ok
+try { throw new Exception(); } catch (Exception e) { }  =>  ok
+try { throw new Exception(); } catch (RuntimeException e) { }  =>  2:7: unreported.exception.need.to.catch.or.throw
+try { throw new Exception(); } catch (Throwable t) { }  =>  ok
+try { throw new RuntimeException(); }  =>  2:1: try.without.catch.finally.or.resource.decls
+try { throw new RuntimeException(); } catch (Runnable r) { }  =>  2:46: prob.found.req
+try { throw new RuntimeException(); } catch (RuntimeException e) { Runnable r = () -> { e = null; }; }  =>  2:89: cant.ref.non.effectively.final.var
+try { throw new RuntimeException(); } catch (RuntimeException e) { e = new RuntimeException(); }  =>  ok
+try { throw new RuntimeException(); } catch (RuntimeException e) { e = null; }  =>  ok
+try { throw new RuntimeException(); } catch (RuntimeException | Error e) { }  =>  ok
+try { throw new Throwable(); } catch (Exception e) { }  =>  2:7: unreported.exception.need.to.catch.or.throw
+try { throw new java.io.IOException(); } catch (Error e) { }  =>  2:7: unreported.exception.need.to.catch.or.throw
+try { throw new java.io.IOException(); } catch (Exception e) { }  =>  ok
+try { throw new java.io.IOException(); } catch (Exception | java.io.IOException e) { }  =>  2:68: multicatch.types.must.be.disjoint
+try { throw new java.io.IOException(); } catch (RuntimeException e) { }  =>  2:7: unreported.exception.need.to.catch.or.throw
+try { throw new java.io.IOException(); } catch (Throwable t) { }  =>  ok
+try { throw new java.io.IOException(); } catch (java.io.FileNotFoundException e) { }  =>  2:7: unreported.exception.need.to.catch.or.throw
+try { throw new java.io.IOException(); } catch (java.io.FileNotFoundException | java.io.IOException e) { }  =>  2:88: multicatch.types.must.be.disjoint
+try { throw new java.io.IOException(); } catch (java.io.IOException e) { }  =>  ok
+try { throw new java.io.IOException(); } catch (java.io.IOException | Error e) { }  =>  ok
+try { throw new java.io.IOException(); } catch (java.io.IOException | RuntimeException e) { e = null; }  =>  2:93: multicatch.parameter.may.not.be.assigned
+try { throw new java.io.IOException(); } catch (java.io.IOException | String e) { }  =>  2:71: prob.found.req
+try { throw new java.io.IOException(); } catch (java.io.IOException | java.io.FileNotFoundException e) { }  =>  2:78: multicatch.types.must.be.disjoint
+try { throw null; } catch (Exception e) { }  =>  ok
+try { throw null; } catch (RuntimeException e) { }  =>  ok
+try { throw null; } catch (java.io.IOException e) { }  =>  2:21: except.never.thrown.in.try
+try { }  =>  2:1: try.without.catch.finally.or.resource.decls
+try { } catch (AutoCloseable c) { }  =>  2:16: prob.found.req
+try { } catch (Error e) { }  =>  ok
+try { } catch (Exception e) { Object x = new Object() { int e; }; }  =>  ok
+try { } catch (Exception e) { Runnable r = (e) -> { }; }  =>  2:45: already.defined
+try { } catch (Exception e) { String s = e.getMessage(); }  =>  ok
+try { } catch (Exception e) { class L { int e; } }  =>  ok
+try { } catch (Exception e) { e = new RuntimeException(); }  =>  ok
+try { } catch (Exception e) { e = null; }  =>  ok
+try { } catch (Exception e) { e.foo(); }  =>  2:32: cant.resolve.location.args
+try { } catch (Exception e) { int e = 0; }  =>  2:35: already.defined
+try { } catch (Exception e) { }  =>  ok
+try { } catch (Exception e) { } catch (Error e) { }  =>  ok
+try { } catch (Exception e) { } catch (Exception e) { }  =>  2:33: except.already.caught
+try { } catch (Exception e) { } int e = 0;  =>  ok
+try { } catch (Exception | Throwable e) { }  =>  2:28: multicatch.types.must.be.disjoint
+try { } catch (Integer x) { }  =>  2:16: prob.found.req
+try { } catch (Object o) { }  =>  2:16: prob.found.req
+try { } catch (ReflectiveOperationException e) { }  =>  2:9: except.never.thrown.in.try
+try { } catch (RuntimeException e) { }  =>  ok
+try { } catch (RuntimeException e) { } finally { }  =>  ok
+try { } catch (RuntimeException | Error e) { }  =>  ok
+try { } catch (RuntimeException | Exception e) { }  =>  2:35: multicatch.types.must.be.disjoint
+try { } catch (String s) { }  =>  2:16: prob.found.req
+try { } catch (Throwable t) { }  =>  ok
+try { } catch (int x) { }  =>  2:16: type.found.req
+try { } catch (java.io.FileNotFoundException e) { }  =>  2:9: except.never.thrown.in.try
+try { } catch (java.io.IOException e) { }  =>  2:9: except.never.thrown.in.try
+try { } catch (java.io.IOException | RuntimeException e) { }  =>  2:23: except.never.thrown.in.try
+try { } catch (java.io.IOException | String e) { }  =>  2:38: prob.found.req
+try { } catch (java.io.IOException | java.io.IOException e) { }  =>  2:45: multicatch.types.must.be.disjoint
+try { } finally { }  =>  ok
+try { } finally { } finally { }  =>  2:21: finally.without.try
+void f() { int x; try { x = 1; } catch (RuntimeException e) { return; } System.out.println(x); }  =>  2:1: illegal.start.of.expr
+!class A { static void t() throws Exception {} static int a = q(1); static int q(int i) throws Exception { return i; } static class N { static int z = q(2); void m() { t(); } } class I { int y = q(3); void m2() { t(); } } { t(); } static { t(); } int b = q(4); void k() { t(); } A() { t(); } A(int i) { this(); t(); } }  =>  1:156: unreported.exception.need.to.catch.or.throw
+!class A { static void t() throws Exception {} void k() { t(); class L { void z() { t(); } } t(); } class I { void m2() { t(); } } static class N { void m() { t(); } } interface J { default void w() { t(); } } }  =>  1:127: unreported.exception.need.to.catch.or.throw
+!class A { static void t() throws Exception {} void k() { t(); new Object() { int i = q(); { t(); } int q() throws Exception { return 1; } void z() { t(); } }; } }  =>  1:91: unreported.exception.need.to.catch.or.throw
+!class A { static void t() throws Exception {} void k() throws Exception { new Object() { int i = q(); { t(); } int q() throws Exception { return 1; } void z() { t(); } }; } }  =>  1:167: unreported.exception.need.to.catch.or.throw
+!class A { static void t() throws Exception {} { for (int i = 0; b(1); t()) { b(2); } } static boolean b(int i) throws Exception { return true; } }  =>  1:70: unreported.exception.need.to.catch.or.throw
+!class A { A() throws Exception {} } class B extends A { } class C extends A { C() { } } class D extends A { D() { super(); } D(int i) { this(); } { throw new java.io.IOException(); } } class E1 extends A { { if (true) throw new java.io.IOException(); } }  =>  1:45: unreported.exception.default.constructor
+!class A { static void t() throws Exception {} static void g(int a, int b) throws Exception {} static int i(int x) throws Exception { return 1; } void k() { g(i(1), i(2)); A.g(1, 2); this.k2(3).k2(4); new B(i(3)); } A k2(int i) throws Exception { return this; } } class B { B(int i) throws Exception {} }  =>  1:164: unreported.exception.need.to.catch.or.throw
+!class A { void k() { try { throw new Exception(); } finally { throw new java.io.IOException(); } } void k2() { try { throw new Exception(); } finally { return; } } void k3() { try { throw new Exception(); } finally { k(); } } }  =>  1:67: unreported.exception.need.to.catch.or.throw
+!class A { interface I { void m() throws java.io.IOException, InterruptedException; } interface J { void m() throws java.io.IOException, java.io.FileNotFoundException; } static abstract class K implements I, J { void z() { m(); } } static <T extends I & J> void z(T t) { t.m(); } }  =>  1:228: unreported.exception.need.to.catch.or.throw
+!class A { static <E extends Exception> void s(E e) throws E { throw e; } static <E extends Exception> E g() throws E { return null; } static <E extends Throwable> void h() throws E { } static <E extends java.io.IOException> void w() throws E { } void k() { s(new RuntimeException()); s(new java.io.IOException()); g(); h(); w(); RuntimeException r = g(); java.io.IOException q = g(); A.<Exception>g(); } }  =>  1:290: unreported.exception.need.to.catch.or.throw
+!class A<E extends Exception> { void m() throws E {} static void k(A<java.io.IOException> a, A<RuntimeException> b, A<?> c, A d, A<? extends java.io.IOException> e) { a.m(); b.m(); c.m(); d.m(); e.m(); } }  =>  1:194: unreported.exception.need.to.catch.or.throw
+!class A { static void t() throws java.io.IOException {} void k() { try { t(); } catch (Exception e) { throw e; } } void k1() { try { t(); } catch (Exception e) { e = null; throw e; } } void k2() { try { t(); } catch (final Exception e) { throw e; } } void k3() { try { } catch (Throwable e) { throw e; } } void k4() { try { t(); } catch (Exception e) { Exception f = e; throw f; } } void k5() { try { t(); } catch (Exception e) { throw (e); } } }  =>  1:107: unreported.exception.need.to.catch.or.throw
+!class A { static class R implements AutoCloseable { public void close() throws java.io.IOException {} R() throws InterruptedException {} } void k() { try (R r = new R(); var s = new R()) { } } void k2(R r) { try (r; r) { } } void k3(R r) { try (r) { } r = null; } R f; void k4() { try (f) { } try (this.f) { } } }  =>  1:166: unreported.exception.need.to.catch.or.throw
+!class A { static <E extends Exception> E g() throws E { return null; } void k() { Throwable t = g(); } }  =>  ok
+!class A { static <E extends Exception> E g() throws E { return null; } void k() { Exception t = g(); } }  =>  ok
+!class A { static <E extends Exception> E g() throws E { return null; } void k() { Object t = g(); } }  =>  ok
+!class A { static <E extends Exception> E g() throws E { return null; } static void f(Throwable t) {} static void h(Exception t) {} void k() { f(g()); h(g()); } }  =>  ok
+try (null) { int x = "a"; }  =>  2:6: try.with.resources.expr.needs.var
+try (null) { } finally { return 3 }  =>  2:6: try.with.resources.expr.needs.var
+class R implements AutoCloseable { public void close() {} } R r = null; try (r) { int x = "a"; } r = null;  =>  2:91: prob.found.req
+class R implements AutoCloseable { public void close() {} } R r = null; try (R q = r; q) { q = null; } r = null;  =>  2:92: try.resource.may.not.be.assigned
+class R implements AutoCloseable { public void close() {} } R r = null; try (r) { r = null; } r = null;  =>  2:78: try.with.resources.expr.effectively.final.var
+class R implements AutoCloseable { public void close() {} } R r; try (r) { }  =>  2:71: var.might.not.have.been.initialized
+class R implements AutoCloseable { public void close() {} } R r; r = new R(); try (r) { }  =>  ok
+class R implements AutoCloseable { public void close() {} } final R r; r = new R(); try (r) { }  =>  ok
+Object o = 1; try (o; String s = "") { } catch (String e) { int x = "a"; } catch (int e) { } catch (int[] e) {} catch (Foo e) {} catch (java.io.IOException | Exception | String e) {} catch (var e) {}  =>  2:191: restricted.type.not.allowed.here
+try { int x = 1 / 0; } catch (ArithmeticException | NullPointerException e) { e = null; int y = "a"; String s = e; e.foo(); }  =>  2:97: prob.found.req
+try { int x = 1 / 0; } catch (ArithmeticException | NullPointerException e) { e = null; } catch (final RuntimeException e) { e = null; } catch (Throwable args) {}  =>  2:155: already.defined
+int e = 1; try { int x = 1 / 0; } catch (ArithmeticException e) { } catch (NullPointerException x) { int x = 2; }  =>  2:62: already.defined
+!class A { void k() { try { Integer.parseInt("a"); } catch (java.io.IOException e) { } catch (Exception e) {} catch (RuntimeException e) {} } }  =>  1:57: except.never.thrown.in.try
+!class A { static void t() throws java.io.FileNotFoundException {} void k() { try { t(); } catch (java.io.FileNotFoundException e) { } catch (java.io.IOException e) {} } }  =>  ok
+!class A { static void t() throws java.io.IOException {} void k() { try { t(); } catch (java.io.FileNotFoundException e) { } catch (java.io.IOException e) {} catch (java.io.IOException e) {} } }  =>  1:162: except.already.caught
+!class A { static void t() throws java.io.IOException {} void k() { try { } catch (java.io.FileNotFoundException | InterruptedException e) { } } }  =>  1:94: except.never.thrown.in.try
+!class A { static void t() throws java.io.IOException {} void k() { try { t(); } catch (java.io.FileNotFoundException | InterruptedException e) { } } }  =>  1:124: except.never.thrown.in.try
+!class A { static <E extends Exception> void t() throws E, java.io.IOException {} <E extends java.io.IOException> void k(E e) throws E { try { throw e; } catch (RuntimeException f) { } } }  =>  ok
+!class A { <E extends Exception> void k(E e) { try { throw e; } catch (E f) { } } }  =>  1:75: type.found.req
+!class A { A() throws Exception { } } class B { void m() { } }  =>  ok
+!class B extends A { B() { } } class A { A() throws Exception { } }  =>  1:29: unreported.exception.need.to.catch.or.throw
+!class B extends A { { if (true) throw new java.io.IOException(); } } class A { }  =>  1:37: unreported.exception.need.to.catch.or.throw
+!class B extends A { { if (true) throw new java.io.IOException(); } B() throws java.io.IOException { } } class A { }  =>  ok
+!class B extends A { { if (true) throw new java.io.IOException(); } B() throws java.io.IOException { } B(int i) { } B(long i) { this(); } } class A { }  =>  1:37: unreported.exception.need.to.catch.or.throw
+!class B { int i = 1; { if (i == 1) throw new java.io.IOException(); } }  =>  1:36: unreported.exception.need.to.catch.or.throw
+!class B { static { if (true) throw new java.io.IOException(); } }  =>  1:30: unreported.exception.need.to.catch.or.throw
+!class B { static { try { throw new java.io.IOException(); } finally { } } }  =>  1:11: initializer.must.be.able.to.complete.normally
+!class B { void m() { try { throw new java.io.IOException(); } catch (java.io.IOException e) { throw new Exception(); } finally { m2(); } } void m2() throws InterruptedException {} }  =>  1:132: unreported.exception.need.to.catch.or.throw
+!class A { static void t() throws java.io.IOException {} void k() { try { t(); } catch (final Exception e) { try { throw e; } catch (java.io.IOException f) { throw f; } } } }  =>  1:162: unreported.exception.need.to.catch.or.throw
+!class A { static void t() throws java.io.IOException {} void k() throws java.io.IOException { try { t(); throw new RuntimeException(); } catch (Throwable e) { throw e; } } void k2() throws java.io.IOException { try { t(); } catch (Exception e) { if (e != null) throw e; e = null; } } }  =>  1:266: unreported.exception.need.to.catch.or.throw
+!class A { static void t() throws java.io.IOException, InterruptedException {} void k() throws java.io.IOException { try { t(); } catch (InterruptedException e) {} catch (Exception e) { throw e; } } void k3() throws java.io.IOException { try { t(); } catch (InterruptedException | RuntimeException e) { throw e; } } }  =>  1:307: unreported.exception.need.to.catch.or.throw
+!class A { int f = 1; void k() { while (true) { try { throw new Exception(); } finally { break; } } while (true) { try { throw new Exception(); } finally { if (f == 1) break; } } } }  =>  1:125: unreported.exception.need.to.catch.or.throw
+!class A { void m() throws java.io.IOException {} } class B extends A { void m() throws Exception {} }  =>  1:85: override.meth.doesnt.throw
+!class A { <E extends Exception> void m() throws E {} } class B extends A { <F extends Exception> void m() throws F {} } class C extends A { void m() throws Exception {} }  =>  ok
+!interface A { void m() throws java.io.IOException; } interface B { void m() throws InterruptedException; } abstract class C implements A, B { } class D { public void m() throws java.io.IOException {} } class E1 extends D implements A, B { }  =>  1:211: override.meth.doesnt.throw
+!class A { void k() throws String {} void k2() throws int {} void k3() throws Foo {} <T> void k4() throws T {} void k5() throws java.util.List<String> {} }  =>  1:57: expected
+!class E1<T> extends Exception { }  =>  1:21: generic.throwable
+!class G<T> { class In extends Exception { } static class S extends Exception { } void m() { class L extends Exception { } } static void n() { class L extends Exception { } } <U> void o() { new Exception() { }; } static <U> void p() { class L extends Exception { } } }  =>  1:31: generic.throwable
+!class B { void k() { try { new Object() { void z() throws java.io.IOException { throw new java.io.IOException(); } }; } catch (java.io.IOException e) {} } }  =>  1:121: except.never.thrown.in.try
+!class B { void k() { try { new Object() { { if (true) throw new java.io.IOException(); } }; } catch (java.io.IOException e) {} } }  =>  ok
+!class B { void k() { try { new Object() { { if (true) throw new java.io.IOException(); } }; } catch (java.io.FileNotFoundException e) {} } }  =>  1:55: unreported.exception.need.to.catch.or.throw
+!class B { void k() { try { class L { L() throws java.io.IOException { throw new java.io.IOException(); } } } catch (java.io.IOException e) {} } }  =>  1:110: except.never.thrown.in.try
+!class B { static void t(int i) throws Exception {} void k() { t(1); this.t(1); B.t(1); B b = new B("a"); new B("a").k(); } B(String s) throws Exception { } }  =>  1:64: unreported.exception.need.to.catch.or.throw
+!class B { static class R { R() throws Exception { } } static class Q extends R { int i = B.m(1); Q() { super(); } Q(int k) throws java.io.IOException { } Q(long l) { this(); } } static int m(int i) throws InterruptedException { return i; } }  =>  1:109: unreported.exception.need.to.catch.or.throw
+!class B { static class R { R(int i) throws Exception { } } void m() { new R(B.m(1)) { int k = B.m(2); void z() { B.m(3); } }; } static int m(int i) throws InterruptedException { return i; } }  =>  1:117: unreported.exception.need.to.catch.or.throw
+!class B { void f(Object x) { try { x = null; } catch (final Exception e) { e = null; } } }  =>  1:76: final.parameter.may.not.be.assigned
+!class B { void f(Object x) { try { x = null; } catch (final Exception e) { x = "a"; Runnable r = new Runnable() { public void run() { Object o = x; } }; } } }  =>  1:146: cant.ref.non.effectively.final.var
+!class B { java.io.StringReader r; void m(java.io.StringReader q) { q = null; try (r; q) { new Object() { Object o = q; }; } } void m2(java.io.StringReader q) { q = null; new Object() { void z() { try (q) { } } }; } }  =>  1:83: try.with.resources.expr.effectively.final.var
+!class B { java.io.StringReader r; B o; void m() { try (o.r) { } try (this.o.r) {} } }  =>  1:57: try.with.resources.expr.effectively.final.var
+!class B { static java.io.StringReader r() { return null; } void m() { try (r()) { } } void m2() { int x = "a"; } }  =>  1:77: try.with.resources.expr.needs.var
+!interface X { void f() throws Exception; } class B<T extends Exception> { void f() throws T { } }  =>  ok
+!class B { final int x; B() { try { x = 1; } finally { } } }  =>  ok
+!class B { final int x; B() { try { x = 1; } catch (RuntimeException e) { x = 2; } } }  =>  1:74: var.might.already.be.assigned
+!class B { final int x; B() { try { if (this == null) return; x = 1; } finally { x = 3; } } }  =>  1:81: var.might.already.be.assigned
+!class B { final int x; B() { try { if (this == null) return; } finally { x = 3; } } }  =>  ok
+!class B { void m() { int x; for (;;) { try { x = 1; break; } finally { int y = 1; } } int z = x; } }  =>  ok
+!class B { void m() { int x; for (;;) { try { break; } finally { x = 1; } } int z = x; } }  =>  ok
+!class B { void m() { final int x; for (;;) { try { break; } finally { x = 1; } } int z = x; } }  =>  1:71: var.might.be.assigned.in.loop
+!class B { int m() { try { return 1; } finally { throw new RuntimeException(); } } void k() { while (true) { try { break; } finally { continue; } } } }  =>  ok
+!class B { void k() { while (true) { try { break; } finally { continue; } } int y; } }  =>  1:80: unreachable.stmt
+java.var x;  =>  2:5: illegal.ref.to.restricted.type
+!class B { java.var x; }  =>  1:15: illegal.ref.to.restricted.type
+!class B { java.var m() { } }  =>  1:15: illegal.ref.to.restricted.type
+!class B { void m(java.var x) { } }  =>  1:22: illegal.ref.to.restricted.type
+!class B extends java.var { }  =>  1:21: illegal.ref.to.restricted.type
+new java.var();  =>  2:9: illegal.ref.to.restricted.type
+!class B { void m() throws var { } }  =>  1:27: illegal.ref.to.restricted.type
+!class B { void m() throws java.yield { } }  =>  1:31: illegal.ref.to.restricted.type
+!class B { void m() throws java.record { } }  =>  1:31: cant.resolve.location
+!class B { void m() throws record { } }  =>  1:27: cant.resolve.location
+!class B { void m() throws var.x { } }  =>  1:30: doesnt.exist
+!class B { void m() throws Exception, record { } }  =>  1:38: cant.resolve.location
+!class A { static <T extends T> void f(T t) throws Exception { try (T x = t) { } } }  =>  1:23: cyclic.inheritance
+!class A { static <T extends T> void f(T t) throws Exception { try (t) { } } }  =>  1:23: cyclic.inheritance
+!class A { void m() throws Foo, String, record { } }  =>  1:31: cant.resolve.location
