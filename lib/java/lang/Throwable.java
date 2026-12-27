@@ -7,6 +7,8 @@ public class Throwable implements java.io.Serializable {
     // What the host noted when this was made, until somebody wants to read it, and then the lines of the stack.
     private Trace backtrace;
     private String stackTrace;
+    // The same as objects, if somebody asked for them.
+    private StackTraceElement[] elements;
     // The lines of the JDK's own code above those of the program, without `at java.base/`, or null if
     // the program made this.
     String inside;
@@ -78,8 +80,27 @@ public class Throwable implements java.io.Serializable {
         if (!still) {
             backtrace = Mem.trace();
             stackTrace = null;
+            elements = null;
         }
         return this;
+    }
+
+    public StackTraceElement[] getStackTrace() {
+        if (elements == null) elements = Traces.elements(lines());
+        return elements.clone();
+    }
+
+    public void setStackTrace(StackTraceElement[] stackTrace) {
+        if (stackTrace == null) Fail.nothing("Cannot invoke \"[Ljava.lang.StackTraceElement;.clone()\" because \"stackTrace\" is null"); //@905
+        StackTraceElement[] all = stackTrace.clone();
+        String s = "";
+        for (int i = 0; i < all.length; i++) {
+            if (all[i] == null) throw new NullPointerException("stackTrace[" + i + "]"); //@908
+            s = s + "\tat " + all[i] + "\n";
+        }
+        if (still) return;
+        elements = all;
+        this.stackTrace = s;
     }
 
     public final void addSuppressed(Throwable exception) {
@@ -111,7 +132,8 @@ public class Throwable implements java.io.Serializable {
 
     // Each line starts with a tab and `at` and ends with a line break.
     String lines() {
-        if (stackTrace == null) stackTrace = Traces.lines(inside == null ? "" : inside, backtrace, this);
+        // A class can replace `fillInStackTrace` so that nothing is noted.
+        if (stackTrace == null) stackTrace = backtrace == null ? "" : Traces.lines(inside == null ? "" : inside, backtrace, this);
         return stackTrace;
     }
 }

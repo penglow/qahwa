@@ -34,6 +34,17 @@ class Traces {
         return s + new String(c, Utf8.decode(bytes, 0, size, c));
     }
 
+    static StackTraceElement[] elements(String s) {
+        int n = 0;
+        for (int i = 0; i < s.length; i++) if (s.charAt(i) == '\n') n++;
+        StackTraceElement[] all = new StackTraceElement[n];
+        for (int i = 0, from = 0, to; i < n; i++, from = to + 1) {
+            to = s.indexOf('\n', from);
+            all[i] = new StackTraceElement(s.substring(from + 4, to));
+        }
+        return all;
+    }
+
     // `around` are the lines of the exception that this one is printed for.
     void print(Throwable t, String around, String tab, String caption) {
         for (int i = 0; i < count; i++) {

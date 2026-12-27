@@ -68,8 +68,10 @@ jdk/internal/util/ArraysSupport.java
 qahwa/Order.java
 qahwa/Merge.java
 java/lang/String$CaseInsensitiveComparator.java
+java/lang/Runnable.java
 java/lang/AutoCloseable.java
 java/io/Closeable.java
+java/lang/StackTraceElement.java
 java/lang/Throwable.java
 java/lang/Exception.java
 java/lang/Error.java

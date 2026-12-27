@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 84 classes, 1104 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 86 classes, 1120 members.
 
 ## java.io
 
@@ -783,6 +783,12 @@ ReflectiveOperationException(String, Throwable)
 ReflectiveOperationException(Throwable)
 ```
 
+### Runnable
+
+```java
+void run()
+```
+
 ### RuntimeException
 
 ```java
@@ -842,6 +848,24 @@ Not there yet: `TYPE`, `decode`, `describeConstable`
 ```java
 StackOverflowError()
 StackOverflowError(String)
+```
+
+### StackTraceElement
+
+```java
+StackTraceElement(String, String, String, String, String, String, int)
+StackTraceElement(String, String, String, int)
+String getClassLoaderName()
+String getClassName()
+String getFileName()
+String getMethodName()
+String getModuleName()
+String getModuleVersion()
+String toString()
+boolean equals(Object)
+boolean isNativeMethod()
+int getLineNumber()
+int hashCode()
 ```
 
 ### String
@@ -1004,6 +1028,7 @@ Not there yet: `clearProperty`, `console`, `currentTimeMillis`, `gc`, `getLogger
 ### Throwable
 
 ```java
+StackTraceElement[] getStackTrace()
 String getLocalizedMessage()
 String getMessage()
 String toString()
@@ -1019,9 +1044,10 @@ final void addSuppressed(Throwable)
 protected Throwable(String, Throwable, boolean, boolean)
 void printStackTrace()
 void printStackTrace(PrintStream)
+void setStackTrace(StackTraceElement[])
 ```
 
-Not there yet: `getStackTrace`, `printStackTrace`, `setStackTrace`
+Not there yet: `printStackTrace`
 
 ### UnsupportedOperationException
 
