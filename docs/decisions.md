@@ -136,3 +136,9 @@ One entry per decision, newest last. An entry is never rewritten; a later entry 
 - **Choice:** `tools/build` compiles the WebAssembly build with `-Zlocation-detail=none`. Stable Rust accepts that only with `RUSTC_BOOTSTRAP=1`. The code itself uses no unstable feature, and the native build uses no such flag.
 - **Alternatives:** keep the positions, which take 20 KB and which our panic handler does not read; write all index operations so that they cannot panic.
 - **Reason:** 7% of the compiler for one line. If a later Rust drops the flag, the build still works without it and is only larger.
+
+## 20. The long runs of random programs come at the end of the project (2026-12-27)
+
+- **Choice:** the runs of an hour planned for the end of each milestone are done once, at the end. This includes step 11 of milestone 2 and step 14 of milestone 3. Every step still uses runs of a minute or less, and `tools/check` runs the random programs each time.
+- **Alternatives:** an hour after each milestone. It was put off twice already, and later changes make it worthless.
+- **Reason:** Abdullah's decision.
