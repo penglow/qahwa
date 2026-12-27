@@ -63,6 +63,7 @@ The `for` case is erratic **[measured]**. It fails for `String t = s.trim();` af
 
 - **[measured]** `javac` matches the expected result on all the flow cases: `while (false)`, `for (; false; )`, `if (false)`, definite assignment through constants, effectively final variables assigned once, `T.this.x` before assignment, and overloads chosen by lambda body.
 - **[measured]** A sealed switch can compile and still throw `MatchException` (8398315). Qahwa must emit that failure path even when the switch is exhaustive.
+- **[measured]** `javac` 25 crashes in its code generator (`NullPointerException` in `Gen.doHandleSwitchExpression`) when a `switch` expression with a `try` inside is part of a larger expression whose left side is a string being joined. Qahwa compiles such programs.
 
 ## Where the frontier is
 

@@ -59,11 +59,12 @@ These programs must pass at the end, because they need nothing from later milest
 | Exceptions in the checker and in flow | 8 KB | guess |
 | Generated code for `try`, the counter and lambdas | 12 KB | guess |
 | Library | 30 KB | about 450 members; the 962 of today take 86 bytes each, but interfaces with one method take less |
+| Measured after step 5 | 477 KB | 35 KB for everything about exceptions so far |
 | **Together** | **about 70 KB** | **about 510 KB after this milestone** |
 
 So this milestone alone probably goes past 500 KB, and milestones 5 and 6 come after it. The savings known today are about 20 KB. Abdullah wants the cuts at the end, so being above 500 KB during the work does not stop it. But:
 
-- `tools/check` keeps a limit. It goes up step by step, with the reason written here, never at once. 450 KB after step 2 (exceptions became objects with a library class each, and every call that fails makes one). 475 KB after step 4: `try` in the generated code, flow through `try`, and a walk of its own for checked exceptions with precise rethrow and `throws` in generic methods.
+- `tools/check` keeps a limit. It goes up step by step, with the reason written here, never at once. 450 KB after step 2 (exceptions became objects with a library class each, and every call that fails makes one). 475 KB after step 4: `try` in the generated code, flow through `try`, and a walk of its own for checked exceptions with precise rethrow and `throws` in generic methods. 480 KB after step 5: resources and `StackTraceElement`.
 - Count after steps 5, 9 and 12, and write the numbers next to this table.
 - Tell Abdullah when the compiler passes 500 KB, and what the finished one will probably take.
 - Prefer the smaller of two solutions that are equally right and equally fast.
