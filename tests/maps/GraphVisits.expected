@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 326 bytes
+dfs A [A, B, D, E, F, H, G, C] visited [A, B, C, D, E, F, G, H] size 8
+dfs A again [A, B, D, E, F, H, G, C]
+dfs D [D, A, B, E, F, H, G, C]
+dfs I [I, J]
+dfs Z [Z] contains A false
+keys 11 true [] null
+adj A [B, C] adj E [F, G] adj H [H]
+reach [ann, bob, cat] 3 true false
+friend map {ann=[bob, cat], bob=[ann]} [ann, bob] null
+stderr: 0 bytes

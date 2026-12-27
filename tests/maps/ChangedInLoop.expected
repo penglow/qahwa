@@ -1,0 +1,19 @@
+javac: ok
+exit: 0
+stdout: 405 bytes
+keys [a, b] ConcurrentModificationException null
+values [v1] null
+entries [a] null
+forEach [a, new, c, z] null
+setValue in loop {a=10, b=20, c=30}
+single {} 0
+last d {a=1, b=2, c=3} 3
+iterator removed {a=1, c=3} 2
+remove before next null
+remove twice null
+stale iterator ConcurrentModificationException
+computeIfAbsent {a=1, c=3} 2
+after computeIfAbsent {a=1, c=3}
+compute {a=1, z=0} 2
+merge {a=1, z=0} 2
+stderr: 0 bytes

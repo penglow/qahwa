@@ -1,0 +1,29 @@
+javac: ok
+exit: 0
+stdout: 1451 bytes
+{a=1, b=2, c=3, d=4} 3 2 {a=1, b=20, c=3, d=4}
+20 {a=1, c=3, d=4} null
+{a=1, c=3, d=4, e=5} 4
+tree size 8 {C5=50, C3=30, C9=90, C1=10, C7=70, C2=20, C8=80, C4=40}
+tree size 10 {C5=50, C3=30, C9=90, C1=10, C7=70, C2=20, C8=80, C4=40, C6=60, C0=0}
+tree {C5=50, C3=30, C9=90, C1=10, C7=70, C2=20, C8=80, C4=40, C6=60, C0=0} 70 false
+removed 9 size 9 {C5=50, C3=30, C1=10, C7=70, C2=20, C8=80, C4=40, C6=60, C0=0}
+removed 2 size 8 {C5=50, C3=30, C1=10, C7=70, C8=80, C4=40, C6=60, C0=0}
+removed 8 size 7 {C5=50, C3=30, C1=10, C7=70, C4=40, C6=60, C0=0}
+removed 4 size 6 {C5=50, C3=30, C1=10, C7=70, C6=60, C0=0}
+removed 6 size 5 {C5=50, C3=30, C1=10, C7=70, C0=0}
+removed 0 size 4 {C5=50, C3=30, C1=10, C7=70}
+removed 1 size 3 {C5=50, C3=30, C7=70}
+removed 3 size 2 {C5=50, C7=70}
+removed 5 size 1 {C7=70}
+shrunk {C7=70}
+readded {C7=70, C11=110, C10=100, C12=120}
+len4 {AaAa=0, BBAa=1, AaBB=2, BBBB=3}
+len4 size 4 get 0 true 2112 2112
+len6 {AaAaAa=0, BBAaAa=1, AaBBAa=2, BBBBAa=3, AaAaBB=4, BBAaBB=5, AaBBBB=6, BBBBBB=7}
+len6 size 8 get null true 2112 2112
+len6 removed {BBAaAa=1, AaBBAa=2, BBBBAa=3, AaAaBB=4, BBAaBB=5, AaBBBB=6}
+len6 again {BBAaAa=1, AaBBAa=2, BBBBAa=3, AaAaBB=4, BBAaBB=5, AaBBBB=6, AaAaAa=99}
+len8 {BBAaAaAa=1, AaAaAaAa=0, AaBBAaAa=2, BBBBAaAa=3, BBAaBBBB=13, AaAaBBAa=4, AaAaBBBB=12, BBAaBBAa=5, AaBBBBAa=6, AaBBBBBB=14, BBBBBBAa=7, BBBBBBBB=15, BBBBAaBB=11, AaAaAaBB=8, BBAaAaBB=9, AaBBAaBB=10}
+len8 size 16 get null true 2112 2112
+stderr: 0 bytes

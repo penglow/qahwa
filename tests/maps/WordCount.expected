@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 203 bytes
+5 3 1 0 true
+and=2 bat=1 cat=1 hat=1 the=3
+[the=3, and=2, bat=1, cat=1, hat=1]
+four=1 one=3 three=1 two=2
+{four=1, one=3, three=1, two=2} 4
+0 true {}
+{solo=1} 1
+a=3 b=2 c=1
+a=3 c=1
+-1 2
+11 5 {x=11, y=5}
+stderr: 0 bytes

@@ -1,0 +1,119 @@
+javac: ok
+exit: 0
+stdout: 5725 bytes
+0 1 2 3 4 5 6 7 8 9 10
+true 1 2 3 4 5 6 7 8 9 10 null
+true false true false 10 10 10
+true true 960 960 true
+55 65 true true
+4 2 false true
+10 5 true 960
+2 1 true 0
+of duplicate IllegalArgumentException duplicate key: a
+of duplicate 3 IllegalArgumentException duplicate key: a
+of null key NullPointerException null
+of null value NullPointerException null
+ofEntries duplicate IllegalArgumentException duplicate key: a
+ofEntries null NullPointerException Cannot invoke "java.util.Map$Entry.getKey()" because "entries[0]" is null
+copyOf null value NullPointerException null
+copyOf null key NullPointerException null
+copyOf null map NullPointerException Cannot invoke "java.util.Map.isEmpty()" because "map" is null
+of get null NullPointerException Cannot invoke "Object.equals(Object)" because "o" is null
+of containsKey null NullPointerException Cannot invoke "Object.equals(Object)" because "o" is null
+of containsValue null 1 NullPointerException Cannot invoke "Object.equals(Object)" because "o" is null
+of containsValue null 2 NullPointerException null
+of put UnsupportedOperationException null
+of remove UnsupportedOperationException null
+of remove pair UnsupportedOperationException null
+of clear UnsupportedOperationException null
+of putAll empty UnsupportedOperationException null
+of computeIfAbsent UnsupportedOperationException null
+of computeIfPresent UnsupportedOperationException null
+of compute UnsupportedOperationException null
+of merge UnsupportedOperationException null
+of replace UnsupportedOperationException null
+of replaceAll UnsupportedOperationException null
+of putIfAbsent UnsupportedOperationException null
+of entry setValue UnsupportedOperationException not supported
+of entry iter remove UnsupportedOperationException remove
+of key iter remove UnsupportedOperationException remove
+of values remove UnsupportedOperationException remove
+of keys add UnsupportedOperationException null
+of entries remove UnsupportedOperationException null
+0 1 2 3 4 5 6 7 8 9 10 11
+true true false 294 true true true
+2 true true true true true 195
+2 true false
+Set.of duplicate IllegalArgumentException duplicate element: a
+Set.of duplicate 3 IllegalArgumentException duplicate element: a
+Set.of null NullPointerException null
+Set.of 11 null NullPointerException Cannot invoke "Object.hashCode()" because "pe" is null
+Set.copyOf null elem NullPointerException null
+Set.copyOf null NullPointerException Cannot invoke "java.util.Collection.isEmpty()" because "coll" is null
+Set.of contains null NullPointerException Cannot invoke "Object.equals(Object)" because "o" is null
+Set.ofN contains null NullPointerException null
+Set.copyOf contains null NullPointerException Cannot invoke "Object.equals(Object)" because "o" is null
+Set.of add UnsupportedOperationException null
+Set.of remove UnsupportedOperationException null
+Set.of clear UnsupportedOperationException null
+Set.of addAll UnsupportedOperationException null
+Set.of removeAll UnsupportedOperationException null
+Set.of retainAll UnsupportedOperationException null
+Set.of removeIf UnsupportedOperationException null
+Set.of iterator remove UnsupportedOperationException remove
+Set.of iterator next remove UnsupportedOperationException remove
+{a=1, b=2} 2 1 true [a, b, c] [x, y]
+3 true [a, b, c] [1, 2, 3] [a=1, b=2, c=3]
+{a=1, c=3} true true 192 294 true true
+true 2 true false
+um put UnsupportedOperationException null
+um remove UnsupportedOperationException null
+um remove pair UnsupportedOperationException null
+um clear UnsupportedOperationException null
+um putAll UnsupportedOperationException null
+um keySet remove UnsupportedOperationException null
+um keySet add UnsupportedOperationException null
+um values remove UnsupportedOperationException null
+um entry setValue UnsupportedOperationException null
+um entry remove UnsupportedOperationException null
+um replaceAll UnsupportedOperationException null
+um computeIfAbsent UnsupportedOperationException null
+um merge UnsupportedOperationException null
+us add UnsupportedOperationException null
+us remove UnsupportedOperationException null
+us clear UnsupportedOperationException null
+us addAll UnsupportedOperationException null
+us removeAll UnsupportedOperationException null
+us retainAll UnsupportedOperationException null
+us removeIf UnsupportedOperationException null
+us iterator remove UnsupportedOperationException null
+uc add UnsupportedOperationException null
+uc remove UnsupportedOperationException null
+uc clear UnsupportedOperationException null
+uc iterator remove UnsupportedOperationException null
+unmodifiableMap null NullPointerException Cannot invoke "java.util.Map.getClass()" because "m" is null
+unmodifiableSet null NullPointerException Cannot invoke "java.util.Set.getClass()" because "s" is null
+unmodifiableCollection null NullPointerException Cannot invoke "java.util.Collection.getClass()" because "c" is null
+{a=1, c=3} [a, b, c] [x, y]
+{} 0 true 0 true [] [] []
+[] 0 0 true false
+[only] 1 true false 3415980 true [null] true
+{k=1} 1 true true 1 106 true true
+{null=null} null true true 1 null=null
+emptyMap put UnsupportedOperationException null
+emptyMap remove ok
+emptyMap putAll ok
+emptySet add UnsupportedOperationException null
+emptySet addAll UnsupportedOperationException null
+emptySet removeAll ok
+singleton add UnsupportedOperationException null
+singleton remove UnsupportedOperationException null
+singleton clear UnsupportedOperationException null
+singletonMap put UnsupportedOperationException null
+singletonMap remove UnsupportedOperationException null
+singletonMap clear UnsupportedOperationException null
+singletonMap setValue UnsupportedOperationException null
+singletonMap keySet remove UnsupportedOperationException null
+{k=1} [only] [null] {null=null}
+[] {} true true
+stderr: 0 bytes

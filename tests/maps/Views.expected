@@ -1,0 +1,39 @@
+javac: ok
+exit: 0
+stdout: 888 bytes
+map {a=1, b=2, c=3, d=2, e=5} 5
+keys [a, b, c, d, e] 5
+values [1, 2, 3, 2, 5] 5
+entries [a=1, b=2, c=3, d=2, e=5] 5
+true false {a=1, c=3, d=2, e=5} 4
+true false {a=1, c=3, e=5} false
+a=1 true false false
+false true false
+true false false false
+keys after put [a, e, f] 3
+vals after put [1, 5, 6] 3
+false 2 2 2
+after clear map {} 0
+after clear keys [] 0
+after clear vals [] 0
+after clear entries [] 0
+refilled keys [x, y, z] 3
+keys.add null
+keys.addAll caught
+vals.add caught
+vals.addAll caught
+entries.add caught
+entries.addAll caught
+unchanged map {x=1, y=2, z=3} 3
+1 100 true
+after iterator remove {y=2, z=3} 2
+true {u=1, v=2} 2
+false {u=1, v=2}
+true {u=1}
+true [k11, k10, k13, k12, k15, k14] 6
+true [k11, k13, k12, k15, k14] 5
+true [k13, k12, k15, k14]
+true 417590 false
+6 [n1, n2, k13, k12, k15, k14] 6 n1 10 null 6 1 6 n1=1
+entries array [n1=1, n2=2, k13=13, k12=12, k15=15, k14=14]
+stderr: 0 bytes

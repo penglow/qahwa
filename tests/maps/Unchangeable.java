@@ -1,0 +1,208 @@
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Immutable maps and sets, their exceptions, and the unmodifiable wrappers. */
+class Unchangeable {
+    static void caught(String what, Runnable r) {
+        try {
+            r.run();
+            System.out.println(what + " ok");
+        } catch (RuntimeException ex) {
+            System.out.println(what + " " + ex.getClass().getSimpleName() + " " + ex.getMessage());
+        }
+    }
+
+    public static void main(String[] args) {
+        Map<String, Integer> empty = Map.of();
+        Map<String, Integer> one = Map.of("a", 1);
+        Map<String, Integer> two = Map.of("a", 1, "b", 2);
+        Map<String, Integer> three = Map.of("a", 1, "b", 2, "c", 3);
+        Map<String, Integer> four = Map.of("a", 1, "b", 2, "c", 3, "d", 4);
+        Map<String, Integer> five = Map.of("a", 1, "b", 2, "c", 3, "d", 4, "e", 5);
+        Map<String, Integer> six = Map.of("a", 1, "b", 2, "c", 3, "d", 4, "e", 5, "f", 6);
+        Map<String, Integer> seven = Map.of("a", 1, "b", 2, "c", 3, "d", 4, "e", 5, "f", 6, "g", 7);
+        Map<String, Integer> eight = Map.of("a", 1, "b", 2, "c", 3, "d", 4, "e", 5, "f", 6, "g", 7, "h", 8);
+        Map<String, Integer> nine = Map.of("a", 1, "b", 2, "c", 3, "d", 4, "e", 5, "f", 6, "g", 7, "h", 8, "i", 9);
+        Map<String, Integer> ten = Map.of("a", 1, "b", 2, "c", 3, "d", 4, "e", 5, "f", 6, "g", 7, "h", 8, "i", 9, "j", 10);
+        System.out.println(empty.size() + " " + one.size() + " " + two.size() + " " + three.size() + " " + four.size() + " " + five.size() + " " + six.size() + " " + seven.size() + " " + eight.size() + " " + nine.size() + " " + ten.size());
+        System.out.println(empty.isEmpty() + " " + one.get("a") + " " + two.get("b") + " " + three.get("c") + " " + four.get("d") + " " + five.get("e") + " " + six.get("f") + " " + seven.get("g") + " " + eight.get("h") + " " + nine.get("i") + " " + ten.get("j") + " " + ten.get("zz"));
+        System.out.println(ten.containsKey("a") + " " + ten.containsKey("zz") + " " + ten.containsValue(10) + " " + ten.containsValue(11) + " " + ten.keySet().size() + " " + ten.values().size() + " " + ten.entrySet().size());
+        System.out.println(empty.equals(Collections.emptyMap()) + " " + one.equals(new HashMap<>(Map.of("a", 1))) + " " + ten.hashCode() + " " + new HashMap<>(ten).hashCode() + " " + ten.equals(new HashMap<>(ten)));
+        int sum = 0;
+        for (int v : ten.values()) sum += v;
+        int count = 0;
+        for (Map.Entry<String, Integer> e : ten.entrySet()) count += e.getKey().length() + e.getValue();
+        System.out.println(sum + " " + count + " " + ten.keySet().contains("e") + " " + ten.entrySet().contains(Map.entry("d", 4)));
+
+        Map<String, Integer> entriesMap = Map.ofEntries(Map.entry("x", 1), Map.entry("y", 2), Map.entry("z", 3), Map.entry("w", 4));
+        System.out.println(entriesMap.size() + " " + entriesMap.get("y") + " " + entriesMap.containsKey("q") + " " + entriesMap.equals(Map.of("x", 1, "y", 2, "z", 3, "w", 4)));
+        Map<String, Integer> copied = Map.copyOf(ten);
+        System.out.println(copied.size() + " " + copied.get("e") + " " + copied.equals(ten) + " " + copied.hashCode());
+        Map<String, Integer> copiedMap = new HashMap<>();
+        copiedMap.put("k", 1);
+        copiedMap.put("m", 2);
+        Map<String, Integer> copyOfCopy = Map.copyOf(copiedMap);
+        System.out.println(copyOfCopy.size() + " " + copyOfCopy.get("k") + " " + copyOfCopy.equals(copiedMap) + " " + Map.copyOf(empty).size());
+
+        caught("of duplicate", () -> Map.of("a", 1, "a", 2));
+        caught("of duplicate 3", () -> Map.of("a", 1, "b", 2, "a", 3));
+        caught("of null key", () -> Map.of(null, 1));
+        caught("of null value", () -> Map.of("a", null));
+        caught("ofEntries duplicate", () -> Map.ofEntries(Map.entry("a", 1), Map.entry("a", 2)));
+        caught("ofEntries null", () -> Map.ofEntries((Map.Entry<String, Integer>) null));
+        Map<String, Integer> withNull = new HashMap<>();
+        withNull.put("a", null);
+        caught("copyOf null value", () -> Map.copyOf(withNull));
+        Map<String, Integer> nullKeyMap = new HashMap<>();
+        nullKeyMap.put(null, 1);
+        caught("copyOf null key", () -> Map.copyOf(nullKeyMap));
+        caught("copyOf null map", () -> Map.copyOf(null));
+        caught("of get null", () -> one.get(null));
+        caught("of containsKey null", () -> one.containsKey(null));
+        caught("of containsValue null 1", () -> one.containsValue(null));
+        caught("of containsValue null 2", () -> two.containsValue(null));
+        caught("of put", () -> one.put("b", 2));
+        caught("of remove", () -> one.remove("a"));
+        caught("of remove pair", () -> one.remove("a", 1));
+        caught("of clear", () -> one.clear());
+        caught("of putAll empty", () -> one.putAll(new HashMap<>()));
+        caught("of computeIfAbsent", () -> one.computeIfAbsent("q", k -> 1));
+        caught("of computeIfPresent", () -> one.computeIfPresent("a", (k, v) -> v));
+        caught("of compute", () -> one.compute("a", (k, v) -> v));
+        caught("of merge", () -> one.merge("a", 1, Integer::sum));
+        caught("of replace", () -> one.replace("a", 2));
+        caught("of replaceAll", () -> one.replaceAll((k, v) -> v + 1));
+        caught("of putIfAbsent", () -> one.putIfAbsent("q", 2));
+        caught("of entry setValue", () -> one.entrySet().iterator().next().setValue(5));
+        caught("of entry iter remove", () -> one.entrySet().iterator().remove());
+        caught("of key iter remove", () -> one.keySet().iterator().remove());
+        caught("of values remove", () -> one.values().remove(1));
+        caught("of keys add", () -> one.keySet().add("q"));
+        caught("of entries remove", () -> one.entrySet().remove(Map.entry("a", 1)));
+
+        Set<String> se = Set.of();
+        Set<String> s1 = Set.of("a");
+        Set<String> s2 = Set.of("a", "b");
+        Set<String> s3 = Set.of("a", "b", "c");
+        Set<String> s4 = Set.of("a", "b", "c", "d");
+        Set<String> s5 = Set.of("a", "b", "c", "d", "e");
+        Set<String> s6 = Set.of("a", "b", "c", "d", "e", "f");
+        Set<String> s7 = Set.of("a", "b", "c", "d", "e", "f", "g");
+        Set<String> s8 = Set.of("a", "b", "c", "d", "e", "f", "g", "h");
+        Set<String> s9 = Set.of("a", "b", "c", "d", "e", "f", "g", "h", "i");
+        Set<String> s10 = Set.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "j");
+        Set<String> s11 = Set.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k");
+        System.out.println(se.size() + " " + s1.size() + " " + s2.size() + " " + s3.size() + " " + s4.size() + " " + s5.size() + " " + s6.size() + " " + s7.size() + " " + s8.size() + " " + s9.size() + " " + s10.size() + " " + s11.size());
+        System.out.println(s1.contains("a") + " " + s11.contains("k") + " " + s11.contains("z") + " " + s3.hashCode() + " " + s3.equals(new HashSet<>(List.of("c", "a", "b"))) + " " + new HashSet<>(List.of("c", "a", "b")).equals(s3) + " " + se.equals(Collections.emptySet()));
+        Set<String> copies = Set.copyOf(List.of("a", "b", "a", "b"));
+        Set<String> copies2 = Set.copyOf(s3);
+        Set<String> copies3 = Set.copyOf(new ArrayList<>());
+        System.out.println(copies.size() + " " + copies.contains("a") + " " + copies.contains("b") + " " + copies.equals(Set.of("a", "b")) + " " + copies2.equals(s3) + " " + copies3.equals(Set.of()) + " " + copies.hashCode());
+        int scount = 0;
+        for (String x : copies) scount += x.length();
+        System.out.println(scount + " " + s11.containsAll(List.of("a", "k")) + " " + s11.containsAll(List.of("a", "z")));
+        caught("Set.of duplicate", () -> Set.of("a", "a"));
+        caught("Set.of duplicate 3", () -> Set.of("a", "b", "a"));
+        caught("Set.of null", () -> Set.of("a", null));
+        caught("Set.of 11 null", () -> Set.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", null));
+        caught("Set.copyOf null elem", () -> Set.copyOf(List.of("a", null)));
+        caught("Set.copyOf null", () -> Set.copyOf(null));
+        caught("Set.of contains null", () -> s1.contains(null));
+        caught("Set.ofN contains null", () -> s3.contains(null));
+        caught("Set.copyOf contains null", () -> copies.contains(null));
+        caught("Set.of add", () -> s1.add("b"));
+        caught("Set.of remove", () -> s1.remove("a"));
+        caught("Set.of clear", () -> s1.clear());
+        caught("Set.of addAll", () -> s1.addAll(List.of("b")));
+        caught("Set.of removeAll", () -> s1.removeAll(List.of("a")));
+        caught("Set.of retainAll", () -> s1.retainAll(List.of("a")));
+        caught("Set.of removeIf", () -> s1.removeIf(x -> true));
+        caught("Set.of iterator remove", () -> s1.iterator().remove());
+        caught("Set.of iterator next remove", () -> {
+            Iterator<String> it = s1.iterator();
+            it.next();
+            it.remove();
+        });
+
+        Map<String, Integer> back = new HashMap<>();
+        back.put("b", 2);
+        back.put("a", 1);
+        Map<String, Integer> um = Collections.unmodifiableMap(back);
+        Set<String> us = Collections.unmodifiableSet(new HashSet<>(List.of("b", "a", "c")));
+        Collection<String> uc = Collections.unmodifiableCollection(new ArrayList<>(List.of("x", "y")));
+        System.out.println(um + " " + um.size() + " " + um.get("a") + " " + um.containsKey("b") + " " + us + " " + uc);
+        back.put("c", 3);
+        System.out.println(um.size() + " " + um.containsKey("c") + " " + um.keySet() + " " + um.values() + " " + um.entrySet());
+        back.remove("b");
+        System.out.println(um + " " + um.equals(back) + " " + (um.hashCode() == back.hashCode()) + " " + um.hashCode() + " " + us.hashCode() + " " + us.contains("a") + " " + us.equals(new HashSet<>(List.of("a", "b", "c"))));
+        System.out.println(uc.contains("x") + " " + uc.size() + " " + uc.equals(uc) + " " + uc.equals(new ArrayList<>(List.of("x", "y"))));
+        caught("um put", () -> um.put("z", 9));
+        caught("um remove", () -> um.remove("a"));
+        caught("um remove pair", () -> um.remove("a", 1));
+        caught("um clear", () -> um.clear());
+        caught("um putAll", () -> um.putAll(new HashMap<>()));
+        caught("um keySet remove", () -> um.keySet().remove("a"));
+        caught("um keySet add", () -> um.keySet().add("z"));
+        caught("um values remove", () -> um.values().remove(1));
+        caught("um entry setValue", () -> um.entrySet().iterator().next().setValue(9));
+        caught("um entry remove", () -> {
+            Iterator<Map.Entry<String, Integer>> it = um.entrySet().iterator();
+            it.next();
+            it.remove();
+        });
+        caught("um replaceAll", () -> um.replaceAll((k, v) -> v));
+        caught("um computeIfAbsent", () -> um.computeIfAbsent("q", k -> 1));
+        caught("um merge", () -> um.merge("a", 1, Integer::sum));
+        caught("us add", () -> us.add("z"));
+        caught("us remove", () -> us.remove("a"));
+        caught("us clear", () -> us.clear());
+        caught("us addAll", () -> us.addAll(List.of("z")));
+        caught("us removeAll", () -> us.removeAll(List.of("a")));
+        caught("us retainAll", () -> us.retainAll(List.of("a")));
+        caught("us removeIf", () -> us.removeIf(x -> true));
+        caught("us iterator remove", () -> us.iterator().remove());
+        caught("uc add", () -> uc.add("z"));
+        caught("uc remove", () -> uc.remove("x"));
+        caught("uc clear", () -> uc.clear());
+        caught("uc iterator remove", () -> uc.iterator().remove());
+        caught("unmodifiableMap null", () -> Collections.unmodifiableMap(null));
+        caught("unmodifiableSet null", () -> Collections.unmodifiableSet(null));
+        caught("unmodifiableCollection null", () -> Collections.unmodifiableCollection(null));
+        System.out.println(um + " " + us + " " + uc);
+
+        Map<String, Integer> em = Collections.emptyMap();
+        Set<String> es = Collections.emptySet();
+        Set<String> single = Collections.singleton("only");
+        Set<String> singleNull = Collections.singleton(null);
+        Map<String, Integer> sm = Collections.singletonMap("k", 1);
+        Map<String, Integer> smNull = Collections.singletonMap(null, null);
+        System.out.println(em + " " + em.size() + " " + em.isEmpty() + " " + em.hashCode() + " " + em.equals(Map.of()) + " " + em.keySet() + " " + em.values() + " " + em.entrySet());
+        System.out.println(es + " " + es.size() + " " + es.hashCode() + " " + es.equals(Collections.emptySet()) + " " + es.contains("x"));
+        System.out.println(single + " " + single.size() + " " + single.contains("only") + " " + single.contains("x") + " " + single.hashCode() + " " + single.equals(Set.of("only")) + " " + singleNull + " " + singleNull.contains(null));
+        System.out.println(sm + " " + sm.get("k") + " " + sm.containsKey("k") + " " + sm.containsValue(1) + " " + sm.size() + " " + sm.hashCode() + " " + sm.equals(Map.of("k", 1)) + " " + sm.entrySet().iterator().next().equals(Map.entry("k", 1)));
+        System.out.println(smNull + " " + smNull.get(null) + " " + smNull.containsKey(null) + " " + smNull.containsValue(null) + " " + smNull.size() + " " + smNull.entrySet().iterator().next());
+        caught("emptyMap put", () -> em.put("a", 1));
+        caught("emptyMap remove", () -> em.remove("a"));
+        caught("emptyMap putAll", () -> em.putAll(new HashMap<>()));
+        caught("emptySet add", () -> es.add("a"));
+        caught("emptySet addAll", () -> es.addAll(List.of("a")));
+        caught("emptySet removeAll", () -> es.removeAll(List.of("a")));
+        caught("singleton add", () -> single.add("two"));
+        caught("singleton remove", () -> single.remove("only"));
+        caught("singleton clear", () -> single.clear());
+        caught("singletonMap put", () -> sm.put("z", 2));
+        caught("singletonMap remove", () -> sm.remove("k"));
+        caught("singletonMap clear", () -> sm.clear());
+        caught("singletonMap setValue", () -> sm.entrySet().iterator().next().setValue(9));
+        caught("singletonMap keySet remove", () -> sm.keySet().remove("k"));
+        System.out.println(sm + " " + single + " " + singleNull + " " + smNull);
+        System.out.println(Collections.EMPTY_SET + " " + Collections.EMPTY_MAP + " " + Collections.EMPTY_SET.isEmpty() + " " + Collections.EMPTY_MAP.isEmpty());
+    }
+}

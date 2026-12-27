@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 410 bytes
+false true true {k0=0, k1=1, k2=4, k4=16, k5=25, k11=121, k6=36, k10=100, k8=64, k9=81}
+{k0=0, k1=1, k2=4, k4=16, k5=25, k11=121, k6=36, k10=100, k8=64, k9=81} true true
+orig 0 true false 10
+clone -1 false true 10
+false true 10 10
+false true -99
+true 1 1
+true 1 {only=1} 3415981
+false true true [red, magenta, blue, cyan] [red, magenta, blue, cyan]
+[red, magenta, blue, cyan] false true false
+false 4 5
+true 1
+stderr: 0 bytes

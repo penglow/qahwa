@@ -1,0 +1,27 @@
+javac: ok
+exit: 0
+stdout: 626 bytes
+a 1 a=1 1 20 20
+117 117
+true true true false false false
+k 7 k=7 108 true true
+Map.entry setValue UnsupportedOperationException
+Map.entry null key null
+Map.entry null value null
+s=1 1 s=2 s=1 false false 113 113
+s=null null false false false
+null=null null null 0 true
+i=5 i 5 s=2 false false 108
+SimpleImmutableEntry setValue UnsupportedOperationException
+null=1 x=null
+s=2 k=7 true true 113
+copyOf setValue not supported
+copyOf null null
+s=2 s=2
+[apple=2, fig=1, kiwi=2, pear=3]
+[fig=1, apple=2, kiwi=2, pear=3]
+[pear=3, kiwi=2, fig=1, apple=2]
+[pear=3, apple=2, kiwi=2, fig=1]
+[fig=1, apple=2, kiwi=2, pear=3]
+[a=2, z=1] a
+stderr: 0 bytes

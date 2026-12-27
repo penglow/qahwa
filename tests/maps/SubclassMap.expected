@@ -1,0 +1,87 @@
+javac: ok
+exit: 0
+stdout: 943 bytes
+put
+  put a=1
+  -> null
+put again
+  put a=2
+  -> 1
+get
+  get a
+  -> 2
+get missing
+  get zz
+  -> null
+size
+  size
+  -> 1
+remove
+  remove a
+  -> 2
+remove missing
+  remove zz
+  -> null
+putAll
+putIfAbsent new
+  -> null
+putIfAbsent old
+  -> 10
+remove(key,value)
+  -> true
+getOrDefault
+  -> 10
+replace
+  -> 10
+replace(k,old,new)
+  -> true
+computeIfAbsent
+  -> 40
+computeIfPresent
+  -> 13
+compute
+  -> 50
+merge
+  -> 14
+replaceAll
+forEach
+  -> q150 w140 x114 z130 
+containsKey
+  -> true
+containsValue
+  -> false
+isEmpty
+  -> false
+equals
+  size
+  -> false
+hashCode
+  -> 740
+toString
+  -> {q=150, w=140, x=114, z=130}
+keySet
+  -> [q, w, x, z]
+values
+  -> [150, 140, 114, 130]
+entrySet
+  -> [q=150, w=140, x=114, z=130]
+keySet remove
+  -> true
+values remove
+  -> false
+entrySet setValue
+  -> {w=141, x=114, z=130}
+iterator remove
+  -> {x=114, z=130}
+new SubclassMap(Map)
+  ctor(Map) done
+  size
+  -> 2
+clone
+  size
+  size
+  -> 2
+clear
+  size
+final 0 {}
+stderr: 0 bytes

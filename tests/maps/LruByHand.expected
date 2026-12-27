@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 269 bytes
+c=3 b=2 a=1 | [a, b, c]
+get a 1 a=1 c=3 b=2
+get z null a=1 c=3 b=2
+put d d=4 a=1 c=3 | [a, c, d] 3
+put b again b=20 d=4 a=1
+get c null b=20 d=4 a=1
+put e e=5 b=20 d=4 null 4 d=4 e=5 b=20
+remove b true false d=4 e=5 2
+more g=7 f=6 d=4 [d, f, g]
+zero  null 0
+one y=2 [y]
+stderr: 0 bytes

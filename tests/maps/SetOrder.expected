@@ -1,0 +1,21 @@
+javac: ok
+exit: 0
+stdout: 1001 bytes
+strings [date, plum, apple, pear, kiwi, fig, lime]
+strings removed [date, plum, apple, fig, lime]
+strings again [date, plum, apple, kiwi, fig, lime]
+ints [0, 16, -1, -17, -2147483648, 2147483647, 1, 17, 65536, 2, 15, -16]
+ints removed [16, -17, -2147483648, 1, 17, 65536, 2, 15, -16]
+own [1a, 17b, 33c, 1d, 5e]
+own check true true [17b, 33c, 1d, 5e]
+cap16 [16, 1, 2, 18, 3, 19, 4, 20, 5, 21]
+cap32 [1, 2, 3, 4, 5, 16, 18, 19, 20, 21]
+cap16lf [1, 2, 3, 4, 5, 16, 18, 19, 20, 21]
+strings small [w7, w8, w9, w11, w10, w12, w1, w2, w3, w4, w5, w6]
+strings small removed [w7, w8, w11, w10, w12, w1, w3, w4, w5, w6]
+fromList 20 [u11, u10, u13, u12, u15, u14, u17, u16, u19, u18, u0, u1, u2, u3, u4, u5, u6, u7, u8, u9]
+fromListInts 24 [0, 1, 2, 3, 4, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900]
+newHashSet [1, 2, 4, 7, 9] 5
+newHashSet changed [1, 17, 2, 4, 9]
+copy [date, plum, apple, kiwi, lime, extra] orig [date, plum, apple, kiwi, fig, lime]
+stderr: 0 bytes

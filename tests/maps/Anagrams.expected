@@ -1,0 +1,22 @@
+javac: ok
+exit: 0
+stdout: 350 bytes
+7 [listen, silent, enlist] true false
+a -> [a, a]
+abc -> [abc, bac, cba]
+act -> [act, cat, tac]
+dgo -> [dog, god]
+eggloo -> [gooegl, google]
+eilnst -> [enlist, listen, silent]
+xyz -> [xyz]
+key eilnst eilnst  ab ab
+true 0
+3 [, ] [a] [aa, aa]
+ -> [, ]
+a -> [a]
+aa -> [aa, aa]
+abt -> [bat]
+aet -> [ate, eat, tea]
+false [bat] null
+3 [act, cat, tac] null
+stderr: 0 bytes

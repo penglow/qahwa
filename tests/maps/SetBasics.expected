@@ -1,0 +1,26 @@
+javac: ok
+exit: 0
+stdout: 459 bytes
+true 0 [] true true false [a, b]
+true false [b] true false
+true false true 2 true false false
+[b, x, y, z]
+true [a, b, c, d, e, f, g] false
+true [c] true
+true [] false
+true [a, b] false
+true [d, e, f, g]
+true [a, q, b, r, c]
+true [q, r]
+true [r]
+false [a, b, c] false [a, b, c] true []
+true true 294 false false [a, b, c]
+true false true false false
+[a, b, c] 3 true
+[a, b, c] [new, b, c] false
+[] 0 true
+[] true 0
+3 a 3 a
+[p, r] pr true [r] 1
+false [r] true
+stderr: 0 bytes

@@ -1,0 +1,9 @@
+javac: ok
+exit: 1
+stdout: 8 bytes
+visit a
+stderr: 272 bytes
+Exception in thread "main" java.util.ConcurrentModificationException
+	at java.base/java.util.HashMap$HashIterator.nextNode(HashMap.java:1606)
+	at java.base/java.util.HashMap$KeyIterator.next(HashMap.java:1629)
+	at ChangedInLoopUncaught.main(ChangedInLoopUncaught.java:11)

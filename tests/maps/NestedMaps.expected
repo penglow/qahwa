@@ -1,0 +1,21 @@
+javac: ok
+exit: 0
+stdout: 382 bytes
+{a=[3, 6], b=[4, 7], c=[5, 8]} 3 [3, 6] []
+[4, 7, 99] 2
+{a={ann=5, amy=1}, b={bob=1, bill=0, ben=1}, c={cat=null}}
+{ann=5, amy=1} 0 false null
+a ann 5
+a amy 1
+b bob 1
+b bill 0
+b ben 1
+c cat null
+{top={inner=[7, 8]}}
+true false true 2
+3 false false false true 2
+[[2, 1], [5, 6, 7]] [[2, 1], [], [1, 2]]
+[{a=1, b=2}, {a=1, b=2}, {}] 3 true true 2
+2 first empty false true
+null 2 true
+stderr: 0 bytes

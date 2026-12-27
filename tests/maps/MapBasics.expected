@@ -1,0 +1,19 @@
+javac: ok
+exit: 0
+stdout: 293 bytes
+true 0 {} null null
+1 10 null true false
+true false 2
+99 true true null true 4
+null null 99 false 2
+false true null 1
+true false false 1
+true 1 false
+{b=2, x=1, y=2, z=3} 4
+false false 461 false false
+{x=1, y=2, z=3} 365
+false false
+{} true 0 null
+{a=1, self=(this Map)} 2 true true
+2 a false
+stderr: 0 bytes
