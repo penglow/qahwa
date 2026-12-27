@@ -7227,3 +7227,753 @@ new java.var();  =>  2:9: illegal.ref.to.restricted.type
 !class A { static <T extends T> void f(T t) throws Exception { try (T x = t) { } } }  =>  1:23: cyclic.inheritance
 !class A { static <T extends T> void f(T t) throws Exception { try (t) { } } }  =>  1:23: cyclic.inheritance
 !class A { void m() throws Foo, String, record { } }  =>  1:31: cant.resolve.location
+!class A { } class B { Object o = (A) () -> {}; }  =>  1:46: prob.found.req
+!abstract class A { abstract void f(); } class B { A a = () -> {}; }  =>  1:65: prob.found.req
+!class A { void m() { Object o = () -> {}; } }  =>  1:37: prob.found.req
+!class A { void m() { String s = () -> {}; } }  =>  1:37: prob.found.req
+!class A { void m() { int x = () -> 1; } }  =>  1:34: prob.found.req
+!class A { void m() { Integer x = () -> 1; } }  =>  1:38: prob.found.req
+!class A { void m() { int[] x = () -> 1; } }  =>  1:36: prob.found.req
+!class A { void m() { Runnable[] x = { () -> {} }; } }  =>  ok
+!interface I { void a(); void b(); } class A { I i = () -> {}; }  =>  1:57: prob.found.req
+!interface I { void a(int x); void a(); } class A { I i = () -> {}; }  =>  1:62: prob.found.req
+!interface I { void a(); void a(int x); } class A { I i = x -> {}; }  =>  1:62: prob.found.req
+!interface I { <T> void f(T t); } class A { I i = x -> {}; }  =>  1:54: prob.found.req
+!interface I { <T> T f(T t); } class A { I i = x -> x; }  =>  1:51: prob.found.req
+!interface I { default void f() {} } class A { I i = () -> {}; }  =>  1:57: prob.found.req
+!interface I { } class A { I i = () -> {}; }  =>  1:37: prob.found.req
+!interface I { static void f() {} } class A { I i = () -> {}; }  =>  1:56: prob.found.req
+!interface I { private void f() {} } class A { I i = () -> {}; }  =>  1:57: prob.found.req
+!class A { <T> T f() { return () -> {}; } }  =>  1:34: prob.found.req
+!class A { <T extends Runnable> T f() { return () -> {}; } }  =>  1:51: prob.found.req
+!class A { <T extends Runnable & java.io.Serializable> T f() { return () -> {}; } }  =>  1:74: prob.found.req
+!class A { void m() { Object o = (Runnable & java.io.Serializable) () -> {}; } }  =>  ok
+!class A { void m() { Runnable r = (Runnable & java.io.Serializable) () -> {}; } }  =>  ok
+!interface F { void g(); } class A { void m() { Object o = (Runnable & F) () -> {}; } }  =>  1:78: prob.found.req
+!class A { void m() { Object o = (Runnable & Cloneable) () -> {}; } }  =>  ok
+!class A { void m() { Object o = (String) () -> {}; } }  =>  1:46: prob.found.req
+!class A { void m() { Object o = (String & Runnable) () -> {}; } }  =>  1:57: prob.found.req
+!class A { void m() { var x = () -> {}; } }  =>  1:30: cant.infer.local.var.type
+!class A { static <T> T id(T t) { return t; } void m() { id(() -> {}); } }  =>  1:63: prob.found.req
+!class A { static <T> T id(T t) { return t; } void m() { id((Runnable) () -> {}); } }  =>  ok
+!class A { void m() { var x = (Runnable) () -> {}; } }  =>  ok
+!class A { static int n; void m() { Object o = n > 0 ? () -> {} : () -> {}; } }  =>  1:59: prob.found.req
+!class A { void m() { Runnable r = () -> {}; } }  =>  ok
+!@FunctionalInterface interface I { void f(); } class A { }  =>  ok
+!@FunctionalInterface interface I { void f(); void g(); } class A { }  =>  1:1: bad.functional.intf.anno.1
+!@FunctionalInterface interface I { default void f() {} } class A { }  =>  1:1: bad.functional.intf.anno.1
+!@FunctionalInterface interface I { } class A { }  =>  1:1: bad.functional.intf.anno.1
+!@FunctionalInterface interface I { static void f() {} } class A { }  =>  1:1: bad.functional.intf.anno.1
+!@FunctionalInterface interface I { private void f() {} } class A { }  =>  1:1: bad.functional.intf.anno.1
+!@FunctionalInterface interface I { void f(); String toString(); boolean equals(Object o); int hashCode(); } class A { }  =>  ok
+!@FunctionalInterface interface I { void f(); boolean equals(String s); } class A { }  =>  1:1: bad.functional.intf.anno.1
+!@FunctionalInterface interface I { void f(); int hashCode(int x); } class A { }  =>  1:1: bad.functional.intf.anno.1
+!@FunctionalInterface interface I { void f(); default void g() {} } class A { }  =>  ok
+!@FunctionalInterface interface I { void f(); static void g() {} } class A { }  =>  ok
+!@FunctionalInterface interface I { void f(); private void g() {} } class A { }  =>  ok
+!@FunctionalInterface interface I { private abstract void f(); } class A { }  =>  1:58: illegal.combination.of.modifiers
+!@FunctionalInterface interface I { <T> T f(T t); } class A { }  =>  ok
+!@FunctionalInterface class A { }  =>  1:1: bad.functional.intf.anno.1
+!@FunctionalInterface abstract class A { abstract void f(); }  =>  1:1: bad.functional.intf.anno.1
+!interface J { void f(); } @FunctionalInterface interface I extends J {} class A { }  =>  ok
+!interface J { void f(); } interface K { void f(); } @FunctionalInterface interface I extends J, K {} class A { }  =>  ok
+!interface J { int f(); } interface K { String f(); } @FunctionalInterface interface I extends J, K {} class A { }  =>  1:75: types.incompatible
+!interface J<T> { void f(T t); } @FunctionalInterface interface I extends J<String>, J<Integer> {} class A { }  =>  1:86: repeated.interface
+!interface J { void f(); } interface I extends J { default void f() {} } @FunctionalInterface interface K extends I {} class A { }  =>  1:73: bad.functional.intf.anno.1
+!interface J { default void f() {} } interface I extends J { void f(); } @FunctionalInterface interface K extends I {} class A { }  =>  ok
+!@FunctionalInterface interface I { void f(); boolean equals(Object o); } class A { }  =>  ok
+!interface J { Object f(); } interface K { String f(); } @FunctionalInterface interface I extends J, K {} class A { }  =>  ok
+!interface J { void f() throws Exception; } interface K { void f() throws java.io.IOException; } @FunctionalInterface interface I extends J, K {} class A { }  =>  ok
+!interface J { default void f() {} } interface K extends J { default void f() {} } interface I extends J, K { void f(); } class A { }  =>  ok
+!interface J { void f(); } interface K { default void f() {} } interface I extends J, K {} class A { I i = () -> {}; }  =>  1:63: types.incompatible
+!interface J { default void f() {} } interface K { void f(); } interface I extends J, K {} class A { I i = () -> {}; }  =>  1:63: types.incompatible
+!interface J { default void f() {} } interface K { default void f() {} } interface I extends J, K {} class A { }  =>  1:73: types.incompatible
+!interface J { void f(); } interface K { void f(int x); } interface I extends J, K {} class A { I i = () -> {}; }  =>  1:106: prob.found.req
+!interface J { void f(); } interface K { void f(); } interface I extends J, K { void f(); } class A { I i = () -> {}; }  =>  ok
+!interface J { Object f(); } interface K { String f(); } interface I extends J, K { Object f(); } class A { I i = () -> "x"; }  =>  1:91: override.incompatible.ret
+!interface J<T> { T f(T t); } interface K extends J<String> { } class A { K k = s -> s; }  =>  ok
+!interface J<T> { T f(T t); } interface K<U> extends J<U> { } class A { K<Integer> k = i -> i; }  =>  ok
+!interface J<T> { T f(T t); } interface K<U> extends J<U> { U f(U t); } class A { K<String> k = s -> s; }  =>  ok
+!interface J<T> { void f(T t); } interface K extends J<String>, J<Integer> { } class A { }  =>  1:65: repeated.interface
+!interface J<T> { T f(); } interface K extends J<String> { String f(); } class A { K k = () -> "x"; }  =>  ok
+!interface J { void f(); } abstract class K implements J { } class A { K k = () -> {}; }  =>  1:81: prob.found.req
+!interface F<T> { T f(T t); } class A { F<String> g = s -> s.trim(); F<Integer> h = i -> i + 1; }  =>  ok
+!interface F<T> { T f(T t); } class A { F g = x -> x; }  =>  ok
+!interface F<T> { T f(T t); } class A { F<?> g = x -> x; }  =>  ok
+!interface F<T> { T f(T t); } class A { F<? super String> g = x -> x; }  =>  ok
+!interface F<T> { T f(T t); } class A { F<? extends Object> g = x -> x; }  =>  ok
+!interface F<T, R> { R f(T t); } class A { F<?, ?> g = x -> x; }  =>  ok
+!interface I { void f(); } class A { void m() { I i = () -> {}; i.f(); } }  =>  ok
+!interface I { int f(); } class A { void m() { I i = () -> 1; int x = i.f(); } }  =>  ok
+!interface I { int f(int a, int b); } class A { void m() { I i = (a, b) -> a + b; int x = i.f(1, 2); } }  =>  ok
+!interface I { void f(int... xs); } class A { void m() { I i = xs -> {}; } }  =>  ok
+!interface I { void f(int... xs); } class A { void m() { I i = (int... xs) -> {}; } }  =>  ok
+!interface I { void f(int[] xs); } class A { void m() { I i = (int... xs) -> {}; } }  =>  ok
+!interface I { void f(int[] xs); } class A { void m() { I i = xs -> {}; } }  =>  ok
+!interface I { void f(String s); } class A { void m() { I i = (String... s) -> {}; } }  =>  1:66: prob.found.req
+!interface I { void f(); } class A { void m() { I i = (int x) -> {}; } }  =>  1:58: prob.found.req
+!interface I { void f(int x); } class A { void m() { I i = () -> {}; } }  =>  1:63: prob.found.req
+!interface I { void f(int x); } class A { void m() { I i = (x, y) -> {}; } }  =>  1:63: prob.found.req
+!interface I { void f(int x); } class A { void m() { I i = (x, y, z) -> {}; } }  =>  1:63: prob.found.req
+!interface I { int f(); } class A { void m() { I i = (x) -> 1; } }  =>  1:57: prob.found.req
+!interface I { int f(); } class A { void m() { I i = () -> { return 1; }; } }  =>  ok
+!interface I { void f(); } class A { void m() { I i = () -> { return; }; } }  =>  ok
+!interface I { int f(); } class A { void m() { I i = () -> { return; }; } }  =>  1:65: prob.found.req
+!interface I { int f(); } class A { void m() { I i = () -> { }; } }  =>  1:57: prob.found.req
+!interface I { void f(); } class A { void m() { I i = () -> { return 1; }; } }  =>  1:73: prob.found.req
+!interface I { void f(); } class A { void m() { I i = () -> { int x = 1; }; } }  =>  ok
+!interface I { int f(); } class A { void m() { I i = () -> { int x = 1; }; } }  =>  1:57: prob.found.req
+!interface I { int f(); } class A { void m() { I i = () -> 1; } }  =>  ok
+!interface I { int f(); } class A { void m() { I i = () -> "x"; } }  =>  1:63: prob.found.req
+!interface I { int f(); } class A { void m() { I i = () -> 1.5; } }  =>  1:63: prob.found.req
+!interface I { String f(); } class A { void m() { I i = () -> null; } }  =>  ok
+!interface I { int f(); } class A { void m() { I i = () -> null; } }  =>  1:63: prob.found.req
+!interface I { int f(); } class A { void m() { I i = () -> { throw new RuntimeException(); }; } }  =>  ok
+!interface I { int f(); } class A { void m() { I i = () -> { throw new java.io.IOException(); }; } }  =>  1:65: unreported.exception.need.to.catch.or.throw
+!interface I { int f(); } class A { void m() { I i = () -> { while (true) { } }; } }  =>  ok
+!interface I { int f(); } class A { static int n; void m() { I i = () -> { if (n > 0) return 1; }; } }  =>  1:71: prob.found.req
+!interface I { int f(int x); } class A { void m() { I i = x -> { if (x > 0) return x; return -x; }; } }  =>  ok
+!interface I { int f(int x); } class A { void m() { I i = x -> { if (x > 0) return x; else return -x; }; } }  =>  ok
+!interface I { void f(); } class A { void m() { I i = () -> 1 + 2; } }  =>  1:66: prob.found.req
+!interface I { void f(); } class A { void m() { I i = () -> new Object(); } }  =>  ok
+!interface I { void f(); } class A { static int n; void m() { I i = () -> n; } }  =>  1:78: prob.found.req
+!interface I { void f(); } class A { void m() { I i = () -> System.out.println("x"); } }  =>  ok
+!interface I { void f(); } class A { static int n; void m() { I i = () -> n++; } }  =>  ok
+!interface I { void f(); } class A { void m() { I i = () -> { }; } }  =>  ok
+!interface I { void f(int a, String b); } class A { void m() { I i = (int a, String b) -> {}; } }  =>  ok
+!interface I { void f(int a, String b); } class A { void m() { I i = (int a, var b) -> {}; } }  =>  1:73: invalid.lambda.parameter.declaration
+!interface I { void f(int a, String b); } class A { void m() { I i = (var a, int b) -> {}; } }  =>  1:73: invalid.lambda.parameter.declaration
+!interface I { void f(int a, String b); } class A { void m() { I i = (a, int b) -> {}; } }  =>  1:73: invalid.lambda.parameter.declaration
+!interface I { void f(int a, String b); } class A { void m() { I i = (int a, b) -> {}; } }  =>  1:73: invalid.lambda.parameter.declaration
+!interface I { void f(int a, String b); } class A { void m() { I i = (final a, int b) -> {}; } }  =>  1:81: expected
+!interface I { void f(int a, String b); } class A { void m() { I i = (var a, b) -> {}; } }  =>  1:73: invalid.lambda.parameter.declaration
+!interface I { void f(int a, String b); } class A { void m() { I i = (final var a, var b) -> {}; } }  =>  ok
+!interface I { void f(int a, String b); } class A { void m() { I i = (final a, final b) -> {}; } }  =>  1:81: expected
+!interface I { void f(int a, String b); } class A { void m() { I i = (final int a, final String b) -> {}; } }  =>  ok
+!interface I { void f(int a, String b); } class A { void m() { I i = (a, b) -> {}; } }  =>  ok
+!interface I { void f(int a, String b); } class A { void m() { I i = (@Deprecated var a, var b) -> {}; } }  =>  ok
+!interface I { void f(int a, String b); } class A { void m() { I i = (@Deprecated int a, String b) -> {}; } }  =>  ok
+!interface I { void f(int a, String b); } class A { void m() { I i = (@Deprecated a, b) -> {}; } }  =>  1:74: illegal.start.of.expr
+java.util.function.Function<String, Integer> f = (var s) -> s.length();  =>  ok
+java.util.function.Function<String, Integer> f = (final s) -> s.length();  =>  2:58: expected
+java.util.function.Function<String, Integer> f = (final String s) -> s.length();  =>  ok
+java.util.function.Function<String, Integer> f = (final var s) -> s.length();  =>  ok
+java.util.function.Function<String, Integer> f = (final final String s) -> s.length();  =>  2:57: repeated.modifier
+java.util.function.Function<String, Integer> f = (String s) -> s.length();  =>  ok
+java.util.function.Function<String, Integer> f = (s) -> s.length();  =>  ok
+java.util.function.Function<String, Integer> f = s -> s.length();  =>  ok
+java.util.function.Function<String, Integer> f = (String) -> 1;  =>  ok
+java.util.function.Function<String, Integer> f = (String s, ) -> 1;  =>  2:61: illegal.start.of.type
+java.util.function.Function<String, Integer> f = (s,) -> 1;  =>  2:52: expected
+java.util.function.Function<String, Integer> f = (,) -> 1;  =>  2:51: illegal.start.of.type
+java.util.function.Function<String, Integer> f = (a b) -> 1;  =>  2:51: cant.resolve.location
+java.util.function.Function<String, Integer> f = (String s String t) -> 1;  =>  2:59: expected3
+java.util.function.Function<String, Integer> f = (java.lang.String s) -> s.length();  =>  ok
+java.util.function.Function<String, Integer> f = (s.t) -> 1;  =>  2:51: expected
+java.util.function.BiFunction<String, String, Integer> f = (String a, String b) -> a.length() + b.length();  =>  ok
+java.util.function.BiFunction<String, String, Integer> f = (String a, b) -> 1;  =>  2:60: invalid.lambda.parameter.declaration
+java.util.function.BiFunction<String, String, Integer> f = (a, String b) -> 1;  =>  2:60: invalid.lambda.parameter.declaration
+java.util.function.BiFunction<String, String, Integer> f = (var a, var b) -> a.length() + b.length();  =>  ok
+java.util.function.BiFunction<String, String, Integer> f = (var a, String b) -> 1;  =>  2:60: invalid.lambda.parameter.declaration
+java.util.function.BiFunction<String, String, Integer> f = (final var a, String b) -> 1;  =>  2:60: invalid.lambda.parameter.declaration
+java.util.function.IntConsumer c = _ -> {};  =>  ok
+java.util.function.IntConsumer c = (int _) -> {};  =>  ok
+java.util.function.IntConsumer c = (var _) -> {};  =>  ok
+java.util.function.BiConsumer<Integer, Integer> c = (_, x) -> {};  =>  ok
+java.util.function.IntConsumer c = (final _) -> {};  =>  2:43: use.of.underscore.not.allowed.non.variable
+java.util.function.BiConsumer<Integer, Integer> c = (x, x) -> {};  =>  2:57: already.defined
+!interface I { void f(int x, int y); } class A { void m() { I i = (int x, int x) -> {}; } }  =>  1:82: already.defined
+!interface I { void f(int x, int y); } class A { void m() { I i = (var x, var x) -> {}; } }  =>  1:82: already.defined
+!interface I { void f(int x, int y, int z); } class A { void m() { I i = (x, y, x) -> {}; } }  =>  1:84: already.defined
+!interface I { void f(int x, int y); } class A { void m() { I i = (final x, x) -> {}; } }  =>  1:78: expected
+java.util.function.BiConsumer<Integer, Integer> c = (x, y) -> {};  =>  ok
+java.util.function.BiConsumer<Integer, Integer> c = (x, y) -> { int x = 1; };  =>  2:69: already.defined
+java.util.function.IntConsumer c = x -> { int x = 1; };  =>  2:47: already.defined
+java.util.function.Function<Integer, Integer> f = x -> x;  =>  ok
+int x = 1; java.util.function.IntConsumer c = x -> {};  =>  2:47: already.defined
+!class A { void m(int x) { java.util.function.IntConsumer c = x -> {}; } }  =>  1:66: already.defined
+!class A { int x; void m() { java.util.function.IntConsumer c = x -> System.out.println(x); } }  =>  ok
+!class A { static int x; void m() { java.util.function.IntConsumer c = x -> System.out.println(x); } }  =>  ok
+!class A { int x; void m() { java.util.function.IntConsumer c = x -> { int x2 = x; }; } }  =>  ok
+java.util.function.IntConsumer c = x -> {}; int x = 1;  =>  ok
+java.util.function.IntConsumer c = x -> {}; final int x = 1;  =>  ok
+java.util.function.IntConsumer a = x -> {}; java.util.function.IntConsumer b = x -> {};  =>  ok
+int x = 1; Runnable r = () -> { int x = 2; };  =>  2:37: already.defined
+!class A { void m(int x) { Runnable r = () -> { int x = 2; }; } }  =>  1:56: already.defined
+!class A { int x; void m() { Runnable r = () -> { int x = 2; }; } }  =>  ok
+for (int i = 0; i < 1; i++) { java.util.function.IntConsumer c = i -> {}; }  =>  2:66: already.defined
+for (String s : new String[0]) { java.util.function.Consumer<String> c = s -> {}; }  =>  2:74: already.defined
+!class A { void x() {} void m() { java.util.function.IntConsumer c = x -> {}; } }  =>  ok
+!class A { void m() { java.util.function.IntConsumer c = x -> { int y = x + 1; }; } }  =>  ok
+try { } catch (RuntimeException e) { java.util.function.IntConsumer c = e -> {}; }  =>  2:73: already.defined
+!class A { void m() { java.util.function.Function<Integer, java.util.function.Function<Integer, Integer>> f = x -> x -> x; } }  =>  1:119: already.defined
+!class A { void m() { java.util.function.Function<Integer, java.util.function.Function<Integer, Integer>> f = x -> y -> x + y; } }  =>  ok
+!class A { void m() { java.util.function.Function<Integer, java.util.function.Function<Integer, Integer>> f = x -> x -> { int y = x; return y; }; } }  =>  1:119: already.defined
+!class A { void m() { Runnable r = () -> { int x = 1; java.util.function.IntConsumer c = x -> { int y = x; }; }; } }  =>  1:93: already.defined
+!class A { void m() { java.util.function.IntConsumer a = x -> { java.util.function.IntConsumer b = y -> { int x = y; }; }; } }  =>  1:114: already.defined
+!class A { void m() { java.util.function.IntConsumer a = x -> { int y = x; }; } }  =>  ok
+!class A { void m() { Runnable r = () -> System.out.println(this); } }  =>  ok
+!class A { static void m() { Runnable r = () -> System.out.println(this); } }  =>  1:71: non-static.cant.be.ref
+!class A { void m() { Runnable r = () -> { class L { void f() { System.out.println(this); } } }; } }  =>  ok
+!class A { void m() { Runnable r = () -> super.toString(); } }  =>  ok
+!class A { static void m() { Runnable r = () -> super.toString(); } }  =>  1:52: non-static.cant.be.ref
+!class B { int y = 1; } class A extends B { void m() { Runnable r = () -> { int y = 2; }; } }  =>  ok
+!class A { int x; Runnable r = () -> { x = 1; }; }  =>  ok
+!class A { int x = 1; Runnable r = () -> { System.out.println(x); }; }  =>  ok
+!class A { Runnable r = () -> System.out.println(x); int x = 1; }  =>  1:53: illegal.forward.ref
+!class A { Runnable r = () -> System.out.println(this.x); int x = 1; }  =>  ok
+!class A { static Runnable r = () -> System.out.println(x); static int x = 1; }  =>  1:60: illegal.forward.ref
+!class A { static Runnable r = () -> System.out.println(A.x); static int x = 1; }  =>  ok
+!class A { int x = 1; { Runnable r = () -> System.out.println(x); } int y = 2; }  =>  ok
+!class A { { Runnable r = () -> System.out.println(y); } int y = 2; }  =>  1:55: illegal.forward.ref
+!class A { A(int x) { Runnable r = () -> System.out.println(x); } }  =>  ok
+!class A { final int x; A() { Runnable r = () -> System.out.println(x); x = 1; } }  =>  1:76: var.might.not.have.been.initialized
+!class A { final int x; A() { x = 1; Runnable r = () -> System.out.println(x); } }  =>  ok
+!class A { final int x; A(int x) { this.x = x; Runnable r = () -> System.out.println(this.x); } }  =>  ok
+!class A { static { Runnable r = () -> System.out.println(x); } static int x = 1; }  =>  1:62: illegal.forward.ref
+!class A { static int x = 1; static { Runnable r = () -> System.out.println(x); } }  =>  ok
+!interface I { void f(int... xs); } class A { void m() { I i = (int[] xs) -> {}; } }  =>  ok
+!interface I { int f(int... xs); } class A { void m() { I i = (int... xs) -> 0; } }  =>  ok
+!interface I { void f(int... xs); } class A { void m() { I i = (final int... xs) -> {}; } }  =>  ok
+java.util.function.Function<Integer, Integer> f = (var var) -> var;  =>  ok
+java.util.function.Function<Integer, Integer> f = (int var) -> var;  =>  2:51: prob.found.req
+java.util.function.Function<Integer, Integer> f = (var x) -> { var y = x; return y; };  =>  ok
+!class A { void m() { java.util.function.IntConsumer c = (this) -> 1; } }  =>  1:67: expected
+!class A { void m() { java.util.function.IntConsumer c = (super) -> 1; } }  =>  1:67: expected
+!interface I { void f(String s); } class A { void m() { I i = (String String) -> {}; } }  =>  ok
+!class A { void m(int x) { Runnable r = () -> { int y = x; }; } }  =>  ok
+!class A { void m(int x) { Runnable r = () -> { x = 5; }; } }  =>  1:52: cant.ref.non.effectively.final.var
+!class A { void m(final int x) { Runnable r = () -> { int y = x; }; } }  =>  ok
+!class A { void m(int x) { java.util.function.IntSupplier s = () -> x; x = 2; } }  =>  1:72: cant.ref.non.effectively.final.var
+!class A { void m() { int x; java.util.function.IntSupplier s = () -> x; x = 1; } }  =>  1:74: var.might.not.have.been.initialized
+!class A { void m() { int x; x = 1; java.util.function.IntSupplier s = () -> x; } }  =>  ok
+!class A { void m() { int x; java.util.function.IntSupplier s = () -> x = 1; } }  =>  1:74: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 0; java.util.function.IntSupplier s = () -> x++; } }  =>  1:78: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 0; java.util.function.IntSupplier s = () -> ++x; } }  =>  1:80: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 0; java.util.function.IntSupplier s = () -> x += 1; } }  =>  1:78: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 0; Runnable r = () -> { x = 1; }; } }  =>  1:58: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 0; Runnable r = () -> { x = 1; }; x = 2; } }  =>  1:58: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 0; Runnable r = () -> { System.out.println(x); }; x = 2; } }  =>  1:77: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 0; for (int i = 0; i < 2; i++) { java.util.function.IntSupplier s = () -> x + i; } } }  =>  1:112: cant.ref.non.effectively.final.var
+!class A { void m() { for (int i = 0; i < 2; i++) { java.util.function.IntSupplier s = () -> i; } } }  =>  1:97: cant.ref.non.effectively.final.var
+!class A { void m() { for (int i = 0, j = 0; i < 2; i++, j++) { java.util.function.IntSupplier s = () -> j; } } }  =>  1:109: cant.ref.non.effectively.final.var
+!class A { void m() { for (int i = 0; i < 2; ) { java.util.function.IntSupplier s = () -> i; i++; } } }  =>  1:94: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 0; while (x < 1) { java.util.function.IntSupplier s = () -> x; x++; } } }  =>  1:94: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 0; java.util.function.IntSupplier s = () -> x; x = 1; } }  =>  1:78: cant.ref.non.effectively.final.var
+!class A { void m() { int[] a = new int[1]; java.util.function.IntSupplier s = () -> a[0]; a[0] = 1; } }  =>  ok
+!class A { void m() { int[] a = new int[1]; Runnable r = () -> { a[0] = 1; }; } }  =>  ok
+!class A { void m() { String s = "a"; java.util.function.Supplier<String> f = () -> s; s = "b"; } }  =>  1:88: cant.ref.non.effectively.final.var
+!class A { void m() { String s = "a"; java.util.function.Supplier<String> f = () -> s; s += "b"; } }  =>  1:88: cant.ref.non.effectively.final.var
+!class A { void m() { Integer x = 1; java.util.function.Supplier<Integer> f = () -> x; x = 2; } }  =>  1:88: cant.ref.non.effectively.final.var
+!class A { void m() { Object o = new Object(); java.util.function.Supplier<Object> f = () -> o; o = new Object(); } }  =>  1:97: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 0; java.util.function.IntSupplier s = () -> x; x = 1; } void n() { int x = 0; java.util.function.IntSupplier s = () -> x; } }  =>  1:78: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 0; Runnable r = () -> x = 1; } }  =>  1:56: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 0; Runnable r = () -> x++; } }  =>  1:56: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 0; Runnable r = () -> ++x; } }  =>  1:58: cant.ref.non.effectively.final.var
+!class A { void m() { Runnable r = () -> (Object) "x"; } }  =>  1:45: prob.found.req
+!class A { static int n; void m() { Runnable r = () -> n > 0 ? 1 : 2; } }  =>  1:65: prob.found.req
+!class A { void m() { Runnable r = () -> (1); } }  =>  1:46: prob.found.req
+!class A { static int n; void m() { Runnable r = () -> switch (n) { default -> 1; }; } }  =>  1:59: prob.found.req
+!class A { void m() { Runnable r = () -> new Object(); } }  =>  ok
+!class A { void m() { Runnable r = () -> this.toString(); } }  =>  ok
+!class A { void m() { Runnable r = () -> String.valueOf(1); } }  =>  ok
+!class A { void m() { Runnable r = () -> { int y = 1; y++; }; } }  =>  ok
+!class A { void m() { java.util.function.IntSupplier s = () -> System.out.println(); } }  =>  1:85: prob.found.req
+!class A { void m() { Runnable r = () -> System.out.println(1); } }  =>  ok
+!class A { void m() { java.util.function.IntSupplier s = () -> {}; } }  =>  1:61: prob.found.req
+!class A { void m() { java.util.function.IntSupplier s = () -> { int x = 1; }; } }  =>  1:61: prob.found.req
+!class A { static int n; void m() { java.util.function.IntSupplier s = () -> { if (n > 0) return 1; else return 2; }; } }  =>  ok
+!class A { static int n; void m() { java.util.function.IntSupplier s = () -> { if (n > 0) return 1; }; } }  =>  1:75: prob.found.req
+!class A { static int n; void m() { java.util.function.IntSupplier s = () -> switch (n) { case 0 -> { yield 1; } default -> 2; }; } }  =>  ok
+!class A { void m() { java.util.function.IntSupplier s = () -> { throw new RuntimeException(); }; } }  =>  ok
+!class A { void m() { java.util.function.IntSupplier s = () -> { throw null; }; } }  =>  ok
+!class A { void m() { java.util.function.IntSupplier s = () -> { try { return 1; } finally { } }; } }  =>  ok
+!class A { void m() { java.util.function.IntSupplier s = () -> { try { return 1; } finally { return 2; } }; } }  =>  ok
+!class A { void m() { java.util.function.IntSupplier s = () -> { try { return 1; } catch (Exception e) { return 2; } }; } }  =>  ok
+!class A { void m() { java.util.function.IntSupplier s = () -> { try { throw new java.io.IOException(); } catch (java.io.IOException e) { return 1; } }; } }  =>  ok
+!class A { void m() { java.util.function.IntSupplier s = () -> { try { throw new java.io.IOException(); } catch (RuntimeException e) { return 1; } }; } }  =>  1:75: unreported.exception.need.to.catch.or.throw
+!class A { void m() { java.util.function.IntSupplier s = () -> { try { throw new java.io.IOException(); } catch (java.io.IOException e) { } }; } }  =>  1:61: prob.found.req
+!class A { void m() { java.util.function.IntSupplier s = () -> { return 1; System.out.println(); }; } }  =>  1:61: prob.found.req
+!class A { void m() { java.util.function.IntSupplier s = () -> { throw new RuntimeException(); System.out.println(); }; } }  =>  1:61: prob.found.req
+!class A { void m() { java.util.function.IntSupplier s = () -> { while (true) { } System.out.println(); }; } }  =>  1:61: prob.found.req
+!class A { void m() { java.util.function.IntSupplier s = () -> { while (true) { break; } }; } }  =>  1:61: prob.found.req
+!class A { void m() { Runnable r = () -> { break; }; } }  =>  1:47: break.outside.switch.loop
+!class A { void m() { Runnable r = () -> { continue; }; } }  =>  1:47: cont.outside.loop
+!class A { void m() { outer: { Runnable r = () -> { break outer; }; } } }  =>  1:56: undef.label
+!class A { void m() { outer: { Runnable r = () -> { continue outer; }; } } }  =>  1:56: undef.label
+!class A { void m() { while (true) { Runnable r = () -> { break; }; } } }  =>  1:62: break.outside.switch.loop
+!class A { void m() { outer: for (int i = 0; i < 2; i++) { Runnable r = () -> { for (int j = 0; j < 2; j++) { break outer; } }; } } }  =>  1:114: undef.label
+!class A { void m() { Runnable r = () -> { L: { break L; } }; } }  =>  ok
+!class A { void m() { Runnable r = () -> { L: while (true) { break L; } }; } }  =>  ok
+!class A { void m() { Runnable r = () -> { L: for (int i = 1; i > 0; i--) { continue L; } }; } }  =>  ok
+!class A { void m() { java.util.function.IntSupplier s = () -> { yield 1; }; } }  =>  1:69: no.switch.expression
+!class A { void m() { Runnable r = () -> { yield 1; }; } }  =>  1:47: no.switch.expression
+!class A { static int n; void m() { java.util.function.IntSupplier s = () -> switch (n) { default -> { yield 1; } }; } }  =>  ok
+!class A { static int n; void m() { java.util.function.IntSupplier s = () -> switch (n) { default -> { yield 1; yield 2; } }; } }  =>  1:116: unreachable.stmt
+!class A { static int n; void m() { java.util.function.IntSupplier s = () -> { switch (n) { default -> { yield 1; } } return 2; }; } }  =>  1:109: no.switch.expression
+!class A { void m() { Runnable r = () -> { return; }; } }  =>  ok
+!class A { void m() { Runnable r = () -> { return 1; }; } }  =>  1:54: prob.found.req
+!class A { void m() { java.util.function.IntSupplier s = () -> { return; }; } }  =>  1:69: prob.found.req
+!class A { static int n; void m() { Runnable r = () -> { if (n > 0) return; return; }; } }  =>  ok
+!class A { void m() { java.util.function.IntSupplier s = () -> { if (true) return 1; }; } }  =>  1:61: prob.found.req
+!class A { static int n; void m() { java.util.function.IntSupplier s = () -> { if (n > 0) return 1; else throw new RuntimeException(); }; } }  =>  ok
+!class A { void m() { java.util.function.IntSupplier s = () -> { int x; return x; }; } }  =>  1:83: var.might.not.have.been.initialized
+!class A { static int n; void m() { java.util.function.IntSupplier s = () -> { int x; if (n > 0) x = 1; return x; }; } }  =>  1:115: var.might.not.have.been.initialized
+!class A { void m() { java.util.function.IntSupplier s = () -> { int x; return x = 1; }; } }  =>  ok
+!class A { void m() { Runnable r = () -> { int x = 1; final int y = x; }; } }  =>  ok
+!class A { void m() { Runnable r = () -> { try { return; } finally { } }; } }  =>  ok
+!class A { void m() { Runnable r = () -> { try { throw new RuntimeException(); } finally { } }; } }  =>  ok
+!class A { void m() { Runnable r = () -> { throw new java.io.IOException(); }; } }  =>  1:47: unreported.exception.need.to.catch.or.throw
+!interface F { void run() throws java.io.IOException; } class A { void m() { F f = () -> { throw new java.io.IOException(); }; } }  =>  ok
+!interface F { void run() throws Exception; } class A { void m() { F f = () -> { throw new Exception(); }; } }  =>  ok
+!interface F { void run() throws Exception; } class A { void m() { F f = () -> { throw new Throwable(); }; } }  =>  1:85: unreported.exception.need.to.catch.or.throw
+!interface F { void run() throws java.io.IOException; } class A { void m() { F f = () -> { throw new Exception(); }; } }  =>  1:95: unreported.exception.need.to.catch.or.throw
+!interface F { int run() throws java.io.IOException; } class A { void m() { F f = () -> { throw new java.io.IOException(); }; } }  =>  ok
+!class A { void m() { Runnable r = () -> { throw new Error(); }; } }  =>  ok
+!class A { void m() { Runnable r = () -> { throw new AssertionError(); }; } }  =>  ok
+!class A { void m() { Runnable r = () -> { throw new RuntimeException(); }; } }  =>  ok
+!interface B { byte f(); } class A { void m() { B b = () -> 1; } }  =>  ok
+!interface B { byte f(); } class A { void m() { B b = () -> 127; } }  =>  ok
+!interface B { byte f(); } class A { void m() { B b = () -> 128; } }  =>  1:64: prob.found.req
+!interface B { byte f(); } class A { void m() { B b = () -> -128; } }  =>  ok
+!interface B { byte f(); } class A { void m() { B b = () -> -129; } }  =>  1:64: prob.found.req
+!interface B { byte f(); } class A { void m() { B b = () -> (byte) 200; } }  =>  ok
+!interface S { short f(); } class A { void m() { S s = () -> 32767; } }  =>  ok
+!interface S { short f(); } class A { void m() { S s = () -> 32768; } }  =>  1:65: prob.found.req
+!interface C { char f(); } class A { void m() { C c = () -> 65; } }  =>  ok
+!interface C { char f(); } class A { void m() { C c = () -> 65536; } }  =>  1:64: prob.found.req
+!interface C { char f(); } class A { void m() { C c = () -> -1; } }  =>  1:64: prob.found.req
+!interface C { char f(); } class A { void m() { C c = () -> 'a'; } }  =>  ok
+!interface B { Byte f(); } class A { void m() { B b = () -> 1; } }  =>  ok
+!interface B { Byte f(); } class A { void m() { B b = () -> 128; } }  =>  1:64: prob.found.req
+!interface B { Character f(); } class A { void m() { B b = () -> 'x'; } }  =>  ok
+!interface I { long f(); } class A { void m() { I i = () -> 1; } }  =>  ok
+!interface I { Long f(); } class A { void m() { I i = () -> 1; } }  =>  1:64: prob.found.req
+!interface I { Long f(); } class A { void m() { I i = () -> 1L; } }  =>  ok
+!interface I { double f(); } class A { void m() { I i = () -> 1; } }  =>  ok
+!interface I { Double f(); } class A { void m() { I i = () -> 1; } }  =>  1:66: prob.found.req
+!interface I { double f(); } class A { void m() { I i = () -> 1.0f; } }  =>  ok
+!interface I { float f(); } class A { void m() { I i = () -> 1.0f; } }  =>  ok
+!interface I { float f(); } class A { void m() { I i = () -> 1.0; } }  =>  1:65: prob.found.req
+!interface I { Float f(); } class A { void m() { I i = () -> 1.0f; } }  =>  ok
+!interface I { Object f(); } class A { void m() { I i = () -> 1; } }  =>  ok
+!interface I { Number f(); } class A { void m() { I i = () -> 1; } }  =>  ok
+!interface I { Integer f(); } class A { void m() { I i = () -> 1; } }  =>  ok
+!interface I { String f(); } class A { void m() { I i = () -> 1; } }  =>  1:66: prob.found.req
+!interface I { int f(); } class A { void m() { I i = () -> 'c'; } }  =>  ok
+!interface I { int f(); } class A { void m() { I i = () -> true; } }  =>  1:63: prob.found.req
+!interface I { boolean f(); } class A { static int n; void m() { I i = () -> n; } }  =>  1:81: prob.found.req
+!interface I { int f(); } class A { static int n; void m() { I i = () -> n > 0 ? 1 : 2; } }  =>  ok
+!interface I { int f(); } class A { static int n; void m() { I i = () -> n > 0 ? 1 : "x"; } }  =>  1:89: prob.found.req
+!interface I { int f(); } class A { static int n; void m() { I i = () -> n > 0 ? 1 : 2.0; } }  =>  1:83: prob.found.req
+!interface I { Integer f(); } class A { static int n; void m() { I i = () -> n > 0 ? 1 : null; } }  =>  ok
+!interface I { int f(); } class A { static int n; void m() { I i = () -> n > 0 ? 1 : null; } }  =>  ok
+!interface I { byte f(); } class A { static int n; void m() { I i = () -> n > 0 ? 1 : 2; } }  =>  1:84: prob.found.req
+!interface I { byte f(); } class A { static int n; void m() { I i = () -> n > 0 ? 1 : 200; } }  =>  1:84: prob.found.req
+!interface I { String f(); } class A { static int n; void m() { I i = () -> n > 0 ? null : null; } }  =>  ok
+!interface F { Runnable f(); } class A { void m() { F f = () -> () -> {}; } }  =>  ok
+!interface F { Runnable f(); } class A { void m() { F f = () -> () -> 1; } }  =>  1:74: prob.found.req
+!interface F { java.util.function.IntSupplier f(); } class A { void m() { F f = () -> () -> 1; } }  =>  ok
+!interface F { java.util.function.IntSupplier f(); } class A { void m() { F f = () -> () -> "x"; } }  =>  1:96: prob.found.req
+!interface F { Runnable f(int x); } class A { void m() { F f = x -> () -> { int y = x; }; } }  =>  ok
+!class A { void m() { java.util.function.Supplier<int[]> s = () -> new int[] {1, 2}; } }  =>  ok
+!class A { void m() { java.util.function.Supplier<int[]> s = () -> { return new int[] {1}; }; } }  =>  ok
+!class A { void m() { java.util.function.Supplier<int[]> s = () -> {1, 2}; } }  =>  1:72: not.stmt
+!class A { void m() { java.util.function.Supplier<int[]> s = () -> { new int[] {1} }; } }  =>  1:73: not.stmt
+!class A { void m() { x -> x; } }  =>  1:26: not.stmt
+!class A { void m() { java.util.function.IntSupplier s = () -> 1 + 2; } }  =>  ok
+!class A { void m() { java.util.function.IntSupplier s = () -> { return 1; }; } }  =>  ok
+!class A { void m() { java.util.function.Function<String, String> f = s -> s; } }  =>  ok
+!class A { void m() { java.util.function.Function<String, String> f = s -> { return s; }; } }  =>  ok
+!class A { void m() { java.util.function.Function<String, String> f = s -> { s.trim(); }; } }  =>  1:74: prob.found.req
+!class A { void m() { java.util.function.Function<String, String> f = s -> { s.trim(); return s; }; } }  =>  ok
+!class A { void m() { java.util.function.Consumer<String> c = s -> s.trim(); } }  =>  ok
+!class A { void m() { java.util.function.Consumer<String> c = s -> { s.trim(); }; } }  =>  ok
+!class A { void m() { java.util.function.Predicate<String> p = s -> s.isEmpty(); } }  =>  ok
+!class A { void m() { java.util.function.Predicate<String> p = s -> { return s.isEmpty(); }; } }  =>  ok
+!class A { void m() { java.util.function.IntBinaryOperator o = (a, b) -> a + b; } }  =>  ok
+!class A { void m() { java.util.function.IntBinaryOperator o = (a, b) -> { return a + b; }; } }  =>  ok
+!class A { void m() { java.util.function.IntBinaryOperator o = (a, b) -> { if (a > b) return a; return b; }; } }  =>  ok
+!class A { void m() { java.util.function.IntBinaryOperator o = (a, b) -> { if (a > b) return a; }; } }  =>  1:67: prob.found.req
+!class A { void m() { java.util.function.IntUnaryOperator o = x -> x * 2; } }  =>  ok
+!class A { void m() { java.util.function.IntUnaryOperator o = x -> { return x * 2; }; } }  =>  ok
+!class A { void m() { java.util.function.IntPredicate p = x -> x > 0; } }  =>  ok
+!class A { void m() { java.util.function.IntPredicate p = () -> true; } }  =>  1:62: prob.found.req
+!class A { void m() { () -> {}; } }  =>  1:26: not.stmt
+!class A { void m() { (Runnable) () -> {}.toString(); } }  =>  1:26: not.stmt
+!class A { void m() { ((Runnable) () -> {}).toString(); } }  =>  ok
+!class A { void m() { ((Runnable) () -> {}).run(); } }  =>  ok
+!class A { void m() { Object o = (Runnable) () -> {} + ""; } }  =>  ok
+!class A { void m() { Runnable r = () -> {}; boolean b = r == () -> {}; } }  =>  1:66: unexpected.lambda
+!class A { void m() { boolean b = (Runnable) () -> {} == (Runnable) () -> {}; } }  =>  ok
+!class A { void m() { var r = () -> {}; } }  =>  1:30: cant.infer.local.var.type
+!class A { void m() { var r = (Runnable) () -> {}; } }  =>  ok
+!class A { void m() { Runnable[] rs = { () -> {}, () -> {} }; } }  =>  ok
+!class A { void m() { Object[] os = { (Runnable) () -> {} }; } }  =>  ok
+!class A { void m() { Runnable[] rs = new Runnable[] { () -> {} }; } }  =>  ok
+!class A { void m() { Runnable[] rs = new Runnable[1]; rs[0] = () -> {}; } }  =>  ok
+!class A { static int n; void m() { Runnable r = n > 0 ? () -> {} : () -> {}; } }  =>  ok
+!class A { static int n; void m() { Runnable r = n > 0 ? () -> {} : null; } }  =>  ok
+!class A { static int n; void m() { Runnable a = () -> {}; Runnable r = n > 0 ? () -> {} : a; } }  =>  ok
+!class A { static int n; void m() { Runnable r = n > 0 ? () -> {} : (int x) -> {}; } }  =>  1:72: prob.found.req
+!class A { static int n; void m() { Object o = n > 0 ? (Runnable) () -> {} : () -> {}; } }  =>  1:81: prob.found.req
+!class A { static int n; void m() { Runnable r = switch (n) { default -> () -> {}; }; } }  =>  ok
+!class A { static int n; void m() { Object o = switch (n) { default -> () -> {}; }; } }  =>  1:75: prob.found.req
+!class A { static int n; void m() { java.util.function.IntSupplier s = switch (n) { case 0 -> () -> 1; default -> () -> 2; }; } }  =>  ok
+!class A { static int n; void m() { Runnable r = switch (n) { default -> { yield () -> {}; } }; } }  =>  ok
+!class A { static int n; void m() { Runnable r = switch (n) { default -> { yield () -> 1; } }; } }  =>  1:91: prob.found.req
+!class A { void m() { Object o = (Object) (Runnable) () -> {}; } }  =>  ok
+!class A { void m() { Object o = (Object) () -> {}; } }  =>  1:46: prob.found.req
+!class A { Runnable f() { return () -> {}; } }  =>  ok
+!class A { Object f() { return () -> {}; } }  =>  1:35: prob.found.req
+!class A { static void g(Runnable... rs) {} void m() { g(() -> {}, () -> {}); } }  =>  ok
+!class A { static void g(Runnable... rs) {} void m() { g((Runnable) () -> {}); } }  =>  ok
+!class A { static void g(String... ss) {} void m() { g(() -> {}); } }  =>  1:57: cant.apply.symbol
+!class A { A(Runnable r) {} void m() { new A(() -> {}); } }  =>  ok
+!class A { A(Runnable r) {} void m() { new A(() -> 1); } }  =>  1:47: cant.apply.symbol
+!class A { Runnable r = () -> {}; }  =>  ok
+!class A { java.util.function.IntSupplier s = () -> 1; }  =>  ok
+!class A { static Runnable r = () -> {}; }  =>  ok
+!class A { void m() { String s = "x" + (Runnable) () -> {}; } }  =>  ok
+!class A { void m() { String s = "x" + (() -> {}); } }  =>  1:44: unexpected.lambda
+!class A { void m() { System.out.println(() -> {}); } }  =>  1:36: cant.apply.symbols
+!class A { void m() { System.out.println((java.util.function.Supplier<String>) () -> "x"); } }  =>  ok
+!class A { void m() { class L { Runnable r = () -> {}; } } }  =>  ok
+!class A { Object o = new Object() { Runnable r = () -> {}; }; }  =>  ok
+!interface I { Runnable R = () -> {}; } class A { }  =>  ok
+!class A { static { Runnable r = () -> {}; r.run(); } }  =>  ok
+!class A { void m() { int x = 0; Runnable r = () -> { x++; }; } }  =>  1:58: cant.ref.non.effectively.final.var
+!class A { int x; Runnable r = () -> { x++; }; }  =>  ok
+!class A { static int x; Runnable r = () -> { x++; }; }  =>  ok
+!class A { void m() { int[] a = new int[1]; Runnable r = () -> { a[0]++; }; } }  =>  ok
+!class A { void m() { int[] a = new int[1]; Runnable r = () -> { a = null; }; } }  =>  1:69: cant.ref.non.effectively.final.var
+!class A { void m() { final int x; x = 1; java.util.function.IntSupplier s = () -> x; } }  =>  ok
+!class A { void m() { final int x; java.util.function.IntSupplier s = () -> x; x = 1; } }  =>  1:80: var.might.not.have.been.initialized
+!class A { void m() { final int x; x = 1; x = 2; java.util.function.IntSupplier s = () -> x; } }  =>  1:46: var.might.already.be.assigned
+!class A { void m() { int x = 1; x++; java.util.function.IntSupplier s = () -> x; } }  =>  1:83: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 1; java.util.function.IntSupplier s = () -> x; x++; } }  =>  1:78: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 1; x += 1; java.util.function.IntSupplier s = () -> x; } }  =>  1:86: cant.ref.non.effectively.final.var
+!class A { static int n; void m() { int x = 0; if (n > 0) x = 1; java.util.function.IntSupplier s = () -> x; } }  =>  1:110: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 0; x = 0; java.util.function.IntSupplier s = () -> x; } }  =>  1:85: cant.ref.non.effectively.final.var
+!class A { void m() { try { throw new RuntimeException(); } catch (RuntimeException e) { Runnable r = () -> e.getMessage(); } } }  =>  ok
+!class A { void m() { try { } catch (Exception e) { Runnable r = () -> e.getMessage(); } } }  =>  ok
+!class A { void m() { for (String s : new String[0]) { Runnable r = () -> s.length(); } } }  =>  ok
+!class A { void m() { for (String s : new String[0]) { s = "x"; Runnable r = () -> s.length(); } } }  =>  1:87: cant.ref.non.effectively.final.var
+!class A { void m() { java.util.function.IntFunction<java.util.function.IntSupplier> f = x -> () -> x; } }  =>  ok
+!class A { void m() { java.util.function.IntFunction<java.util.function.IntSupplier> f = x -> { x++; return () -> x; }; } }  =>  1:118: cant.ref.non.effectively.final.var
+!class A { void m() { java.util.function.IntUnaryOperator f = x -> { x++; return x; }; } }  =>  ok
+!class A { void m() { Integer x = 1; Runnable r = () -> { x++; }; } }  =>  1:62: cant.ref.non.effectively.final.var
+!class A { void m() { Integer x = 1; x++; java.util.function.Supplier<Integer> s = () -> x; } }  =>  1:93: cant.ref.non.effectively.final.var
+!class A { void m() { int x = 1; final int y = x; java.util.function.IntSupplier s = () -> y; x = 2; } }  =>  ok
+!class A { void m() { int x = 1; final int y = x; x = 2; java.util.function.IntSupplier s = () -> y; } }  =>  ok
+!class A { int x; A() { java.util.function.IntSupplier s = () -> x; x = 1; } }  =>  ok
+!class A { int x; A() { x = 1; Runnable r = () -> { x = 2; }; } }  =>  ok
+!class A { final int x; A(int y) { x = y; java.util.function.IntSupplier s = () -> x; } }  =>  ok
+!class A { int x; A(int x) { java.util.function.IntSupplier s = () -> x; } }  =>  ok
+!class A { int x; A(int x) { java.util.function.IntSupplier s = () -> this.x; this.x = x; } }  =>  ok
+!class A { static int x; static { java.util.function.IntSupplier s = () -> x; x = 1; } }  =>  ok
+!class A { int x = 1; { java.util.function.IntSupplier s = () -> x; x = 2; } }  =>  ok
+!class A { int x = 1; int y = init(); int init() { return x; } }  =>  ok
+!class A { java.util.function.IntSupplier s = () -> x; int x = 1; }  =>  1:56: illegal.forward.ref
+!class A { java.util.function.IntSupplier s = () -> this.x; int x = 1; }  =>  ok
+!class A { static java.util.function.IntSupplier s = () -> A.x; static int x = 1; }  =>  ok
+!class A { void m() { int x[]; x = new int[1]; java.util.function.IntSupplier s = () -> x[0]; } }  =>  ok
+!class A { void m() { Object o = null; java.util.function.Supplier<Object> s = () -> o; o = new Object(); } }  =>  1:89: cant.ref.non.effectively.final.var
+!class A { void m() { String s = "a"; for (int i = 0; i < 1; i++) { java.util.function.Supplier<String> f = () -> s; } s = "b"; } }  =>  1:118: cant.ref.non.effectively.final.var
+!class A { void m() { String s = "a"; for (int i = 0; i < 1; i++) { s = "b"; java.util.function.Supplier<String> f = () -> s; } } }  =>  1:127: cant.ref.non.effectively.final.var
+!class A { void m() { int n = 0; java.util.function.IntSupplier s = () -> n++; } }  =>  1:78: cant.ref.non.effectively.final.var
+!class A { void m() { int n = 0; java.util.function.IntSupplier s = () -> ++n; } }  =>  1:80: cant.ref.non.effectively.final.var
+!class A { int n; java.util.function.IntSupplier s = () -> n++; }  =>  ok
+!class A { int n; java.util.function.IntSupplier s = () -> ++n; }  =>  ok
+!class A { int n; java.util.function.IntSupplier s = () -> n += 2; }  =>  ok
+!class A { int n; java.util.function.IntSupplier s = () -> (n = 3); }  =>  ok
+!class A { void m() { int[] a = {1}; java.util.function.IntSupplier s = () -> a[0]++; } }  =>  ok
+!class A { void m() { int[] a = {1}; java.util.function.IntSupplier s = () -> a = null; } }  =>  1:84: prob.found.req
+!class A { void m() { String s = null; java.util.function.Supplier<String> f = () -> s.trim(); } }  =>  ok
+!class A { A() {} } class B { }  =>  ok
+!interface V { void run(); } class A { static void g(Runnable r) {} static void g(V v) {} void m() { g(() -> {}); } }  =>  1:105: ref.ambiguous
+!interface V { int run(); } class A { static void g(Runnable r) {} static void g(V v) {} void m() { g(() -> {}); } }  =>  ok
+!interface V { int run(); } class A { static void g(Runnable r) {} static void g(V v) {} void m() { g(() -> 1); } }  =>  ok
+!interface V { int run(); } class A { static void g(Runnable r) {} static void g(V v) {} void m() { g(() -> { throw new RuntimeException(); }); } }  =>  ok
+!class A { static void g(java.util.function.Function<String, Integer> f) {} static void g(java.util.function.BiFunction<String, Integer, Integer> f) {} void m() { g(s -> s.length()); } }  =>  ok
+!class A { static void g(java.util.function.Function<String, Integer> f) {} static void g(java.util.function.BiFunction<String, Integer, Integer> f) {} void m() { g((s, i) -> i); } }  =>  ok
+!interface F1 { int f(String s); } interface F2 { int f(Object o); } class A { static void g(F1 f) {} static void g(F2 f) {} void m() { g(s -> s.length()); } }  =>  1:140: ref.ambiguous
+!interface F1 { int f(String s); } interface F2 { int f(Object o); } class A { static void g(F1 f) {} static void g(F2 f) {} void m() { g((Object o) -> 1); } }  =>  ok
+!interface F1 { int f(String s); } interface F2 { int f(Object o); } class A { static void g(F1 f) {} static void g(F2 f) {} void m() { g((String s) -> s.length()); } }  =>  ok
+!interface F1 { int f(String s); } interface F2 { int f(Object o); } class A { static void g(F1 f) {} static void g(F2 f) {} void m() { g((Object o) -> o.hashCode()); } }  =>  ok
+!interface F<T> { T f(T t); } class A { static <T> void g(F<T> f) {} static void g(java.util.function.UnaryOperator<String> f) {} void m() { g(s -> s.trim()); } }  =>  1:145: ref.ambiguous
+!class A { static void g(java.util.function.IntFunction<String> f) {} static void g(java.util.function.Function<Integer, String> f) {} void m() { g(x -> String.valueOf(x)); } }  =>  1:150: ref.ambiguous
+!class A { static void g(java.util.function.IntFunction<String> f) {} static void g(java.util.function.Function<Integer, String> f) {} void m() { g((int x) -> String.valueOf(x)); } }  =>  ok
+!class A { static void g(java.util.function.IntFunction<String> f) {} static void g(java.util.function.Function<Integer, String> f) {} void m() { g((Integer x) -> String.valueOf(x)); } }  =>  ok
+!class A { static void g(Runnable r) {} static void g(Runnable... rs) {} void m() { g(() -> {}); } }  =>  ok
+!class A { static void g(Runnable r) {} static void g(Runnable... rs) {} void m() { g(() -> {}, () -> {}); } }  =>  ok
+!class A { static void g(Runnable... rs) {} void m() { g(); } }  =>  ok
+!class A { static void g(Runnable... rs) {} static void g(java.util.function.IntConsumer... cs) {} void m() { g(); } }  =>  1:114: ref.ambiguous
+!class A { static void g(Runnable... rs) {} static void g(java.util.function.IntConsumer... cs) {} void m() { g(() -> {}); } }  =>  ok
+!class A { static void g(Runnable... rs) {} static void g(java.util.function.IntConsumer... cs) {} void m() { g(x -> {}); } }  =>  ok
+!interface F { int f(String s); } class A { static void g(F f) {} static <T> void g(java.util.function.Function<T, Integer> f) {} void m() { g(s -> s.length()); } }  =>  1:145: ref.ambiguous
+!class A { static void g(java.util.function.Predicate<String> p) {} static void g(java.util.function.Function<String, Boolean> f) {} void m() { g(s -> s.isEmpty()); } }  =>  1:148: ref.ambiguous
+!class A { static void g(java.util.function.Predicate<String> p) {} static void g(java.util.function.Function<String, Boolean> f) {} void m() { g((java.util.function.Predicate<String>) s -> s.isEmpty()); } }  =>  ok
+!class A { static void g(java.util.function.Predicate<String> p) {} static void g(java.util.function.Function<String, Boolean> f) {} void m() { g((java.util.function.Function<String, Boolean>) s -> s.isEmpty()); } }  =>  ok
+!interface A0 { void f(); } interface B0 extends A0 {} class A { static void g(A0 a) {} static void g(B0 b) {} void m() { g(() -> {}); } }  =>  ok
+!interface F1 { void f(String s); } interface F2 { void f(Object o); } class A { static void g(F1 f) {} static void g(F2 f) {} void m() { g(s -> {}); } }  =>  1:142: ref.ambiguous
+!interface F1 { int f(String s); } interface F2 { int f(Object o); } class A { static void g(F1 f) {} static void g(F2 f) {} void m() { g(o -> 1); } }  =>  1:140: ref.ambiguous
+!interface F1 { int f(); } interface F2 { Integer f(); } class A { static void g(F1 f) {} static void g(F2 f) {} void m() { g(() -> 1); } }  =>  ok
+!class A { static void g(Object o) {} static void g(Runnable r) {} void m() { g(() -> {}); } }  =>  ok
+!class A { static void g(Object o) {} static void g(java.io.Serializable r) {} void m() { g(() -> {}); } }  =>  1:94: cant.apply.symbols
+!class A { static void g(Object o) {} static void g(String s) {} void m() { g(null); } }  =>  ok
+!class A { static void g(Runnable r) {} static void g(String s) {} void m() { g(null); } }  =>  1:82: ref.ambiguous
+!class A { static <T> void g(java.util.function.Consumer<T> c) {} static <T> void g(java.util.function.Function<T, T> f) {} void m() { g((String s) -> {}); } }  =>  ok
+!class A { static <T> void g(java.util.function.Consumer<T> c) {} static <T> void g(java.util.function.Function<T, T> f) {} void m() { g((String s) -> s); } }  =>  ok
+!class A { static <T> void g(java.util.function.Consumer<T> c) {} static <T> void g(java.util.function.Function<T, T> f) {} void m() { g(s -> {}); } }  =>  ok
+!class A { static <T> T g(java.util.function.Supplier<T> s) { return s.get(); } void m() { String x = g(() -> "a"); } }  =>  ok
+!class A { static <T> T g(java.util.function.Supplier<T> s) { return s.get(); } void m() { Integer x = g(() -> "a"); } }  =>  1:108: prob.found.req
+!class A { static <T> T g(java.util.function.Supplier<T> s) { return s.get(); } void m() { var x = g(() -> "a"); } }  =>  ok
+!class A { static <T> T g(java.util.function.Supplier<T> s) { return s.get(); } void m() { String x = g(() -> null); } }  =>  ok
+!class A { static <T> T g(java.util.function.Supplier<T> s) { return s.get(); } void m() { int x = g(() -> null); } }  =>  ok
+!class A { static <T> void g(java.util.function.Function<T, T> f) {} void m() { g(x -> x); } }  =>  ok
+!class A { static <T> void g(java.util.function.Function<T, T> f) {} void m() { g((String x) -> x); } }  =>  ok
+!class A { static <T extends Number> void g(java.util.function.Function<T, T> f) {} void m() { g((Integer x) -> x); } }  =>  ok
+!class A { static <T extends Number> void g(java.util.function.Function<T, T> f) {} void m() { g((String x) -> x); } }  =>  1:99: cant.apply.symbol
+!class A { static <T extends Number> void g(java.util.function.Function<T, Number> f) {} void m() { g((Integer x) -> x); } }  =>  ok
+!class A { static <T extends Number> void g(java.util.function.Function<T, Number> f) {} void m() { g((String x) -> 1); } }  =>  1:104: cant.apply.symbol
+!class A { static <T extends Comparable<T>> void g(java.util.function.Function<T, T> f) {} void m() { g((String x) -> x); } }  =>  ok
+!class A { static <T extends Comparable<T>> void g(java.util.function.Function<T, T> f) {} void m() { g((Integer x) -> x); } }  =>  ok
+!class A { static <T extends Comparable<T>> void g(java.util.function.Function<T, T> f) {} void m() { g((Object x) -> x); } }  =>  1:106: cant.apply.symbol
+!class A { static <T extends Comparable<T>> void g(java.util.function.Function<T, T> f) {} void m() { g(x -> x); } }  =>  ok
+!class A { static <T> void g(T t, java.util.function.Consumer<T> c) {} void m() { g("s", s -> s.length()); } }  =>  ok
+!class A { static <T> void g(T t, java.util.function.Consumer<T> c) {} void m() { g("s", s -> s.nope()); } }  =>  1:99: cant.resolve.location.args
+!class A { static <T> void g(T t, java.util.function.Consumer<T> c) {} void m() { g(null, s -> s.length()); } }  =>  1:100: cant.resolve.location.args
+!class A { static <T> void g(java.util.function.Consumer<T> c, T t) {} void m() { g(s -> s.length(), "s"); } }  =>  ok
+!class A { static <T, R> R map(T t, java.util.function.Function<T, R> f) { return f.apply(t); } void m() { String s = map(1, x -> "a" + x); } }  =>  ok
+!class A { static <T, R> R map(T t, java.util.function.Function<T, R> f) { return f.apply(t); } void m() { int n = map("a", s -> s.length()); } }  =>  ok
+!class A { static <T, R> R map(T t, java.util.function.Function<T, R> f) { return f.apply(t); } void m() { String s = map(1, x -> x); } }  =>  1:125: prob.found.req
+!class A { static <T> void g(java.util.function.Consumer<T> c) {} void m() { g(s -> s.length()); } }  =>  1:89: cant.resolve.location.args
+!class A { static <T> void g(java.util.function.Consumer<T> c) {} void m() { g((String s) -> s.length()); } }  =>  ok
+!class A { static <T> void g(java.util.function.Supplier<T> s, java.util.function.Consumer<T> c) {} void m() { g(() -> "x", s -> s.length()); } }  =>  ok
+!class A { static <T> T id(java.util.function.Function<T, T> f) { return null; } void m() { String s = id(x -> x); } }  =>  ok
+!class A { static <T> T id(java.util.function.Function<T, T> f) { return null; } void m() { id(s -> s.length()); } }  =>  1:105: cant.resolve.location.args
+!class Box<T> { Box(T t) {} } class A { Box<Runnable> b = new Box<>(() -> {}); }  =>  ok
+!class Box<T> { Box(T t) {} } class A { Box<Runnable> b = new Box<>(() -> 1); }  =>  1:69: prob.found.req
+!class Box<T> { Box(T t) {} } class A { Object o = new Box<>(() -> {}); }  =>  1:62: prob.found.req
+!class Box<T> { Box(T t) {} } class A { Box<Object> b = new Box<>(() -> {}); }  =>  1:67: prob.found.req
+!class Box<T> { Box(T t) {} } class A { void m() { var b = new Box<>((Runnable) () -> {}); } }  =>  ok
+!class Box<T> { Box(T t) {} } class A { void m() { new Box<>(() -> {}); } }  =>  1:62: prob.found.req
+!class Box<T> { Box(T t) {} } class A { void m() { new Box<Runnable>(() -> {}); } }  =>  ok
+!class Box<T> { Box(T t) {} } class A { Box<java.util.function.Function<String, Integer>> b = new Box<>(s -> s.length()); }  =>  ok
+!class Pair<X, Y> { Pair(X x, Y y) {} } class A { Pair<Runnable, Runnable> p = new Pair<>(() -> {}, () -> {}); }  =>  ok
+!class Pair<X, Y> { Pair(X x, Y y) {} } class A { Pair<Runnable, java.util.function.IntSupplier> p = new Pair<>(() -> {}, () -> 1); }  =>  ok
+!class Pair<X, Y> { Pair(X x, Y y) {} } class A { Pair<Runnable, Runnable> p = new Pair<>(() -> {}, () -> 1); }  =>  1:91: prob.found.req
+!class A { static void g(Object o) {} static void g(Runnable r) {} void m() { g((Runnable) () -> {}); } }  =>  ok
+!class A { static void g(Object o) {} static void g(Runnable r) {} void m() { g((Object) (Runnable) () -> {}); } }  =>  ok
+!class A { static void g(java.util.function.Function<String, Integer> f) {} static void g(java.util.function.Function<Object, Integer> f) {} }  =>  1:92: name.clash.same.erasure
+!class A { static <T> void g(java.util.function.Function<T, T> f) {} static void g(java.util.function.UnaryOperator<Integer> f) {} void m() { g((Integer x) -> x); } }  =>  ok
+!class A { static void g(java.util.function.IntUnaryOperator f) {} static void g(java.util.function.UnaryOperator<Integer> f) {} void m() { g((int x) -> x); } }  =>  ok
+!class A { static void g(java.util.function.IntUnaryOperator f) {} static void g(java.util.function.UnaryOperator<Integer> f) {} void m() { g((Integer x) -> x); } }  =>  ok
+!class A { static void g(java.util.function.IntUnaryOperator f) {} static void g(java.util.function.UnaryOperator<Integer> f) {} void m() { g(x -> x); } }  =>  1:144: ref.ambiguous
+!interface F { int f(); } class A { F f = () -> 1; String s = f.f(); }  =>  1:69: prob.found.req
+!interface F { Number f(); } class A { F f = () -> 1; Integer i = f.f(); }  =>  1:73: prob.found.req
+!interface F { Number f(); } class A { F f = () -> 1; Number i = f.f(); }  =>  ok
+!interface F<T> { T f(); } class A { F<Integer> f = () -> 1; Number n = f.f(); }  =>  ok
+!interface F<T> { T f(); } class A { F<Integer> f = () -> 1; String s = f.f(); }  =>  1:79: prob.found.req
+!class A { java.util.function.Supplier<Integer> s = () -> 1; int x = s.get(); }  =>  ok
+!class A { java.util.function.Supplier<Integer> s = () -> 1; String x = s.get(); }  =>  1:81: prob.found.req
+!class A { static void g(java.util.function.Function<String, Integer> f) {} void m() { g(s -> s.trim()); } }  =>  1:92: cant.apply.symbol
+!class A { static void g(java.util.function.Function<String, Integer> f) {} void m() { g((s) -> s.length()); } }  =>  ok
+!class A { static void g(java.util.function.Consumer<String> c) {} void m() { g(s -> s.length()); } }  =>  ok
+!class A { static void g(java.util.function.Consumer<String> c) {} void m() { g(s -> s.trim()); } }  =>  ok
+!interface F<T, R> { R f(T t); } class A { F<? super String, ? extends Integer> f = s -> s.length(); }  =>  ok
+!interface F<T, R> { R f(T t); } class A { F<? super String, ? extends CharSequence> f = s -> s; }  =>  ok
+!interface F<T, R> { R f(T t); } class A { F<?, ?> f = x -> x; }  =>  ok
+!interface F<T, R> { R f(T t); } class A { F<?, ?> f; Object o = f.f(null); }  =>  ok
+!interface F<T, R> { R f(T t); } class A { F<?, ?> f; void m() { f.f("x"); } }  =>  1:70: cant.apply.symbol
+!interface F<T, R> { R f(T t); } class A { F<? super Integer, ? extends Number> f; Number n = f.f(1); }  =>  ok
+!interface F<T, R> { R f(T t); } class A { F<? super Integer, ? extends Number> f; void m() { f.f((Object) 1); } }  =>  1:99: cant.apply.symbol
+!interface F<T, R> { R f(T t); } class A { F<? extends Integer, ? extends Number> f; void m() { f.f(1); } }  =>  1:101: cant.apply.symbol
+!interface F<T, R> { R f(T t); } class A { F<? super String, ? extends String> f; String s = f.f("x"); }  =>  ok
+!interface F<T, R> { R f(T t); } class A { F<? super String, ? extends CharSequence> f; Object o = f.f("x"); }  =>  ok
+!interface F<T, R> { R f(T t); } class A { static <T, R> R apply(F<? super T, ? extends R> f, T t) { return f.f(t); } }  =>  ok
+!interface F<T, R> { R f(T t); } class A { static <T, R> R apply(F<? super T, ? extends R> f, T t) { return f.f(t) + 1; } }  =>  1:119: operator.cant.be.applied.1
+!interface F<T, R> { R f(T t); } class A { static <T, R> R apply(F<? super T, ? extends R> f, T t) { Object o = f.f(t); return o; } }  =>  1:131: prob.found.req
+!interface F<T, R> { R f(T t); } class A { static <T, R> void apply(F<? super T, ? extends R> f, T t) { R r = f.f(t); } }  =>  ok
+!interface F<T, R> { R f(T t); } class A { static <T> T id(F<? super T, ? extends T> f, T t) { return f.f(t); } }  =>  ok
+!interface F<T, R> { R f(T t); } class A { static <T, R> R call(F<T, R> f, T t) { return f.f(t); } void m() { Integer n = call(x -> x.length(), "a"); } }  =>  ok
+!interface F<T, R> { R f(T t); } class A { static <T, R> R call(F<T, R> f, T t) { return f.f(t); } void m() { String s = call(x -> x.length(), "a"); } }  =>  1:129: prob.found.req
+!interface F<T, R> { R f(T t); } class A { static <T, R> R call(F<T, R> f, T t) { return f.f(t); } void m() { Integer n = call(x -> x.length(), 1); } }  =>  1:137: cant.resolve.location.args
+!interface F<T, R> { R f(T t); } class A { static <T, R> R call(F<T, R> f, T t) { return f.f(t); } void m() { Integer n = call((String x) -> x.length(), "a"); } }  =>  ok
+!interface F<T, R> { R f(T t); } class A { static <T, R> R call(F<T, R> f, T t) { return f.f(t); } void m() { Object o = call(x -> x, "a"); } }  =>  ok
+!interface F<T, R> { R f(T t); } class A { static <T, R> R call(F<T, R> f, T t) { return f.f(t); } void m() { String s = call(x -> x, "a"); } }  =>  ok
+!interface F<T, R> { R f(T t); } class A { static <T, R> R call(F<T, R> f, T t) { return f.f(t); } void m() { String s = call(x -> x, 1); } }  =>  1:129: prob.found.req
+!interface F<T, R> { R f(T t); } class A { static <T, R> R call(F<T, R> f, T t) { return f.f(t); } void m() { Integer n = call(x -> call(y -> y.length(), x), "a"); } }  =>  ok
+!class A { static <T, R> R map(T t, java.util.function.Function<T, R> f) { return f.apply(t); } void m() { Integer n = map("abc", x -> map(x.length(), y -> y + 1)); } }  =>  ok
+!class A { static <T, R> R map(T t, java.util.function.Function<T, R> f) { return f.apply(t); } void m() { String s = map("abc", x -> map(x.length(), y -> y + 1)); } }  =>  1:125: prob.found.req
+!class A { static <T, R> R map(T t, java.util.function.Function<T, R> f) { return f.apply(t); } void m() { Integer n = map("abc", x -> map(x, y -> y.length())); } }  =>  ok
+!class A { static <T, R> R map(T t, java.util.function.Function<T, R> f) { return f.apply(t); } void m() { String s = map("abc", x -> map(x, y -> y.length())); } }  =>  1:125: prob.found.req
+!class A { static <T> T id(T t) { return t; } void m() { String s = id(id("x")); } }  =>  ok
+!class A { static <T> T id(T t) { return t; } void m() { Integer s = id(id("x")); } }  =>  1:75: prob.found.req
+!class A { static <T> java.util.function.Function<T, T> idf() { return x -> x; } void m() { java.util.function.Function<String, String> f = idf(); } }  =>  ok
+!class A { static <T> java.util.function.Function<T, T> idf() { return x -> x; } void m() { String s = idf().apply("x"); } }  =>  1:118: prob.found.req
+!class A { static <T> java.util.function.Function<T, T> idf() { return x -> x; } void m() { Object o = idf().apply("x"); } }  =>  ok
+!class A { static <T> T id(java.util.function.Supplier<T> s) { return s.get(); } void m() { int n = id(() -> 1); } }  =>  ok
+!class A { static <T> T id(java.util.function.Supplier<T> s) { return s.get(); } void m() { long n = id(() -> 1); } }  =>  ok
+!class A { static <T> T id(java.util.function.Supplier<T> s) { return s.get(); } void m() { Integer n = id(() -> 1); } }  =>  ok
+!class A { static <T> T id(java.util.function.Supplier<T> s) { return s.get(); } void m() { Number n = id(() -> 1); } }  =>  ok
+!class A { static <T> T id(java.util.function.Supplier<T> s) { return s.get(); } void m() { String s = id(() -> (String) null); } }  =>  ok
+!class A { static <T> T id(java.util.function.Supplier<T> s) { return s.get(); } void m() { Integer i = id(() -> 1L); } }  =>  1:110: prob.found.req
+!class A { static <T extends Comparable<T>> T max(T a, T b) { return a.compareTo(b) > 0 ? a : b; } void m() { String s = max("a", "b"); } }  =>  ok
+!class A { static <T extends Comparable<T>> T max(T a, T b) { return a.compareTo(b) > 0 ? a : b; } void m() { Integer i = max("a", "b"); } }  =>  1:129: prob.found.req
+!class A { static <T extends Comparable<T>> T max(T a, T b) { return a.compareTo(b) > 0 ? a : b; } void m() { Object o = max("a", 1); } }  =>  1:125: cant.apply.symbol
+!class A { static <T extends Comparable<T>> T max(T a, T b) { return a.compareTo(b) > 0 ? a : b; } void m() { Number n = max(1, 2); } }  =>  ok
+!class A { static <T extends Comparable<T>> T max(T a, T b) { return a.compareTo(b) > 0 ? a : b; } void m() { Comparable<Object> c = max("a", "b"); } }  =>  1:140: prob.found.req
+!class A { static <T extends Comparable<? super T>> T max(T a, T b) { return a.compareTo(b) > 0 ? a : b; } void m() { String s = max("a", "b"); } }  =>  ok
+!class A { static <T extends Comparable<? super T>> T max(java.util.List<T> xs) { return xs.get(0); } void m() { Integer i = max(java.util.List.of(1, 2)); } }  =>  ok
+!class A { static <T extends Comparable<? super T>> T max(java.util.List<T> xs) { return xs.get(0); } void m() { String s = max(java.util.List.of(1, 2)); } }  =>  1:131: prob.found.req
+!class A { static <T extends Number & Comparable<T>> T max(T a, T b) { return a.compareTo(b) > 0 ? a : b; } void m() { Integer i = max(1, 2); } }  =>  ok
+!class A { static <T extends Number & Comparable<T>> T max(T a, T b) { return a.compareTo(b) > 0 ? a : b; } void m() { String s = max(1, 2); } }  =>  1:137: prob.found.req
+!class A { static <T extends Number & Comparable<T>> T max(T a, T b) { return a.compareTo(b) > 0 ? a : b; } void m() { Number n = max(1, 2.0); } }  =>  1:134: cant.apply.symbol
+!class A { static <T extends Exception> T make(java.util.function.Supplier<T> s) { return s.get(); } void m() { RuntimeException e = make(() -> new RuntimeException()); } }  =>  ok
+!class A { static <T extends Exception> T make(java.util.function.Supplier<T> s) { return s.get(); } void m() { java.io.IOException e = make(() -> new java.io.IOException()); } }  =>  ok
+!class A { static <T extends Exception> T make(java.util.function.Supplier<T> s) { return s.get(); } void m() { java.io.IOException e = make(() -> new RuntimeException()); } }  =>  1:144: prob.found.req
+!class A { static <T extends Exception> T make(java.util.function.Supplier<T> s) { return s.get(); } void m() { Exception e = make(() -> new java.io.IOException()); } }  =>  ok
+!class A { static <T extends Exception> T make(java.util.function.Supplier<T> s) { return s.get(); } void m() { Exception e = make(() -> new Throwable()); } }  =>  1:130: cant.apply.symbol
+!class A { static <T extends Exception> void run(java.util.function.Function<T, String> f, T t) {} void m() { run(s -> s.getMessage(), new java.io.IOException()); } }  =>  ok
+!class A { static <T extends Exception> void run(java.util.function.Function<T, String> f, T t) {} void m() { run(s -> s.length(), new java.io.IOException()); } }  =>  1:124: cant.resolve.location.args
+!class A { static <T extends Throwable> void run(java.util.function.Consumer<T> c, T t) {} void m() { run(t -> t.getCause(), new Exception()); } }  =>  ok
+!class A { static <T extends Throwable> void run(java.util.function.Function<T, String> f, T t) {} void m() { run(t -> t.getCause(), new Exception()); } }  =>  1:117: prob.found.req
+!class A { static <T> T first(java.util.List<T> xs) { return xs.get(0); } void m() { String s = first(java.util.List.of("a")); } }  =>  ok
+!class A { static <T> T first(java.util.List<T> xs) { return xs.get(0); } void m() { Integer i = first(java.util.List.of("a")); } }  =>  1:106: prob.found.req
+!class A { static <T> java.util.List<T> list(T... xs) { return java.util.List.of(xs); } void m() { java.util.List<String> xs = list("a", "b"); } }  =>  ok
+!class A { static <T> java.util.List<T> list(T... xs) { return java.util.List.of(xs); } void m() { java.util.List<Number> xs = list(1, 2); } }  =>  ok
+!class A { static <T> java.util.List<T> list(T... xs) { return java.util.List.of(xs); } void m() { java.util.List<String> xs = list(1, 2); } }  =>  1:135: prob.found.req
+!class A { static <T> java.util.List<T> list(T... xs) { return java.util.List.of(xs); } void m() { java.util.List<?> xs = list(1, 2); } }  =>  ok
+!class A { static <T> java.util.List<T> list(T... xs) { return java.util.List.of(xs); } void m() { java.util.List<Integer> xs = list(); } }  =>  ok
+!class A { static <T> java.util.List<T> list(T... xs) { return java.util.List.of(xs); } void m() { var xs = list(); } }  =>  ok
+!interface F<T> { T f(T t); } class A { F f = x -> x; }  =>  ok
+!interface F<T> { T f(T t); } class A { F f = (String s) -> s; }  =>  1:50: prob.found.req
+!interface F<T> { T f(T t); } class A { F f = x -> x.trim(); }  =>  1:56: cant.resolve.location.args
+!interface F<T> { T f(T t); } class A { F f = x -> x.toString(); }  =>  ok
+!interface F<T> { T f(T t); } class A { F f = x -> x.hashCode(); }  =>  ok
+!interface F<T> { T f(T t); } class A { F f = x -> 1; }  =>  ok
+!interface F<T> { T f(T t); } class A { F f = x -> "x"; }  =>  ok
+!interface F<T> { T f(T t); } class A { F<String> f = x -> x; }  =>  ok
+!interface F<T> { T f(T t); } class A { void m() { F f = x -> x; Object o = f.f("x"); String s = f.f("x"); } }  =>  1:104: prob.found.req
+!interface F<T> { T f(T t); } class A { void m() { F f = x -> x; Object o = f.f("x"); } }  =>  ok
+java.util.Comparator<String> c = java.util.Comparator.comparing(s -> s.length());  =>  ok
+java.util.Comparator<String> c = java.util.Comparator.comparing(s -> s.length()).reversed();  =>  2:71: cant.resolve.location.args
+java.util.Comparator<String> c = java.util.Comparator.comparing(s -> s, java.util.Comparator.reverseOrder());  =>  ok
+java.util.Comparator<String> c = java.util.Comparator.comparing(s -> s);  =>  ok
+java.util.Comparator<String> c = java.util.Comparator.comparing((String s) -> s).reversed();  =>  ok
+java.util.Comparator<String> c = java.util.Comparator.comparing((String s) -> s.length()).reversed();  =>  ok
+java.util.Comparator<String> c = java.util.Comparator.comparing((String s) -> s.length(), java.util.Comparator.reverseOrder());  =>  ok
+java.util.Comparator<String> c = java.util.Comparator.comparingInt(s -> s.length()).reversed();  =>  2:74: cant.resolve.location.args
+java.util.Comparator<String> c = java.util.Comparator.comparingInt((String s) -> s.length());  =>  ok
+java.util.Comparator<String> c = java.util.Comparator.comparingInt(s -> s.length());  =>  ok
+java.util.Comparator<String> c = java.util.Comparator.comparingDouble(s -> s.length()).reversed();  =>  2:77: cant.resolve.location.args
+java.util.Comparator<String> c = java.util.Comparator.comparing(s -> s.length()).thenComparing(s -> s);  =>  2:71: cant.resolve.location.args
+java.util.Comparator<String> c = java.util.Comparator.comparing((String s) -> s.length()).thenComparing(s -> s);  =>  ok
+java.util.Comparator<String> c = java.util.Comparator.naturalOrder();  =>  ok
+java.util.Comparator<String> c = java.util.Comparator.reverseOrder();  =>  ok
+java.util.Comparator<String> c = java.util.Comparator.reverseOrder().reversed();  =>  2:78: prob.found.req
+java.util.Comparator<String> c = java.util.Comparator.<String>naturalOrder();  =>  ok
+java.util.Comparator<String> c = java.util.Comparator.comparing(s -> s.length(), (a, b) -> a - b);  =>  ok
+java.util.Comparator<String> c = java.util.Comparator.comparing(s -> s.charAt(0), (a, b) -> a - b);  =>  ok
+java.util.Comparator<String> c = java.util.Comparator.comparing(s -> s.length(), (Integer a, Integer b) -> a - b);  =>  ok
+java.util.Comparator<String> c = java.util.Comparator.comparing((String s) -> s.length(), (Integer a, Integer b) -> a - b);  =>  ok
+java.util.Comparator<String> c = java.util.Comparator.comparingInt((String s) -> s.length()).thenComparing(java.util.Comparator.naturalOrder());  =>  ok
+java.util.Comparator<String> c = java.util.Comparator.comparing(s -> s, java.util.Comparator.comparing((String t) -> t.length()));  =>  ok
+java.util.Comparator<Integer> c = java.util.Comparator.comparing(x -> x + 1);  =>  ok
+java.util.Comparator<Integer> c = java.util.Comparator.comparing(x -> x + 1).reversed();  =>  2:73: operator.cant.be.applied.1
+java.util.Comparator<Integer> c = java.util.Comparator.comparing((Integer x) -> x + 1).reversed();  =>  ok
+java.util.Comparator<String> c = java.util.Comparator.comparing(s -> new Object());  =>  2:64: prob.found.req
+java.util.Comparator<String> c = java.util.Comparator.comparing(s -> new Object(), (a, b) -> 0);  =>  ok
+!interface F<T> { T f(); } class A { F<String> f = () -> "x"; Integer i = f.f(); }  =>  1:81: prob.found.req
+!interface F<T> { T f(); } class A { F<Number> f = () -> 1; Number n = f.f(); Integer i = f.f(); }  =>  1:97: prob.found.req
+!class A { static <T, R> R map(T t, java.util.function.Function<T, R> f) { return f.apply(t); } void m() { Integer n = map("abc", x -> x.nope()); } }  =>  1:140: cant.resolve.location.args
+!class A { static <T, R> R map(T t, java.util.function.Function<T, R> f) { return f.apply(t); } void m() { Integer n = map("abc", x -> x.length(), "extra"); } }  =>  1:123: cant.apply.symbol
+!class A { static void g(java.util.function.Function<String, Integer> f, int x) {} void m() { g(s -> s.length(), "bad"); } }  =>  1:98: cant.apply.symbol
+!class A { static void g(int x, java.util.function.Function<String, Integer> f) {} void m() { g("bad", s -> s.length()); } }  =>  1:98: cant.apply.symbol
+!class A { static void g(java.util.function.Function<String, Integer> f, int x) {} void m() { g(s -> s.nope(), "bad"); } }  =>  1:98: cant.apply.symbol
+!class A { static void g(int x, java.util.function.Function<String, Integer> f) {} void m() { g("bad", s -> s.nope()); } }  =>  1:98: cant.apply.symbol
+!class A { static void g(java.util.function.Function<String, Integer> f, java.util.function.Function<String, Integer> h) {} void m() { g(s -> s.nope(), t -> t.length(), "extra"); } }  =>  1:139: cant.apply.symbol
+!class A { static void g(java.util.function.Function<String, Integer> f, int y, java.util.function.Function<String, Integer> h) {} void m() { g(s -> s.nope(), "bad", t -> t.length()); } }  =>  1:146: cant.apply.symbol
+!class A { static void g(java.util.function.Function<String, Integer> f, int y) {} void m() { g(s -> "str", y); } }  =>  1:112: cant.resolve.location
+!class A { static void g(int x, java.util.function.Function<String, Integer> f) {} void m() { g(y, s -> "str"); } }  =>  1:100: cant.resolve.location
+!class A { void m() { java.util.function.Function<String, Integer> f = s -> s.nope(); int x = "bad"; } }  =>  1:81: cant.resolve.location.args
+!class A { void m() { int x = "bad"; java.util.function.Function<String, Integer> f = s -> s.nope(); } }  =>  1:34: prob.found.req
+!class A { Runnable r = () -> { int x = "bad"; }; int y = "bad"; }  =>  1:44: prob.found.req
+!class A { int y = "bad"; Runnable r = () -> { int x = "bad"; }; }  =>  1:23: prob.found.req
+!class A { static void g(Runnable r) {} void m() { g(() -> { int x = "a"; int y = "b"; }); } }  =>  1:73: prob.found.req
+!class A { static <T> void g(T t, java.util.function.Consumer<T> c) {} void m() { g("a", s -> s.nope(), 1); } }  =>  1:86: cant.apply.symbol
+!class A { static void g(java.util.function.Function<String, Integer> f) {} void m() { g(s -> s.length()); int x = "bad"; } }  =>  1:119: prob.found.req
+!class A { static void g(java.util.function.Function<String, Integer> f) {} void m() { int x = "bad"; g(s -> s.length()); } }  =>  1:99: prob.found.req
+!class A { java.util.function.Function<String, Integer> f = s -> s.nope(); java.util.function.Function<Integer, Integer> h = i -> i + "x"; }  =>  1:70: cant.resolve.location.args
+!class A { void m() { java.util.function.Function<String, Integer> f = s -> s.nope(); java.util.function.Function<Integer, Integer> h = i -> i + "x"; } }  =>  1:81: cant.resolve.location.args
+!class A { static void g(java.util.function.IntSupplier a, java.util.function.IntSupplier b) {} void m() { g(() -> 1, () -> "x"); } }  =>  1:111: cant.apply.symbol
+!class A { static void g(java.util.function.IntSupplier a, java.util.function.IntSupplier b) {} void m() { g(() -> "x", () -> 1); } }  =>  1:111: cant.apply.symbol
+!class A { static void g(java.util.function.Consumer<String> a, java.util.function.Consumer<String> b, java.util.function.Consumer<String> c) {} void m() { g(s -> s.trim(), s -> s.length(), s -> s.trim()); } }  =>  ok
+!class A { static void g(java.util.function.Consumer<String> a, java.util.function.Consumer<String> b, java.util.function.Consumer<String> c) {} void m() { g(s -> s.trim(), s -> { s.length(); }, s -> s.nope()); } }  =>  1:205: cant.resolve.location.args
+!class A { static void g(java.util.function.BiFunction<String, String, Integer> f) {} void m() { g((s, t) -> s.length() + t.nope()); } }  =>  1:127: cant.resolve.location.args
+!class A { static void g(java.util.function.Function<String, Integer> f) {} void m() { g((int s) -> s.length()); } }  =>  1:91: cant.apply.symbol
+!class A { static void g(java.util.function.Function<String, Integer> f, int x) {} void m() { g((String s) -> s.nope(), 1 + true); } }  =>  1:126: operator.cant.be.applied.1
+!class A { static void g(int x, java.util.function.Function<String, Integer> f) {} void m() { g(1 + true, (String s) -> s.nope()); } }  =>  1:102: operator.cant.be.applied.1
+!class A { static void g(java.util.function.Function<String, Integer> f, java.util.function.Function<String, Integer> h) {} void m() { g((String s) -> s.length(), (String t) -> t.nope()); } }  =>  1:182: cant.resolve.location.args
+!class A { void m() { Runnable r = () -> { int a = "x"; }; Runnable q = () -> { int b = true; }; } }  =>  1:55: prob.found.req
+!class A { void m() { Runnable r = () -> { int a = "x"; int b = true; }; } }  =>  1:55: prob.found.req
+!class A { void m() { int x = 1; Runnable r = () -> { x = 2; int a = "b"; }; } }  =>  1:73: prob.found.req
+!class A { void m() { int x = 1; java.util.function.IntSupplier s = () -> { x = 2; return "b"; }; } }  =>  1:94: prob.found.req
+!class A { static <T> T id(java.util.function.Function<T, T> f) { return null; } void m() { String s = id(x -> x); int y = "bad"; } }  =>  1:127: prob.found.req
+!class A { static <T> T id(java.util.function.Function<T, T> f) { return null; } void m() { int y = "bad"; String s = id(x -> x.y); } }  =>  1:104: prob.found.req
+!class A { static void g(Object o, java.util.function.Function<String, Integer> f) {} void m() { g(new Object(), s -> s.nope()); } }  =>  1:123: cant.resolve.location.args
+!class A { static void g(java.util.function.Function<String, Integer> f, Object o) {} void m() { g(s -> s.nope(), new Object()); } }  =>  1:109: cant.resolve.location.args
+!class A { static void g(java.util.function.Function<String, Integer> f, Object o) {} void m() { g(s -> s.length(), new Nope()); } }  =>  1:124: cant.resolve.location
+!class A { static void g(Object o, java.util.function.Function<String, Integer> f) {} void m() { g(new Nope(), s -> s.nope()); } }  =>  1:107: cant.resolve.location
+!class A { static void g(java.util.function.Function<String, Integer> f, int x) {} void m() { g(s -> s.length(), 1.5); } }  =>  1:98: cant.apply.symbol
+!class A { void m() { java.util.function.Function<String, Integer> f = s -> s.length(); java.util.function.Function<String, Integer> g = t -> t.nope(); } }  =>  1:147: cant.resolve.location.args
+!class A { void m() { java.util.function.Function<String, Integer> g = t -> t.nope(); java.util.function.Function<String, Integer> f = s -> s.length(); } }  =>  1:81: cant.resolve.location.args
+!class A { java.util.function.IntSupplier s = () -> { return 1; }; int x = "a"; }  =>  1:79: prob.found.req
+!class A { java.util.function.IntSupplier s = () -> "a"; int x = "bad"; }  =>  1:56: prob.found.req
+!class A { int x = "bad"; java.util.function.IntSupplier s = () -> "a"; }  =>  1:23: prob.found.req
+!class A { void m() { java.util.function.Consumer<String> c = s -> s.trim(); Runnable r = () -> "x"; } }  =>  1:100: prob.found.req
+!class A { void m() { Runnable r = () -> {}; java.util.function.Consumer<String> c = s -> s.nope(); } }  =>  1:95: cant.resolve.location.args
+!class A { static void g(java.util.function.Function<String, Integer> f, java.util.function.Function<String, Integer> h) {} void m() { g(s -> s.nope(), h -> h.nope()); } }  =>  1:147: cant.resolve.location.args
+!class A { static void g(java.util.function.Function<String, Integer> f, java.util.function.Function<String, Integer> h) {} void m() { g(s -> s.length(), h -> h.nope()); } }  =>  1:164: cant.resolve.location.args
+!class A { static void g(java.util.function.Function<String, Integer> f, java.util.function.Function<String, Integer> h) {} void m() { g(s -> s.nope(), h -> h.length()); } }  =>  1:147: cant.resolve.location.args
+!class A { void m() { java.util.function.Function<String, Integer> f = s -> s.nope(); int y = f.apply("a"); } }  =>  1:81: cant.resolve.location.args
+!class A { void m() { int y = "bad"; java.util.function.Function<String, Integer> f = s -> s.length(); String z = f.apply("a"); } }  =>  1:34: prob.found.req
+!class A { static void g(java.util.function.IntSupplier s, int x) {} void m() { g(() -> 1, "bad"); } }  =>  1:84: cant.apply.symbol
+!class A { static void g(int x, java.util.function.IntSupplier s) {} void m() { g("bad", () -> 1); } }  =>  1:84: cant.apply.symbol
+!class A { static void g(java.util.function.IntSupplier s, int x) {} void m() { g(() -> "bad", 2); } }  =>  1:84: cant.apply.symbol
+!class A { static void g(int x, java.util.function.IntSupplier s) {} void m() { g(2, () -> "bad"); } }  =>  1:84: cant.apply.symbol
+!class A { static <T extends Number> void g(java.util.function.Function<T, T> f, T t) {} void m() { g(x -> x + 1, "bad"); } }  =>  1:104: cant.apply.symbol
+!class A { static <T extends Number> void g(java.util.function.Function<T, T> f, T t) {} void m() { g("bad", x -> x + 1); } }  =>  1:104: cant.apply.symbol
+!class A { void m() { Runnable r = () -> { int x = 1; int y = x.nope(); }; } }  =>  1:67: cant.deref
+!class A { void m() { Runnable r = () -> { int x = 1; y = 2; }; } }  =>  1:58: cant.resolve.location
+!class A { int f() { return () -> 1; } }  =>  1:32: prob.found.req
+!class A { static Object o = () -> {}; }  =>  1:33: prob.found.req
+!interface F { void f(); } class A { F f = () -> {}; void m() { f.hashCode(); } }  =>  ok
+!interface F { void f(); } class A { F f = () -> {}; void m() { f.toString(); } }  =>  ok
+!interface F { void f(); } class A { F f = () -> {}; void m() { f.equals(f); } }  =>  ok
+!interface F { void f(); } class A { F f = () -> {}; void m() { f.getClass(); } }  =>  ok
+!interface F { void f(); } class A { F f = () -> {}; void m() { f.notify(); } }  =>  ok
+!class A { static <T> java.util.function.Supplier<T> supplier(java.util.function.Supplier<T> s) { return s; } void m() { java.util.function.Supplier<String> s = supplier(() -> "x"); } }  =>  ok
+!class A { static <T> java.util.function.Supplier<T> supplier(java.util.function.Supplier<T> s) { return s; } void m() { java.util.function.Supplier<Integer> s = supplier(() -> "x"); } }  =>  1:174: prob.found.req
+!class A { static <T> java.util.function.Supplier<T> supplier(java.util.function.Supplier<T> s) { return s; } void m() { java.util.function.Supplier<Integer> s = supplier(() -> null); } }  =>  ok
+!class A { static <T> java.util.function.Supplier<T> supplier(java.util.function.Supplier<T> s) { return s; } void m() { java.util.function.Supplier<String> s = supplier(() -> 1); } }  =>  1:173: prob.found.req
+!class A { void m() { Object o = (java.util.function.IntSupplier & java.io.Serializable) () -> 1; } }  =>  ok
+!interface I1 { void f(); } interface I2 { void f(); } class A { void m() { Object o = (I1 & I2) () -> {}; } }  =>  ok
+!interface I1 { void f(); } interface I2 { int f(); } class A { void m() { Object o = (I1 & I2) () -> {}; } }  =>  1:90: types.incompatible
+!class A { void m() { Object o = (Runnable & java.util.function.IntSupplier) () -> 1; } }  =>  1:81: prob.found.req
+!interface F<T, R> { R f(T t); } class A { void m() { Object o = (F<String, Integer> & java.io.Serializable) s -> s.length(); } }  =>  ok
+!class A { void m() { Object[] a = new Runnable[1]; a[0] = () -> {}; } }  =>  1:63: prob.found.req
+!class A { void m() { Runnable[] a = new Runnable[1]; a[0] = () -> {}; } }  =>  ok
+!class A { void m() { java.util.List<Runnable> xs = java.util.List.of(() -> {}); } }  =>  ok
+!class A { void m() { java.util.List<Runnable> xs = java.util.List.of(() -> {}, () -> {}); } }  =>  ok
+!class A { void m() { java.util.List<?> xs = java.util.List.of(() -> {}); } }  =>  1:66: prob.found.req
+!class A { void m() { new java.util.ArrayList<Runnable>() {{ add(() -> {}); }}; } }  =>  ok
+!class A { void m() { int x = 1; Runnable r = () -> { int y = x; }; x = 2; } }  =>  1:66: cant.ref.non.effectively.final.var
+!class A { void m() { java.util.function.Supplier<String> s = () -> "x"; Object o = s; } }  =>  ok
+!class A { void m() { java.util.function.Supplier<String> s = () -> "x"; Runnable o = s; } }  =>  1:90: prob.found.req
+!class A { void m() { Runnable r = () -> {}; Object o = r; } }  =>  ok
+!class A { void m() { Object o = (Runnable) () -> {}; Runnable r = (Runnable) o; } }  =>  ok
+!class A { void m() { Object o = (Runnable) () -> {}; String s = (String) o; } }  =>  ok
+!class A { void m() { java.util.function.Function<String, Integer> f = s -> s.length(); java.util.function.Function<String, Integer> g = s -> s.trim(); } }  =>  1:152: prob.found.req

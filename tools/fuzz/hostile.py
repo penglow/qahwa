@@ -34,6 +34,12 @@ def nested(start, n, end, inside=""):
     return "class Main { void f(int v) { " + start * n + inside + end * n + " } }"
 
 
+def lambdas(value):
+    return ("interface F<A, B> { B f(A a); } interface G<B> { B g(); } interface H<A> { void h(A a); } class Main { static <A, B> B open(F<A, B> f) { return null; } "
+            "static <B> B over(G<B> g) { return null; } static <A, B> B over(F<A, B> f) { return null; } static <A> void over(H<A> h) { } "
+            "static <A> A many(F<A, A>... f) { return null; } static <A extends F<Object, A>> void m() { F<Object, Object> f = " + value + "; } }")
+
+
 # Calls whose type arguments are all open at the same time, and classes inside classes.
 OURS = {
     "calls_deep": (lambda n: around("id", n), (100, 230, 5000)),
@@ -49,6 +55,14 @@ OURS = {
     "member_deep": (lambda n: "class Main { int v; " + "".join(f"class M{i} {{ int g{i}() {{ return v; }} " for i in range(n)) + "}" * n + " }", (20, 200, 5000)),
     "captured_many": (lambda n: "class Main { void f() { " + "".join(f"int v{i} = {i}; " for i in range(n)) + "new Object() { int x = " + " + ".join(f"v{i}" for i in range(n)) + "; }; } }", (100, 300, 3000)),
     "local_chain": (lambda n: "class Main { void f(int v) { class L0 { int g() { return v; } } " + "".join(f"class L{i + 1} extends L{i} {{ int h{i}() {{ return v; }} }} " for i in range(n)) + "} }", (50, 1000, 20000)),
+    "type_names": (lambda n: "class Main { void f() { new java" + ".a" * n + "(); } }", (100, 5000, 20000)),
+    "lambdas_deep": (lambda n: lambdas("x -> " * n + "null"), (20, 200, 5000)),
+    "lambdas_blocks": (lambda n: lambdas("x -> { return " * n + "null" + "; }" * n), (20, 200, 5000)),
+    "lambdas_typed": (lambda n: lambdas("over(() -> " * n + "1" + ")" * n), (20, 100, 5000)),
+    "lambdas_overloads": (lambda n: lambdas("over(x -> " * n + "x" + ")" * n), (20, 100, 5000)),
+    "lambdas_open": (lambda n: lambdas("open(x -> " * n + "x" + ")" * n), (20, 100, 5000)),
+    "lambdas_wide": (lambda n: lambdas("many(" + ", ".join("x -> x" for i in range(n)) + ")"), (100, 1000, 5000)),
+    "lambdas_statements": (lambda n: "interface R { void f(); } class Main { static void run(R r) { } static void run(R r, int x) { } void f() { " + "run(() -> { " * n + "int x = 1;" + " });" * n + " } }", (20, 200, 5000)),
     "conditions": (lambda n: calls("id(" + "args == null ? id(1) : " * n + 'id("a"))'), (100, 5000)),
 }
 
