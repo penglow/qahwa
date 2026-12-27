@@ -361,6 +361,7 @@ impl P<'_> {
         // What it is if nothing settles it, and whether the last part can only be a type.
         let mut other = Paren::Value;
         let mut a_type = false;
+        let mut noted = false;
         loop {
             let k = self.t.kind(i);
             let next = self.t.kind(i + 1);
@@ -369,10 +370,10 @@ impl P<'_> {
                     if name(next) {
                         return Paren::Params;
                     }
-                    if next == RPAREN && self.t.kind(i + 2) == ARROW && !self.label {
+                    if next == RPAREN && self.t.kind(i + 2) == ARROW && !self.label && !noted {
                         return Paren::Names;
                     }
-                    if next == COMMA {
+                    if next == COMMA && !noted {
                         other = Paren::Names
                     }
                     a_type = false;
@@ -412,6 +413,7 @@ impl P<'_> {
                         return other;
                     }
                     a_type = true;
+                    noted = true;
                     i = after - 1;
                 }
                 FINAL | ELLIPSIS => return Paren::Params,
@@ -854,6 +856,8 @@ impl P<'_> {
         let m = self.b.len();
         let t = self.i;
         self.want(LPAREN);
+        // Of a lambda: is there a `var`, and is there another type?
+        let mut kinds = [false; 2];
         while self.k != RPAREN && self.k != EOF {
             let p = self.b.len();
             if lambda && self.k == IDENT && matches!(self.peek(1), COMMA | RPAREN) {
@@ -864,6 +868,7 @@ impl P<'_> {
                 self.leaf(TyVoid);
                 self.bump();
             } else if lambda {
+                kinds[!self.word(W_VAR) as usize] = true;
                 self.local_ty();
                 if self.flag(PRIM) {
                     self.missing(E::Expected3)
@@ -913,6 +918,9 @@ impl P<'_> {
             }
         }
         self.want_or(RPAREN, E::Expected3);
+        if kinds == [true; 2] {
+            return self.stop(E::LambdaParameter, self.t.pos(t));
+        }
         self.node(Params, t, m);
     }
     fn throws(&mut self) {
@@ -1305,7 +1313,7 @@ impl P<'_> {
                     self.bump();
                     self.inner();
                     self.node(Label, t, m);
-                } else if self.word(W_YIELD) && self.peek(1) == LPAREN && self.peek(2) == RPAREN {
+                } else if self.word(W_YIELD) && self.peek(1) == LPAREN && self.peek(2) == RPAREN && self.peek(3) != ARROW {
                     self.fail(E::InvalidYield)
                 } else if self.yield_ahead() {
                     self.bump();
@@ -1879,11 +1887,15 @@ impl P<'_> {
                 }
             }
             AT => {
+                let at = self.t.pos(self.i);
                 self.annotations();
                 if self.k != IDENT && !self.flag(PRIM) {
                     return self.fail(E::StartOfExpr);
                 }
-                self.ty()
+                self.ty();
+                if self.k != DOT && self.k != COLONCOLON {
+                    return self.stop(E::StartOfExpr, at);
+                }
             }
             _ if self.flag(PRIM) => {
                 self.ty();
@@ -2174,6 +2186,8 @@ pub fn place(b: &Tree, n: usize) -> usize {
         }
         FieldGet | ClassLit => k - 1,
         This | Super if b.size(n) > 1 => k - 1,
+        // The first token of its parameters.
+        Lambda => b.tok(b.before(n - 1) - 1),
         _ => k,
     }
 }

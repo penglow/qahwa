@@ -51,6 +51,13 @@ pub struct Given {
     pub basic: Vec<usize>,
     pub diamond: bool,
 }
+/// Errors in an argument of a call that `javac` reports after those about the call itself.
+pub struct Held {
+    pub arg: usize,
+    /// Only that it has no value?
+    pub nothing: bool,
+    pub errors: Vec<(E, u32)>,
+}
 /// The result of choosing a method.
 enum Pick {
     /// The last arguments go into an array if the second value is true.
@@ -223,6 +230,9 @@ impl Checker<'_, '_> {
                 if class != self.env.class {
                     self.held.push(n);
                     self.keep_var(v, self.here())
+                } else if self.locals[v as usize].lambda != self.env.lambda {
+                    self.held.push(n);
+                    self.locals[v as usize].flags |= HELD
                 }
                 return Some(v);
             }
@@ -672,7 +682,7 @@ impl Checker<'_, '_> {
     /// Checks the arguments of a call. Returns them, whether one is so wrong that there is no point in
     /// choosing a method, and the errors that `javac` reports after those about the call itself: for each
     /// argument that it has no value, and the ones inside it if it is a call, a conditional, a switch or in parentheses.
-    pub fn arguments(&mut self, args: usize) -> (Vec<usize>, bool, Vec<(bool, Vec<(E, u32)>)>) {
+    pub fn arguments(&mut self, args: usize) -> (Vec<usize>, bool, Vec<Held>) {
         let start = self.mark();
         let (from, to) = self.open(args);
         let (mut wrong, mut held) = (false, Vec::new());
@@ -687,10 +697,11 @@ impl Checker<'_, '_> {
             let calls = parts || self.kind(a) == Call && self.in_front(a).1 == NOWHERE || self.diamond(a) != NOWHERE;
             // An argument without a value comes after the errors reported by now and after what the method is called on.
             if let Some(v) = self.void_part(a) {
-                held.push((true, alloc::vec![(E::VoidHere, self.pos(crate::parse::place(&self.p.tree, v)))]));
+                let errors = alloc::vec![(E::VoidHere, self.pos(crate::parse::place(&self.p.tree, v)))];
+                held.push(Held { arg: a, nothing: true, errors });
                 wrong = true;
             }
-            let late = calls || self.p.tree.open_paren(a).is_some();
+            let late = calls || matches!(self.kind(a), Lambda | MethodRef | NewRef) || self.p.tree.open_paren(a).is_some();
             made[late as usize].extend((classes..self.classes.len()).filter(|c| self.classes[*c].outer == self.env.class));
             if late {
                 // `javac` reports an impossible cast at once.
@@ -699,7 +710,9 @@ impl Checker<'_, '_> {
                     .map(|n| self.pos(self.p.tree.open_paren(n - 1).unwrap_or(crate::parse::place(&self.p.tree, n - 1))))
                     .collect();
                 let late = self.p.errors.extract_if(before.., |x| x.0 != E::Incompatible || !casts.contains(&x.1));
-                held.push((false, late.collect()))
+                let errors = late.collect();
+                held.push(Held { arg: a, nothing: false, errors });
+                self.neither(a)
             }
         }
         self.renumber(&made.concat());
@@ -760,7 +773,7 @@ impl Checker<'_, '_> {
         let constructor = self.is_constructor_call(n);
         let early = self.env.early;
         self.env.early |= constructor && self.env.ctor && self.env.call.is_none();
-        let (args, wrong, held) = self.arguments(n - 1);
+        let (args, wrong, mut held) = self.arguments(n - 1);
         self.order = Order::Same;
         let t = if constructor {
             self.call_constructor(n, &args, wrong);
@@ -768,7 +781,11 @@ impl Checker<'_, '_> {
         } else {
             self.call_method(n, &args, wrong)
         };
+        if constructor || t == ERR {
+            self.recover_args(&mut held)
+        }
         self.report(held, self.order);
+        self.report_misfits();
         self.validate_given(self.in_front(n).1);
         self.env.early = early;
         if constructor {
@@ -788,13 +805,13 @@ impl Checker<'_, '_> {
         };
     }
     /// Reports the errors inside the arguments of a call.
-    pub fn report(&mut self, mut held: Vec<(bool, Vec<(E, u32)>)>, order: Order) {
+    pub fn report(&mut self, mut held: Vec<Held>, order: Order) {
         if let Order::Back = order {
             held.reverse()
         }
         // An error is only reported once, so the second round leaves out those of the first.
         for all in [!matches!(order, Order::VoidsFirst), true] {
-            for (e, at) in held.iter().filter(|h| all || h.0).flat_map(|h| &h.1) {
+            for (e, at) in held.iter().filter(|h| all || h.nothing).flat_map(|h| &h.errors) {
                 self.error_at_pos(*e, *at)
             }
         }
@@ -893,7 +910,9 @@ impl Checker<'_, '_> {
                         }
                     }
                     let raw = self.risky(*a, t);
+                    let asking = core::mem::replace(&mut self.asking, n);
                     self.fit(*a, t);
+                    self.asking = asking;
                     let open = parts.into_iter().any(|p| {
                         let t = self.ty[p];
                         self.is_open(t) && self.open_var(t).is_none_or(|v| self.g.vars[v as usize].lower == T_NULL)
@@ -926,11 +945,13 @@ impl Checker<'_, '_> {
                     return None;
                 }
                 if n != NOWHERE && (risky || !self.is_open(m.gives)) {
-                    if self.g.free.len() > start.free {
+                    if self.g.free.len() > start.free || self.g.waits.len() > start.waits {
                         // What the call is given to has nothing to say.
                         let ret = core::mem::replace(&mut self.ty[n], m.gives);
                         if !self.close(n, start) {
-                            self.error(if given.diamond { E::CannotApplyDiamond } else { E::CannotApply }, tok);
+                            if self.misfits.is_empty() {
+                                self.error(if given.diamond { E::CannotApplyDiamond } else { E::CannotApply }, tok);
+                            }
                             return None;
                         }
                         m.gives = core::mem::replace(&mut self.ty[n], ret);
@@ -955,6 +976,18 @@ impl Checker<'_, '_> {
             }
             Pick::Many(mut m) => {
                 self.error(E::Ambiguous, tok);
+                if n != NOWHERE && args.iter().any(|a| self.holds_lambda(*a)) {
+                    self.begin(m);
+                    self.sym[n] = m.m;
+                    let asking = core::mem::replace(&mut self.asking, n);
+                    for (i, a) in args.iter().enumerate().filter(|a| a.0 < m.asks.1 - m.asks.0) {
+                        if self.holds_lambda(*a) {
+                            self.fit(*a, self.parameter(m.asks, i, false));
+                        }
+                    }
+                    self.asking = asking;
+                    self.close(n, start);
+                }
                 if self.is_open(m.gives) {
                     m.gives = ERR
                 }
@@ -1129,6 +1162,9 @@ impl Checker<'_, '_> {
     /// Does an argument fit a parameter? Constants are not narrowed here.
     pub fn accepts(&mut self, n: usize, to: Ty) -> Fits {
         let t = self.ty[n];
+        if let Some(id) = self.lambda_at(n) {
+            return if to == ERR { Fits::Yes } else { self.accepts_lambda(id, to) };
+        }
         if let Some(parts) = self.values_of(n) {
             return parts.into_iter().map(|p| self.accepts(p, to)).min().unwrap_or(Fits::Yes);
         }
@@ -1154,7 +1190,7 @@ impl Checker<'_, '_> {
         }
     }
     /// The values an argument gives, if each of them must fit on its own.
-    fn values_of(&mut self, n: usize) -> Option<Vec<usize>> {
+    pub fn values_of(&mut self, n: usize) -> Option<Vec<usize>> {
         match self.kind(n) {
             SwitchExpr => Some(self.results(n)),
             Cond if self.ty[n] == T_MIXED || self.divided(n) => {
@@ -1169,7 +1205,7 @@ impl Checker<'_, '_> {
         let t = self.ty[n];
         match self.values_of(n) {
             Some(parts) => parts.into_iter().any(|p| self.risky(p, to)),
-            None => t != ERR && to != ERR && !self.reifiable(to) && self.unchecked(t, to) && !self.assignable(t, to),
+            None => t != ERR && t != T_MIXED && to != ERR && !self.reifiable(to) && self.unchecked(t, to) && !self.assignable(t, to),
         }
     }
     /// Can `m` be called with these arguments?
@@ -1196,7 +1232,8 @@ impl Checker<'_, '_> {
         all
     }
     /// Is `a` at least as special as `b` for this many arguments?
-    fn special(&mut self, a: Seen, b: Seen, count: usize, spread: bool) -> bool {
+    fn special(&mut self, a: Seen, b: Seen, args: &[usize], spread: bool) -> bool {
+        let count = args.len();
         let count = if spread {
             count.max(self.params_of(a).len()).max(self.params_of(b).len())
         } else {
@@ -1210,7 +1247,8 @@ impl Checker<'_, '_> {
             let from = self.parameter(a.params, i, spread);
             // For `javac`, a wildcard is no more than what it is above of.
             let from = self.lowest(from);
-            self.assignable(from, self.parameter(b.asks, i, spread))
+            let to = self.parameter(b.asks, i, spread);
+            self.assignable(from, to) || args.get(i).is_some_and(|n| self.better_function(*n, from, to))
         });
         let yes = yes && self.consistent() && self.solvable(mark);
         self.undo(mark);
@@ -1314,9 +1352,9 @@ impl Checker<'_, '_> {
                 });
             }
             let mut best = fit.clone();
-            best.retain(|a| fit.iter().all(|b| a.m == b.m || self.special(*a, *b, args.len(), spread)));
+            best.retain(|a| fit.iter().all(|b| a.m == b.m || self.special(*a, *b, args, spread)));
             // Several with the same parameters come from different supertypes.
-            let Some(&first) = best.first() else { return self.many(&fit, args.len(), spread) };
+            let Some(&first) = best.first() else { return self.many(&fit, args, spread) };
             // Static ones that are not related come from imports.
             if best[1..].iter().any(|m| {
                 let both = self.methods[m.m as usize].flags & self.methods[first.m as usize].flags;
@@ -1327,7 +1365,7 @@ impl Checker<'_, '_> {
                     // The type arguments made them the same, and none of them replaces the other.
                     || bodies && !self.below_as(m.m, first.m) && !self.below_as(first.m, m.m)
             }) {
-                return self.many(&fit, args.len(), spread);
+                return self.many(&fit, args, spread);
             }
             let mut one = first;
             for &m in &best[1..] {
@@ -1361,7 +1399,7 @@ impl Checker<'_, '_> {
     }
     /// None of several methods is the best. For what comes next, `javac` takes the one with which it noticed
     /// that: it goes from each class to those above it, and there from the last method to the first.
-    fn many(&mut self, fit: &[Seen], count: usize, spread: bool) -> Pick {
+    fn many(&mut self, fit: &[Seen], args: &[usize], spread: bool) -> Pick {
         let mut order: Vec<Seen> = Vec::new();
         for &m in fit {
             let before = |o: &Seen| {
@@ -1370,7 +1408,7 @@ impl Checker<'_, '_> {
             };
             order.insert(order.iter().position(before).unwrap_or(order.len()), m)
         }
-        let mut better = |a: Seen, b: Seen| self.special(a, b, count, spread) && !self.special(b, a, count, spread);
+        let mut better = |a: Seen, b: Seen| self.special(a, b, args, spread) && !self.special(b, a, args, spread);
         let mut open = alloc::vec![order[0]];
         for &m in &order[1..] {
             if open.iter().all(|o| better(m, *o)) {

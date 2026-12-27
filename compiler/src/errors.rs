@@ -64,6 +64,8 @@ errors! {
     EnumAsIdentifier "enum.as.identifier";
     ThisAsIdentifier "this.as.identifier";
     UnexpectedLambda "unexpected.lambda";
+    LambdaNeither "lambda.body.neither.value.nor.void.compatible";
+    NotFunctional "bad.functional.intf.anno.1";
     LambdaParameter "invalid.lambda.parameter.declaration";
     DefaultLabel "default.label.not.allowed";
     PatternExpected "pattern.expected";

@@ -30,6 +30,19 @@ pub fn class(c: &mut Checker, class: u32) {
         c.error_at(if held { E::NotFinal } else { E::ResourceNotFinal }, n);
     }
 }
+/// Can the code after this block run? The block may be one that is not checked yet.
+pub fn completes(c: &mut Checker, block: usize) -> bool {
+    let errors = c.p.errors.len();
+    let mut a = Alive {
+        c,
+        alive: Life::Yes,
+        targets: Vec::new(),
+    };
+    a.stat(block);
+    let alive = a.alive;
+    c.p.errors.truncate(errors);
+    alive != Life::No
+}
 fn members(c: &Checker, class: u32) -> Vec<Member> {
     let (from, to) = c.classes[class as usize].members;
     c.members[from..to].to_vec()
@@ -72,6 +85,7 @@ fn assigned(c: &mut Checker, class: u32) -> Vec<(usize, bool)> {
         width: 0,
         sees: true,
         written: Vec::new(),
+        lambda: 0,
         tried: Vec::new(),
     };
     a.class(class);
@@ -85,6 +99,8 @@ fn is_static(c: &Checker, f: u32) -> bool {
 fn known(c: &Checker, n: usize) -> Option<bool> {
     match c.value(n) {
         Some(Value::Int(v)) => Some(v != 0),
+        // In a block that is not checked yet.
+        _ if c.kind(n) == LitTrue => Some(true),
         _ => None,
     }
 }
@@ -175,7 +191,8 @@ impl Alive<'_, '_, '_> {
                 let kids = children(self.c, n);
                 self.stats(&kids)
             }
-            LocalClass => alive(self.c, self.c.sym[n - 1]),
+            LocalClass if self.c.sym[n - 1] != NONE => alive(self.c, self.c.sym[n - 1]),
+            LocalClass => {}
             If => {
                 // Each `else if` adds the outcome of the statement before it.
                 let mut n = n;
@@ -214,12 +231,12 @@ impl Alive<'_, '_, '_> {
             Switch => self.switch(n),
             Try => self.tries(n),
             Break | Continue => {
-                self.reach(self.c.sym[n] as usize, k == Continue);
+                self.reach(self.target_of(n), k == Continue);
                 self.alive = Life::No;
             }
             Yield => {
                 self.expr(n - 1);
-                self.reach(self.c.sym[n] as usize, false);
+                self.reach(self.target_of(n), false);
                 self.alive = Life::No;
             }
             Return | Throw => {
@@ -229,6 +246,27 @@ impl Alive<'_, '_, '_> {
             ReturnVoid => self.alive = Life::No,
             _ => self.expr(n),
         }
+    }
+    /// The statement that a jump leaves or repeats, also in code that is not checked yet.
+    fn target_of(&self, n: usize) -> usize {
+        let c = &self.c;
+        if c.sym[n] != NONE {
+            return c.sym[n] as usize;
+        }
+        let k = c.kind(n);
+        let label = if k != Yield && c.p.toks.kind(c.tok(n) + 1) == IDENT {
+            c.word(c.tok(n) + 1)
+        } else {
+            NONE
+        };
+        let fits = |t: usize| match c.kind(t) {
+            Label => label != NONE && c.word(c.tok(t)) == label,
+            SwitchExpr => k == Yield,
+            Switch => k == Break && label == NONE,
+            _ => k != Yield && label == NONE,
+        };
+        let found = self.targets.iter().rev().map(|t| t.0).find(|t| fits(*t)).unwrap_or(NOWHERE);
+        if k == Continue && label != NONE { found.wrapping_sub(1) } else { found }
     }
     fn reach(&mut self, target: usize, again: bool) {
         if let Some(t) = self.targets.iter_mut().rev().find(|t| t.0 == target) {
@@ -346,20 +384,35 @@ impl Alive<'_, '_, '_> {
         }
         self.alive = end
     }
-    /// Only switch expressions and classes hold statements; everything else in an expression is passed over.
+    fn lambda(&mut self, n: usize) {
+        let around = (self.alive, core::mem::take(&mut self.targets));
+        self.alive = Life::Yes;
+        if self.c.kind(n - 1) == Block {
+            self.stat(n - 1)
+        } else {
+            self.expr(n - 1)
+        }
+        (self.alive, self.targets) = around
+    }
+    /// Only switch expressions, lambdas and classes hold statements; everything else in an expression is passed over.
     fn expr(&mut self, n: usize) {
         let first = n + 1 - self.c.p.tree.size(n);
         let mut found = Vec::new();
         let mut i = n + 1;
         while i > first {
             i -= 1;
-            if matches!(self.c.kind(i), SwitchExpr | Body) {
+            if matches!(self.c.kind(i), SwitchExpr | Body | Lambda) {
                 found.push(i);
                 i = i + 1 - self.c.p.tree.size(i);
             }
         }
         for s in found.into_iter().rev() {
-            if self.c.kind(s) == Body { alive(self.c, self.c.sym[s]) } else { self.switch(s) }
+            match self.c.kind(s) {
+                Lambda => self.lambda(s),
+                Body if self.c.sym[s] == NONE => {}
+                Body => alive(self.c, self.c.sym[s]),
+                _ => self.switch(s),
+            }
         }
     }
 }
@@ -401,6 +454,8 @@ struct Assigned<'c, 'p, 'a> {
     width: u32,
     /// Where a class gives a variable of the method around it a value.
     written: Vec<usize>,
+    /// The innermost lambda around the code, or 0.
+    lambda: usize,
     /// The second bits as they are at the worst place since the innermost `try`: a `catch` can start anywhere.
     tried: Vec<u64>,
 }
@@ -426,13 +481,13 @@ impl Assigned<'_, '_, '_> {
     fn nested(&mut self, class: u32) {
         let state = self.state.clone();
         let outside = core::mem::replace(&mut self.outside, state.clone());
-        let around = (self.base, self.width, self.fields, self.again, self.sees);
+        let around = (self.base, self.width, self.fields, self.again, self.sees, core::mem::take(&mut self.lambda));
         self.sees &= self.c.classes[class as usize].name == self.c.words.empty;
         let tried = core::mem::take(&mut self.tried);
         let (first, exits, targets) = (core::mem::take(&mut self.first), core::mem::take(&mut self.exits), core::mem::take(&mut self.targets));
         (self.base, self.again) = (self.width, false);
         self.class(class);
-        (self.base, self.width, self.fields, self.again, self.sees) = around;
+        (self.base, self.width, self.fields, self.again, self.sees, self.lambda) = around;
         (self.first, self.exits, self.targets) = (first, exits, targets);
         (self.outside, self.state, self.tried) = (outside, state, tried);
     }
@@ -596,6 +651,13 @@ impl Assigned<'_, '_, '_> {
     }
     fn write(&mut self, n: usize) {
         if let Some((slot, flags)) = self.slot(n) {
+            if self.lambda != 0 && !self.inside(n) {
+                if flags & (FIN | PARAM) == FIN {
+                    self.c.error(E::AssignedTwice, place(&self.c.p.tree, n));
+                } else if flags & FIN == 0 {
+                    self.written.push(n)
+                }
+            }
             if slot < self.base {
                 return if flags & FIN == 0 {
                     self.written.push(n)
@@ -606,6 +668,30 @@ impl Assigned<'_, '_, '_> {
             }
             self.set(slot, flags, place(&self.c.p.tree, n))
         }
+    }
+    /// Is the variable that `n` names declared in the innermost lambda around it?
+    fn inside(&self, n: usize) -> bool {
+        let s = self.c.sym[n];
+        s & FIELD == 0 && self.c.locals[s as usize].node + self.c.p.tree.size(self.lambda) > self.lambda
+    }
+    fn lambda(&mut self, n: usize) {
+        let around = (self.state.clone(), self.lambda, self.again);
+        let (exits, targets, tried) = (core::mem::take(&mut self.exits), core::mem::take(&mut self.targets), core::mem::take(&mut self.tried));
+        (self.lambda, self.again) = (n, false);
+        for p in self.c.lambda_params(n) {
+            let v = &self.c.locals[self.c.sym[p] as usize];
+            let (slot, flags) = (v.slot, v.flags);
+            self.fresh(slot, flags);
+            self.state[slot as usize / 64][0] |= 1 << (slot % 64);
+            self.state[slot as usize / 64][1] &= !(1 << (slot % 64))
+        }
+        if self.c.kind(n - 1) == Block {
+            self.stat(n - 1)
+        } else {
+            self.expr(n - 1)
+        }
+        (self.state, self.lambda, self.again) = around;
+        (self.exits, self.targets, self.tried) = (exits, targets, tried)
     }
     fn set(&mut self, slot: u32, flags: u16, tok: usize) {
         let bit = 1 << (slot % 64);
@@ -1037,6 +1123,7 @@ impl Assigned<'_, '_, '_> {
                 meet(&mut self.state, &then);
             }
             SwitchExpr => _ = self.switch(n),
+            Lambda => self.lambda(n),
             _ => {
                 for c in children(self.c, n) {
                     if self.c.kind(c) == Body { self.stat(c) } else { self.expr(c) }

@@ -16,6 +16,7 @@ mod flow;
 mod fold;
 mod generic;
 mod infer;
+mod lambda;
 mod lex;
 mod link;
 mod literal;
@@ -76,6 +77,9 @@ pub fn compile_with(files: &[File], library: usize, stored: &'static [u8], check
     }
     let mut c = Checker::new(&mut p, library, stored);
     done("check");
+    if !check_only && let Some(l) = c.lambdas.first() {
+        c.todo("lambdas", l.node);
+    }
     let mut todo = c.unsupported;
     if c.p.errors.is_empty() && todo.is_none() && !check_only {
         if library < files.len() {

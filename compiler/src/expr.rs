@@ -17,7 +17,7 @@ impl Checker<'_, '_> {
         if t != ERR && to != ERR {
             let before = self.p.errors.len();
             let parts = self.kind(n) == Cond && (t == T_MIXED || self.divided(n));
-            if self.fit(n, to) && !self.close(n, mark) {
+            if self.fit(n, to) && !self.close(n, mark) && self.misfits.is_empty() && !self.holds_lambda(n) {
                 self.incompatible(n)
             }
             if parts {
@@ -29,7 +29,7 @@ impl Checker<'_, '_> {
             self.fit_parts(n, to);
             self.sort_errors(first, before, u32::MAX);
         }
-        self.undo(mark);
+        self.give_up(n, mark);
         self.bodies()
     }
     /// Moves the errors from `before` on in front of those since `first` that stand behind them, up to `end`.
@@ -64,6 +64,7 @@ impl Checker<'_, '_> {
             return true;
         }
         match self.kind(n) {
+            Lambda => return self.fit_lambda(self.sym[n] as usize, to),
             SwitchExpr => {
                 let mut ok = true;
                 let before = self.p.errors.len();
@@ -340,6 +341,11 @@ impl Checker<'_, '_> {
                     self.check_mixed(to, self.tok(n))
                 }
                 let torn = self.p.errors.len() > before;
+                if self.holds_lambda(n - 1) && to != T_VOID {
+                    self.assign(n - 1, to);
+                    self.ty[n] = to;
+                    return to;
+                }
                 let t = self.known(n - 1);
                 if to == T_VOID {
                     self.error(E::VoidHere, self.tok(self.p.tree.before(n - 1)))
@@ -392,7 +398,8 @@ impl Checker<'_, '_> {
                 }
             }
             ClassLit => self.todo("class literals", n),
-            Lambda | MethodRef | NewRef => self.todo("lambdas", n),
+            Lambda => self.lambda(n),
+            MethodRef | NewRef => self.todo("method references", n),
             Super => {
                 self.site(n, false);
                 ERR
@@ -426,12 +433,22 @@ impl Checker<'_, '_> {
     }
     /// An expression whose own type matters.
     pub fn known(&mut self, n: usize) -> Ty {
+        if self.kind(n) == Lambda {
+            self.error_at(E::UnexpectedLambda, n);
+            self.expr(n);
+            self.recover(n);
+            self.ty[n] = ERR;
+            return ERR;
+        }
         let mark = self.mark();
         self.expr(n);
         if !self.close(n, mark) {
-            self.cannot_apply(n);
+            if self.misfits.is_empty() {
+                self.cannot_apply(n)
+            }
             self.ty[n] = ERR
         }
+        self.report_misfits();
         self.bodies();
         match self.ty[n] {
             T_MIXED => self.unnamed(n),
@@ -441,6 +458,12 @@ impl Checker<'_, '_> {
     /// A value whose type has no name, where that type matters.
     pub fn unnamed(&mut self, n: usize) -> Ty {
         let parts = match self.kind(n) {
+            Lambda => {
+                self.error_at(E::UnexpectedLambda, n);
+                self.recover(n);
+                self.ty[n] = ERR;
+                return ERR;
+            }
             Cond => {
                 let (_, a, b) = self.arms(n);
                 alloc::vec![a, b]
@@ -565,12 +588,14 @@ impl Checker<'_, '_> {
         let types = self.given(given);
         self.validate_given(given);
         self.order = Order::Same;
+        let mut held = held;
         let mut t = self.create_class(n, t, &args, wrong, Given { diamond, ..types });
         let order = if body.is_none() { self.order } else { Order::Same };
         if let Some(b) = body
             && t != ERR
         {
-            self.pending.push(n);
+            let env = (self.env.lambda != 0).then(|| self.env.clone());
+            self.pending.push((n, env));
             self.sym[b] = NONE;
             if !self.is_open(t) {
                 let mut made = core::mem::take(&mut self.postponed);
@@ -583,7 +608,11 @@ impl Checker<'_, '_> {
                 }
             }
         }
+        if t == ERR {
+            self.recover_args(&mut held)
+        }
         self.report(held, order);
+        self.report_misfits();
         t
     }
     /// Reports `new C<>` for a class without type parameters.
@@ -745,15 +774,18 @@ impl Checker<'_, '_> {
     /// Checks the bodies of the `new C(...) { ... }` whose types are known.
     pub fn bodies(&mut self) {
         let mut i = 0;
-        while let Some(&n) = self.pending.get(i) {
+        while let Some(&(n, _)) = self.pending.get(i) {
             let t = self.ty[n];
             if self.is_open(t) {
                 i += 1;
                 continue;
             }
-            self.pending.remove(i);
+            let env = self.pending.remove(i).1;
             if t != ERR && self.sym[n] != NONE {
-                self.ty[n] = self.anonymous(n, t)
+                self.ty[n] = match env {
+                    Some(env) => self.in_env(env, |c| c.anonymous(n, t)),
+                    None => self.anonymous(n, t),
+                }
             }
         }
     }

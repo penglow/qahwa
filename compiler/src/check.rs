@@ -9,6 +9,7 @@ use crate::errors::Error as E;
 use crate::flow;
 use crate::fold::*;
 use crate::generic::Generics;
+use crate::lambda::Lambda;
 use crate::literal::Value;
 use crate::parse::place;
 use crate::source::Program;
@@ -236,6 +237,8 @@ pub struct Var {
     pub class: u32,
     /// The method or initializer with the variable: see `Level`.
     pub code: u32,
+    /// The lambda with the variable, like `Env::lambda`.
+    pub lambda: u32,
     /// Its place in the sets of flow analysis, while that runs.
     pub slot: u32,
     pub busy: bool,
@@ -253,6 +256,7 @@ impl Default for Var {
             cst: 0,
             class: NONE,
             code: 0,
+            lambda: 0,
             slot: NONE,
             busy: false,
             next: NONE,
@@ -266,6 +270,8 @@ pub enum JumpKind {
     Loop,
     Switch,
     SwitchExpr,
+    /// The start of a lambda: no jump leaves it.
+    Lambda,
 }
 #[derive(Clone, Copy)]
 pub struct Jump {
@@ -275,7 +281,7 @@ pub struct Jump {
 }
 
 /// Where the code being checked stands.
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct Env {
     pub class: u32,
     /// The number of the method or initializer.
@@ -307,6 +313,10 @@ pub struct Env {
     pub block: u32,
     /// The class in a method whose header this is, or 0.
     pub local: u32,
+    /// The number of the innermost lambda around the code, plus 1, or 0. Then `ret` is what its results must be.
+    pub lambda: u32,
+    /// Is a result of that lambda which does not fit an error of the call around?
+    pub quiet: bool,
 }
 
 macro_rules! words {
@@ -391,8 +401,13 @@ pub struct Checker<'p, 'a> {
     pub closed: Vec<usize>,
     /// What the calls and `new` can throw whose method says it with a type parameter, in the order of the nodes.
     pub thrown: Vec<(usize, Vec<Ty>)>,
-    /// Those `new C<>(...) { ... }` whose type arguments are not known yet.
-    pub pending: Vec<usize>,
+    /// Those `new C<>(...) { ... }` whose type arguments are not known yet, with their place if it is in a lambda.
+    pub pending: Vec<(usize, Option<Env>)>,
+    pub lambdas: Vec<Lambda>,
+    /// The call whose arguments get their types, or `NOWHERE`.
+    pub asking: usize,
+    /// The calls with a lambda whose result does not fit, and their errors.
+    pub misfits: Vec<(E, usize)>,
     /// The anonymous classes that `javac` numbers last of those in the arguments that were just checked.
     pub postponed: Vec<usize>,
     /// The order for the errors in the arguments of the call that was just looked up.
@@ -479,6 +494,9 @@ impl<'p, 'a> Checker<'p, 'a> {
             closed: Vec::new(),
             thrown: Vec::new(),
             pending: Vec::new(),
+            lambdas: Vec::new(),
+            asking: NOWHERE,
+            misfits: Vec::new(),
             postponed: Vec::new(),
             order: Order::Same,
             waiting: 0,
@@ -543,7 +561,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             let mut late = core::mem::take(&mut c.lowered);
             let dead = c.dead_places();
             late.retain(|e| !dead.contains(&e.1));
-            c.report(alloc::vec![(false, late)], Order::Same)
+            late.into_iter().for_each(|(e, at)| c.error_at_pos(e, at))
         }
         c.start();
         c
@@ -964,7 +982,11 @@ impl<'p, 'a> Checker<'p, 'a> {
             self.torn_params(self.classes[class as usize].node);
             self.validate_parts(self.classes[class as usize].node, &[TypeParams, Extends, Implements])
         }
+        let before = self.p.errors.len();
         self.owes(class);
+        if self.p.errors.len() == before {
+            self.promised(class)
+        }
         if self.above[class as usize].contains(&self.throwable) && !self.classes[class as usize].params.is_empty() {
             let node = self.classes[class as usize].node;
             let above = if self.kind(node) == Body {
@@ -1011,7 +1033,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             }
         }
         let late = core::mem::replace(&mut self.late, late);
-        self.report(alloc::vec![(false, late)], Order::Same);
+        late.into_iter().for_each(|(e, at)| self.error_at_pos(e, at));
         self.endless(class);
         let c = &self.classes[class as usize];
         if c.implicit && self.main_of(class) == NONE {
@@ -1296,7 +1318,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
     }
     /// Declares a local variable or parameter.
-    fn local(&mut self, node: usize, ty: Ty, flags: u16) -> u32 {
+    pub fn local(&mut self, node: usize, ty: Ty, flags: u16) -> u32 {
         let tok = self.tok(node);
         let id = self.locals.len() as u32;
         let name = self.word(tok);
@@ -1308,13 +1330,16 @@ impl<'p, 'a> Checker<'p, 'a> {
             node,
             class: self.env.class,
             code: self.env.code,
+            lambda: self.env.lambda,
             next: self.local_of[name as usize],
             ..Var::default()
         });
         self.sym[node] = id;
         let before = self.local_of[name as usize];
         if self.p.toks.kind(tok) != IDENT {
-            self.todo("unnamed variables", node);
+            if self.env.lambda == 0 || flags & PARAM == 0 {
+                self.todo("unnamed variables", node);
+            }
         } else if before != NONE && self.locals[before as usize].code == self.env.code {
             self.twice(tok);
         } else {
@@ -1323,7 +1348,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         id
     }
-    fn leave(&mut self, depth: usize) {
+    pub fn leave(&mut self, depth: usize) {
         while self.env.scope.len() > depth {
             match self.env.scope.pop() {
                 Some(c) if c & FIELD != 0 => self.classes[(c & !FIELD) as usize].place.code = NONE,
@@ -1368,7 +1393,7 @@ impl<'p, 'a> Checker<'p, 'a> {
     /// Reports the errors of the header and members of a class.
     pub fn waited(&mut self, class: u32) {
         let errors = core::mem::take(&mut self.classes[class as usize].errors);
-        self.report(alloc::vec![(false, errors)], Order::Same)
+        errors.into_iter().for_each(|(e, at)| self.error_at_pos(e, at))
     }
     /// Reads the headers and members of the classes inside one in a method. `javac` does this when it checks them or
     /// first needs them, so their errors wait until then.
@@ -1474,7 +1499,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             Switch => self.switch(n),
             Break | Continue => self.leave_to(n, k),
             Yield => {
-                if let Some(j) = self.env.jumps.iter().rev().find(|j| j.kind == JumpKind::SwitchExpr) {
+                if let Some(j) = self.jumps().iter().rev().find(|j| j.kind == JumpKind::SwitchExpr) {
                     let target = j.node;
                     self.sym[n] = target as u32;
                     self.result(target, n - 1);
@@ -1486,7 +1511,10 @@ impl<'p, 'a> Checker<'p, 'a> {
                 self.expr(n - 1);
             }
             Return | ReturnVoid => {
-                let inside = self.env.jumps.iter().any(|j| j.kind == JumpKind::SwitchExpr);
+                let inside = self.jumps().iter().any(|j| j.kind == JumpKind::SwitchExpr);
+                if self.env.lambda != 0 && !inside {
+                    return self.lambda_result(if k == Return { n - 1 } else { n });
+                }
                 if self.env.early {
                     self.error(E::EarlyReturn, self.tok(n));
                 }
@@ -1677,7 +1705,12 @@ impl<'p, 'a> Checker<'p, 'a> {
         };
         self.ty[n]
     }
-    fn jump(&mut self, kind: JumpKind, label: u32, node: usize) {
+    /// The statements that code can leave from here.
+    fn jumps(&self) -> &[Jump] {
+        let all = &self.env.jumps;
+        &all[all.iter().rposition(|j| j.kind == JumpKind::Lambda).map_or(0, |i| i + 1)..]
+    }
+    pub fn jump(&mut self, kind: JumpKind, label: u32, node: usize) {
         self.env.jumps.push(Jump { kind, label, node })
     }
     /// Finds the statement that a `break` or `continue` leaves or repeats.
@@ -1686,8 +1719,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         let label = if self.p.toks.kind(t + 1) == IDENT { self.word(t + 1) } else { NONE };
         let mut pending = None;
         let mut target = None;
-        for i in (0..self.env.jumps.len()).rev() {
-            let j = self.env.jumps[i];
+        for j in self.jumps().to_vec().into_iter().rev() {
             match j.kind {
                 JumpKind::Label if j.label == label => {
                     let body = j.node - 1;
@@ -1759,6 +1791,12 @@ impl<'p, 'a> Checker<'p, 'a> {
             let id = self.local(v, ty, flags | if infer { PENDING } else { 0 });
             if infer {
                 let t = match init {
+                    Some(e) if self.holds_lambda(e) => {
+                        self.error(E::CannotInfer, self.tok(v));
+                        self.expr(e);
+                        self.recover(e);
+                        ERR
+                    }
                     Some(e) if self.kind(e) != ArrayInit => {
                         self.known(e);
                         self.caught(e)

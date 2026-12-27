@@ -48,6 +48,23 @@ pub struct Thrown<'c, 'p, 'a> {
     again: Vec<(u32, Vec<Ty>)>,
     class: u32,
 }
+/// What the body of the lambda `n` throws.
+pub fn body(c: &mut Checker, n: usize) -> Vec<Ty> {
+    let class = c.env.class;
+    let mut t = Thrown {
+        c,
+        thrown: Vec::new(),
+        caught: Vec::new(),
+        pending: Vec::new(),
+        again: Vec::new(),
+        class,
+    };
+    let errors = t.c.p.errors.len();
+    t.walk(n - 1);
+    let all = t.thrown;
+    c.p.errors.truncate(errors);
+    all
+}
 /// Checks a class and those inside.
 pub fn class(c: &mut Checker, class: u32) {
     let mut t = Thrown {
@@ -176,7 +193,7 @@ impl Thrown<'_, '_, '_> {
         let (mut i, mut found) = (n + 1, Vec::new());
         while i > end {
             i -= 1;
-            if matches!(self.c.kind(i), Try | For | Body | LocalClass) {
+            if matches!(self.c.kind(i), Try | For | Body | LocalClass | Lambda) {
                 found.push(i);
                 i = i + 1 - self.c.p.tree.size(i)
             }
@@ -191,6 +208,15 @@ impl Thrown<'_, '_, '_> {
                     Try => self.tries(s),
                     For => self.repeat(s),
                     LocalClass => self.class(self.c.sym[s - 1], false),
+                    Lambda => {
+                        let all = self.c.lambda_throws(s);
+                        let around = (core::mem::take(&mut self.caught), core::mem::take(&mut self.thrown));
+                        for t in all {
+                            self.c.include(t, &mut self.caught)
+                        }
+                        self.walk(s - 1);
+                        (self.caught, self.thrown) = around
+                    }
                     _ => {
                         let all = self.thrown_by(s + 1);
                         self.throw(&all, E::Unreported, place(&self.c.p.tree, s + 1));

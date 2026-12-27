@@ -8,6 +8,7 @@ use crate::check::*;
 use crate::errors::Error as E;
 use crate::fold::*;
 use crate::infer::{Bound, Mark, Rel};
+use crate::lambda::Wait;
 use alloc::vec::Vec;
 
 // The kinds of wildcards.
@@ -91,6 +92,10 @@ pub struct Generics {
     pub start: Mark,
     /// All methods that the last choice could have meant because they are the same, if there are several.
     pub merged: Vec<u32>,
+    /// The lambdas that wait for the types of their parameters.
+    pub waits: Vec<Wait>,
+    /// Interfaces, and the one method that a lambda of that type stands for.
+    pub singles: Vec<(u32, u32)>,
 }
 
 impl Generics {

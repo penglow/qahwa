@@ -33,6 +33,7 @@ pub struct Mark {
     bounds: usize,
     pub free: usize,
     vars: usize,
+    pub waits: usize,
 }
 
 impl Checker<'_, '_> {
@@ -52,6 +53,7 @@ impl Checker<'_, '_> {
             bounds: self.g.bounds.len(),
             free: self.g.free.len(),
             vars: self.g.vars.len(),
+            waits: self.g.waits.len(),
         }
     }
     /// Forgets only bounds.
@@ -65,6 +67,7 @@ impl Checker<'_, '_> {
             self.g.vars[*v as usize].lower = T_NULL
         }
         self.g.free.truncate(m.free);
+        self.g.waits.truncate(m.waits);
         if m.free == 0 {
             self.g.caught.clear()
         }
@@ -401,6 +404,10 @@ impl Checker<'_, '_> {
         let found: Vec<(u32, Ty)> = group.iter().copied().zip(types).collect();
         self.take(&found)
     }
+    /// The type that was found for a variable, if it was.
+    pub fn found(&self, v: u32) -> Option<Ty> {
+        self.g.bounds.iter().find(|b| b.var == v && b.rel == Rel::Same && !self.is_open(b.ty)).map(|b| b.ty)
+    }
     fn bounds_of(&self, v: u32, rel: Rel) -> Vec<Ty> {
         self.g.bounds.iter().filter(|b| b.var == v && b.rel == rel).map(|b| b.ty).collect()
     }
@@ -511,11 +518,12 @@ impl Checker<'_, '_> {
     }
     /// Chooses the types for all variables since `m`, and writes them into the expression `n` and its parts.
     pub fn close(&mut self, n: usize, m: Mark) -> bool {
-        if self.g.free.len() == m.free {
+        if self.g.free.len() == m.free && self.g.waits.len() == m.waits {
             return true;
         }
+        let mut ok = self.run_waits(n, m);
         let vars = self.g.free[m.free..].to_vec();
-        let ok = self.solve(&vars);
+        ok &= self.solve(&vars);
         for k in n + 1 - self.p.tree.size(n)..=n {
             self.ty[k] = self.filled(self.ty[k], m);
             if self.marks[k] & RAW != 0 {
