@@ -1118,7 +1118,13 @@ impl Checker<'_, '_> {
             self.todo("this type", n);
             return (Place::Wrong, none);
         }
+        if self.deep > 500 {
+            self.error(E::TooDeep, tok);
+            return (Place::Wrong, none);
+        }
+        self.deep += 1;
         let (before, args) = self.qualifier(n - 1);
+        self.deep -= 1;
         // The parent of a type name is another name, or it is the whole type.
         let inner = self.kind(n + 1) == TyQual && self.p.tree.size(n + 1) == self.p.tree.size(n) + 1;
         let before = match before {
@@ -1660,7 +1666,7 @@ impl Checker<'_, '_> {
         self.members.push(Member::Method(id));
     }
     /// Adds the types of the parameters, and returns whether the last one takes any number of arguments.
-    fn param_types(&mut self, params: usize) -> bool {
+    pub fn param_types(&mut self, params: usize) -> bool {
         let (from, to) = self.open(params);
         let mut variable = false;
         for i in from..to {
