@@ -1628,6 +1628,13 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         self.closed.push(n)
     }
+    pub fn resource_type(&self, n: usize) -> Ty {
+        if self.kind(n - 1) == LocalVar {
+            self.locals[self.sym[n - 2] as usize].ty
+        } else {
+            self.ty[n - 1]
+        }
+    }
     /// The variable of a `catch`, for one type or for several.
     fn catch_param(&mut self, p: usize) {
         let (from, to) = self.open(p);

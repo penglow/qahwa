@@ -5,7 +5,9 @@
 //! there are is only known at the end, so a function with a `try` is written twice.
 use crate::check::*;
 use crate::emit::{Emitter, FAILED};
+use crate::link::Need;
 use crate::objects::Cold;
+use crate::tok::{EOF, LBRACE, RBRACE};
 use crate::tree::*;
 use crate::wasm::*;
 use alloc::vec::Vec;
@@ -80,9 +82,14 @@ impl Emitter<'_, '_, '_> {
     pub fn try_stat(&mut self, n: usize) {
         let mut parts = self.children(n);
         if self.c.kind(n - 1) != Finally {
-            return self.catches(&parts);
+            return self.catches(n, &parts);
         }
         parts.pop();
+        self.at_end(|e| e.catches(n, &parts), |e, _| e.stat(n - 2), self.c.sym[n] == NONE)
+    }
+    /// Runs `last` after `body`, whichever way that ends. If `last` ends, the code goes on that way. `last` gets the
+    /// way and the local with what `body` threw, if it can throw.
+    fn at_end(&mut self, body: impl FnOnce(&mut Self), last: impl FnOnce(&mut Self, Option<(u32, u32)>), ends: bool) {
         let way = self.take(I32);
         self.int(0);
         self.arg(LOCAL_SET, way);
@@ -94,7 +101,7 @@ impl Emitter<'_, '_, '_> {
             exits: Vec::new(),
         });
         let error = self.protect(|e| {
-            e.catches(&parts);
+            body(e);
             e.br(BR, end)
         });
         if error.is_some() {
@@ -103,9 +110,8 @@ impl Emitter<'_, '_, '_> {
         }
         let exits = self.guards.pop().map_or(Vec::new(), |g| g.exits);
         self.end();
-        self.stat(n - 2);
-        // If it cannot end, nothing goes on after it.
-        if self.c.sym[n] == NONE {
+        last(self, error.map(|e| (way, e)));
+        if ends {
             if let Some(error) = error {
                 self.if_way(way, 1);
                 self.arg(LOCAL_GET, error);
@@ -137,14 +143,14 @@ impl Emitter<'_, '_, '_> {
         self.open(IF, EMPTY);
     }
     /// The body of a `try` and its `catch` clauses.
-    fn catches(&mut self, parts: &[usize]) {
+    fn catches(&mut self, n: usize, parts: &[usize]) {
         let first = parts.iter().position(|k| self.c.kind(*k) == Catch).unwrap_or(parts.len());
         if first == parts.len() || !self.l.throws {
-            return self.guarded(&parts[..first]);
+            return self.guarded(self.c.tok(n), &parts[..first]);
         }
         let end = self.open(BLOCK, EMPTY);
         let error = self.protect(|e| {
-            e.guarded(&parts[..first]);
+            e.guarded(e.c.tok(n), &parts[..first]);
             e.br(BR, end)
         });
         let Some(error) = error else { return };
@@ -196,15 +202,89 @@ impl Emitter<'_, '_, '_> {
         let w = self.thrown();
         self.give(w, error)
     }
-    /// The resources and the body.
-    fn guarded(&mut self, parts: &[usize]) {
-        for &k in parts {
-            if self.c.kind(k) == Resource {
-                _ = self.c.todo("try with resources", k)
-            } else {
-                self.stat(k)
+    /// The resources and the body. The second resource is inside the `try` of the first, and so on.
+    fn guarded(&mut self, start: usize, parts: &[usize]) {
+        let k = parts[0];
+        if self.c.kind(k) != Resource {
+            return self.stat(k);
+        }
+        let scope = (self.scope.len(), self.places);
+        let ty = self.c.resource_type(k);
+        let w = self.wasm(ty);
+        let unnamed = self.c.kind(k - 1) != LocalVar;
+        let object = if unnamed {
+            self.value(k - 1);
+            let object = self.take(w);
+            self.arg(LOCAL_SET, object);
+            self.places += 1;
+            object
+        } else {
+            self.stat(k - 1);
+            self.c.locals[self.c.sym[k - 2] as usize].slot
+        };
+        // `javac` closes on the line of the `}`, and after an exception on the line of the `try`.
+        let (mut end, mut open) = (self.c.tok(parts[parts.len() - 1]), 1);
+        while open > 0 {
+            end += 1;
+            match self.c.p.toks.kind(end) {
+                LBRACE => open += 1,
+                RBRACE | EOF => open -= 1,
+                _ => {}
             }
         }
+        self.at_end(
+            |e| e.guarded(start, &parts[1..]),
+            |e, error| {
+                e.arg(LOCAL_GET, object);
+                e.op(REF_IS_NULL);
+                e.op(I32_EQZ);
+                e.open(IF, EMPTY);
+                if let Some((way, error)) = error {
+                    e.if_way(way, 1);
+                    e.mark = start;
+                    let done = e.open(BLOCK, EMPTY);
+                    let second = e.protect(|e| {
+                        e.close(k, object);
+                        e.br(BR, done)
+                    });
+                    if let Some(second) = second {
+                        // The object comes last.
+                        e.arg(LOCAL_GET, second);
+                        e.arg(LOCAL_GET, error);
+                        e.op(REF_AS_NON_NULL);
+                        e.needed(Need::Suppress);
+                        let w = e.thrown();
+                        e.give(w, second)
+                    }
+                    e.end();
+                    e.op(ELSE)
+                }
+                e.mark = end;
+                e.close(k, object);
+                if error.is_some() {
+                    e.end()
+                }
+                e.end()
+            },
+            true,
+        );
+        if unnamed {
+            self.give(w, object)
+        }
+        self.leave(scope.0);
+        self.places = scope.1
+    }
+    /// Calls the `close` of a resource.
+    fn close(&mut self, k: usize, object: u32) {
+        let m = self.c.sym[k];
+        let class = self.c.methods[m as usize].class;
+        let (from, to) = (self.c.resource_type(k), self.c.classes[class as usize].ty);
+        self.arg(LOCAL_GET, object);
+        self.op(REF_AS_NON_NULL);
+        if !self.c.is_a(from, to) {
+            self.recast(from, to)
+        }
+        self.dispatch(m, class)
     }
     /// Writes code that must leave at its end, and returns the local with what it throws, if that is possible. Only
     /// that comes to the code after this.

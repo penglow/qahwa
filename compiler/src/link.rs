@@ -54,8 +54,9 @@ pub enum Need {
     Same,
     Start,
     Again,
+    Suppress,
 }
-const NEEDS: [(&str, &str); 12] = [
+const NEEDS: [(&str, &str); 13] = [
     ("Fail", "none"),
     ("Fail", "index"),
     ("Fail", "size"),
@@ -68,6 +69,7 @@ const NEEDS: [(&str, &str); 12] = [
     ("Text", "same"),
     ("Fail", "start"),
     ("Fail", "again"),
+    ("", "addSuppressed"),
 ];
 
 #[derive(Default)]
@@ -708,7 +710,8 @@ impl Linker<'_, '_, '_> {
         }
     }
     fn library(&mut self, class: &str, name: &str) -> u32 {
-        let (class, name) = (self.c.library(class), self.c.p.names.id(name));
+        let class = if class.is_empty() { self.c.throwable } else { self.c.library(class) };
+        let name = self.c.p.names.id(name);
         let m = self.c.methods.iter().position(|m| m.class == class && m.name == name).map_or(NONE, |m| m as u32);
         if m != NONE {
             self.method(m)
@@ -818,9 +821,6 @@ impl Linker<'_, '_, '_> {
             if !self.c.classes[self.class as usize].library {
                 self.at = n
             }
-            if self.c.casts(n) {
-                self.cast(self.c.kept(n), self.c.ty[n])
-            }
             match self.c.kind(n) {
                 Call if s != NONE => self.scan_call(n),
                 New if s != NONE => {
@@ -847,6 +847,12 @@ impl Linker<'_, '_, '_> {
                     }
                 }
                 Throw => self.object(n - 1),
+                Resource if s != NONE => {
+                    let class = self.c.methods[s as usize].class;
+                    self.call(s, class);
+                    self.cast(self.c.resource_type(n), self.c.classes[class as usize].ty);
+                    self.need(Need::Suppress)
+                }
                 Catch => {
                     for t in self.c.caught_types(self.c.p.tree.before(n - 1)) {
                         self.test(t)
@@ -912,6 +918,9 @@ impl Linker<'_, '_, '_> {
                 }
                 Binary | AssignOp => self.scan_binary(n),
                 _ => {}
+            }
+            if self.c.casts(n) {
+                self.cast(self.c.kept(n), self.c.ty[n])
             }
         }
     }

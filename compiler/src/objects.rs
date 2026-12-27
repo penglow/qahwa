@@ -1262,7 +1262,7 @@ impl Emitter<'_, '_, '_> {
         }
     }
     /// Calls the method that `m` means for the object on the stack.
-    fn dispatch(&mut self, m: u32, class: u32) {
+    pub fn dispatch(&mut self, m: u32, class: u32) {
         let Some((groups, offset)) = self.l.reached(m, class).map(|r| (r.groups.clone(), r.offset)) else {
             self.c.todo("this combination", self.mark.min(self.c.p.tree.len() - 1));
             return;

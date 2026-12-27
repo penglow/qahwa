@@ -1420,9 +1420,11 @@ impl P<'_> {
         let t = self.i;
         self.bump();
         let mut complete = false;
+        // Each resource is a `try` inside the one before it.
+        let depth = self.depth;
         if self.eat(LPAREN) {
             complete = true;
-            while self.k != EOF {
+            while self.k != EOF && self.enter() {
                 let r = self.b.len();
                 let rt = self.i;
                 if self.k == FINAL || self.k == AT || (self.k == IDENT || self.flag(PRIM)) && self.declares() {
@@ -1444,6 +1446,7 @@ impl P<'_> {
             self.want(RPAREN);
         }
         self.block();
+        self.depth = depth;
         while self.k == CATCH {
             complete = true;
             self.catch_clause();
