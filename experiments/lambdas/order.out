@@ -1,0 +1,396 @@
+@static void g(F<String,Integer> f, int x){} static void m(){ g(s -> aa, bb); }
+      => 2:73: cant.resolve.location | 2:69: cant.resolve.location
+@static void g(F<String,Integer> f, int x){} static void m(){ g((String s) -> aa, bb); }
+      => 2:82: cant.resolve.location | 2:78: cant.resolve.location
+@static void g(int x, F<String,Integer> f){} static void m(){ g("", s -> aa); }
+      => 2:62: cant.apply.symbol | 2:73: cant.resolve.location
+@static void g(int x, F<String,Integer> f){} static void m(){ g("", (String s) -> aa); }
+      => 2:62: cant.apply.symbol | 2:82: cant.resolve.location
+@static void g(int x, F<String,Integer> f){} static void m(){ g("", () -> aa); }
+      => 2:62: cant.apply.symbol | 2:74: cant.resolve.location
+@static void g(F<String,Integer> f, F<String,Integer> h){} static void m(){ g(s -> aa, s -> bb); }
+      => 2:83: cant.resolve.location | 2:92: cant.resolve.location
+@static void g(F<String,Integer> f, F<String,Integer> h){} static void m(){ g(s -> s, s -> bb); }
+      => 2:91: cant.resolve.location | 2:77: cant.apply.symbol
+@static void g(F<String,Integer> f, F<String,Integer> h){} static void m(){ g(s -> aa, s -> s); }
+      => 2:83: cant.resolve.location | 2:77: cant.apply.symbol
+@static void g(F<String,Integer> f, F<String,Integer> h){} static void m(){ g((String s) -> s, s -> bb); }
+      => 2:76: cant.apply.symbol | 2:100: cant.resolve.location
+@static <T> void g(F<T,Integer> f, T h){} static void m(){ g(s -> aa, bb); }
+      => 2:70: cant.resolve.location | 2:66: cant.resolve.location
+@static <T> void g(F<T,Integer> f, T h){} static void m(){ g(s -> s, 1.0); }
+      => 2:60: prob.found.req
+@static <T,U> U g(F<T,U> f, T h){return null;} static void m(){ String z = g(s -> s, 1.0); }
+      => 2:76: prob.found.req
+@static <T,U> U g(F<T,U> f, T h){return null;} static void m(){ String z = g(s -> {return s;}, 1.0); }
+      => 2:76: prob.found.req
+@static <T,U> U g(F<T,U> f, T h){return null;} static void m(){ String z = g(s -> {return aa;}, 1.0); }
+      => 2:90: cant.resolve.location
+@static <T,U> U g(F<T,U> f, F<U,T> h){return null;} static void m(){ g(s -> aa, s -> bb); }
+      => 2:76: cant.resolve.location | 2:85: cant.resolve.location
+@static void m(){ foo(s -> aa, bb); }
+      => 2:31: cant.resolve.location | 2:27: cant.resolve.location
+@static void m(){ foo(s -> aa); }
+      => 2:18: cant.resolve.location.args | 2:27: cant.resolve.location
+@static void m(){ foo((String s) -> aa); }
+      => 2:18: cant.resolve.location.args | 2:36: cant.resolve.location
+@static void m(){ foo(() -> {int x = ""; return aa;}); }
+      => 2:18: cant.resolve.location.args | 2:37: prob.found.req | 2:48: cant.resolve.location
+@static void m(){ zz.foo(s -> aa); }
+      => 2:18: cant.resolve.location | 2:30: cant.resolve.location
+@static void g(R r){} static void m(){ g(() -> 5); }
+      => 2:39: cant.apply.symbol
+@static void g(R r){} static void m(){ g(() -> { return 5; }); }
+      => 2:39: cant.apply.symbol
+@static void g(S<Integer> r){} static void m(){ g(() -> { }); }
+      => 2:48: cant.apply.symbol
+@static void g(S<Integer> r){} static void m(){ g(() -> { if (cc) return 1; }); }
+      => 2:48: cant.apply.symbol | 2:62: cant.resolve.location
+@static void g(S<Integer> r){} static void m(boolean cc){ g(() -> { if (cc) return 1; }); }
+      => 2:58: cant.apply.symbol
+@static void g(S<Integer> r){} static void m(boolean cc){ g(() -> { return 1; int x; }); }
+      => 2:58: cant.apply.symbol
+@static void g(S<Integer> r){} static void m(boolean cc){ g(() -> { while(true); }); }
+      => ok
+@static void g(S<Integer> r){} static void m(boolean cc){ g(() -> { if (cc) return; return 1; }); }
+      => 2:58: cant.apply.symbol
+@static void g(S<Integer> r){} static void m(boolean cc){ g(() -> { int y; return y; }); }
+      => 2:82: var.might.not.have.been.initialized
+@static void g(S<Integer> r){} static void m(boolean cc){ g(() -> { int y; return y; }); int z = ""; }
+      => 2:97: prob.found.req
+@static void g(S<Integer> r){} static void m(boolean cc){ g(() -> { return 1; int x; }); int z = ""; }
+      => 2:58: cant.apply.symbol | 2:97: prob.found.req
+@static void g(S<Integer> r){} static void m(boolean cc){ int k; k++; g(() -> { return 1; int x; }); }
+      => 2:70: cant.apply.symbol
+@static void g(R r){} static void m(){ int i = 0; g(() -> i++); }
+      => 2:58: cant.ref.non.effectively.final.var
+@static void g(R r){} static void m(){ int i = 0; i++; g(() -> { int j = i; }); int z = ""; }
+      => 2:88: prob.found.req
+@static void g(R r){} static void m(){ int i; g(() -> { int j = i; }); }
+      => 2:64: var.might.not.have.been.initialized
+@static void g(R r){} static void m(){ int i; g(() -> { i = 1; }); }
+      => 2:56: cant.ref.non.effectively.final.var
+@static void g(R r){} static void m(){ int i = 0; i = 1; g(() -> { int j = i; int k = ""; }); }
+      => 2:86: prob.found.req
+@static void g(R r){} static void m(String s){ g(() -> { int s = 1; }); }
+      => 2:61: already.defined
+@static void g(F<String,Integer> r){} static void m(String s){ g(s -> 1); }
+      => 2:65: already.defined
+@static void g(F<String,Integer> r){} static void m(String s){ g(s -> aa); }
+      => 2:65: already.defined | 2:70: cant.resolve.location
+@static void g(F<String,Integer> r){} static void m(){ g((x, y) -> aa); }
+      => 2:55: cant.apply.symbol | 2:67: cant.resolve.location
+@static void g(F<String,Integer> r){} static void m(){ g((int x) -> aa); }
+      => 2:55: cant.apply.symbol | 2:68: cant.resolve.location
+@static void m(){ F<String,Integer> f = (x, y) -> aa; }
+      => 2:40: prob.found.req | 2:50: cant.resolve.location
+@static void m(){ F<String,Integer> f = (int x) -> aa; }
+      => 2:51: cant.resolve.location | 2:40: prob.found.req
+@static void m(){ F<String,Integer> f = (Zz x) -> aa; }
+      => 2:41: cant.resolve.location | 2:50: cant.resolve.location
+@static void m(){ F<String,Integer> f = (x) -> { }; }
+      => 2:40: prob.found.req
+@static void m(){ F<String,Integer> f = (x) -> { int y = ""; }; }
+      => 2:57: prob.found.req | 2:40: prob.found.req
+@static void m(){ F<String,Integer> f = (x) -> { return ""; }; }
+      => 2:56: prob.found.req
+@static void m(){ F<String,Integer> f = (x) -> { return; }; }
+      => 2:49: prob.found.req
+@static void m(){ R f = () -> { return 1; }; }
+      => 2:39: prob.found.req
+@static void m(){ R f = () -> 1; }
+      => 2:30: prob.found.req
+@static void m(){ R f = () -> 1 + 1; }
+      => 2:32: prob.found.req
+@static void m(){ Object f = () -> 1; }
+      => 2:29: prob.found.req
+@static void m(){ Object f = () -> aa; }
+      => 2:29: prob.found.req | 2:35: cant.resolve.location
+@static void m(){ String f = x -> aa; }
+      => 2:29: prob.found.req | 2:34: cant.resolve.location
+@static void m(){ var f = x -> aa; }
+      => 2:22: cant.infer.local.var.type | 2:31: cant.resolve.location
+@static void m(){ var f = String::length; }
+      => 2:22: cant.infer.local.var.type
+@static void m(){ Object f = String::length; }
+      => 2:29: prob.found.req
+@static void m(){ Object f = Zz::length; }
+      => 2:29: cant.resolve.location
+@static void m(){ int f = Zz::length; }
+      => 2:26: cant.resolve.location
+@static void m(){ (() -> 1).run(); }
+      => 2:19: unexpected.lambda
+@static void m(){ (() -> aa).run(); }
+      => 2:19: unexpected.lambda | 2:25: cant.resolve.location
+@static void m(){ () -> 1; }
+      => 2:18: not.stmt
+@static void m(){ String::length; }
+      => 2:18: not.stmt
+@static void m(){ Object o = (Object) () -> 1; }
+      => 2:38: prob.found.req
+@static void m(){ Object o = (R) () -> 1; }
+      => 2:39: prob.found.req
+@static void m(){ Object o = (S<String>) () -> 1; }
+      => 2:47: prob.found.req
+@static void m(boolean b){ S<String> o = b ? () -> 1 : () -> aa; }
+      => 2:51: prob.found.req | 2:61: cant.resolve.location
+@static void m(boolean b){ S<String> o = b ? () -> "" : 5; }
+      => 2:56: prob.found.req
+@static void m(boolean b){ S<String> o = b ? 5 : () -> aa; }
+      => 2:45: prob.found.req | 2:55: cant.resolve.location
+@static void m(int b){ S<String> o = switch (b) { case 1 -> () -> 1; default -> () -> aa; }; }
+      => 2:66: prob.found.req | 2:86: cant.resolve.location
+@static void m(){ X<Integer> o = () -> { throw new Exception(); }; S<Integer> p = () -> { throw new Exception(); }; }
+      => 2:90: unreported.exception.need.to.catch.or.throw
+@static int h() throws Exception { return 1; } static void m(){ S<Integer> p = () -> h(); }
+      => 2:86: unreported.exception.need.to.catch.or.throw
+@static int h() throws Exception { return 1; } static void m(){ S<Integer> p = A::h; }
+      => 2:79: incompatible.thrown.types.in.mref
+@static int h() throws Exception { return 1; } static void m(){ S<Integer> p = A::h; int z = ""; }
+      => 2:79: incompatible.thrown.types.in.mref | 2:96: prob.found.req
+@static int h() throws Exception { return 1; } static void m(){ S<Integer> p = () -> h(); int z = ""; }
+      => 2:98: prob.found.req
+@static void g(F<String,Integer> r){} static void g(R r){} static void m(){ g((x, y) -> aa); }
+      => 2:76: cant.apply.symbols | 2:88: cant.resolve.location
+@static void g(F<String,Integer> r){} static void g(P<String> r){} static void m(){ g(x -> aa); }
+      => 2:84: ref.ambiguous | 2:91: cant.resolve.location
+@static void g(F<String,Integer> r){} static void g(P<String> r){} static void m(){ g(x -> 1); }
+      => 2:84: ref.ambiguous
+@static void g(F<String,Integer> r){} static void g(P<String> r){} static void m(){ g((String x) -> 1); }
+      => ok
+@static void g(F<String,Integer> r){} static void g(P<String> r){} static void m(){ g((String x) -> aa); }
+      => 2:100: cant.resolve.location
+@static void g(F<String,Integer> r){} static void g(P<String> r){} static void m(){ g((String x) -> ""); }
+      => 2:84: cant.apply.symbols
+@static void g(F<String,Integer> r){} static void g(C<String> r){} static void m(){ g(x -> x.length()); }
+      => 2:84: ref.ambiguous
+@static void g(F<String,Integer> r){} static void g(C<String> r){} static void m(){ g(x -> x.foo()); }
+      => 2:84: ref.ambiguous | 2:92: cant.resolve.location.args
+@static void g(F<String,Integer> r){} static void g(C<String> r){} static void m(){ g((String x) -> x.foo()); }
+      => 2:101: cant.resolve.location.args
+@static void g(F<String,Integer> r){} static void g(C<String> r){} static void m(){ g(x -> { x.foo(); }); }
+      => 2:94: cant.resolve.location.args
+@static void g(F<String,Integer> r){} static void g(C<String> r){} static void m(){ g(x -> { return aa; }); }
+      => 2:100: cant.resolve.location
+@static void g(F<String,Integer> r){} static void g(C<String> r){} static void m(){ g(x -> { }); }
+      => ok
+@static void g(F<String,Integer> r){} static void g(C<String> r){} static void m(){ g(x -> { throw new RuntimeException(); }); }
+      => 2:84: ref.ambiguous
+@static void g(F<String,Integer> r){} static void g(C<String> r){} static void m(){ g(x -> 1); }
+      => ok
+@static void g(F<String,Integer> r){} static void g(C<Integer> r){} static void m(){ g((Integer x) -> 1); }
+      => 2:85: cant.apply.symbols
+@static void g(F<String,Integer> r, int i){} static void g(C<String> r, String i){} static void m(){ g(x -> aa, 1); }
+      => 2:108: cant.resolve.location
+@static void g(F<String,Integer> r, int i){} static void g(C<String> r, String i){} static void m(){ g(x -> aa, true); }
+      => 2:101: cant.apply.symbols | 2:108: cant.resolve.location
+@static void g(F<String,Integer> r, int i){} static void g(C<String> r, String i){} static void m(){ g((String x) -> aa, true); }
+      => 2:101: cant.apply.symbols | 2:117: cant.resolve.location
+@static void g(F<String,Integer> r, int i){} static void g(C<String> r, String i){} static void m(){ g(x -> { int q = ""; }, true); }
+      => 2:101: cant.apply.symbols | 2:118: prob.found.req
+@static void g(S<S<Integer>> r){} static void m(){ g(() -> () -> aa); }
+      => 2:65: cant.resolve.location
+@static void g(S<S<Integer>> r){} static void m(){ g(() -> () -> ""); }
+      => 2:51: cant.apply.symbol
+@static <T> void g(S<T> r){} static void m(){ g(() -> () -> aa); }
+      => 2:60: cant.resolve.location | 2:47: prob.found.req
+@static <T> void g(S<T> r){} static void m(){ g(() -> { }); }
+      => 2:46: cant.apply.symbol
+@static <T> void g(S<T> r){} static void m(){ g(() -> System.out.println()); }
+      => 2:46: cant.apply.symbol
+@static <T> T g(S<T> r){return null;} static void m(){ int x = g(() -> ""); }
+      => 2:64: prob.found.req
+@static <T> T g(S<T> r){return null;} static void m(){ int x = g(() -> aa); }
+      => 2:71: cant.resolve.location
+@static <T> T g(S<T> r){return null;} static void m(){ int x = g(() -> { return 1; return 2; }); }
+      => 2:83: unreachable.stmt
+@static <T> T g(S<T> r){return null;} static void m(boolean b){ var x = g(() -> { if (b) return 1; else return ""; }); x.foo(); }
+      => 2:120: cant.resolve.location.args
+@static <T extends Number> T g(S<T> r){return null;} static void m(){ var x = g(() -> ""); }
+      => 2:78: cant.apply.symbol
+@static <T extends Number> T g(F<T,T> r){return null;} static void m(){ var x = g(y -> y.foo()); }
+      => 2:88: cant.resolve.location.args
+@static <T> T g(F<T,T> r){return null;} static void m(){ var x = g(y -> 1); int q = g(y -> 1); int z = g(y -> ""); }
+      => 2:104: prob.found.req
+@static void g(F<String,Integer> r){} static void m(){ g(String::foo); }
+      => 2:57: invalid.mref
+@static void g(F<String,Integer> r){} static void m(){ g(Zz::foo); }
+      => 2:57: cant.resolve.location
+@static void g(F<String,Integer> r){} static void m(){ g(String::toString); }
+      => 2:55: cant.apply.symbol
+@static void g(F<String,Integer> r){} static void m(){ g(String::length); g(Integer::parseInt); g(Integer::valueOf); g(Integer::new); g(Math::abs); }
+      => 2:135: cant.apply.symbol
+@static void g(F<String,Integer> r){} static void m(){ g(System.out::println); }
+      => 2:56: cant.apply.symbol
+@static void g(C<String> r){} static void m(){ g(System.out::println); g(String::length); g(StringBuilder::new); }
+      => ok
+@int i(String s){return 1;} static void g(F<String,Integer> r){} static void m(){ g(A::i); }
+      => 2:82: cant.apply.symbol
+@int i(String s){return 1;} static void g(F<String,Integer> r){} static void m(){ g(this::i); }
+      => 2:84: non-static.cant.be.ref
+@int i(String s){return 1;} static void g(F<String,Integer> r){} void m(){ g(super::i); g(A.this::i); g(this::i); }
+      => 2:77: invalid.mref
+@static int i(String s){return 1;} static void g(F<String,Integer> r){} void m(){ g(this::i); g(new A()::i); }
+      => 2:82: cant.apply.symbol | 2:94: cant.apply.symbol
+@static void g(F<String,Integer> r){} static void m(){ foo(String::foo); }
+      => 2:59: invalid.mref
+@static void g(F<String,Integer> r){} static void m(){ foo(Zz::foo); }
+      => 2:59: cant.resolve.location
+@static void g(F<String,Integer> r, int x){} static void m(){ g(String::foo, aa); }
+      => 2:77: cant.resolve.location | 2:64: invalid.mref
+@static void g(F<String,Integer> r, int x){} static void m(){ g(String::foo, ""); }
+      => 2:64: invalid.mref
+@static void g(F<String,Integer> r, int x){} static void m(){ g(Zz::foo, ""); }
+      => 2:64: cant.resolve.location
+@static void g(F<String,Integer> r, int x){} static void m(){ g(Zz::foo, aa); }
+      => 2:73: cant.resolve.location | 2:64: cant.resolve.location
+@static void g(F<String,Integer> r){} static void g(P<String> r){} static void m(){ g(String::length); g(String::isEmpty); g(String::valueOf); g(String::foo); }
+      => 2:123: ref.ambiguous | 2:124: cant.apply.symbol | 2:145: invalid.mref
+@static void g(F<Integer,String> r){} static void g(P<Integer> r){} static void m(){ g(Integer::toString); }
+      => 2:85: ref.ambiguous | 2:86: cant.apply.symbol
+@static <T,U> U g(F<T,U> r, T t){return null;} static void m(){ String s = g(String::length, ""); }
+      => 2:76: prob.found.req
+@static <T,U> U g(F<T,U> r, T t){return null;} static void m(){ String s = g(String::valueOf, 1); Integer t = g(String::valueOf, 1); }
+      => 2:111: prob.found.req
+@static void m(){ S<int[]> a = int[]::new; F<Integer,int[]> b = int[]::new; F<String,int[]> c = int[]::new; F<Integer,int[]> d = String[]::new; }
+      => 2:31: prob.found.req | 2:96: prob.found.req | 2:129: prob.found.req
+@static abstract class Q{} class I{} static void m(){ S<Q> a = Q::new; S<I> b = I::new; S<R> c = R::new; }
+      => 2:63: abstract.cant.be.instantiated | 2:80: non-static.cant.be.ref | 2:97: abstract.cant.be.instantiated
+@class I{} void m(){ S<I> b = I::new; S<java.util.List<String>> c = java.util.ArrayList::new; S<java.util.List<String>> d = java.util.ArrayList<Integer>::new; }
+      => 2:124: prob.found.req
+@static void m(){ F<String,String> f = String::<Integer>trim; S<String> g = "a"::trim; S<String> h = null::trim; S<String> k = 5::trim; }
+      => 2:101: invalid.mref | 2:127: invalid.mref
+@static private int h() { return 1; } static void m(){ S<Integer> p = String.valueOf(1)::length; S<Integer> q = "a"::length; S<Integer> r = String::length; }
+      => 2:140: prob.found.req
+@static void g(R r){} static void m(){ g(() -> { int x = 1; int x = 2; }); }
+      => 2:64: already.defined
+@static void g(R r){} static void m(){ for(;;) { g(() -> { break; }); } }
+      => 2:59: break.outside.switch.loop
+@static void g(R r){} static void m(){ for(;;) { g(() -> { continue; }); } }
+      => 2:59: cont.outside.loop
+@static void g(R r){} static void m(){ l: for(;;) { g(() -> { l: for(;;) break l; }); } }
+      => 2:62: label.already.in.use
+@static void g(R r){} static void m(int k){ int x = switch(k) { default -> { g(() -> { yield 1; }); yield 2; } }; }
+      => 2:87: no.switch.expression
+@static void g(R r){} static void m(){ g(() -> { int y; y++; }); int k; k++; }
+      => 2:56: var.might.not.have.been.initialized | 2:72: var.might.not.have.been.initialized
+@static void g(R r){} static void m(){ int k; k++; g(() -> { int y; y++; }); }
+      => 2:46: var.might.not.have.been.initialized | 2:68: var.might.not.have.been.initialized
+@static void g(R r){} static void m(){ final int k; g(() -> { k = 1; }); k = 2; }
+      => 2:62: var.might.already.be.assigned
+@static final int k; static R r = () -> { k = 1; }; static { k = 2; }
+      => 2:42: var.might.already.be.assigned
+@static final int k; static R r = () -> { int z = k; }; static { k = 2; }
+      => 2:50: var.might.not.have.been.initialized
+@final int k; R r = () -> { int z = k; }; A() { k = 2; }
+      => 2:36: var.might.not.have.been.initialized
+@final int k; R r = () -> { int z = this.k; }; A() { k = 2; }
+      => 2:40: var.might.not.have.been.initialized
+@static void g(R r){} static void m(){ while(true) { } g(() -> { while(true) { } int x; }); }
+      => 2:55: unreachable.stmt | 2:85: unreachable.stmt
+@static void g(R r){} static void m(){ g(() -> { while(true) { } int x; }); while(true) { } int y; }
+      => 2:69: unreachable.stmt | 2:96: unreachable.stmt
+@static void g(R r){} static void m(){ g(() -> { try { } catch (Exception e) { } catch (java.io.IOException e) { } }); int z = ""; }
+      => 2:127: prob.found.req
+@static void g(R r){} static void m(){ g(() -> { try { } catch (java.io.IOException e) { } }); int z = ""; }
+      => 2:103: prob.found.req
+@static void g(R r){} static void m(){ g(() -> { throw new Exception(); }); int z = ""; }
+      => 2:84: prob.found.req
+@static <E extends Exception> void g(E e) throws E {} static void m(){ g(new Exception()); }
+      => 2:72: unreported.exception.need.to.catch.or.throw
+@interface Th<E extends Exception>{void f() throws E;} static <E extends Exception> void g(Th<E> e) throws E {} static void m(){ g(() -> {}); g(() -> { throw new java.io.IOException(); }); }
+      => 2:143: unreported.exception.need.to.catch.or.throw
+@interface Th<E extends Exception>{void f() throws E;} static <E extends Exception> void g(Th<E> e) throws E {} static void h() throws java.io.IOException{} static void m(){ g(A::h); }
+      => 2:175: unreported.exception.need.to.catch.or.throw
+@static void g(int x, F<String,Integer> f, int y){} static void m(){ g(aa, s -> bb, cc); }
+      => 2:71: cant.resolve.location | 2:84: cant.resolve.location | 2:80: cant.resolve.location
+@static void g(F<String,Integer> f, int x){} static void m(){ g(s -> { int z = ""; return 1; }, "x"); }
+      => 2:62: cant.apply.symbol | 2:79: prob.found.req
+@static void g(F<String,Integer> f, int x){} static void m(){ g(s -> { int z = ""; return 1; }, 1); }
+      => 2:79: prob.found.req
+@static <T> T id(T t){return t;} static void g(F<String,Integer> f){} static void m(){ g(id(s -> aa)); }
+      => 2:97: cant.resolve.location
+@static <T> T id(T t){return t;} static void m(){ F<String,Integer> f = id(s -> s); }
+      => 2:74: prob.found.req
+@static <T> T id(T t){return t;} static void m(){ F<String,Integer> f = id(s -> aa); int q = id(s -> bb); }
+      => 2:80: cant.resolve.location | 2:101: cant.resolve.location | 2:95: prob.found.req
+@static <T> T id(T t){return t;} static void m(){ var f = id(s -> aa); }
+      => 2:66: cant.resolve.location | 2:60: prob.found.req
+@static <T> T id(T t){return t;} static void m(){ var f = id(() -> 1); }
+      => 2:60: prob.found.req
+@static <T> T id(T t){return t;} static void m(){ var f = id(String::length); }
+      => 2:60: prob.found.req
+@static <T,R> F<T,R> fn(F<T,R> f){return f;} static void m(){ var f = fn(s -> s.length()); }
+      => 2:79: cant.resolve.location.args
+@static <T,R> F<T,R> fn(F<T,R> f){return f;} static void m(){ F<String,String> f = fn(s -> s.length()); }
+      => 2:85: prob.found.req
+@static <T,R> F<T,R> fn(F<T,R> f){return f;} static void m(){ F<String,Integer> f = fn((Integer s) -> 1); }
+      => 2:86: prob.found.req
+@static <T,R> R ap(T t, F<? super T,? extends R> f){return null;} static void m(){ ap("", s -> s.foo()).bar(); }
+      => 2:96: cant.resolve.location.args | 2:103: cant.resolve.location.args
+@static <T,R> R ap(T t, F<? super T,? extends R> f){return null;} static void m(){ int x = ap("", s -> s.length()).bar(); }
+      => 2:114: cant.resolve.location.args
+@static <T,R> R ap(T t, F<? super T,? extends R> f){return null;} static void m(){ String x = ap("", s -> ap(s, r -> r.length())); }
+      => 2:96: prob.found.req
+@static <T,R> R ap(T t, F<? super T,? extends R> f){return null;} static void m(){ String x = ap("", s -> ap(s, r -> r.zip())); }
+      => 2:118: cant.resolve.location.args
+@static <T,R> R ap(T t, F<? super T,? extends R> f){return null;} static void m(){ String x = ap("", s -> { return ap(s, r -> r.length()); }); }
+      => 2:96: prob.found.req
+@static <T,R> R ap(T t, F<? super T,? extends R> f){return null;} static void m(){ ap("", s -> { int k = 1; k++; return ap(s, r -> k); }); int y; y++; }
+      => 2:146: var.might.not.have.been.initialized | 2:131: cant.ref.non.effectively.final.var
+@static <T,R> R ap(T t, F<? super T,? extends R> f){return null;} static void m(){ ap("", s -> ap(1, s -> 1)); }
+      => 2:101: already.defined
+@static void m(){ java.util.List<String> l = null; l.sort(java.util.Comparator.comparing(s -> s.length()).reversed()); }
+      => 2:95: cant.resolve.location.args
+@static void m(){ java.util.List<String> l = null; l.sort(java.util.Comparator.comparing(s -> s.length()).thenComparing(s -> s.foo())); }
+      => 2:95: cant.resolve.location.args | 2:126: cant.resolve.location.args
+@static void m(){ java.util.List<String> l = null; l.sort(java.util.Comparator.comparing(String::length).reversed().thenComparing(s -> s.foo())); }
+      => 2:136: cant.resolve.location.args
+@static void m(){ java.util.List<String> l = null; l.forEach(s -> s.foo()); l.forEach(s -> { return 1; }); l.forEach(s -> 1); }
+      => 2:67: cant.resolve.location.args | 2:77: cant.apply.symbol | 2:108: cant.apply.symbol | 2:116: cant.apply.symbol
+@static void m(){ java.util.List<String> l = null; l.removeIf(s -> s.length()); l.removeIf(s -> { if (s == null) return true; }); }
+      => 2:61: cant.apply.symbol | 2:96: lambda.body.neither.value.nor.void.compatible | 2:81: cant.apply.symbol
+@static void g(F<String,Integer> f){} static void m(){ g(s -> { return; }); }
+      => 2:55: cant.apply.symbol
+@static void g(F<String,Integer> f){} static void m(){ g(s -> { return s; }); }
+      => 2:56: cant.apply.symbol
+@static void g(F<String,Integer> f){} static void m(){ g(s -> { int z = ""; return s; }); }
+      => 2:72: prob.found.req | 2:56: cant.apply.symbol
+@static void g(F<String,Integer> f){} static void m(){ g(s -> { if (s == null) return s; int z = ""; return 1; }); }
+      => 2:97: prob.found.req | 2:56: cant.apply.symbol
+@static void g(F<String,Integer> f){} static void m(){ new Object() { int k = zz; }; g(s -> new Object() { int k = ""; }.k); }
+      => 2:78: cant.resolve | 2:115: prob.found.req
+@static void g(F<String,Integer> f){} static void m(){ g(s -> { class Q { int f() { return ""; } } return new Q().g(); }); }
+      => 2:91: prob.found.req | 2:113: cant.resolve.location.args
+@static void g(F<String,Integer> f){} static void m(){ g(s -> { class Q { int f() { return ""; } } return ""; }); }
+      => 2:91: prob.found.req | 2:56: cant.apply.symbol
+@static void g(F<String,Integer> f){} static void g(R f){} static void m(){ g(s -> { class Q { int f() { return ""; } } return ""; }); }
+      => 2:112: prob.found.req | 2:77: cant.apply.symbol
+@static void g(F<String,Integer> f, R r){} static void m(){ g(s -> "", () -> 1); }
+      => 2:60: cant.apply.symbol
+@static void g(F<String,Integer> f, R r){} static void m(){ g(s -> 1, () -> 1); }
+      => 2:60: cant.apply.symbol
+@static void g(F<String,Integer> f, R r){} static void m(){ g(s -> "", () -> aa); }
+      => 2:60: cant.apply.symbol | 2:77: cant.resolve.location
+@static void g(R r, F<String,Integer> f){} static void m(){ g(() -> 1, s -> aa); }
+      => 2:60: cant.apply.symbol | 2:76: cant.resolve.location
+@static void g(F<String,Integer> r, F<String,Integer> f){} static void m(){ g((String s) -> aa, s -> ""); }
+      => 2:92: cant.resolve.location | 2:77: cant.apply.symbol
+@static void g(F<String,Integer> r, F<String,Integer> f){} static void m(){ g(String::isEmpty, s -> aa); }
+      => 2:76: cant.apply.symbol | 2:100: cant.resolve.location
+@static void g(F<String,Integer> r, F<String,Integer> f){} static void m(){ g(s -> aa, String::isEmpty); }
+      => 2:76: cant.apply.symbol | 2:83: cant.resolve.location
+@static void g(F<String,Integer> r, F<String,Integer> f){} static void m(){ g(s -> aa, String::foo); }
+      => 2:87: invalid.mref | 2:83: cant.resolve.location
+@static class Q { Q(F<String,Integer> f, int x) {} } static void m(){ new Q(s -> aa, ""); new Q(s -> "", 1); new Q(s -> "", bb); }
+      => 2:70: cant.apply.symbol | 2:81: cant.resolve.location | 2:90: cant.apply.symbol | 2:124: cant.resolve.location | 2:109: cant.apply.symbol
+@static class Q<T> { Q(F<T,Integer> f, T x) {} } static void m(){ new Q<>(s -> aa, ""); new Q<>(s -> "", 1); new Q<String>(s -> s, ""); }
+      => 2:79: cant.resolve.location | 2:93: prob.found.req | 2:109: cant.apply.symbol
+@static class Q { Q(F<String,Integer> f, int x) {} } static void m(){ new Q(s -> aa, 1) { int h = ""; }; }
+      => 2:98: prob.found.req | 2:81: cant.resolve.location
+@static void m(boolean b){ F<String,Integer> f = b ? s -> "" : s -> true; }
+      => 2:58: prob.found.req | 2:68: prob.found.req
+@static void g(F<String,Integer> f){} static void m(boolean b){ g(b ? s -> "" : s -> true); g(b ? s -> aa : s -> bb); g(b ? s -> aa : 1); }
+      => 2:65: cant.apply.symbol | 2:103: cant.resolve.location | 2:113: cant.resolve.location | 2:129: cant.resolve.location | 2:119: cant.apply.symbol
+@static void g(F<String,Integer> f){} static void m(boolean b){ g((s -> "")); g((F<String,Integer>) s -> ""); }
+      => 2:65: cant.apply.symbol | 2:105: prob.found.req
