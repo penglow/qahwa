@@ -13,6 +13,7 @@ import java.io.OutputStream;
 import java.io.PrintStream;
 import java.io.Writer;
 import java.lang.classfile.ClassFile;
+import java.lang.classfile.ClassHierarchyResolver;
 import java.lang.classfile.ClassModel;
 import java.lang.classfile.ClassTransform;
 import java.lang.classfile.CodeTransform;
@@ -174,7 +175,7 @@ public final class Oracle {
             byte[] bytes = entry.getValue();
             Rewriter.Verdict verdict = isolate ? Rewriter.Verdict.ISOLATE : Rewriter.inspect(bytes);
             isolate |= verdict == Rewriter.Verdict.ISOLATE;
-            classes.put(entry.getKey(), verdict == Rewriter.Verdict.REWRITE ? Rewriter.rewrite(bytes) : bytes);
+            classes.put(entry.getKey(), verdict == Rewriter.Verdict.REWRITE ? Rewriter.rewrite(bytes, compiled.classes) : bytes);
         }
         if (isolate) {
             return Isolated.run(compiled.classes, program, diagnostics);
@@ -275,7 +276,7 @@ public final class Oracle {
             return verdict;
         }
 
-        static byte[] rewrite(byte[] bytes) {
+        static byte[] rewrite(byte[] bytes, Map<String, byte[]> all) {
             CodeTransform calls = (builder, element) -> {
                 if (element instanceof InvokeInstruction call) {
                     String name = call.name().stringValue();
@@ -293,7 +294,13 @@ public final class Oracle {
                 }
                 builder.with(element);
             };
-            ClassFile files = ClassFile.of(ClassFile.StackMapsOption.STACK_MAPS_WHEN_REQUIRED);
+            // It has to know the classes of the program for the variable of a `catch`.
+            var known = ClassHierarchyResolver.ofResourceParsing((ClassDesc c) -> {
+                String d = c.descriptorString();
+                byte[] own = all.get(d.substring(1, d.length() - 1).replace('/', '.'));
+                return own == null ? null : new ByteArrayInputStream(own);
+            }).orElse(ClassHierarchyResolver.defaultResolver());
+            ClassFile files = ClassFile.of(ClassFile.StackMapsOption.STACK_MAPS_WHEN_REQUIRED, ClassFile.ClassHierarchyResolverOption.of(known));
             return files.transformClass(files.parse(bytes), ClassTransform.transformingMethodBodies(calls));
         }
     }
