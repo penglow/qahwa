@@ -1,0 +1,51 @@
+javac: ok
+exit: 0
+stdout: 428 bytes
+try 0
+finally 0
+after 0
+try 1
+finally 1
+try 2
+catch boom
+finally 2
+after 2
+try 3
+finally 3
+after 3
+99 11 99 99
+fl fin
+fl try
+fl fin
+5 7
+fd fin
+fd fin
+2.5 3.5
+fs fin 0
+fs catch one
+fs fin 1
+fs fin 2
+zero caught other
+fv fin 0
+fv try 1
+fv fin 1
+fv after
+plain try
+plain fin
+throw fin
+outer caught thrown
+loop 0
+loop fin 0
+loop fin 1
+loop 2
+loop fin 2
+ij 00
+fin ij 00
+ij 01
+fin ij 01
+ij 10
+fin ij 10
+while fin 1
+while fin 2
+hits=2
+stderr: 0 bytes

@@ -1,0 +1,32 @@
+javac: ok
+exit: 0
+stdout: 466 bytes
+rethrow a0
+main A a0
+rethrow b1
+main B b1
+three A
+main3 A a0
+three B
+main3 B b1
+three IOException
+main3 IO io2
+three IllegalStateException
+main3 RT rt3
+three A
+wrap 0 wrapped-0 cause=A
+three B
+wrap 1 wrapped-1 cause=B
+three IOException
+wrap 2 wrapped-2 cause=IOException
+three IllegalStateException
+wrap 3 wrapped-3 cause=IllegalStateException
+rethrow a0
+caughtWrap outer cause=a0
+rethrow b1
+caughtWrap outer cause=b1
+multi ma
+multiMain A ma
+multi mb
+multiMain B mb
+stderr: 0 bytes

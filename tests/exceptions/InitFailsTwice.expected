@@ -1,0 +1,12 @@
+javac: ok
+exit: 1
+stdout: 120 bytes
+K init
+first caught java.lang.ExceptionInInitializerError cause=java.lang.IllegalStateException: bad init
+before second
+stderr: 373 bytes
+Exception in thread "main" java.lang.NoClassDefFoundError: Could not initialize class InitFailsTwice$K
+	at InitFailsTwice.main(InitFailsTwice.java:17)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.IllegalStateException: bad init [in thread "main"]
+	at InitFailsTwice$K.<clinit>(InitFailsTwice.java:7)
+	at InitFailsTwice.main(InitFailsTwice.java:12)

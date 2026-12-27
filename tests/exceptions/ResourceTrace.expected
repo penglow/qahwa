@@ -1,0 +1,14 @@
+javac: ok
+exit: 1
+stdout: 6 bytes
+start
+stderr: 464 bytes
+Exception in thread "main" java.lang.IllegalArgumentException: body
+	at ResourceTrace.body(ResourceTrace.java:11)
+	at ResourceTrace.main(ResourceTrace.java:16)
+	Suppressed: java.lang.IllegalStateException: close b
+		at ResourceTrace$Res.close(ResourceTrace.java:7)
+		at ResourceTrace.main(ResourceTrace.java:15)
+	Suppressed: java.lang.IllegalStateException: close a
+		at ResourceTrace$Res.close(ResourceTrace.java:7)
+		at ResourceTrace.main(ResourceTrace.java:15)

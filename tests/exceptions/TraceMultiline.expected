@@ -1,0 +1,12 @@
+javac: ok
+exit: 1
+stdout: 7 bytes
+before
+stderr: 261 bytes
+Exception in thread "main" java.lang.IllegalStateException: first line
+second line
+third line
+	at TraceMultiline.main(TraceMultiline.java:4)
+	Suppressed: java.lang.IllegalArgumentException: supp line1
+supp line2
+		at TraceMultiline.main(TraceMultiline.java:5)

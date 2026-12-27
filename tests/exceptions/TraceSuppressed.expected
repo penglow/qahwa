@@ -1,0 +1,26 @@
+javac: ok
+exit: 1
+stdout: 6 bytes
+start
+stderr: 975 bytes
+Exception in thread "main" java.lang.RuntimeException: body
+	at TraceSuppressed.body(TraceSuppressed.java:13)
+	at TraceSuppressed.main(TraceSuppressed.java:22)
+	Suppressed: java.lang.IllegalStateException: manual
+		at TraceSuppressed.body(TraceSuppressed.java:14)
+		... 1 more
+	Caused by: java.lang.UnsupportedOperationException: manual-cause
+		at TraceSuppressed.body(TraceSuppressed.java:15)
+		... 1 more
+	Suppressed: java.lang.IllegalStateException: close-b
+		at TraceSuppressed$Res.close(TraceSuppressed.java:7)
+		at TraceSuppressed.main(TraceSuppressed.java:21)
+	Caused by: java.lang.IllegalArgumentException: cause-b
+		at TraceSuppressed$Res.close(TraceSuppressed.java:8)
+		... 1 more
+	Suppressed: java.lang.IllegalStateException: close-a
+		at TraceSuppressed$Res.close(TraceSuppressed.java:7)
+		at TraceSuppressed.main(TraceSuppressed.java:21)
+	Caused by: java.lang.IllegalArgumentException: cause-a
+		at TraceSuppressed$Res.close(TraceSuppressed.java:8)
+		... 1 more

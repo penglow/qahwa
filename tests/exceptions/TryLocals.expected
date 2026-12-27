@@ -1,0 +1,24 @@
+javac: ok
+exit: 0
+stdout: 481 bytes
+finally sees 100 20 40.5 false try arr3
+after 100 20 41.5 false try arr99 5
+ISE sees 10 20 40.5 false try 99 mode1
+finally sees 11 20 40.5 false try-catch null-arr
+after 11 20 41.5 false try-catch null-arr 6
+RE sees 10 20 40.5 false try 99 mode2
+finally sees 10 20 40.5 false try arr3
+after 10 20 41.5 false try arr99 7
+ait finally
+ait=7
+fail=2 ok=1
+x in catch 3
+x in finally 4
+both=4
+changedInFinally finally x=-1
+changed=15
+inner=2 outer=4
+text=atmp!
+z=3
+flag=true counts=101,10
+stderr: 0 bytes

@@ -1,0 +1,79 @@
+javac: ok
+exit: 0
+stdout: 1208 bytes
+outer try 1
+inner try 1
+inner catch inner-one
+inner finally 1
+outer catch wrapped-1
+finally in catch 1
+outer finally 1
+caught in finally error-in-finally
+deep 1 = 30
+outer try 2
+inner try 2
+inner finally 2
+outer finally 2
+deep 2 = 20
+outer try 0
+inner try 0
+inner finally 0
+outer finally 0
+deep 3 = 10
+old 0 try
+old 0 caught old
+old 0 fin
+loop 0 old 100
+arrow 0 try
+arrow 0 caught arrow
+arrow 0 fin
+loop 0 arrow 0
+expr 0
+expr caught z
+expr 0 fin
+loop 0 expr 11
+in switch expr arm finally 0
+fin after switch expr 0
+loop 0 nested 5
+loop fin 0
+old 1 try
+old 1 fin
+loop 1 old 101
+arrow 1 try
+arrow 1 fin
+loop 1 arrow 10
+expr 1
+expr 1 fin
+loop 1 expr 22
+caught after switch expr arm-1
+fin after switch expr 1
+loop 1 nested -1
+loop fin 1
+old default 2
+old default fin 2
+loop 2 old -2
+arrow default 2
+arrow default caught arrow2
+arrow default fin 2
+loop 2 arrow 20
+expr default 2
+expr default caught d2
+loop 2 expr 33
+caught after switch expr arm-2
+fin after switch expr 2
+loop 2 nested -1
+loop fin 2
+nested loop body 0
+nested loop fin 0
+nested loop after 0
+nested loop catch loop1
+nested loop fin 1
+nested loop body 2
+nested loop fin 2
+nested loop after 2
+final catch after-loop
+s a
+s a fin
+s b caught
+s default c
+stderr: 0 bytes

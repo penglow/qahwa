@@ -1,0 +1,9 @@
+javac: ok
+exit: 1
+stdout: 7 bytes
+before
+stderr: 186 bytes
+Exception in thread "main" Odd(2): outer problem
+	at TraceOwnToString.main(TraceOwnToString.java:15)
+Caused by: Odd(1): inner problem
+	at TraceOwnToString.main(TraceOwnToString.java:14)

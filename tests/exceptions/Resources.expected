@@ -1,0 +1,61 @@
+javac: ok
+exit: 0
+stdout: 609 bytes
+open a
+one body
+close a
+one end
+open a
+open b
+open c
+several body a=a c=c
+close c
+close b
+close a
+several end
+open a
+open c
+null body true c
+close c
+close a
+null end
+nullOnly body
+nullOnly end
+open field
+open local
+open fixed
+open second
+effective body local field
+close second
+close fixed
+close field
+close local
+effective end
+make m1
+open m1
+make m2
+open m2
+order body
+close m2
+close m1
+open cf0
+cf body 0
+close cf0
+finally 0
+open cf1
+cf body 1
+close cf1
+catch 1 body fail
+finally 1
+open co
+co body
+close co
+co catch co fail
+open outer
+open inner
+nested body
+close inner
+between nested
+close outer
+main end
+stderr: 0 bytes

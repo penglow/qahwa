@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 117 bytes
+concat: caught
+println: caught
+concat2: caught
+sort: caught
+listSort: caught
+iterator: caught
+iterator2: caught
+done
+stderr: 0 bytes

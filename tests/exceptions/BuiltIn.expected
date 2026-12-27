@@ -1,0 +1,36 @@
+javac: ok
+exit: 0
+stdout: 4630 bytes
+int-div: java.lang.ArithmeticException msg=/ by zero str=java.lang.ArithmeticException: / by zero
+int-mod: java.lang.ArithmeticException msg=/ by zero str=java.lang.ArithmeticException: / by zero
+long-div: java.lang.ArithmeticException msg=/ by zero str=java.lang.ArithmeticException: / by zero
+long-mod: java.lang.ArithmeticException msg=/ by zero str=java.lang.ArithmeticException: / by zero
+null-field: java.lang.NullPointerException msg=Cannot invoke "String.length()" because "BuiltIn.nullStr" is null str=java.lang.NullPointerException: Cannot invoke "String.length()" because "BuiltIn.nullStr" is null
+null-method: java.lang.NullPointerException msg=Cannot invoke "String.trim()" because "s" is null str=java.lang.NullPointerException: Cannot invoke "String.trim()" because "s" is null
+null-array-read: java.lang.NullPointerException msg=Cannot load from int array because "BuiltIn.nullArr" is null str=java.lang.NullPointerException: Cannot load from int array because "BuiltIn.nullArr" is null
+null-array-store: java.lang.NullPointerException msg=Cannot store to int array because "BuiltIn.nullArr" is null str=java.lang.NullPointerException: Cannot store to int array because "BuiltIn.nullArr" is null
+null-unbox-add: java.lang.NullPointerException msg=Cannot invoke "java.lang.Integer.intValue()" because "BuiltIn.nullBox" is null str=java.lang.NullPointerException: Cannot invoke "java.lang.Integer.intValue()" because "BuiltIn.nullBox" is null
+null-unbox-cast: java.lang.NullPointerException msg=Cannot invoke "java.lang.Integer.intValue()" because "BuiltIn.nullBox" is null str=java.lang.NullPointerException: Cannot invoke "java.lang.Integer.intValue()" because "BuiltIn.nullBox" is null
+index-negative: java.lang.ArrayIndexOutOfBoundsException msg=Index -1 out of bounds for length 2 str=java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 2
+index-too-large: java.lang.ArrayIndexOutOfBoundsException msg=Index 2 out of bounds for length 2 str=java.lang.ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2
+index-store-too-large: java.lang.ArrayIndexOutOfBoundsException msg=Index 2 out of bounds for length 2 str=java.lang.ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2
+neg-size: java.lang.NegativeArraySizeException msg=-1 str=java.lang.NegativeArraySizeException: -1
+cast: java.lang.ClassCastException msg=class java.lang.String cannot be cast to class java.lang.Integer (java.lang.String and java.lang.Integer are in module java.base of loader 'bootstrap') str=java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Integer (java.lang.String and java.lang.Integer are in module java.base of loader 'bootstrap')
+array-store: java.lang.ArrayStoreException msg=java.lang.Integer str=java.lang.ArrayStoreException: java.lang.Integer
+parse-int-bad: java.lang.NumberFormatException msg=For input string: "x" str=java.lang.NumberFormatException: For input string: "x"
+parse-int-big: java.lang.NumberFormatException msg=For input string: "999999999999" str=java.lang.NumberFormatException: For input string: "999999999999"
+parse-long-bad: java.lang.NumberFormatException msg=For input string: "12x" str=java.lang.NumberFormatException: For input string: "12x"
+char-at-high: java.lang.StringIndexOutOfBoundsException msg=Index 3 out of bounds for length 3 str=java.lang.StringIndexOutOfBoundsException: Index 3 out of bounds for length 3
+char-at-neg: java.lang.StringIndexOutOfBoundsException msg=Index -1 out of bounds for length 3 str=java.lang.StringIndexOutOfBoundsException: Index -1 out of bounds for length 3
+list-get: java.lang.IndexOutOfBoundsException msg=Index: 3 Size: 1 str=java.lang.IndexOutOfBoundsException: Index: 3 Size: 1
+list-get-neg: java.lang.IndexOutOfBoundsException msg=Index: -1 Size: 1 str=java.lang.IndexOutOfBoundsException: Index: -1 Size: 1
+empty-iterator: java.util.NoSuchElementException msg=null str=java.util.NoSuchElementException
+list-iterator-end: java.util.NoSuchElementException msg=null str=java.util.NoSuchElementException
+saw 1
+concurrent-mod: java.util.ConcurrentModificationException msg=null str=java.util.ConcurrentModificationException
+unsupported-list-of: java.lang.UnsupportedOperationException msg=null str=java.lang.UnsupportedOperationException
+unsupported-clear: java.lang.UnsupportedOperationException msg=null str=java.lang.UnsupportedOperationException
+iterator-remove-fresh: java.lang.UnsupportedOperationException msg=null str=java.lang.UnsupportedOperationException
+iterator-remove-twice: java.lang.IllegalStateException msg=null str=java.lang.IllegalStateException
+end
+stderr: 0 bytes

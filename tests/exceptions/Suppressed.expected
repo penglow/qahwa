@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 408 bytes
+empty=0
+len=3
+0: IllegalStateException s1 same=true
+1: IllegalArgumentException s2 same=true
+2: IllegalStateException s1 same=true
+after array change len=3 first=s1
+null: java.lang.NullPointerException Cannot suppress a null exception.
+self: java.lang.IllegalArgumentException Self-suppression not permitted
+other suppressed=0
+err len=2 cause s2
+t null msg=true sup=inner
+dup len=2 same=true
+order=s1,s2,s1,
+stderr: 0 bytes

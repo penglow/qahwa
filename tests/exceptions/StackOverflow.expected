@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 369 bytes
+simple: caught StackOverflowError
+two-methods: caught StackOverflowError
+finallyRuns=false
+finally: caught StackOverflowError
+finallyRuns positive=true
+finally-throw: caught StackOverflowError
+finallyRuns even positive=true
+many-longs: caught StackOverflowError
+again1: caught StackOverflowError
+again2: caught StackOverflowError
+again3: caught StackOverflowError
+done
+stderr: 0 bytes

@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 434 bytes
+literal: java.lang.NullPointerException Cannot throw exception because "null" is null
+variable: Cannot throw exception because "v" is null
+call: Cannot throw exception because the return value of "ThrowNull.empty()" is null
+direct: Cannot throw exception because "null" is null
+indirect: Cannot throw exception because "r" is null
+field: Cannot throw exception because "ThrowNull$Holder.r" is null
+ternary: Cannot throw exception
+end
+stderr: 0 bytes

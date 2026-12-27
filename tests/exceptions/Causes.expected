@@ -1,0 +1,23 @@
+javac: ok
+exit: 0
+stdout: 1043 bytes
+fresh cause=null
+same=true cause=java.lang.IllegalArgumentException: root
+overwrite: Can't overwrite cause with java.lang.IllegalStateException: second
+overwrite-null: Can't overwrite cause with a null
+with cause=java.lang.IllegalArgumentException: root
+again: Can't overwrite cause with a null
+withNull cause=null
+withNull init: Can't overwrite cause with java.lang.IllegalArgumentException: root
+nullInit returns=true cause=null
+nullInit after: Can't overwrite cause with java.lang.IllegalArgumentException: root
+self: java.lang.IllegalArgumentException Self-causation not permitted
+self2: Self-causation not permitted
+fromOwn msg=Own<mine> cause=Own<mine>
+fromRoot msg=java.lang.IllegalArgumentException: root cause=java.lang.IllegalArgumentException: root
+err msg=java.lang.Throwable: java.lang.IllegalArgumentException: root cause=java.lang.Throwable: java.lang.IllegalArgumentException: root
+r msg=null cause=null
+c<-b<-a rootCause=true
+error init=true java.lang.Exception: a
+sub msg=sub cause=java.lang.IllegalStateException: sub-cause
+stderr: 0 bytes

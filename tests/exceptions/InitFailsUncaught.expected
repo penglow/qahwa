@@ -1,0 +1,12 @@
+javac: ok
+exit: 1
+stdout: 19 bytes
+before
+Holder init
+stderr: 304 bytes
+Exception in thread "main" java.lang.ExceptionInInitializerError
+	at InitFailsUncaught.use(InitFailsUncaught.java:11)
+	at InitFailsUncaught.main(InitFailsUncaught.java:15)
+Caused by: java.lang.IllegalStateException: init failed
+	at InitFailsUncaught$Holder.<clinit>(InitFailsUncaught.java:7)
+	... 2 more

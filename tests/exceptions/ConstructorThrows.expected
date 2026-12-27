@@ -1,0 +1,35 @@
+javac: ok
+exit: 0
+stdout: 710 bytes
+Base field init 1
+Base ctor 0 a=10
+sub field b 1 hook=2
+Sub block c=0
+Sub ctor 0 b=20 c=30
+made Sub a=10 b=20 c=30 baseFields=1 subFields=1
+Base field init 2
+Base ctor 1 a=10
+sub1 caught IllegalStateException base ctor fail 1
+after sub1 baseFields=2 subFields=1
+Base field init 3
+Base ctor 2 a=10
+sub field b 2 hook=2
+Sub block c=0
+Sub ctor 2 b=20 c=30
+sub2 caught IllegalArgumentException sub ctor fail 2
+after sub2 baseFields=3 subFields=2
+FieldFails boom x=1
+field caught field boom
+BlockFails block x=5
+block caught block fail
+checked caught checked ctor
+CheckedCtor ok
+AnonBase ctor
+anon field 1
+anon block q=7
+anon caught anon block fail anonFields=1
+AnonBase ctor
+anon2 init
+anon2 caught anon2 fail
+end
+stderr: 0 bytes

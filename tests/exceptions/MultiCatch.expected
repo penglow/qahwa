@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 154 bytes
+AB A a a
+AB B b b
+AB C c c
+DE D d RuntimeException
+DE E e RuntimeException
+R r
+pick Exception A true
+msg b null
+final C c
+rethrow a
+outer A
+lub dd
+lub ee
+stderr: 0 bytes

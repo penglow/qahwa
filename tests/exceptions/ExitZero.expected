@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 23 bytes
+start
+in try
+in b
+in c
+stderr: 0 bytes

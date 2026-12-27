@@ -1,0 +1,36 @@
+javac: ok
+exit: 0
+stdout: 468 bytes
+clean body
+Quiet.close c
+Derived()
+derived body
+Base.close
+Derived()
+base var body Derived
+Base.close
+Gen s
+Gen i
+gen body text 42
+Gen.close i 42
+Gen.close s text
+io body
+IoRes.close
+iofail body
+IoFail.close true
+IoFail.close false
+caught IOException io close fail
+both body
+Both.close
+te body
+ThrowsException.close
+genericResource body
+Quiet.close generic
+genericResource body
+ThrowsException.close
+Gen fail
+useOrFail body
+Gen.close fail v
+gen fail caught inside
+end
+stderr: 0 bytes

@@ -1,0 +1,25 @@
+javac: ok
+exit: 0
+stdout: 283 bytes
+start
+r=5
+ISE state
+IAE arg
+called 1 20
+normal
+called 2 10
+normal
+caught ISE s0
+caught IAE a1
+no throw 2
+IO FileNotFoundException missing
+RE catches ISE sub
+Throwable AssertionError err
+before first
+after second
+inner catch inner
+outer catch from catch
+n=5
+called 1 20
+from call arg
+stderr: 0 bytes

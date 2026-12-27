@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 191 bytes
+A one
+B two
+R three
+g gee
+callAndCatch=1
+decl CheckedA a
+sneaky GenericThrow$CheckedA sneaky-a
+sneaky2 java.io.IOException sneaky-io
+sneaky3 Unchecked sneaky-r
+from array arr
+factory factory
+stderr: 0 bytes

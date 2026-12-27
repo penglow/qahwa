@@ -1,0 +1,27 @@
+javac: ok
+exit: 0
+stdout: 657 bytes
+literal IAE IllegalArgumentException
+literal RE RuntimeException
+literal Exception Exception
+literal Throwable Throwable
+static Throwable Throwable
+static Exception Exception
+static RuntimeException RuntimeException
+static IAE IllegalArgumentException
+via method Throwable Exception RuntimeException
+null f IllegalArgumentException
+null g IOException
+null h SubA
+null cast Throwable Throwable
+null cast Exception Exception
+null cast IOException IOException
+null cast Object Object
+null IAE IllegalArgumentException
+generic gen:A gen:B gen:SubA
+sub Exception Exception SubA
+typed null A A B Throwable
+hidden Exception Exception
+fnf IOException
+object Object
+stderr: 0 bytes

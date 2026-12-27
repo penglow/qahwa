@@ -1,0 +1,54 @@
+javac: ok
+exit: 0
+stdout: 602 bytes
+idx(1)
+fail(arr-rhs)
+caught arr-rhs a=1,2,3 calls=1
+idx(1)
+ok(arr-ok)
+a=1,7,3
+fail(idx)
+idx fail idx a[1]=7
+indexCalls=2
+fail(plus)
+x after throw=5
+ok(plus2)
+x=8
+idx(0)
+fail(arr-plus)
+a[0] after throw=1
+idx(2)
+ok(arr-plus2)
+a=1,7,8
+ok(strL)
+fail(strR)
+s unchanged=s
+ok(concatL)
+val(3)
+fail(concatR)
+concat threw concatR
+ok(arg1)
+fail(arg2)
+call not made arg2
+val(1)
+val(2)
+val(3)
+use(ok,1,2,3)
+use ok=6
+fail(rhs)
+y=5
+ok(rhs2)
+y=8
+ok(n1)
+fail(inner)
+nested caught inner
+idx(0)
+ok(f1)
+div / by zero arr0=100
+fail(p)
+p=4
+fail(ternary)
+q=1 msg=ternary
+idx(0)
+oob c=1 msg=Index 0 out of bounds for length 0
+stderr: 0 bytes

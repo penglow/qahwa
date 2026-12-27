@@ -1,0 +1,55 @@
+javac: ok
+exit: 0
+stdout: 2056 bytes
+== main local
+len=1
+0 StackElements main StackElements.java 57 | StackElements.main(StackElements.java:57)
+== static init
+len=1
+0 StackElements <clinit> StackElements.java 6 | StackElements.<clinit>(StackElements.java:6)
+java.lang.RuntimeException: static method
+	at StackElements.staticMethod(StackElements.java:25)
+	at StackElements.main(StackElements.java:60)
+java.lang.RuntimeException: inner instance
+	at StackElements$Outer$Inner.instanceMethod(StackElements.java:12)
+	at StackElements.main(StackElements.java:61)
+== ctor field
+len=2
+0 StackElements$WithCtor <init> StackElements.java 20 | StackElements$WithCtor.<init>(StackElements.java:20)
+1 StackElements main StackElements.java 62 | StackElements.main(StackElements.java:62)
+java.lang.RuntimeException: anonymous
+	at StackElements$1.run(StackElements.java:46)
+	at StackElements.callFromAnonymous(StackElements.java:49)
+	at StackElements.main(StackElements.java:63)
+== rethrown
+len=1
+0 StackElements main StackElements.java 64 | StackElements.main(StackElements.java:64)
+== before fill
+len=1
+0 StackElements main StackElements.java 78 | StackElements.main(StackElements.java:78)
+== after fill
+len=2
+0 StackElements refill StackElements.java 40 | StackElements.refill(StackElements.java:40)
+1 StackElements main StackElements.java 80 | StackElements.main(StackElements.java:80)
+== manual
+len=3
+0 Dummy work Dummy.java 42 | Dummy.work(Dummy.java:42)
+1 X y null -1 | X.y(Unknown Source)
+2 A b A.java 0 | A.b(A.java:0)
+java.lang.RuntimeException: manual
+	at Dummy.work(Dummy.java:42)
+	at X.y(Unknown Source)
+	at A.b(A.java:0)
+== empty
+len=0
+java.lang.RuntimeException: empty
+null stack: Cannot invoke "[Ljava.lang.StackTraceElement;.clone()" because "stackTrace" is null
+copy same element=true
+copy first=StackElements.main(StackElements.java:99)
+set copy=One.one(One.java:1)
+fill returns same=true
+== from helper
+len=2
+0 StackElements helper StackElements.java 53 | StackElements.helper(StackElements.java:53)
+1 StackElements main StackElements.java 112 | StackElements.main(StackElements.java:112)
+stderr: 0 bytes

@@ -1,0 +1,38 @@
+javac: ok
+exit: 0
+stdout: 1888 bytes
+Bad init
+bad-first class=java.lang.ExceptionInInitializerError
+bad-first msg=null
+bad-first str=java.lang.ExceptionInInitializerError
+bad-first cause=java.lang.RuntimeException: boom
+bad-first getException=java.lang.RuntimeException boom
+bad-second class=java.lang.NoClassDefFoundError
+bad-second msg=Could not initialize class InitFails$Bad
+bad-second str=java.lang.NoClassDefFoundError: Could not initialize class InitFails$Bad
+bad-second cause=java.lang.ExceptionInInitializerError: Exception java.lang.RuntimeException: boom [in thread "main"]
+Bad2 init
+sub-first class=java.lang.ExceptionInInitializerError
+sub-first msg=null
+sub-first str=java.lang.ExceptionInInitializerError
+sub-first cause=java.lang.IllegalStateException: boom2
+sub-first getException=java.lang.IllegalStateException boom2
+sub-second class=java.lang.NoClassDefFoundError
+sub-second msg=Could not initialize class InitFails$Sub2
+sub-second str=java.lang.NoClassDefFoundError: Could not initialize class InitFails$Sub2
+sub-second cause=java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+super-after class=java.lang.NoClassDefFoundError
+super-after msg=Could not initialize class InitFails$Bad2
+super-after str=java.lang.NoClassDefFoundError: Could not initialize class InitFails$Bad2
+super-after cause=java.lang.ExceptionInInitializerError: Exception java.lang.IllegalStateException: boom2 [in thread "main"]
+Err init
+err-first class=java.lang.AssertionError
+err-first msg=as-is
+err-first str=java.lang.AssertionError: as-is
+err-first cause=null
+err-second class=java.lang.NoClassDefFoundError
+err-second msg=Could not initialize class InitFails$Err
+err-second str=java.lang.NoClassDefFoundError: Could not initialize class InitFails$Err
+err-second cause=java.lang.ExceptionInInitializerError: Exception java.lang.AssertionError: as-is [in thread "main"]
+end
+stderr: 0 bytes

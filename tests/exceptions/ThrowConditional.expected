@@ -1,0 +1,29 @@
+javac: ok
+exit: 0
+stdout: 399 bytes
+end true A A
+wide true wide-true
+end false B B
+wide false wide-false
+tse 0 A A
+se 0 = 100
+zero
+arrow 0 done
+tse 1 B B
+se 1 threw A A
+arrow 1 threw A
+tse 2 IllegalStateException S2
+se 2 threw B B
+arrow 2 threw B
+tse 3 IllegalStateException S3
+se 3 threw IllegalStateException D3
+default 3
+arrow 3 threw IllegalStateException
+ternary A
+ternary B
+arg threw A
+common B
+nested 0 A
+nested 1 B
+nested 2 k2
+stderr: 0 bytes

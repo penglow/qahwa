@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 305 bytes
+caught java.lang.OutOfMemoryError
+msg=Requested array size exceeds VM limit
+str=java.lang.OutOfMemoryError: Requested array size exceeds VM limit
+caught2 java.lang.OutOfMemoryError msg=Requested array size exceeds VM limit
+caught3 java.lang.OutOfMemoryError msg=Requested array size exceeds VM limit
+done
+stderr: 0 bytes

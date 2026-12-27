@@ -1,0 +1,56 @@
+javac: ok
+exit: 0
+stdout: 544 bytes
+open ret0
+ret body 0
+close ret0
+ret fall 0
+ret0=-1
+open ret3
+ret body 3
+close ret3
+ret3=30
+open rf0
+rf body 0
+close rf0
+rf finally 0
+rf0=0
+open rf4
+rf body 4
+close rf4
+rf finally 4
+rf4=4
+open n-outer
+open n-inner
+close n-inner
+close n-outer
+rn=6
+open rv
+close rv
+rv finally x=99
+rv=1
+open rs
+close rs
+rs finally ab
+rs=a
+open loop0
+loop body 0
+close loop0
+loop after 0
+open loop1
+loop body 1
+close loop1
+open loop2
+loop body 2
+close loop2
+open ij 00
+ij body 00
+close ij 00
+open ij 01
+ij body 01
+close ij 01
+open ij 10
+ij body 10
+close ij 10
+end
+stderr: 0 bytes

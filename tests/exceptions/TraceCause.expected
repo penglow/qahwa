@@ -1,0 +1,19 @@
+javac: ok
+exit: 1
+stdout: 7 bytes
+before
+stderr: 549 bytes
+Exception in thread "main" java.lang.RuntimeException: top
+	at TraceCause.top(TraceCause.java:18)
+	at TraceCause.main(TraceCause.java:23)
+Caused by: java.lang.IllegalArgumentException: middle
+	at TraceCause.middle(TraceCause.java:11)
+	at TraceCause.top(TraceCause.java:16)
+	... 1 more
+Caused by: java.lang.IllegalStateException: root cause
+	at TraceCause.root(TraceCause.java:4)
+	at TraceCause.root(TraceCause.java:5)
+	at TraceCause.root(TraceCause.java:5)
+	at TraceCause.root(TraceCause.java:5)
+	at TraceCause.middle(TraceCause.java:9)
+	... 2 more

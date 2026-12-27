@@ -1,0 +1,23 @@
+javac: ok
+exit: 0
+stdout: 352 bytes
+first
+java.lang.Exception: made in main
+	at PrintTrace.main(PrintTrace.java:23)
+second
+third
+java.lang.IllegalStateException: from fail
+	at PrintTrace.fail(PrintTrace.java:4)
+	at PrintTrace.caughtToOut(PrintTrace.java:16)
+	at PrintTrace.main(PrintTrace.java:29)
+after stdout trace in call
+after stderr trace in call
+java.lang.Exception: no frames
+done
+stderr: 243 bytes
+java.lang.Exception: made in main
+	at PrintTrace.main(PrintTrace.java:23)
+java.lang.IllegalStateException: from fail
+	at PrintTrace.fail(PrintTrace.java:4)
+	at PrintTrace.caughtInCall(PrintTrace.java:8)
+	at PrintTrace.main(PrintTrace.java:30)

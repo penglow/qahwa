@@ -1,0 +1,8 @@
+javac: ok
+exit: 1
+stdout: 7 bytes
+before
+stderr: 156 bytes
+Exception in thread "main" java.lang.RuntimeException
+	at TraceNullMessage.fail(TraceNullMessage.java:4)
+	at TraceNullMessage.main(TraceNullMessage.java:8)

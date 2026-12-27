@@ -1,0 +1,25 @@
+javac: ok
+exit: 0
+stdout: 200 bytes
+Sub.two
+Sub.two
+Sub.one
+Sub.one
+Sub.none
+Sub.none
+base value 2
+sub value 2
+Impl.run
+Impl.run
+J.def
+J.def
+ImplI.run
+implI caught B
+Sub.one
+Sub.two
+Sub.none
+unchecked neg
+thrower SubA subA
+Anon.one
+end
+stderr: 0 bytes

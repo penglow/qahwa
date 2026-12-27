@@ -1,0 +1,56 @@
+javac: ok
+exit: 0
+stdout: 1148 bytes
+open-start body
+open-done body
+close body
+bodyOnly caught=IllegalStateException msg=body-fail
+bodyOnly suppressed=0
+open-start close
+open-done close
+closeOnly body
+close close
+closeOnly caught=IllegalArgumentException msg=close-close
+closeOnly suppressed=0
+open-start both
+open-done both
+close both
+both caught=IllegalStateException msg=body-both
+both suppressed=1
+both sup=IllegalArgumentException close-both
+open-start first
+open-done first
+open-start second
+close first
+secondOpen caught=IllegalStateException msg=open-second
+secondOpen suppressed=0
+secondOpen end
+open-start a
+open-done a
+open-start b
+open-done b
+two body false
+close b
+close a
+twoClosesfalse caught=IllegalArgumentException msg=close-b
+twoClosesfalse suppressed=1
+twoClosesfalse sup=IllegalArgumentException close-a
+open-start a
+open-done a
+open-start b
+open-done b
+two body true
+close b
+close a
+twoClosestrue caught=IllegalStateException msg=two-body
+twoClosestrue suppressed=2
+twoClosestrue sup=IllegalArgumentException close-b
+twoClosestrue sup=IllegalArgumentException close-a
+open-start ok
+open-done ok
+open-start bad
+close ok
+caught open-bad
+finally after open fail
+end
+stderr: 0 bytes

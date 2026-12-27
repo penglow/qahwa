@@ -1,0 +1,47 @@
+javac: ok
+exit: 0
+stdout: 475 bytes
+ret try
+ret fin
+ret=2
+catch
+fin
+fromCatch=4
+swallow fin
+swallowThrow=5
+throwFromFinally try
+throwFromFinally fin
+caught from finally
+replaced replacement
+in catch one
+in finally
+outer two
+break try 0
+break fin 0
+count=1
+fall 0
+fall fin 0
+fall 1
+fall fin 1
+k=2
+cont try 0
+cont fin 0
+cont try 1
+cont body 1
+cont fin 1
+cont after 1
+cont try 2
+cont body 2
+cont fin 2
+cont after 2
+nested 00
+nested fin 00
+nested 10
+nested fin 10
+outer end 1
+lr 0
+lr fin 0
+lr 1
+lr fin 1
+loopret=20
+stderr: 0 bytes

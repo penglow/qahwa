@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 182 bytes
+for caught=1000 finally=1000 checksum=4500
+while c2=800 n2=20000 fin2=1000
+breaks=1000 outerRuns=1000
+viaThrow=1000
+multi a=500 b=500
+total=1500
+rethrown=1000 finallyTotal=2000
+done
+stderr: 0 bytes

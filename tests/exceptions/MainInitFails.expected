@@ -1,0 +1,9 @@
+javac: ok
+exit: 1
+stdout: 10 bytes
+computing
+stderr: 223 bytes
+Exception in thread "main" java.lang.ExceptionInInitializerError
+Caused by: java.lang.IllegalStateException: main init failed
+	at MainInitFails.compute(MainInitFails.java:6)
+	at MainInitFails.<clinit>(MainInitFails.java:3)

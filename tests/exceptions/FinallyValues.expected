@@ -1,0 +1,37 @@
+javac: ok
+exit: 0
+stdout: 340 bytes
+a finally x=2
+a=1
+b finally x=20
+b=10
+c finally x=9.5
+c=1.5
+field finally x=70
+fieldCase=7 x=70
+d finally other
+d=abcd
+e finally 5
+e0=9
+f(g)
+g finally
+g=1
+post finally i=1
+post=0
+pre finally i=1
+pre=1
+n1
+n2
+n3
+f3 v=4
+f2 v=3
+f1 v=2
+nested=1
+call one
+call two
+call fin
+nf finally fin
+nestedCalls=Aonetwo
+catchReturn finally v=6
+catchReturn=5
+stderr: 0 bytes

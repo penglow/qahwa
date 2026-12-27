@@ -1,0 +1,10 @@
+javac: ok
+exit: 1
+stdout: 7 bytes
+before
+stderr: 263 bytes
+Exception in thread "main" java.lang.RuntimeException: outer
+	at TraceCircular.main(TraceCircular.java:4)
+Caused by: java.lang.RuntimeException: inner
+	at TraceCircular.main(TraceCircular.java:5)
+Caused by: [CIRCULAR REFERENCE: java.lang.RuntimeException: outer]

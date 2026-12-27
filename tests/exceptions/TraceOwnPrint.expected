@@ -1,0 +1,8 @@
+javac: ok
+exit: 1
+stdout: 42 bytes
+Loud printed to stdout: boom
+before throw
+stderr: 98 bytes
+Exception in thread "main" TraceOwnPrint$Loud: boom
+	at TraceOwnPrint.main(TraceOwnPrint.java:10)
