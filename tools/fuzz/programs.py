@@ -35,6 +35,8 @@ THROWN = [
     "static class Held implements AutoCloseable { int n; Held(int n) { this.n = n; System.out.println(\"open \" + n); if (n % 7 == 5) throw new Oops(n); }",
     "    public void close() { System.out.println(\"close \" + n); if (n % 3 == 0) throw new Oops(n); } }",
     "static Held held(int n) { return n % 4 == 0 ? null : new Held(n); }",
+    "static int endless(int n) { return n % 2 == 0 ? endless(n + 3) + 1 : endless(n, n) - n; }",
+    "static int endless(long a, int b) { try { return endless(b + 1); } finally { b++; } }",
 ]
 ANY = "?"  # a number whose type the generator does not work out
 
@@ -579,6 +581,9 @@ class Program:
         lines.append("}")
         if late:
             lines.append(f"System.out.println({late});")
+        if self.chance(0.05):
+            type = r.choice(["StackOverflowError", "Error", "Throwable"])
+            lines.append(f"try {{ Main.endless({r.randrange(9)}); }} catch ({type} {self.fresh('x')}) {{ System.out.println(\"full\"); }}")
         return lines
 
     def block(self, scope, depth, count):

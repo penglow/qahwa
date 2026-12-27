@@ -1,0 +1,46 @@
+javac: ok
+exit: 0
+stdout: 1229 bytes
+caught 0 null 1024 true false
+caught 1 null 1024 true false
+caught 2 null 1024 false true
+caught 3 null 1024 false false
+caught 4 null 1024 true false
+caught 5 null 1024 false false
+caught 6 null 1024 true false
+caught 7 null 1024 false true
+caught 8 null 1024 true false
+caught 9 null 1024 true false
+closed
+caught 10 null 1024 true false
+after
+caught 11 null 1024 true false
+caught 0 null 1024 true false
+caught 1 null 1024 true false
+caught 2 null 1024 false true
+caught 3 null 1024 false false
+caught 4 null 1024 true false
+caught 5 null 1024 false false
+caught 6 null 1024 true false
+caught 7 null 1024 false true
+caught 8 null 1024 true false
+java.lang.NoClassDefFoundError: Could not initialize class OverflowShapes$Late
+closed
+caught 10 null 1024 true false
+after
+caught 11 null 1024 true false
+caught 0 null 1024 true false
+caught 1 null 1024 true false
+caught 2 null 1024 false true
+caught 3 null 1024 false false
+caught 4 null 1024 true false
+caught 5 null 1024 false false
+caught 6 null 1024 true false
+caught 7 null 1024 false true
+caught 8 null 1024 true false
+java.lang.NoClassDefFoundError: Could not initialize class OverflowShapes$Late
+closed
+caught 10 null 1024 true false
+after
+caught 11 null 1024 true false
+stderr: 0 bytes

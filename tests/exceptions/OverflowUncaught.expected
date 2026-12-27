@@ -1,0 +1,6 @@
+javac: ok
+exit: 1
+stdout: 5 bytes
+true
+stderr: 56 bytes
+Exception in thread "main" java.lang.StackOverflowError
