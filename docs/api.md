@@ -1,8 +1,31 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 41 classes, 962 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 82 classes, 1101 members.
 
 ## java.io
+
+### EOFException
+
+```java
+EOFException()
+EOFException(String)
+```
+
+### FileNotFoundException
+
+```java
+FileNotFoundException()
+FileNotFoundException(String)
+```
+
+### IOException
+
+```java
+IOException()
+IOException(String)
+IOException(String, Throwable)
+IOException(Throwable)
+```
 
 ### PrintStream
 
@@ -33,7 +56,58 @@ Not there yet: `append` (3), `charset`, `checkError`, `clearError`, `close`, `co
 
 ### Serializable
 
+### UncheckedIOException
+
+```java
+IOException getCause()
+UncheckedIOException(IOException)
+UncheckedIOException(String, IOException)
+```
+
 ## java.lang
+
+### AbstractMethodError
+
+```java
+AbstractMethodError()
+AbstractMethodError(String)
+```
+
+### ArithmeticException
+
+```java
+ArithmeticException()
+ArithmeticException(String)
+```
+
+### ArrayIndexOutOfBoundsException
+
+```java
+ArrayIndexOutOfBoundsException()
+ArrayIndexOutOfBoundsException(String)
+ArrayIndexOutOfBoundsException(int)
+```
+
+### ArrayStoreException
+
+```java
+ArrayStoreException()
+ArrayStoreException(String)
+```
+
+### AssertionError
+
+```java
+AssertionError()
+AssertionError(Object)
+AssertionError(String, Throwable)
+AssertionError(boolean)
+AssertionError(char)
+AssertionError(double)
+AssertionError(float)
+AssertionError(int)
+AssertionError(long)
+```
 
 ### Boolean
 
@@ -174,6 +248,29 @@ String toString()
 
 Not there yet: `accessFlags`, `arrayType`, `asSubclass`, `cast`, `componentType`, `describeConstable`, `descriptorString`, `desiredAssertionStatus`, `forName` (3), `forPrimitiveName`, `getAnnotatedInterfaces`, `getAnnotatedSuperclass`, `getAnnotation`, `getAnnotations`, `getAnnotationsByType`, `getCanonicalName`, `getClassLoader`, `getClasses`, `getComponentType`, `getConstructor`, `getConstructors`, `getDeclaredAnnotation`, `getDeclaredAnnotations`, `getDeclaredAnnotationsByType`, `getDeclaredClasses`, `getDeclaredConstructor`, `getDeclaredConstructors`, `getDeclaredField`, `getDeclaredFields`, `getDeclaredMethod`, `getDeclaredMethods`, `getDeclaringClass`, `getEnclosingClass`, `getEnclosingConstructor`, `getEnclosingMethod`, `getEnumConstants`, `getField`, `getFields`, `getGenericInterfaces`, `getGenericSuperclass`, `getInterfaces`, `getMethod`, `getMethods`, `getModifiers`, `getModule`, `getNestHost`, `getNestMembers`, `getPackage`, `getPackageName`, `getPermittedSubclasses`, `getProtectionDomain`, `getRecordComponents`, `getResource`, `getResourceAsStream`, `getSigners`, `getSuperclass`, `getTypeName`, `getTypeParameters`, `isAnnotation`, `isAnnotationPresent`, `isAnonymousClass`, `isArray`, `isAssignableFrom`, `isEnum`, `isHidden`, `isInstance`, `isInterface`, `isLocalClass`, `isMemberClass`, `isNestmateOf`, `isPrimitive`, `isRecord`, `isSealed`, `isSynthetic`, `newInstance`, `toGenericString`
 
+### ClassCastException
+
+```java
+ClassCastException()
+ClassCastException(String)
+```
+
+### ClassNotFoundException
+
+```java
+ClassNotFoundException()
+ClassNotFoundException(String)
+ClassNotFoundException(String, Throwable)
+Throwable getException()
+```
+
+### CloneNotSupportedException
+
+```java
+CloneNotSupportedException()
+CloneNotSupportedException(String)
+```
+
 ### Cloneable
 
 ### Comparable
@@ -228,6 +325,35 @@ static long doubleToRawLongBits(double)
 ```
 
 Not there yet: `TYPE`, `describeConstable`, `resolveConstantDesc`, `toHexString`
+
+### Error
+
+```java
+Error()
+Error(String)
+Error(String, Throwable)
+Error(Throwable)
+protected Error(String, Throwable, boolean, boolean)
+```
+
+### Exception
+
+```java
+Exception()
+Exception(String)
+Exception(String, Throwable)
+Exception(Throwable)
+protected Exception(String, Throwable, boolean, boolean)
+```
+
+### ExceptionInInitializerError
+
+```java
+ExceptionInInitializerError()
+ExceptionInInitializerError(String)
+ExceptionInInitializerError(Throwable)
+Throwable getException()
+```
 
 ### Float
 
@@ -287,6 +413,47 @@ static void println(Object)
 
 Not there yet: `readln` (2)
 
+### IllegalArgumentException
+
+```java
+IllegalArgumentException()
+IllegalArgumentException(String)
+IllegalArgumentException(String, Throwable)
+IllegalArgumentException(Throwable)
+```
+
+### IllegalMonitorStateException
+
+```java
+IllegalMonitorStateException()
+IllegalMonitorStateException(String)
+```
+
+### IllegalStateException
+
+```java
+IllegalStateException()
+IllegalStateException(String)
+IllegalStateException(String, Throwable)
+IllegalStateException(Throwable)
+```
+
+### IncompatibleClassChangeError
+
+```java
+IncompatibleClassChangeError()
+IncompatibleClassChangeError(String)
+```
+
+### IndexOutOfBoundsException
+
+```java
+IndexOutOfBoundsException()
+IndexOutOfBoundsException(String)
+IndexOutOfBoundsException(int)
+IndexOutOfBoundsException(long)
+```
+
 ### Integer
 
 ```java
@@ -342,6 +509,22 @@ static long toUnsignedLong(int)
 
 Not there yet: `TYPE`, `compress`, `decode`, `describeConstable`, `expand`, `getInteger` (3), `parseUnsignedInt` (3), `resolveConstantDesc`
 
+### InternalError
+
+```java
+InternalError()
+InternalError(String)
+InternalError(String, Throwable)
+InternalError(Throwable)
+```
+
+### InterruptedException
+
+```java
+InterruptedException()
+InterruptedException(String)
+```
+
 ### Iterable
 
 ```java
@@ -349,6 +532,14 @@ Iterator<T> iterator()
 ```
 
 Not there yet: `forEach`, `spliterator`
+
+### LinkageError
+
+```java
+LinkageError()
+LinkageError(String)
+LinkageError(String, Throwable)
+```
 
 ### Long
 
@@ -403,6 +594,12 @@ static long sum(long, long)
 ```
 
 Not there yet: `TYPE`, `compress`, `decode`, `describeConstable`, `expand`, `getLong` (3), `parseUnsignedLong` (3), `resolveConstantDesc`
+
+### MatchException
+
+```java
+MatchException(String, Throwable)
+```
 
 ### Math
 
@@ -504,6 +701,29 @@ static long subtractExact(long, long)
 
 Not there yet: `IEEEremainder`, `ceilDivExact` (2), `floorDivExact` (2), `nextAfter` (2), `powExact` (2), `random`, `unsignedMultiplyExact` (3), `unsignedMultiplyHigh`, `unsignedPowExact` (2)
 
+### NegativeArraySizeException
+
+```java
+NegativeArraySizeException()
+NegativeArraySizeException(String)
+```
+
+### NoClassDefFoundError
+
+```java
+NoClassDefFoundError()
+NoClassDefFoundError(String)
+```
+
+### NullPointerException
+
+```java
+NullPointerException()
+NullPointerException(String)
+```
+
+Not there yet: `fillInStackTrace`, `getMessage`
+
 ### Number
 
 ```java
@@ -514,6 +734,13 @@ float floatValue()
 int intValue()
 long longValue()
 short shortValue()
+```
+
+### NumberFormatException
+
+```java
+NumberFormatException()
+NumberFormatException(String)
 ```
 
 ### Object
@@ -527,6 +754,41 @@ int hashCode()
 ```
 
 Not there yet: `clone`, `finalize`, `notify`, `notifyAll`, `wait` (3)
+
+### OutOfMemoryError
+
+```java
+OutOfMemoryError()
+OutOfMemoryError(String)
+```
+
+### ReflectiveOperationException
+
+```java
+ReflectiveOperationException()
+ReflectiveOperationException(String)
+ReflectiveOperationException(String, Throwable)
+ReflectiveOperationException(Throwable)
+```
+
+### RuntimeException
+
+```java
+RuntimeException()
+RuntimeException(String)
+RuntimeException(String, Throwable)
+RuntimeException(Throwable)
+protected RuntimeException(String, Throwable, boolean, boolean)
+```
+
+### SecurityException
+
+```java
+SecurityException()
+SecurityException(String)
+SecurityException(String, Throwable)
+SecurityException(Throwable)
+```
 
 ### Short
 
@@ -562,6 +824,13 @@ static short reverseBytes(short)
 ```
 
 Not there yet: `TYPE`, `decode`, `describeConstable`
+
+### StackOverflowError
+
+```java
+StackOverflowError()
+StackOverflowError(String)
+```
 
 ### String
 
@@ -699,6 +968,14 @@ void setLength(int)
 
 Not there yet: `append`, `chars`, `codePointBefore`, `codePointCount`, `codePoints`, `offsetByCodePoints`, `trimToSize`
 
+### StringIndexOutOfBoundsException
+
+```java
+StringIndexOutOfBoundsException()
+StringIndexOutOfBoundsException(String)
+StringIndexOutOfBoundsException(int)
+```
+
 ### System
 
 ```java
@@ -710,6 +987,46 @@ static void arraycopy(Object, int, Object, int, int)
 ```
 
 Not there yet: `clearProperty`, `console`, `currentTimeMillis`, `exit`, `gc`, `getLogger` (2), `getProperties`, `getProperty` (2), `getSecurityManager`, `getenv` (2), `in`, `inheritedChannel`, `load`, `loadLibrary`, `mapLibraryName`, `nanoTime`, `runFinalization`, `setErr`, `setIn`, `setOut`, `setProperties`, `setProperty`, `setSecurityManager`
+
+### Throwable
+
+```java
+String getLocalizedMessage()
+String getMessage()
+String toString()
+Throwable fillInStackTrace()
+Throwable getCause()
+Throwable initCause(Throwable)
+Throwable()
+Throwable(String)
+Throwable(String, Throwable)
+Throwable(Throwable)
+final Throwable[] getSuppressed()
+final void addSuppressed(Throwable)
+protected Throwable(String, Throwable, boolean, boolean)
+void printStackTrace()
+void printStackTrace(PrintStream)
+```
+
+Not there yet: `getStackTrace`, `printStackTrace`, `setStackTrace`
+
+### UnsupportedOperationException
+
+```java
+UnsupportedOperationException()
+UnsupportedOperationException(String)
+UnsupportedOperationException(String, Throwable)
+UnsupportedOperationException(Throwable)
+```
+
+### VirtualMachineError
+
+```java
+VirtualMachineError()
+VirtualMachineError(String)
+VirtualMachineError(String, Throwable)
+VirtualMachineError(Throwable)
+```
 
 ## java.lang.constant
 
@@ -1009,6 +1326,15 @@ static <T> Comparator<T> nullsLast(Comparator<? super T>)
 
 Not there yet: `comparing` (2), `comparingDouble`, `comparingInt`, `comparingLong`, `thenComparing` (2), `thenComparingDouble`, `thenComparingInt`, `thenComparingLong`
 
+### ConcurrentModificationException
+
+```java
+ConcurrentModificationException()
+ConcurrentModificationException(String)
+ConcurrentModificationException(String, Throwable)
+ConcurrentModificationException(Throwable)
+```
+
 ### Deque
 
 ```java
@@ -1041,6 +1367,19 @@ int size()
 void addFirst(E)
 void addLast(E)
 void push(E)
+```
+
+### EmptyStackException
+
+```java
+EmptyStackException()
+```
+
+### InputMismatchException
+
+```java
+InputMismatchException()
+InputMismatchException(String)
 ```
 
 ### Iterator
@@ -1167,6 +1506,15 @@ int previousIndex()
 void add(E)
 void remove()
 void set(E)
+```
+
+### NoSuchElementException
+
+```java
+NoSuchElementException()
+NoSuchElementException(String)
+NoSuchElementException(String, Throwable)
+NoSuchElementException(Throwable)
 ```
 
 ### Objects
