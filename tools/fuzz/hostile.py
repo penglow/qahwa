@@ -62,6 +62,11 @@ OURS = {
     "lambdas_overloads": (lambda n: lambdas("over(x -> " * n + "x" + ")" * n), (20, 100, 5000)),
     "lambdas_open": (lambda n: lambdas("open(x -> " * n + "x" + ")" * n), (20, 100, 5000)),
     "lambdas_wide": (lambda n: lambdas("many(" + ", ".join("x -> x" for i in range(n)) + ")"), (100, 1000, 5000)),
+    "references_wide": (lambda n: lambdas("many(" + ", ".join("Object::toString" if i % 2 else "java.util.Objects::requireNonNull" for i in range(n)) + ")"), (100, 1000, 5000)),
+    "references_deep": (lambda n: lambdas("over(" * n + "Main::over" + ")" * n), (20, 100, 5000)),
+    "references_results": (lambda n: lambdas("over((Object a) -> " * n + "Main::open" + ")" * n), (20, 100, 5000)),
+    "lambdas_choices": (lambda n: lambdas("over(" + "f == null ? x -> x : " * n + "Main::over)"), (20, 200, 5000)),
+    "lambdas_switches": (lambda n: lambdas("over(" + "switch (1) { case 1 -> x -> x; default -> " * n + "Main::over" + "; }" * n + ")"), (20, 100, 3000)),
     "lambdas_statements": (lambda n: "interface R { void f(); } class Main { static void run(R r) { } static void run(R r, int x) { } void f() { " + "run(() -> { " * n + "int x = 1;" + " });" * n + " } }", (20, 200, 5000)),
     "conditions": (lambda n: calls("id(" + "args == null ? id(1) : " * n + 'id("a"))'), (100, 5000)),
 }

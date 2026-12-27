@@ -6,7 +6,7 @@
 Each overload has a result class of its own, and the program expects one of them, so choosing another overload
 than javac shows up as an error on one side only. Programs that differ are kept in target/calls.
 """
-import pathlib, random, subprocess, sys, tempfile
+import pathlib, random, re, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 COUNT = int(sys.argv[1]) if len(sys.argv) > 1 else 3000
@@ -206,6 +206,187 @@ def inferring_program(r, name):
     return text
 
 
+def function_program(r, name):
+    """Lambdas and method references as arguments of overloaded and generic methods, inside each other and in every
+    place that gives them a type. What was found for a `var` shows when it is given to something else."""
+    # Most programs try to be right, so that what was found counts.
+    clean = r.random() < 0.7
+    kinds = {"Fun": 2, "Bi": 3, "Op": 1, "Sup": 1, "Eat": 1, "Test": 1, "ToInt": 1, "OfInt": 1, "Run": 0, "IntOp": 0, "Thr": 1}
+    counts = {"Fun": 1, "Bi": 2, "Op": 1, "Sup": 0, "Eat": 1, "Test": 1, "ToInt": 1, "OfInt": 1, "Run": 0, "IntOp": 1, "Thr": 0}
+    simple = ["String", "Integer", "Object", "Number", "Long", "Box<String>", "Box<Integer>", "int[]"]
+    text = """interface Fun<A, B> { B on(A a); default <C> Fun<A, C> then(Fun<? super B, ? extends C> f) { return null; } static <A> Fun<A, A> same() { return x -> x; } }
+interface Bi<A, B, C> { C on(A a, B b); }
+interface Op<A> extends Fun<A, A> { }
+interface Sup<A> { A get(); }
+interface Eat<A> { void eat(A a); }
+interface Test<A> { boolean test(A a); }
+interface ToInt<A> { int of(A a); }
+interface OfInt<B> { B of(int i); }
+interface IntOp { int of(int i); }
+interface Run { void run(); }
+interface Thr<A> { A get() throws Exception; }
+class Box<V> {
+  V v;
+  Box() { }
+  Box(V v) { }
+  V get() { return v; }
+  int size() { return 0; }
+  void put(V v) { }
+  <W> Box<W> map(Fun<? super V, ? extends W> f) { return null; }
+  <W> Box<W> flat(Fun<? super V, Box<W>> f) { return null; }
+  Box<V> only(Test<? super V> t) { return this; }
+  V fold(V v, Op<V> f) { return v; }
+  <W> W fold(W w, Bi<W, ? super V, W> f) { return w; }
+  <K extends Comparable<? super K>> Box<V> by(Fun<? super V, ? extends K> f) { return this; }
+  void each(Eat<? super V> e) { }
+  static <V> Box<V> of(V v) { return null; }
+  static <V> Box<V> make(Sup<? extends V> s) { return null; }
+}
+"""
+
+    def shape(vars):
+        t = r.choice(vars) if vars and r.random() < 0.8 else r.choice(simple)
+        return r.choice([t, t, t, t, f"Box<{t}>", f"? super {t}", f"? extends {t}"])
+
+    def functional(vars):
+        """The type of a parameter for a function."""
+        k = r.choice(["Fun", "Fun", "Fun", *kinds])
+        args = [shape(vars) for _ in range(kinds[k])]
+        return k + (f"<{', '.join(args)}>" if args else "")
+
+    methods = {}
+    body = ""
+    for i in range(r.randint(1, 5)):
+        head = r.choice([[], [], ["T"], ["T"], ["T", "U"], ["T", "U"], ["T extends Comparable<T>"], ["T", "U extends T"], ["T extends Number", "U"], ["E extends Exception"]])
+        vars = [v.split()[0] for v in head]
+        types = [functional(vars) if r.random() < 0.65 else shape(vars) for _ in range(r.choice([1, 1, 1, 2, 2, 3]))]
+        types = [t.split(" ")[-1] if t.startswith("?") else t for t in types]
+        called = r.choice("mmmno")
+        if tuple(t.split("<")[0] for t in types) in [k[1] for k in methods if k[0] == called]:
+            continue
+        methods[called, tuple(t.split("<")[0] for t in types)] = types
+        result = r.choice(["R%d" % i, "R%d" % i, shape(vars).split(" ")[-1]]) if r.random() < 0.9 else "void"
+        parts = [f"{t} p{k}" for k, t in enumerate(types)]
+        if r.random() < 0.06:
+            parts[-1] = f"{types[-1]}... p{len(types) - 1}"
+        body += f"  static {'<' + ', '.join(head) + '> ' if head else ''}{result} {called}({', '.join(parts)}) {'throws E ' if 'E' in vars else ''}{{ {'' if result == 'void' else 'return null; '}}}\n"
+        if result[0] == "R":
+            text += f"class {result} {{ }}\n"
+    refs = ["String::length", "String::trim", "String::valueOf", "String::isEmpty", "String::compareTo", "String::concat", "Integer::valueOf", "Integer::parseInt", "Integer::intValue", "Integer::compare", "Integer::compareTo", "Integer::sum", "Object::toString", "Object::hashCode", "Object::new", "Box::new", "Box<String>::new", "Box::of", "Box::get", "Box::size", "Box<Integer>::get", "int[]::new", "String[]::new", "int[]::clone", "s::concat", "s::length", "bs::put", "bs::get", "bi::map", "this::one", "this::two", "super::equals", f"{name}::stat", f"{name}::both", f"{name}::gen", f"{name}::<String>gen", f"{name}::nope", f"{name}::thrower", f"{name}::nothing", "Number::intValue", "Fun::same", "Box::make"]
+    names = [0]
+    fits = {"String": ["s", '"s"', "s.trim()", "bs.get()", "null", "i.toString()", "gen(s)", 's + 1'], "Integer": ["1", "i", "s.length()", "bi.get()", "null", "stat(s)", "gen(i)", "i + 1"], "Number": ["1", "2L", "i", "bn.get()"], "Object": ["o", "s", "1", "bs", "t", "new Object()"], "Long": ["2L", "null"], "T": ["t", "bt.get()", "null"], "int[]": ["new int[1]"], "Box<String>": ["bs", "new Box<>()", "new Box<>(s)", "Box.of(s)", 'bi.map(q -> "")', "bi.map(Integer::toString)"], "Box<Integer>": ["bi", "new Box<>(1)", "bs.map(String::length)", "bs.map(q -> q.length())"]}
+    refs_of = {(): ["String::new", "Box::new", "s::length", "bs::get", "() -> s", "() -> i", "() -> new Box<>()", "() -> { throw new RuntimeException(); }", "() -> bs"],
+        ("String",): ["String::length", "String::trim", "String::isEmpty", "Integer::valueOf", "Object::toString", "this::one", "Box::new", "Box::of", f"{name}::both", f"{name}::gen", f"{name}::stat", "s::concat", "s::equals", "q -> q.length()", "q -> q.isEmpty()", "q -> q", "q -> new Box<>(q)", "(String q) -> q.trim()", "q -> { return q.length(); }", "q -> z -> q", "q -> bi.map(z -> q)", "q -> bs.map(z -> z + q)", "q -> { }"],
+        ("Integer",): ["Integer::intValue", "String::valueOf", "Object::toString", "bi::equals", "Box::new", "int[]::new", f"{name}::both", f"{name}::gen", "q -> q + 1", "q -> q > 1", "q -> q", "(Integer q) -> q", "q -> new Box<>(q)", "q -> s", "q -> { return q == 1 ? s : null; }", "q -> z -> q + 1", "q -> { }"],
+        ("Box<String>",): ["Box::get", "Box::size", "Box<String>::get", "q -> q.get()", "q -> q.map(String::length)", "q -> q.get().length()", "Object::hashCode", "q -> q.size() > 1"],
+        ("Object",): ["Object::toString", "Object::hashCode", "String::valueOf", "q -> q", "q -> q == null", "o::equals", "q -> { }"],
+        ("String", "String"): ["String::concat", "String::compareTo", "(q, z) -> q + z", "(q, z) -> q", "(q, z) -> z.length()", "String::equals", "(q, z) -> { return z; }"],
+        ("Integer", "Integer"): ["Integer::sum", "Integer::compare", "Integer::compareTo", "(q, z) -> q + z", "(q, z) -> q", "Math::max", "Integer::equals"],
+        ("String", "Integer"): ["this::two", "(q, z) -> q + z", "String::charAt", "(q, z) -> z", "(q, z) -> q.length() + z", "String::substring", "(q, z) -> new Box<>(q)"],
+        ("Integer", "String"): ["(q, z) -> q + z.length()", "(q, z) -> z", "(q, z) -> q"]}
+
+    def fitting(t):
+        """A value for a parameter of the type `t`, if every type variable is `String` or `Integer`."""
+        t = t.replace("? extends ", "").replace("? super ", "")
+        for v in "TUE":
+            if v in own:
+                t = re.sub(rf"\b{v}\b", own[v], t)
+        k = t.split("<")[0]
+        if k not in kinds:
+            return r.choice(fits.get(t, ["null"]))
+        inside = t[len(k) + 1:-1]
+        args = re.findall(r"[\w\[\]]+(?:<[^<>]*>)?", inside)
+        params = {"Fun": args[:1], "Bi": args[:2], "Op": args, "Eat": args, "Test": args, "ToInt": args, "OfInt": ["Integer"], "IntOp": ["Integer"]}.get(k, [])
+        e = r.choice(refs_of.get(tuple(params), ["null"]))
+        names[0] += 1
+        e = re.sub(r"\b([qz])\b", rf"\g<1>{names[0]}", e)
+        return e if r.random() < 0.9 else f"(x ? {e} : null)"
+
+    own = {}
+
+    def value(vars, deep):
+        """An expression that is no function; `vars` are the parameters of the lambdas around it."""
+        k = r.random()
+        if vars and k < 0.45:
+            v = r.choice(vars)
+            return r.choice([v, v, v, f"{v}.length()", f"{v}.get()", f"{v} + 1", f'{v} + ""', f"{v}.hashCode()", f"{v} == null", f"stat({v})", f"gen({v})", f"{v}.intValue()"])
+        if k < 0.8 or deep > 2:
+            return r.choice(["1", "2L", '"s"', "null", "true", "o", "s", "i", "bs", "bi", "t", "'c'", "new Object()", "s.length()", "new Box<>()", "any", "num", "raw", "new Box<>(1)"])
+        return call(vars, deep + 1)
+
+    def function(vars, deep, count=None):
+        k = r.random()
+        if k < 0.3:
+            return r.choice(refs)
+        if k < 0.36 and deep < 3:
+            return r.choice([f"(x ? {function(vars, deep + 1, count)} : {function(vars, deep + 1, count)})", f"({function(vars, deep + 1, count)})", f"switch (k) {{ case 1 -> {function(vars, deep + 1, count)}; default -> {function(vars, deep + 1, count)}; }}", f"(x ? {function(vars, deep + 1, count)} : {value(vars, deep + 1)})"])
+        count = count if count is not None and r.random() < 0.95 else r.choice([0, 1, 1, 1, 2])
+        own = []
+        for _ in range(count):
+            names[0] += 1
+            own.append(f"a{names[0]}")
+        head = f"({', '.join(own)})" if count != 1 or r.random() < 0.2 else own[0]
+        if count and r.random() < 0.25:
+            head = f"({', '.join(r.choice(['String', 'String', 'Integer', 'Object', 'int', 'Box<String>', 'var']) + ' ' + v for v in own)})"
+            head = head if "var" not in head else f"({', '.join('var ' + v for v in own)})"
+        inner = [*vars, *own, *own]
+        k = r.random()
+        if k < 0.12 and deep < 3:
+            return f"{head} -> {function(inner, deep + 1)}"
+        if k < 0.7:
+            return f"{head} -> {value(inner, deep)}"
+        return f"{head} -> " + r.choice([lambda: "{ }", lambda: f"{{ {call(inner, deep + 1)}; }}", lambda: f"{{ return {value(inner, deep)}; }}", lambda: f"{{ if (x) return {value(inner, deep)}; return {value(inner, deep)}; }}", lambda: "{ throw new RuntimeException(); }", lambda: "{ throw new Exception(); }", lambda: f"{{ var z{names[0]} = {value(inner, deep)}; return z{names[0]}; }}", lambda: f"{{ while (true) {{ }} }}", lambda: "{ k++; }", lambda: "{ return; }", lambda: f"{{ if (x) return {value(inner, deep)}; }}"])()
+
+    def call(vars, deep):
+        if clean and deep == 0 or r.random() < 0.5:
+            if r.random() < 0.6:
+                (called, _), types = r.choice(list(methods.items()))
+                own.clear()
+                own.update(T=r.choice(["String", "Integer"]), U=r.choice(["String", "Integer", "Box<String>"]), E="RuntimeException")
+                return f"{called}({', '.join(map(fitting, types))})"
+            chain = r.choice(["bs", "Box.of(s)", "new Box<>(s)", "Box.make(() -> s)"])
+            for _ in range(r.randint(1, 4)):
+                names[0] += 1
+                q = f"q{names[0]}"
+                chain += r.choice([".map(String::trim)", f".map({q} -> {q}.trim())", f".map({q} -> {q} + 1)", f".only({q} -> {q}.isEmpty())", ".only(String::isEmpty)", ".by(String::length)", f".by({q} -> {q}.length())", f".map({q} -> {q}.length()).map(String::valueOf)", f".map(String::length).map({q} -> s + {q})", f".flat({q} -> Box.of({q}))", ".flat(Box::new)", ".map(Box::new).map(Box::get)", f".map({q} -> new Box<>({q})).map({q} -> {q}.get())", f".map({q} -> x ? {q} : null)", f".map((String {q}) -> {{ if (x) return {q}; return s; }})", f".map({q} -> bi.map(w -> {q} + w)).map(Box::get)", f".map({q} -> (Fun<String, String>) w -> w + {q}).map({q} -> {q}.on(s))"])
+            return chain + r.choice(["", "", ".map(String::length)", ".get()", ".fold(s, String::concat)", ".fold(1, (a, b) -> a + b.length())", ".fold(s, (a, b) -> a + b)", ".map(w -> w.charAt(0))", ".map(w -> w.length() > 1)", ".map(w -> w.length() + 0.5)", ".each(w -> { })", f".by({name}::gen)", ".map(w -> z -> w)", ".map(w -> x ? 1 : 2L)", ".map(w -> x ? 1 : w)"])
+        if r.random() < 0.55:
+            (called, _), types = r.choice(list(methods.items()))
+            args = [function(vars, deep, counts[t.split("<")[0]]) if t.split("<")[0] in kinds else value(vars, deep) for t in types]
+            return f"{called}({', '.join(args)})"
+        on = r.choice(["bs", "bs", "bi", "bi", "bt", "bn", "Box.of(s)", "Box.of(1)", "raw"] + [v for v in vars])
+        if deep < 3 and r.random() < 0.4:
+            on = call(vars, deep + 1)
+        which, count = r.choice([("map", 1), ("map", 1), ("map", 1), ("flat", 1), ("only", 1), ("by", 1), ("each", 1), ("fold", 2), ("make", 0), ("then", 1)])
+        if which == "fold":
+            return f"{on}.fold({value(vars, deep)}, {function(vars, deep, r.choice([1, 2, 2]))})"
+        if which == "make":
+            return f"Box.make({function(vars, deep, 0)})"
+        if which == "then":
+            return f"fs.then({function(vars, deep, 1)})"
+        return f"{on}.{which}({function(vars, deep, count)})"
+
+    def want():
+        k = r.choice(["Fun", "Fun", *kinds])
+        args = [r.choice(["String", "Integer", "Object", "T", "Number", "? super String", "?", "? extends Number", "Box<String>"]) for _ in range(kinds[k])]
+        return k + (f"<{', '.join(args)}>" if args else ""), counts[k]
+
+    plain = lambda: r.choice(["Object", "String", "Integer", "int", "Box<String>", "Box<Integer>", "Box<?>", "Box<? extends Number>", "Box<T>", "Number", "T"])
+
+    def statement(i):
+        k = r.random()
+        if k < 0.2:
+            t, count = want()
+            return r.choice([f"{t} w{i} = {function([], 0, count)};", f"{t} w{i} = {function([], 0, count)};", f"Object w{i} = ({t}) {function([], 1, count)};", f"{t} w{i} = null; w{i} = {function([], 0, count)};"])
+        e = call([], 0)
+        return r.choice([f"var v{i} = {e};\n    {plain()} w{i} = v{i};", f"var v{i} = {e};\n    {plain()} w{i} = v{i};", f"{plain()} w{i} = {e};", f"{plain()} w{i} = {e};", f"Object w{i} = {e};", f"{e};", f"{e};", f"Object w{i} = {e} + \"\";"])
+
+    text += f"class {name}<T> {{\n{body}  static int stat(String s) {{ return 0; }}\n  static Integer both(Integer a) {{ return a; }}\n  static String both(String a) {{ return a; }}\n  static <G> G gen(G g) {{ return g; }}\n  static String thrower(String s) throws Exception {{ return s; }}\n  static void nothing(Object o) {{ }}\n  int one(String s) {{ return 0; }}\n  String two(String a, Integer b) {{ return a; }}\n"
+    text += f"  void go(boolean x, int k, Object o, T t, String s, Integer i, Box raw, Box<?> any, Box<? extends Number> num, Box<String> bs, Box<Integer> bi, Box<T> bt, Box<Number> bn, Fun<String, Integer> fs) {{\n    "
+    text += "\n    ".join(statement(i) for i in range(r.choice([1, 1, 2]))) + "\n  }\n}\n"
+    return text
+
+
 def answers(command, paths):
     run = subprocess.run([*command, *paths], capture_output=True, text=True)
     if run.returncode not in (0, 1):
@@ -214,10 +395,10 @@ def answers(command, paths):
 
 
 def reported(java, path, error):
-    """Is this one of javac's errors for a program about inference? In a call with mistakes in several arguments, the
+    """Is this one of javac's errors for a program about inference or lambdas? In a call with mistakes in several arguments, the
     order of javac's errors depends on why each method did not fit; see docs/status.md."""
     text = pathlib.Path(path).read_text()
-    if "Num<Integer> nums" not in text:
+    if "Num<Integer> nums" not in text and "interface Fun<" not in text:
         return False
     run = subprocess.run([f"{java}/bin/javac", "-XDrawDiagnostics", "-Xlint:none", "-d", f"{path}.out", path], capture_output=True, text=True)
     place, key = error.split(": ")
@@ -231,7 +412,7 @@ with tempfile.TemporaryDirectory() as d:
     paths = []
     for i in range(COUNT):
         path = pathlib.Path(d, f"T{i}.java")
-        path.write_text((program, generic_program, inferring_program)[i % 3](r, f"T{i}"))
+        path.write_text((program, generic_program, inferring_program, function_program)[i % 4](r, f"T{i}"))
         paths.append(str(path))
     java = subprocess.run(["mise", "where", "java@temurin-25"], capture_output=True, text=True, check=True).stdout.strip()
     theirs = answers([f"{java}/bin/java", str(ROOT / "tools/fuzz/Javac.java")], paths)
