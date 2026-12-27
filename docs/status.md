@@ -1,6 +1,6 @@
 # Status
 
-**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestones 2 and 3 are built and reviewed too. The hour of random programs that was left in both is done once, at the end of the project ([decision 20](decisions.md)). **Next: milestone 4**, exceptions, lambdas and hash maps; [its plan](milestone-4.md) is written, and nothing of it is built. This page is updated after every step.
+**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestones 2 and 3 are built and reviewed too. The hour of random programs that was left in both is done once, at the end of the project ([decision 20](decisions.md)). **Next: milestone 4**, exceptions, lambdas and hash maps; [its plan](milestone-4.md) is being built. This page is updated after every step.
 
 ## Milestone 1
 
@@ -63,7 +63,15 @@ The [plan](milestone-3.md) is written, with new measurements of lists and inner 
 
 ## Milestone 4
 
-The [plan](milestone-4.md) is written. Step 1 is next.
+The [plan](milestone-4.md) has the steps; [F12](research/f12-exceptions-lambdas-maps.md) has the measurements.
+
+| Step | State |
+|---|---|
+| 1 Research and tests | done: programs in `tests/exceptions` (65), `tests/lambdas` (58) and `tests/maps` (30), each folder with a table of rules and gaps |
+| 2 Exceptions are objects | done: `Throwable` and its subclasses, `throw`, `getMessage`, `toString` and causes; the failures of the language itself are such objects too. The compiler has 449 KB |
+| 3 `try`, `catch`, `finally` | done: every way out of a block (falling out, `return`, `break`, `continue`, `yield`, an exception), failed static initializers with `NoClassDefFoundError` at the second use, and `System.exit`. A `finally` block is written once, not once for each way out. A module catches only Java's exceptions; an error of the host passes through. Programs whose `finally` replaces a `return` or an exception, and programs whose uncaught exception fails while it is printed, act as with the JDK. 2,850 random programs with `try` gave no difference |
+| 4 Checked exceptions | done: exceptions that nobody catches or declares, `catch` blocks that cannot be reached, `throws` in methods that replace others, exceptions rethrown from a `catch`, type variables in `throws`, and flow through `try`. `tools/snippets check` compares about 830 more small programs: no difference, 155 of all 7,229 use later features. The crash search found one crash (a resource whose type variable is its own bound), which is fixed with a test |
+| Size after step 4 | **473 KB.** Steps 3 and 4 took 24 KB instead of the 8 planned for the checker plus a part of the 12 for generated code. The walk for definite assignment and the one for checked exceptions are the largest parts |
 
 ## Done before
 
@@ -123,3 +131,4 @@ The [plan](milestone-4.md) is written. Step 1 is next.
 - The Eclipse compiler used for comparisons is only in `/tmp`; `experiments/javac-behavior/README.md` says how to get it again.
 - `"a".value`: the JDK has a private field there, so `javac` says it is private; we say it does not exist.
 - Plain error sentences are in `host/compiler.mjs`, not in the WebAssembly compiler module, to keep the module small; the module gives keys and the loader adds the sentences. The library Java sources are trimmed of indentation and comments when built; the comments are in `lib/README.md`.
+- If a method that the program replaces (`toString`, `getMessage`, `getCause`, `fillInStackTrace`) fails while the JDK prints or makes an exception, the trace of that failure lacks the JDK's own lines.
