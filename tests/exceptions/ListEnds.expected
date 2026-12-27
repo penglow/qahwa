@@ -1,0 +1,261 @@
+javac: ok
+exit: 0
+stdout: 11936 bytes
+== 0
+java.util.NoSuchElementException: java.lang.IndexOutOfBoundsException: mine 2
+	at java.base/java.util.AbstractList$Itr.next(AbstractList.java:379)
+	at ListEnds.run(ListEnds.java:40)
+	at ListEnds.main(ListEnds.java:71)
+Caused by: java.lang.IndexOutOfBoundsException: mine 2
+	at ListEnds$A.get(ListEnds.java:7)
+	at ListEnds$A.get(ListEnds.java:4)
+	at java.base/java.util.AbstractList$Itr.next(AbstractList.java:373)
+	... 2 more
+== 1
+java.util.NoSuchElementException: java.lang.IndexOutOfBoundsException: mine 2
+	at java.base/java.util.AbstractList$Itr.next(AbstractList.java:379)
+	at ListEnds.run(ListEnds.java:41)
+	at ListEnds.main(ListEnds.java:71)
+Caused by: java.lang.IndexOutOfBoundsException: mine 2
+	at ListEnds$A.get(ListEnds.java:7)
+	at ListEnds$A.get(ListEnds.java:4)
+	at java.base/java.util.AbstractList$Itr.next(AbstractList.java:373)
+	... 2 more
+== 2
+java.util.NoSuchElementException: java.lang.IndexOutOfBoundsException: mine -1
+	at java.base/java.util.AbstractList$ListItr.previous(AbstractList.java:423)
+	at ListEnds.run(ListEnds.java:42)
+	at ListEnds.main(ListEnds.java:71)
+Caused by: java.lang.IndexOutOfBoundsException: mine -1
+	at ListEnds$A.get(ListEnds.java:7)
+	at ListEnds$A.get(ListEnds.java:4)
+	at java.base/java.util.AbstractList$ListItr.previous(AbstractList.java:418)
+	... 2 more
+== 3
+java.util.ConcurrentModificationException
+	at java.base/java.util.AbstractList$ListItr.set(AbstractList.java:444)
+	at ListEnds.run(ListEnds.java:43)
+	at ListEnds.main(ListEnds.java:71)
+== 4
+java.util.ConcurrentModificationException
+	at java.base/java.util.AbstractList$ListItr.add(AbstractList.java:458)
+	at ListEnds.run(ListEnds.java:44)
+	at ListEnds.main(ListEnds.java:71)
+== 5
+java.util.ConcurrentModificationException
+	at java.base/java.util.AbstractList$Itr.remove(AbstractList.java:395)
+	at ListEnds.run(ListEnds.java:45)
+	at ListEnds.main(ListEnds.java:71)
+== 6
+java.util.ConcurrentModificationException
+	at java.base/java.util.AbstractList$Itr.remove(AbstractList.java:395)
+	at ListEnds.run(ListEnds.java:46)
+	at ListEnds.main(ListEnds.java:71)
+== 7
+java.util.ConcurrentModificationException
+	at java.base/java.util.AbstractList$Itr.checkForComodification(AbstractList.java:401)
+	at java.base/java.util.AbstractList$Itr.next(AbstractList.java:378)
+	at ListEnds.run(ListEnds.java:47)
+	at ListEnds.main(ListEnds.java:71)
+== 8
+java.util.ConcurrentModificationException
+	at java.base/java.util.AbstractList$Itr.checkForComodification(AbstractList.java:401)
+	at java.base/java.util.AbstractList$Itr.next(AbstractList.java:378)
+	at ListEnds.run(ListEnds.java:48)
+	at ListEnds.main(ListEnds.java:71)
+== 9
+java.util.ConcurrentModificationException
+	at java.base/java.util.AbstractList$Itr.checkForComodification(AbstractList.java:401)
+	at java.base/java.util.AbstractList$ListItr.previous(AbstractList.java:422)
+	at ListEnds.run(ListEnds.java:49)
+	at ListEnds.main(ListEnds.java:71)
+== 10
+java.util.ConcurrentModificationException
+	at java.base/java.util.AbstractList$ListItr.set(AbstractList.java:444)
+	at ListEnds.run(ListEnds.java:50)
+	at ListEnds.main(ListEnds.java:71)
+== 11
+xa
+b
+java.util.NoSuchElementException: java.lang.StringIndexOutOfBoundsException: Range [2, 1) out of bounds for length 1
+	at java.base/java.util.AbstractList$Itr.next(AbstractList.java:379)
+	at ListEnds.run(ListEnds.java:51)
+	at ListEnds.main(ListEnds.java:71)
+Caused by: java.lang.StringIndexOutOfBoundsException: Range [2, 1) out of bounds for length 1
+	at java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:55)
+	at java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:52)
+	at java.base/jdk.internal.util.Preconditions$4.apply(Preconditions.java:213)
+	at java.base/jdk.internal.util.Preconditions$4.apply(Preconditions.java:210)
+	at java.base/jdk.internal.util.Preconditions.outOfBounds(Preconditions.java:98)
+	at java.base/jdk.internal.util.Preconditions.outOfBoundsCheckFromToIndex(Preconditions.java:112)
+	at java.base/jdk.internal.util.Preconditions.checkFromToIndex(Preconditions.java:349)
+	at java.base/java.lang.String.checkBoundsBeginEnd(String.java:4937)
+	at java.base/java.lang.String.substring(String.java:2899)
+	at java.base/java.lang.String.substring(String.java:2872)
+	at ListEnds$S.get(ListEnds.java:32)
+	at ListEnds$S.get(ListEnds.java:31)
+	at java.base/java.util.AbstractList$Itr.next(AbstractList.java:373)
+	... 2 more
+== 12
+java.util.NoSuchElementException
+	at java.base/java.util.Arrays$ArrayItr.next(Arrays.java:4305)
+	at ListEnds.run(ListEnds.java:52)
+	at ListEnds.main(ListEnds.java:71)
+== 13
+java.util.NoSuchElementException: java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 1
+	at java.base/java.util.AbstractList$ListItr.previous(AbstractList.java:423)
+	at ListEnds.run(ListEnds.java:53)
+	at ListEnds.main(ListEnds.java:71)
+Caused by: java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 1
+	at java.base/java.util.Arrays$ArrayList.get(Arrays.java:4225)
+	at java.base/java.util.AbstractList$ListItr.previous(AbstractList.java:418)
+	... 2 more
+== 14
+java.util.NoSuchElementException: java.lang.ArrayIndexOutOfBoundsException: Index 1 out of bounds for length 1
+	at java.base/java.util.AbstractList$Itr.next(AbstractList.java:379)
+	at ListEnds.run(ListEnds.java:54)
+	at ListEnds.main(ListEnds.java:71)
+Caused by: java.lang.ArrayIndexOutOfBoundsException: Index 1 out of bounds for length 1
+	at java.base/java.util.Arrays$ArrayList.get(Arrays.java:4225)
+	at java.base/java.util.AbstractList$Itr.next(AbstractList.java:373)
+	... 2 more
+== 15
+java.util.NoSuchElementException: java.lang.IndexOutOfBoundsException: mine 2
+	at java.base/java.util.AbstractList$Itr.next(AbstractList.java:379)
+	at java.base/java.util.AbstractList.indexOf(AbstractList.java:194)
+	at ListEnds.run(ListEnds.java:55)
+	at ListEnds.main(ListEnds.java:71)
+Caused by: java.lang.IndexOutOfBoundsException: mine 2
+	at ListEnds$A.get(ListEnds.java:7)
+	at ListEnds$A.get(ListEnds.java:4)
+	at java.base/java.util.AbstractList$Itr.next(AbstractList.java:373)
+	... 3 more
+== 16
+java.util.NoSuchElementException: java.lang.IndexOutOfBoundsException: mine 2
+	at java.base/java.util.AbstractList$ListItr.previous(AbstractList.java:423)
+	at java.base/java.util.AbstractList.lastIndexOf(AbstractList.java:220)
+	at ListEnds.run(ListEnds.java:56)
+	at ListEnds.main(ListEnds.java:71)
+Caused by: java.lang.IndexOutOfBoundsException: mine 2
+	at ListEnds$A.get(ListEnds.java:7)
+	at ListEnds$A.get(ListEnds.java:4)
+	at java.base/java.util.AbstractList$ListItr.previous(AbstractList.java:418)
+	... 3 more
+== 17
+java.util.NoSuchElementException: java.lang.IndexOutOfBoundsException: mine 2
+	at java.base/java.util.AbstractList$Itr.next(AbstractList.java:379)
+	at java.base/java.util.AbstractCollection.toArray(AbstractCollection.java:148)
+	at ListEnds.run(ListEnds.java:57)
+	at ListEnds.main(ListEnds.java:71)
+Caused by: java.lang.IndexOutOfBoundsException: mine 2
+	at ListEnds$A.get(ListEnds.java:7)
+	at ListEnds$A.get(ListEnds.java:4)
+	at java.base/java.util.AbstractList$Itr.next(AbstractList.java:373)
+	... 3 more
+== 18
+java.util.NoSuchElementException: java.lang.StringIndexOutOfBoundsException: Range [2, 1) out of bounds for length 1
+	at java.base/java.util.AbstractList$Itr.next(AbstractList.java:379)
+	at java.base/java.util.AbstractList.hashCode(AbstractList.java:568)
+	at ListEnds.run(ListEnds.java:58)
+	at ListEnds.main(ListEnds.java:71)
+Caused by: java.lang.StringIndexOutOfBoundsException: Range [2, 1) out of bounds for length 1
+	at java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:55)
+	at java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:52)
+	at java.base/jdk.internal.util.Preconditions$4.apply(Preconditions.java:213)
+	at java.base/jdk.internal.util.Preconditions$4.apply(Preconditions.java:210)
+	at java.base/jdk.internal.util.Preconditions.outOfBounds(Preconditions.java:98)
+	at java.base/jdk.internal.util.Preconditions.outOfBoundsCheckFromToIndex(Preconditions.java:112)
+	at java.base/jdk.internal.util.Preconditions.checkFromToIndex(Preconditions.java:349)
+	at java.base/java.lang.String.checkBoundsBeginEnd(String.java:4937)
+	at java.base/java.lang.String.substring(String.java:2899)
+	at java.base/java.lang.String.substring(String.java:2872)
+	at ListEnds$S.get(ListEnds.java:32)
+	at ListEnds$S.get(ListEnds.java:31)
+	at java.base/java.util.AbstractList$Itr.next(AbstractList.java:373)
+	... 3 more
+== 19
+java.lang.IndexOutOfBoundsException: mine 2
+	at ListEnds$A.get(ListEnds.java:7)
+	at ListEnds$A.get(ListEnds.java:4)
+	at java.base/java.util.AbstractList$SubList.get(AbstractList.java:788)
+	at ListEnds.run(ListEnds.java:59)
+	at ListEnds.main(ListEnds.java:71)
+== 20
+java.lang.IndexOutOfBoundsException: Index: 1
+	at java.base/java.util.AbstractSequentialList.get(AbstractSequentialList.java:92)
+	at ListEnds.run(ListEnds.java:60)
+	at ListEnds.main(ListEnds.java:71)
+== 21
+java.lang.IndexOutOfBoundsException: Index: 1
+	at java.base/java.util.AbstractSequentialList.set(AbstractSequentialList.java:122)
+	at ListEnds.run(ListEnds.java:61)
+	at ListEnds.main(ListEnds.java:71)
+== 22
+java.lang.IndexOutOfBoundsException: Index: 1
+	at java.base/java.util.AbstractSequentialList.add(AbstractSequentialList.java:150)
+	at ListEnds.run(ListEnds.java:62)
+	at ListEnds.main(ListEnds.java:71)
+== 23
+java.lang.IndexOutOfBoundsException: Index: 1
+	at java.base/java.util.AbstractSequentialList.remove(AbstractSequentialList.java:178)
+	at ListEnds.run(ListEnds.java:63)
+	at ListEnds.main(ListEnds.java:71)
+== 24
+java.lang.IndexOutOfBoundsException: Index: 1
+	at java.base/java.util.AbstractSequentialList.addAll(AbstractSequentialList.java:224)
+	at ListEnds.run(ListEnds.java:64)
+	at ListEnds.main(ListEnds.java:71)
+== 25
+java.util.NoSuchElementException: list
+	at ListEnds$B.listIterator(ListEnds.java:17)
+	at java.base/java.util.AbstractList.listIterator(AbstractList.java:313)
+	at java.base/java.util.AbstractSequentialList.iterator(AbstractSequentialList.java:240)
+	at ListEnds.run(ListEnds.java:65)
+	at ListEnds.main(ListEnds.java:71)
+== 26
+java.util.NoSuchElementException: java.lang.IndexOutOfBoundsException: mine 2
+	at java.base/java.util.AbstractList$ListItr.previous(AbstractList.java:423)
+	at java.base/java.util.AbstractList$SubList$1.previous(AbstractList.java:861)
+	at ListEnds.run(ListEnds.java:66)
+	at ListEnds.main(ListEnds.java:71)
+Caused by: java.lang.IndexOutOfBoundsException: mine 2
+	at ListEnds$A.get(ListEnds.java:7)
+	at ListEnds$A.get(ListEnds.java:4)
+	at java.base/java.util.AbstractList$ListItr.previous(AbstractList.java:418)
+	... 3 more
+== 27
+java.util.NoSuchElementException: java.lang.IndexOutOfBoundsException: mine 2
+	at java.base/java.util.AbstractList$Itr.next(AbstractList.java:379)
+	at java.base/java.util.AbstractList$SubList$1.next(AbstractList.java:850)
+	at ListEnds.run(ListEnds.java:67)
+	at ListEnds.main(ListEnds.java:71)
+Caused by: java.lang.IndexOutOfBoundsException: mine 2
+	at ListEnds$A.get(ListEnds.java:7)
+	at ListEnds$A.get(ListEnds.java:4)
+	at java.base/java.util.AbstractList$Itr.next(AbstractList.java:373)
+	... 3 more
+== 28
+== 29
+== 30
+== 31
+java.lang.IndexOutOfBoundsException: Index: 1
+	at java.base/java.util.AbstractSequentialList.set(AbstractSequentialList.java:122)
+	at ListEnds.run(ListEnds.java:61)
+	at ListEnds.main(ListEnds.java:71)
+== 32
+java.lang.IndexOutOfBoundsException: Index: 1
+	at java.base/java.util.AbstractSequentialList.add(AbstractSequentialList.java:150)
+	at ListEnds.run(ListEnds.java:62)
+	at ListEnds.main(ListEnds.java:71)
+== 33
+java.lang.IndexOutOfBoundsException: Index: 1
+	at java.base/java.util.AbstractSequentialList.remove(AbstractSequentialList.java:178)
+	at ListEnds.run(ListEnds.java:63)
+	at ListEnds.main(ListEnds.java:71)
+== 34
+java.lang.IndexOutOfBoundsException: Index: 1
+	at java.base/java.util.AbstractSequentialList.addAll(AbstractSequentialList.java:224)
+	at ListEnds.run(ListEnds.java:64)
+	at ListEnds.main(ListEnds.java:71)
+== 35
+stderr: 0 bytes

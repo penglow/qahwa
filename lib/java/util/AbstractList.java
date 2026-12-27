@@ -122,19 +122,28 @@ public abstract class AbstractList<E> extends AbstractCollection<E> implements L
         }
         public E next() {
             checkForComodification(); //@370
-            int i = cursor;
-            E e = list.get(i); //@373
-            last = i;
-            cursor = i + 1;
-            return e;
+            try {
+                int i = cursor;
+                E e = list.get(i); //@373
+                last = i;
+                cursor = i + 1;
+                return e;
+            } catch (IndexOutOfBoundsException e) {
+                checkForComodification(); //@378
+                throw new NoSuchElementException(e); //@379
+            }
         }
         public void remove() {
             if (last < 0) Fail.state(); //@385
             checkForComodification(); //@386
-            list.remove(last); //@389
-            if (last < cursor) cursor--;
-            last = -1;
-            count = list.modCount;
+            try {
+                list.remove(last); //@389
+                if (last < cursor) cursor--;
+                last = -1;
+                count = list.modCount;
+            } catch (IndexOutOfBoundsException e) {
+                Fail.changed(); //@395
+            }
         }
         final void checkForComodification() {
             if (list.modCount != count) Fail.changed(); //@401
@@ -146,11 +155,15 @@ public abstract class AbstractList<E> extends AbstractCollection<E> implements L
         }
         public void add(E e) {
             checkForComodification(); //@449
-            int i = cursor;
-            list.add(i, e); //@453
-            last = -1;
-            cursor = i + 1;
-            count = list.modCount;
+            try {
+                int i = cursor;
+                list.add(i, e); //@453
+                last = -1;
+                cursor = i + 1;
+                count = list.modCount;
+            } catch (IndexOutOfBoundsException x) {
+                Fail.changed(); //@458
+            }
         }
         public boolean hasPrevious() {
             return cursor != 0;
@@ -160,10 +173,15 @@ public abstract class AbstractList<E> extends AbstractCollection<E> implements L
         }
         public E previous() {
             checkForComodification(); //@415
-            int i = cursor - 1;
-            E e = list.get(i); //@418
-            last = cursor = i;
-            return e;
+            try {
+                int i = cursor - 1;
+                E e = list.get(i); //@418
+                last = cursor = i;
+                return e;
+            } catch (IndexOutOfBoundsException e) {
+                checkForComodification(); //@422
+                throw new NoSuchElementException(e); //@423
+            }
         }
         public int previousIndex() {
             return cursor - 1;
@@ -171,8 +189,12 @@ public abstract class AbstractList<E> extends AbstractCollection<E> implements L
         public void set(E e) {
             if (last < 0) Fail.state(); //@437
             checkForComodification(); //@438
-            list.set(last, e); //@441
-            count = list.modCount;
+            try {
+                list.set(last, e); //@441
+                count = list.modCount;
+            } catch (IndexOutOfBoundsException x) {
+                Fail.changed(); //@444
+            }
         }
     }
 
