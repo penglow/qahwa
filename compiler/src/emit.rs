@@ -15,13 +15,12 @@ use alloc::vec::Vec;
 
 /// Where string constants start; the library's fixed buffers are below.
 pub const CONSTANTS: u32 = 8360;
-/// Imports: `write(stream, at, count)`, and for stack traces `trace()` and `frames(trace, at, room)`.
+/// Imports: `write(stream, at, count)`, and for stack traces `trace()` and `frames(trace, class, at, room)`.
 pub const WRITE: u32 = 0;
 pub const TRACE: u32 = 1;
 pub const FRAMES: u32 = 2;
-/// Tags: an exception, and one that happened inside a static initializer.
+/// The tag of an exception.
 pub const FAILED: u32 = 0;
-const FAILED_FIRST: u32 = 1;
 
 /// Whether a jump table for these cases, which are in order, is not much larger than their number.
 fn dense(cases: &[(i32, u32)]) -> bool {
@@ -55,8 +54,6 @@ pub struct Shared {
     pub field: Vec<u32>,
     /// Whether a class has started its initializers, by class.
     started: Vec<u32>,
-    /// The two stacks of an uncaught exception.
-    traces: Option<u32>,
     /// The texts of constants and messages, where each is, and the global of its `String`.
     pub constants: Names,
     pub addresses: Vec<u32>,
@@ -198,7 +195,7 @@ impl Emitter<'_, '_, '_> {
         for (n, p, r) in [
             ("write", &[I32, I32, I32][..], &[][..]),
             ("trace", &[], &[EXTERNREF]),
-            ("frames", &[EXTERNREF, I32, I32], &[I32]),
+            ("frames", &[EXTERNREF, I32, I32, I32], &[I32]),
         ] {
             if imports.count < self.imports {
                 imports.next();
@@ -259,12 +256,11 @@ impl Emitter<'_, '_, '_> {
         out.extend_from_slice(b"\0asm\x01\0\0\0");
         let mut tags = List::default();
         if self.l.throws {
-            for n in 1..3 {
-                tags.next();
-                tags.bytes.push(0);
-                let t = self.s.types.function(&[EXTERNREF; 2][..n], &[]);
-                unsigned(&mut tags.bytes, t);
-            }
+            tags.next();
+            tags.bytes.push(0);
+            let thrown = self.thrown();
+            let t = self.s.types.function(&[thrown], &[]);
+            unsigned(&mut tags.bytes, t);
         }
         self.s.types.section(self.c, &mut out);
         section(&mut out, 2, &imports);
@@ -336,7 +332,7 @@ impl Emitter<'_, '_, '_> {
         self.c.p.toks.val(tok)
     }
     /// The custom section for stack traces. The names of the program's files; then for every function its name, or
-    /// nothing if a trace leaves it out, and its file; then the offset and line of every call, as
+    /// nothing if a trace leaves it out, its file, and more for a constructor of an exception; then the offset and line of every call, as
     /// differences to the one before. Of the library, only calls on a line that the JDK shows are there.
     fn positions(&self, out: &mut Vec<u8>, start: u32, sites: &[(u32, u32)]) {
         let mut b = Vec::new();
@@ -360,7 +356,17 @@ impl Emitter<'_, '_, '_> {
             full.extend_from_slice(if method == NONE { b"<clinit>" } else { self.c.p.names.get(method) });
             name(&mut b, &full);
             // The library's files are not in the list.
-            unsigned(&mut b, self.c.classes[class as usize].file.min(self.c.library) as u32);
+            let file = self.c.classes[class as usize].file.min(self.c.library) as u32;
+            let made = method == self.c.words.init || method != NONE && self.c.p.names.get(method) == b"fillInStackTrace";
+            let made = made && self.c.above[class as usize].contains(&self.c.throwable);
+            unsigned(&mut b, file << 1 | made as u32);
+            if made {
+                // The stack of an exception starts below the code that made it: the numbers of the classes that
+                // this code makes, and how many they are.
+                let below = |t: &Ty| self.c.class_type(*t).is_some_and(|c| self.c.above[c as usize].contains(&class));
+                unsigned(&mut b, self.l.order.iter().position(below).unwrap_or(0) as u32);
+                unsigned(&mut b, self.l.order.iter().filter(|t| below(t)).count() as u32);
+            }
         }
         unsigned(&mut b, sites.len() as u32);
         let mut lines = self.c.p.lines();
@@ -527,6 +533,7 @@ impl Emitter<'_, '_, '_> {
             F32 => Value::Float(0.0),
             F64 => Value::Double(0.0),
             I32 => Value::Int(0),
+            EXTERNREF => return self.code.extend_from_slice(&[REF_NULL, EXTERNREF as u8]),
             _ => return self.code.extend_from_slice(&[REF_NULL, NULLREF as u8]),
         })
     }
@@ -552,15 +559,9 @@ impl Emitter<'_, '_, '_> {
         }
         self.s.started[class as usize]
     }
-    pub fn traces(&mut self) -> u32 {
-        if self.s.traces.is_none() {
-            self.s.traces = Some(self.s.globals.count);
-            for _ in 0..2 {
-                self.s.globals.next();
-                self.s.globals.bytes.extend_from_slice(&[EXTERNREF as u8, 1, REF_NULL, EXTERNREF as u8, END]);
-            }
-        }
-        self.s.traces.unwrap_or(0)
+    /// The type of what is thrown.
+    fn thrown(&mut self) -> W {
+        self.wasm(self.c.classes[self.c.throwable as usize].ty)
     }
     /// Runs the static initializers of another class if this is its first use.
     pub fn first_use(&mut self, class: u32) {
@@ -688,14 +689,12 @@ impl Emitter<'_, '_, '_> {
                 let code = self.l.find(Func::Static(class));
                 if code == NONE {
                 } else if self.l.throws {
-                    let caught = self.open(BLOCK, EXTERNREF);
-                    self.catch(&[(FAILED, caught)]);
+                    self.catch();
                     self.call(code);
                     self.end();
                     self.op(RETURN);
                     self.end();
-                    self.arg(CALL, TRACE);
-                    self.arg(THROW, FAILED_FIRST);
+                    self.needed(Need::Start);
                 } else {
                     self.call(code)
                 }
@@ -859,16 +858,12 @@ impl Emitter<'_, '_, '_> {
             _ => {}
         }
     }
-    /// Opens a `try_table` that sends each tag to a block.
-    fn catch(&mut self, tags: &[(u32, u32)]) {
-        self.code.extend_from_slice(&[TRY_TABLE, EMPTY as u8]);
-        unsigned(&mut self.code, tags.len() as u32);
-        for (tag, label) in tags {
-            self.code.push(0);
-            unsigned(&mut self.code, *tag);
-            // Counted from outside the new block.
-            unsigned(&mut self.code, self.depth - label);
-        }
+    /// Opens a block that ends with what was thrown, and in it one for the code that may throw.
+    fn catch(&mut self) {
+        let thrown = self.thrown();
+        self.open(BLOCK, thrown);
+        // One handler, for our tag, that goes to the block around it.
+        self.code.extend_from_slice(&[TRY_TABLE, EMPTY as u8, 1, 0, FAILED as u8, 0]);
         self.depth += 1;
     }
     fn run(&mut self) {
@@ -878,10 +873,7 @@ impl Emitter<'_, '_, '_> {
             return self.int(1);
         }
         if self.l.throws {
-            let caught = self.open(BLOCK, EXTERNREF);
-            let two = self.s.types.function(&[], &[EXTERNREF; 2]);
-            self.open(BLOCK, BY_TYPE | two);
-            self.catch(&[(FAILED, caught), (FAILED_FIRST, self.depth)]);
+            self.catch()
         }
         // The library's classes need no checks, because they start first; the ones found last need no others.
         for i in (0..self.l.funcs.len()).rev() {
@@ -924,17 +916,8 @@ impl Emitter<'_, '_, '_> {
         if self.l.throws {
             self.op(RETURN);
             self.end();
-            let t = self.traces();
-            self.arg(GLOBAL_SET, t + 1);
-            self.arg(GLOBAL_SET, t);
-            self.int(1);
             self.call_method(self.l.report);
-            self.int(1);
-            self.op(RETURN);
-            self.end();
-            self.arg(GLOBAL_SET, t);
-            self.int(0);
-            self.call_method(self.l.report);
+            self.call_method(self.l.flush);
             self.int(1);
         }
         self.sites.clear();
@@ -1070,6 +1053,7 @@ impl Emitter<'_, '_, '_> {
                 self.value_as(n - 1, self.ret);
                 self.op(RETURN);
             }
+            Throw => self.throw(n - 1),
             ReturnVoid => {
                 if self.creates {
                     self.arg(LOCAL_GET, self.this)

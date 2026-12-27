@@ -70,8 +70,9 @@ class Mem {
     static native void hash(Object o, int hash);
 
     static native void write(int stream, int at, int count);
-    // Ends the program with the failure noted in `Fail`.
-    static native void raise();
-    // Writes the stack of an uncaught exception, at most `room` bytes, and returns its whole length.
-    static native int frames(int which, int at, int room);
+    // Notes where the program is.
+    static native Trace trace();
+    // Writes the lines of a stack, at most `room` bytes, and returns their whole length. The constructors that made
+    // an object of the class with this number are left out.
+    static native int frames(Trace trace, int number, int at, int room);
 }

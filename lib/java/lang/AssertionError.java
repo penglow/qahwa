@@ -1,0 +1,39 @@
+package java.lang;
+
+public class AssertionError extends Error {
+    public AssertionError() {
+    }
+
+    public AssertionError(String message, Throwable cause) {
+        super(message, cause);
+    }
+
+    public AssertionError(Object detailMessage) {
+        super(String.valueOf(detailMessage)); //@76
+        if (detailMessage instanceof Throwable) initCause((Throwable) detailMessage);
+    }
+
+    public AssertionError(boolean detailMessage) {
+        super(String.valueOf(detailMessage));
+    }
+
+    public AssertionError(char detailMessage) {
+        super(String.valueOf(detailMessage));
+    }
+
+    public AssertionError(int detailMessage) {
+        super(String.valueOf(detailMessage));
+    }
+
+    public AssertionError(long detailMessage) {
+        super(String.valueOf(detailMessage));
+    }
+
+    public AssertionError(float detailMessage) {
+        super(String.valueOf(detailMessage));
+    }
+
+    public AssertionError(double detailMessage) {
+        super(String.valueOf(detailMessage));
+    }
+}

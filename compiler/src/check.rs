@@ -205,6 +205,8 @@ pub struct Method {
     /// Range in `params`.
     pub params: (usize, usize),
     pub ret: Ty,
+    /// The types after `throws`.
+    pub throws: Vec<Ty>,
     /// Its parameters and result with their generics, once `params` and `ret` are without them.
     pub full: Option<((usize, usize), Ty)>,
     /// Its type parameters.
@@ -364,6 +366,9 @@ pub struct Checker<'p, 'a> {
     pub main: Option<u32>,
     /// The class of the library that stands for a raw array of characters.
     pub chars: u32,
+    /// `Throwable`, and the class of the library that stands for what the host knows about a stack.
+    pub throwable: u32,
+    pub trace: u32,
     /// The number of the first file of the library.
     pub library: usize,
     pub stored: Stored,
@@ -453,6 +458,8 @@ impl<'p, 'a> Checker<'p, 'a> {
             generic_at: None,
             main: None,
             chars: NONE,
+            throwable: NONE,
+            trace: NONE,
             library,
             stored: Stored::default(),
             imports: (0..files).map(|_| Imports::default()).collect(),
@@ -492,6 +499,8 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         c.strings = c.array(T_STRING, 0);
         c.chars = c.library("Chars");
+        c.trace = c.library("Trace");
+        c.throwable = c.library_class(c.words.lang, "Throwable");
         for f in (library..files).chain(0..library) {
             c.read_imports(f);
             for class in 0..c.classes.len() as u32 {
@@ -639,11 +648,27 @@ impl<'p, 'a> Checker<'p, 'a> {
     }
     /// A class of the library's own part by name.
     pub fn library(&mut self, name: &str) -> u32 {
+        self.library_class(self.words.qahwa, name)
+    }
+    pub fn library_class(&mut self, package: u32, name: &str) -> u32 {
         let id = self.p.names.id(name);
         self.classes
             .iter()
-            .position(|c| c.library && c.name == id && c.package == self.words.qahwa)
+            .position(|c| c.library && c.name == id && c.package == package)
             .map_or(NONE, |c| c as u32)
+    }
+    /// Is this the type of a checked exception?
+    pub fn checked(&mut self, t: Ty) -> bool {
+        let lang = self.words.lang;
+        t > T_NULL
+            && ["RuntimeException", "Error"].iter().all(|n| {
+                let class = self.library_class(lang, n);
+                !self.assignable(t, self.classes[class as usize].ty)
+            })
+    }
+    /// Can a value of this type be thrown?
+    pub fn throwable(&mut self, t: Ty) -> bool {
+        t == T_NULL || self.assignable(t, self.classes[self.throwable as usize].ty)
     }
     pub fn var(&self, sym: u32) -> &Var {
         if sym & FIELD != 0 {
@@ -1444,7 +1469,15 @@ impl<'p, 'a> Checker<'p, 'a> {
                 }
             }
             LocalClass => self.local_class(n - 1),
-            Throw | Try => _ = self.todo("exceptions", n),
+            Throw => {
+                let t = self.known(n - 1);
+                if t != ERR && !self.throwable(t) {
+                    self.error_before(E::Incompatible, n - 1)
+                } else if self.checked(t) && !self.classes[self.env.class as usize].library {
+                    self.todo("checked exceptions", n);
+                }
+            }
+            Try => _ = self.todo("exceptions", n),
             ForEach => {
                 let depth = self.env.scope.len();
                 let (from, _) = self.open(n);

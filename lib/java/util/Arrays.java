@@ -9,7 +9,7 @@ public final class Arrays {
         if (to > length) outside(to); //@725
     }
     private static void outside(int i) {
-        Fail.raise("java.lang.ArrayIndexOutOfBoundsException", "Array index out of range: " + i, "");
+        Fail.raise(new ArrayIndexOutOfBoundsException("Array index out of range: " + i), "");
     }
     private static void wrong(int from, int to) {
         Fail.argument(from + " > " + to);
@@ -594,7 +594,7 @@ public final class Arrays {
     public static <T, U> T[] copyOf(U[] original, int newLength, Class<? extends T[]> newType) {
         if (newLength < 0) {
             if (newType.getName().equals("[Ljava.lang.Object;")) Fail.size(newLength); //@3509
-            Fail.raise("java.lang.NegativeArraySizeException", Text.of(newLength), //@3510
+            Fail.raise(new NegativeArraySizeException(Text.of(newLength)), //@3510
                 "java.lang.reflect.Array.newArray(Native Method)\njava.lang.reflect.Array.newInstance(Array.java:76)");
         }
         T[] copy = (T[]) Mem.array(newType.number, newLength);

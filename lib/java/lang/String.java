@@ -345,7 +345,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
         if (count == 0 || length == 0) return "";
         int n = length;
         Chars c = chars(), d;
-        if (n > 2147483647 / count) Fail.raise("java.lang.OutOfMemoryError", "Required length exceeds implementation limit", "");
+        if (n > 2147483647 / count) Fail.raise(new OutOfMemoryError("Required length exceeds implementation limit"), "");
         d = Text.room(n * count);
         for (int i = 0; i < count; i++) Mem.copy(d, i * n, c, 0, n);
         return new String(d, n * count);

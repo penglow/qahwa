@@ -52,8 +52,9 @@ pub enum Need {
     Join,
     Hash,
     Same,
+    Start,
 }
-const NEEDS: [(&str, &str); 10] = [
+const NEEDS: [(&str, &str); 11] = [
     ("Fail", "none"),
     ("Fail", "index"),
     ("Fail", "size"),
@@ -64,6 +65,7 @@ const NEEDS: [(&str, &str); 10] = [
     ("Text", "join"),
     ("Text", "hash"),
     ("Text", "same"),
+    ("Fail", "start"),
 ];
 
 #[derive(Default)]
@@ -453,6 +455,9 @@ impl Linker<'_, '_, '_> {
                 self.need(Need::Store);
                 self.need(Need::None);
             }
+            if self.l.throws && self.l.first.iter().any(|f| *f != NONE) {
+                self.need(Need::Start)
+            }
             if next == self.l.funcs.len() {
                 return;
             }
@@ -583,7 +588,7 @@ impl Linker<'_, '_, '_> {
             if self.c.p.names.get(self.c.classes[x.class as usize].name) != b"Mem" {
                 self.l.method[m as usize] = 0;
                 self.c.todo("this method of the library", self.at);
-            } else if self.c.p.names.get(name) == b"raise" && !self.l.throws {
+            } else if self.c.p.names.get(name) == b"trace" && !self.l.throws {
                 self.l.throws = true;
                 self.l.report = self.library("Uncaught", "report");
             }
@@ -834,6 +839,7 @@ impl Linker<'_, '_, '_> {
                         self.object(n - 1)
                     }
                 }
+                Throw => self.object(n - 1),
                 Index => {
                     self.need(Need::Index);
                     self.object(self.c.p.tree.before(n - 1))

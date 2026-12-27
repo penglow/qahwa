@@ -33,7 +33,7 @@ class Pattern {
     }
 
     void refuse() {
-        Fail.raise("java.lang.UnsupportedOperationException", "Qahwa does not support this regular expression yet: " + String.part(text, 0, end), "");
+        Fail.raise(new UnsupportedOperationException("Qahwa does not support this regular expression yet: " + String.part(text, 0, end)), "");
     }
 
     int peek() {

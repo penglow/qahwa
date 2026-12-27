@@ -11,8 +11,8 @@ export function run(bytes, write, args = []) {
   const host = {
     write: (stream, at, count) => write(stream, new Uint8Array(memory.buffer, at, count)),
     trace: () => new Error(),
-    frames(error, at, room) {
-      const all = new TextEncoder().encode(frames(module, error));
+    frames(error, number, at, room) {
+      const all = new TextEncoder().encode(frames(module, error, number));
       new Uint8Array(memory.buffer, at, Math.min(room, all.length)).set(all.subarray(0, room));
       return all.length;
     },
@@ -38,8 +38,11 @@ export function run(bytes, write, args = []) {
   }
 }
 
-/** The Java lines of a stack, from the positions that the compiler left in the section `java`. */
-function frames(module, error) {
+/**
+ * The Java lines of a stack, from the positions that the compiler left in the section `java`. For an exception, whose
+ * class has this number, they start below its constructors.
+ */
+function frames(module, error, exception = -1) {
   const [section] = WebAssembly.Module.customSections(module, "java");
   const bytes = new Uint8Array(section);
   let p = 0;
@@ -67,10 +70,12 @@ function frames(module, error) {
   const functions = Array.from({ length: number() }, () => {
     const name = string();
     if (!name) return name;
-    const file = files[number()];
+    const place = number();
+    const file = files[place >> 1];
+    const [first, count] = place & 1 ? [number(), number()] : [0, 0];
     // Of the library, only the calls that the JDK also makes are shown. `java.util.ArrayList$Itr.next` is in ArrayList.java.
     const library = file === undefined;
-    return { name, library, file: file ?? `${name.match(/(\w+)(\$[^.]*)?\.[^.]+$/)[1]}.java` };
+    return { name, library, first, count, file: file ?? `${name.match(/(\w+)(\$[^.]*)?\.[^.]+$/)[1]}.java` };
   });
   const lines = new Map();
   let offset = 0;
@@ -82,10 +87,13 @@ function frames(module, error) {
   }
   let out = "";
   let shown = 0;
+  let inside = true;
   for (const [, index, at] of error.stack.matchAll(/wasm-function\[(\d+)\]:0x([0-9a-f]+)/g)) {
     const f = functions[index - imports];
     const line = lines.get(parseInt(at, 16));
     if (f && (line || !f.library)) {
+      inside &&= exception >= f.first && exception < f.first + f.count;
+      if (inside) continue;
       if (shown === 1024) break;
       shown++;
       out += `\tat ${f.library ? "java.base/" : ""}${f.name}(${f.file}${line ? `:${line}` : ""})\n`;

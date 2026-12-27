@@ -70,7 +70,7 @@ class Merge {
         boolean natural = c == NATURAL;
         String file = natural ? "ComparableTimSort" : "TimSort", in = "java.util." + file + ".", at = "(" + file + ".java:";
         int less = natural ? 33 : 0;
-        Fail.raise("java.lang.IllegalArgumentException", "Comparison method violates its general contract!",
+        Fail.raise(new IllegalArgumentException("Comparison method violates its general contract!"),
             in + (low ? "mergeLo" : "mergeHi") + at + ((low ? 781 : 903) - less) + ")\n" + in + "mergeAt" + at + ((low ? 518 : 520) - less) + ")\n"
                 + in + (all ? "mergeForceCollapse" : "mergeCollapse") + at + (all ? natural ? 426 : 461 : natural ? 413 : 448) + ")");
     }

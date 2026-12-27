@@ -2,33 +2,34 @@ package qahwa;
 
 // Failures of a running program. Nothing here returns.
 class Fail {
-    static String name;
-    static String message;
-    // The lines of the JDK's own code that Java shows above those of the program, without `at java.base/`.
-    static String inside;
+    // `inside` are the lines of the JDK's own code that Java shows above those of the program, without
+    // `at java.base/`.
+    static void raise(Throwable t, String inside) {
+        t.inside = inside;
+        throw t;
+    }
 
-    static void raise(String n, String m, String i) {
-        name = n;
-        message = m;
-        inside = i;
-        Mem.raise();
+    // The static initializers of a class failed.
+    static void start(Throwable t) {
+        if (t instanceof Error) throw t;
+        throw new ExceptionInInitializerError(t);
     }
 
     // Both are texts in memory; the second can be 0. Both are 0 for the check of `requireNonNull`.
     static void none(int action, int reason) {
-        if (action == 0) raise("java.lang.NullPointerException", null, "java.util.Objects.requireNonNull(Objects.java:220)");
+        if (action == 0) raise(new NullPointerException(), "java.util.Objects.requireNonNull(Objects.java:220)");
         String m = String.at(action);
-        raise("java.lang.NullPointerException", reason == 0 ? m : Text.join(m, String.at(reason)), "");
+        raise(new NullPointerException(reason == 0 ? m : Text.join(m, String.at(reason))), "");
     }
 
     static void index(int i, int size) {
-        raise("java.lang.ArrayIndexOutOfBoundsException", "Index " + i + " out of bounds for length " + size, "");
+        raise(new ArrayIndexOutOfBoundsException("Index " + i + " out of bounds for length " + size), "");
     }
 
     // An array with a size below 0, or larger than engines can make.
     static void size(int n) {
-        if (n >= 0) raise("java.lang.OutOfMemoryError", n >= 2147483646 ? "Requested array size exceeds VM limit" : "Java heap space", "");
-        raise("java.lang.NegativeArraySizeException", Text.of(n), "");
+        if (n >= 0) raise(new OutOfMemoryError(n >= 2147483646 ? "Requested array size exceeds VM limit" : "Java heap space"), "");
+        raise(new NegativeArraySizeException(Text.of(n)), "");
     }
 
     // The arrays between which `System.arraycopy` copies objects, or null.
@@ -37,30 +38,30 @@ class Fail {
     static void store(Object value) {
         if (from != null) {
             String m = "arraycopy: element type mismatch: can not cast one of the elements of ";
-            raise("java.lang.ArrayStoreException", m + outer(from) + "[] to the type of the destination array, " + outer(to), Copy.HERE);
+            raise(new ArrayStoreException(m + outer(from) + "[] to the type of the destination array, " + outer(to)), Copy.HERE);
         }
-        raise("java.lang.ArrayStoreException", nameOf(value), "");
+        raise(new ArrayStoreException(nameOf(value)), "");
     }
 
     static void divide() {
-        raise("java.lang.ArithmeticException", "/ by zero", "");
+        raise(new ArithmeticException("/ by zero"), "");
     }
 
     // An index or a range of a string. `where` is what the JDK's own code adds to the stack, or null where we
     // leave that out.
     static void outside(int i, int size, String where) {
-        raise("java.lang.StringIndexOutOfBoundsException", "Index " + i + " out of bounds for length " + size,
+        raise(new StringIndexOutOfBoundsException("Index " + i + " out of bounds for length " + size),
             where == null ? "" : checks("Index(Preconditions.java:106)", "Index(Preconditions.java:302)\njava.lang.String.checkIndex(String.java:4904)\n") + where);
     }
 
     static void range(int from, int to, int size, String where) {
-        raise("java.lang.StringIndexOutOfBoundsException", ends(from, to, size),
+        raise(new StringIndexOutOfBoundsException(ends(from, to, size)),
             where == null ? "" : checks("FromToIndex(Preconditions.java:112)", "FromToIndex(Preconditions.java:349)\njava.lang.String.checkBoundsBeginEnd(String.java:4937)\n") + where);
     }
 
     // The same for a start and a number of characters.
     static void count(int from, int count, int size) {
-        raise("java.lang.StringIndexOutOfBoundsException", size(from, count, size), "");
+        raise(new StringIndexOutOfBoundsException(size(from, count, size)), "");
     }
 
     static String checks(String a, String b) {
@@ -72,7 +73,7 @@ class Fail {
     // What the checks of `Objects` say.
     static void range(String m, String kind, int from, int check) {
         String p = "jdk.internal.util.Preconditions";
-        raise("java.lang.IndexOutOfBoundsException", m, p + ".outOfBounds(Preconditions.java:100)\n" + p + ".outOfBoundsCheck" + kind + "(Preconditions.java:" + from
+        raise(new IndexOutOfBoundsException(m), p + ".outOfBounds(Preconditions.java:100)\n" + p + ".outOfBoundsCheck" + kind + "(Preconditions.java:" + from
             + ")\n" + p + ".check" + kind + "(Preconditions.java:" + check + ")");
     }
 
@@ -85,7 +86,7 @@ class Fail {
     }
 
     static void bounds(String m) {
-        raise("java.lang.IndexOutOfBoundsException", m, "");
+        raise(new IndexOutOfBoundsException(m), "");
     }
 
     static void place(int i, int size) {
@@ -93,32 +94,32 @@ class Fail {
     }
 
     static void element() {
-        raise("java.util.NoSuchElementException", null, "");
+        raise(new NoSuchElementException(), "");
     }
 
     static void state() {
-        raise("java.lang.IllegalStateException", null, "");
+        raise(new IllegalStateException(), "");
     }
 
     static void changed() {
-        raise("java.util.ConcurrentModificationException", null, "");
+        raise(new ConcurrentModificationException(), "");
     }
 
     // Something that Qahwa cannot do yet and only finds out while the program runs.
     static void later(String what) {
-        raise("java.lang.Error", "not supported yet by Qahwa: " + what, "");
+        raise(new Error("not supported yet by Qahwa: " + what), "");
     }
 
     static void unsupported(String m) {
-        raise("java.lang.UnsupportedOperationException", m, "");
+        raise(new UnsupportedOperationException(m), "");
     }
 
     static void argument(String m) {
-        raise("java.lang.IllegalArgumentException", m, "");
+        raise(new IllegalArgumentException(m), "");
     }
 
     static void arithmetic(String m) {
-        raise("java.lang.ArithmeticException", m, "");
+        raise(new ArithmeticException(m), "");
     }
 
     static void codePoint(int c) {
@@ -137,7 +138,7 @@ class Fail {
 
     // For null where the JDK's own code has other names than ours.
     static void nothing(String m) {
-        raise("java.lang.NullPointerException", m, "");
+        raise(new NullPointerException(m), "");
     }
 
     static String nameOf(Object o) {
@@ -148,7 +149,7 @@ class Fail {
         String a = nameOf(value), b = String.at(to);
         boolean x = own(a), y = own(b);
         String where = x == y ? a + " and " + b + " are" + place(x) : a + " is" + place(x) + "; " + b + " is" + place(y);
-        raise("java.lang.ClassCastException", "class " + a + " cannot be cast to class " + b + " (" + where + ")", "");
+        raise(new ClassCastException("class " + a + " cannot be cast to class " + b + " (" + where + ")"), "");
     }
 
     static String place(boolean library) {

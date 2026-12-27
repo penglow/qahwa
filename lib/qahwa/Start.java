@@ -41,11 +41,18 @@ class Start {
         return new String(c, n);
     }
 
+    // The static fields of the library have no values yet.
+    static void error(String s) {
+        Out.on(2);
+        Out.print(s);
+        Out.flush();
+    }
+
     static void refused() {
-        Uncaught.print("Exception in thread \"main\" java.lang.InstantiationException\n");
+        error("Exception in thread \"main\" java.lang.InstantiationException\n");
     }
 
     static void constructor() {
-        Uncaught.print("error: no non-private zero argument constructor found\n");
+        error("error: no non-private zero argument constructor found\n");
     }
 }

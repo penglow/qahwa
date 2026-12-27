@@ -44,6 +44,7 @@ enum Act {
     Unbox(Ty),
     /// A field whose value is constant. `javac` checks the object with `requireNonNull`.
     Known,
+    Throw,
 }
 
 impl Checker<'_, '_> {
@@ -694,6 +695,7 @@ impl Emitter<'_, '_, '_> {
             Act::Assign(f) => quoted("Cannot assign field \"", self.c.p.names.get(self.c.fields[f as usize].name)),
             Act::Load(t) => on_array("Cannot load from ", t),
             Act::Store(t) => on_array("Cannot store to ", t),
+            Act::Throw => b"Cannot throw exception".to_vec(),
             Act::Length => b"Cannot read the array length".to_vec(),
             Act::Call(m, on) => quoted("Cannot invoke \"", &self.c.shown_method(m, on)),
             Act::Unbox(t) => quoted("Cannot invoke \"", &self.c.shown_unboxing(t)),
@@ -712,6 +714,11 @@ impl Emitter<'_, '_, '_> {
         self.null_exit(&action, &reason);
     }
 
+    pub fn throw(&mut self, n: usize) {
+        self.value(n);
+        self.not_null(n, Act::Throw);
+        self.arg(THROW, FAILED)
+    }
     /// The box `n` of the type `t` is on the stack; leaves the value in it.
     pub fn unbox(&mut self, n: usize, t: Ty) {
         self.not_null(n, Act::Unbox(t));
@@ -2297,10 +2304,8 @@ impl Emitter<'_, '_, '_> {
             b"nearest" => self.op(F64_NEAREST),
             b"sqrt" => self.op(F64_SQRT),
             b"write" => self.arg(CALL, WRITE),
-            b"raise" => {
-                self.arg(CALL, TRACE);
-                self.arg(THROW, FAILED);
-            }
+            b"trace" => self.arg(CALL, TRACE),
+            b"frames" => self.arg(CALL, FRAMES),
             b"more" => {
                 // Whole pages; the old end of memory is the address.
                 self.int(0xffff);
@@ -2310,23 +2315,6 @@ impl Emitter<'_, '_, '_> {
                 self.code.extend_from_slice(&[MEMORY_GROW, 0]);
                 self.int(16);
                 self.op(I32_SHL);
-            }
-            b"frames" => {
-                // The number of the trace lies below the other two arguments.
-                let (at, room) = (self.take(I32), self.take(I32));
-                self.arg(LOCAL_SET, room);
-                self.arg(LOCAL_SET, at);
-                let t = self.traces();
-                self.open(IF, EXTERNREF);
-                self.arg(GLOBAL_GET, t + 1);
-                self.op(ELSE);
-                self.arg(GLOBAL_GET, t);
-                self.end();
-                self.arg(LOCAL_GET, at);
-                self.arg(LOCAL_GET, room);
-                self.arg(CALL, FRAMES);
-                self.give(I32, at);
-                self.give(I32, room);
             }
             _ => self.op(UNREACHABLE),
         }

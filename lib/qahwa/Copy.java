@@ -5,7 +5,7 @@ class Copy {
     static final String HERE = "java.lang.System.arraycopy(Native Method)";
 
     static void copy(Object a, int from, Object b, int to, int n) {
-        if (a == null || b == null) Fail.raise("java.lang.NullPointerException", null, HERE);
+        if (a == null || b == null) Fail.raise(new NullPointerException(), HERE);
         if (a instanceof Object[] && b instanceof Object[]) {
             Object[] x = (Object[]) a, y = (Object[]) b;
             check(x.length, y.length, "object array[", from, to, n);
@@ -51,7 +51,7 @@ class Copy {
             if (x == null) x = "source type " + Fail.nameOf(a) + " is not an array";
             else if (y == null) x = "destination type " + Fail.nameOf(b) + " is not an array";
             else x = "type mismatch: can not copy " + x + " into " + y;
-            Fail.raise("java.lang.ArrayStoreException", "arraycopy: " + x, HERE);
+            Fail.raise(new ArrayStoreException("arraycopy: " + x), HERE);
         }
     }
 
@@ -77,6 +77,6 @@ class Copy {
         else if (n > x - from) m = "last source index " + ((from + n) & 0xFFFFFFFFL) + " out of bounds for " + type + x + "]";
         else if (n > y - to) m = "last destination index " + ((to + n) & 0xFFFFFFFFL) + " out of bounds for " + type + y + "]";
         else return;
-        Fail.raise("java.lang.ArrayIndexOutOfBoundsException", "arraycopy: " + m, HERE);
+        Fail.raise(new ArrayIndexOutOfBoundsException("arraycopy: " + m), HERE);
     }
 }

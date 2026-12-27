@@ -25,7 +25,7 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
 
     // Makes room for this many characters in all.
     void room(int n) {
-        if (n < 0 || n == 2147483647) Fail.raise("java.lang.OutOfMemoryError", "Required length exceeds implementation limit", "");
+        if (n < 0 || n == 2147483647) Fail.raise(new OutOfMemoryError("Required length exceeds implementation limit"), "");
         int old = Mem.size(value);
         if (n > old) {
             Chars c = Text.room(n > 2 * old + 2 || old > 200000000 ? n : 2 * old + 2);
@@ -64,7 +64,7 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
     public StringBuilder append(CharSequence s, int start, int end) {
         if (s == null) s = "null";
         int n = s.length();
-        if (start < 0 || start > end || end > n) Fail.raise("java.lang.IndexOutOfBoundsException", Fail.ends(start, end, n), "");
+        if (start < 0 || start > end || end > n) Fail.raise(new IndexOutOfBoundsException(Fail.ends(start, end, n)), "");
         int at = count;
         room(at + end - start);
         put(at, s, start, end, at + end - start);
@@ -110,7 +110,7 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
 
     public StringBuilder append(char[] str, int offset, int len) {
         int n = str.length, end = offset + len;
-        if (offset < 0 || offset > end || end > n) Fail.raise("java.lang.IndexOutOfBoundsException", Fail.ends(offset, end, n), "");
+        if (offset < 0 || offset > end || end > n) Fail.raise(new IndexOutOfBoundsException(Fail.ends(offset, end, n)), "");
         append(Mem.data(str), offset, end);
         return this;
     }
@@ -181,7 +181,7 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
     public void getChars(int srcBegin, int srcEnd, char[] dst, int dstBegin) {
         if (srcBegin < 0 || srcBegin > srcEnd || srcEnd > count) Fail.range(srcBegin, srcEnd, count, null);
         int n = dst.length, end = dstBegin + srcEnd - srcBegin;
-        if (dstBegin < 0 || dstBegin > end || end > n) Fail.raise("java.lang.IndexOutOfBoundsException", Fail.ends(dstBegin, end, n), "");
+        if (dstBegin < 0 || dstBegin > end || end > n) Fail.raise(new IndexOutOfBoundsException(Fail.ends(dstBegin, end, n)), "");
         Mem.copy(Mem.data(dst), dstBegin, value, srcBegin, srcEnd - srcBegin);
     }
 
@@ -209,7 +209,7 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
         if (s == null) s = "null";
         if (Mem.outside(dstOffset, count + 1)) Fail.range(dstOffset, count, count, null);
         int size = count, n = s.length(), now = count;
-        if (start < 0 || start > end || end > n) Fail.raise("java.lang.IndexOutOfBoundsException", Fail.ends(start, end, n), "");
+        if (start < 0 || start > end || end > n) Fail.raise(new IndexOutOfBoundsException(Fail.ends(start, end, n)), "");
         Chars old = value;
         count = size;
         gap(dstOffset, end - start);
@@ -345,7 +345,7 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
     }
 
     public void setLength(int newLength) {
-        if (newLength < 0) Fail.raise("java.lang.StringIndexOutOfBoundsException", "String index out of range: " + newLength, "");
+        if (newLength < 0) Fail.raise(new StringIndexOutOfBoundsException("String index out of range: " + newLength), "");
         // What `room` adds is 0 already.
         int old = Mem.size(value);
         room(newLength);

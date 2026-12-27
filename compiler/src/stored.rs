@@ -44,7 +44,7 @@ ops! {
     O_LINE 1;
     // Statements. An expression in the place of one is a statement too.
     O_BLOCK 1; O_VAR 1; O_VAR_SET 1; O_VAR_CONST 1; O_VARS 1;
-    O_IF 1; O_IF_ELSE 1; O_WHILE 1; O_DO 1; O_FOR 1; O_EACH 1; O_LABEL 1;
+    O_IF 1; O_IF_ELSE 1; O_WHILE 1; O_DO 1; O_FOR 1; O_EACH 1; O_LABEL 1; O_THROW 1;
     O_BREAK 1; O_CONTINUE 1; O_YIELD 1; O_RETURN 1; O_LEAVE 1; O_SWITCH 1; O_DEFAULT 1; O_EMPTY 1;
 }
 /// Bits in the first number of `O_CALL_ANY` and `O_NEW_ANY`, whose rest is how many arguments there are.
@@ -796,6 +796,10 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
             O_RETURN => {
                 self.code();
                 self.push(Return, 0, from, ERR, NONE);
+            }
+            O_THROW => {
+                self.code();
+                self.push(Throw, 0, from, ERR, NONE);
             }
             O_LEAVE => self.leaf(ReturnVoid),
             O_SWITCH => self.switch(Switch, from, ERR),

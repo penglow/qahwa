@@ -1478,6 +1478,7 @@ impl Checker<'_, '_> {
                     let first = self.params.len();
                     let mut body = None;
                     let mut variable = false;
+                    let mut throws = Vec::new();
                     for j in i..to {
                         let c = self.kids[j];
                         match self.kind(c) {
@@ -1488,7 +1489,17 @@ impl Checker<'_, '_> {
                                 }
                             }
                             Block => body = Some(c),
-                            Throws => _ = self.todo("a throws clause", c),
+                            Throws => {
+                                let (a, b) = self.open(c);
+                                for t in a..b {
+                                    let t = self.type_of(self.kids[t]);
+                                    throws.push(t)
+                                }
+                                self.done(a);
+                                if !library {
+                                    self.todo("a throws clause", c);
+                                }
+                            }
                             Dims => ret = self.with_dims(ret, c),
                             _ => _ = self.todo("this method", c),
                         }
@@ -1506,6 +1517,7 @@ impl Checker<'_, '_> {
                         body,
                         params: (first, self.params.len()),
                         ret,
+                        throws,
                         vars,
                         flags,
                         over,

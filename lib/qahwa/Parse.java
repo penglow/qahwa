@@ -1,9 +1,9 @@
 package qahwa;
 
-// Text to numbers. `Fail.inside` gets the lines of the JDK's own code, because students see these errors often.
+// Text to numbers. `raise` gets the lines of the JDK's own code, because students see these errors often.
 class Parse {
     static void number(String m, String inside) {
-        Fail.raise("java.lang.NumberFormatException", m, inside);
+        Fail.raise(new NumberFormatException(m), inside);
     }
 
     // The place of the character that does not fit, or -1.
@@ -71,9 +71,9 @@ class Parse {
     }
 
     static long part(CharSequence s, int from, int to, int radix, boolean wide) {
-        if (s == null) Fail.raise("java.lang.NullPointerException", null, "");
+        if (s == null) Fail.raise(new NullPointerException(), "");
         int n = s.length();
-        if (from < 0 || from > to || to > n) Fail.raise("java.lang.IndexOutOfBoundsException", Fail.ends(from, to, n), "");
+        if (from < 0 || from > to || to > n) Fail.raise(new IndexOutOfBoundsException(Fail.ends(from, to, n)), "");
         if (radix < 2 || radix > 36) number(radix(radix), "");
         if (from == to) number("For input string: \"\"", "");
         Chars c = Mem.chars(to - from);
@@ -109,7 +109,7 @@ class Parse {
     static long real(String s, int bits, int bias, int max, int place, String caller) {
         last = caller;
         if (s == null) {
-            Fail.raise("java.lang.NullPointerException", "Cannot invoke \"String.length()\" because \"in\" is null",
+            Fail.raise(new NullPointerException("Cannot invoke \"String.length()\" because \"in\" is null"),
                 "jdk.internal.math.FloatingDecimal.readJavaFormatString(FloatingDecimal.java:1861)\njdk.internal.math.FloatingDecimal." + caller);
         }
         Chars c = s.chars();

@@ -114,6 +114,7 @@ impl Types {
             T_NULL => NULLREF,
             _ => {
                 REF | match c.types.get(t as usize) {
+                    Some(Kind::Class(k)) if *k == c.trace => return EXTERNREF,
                     Some(Kind::Class(k)) if *k == c.chars => self.raw(1),
                     _ => self.heap(c, t),
                 }

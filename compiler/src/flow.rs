@@ -215,7 +215,7 @@ impl Alive<'_, '_, '_> {
                 self.reach(self.c.sym[n] as usize, false);
                 self.alive = Life::No;
             }
-            Return => {
+            Return | Throw => {
                 self.expr(n - 1);
                 self.alive = Life::No;
             }
@@ -646,7 +646,7 @@ impl Assigned<'_, '_, '_> {
                 self.dead();
             }
             Yield => self.give(self.c.sym[n] as usize, n - 1),
-            Return => {
+            Return | Throw => {
                 self.expr(n - 1);
                 self.dead();
             }

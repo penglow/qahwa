@@ -724,6 +724,10 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
                 self.op(O_RETURN);
                 self.code(n - 1)
             }
+            Throw => {
+                self.op(O_THROW);
+                self.code(n - 1)
+            }
             ReturnVoid => self.op(O_LEAVE),
             Switch => {
                 self.op(O_SWITCH);
