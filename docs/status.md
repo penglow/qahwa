@@ -1,6 +1,6 @@
 # Status
 
-**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestone 2 is being built: steps 1 to 10 and 12 are done; the findings of the reviews of step 13 are fixed. Only the hour of random programs of step 11 is left, and it is put off. Milestone 3 is built: steps 1 to 13 are done, and only the hour of random programs of step 14 is left, which closes step 11 of milestone 2 as well. This page is updated after every step.
+**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestones 2 and 3 are built and reviewed too. The hour of random programs that was left in both is done once, at the end of the project ([decision 20](decisions.md)). **Next: milestone 4**, exceptions, lambdas and hash maps; [its plan](milestone-4.md) is written, and nothing of it is built. This page is updated after every step.
 
 ## Milestone 1
 
@@ -59,7 +59,11 @@ The [plan](milestone-3.md) is written, with new measurements of lists and inner 
 | 11 Speed | done: [speed.md](speed.md). Of 21 benchmarks we are faster than TeaVM on 17, level on Digits and Sieve, 10% slower on Mandelbrot, and slower on PrintDoubles, where TeaVM's output is wrong. New objects are mostly made without a call, which made programs with many small objects 10 to 25% faster. First compilation of 4.8 KB: 7.1 ms (target 9), later ones 1.7 (target 3). Compiler 441 KB. After the change, 4,200 random programs of `objects.py`, whose classes now also have such constructors, 3,450 with nested classes and 3,000 with generics ran like the JDK; 8 gave another first error or another number in the name of an anonymous class; one of those is fixed (a block in an interface is an error of the parser), the others are of the kinds under "Known problems" |
 | 12 Review | done: two reviewers who did not write the code tried about 1,450 programs and reported 7 kinds of differences; one more came from the random programs run after it. The two worst gave modules that did not load: a constructor that stores a box in a field of a basic type (new since step 11), and `Objects.requireNonNull` in a program where nothing else can fail. A valid program was refused: calls through a type variable whose bound has a wildcard, such as `T extends List<? super Integer>`. The others: private members through a type variable were accepted; the place of an error about a supertype with type arguments; `new <T>C<>()`; code after a constant condition (`if (3 < 0)`), where `javac` misses an error. All are fixed, each with a test (48 more small programs, 4 programs in `tests/`), except two rare forms under "Known problems". Constructors in the random programs now also convert what they store, which finds the first bug at once |
 | 13 API list, docs | done: `tools/api` writes [api.md](api.md), the list of all 41 classes and 962 members that programs can use, and compares each with the JDK's by reflection: types, bounds, `static`, `final`, `abstract`, `protected`, supertypes and the values of constants. All are the same; it found that `Collections` has to be `final`. `tools/check` runs it. The design and the README say what was built |
-| 14 An hour of random programs | waits for Abdullah's word |
+| 14 An hour of random programs | moved to the end of the project ([decision 20](decisions.md)) |
+
+## Milestone 4
+
+The [plan](milestone-4.md) is written. Step 1 is next.
 
 ## Done before
 
@@ -89,7 +93,7 @@ The [plan](milestone-3.md) is written, with new measurements of lists and inner 
 - A static class or interface between a local class with captured variables and the place that creates it: `javac` writes a class that the JVM refuses. We report `local.cant.be.inst.static`.
 - A cast or a type parameter with several types that starts with `Object`, as in `T extends Object & I`: `javac` does not check a wrong object at once, and the JVM throws an `IncompatibleClassChangeError` at the first call of a method of `I`. We throw the `ClassCastException` earlier.
 - `t.new Q()` for a private inner class `Q` of the bound of `t`'s type variable is accepted; `javac` refuses it. A `switch` on a variable of type `T extends String` without a constant is "not supported yet".
-- `X.class` is "not supported yet", and no step of the plan has it.
+- `X.class` is "not supported yet"; it belongs to milestone 6.
 - `"b" == null ? x : y`: `javac` leaves out the first part, and then a message about null can name more than ours.
 - A value whose type is a mix of several, such as `x ? a : b` for two classes with a common interface, is "not supported yet" where that mix matters.
 - An array above about 1 GB, or a text above 536 million characters, ends with `OutOfMemoryError: Java heap space`. The JDK may still have room.
