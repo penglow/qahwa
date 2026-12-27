@@ -32,6 +32,9 @@ BOX = {**{t: t.capitalize() for t in TYPES}, "int": "Integer", "char": "Characte
 THROWN = [
     "static class Oops extends RuntimeException { int n; Oops(int n) { super(n < 3 ? null : \"oops \" + n); this.n = n; } }",
     "static class Bad extends Exception { Bad(int n) { super(\"bad\", n < 5 ? null : new Oops(n)); } public String getMessage() { return super.getMessage() + 1; } }",
+    "static class Held implements AutoCloseable { int n; Held(int n) { this.n = n; System.out.println(\"open \" + n); if (n % 7 == 5) throw new Oops(n); }",
+    "    public void close() { System.out.println(\"close \" + n); if (n % 3 == 0) throw new Oops(n); } }",
+    "static Held held(int n) { return n % 4 == 0 ? null : new Held(n); }",
 ]
 ANY = "?"  # a number whose type the generator does not work out
 
@@ -540,13 +543,26 @@ class Program:
         kind = "Bad" if checked else "Oops" if self.chance(0.4) else None
         if kind:
             body.append(f"if ({self.boolean(inner, 1)[0]}) throw new Main.{kind}({r.randrange(9)});")
-        lines += ["try {", *("    " + l for l in body)]
+        head = "try {"
+        if self.chance(0.35):
+            items = []
+            for _ in range(r.randint(1, 3)):
+                if self.chance(0.15):
+                    held = self.fresh("r")
+                    lines.append(f"{r.choice(['', 'final '])}Main.Held {held} = {r.choice(['null', f'new Main.Held({r.randrange(9)})'])};")
+                    items.append(held)
+                else:
+                    items.append(f"Main.Held {self.fresh('r')} = " + r.choice(["new Main.Held({})", "new Main.Held({})", "Main.held({})"]).format(self.fit(self.expr(scope, 1, "int"), "int")[0]))
+            head = f"try ({r.choice(['; ', ';' + chr(10) + '        ']).join(items)}) {{"
+            if not checked and self.chance(0.2):
+                caught, last = [], False
+        lines += [*head.split(chr(10)), *("    " + l for l in body)]
         self.trying -= 1
         if len(caught) > 1 and caught[1] == "ArithmeticException" and self.chance(0.5):
             caught[:2] = [" | ".join(caught[:2])]
         for type in caught:
             name = self.fresh("x")
-            body = [r.choice(["System.out.println({});", "System.out.println({}.getMessage());", "{}.printStackTrace();"]).format(name)] if self.chance(0.7) else []
+            body = [r.choice(["System.out.println({});", "System.out.println({}.getMessage());", "{}.printStackTrace();", "System.out.println({}.getSuppressed().length);"]).format(name)] if self.chance(0.7) else []
             body += self.block(dict(scope), depth - 1, r.randrange(3))
             if late and self.chance(0.7):
                 body.append(f"{late} = {r.randrange(9)};")
