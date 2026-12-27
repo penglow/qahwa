@@ -1001,7 +1001,8 @@ impl Checker<'_, '_> {
         let place = (self.env.init || self.env.ctor) && v.class == self.env.class && (v.flags & STAT != 0) == self.env.stat;
         let blank = v.flags & HAS_INIT == 0 && if s & FIELD == 0 { v.code == self.env.code } else { own && place };
         if v.flags & FIN != 0 && !blank {
-            self.error_at(E::AssignFinal, n);
+            let resource = s & FIELD == 0 && v.flags & RESOURCE != 0;
+            self.error_at(if resource { E::ResourceAssigned } else { E::AssignFinal }, n);
         }
         t
     }

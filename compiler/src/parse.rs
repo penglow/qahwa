@@ -924,8 +924,14 @@ impl P<'_> {
         self.bump();
         loop {
             self.annotations();
+            let first = self.b.len();
             self.leaf(TyName);
-            self.dotted();
+            self.want(IDENT);
+            while self.eat(DOT) {
+                let name = self.i;
+                self.want(IDENT);
+                self.node(TyQual, name, first)
+            }
             if !self.eat(COMMA) {
                 break;
             }
@@ -1416,17 +1422,22 @@ impl P<'_> {
         let mut complete = false;
         if self.eat(LPAREN) {
             complete = true;
-            while self.k != RPAREN && self.k != EOF {
+            while self.k != EOF {
                 let r = self.b.len();
                 let rt = self.i;
-                if self.k == FINAL || self.k == AT || self.k == IDENT && self.declares() {
+                if self.k == FINAL || self.k == AT || (self.k == IDENT || self.flag(PRIM)) && self.declares() {
                     self.modifiers();
                     self.local_var(r);
                 } else {
-                    self.expr()
+                    self.expr();
+                    let e = self.b.len() - 1;
+                    if !matches!(self.b.kind(e), Name | FieldGet) || self.b.open_paren(e).is_some() {
+                        let at = self.b.open_paren(e).unwrap_or(place(&self.b, e));
+                        self.stop(E::ResourceVariable, self.t.pos(at))
+                    }
                 }
                 self.node(Resource, rt, r);
-                if !self.eat(SEMI) {
+                if !self.eat(SEMI) || self.k == RPAREN {
                     break;
                 }
             }

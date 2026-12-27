@@ -116,11 +116,17 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
                     let mut shape = Vec::new();
                     number(&mut shape, (x.flags as u64) << 3 | (METHOD | if has { CODE } else { 0 }) as u64);
                     number(&mut shape, names.ty(c, ret) as u64);
-                    number(&mut shape, ((params.1 - params.0) << 1 | !x.vars.is_empty() as usize) as u64);
+                    number(&mut shape, ((params.1 - params.0) << 2 | (!x.throws.is_empty() as usize) << 1 | !x.vars.is_empty() as usize) as u64);
                     if !x.vars.is_empty() {
                         number(&mut shape, x.vars.len() as u64)
                     }
                     for t in &c.params[params.0..params.1] {
+                        number(&mut shape, names.ty(c, *t) as u64)
+                    }
+                    if !x.throws.is_empty() {
+                        number(&mut shape, x.throws.len() as u64)
+                    }
+                    for t in &x.throws {
                         number(&mut shape, names.ty(c, *t) as u64)
                     }
                     shapes.push((head.len(), shape));
@@ -727,6 +733,27 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
             Throw => {
                 self.op(O_THROW);
                 self.code(n - 1)
+            }
+            Try => {
+                self.op(O_TRY);
+                let last = c.kind(n - 1) == Finally;
+                self.number((kids.len() - 1 - last as usize) << 1 | last as usize);
+                for &k in &kids {
+                    match c.kind(k) {
+                        Block => self.code(k),
+                        Catch => {
+                            let p = c.p.tree.before(k - 1);
+                            assert!(c.kind(p - 1) != TyUnion, "the stored form has no `catch` for several types yet");
+                            let l = &c.locals[c.sym[p] as usize];
+                            self.first_local.get_or_insert(c.sym[p]);
+                            self.name(l.name);
+                            self.ty(l.ty);
+                            self.code(k - 1)
+                        }
+                        Finally => self.code(k - 1),
+                        _ => panic!("the stored form has no resources yet"),
+                    }
+                }
             }
             ReturnVoid => self.op(O_LEAVE),
             Switch => {

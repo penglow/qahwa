@@ -51,6 +51,9 @@ pub const LATER: u16 = 4096;
 /// Of local variables: a class in the method uses it, and it gets a value more than once.
 pub const HELD: u16 = 8192;
 pub const CHANGED: u16 = 16384;
+/// Of local variables: that of a `catch` for several types, and that of a resource.
+pub const UNION: u16 = ABS;
+pub const RESOURCE: u16 = FACE;
 
 // Marks of nodes.
 /// The value goes into a box, or comes out of one, where it is used.
@@ -384,6 +387,10 @@ pub struct Checker<'p, 'a> {
     pub lowered: Vec<(E, u32)>,
     /// The names that stand for a local variable of a method around the class.
     pub held: Vec<usize>,
+    /// The variables that a `try` closes although it does not declare them.
+    pub closed: Vec<usize>,
+    /// What the calls and `new` can throw whose method says it with a type parameter, in the order of the nodes.
+    pub thrown: Vec<(usize, Vec<Ty>)>,
     /// Those `new C<>(...) { ... }` whose type arguments are not known yet.
     pub pending: Vec<usize>,
     /// The anonymous classes that `javac` numbers last of those in the arguments that were just checked.
@@ -469,6 +476,8 @@ impl<'p, 'a> Checker<'p, 'a> {
             levels: Vec::new(),
             lowered: Vec::new(),
             held: Vec::new(),
+            closed: Vec::new(),
+            thrown: Vec::new(),
             pending: Vec::new(),
             postponed: Vec::new(),
             order: Order::Same,
@@ -956,6 +965,19 @@ impl<'p, 'a> Checker<'p, 'a> {
             self.validate_parts(self.classes[class as usize].node, &[TypeParams, Extends, Implements])
         }
         self.owes(class);
+        if self.above[class as usize].contains(&self.throwable) && !self.classes[class as usize].params.is_empty() {
+            let node = self.classes[class as usize].node;
+            let above = if self.kind(node) == Body {
+                Some(self.p.tree.before(self.args_of(node + 1)))
+            } else {
+                let mut parts = Vec::new();
+                self.p.tree.children(node, &mut parts);
+                parts.into_iter().find(|n| self.kind(*n) == Extends).map(|n| n - 1)
+            };
+            if let Some(n) = above {
+                self.error(E::GenericThrowable, self.type_place(n));
+            }
+        }
         let members = self.classes[class as usize].members;
         // A constructor that nobody wrote is the last member here, but the first for `javac`.
         if let Some(&Member::Method(m)) = self.members[members.0..members.1].last()
@@ -1152,7 +1174,12 @@ impl<'p, 'a> Checker<'p, 'a> {
             self.overrides(m)
         }
         if written {
-            self.validate_parts(node, &[Params, TypeParams, TyArgs, TyArray, TyQual])
+            self.validate_parts(node, &[Params, TypeParams, TyArgs, TyArray, TyQual]);
+            for (n, t) in self.throws_of(node).into_iter().zip(self.methods[m as usize].throws.clone()) {
+                if t != ERR && !self.throwable(t) {
+                    self.error(E::Incompatible, self.type_place(n));
+                }
+            }
         }
         if !ctor {
             if !self.classes[class as usize].library {
@@ -1213,6 +1240,18 @@ impl<'p, 'a> Checker<'p, 'a> {
         if bytes > 65535 {
             self.error(E::LimitCode, self.tok(node));
         }
+    }
+    /// The types after `throws` in the declaration `node` of a method.
+    pub fn throws_of(&mut self, node: usize) -> Vec<usize> {
+        let mut all = Vec::new();
+        let (from, to) = self.open(node);
+        for i in from..to {
+            if self.kind(self.kids[i]) == Throws {
+                self.p.tree.children(self.kids[i], &mut all)
+            }
+        }
+        self.done(from);
+        all
     }
     /// The body of a constructor. Its `this(...)` or `super(...)` can only be one of the statements.
     fn constructor(&mut self, m: u32, body: usize) {
@@ -1472,12 +1511,10 @@ impl<'p, 'a> Checker<'p, 'a> {
             Throw => {
                 let t = self.known(n - 1);
                 if t != ERR && !self.throwable(t) {
-                    self.error_before(E::Incompatible, n - 1)
-                } else if self.checked(t) && !self.classes[self.env.class as usize].library {
-                    self.todo("checked exceptions", n);
+                    self.error(E::Incompatible, self.tok(n));
                 }
             }
-            Try => _ = self.todo("exceptions", n),
+            Try => self.try_stmt(n),
             ForEach => {
                 let depth = self.env.scope.len();
                 let (from, _) = self.open(n);
@@ -1539,6 +1576,99 @@ impl<'p, 'a> Checker<'p, 'a> {
             }
             _ => _ = self.todo("this statement", n),
         }
+    }
+    fn try_stmt(&mut self, n: usize) {
+        let depth = self.env.scope.len();
+        let (from, to) = self.open(n);
+        for i in from..to {
+            let k = self.kids[i];
+            match self.kind(k) {
+                Resource => self.resource(k, k - 1),
+                Block => {
+                    self.stmt(k);
+                    self.leave(depth)
+                }
+                Catch => {
+                    self.catch_param(self.p.tree.before(k - 1));
+                    self.stmt(k - 1);
+                    self.leave(depth)
+                }
+                _ => self.stmt(k - 1),
+            }
+        }
+        self.done(from)
+    }
+    fn resource(&mut self, resource: usize, n: usize) {
+        let closeable = self.library_class(self.words.lang, "AutoCloseable");
+        let closeable = self.classes[closeable as usize].ty;
+        if self.kind(n) == LocalVar {
+            self.local_var(n);
+            let v = &mut self.locals[self.sym[n - 1] as usize];
+            v.flags |= FIN | RESOURCE;
+            let t = v.ty;
+            if t != ERR && !self.assignable(t, closeable) {
+                self.error(E::Incompatible, self.tok(n - 1));
+            } else if t != ERR {
+                self.closes(resource, t)
+            }
+            return;
+        }
+        let t = self.known(n);
+        if t == ERR {
+            return;
+        }
+        if !self.assignable(t, closeable) {
+            self.error_at(E::Incompatible, n);
+            return;
+        }
+        self.closes(resource, t);
+        let v = self.sym[n];
+        if v != NONE && v & FIELD == 0 {
+            self.locals[v as usize].flags |= HELD
+        }
+        self.closed.push(n)
+    }
+    /// The variable of a `catch`, for one type or for several.
+    fn catch_param(&mut self, p: usize) {
+        let (from, to) = self.open(p);
+        let fin = self.kind(self.kids[from]) == Mods && self.modifiers(self.tok(self.kids[from])) >> FINAL & 1 != 0;
+        let last = self.kids[to - 1];
+        self.done(from);
+        if self.kind(last) != TyUnion {
+            let t = self.type_of(last);
+            let id = self.local(p, t, PARAM | if fin { FIN } else { HELD });
+            self.locals[id as usize].ty = self.caught_type(last, t);
+            return;
+        }
+        let mut all: Vec<Ty> = Vec::new();
+        let (from, to) = self.open(last);
+        for i in from..to {
+            let n = self.kids[i];
+            let t = self.type_of(n);
+            let t = self.caught_type(n, t);
+            if t != ERR {
+                if all.clone().into_iter().any(|u| self.assignable(t, u) || self.assignable(u, t)) {
+                    self.error(E::CatchRelated, self.type_place(n));
+                }
+                all.push(t)
+            }
+        }
+        self.done(from);
+        let t = self.common_type(&all);
+        self.local(p, t, PARAM | FIN | UNION);
+    }
+    /// Checks the type at `n` of a `catch` or `throws`, and notes it for the code.
+    fn caught_type(&mut self, n: usize, t: Ty) -> Ty {
+        self.ty[n] = if t == ERR {
+            ERR
+        } else if primitive(t) || matches!(self.types[t as usize], Kind::Array(_)) || matches!(self.types[t as usize], Kind::Var(_)) {
+            self.error(E::TypeNeeded, self.type_place(n))
+        } else if !self.throwable(t) {
+            self.error(E::Incompatible, self.type_place(n))
+        } else {
+            t
+        };
+        self.ty[n]
     }
     fn jump(&mut self, kind: JumpKind, label: u32, node: usize) {
         self.env.jumps.push(Jump { kind, label, node })

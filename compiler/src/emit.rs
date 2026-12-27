@@ -1,6 +1,7 @@
 //! The checked tree to WebAssembly. Java's control flow is structured, so every statement becomes blocks
 //! and branches directly.
 use crate::check::*;
+use crate::exceptions::{Exit, Guard, Regions};
 use crate::fold::*;
 use crate::link::{Func, Links, Need, may_throw, static_code, triggers};
 use crate::literal::Value;
@@ -15,7 +16,8 @@ use alloc::vec::Vec;
 
 /// Where string constants start; the library's fixed buffers are below.
 pub const CONSTANTS: u32 = 8360;
-/// Imports: `write(stream, at, count)`, and for stack traces `trace()` and `frames(trace, class, at, room)`.
+/// Imports: `write(stream, at, count)`, and for stack traces `trace()` and `frames(trace, class, at, room)`. The last
+/// one can be `exit(status)`.
 pub const WRITE: u32 = 0;
 pub const TRACE: u32 = 1;
 pub const FRAMES: u32 = 2;
@@ -41,9 +43,9 @@ fn is_complex(k: u8) -> bool {
 
 /// A place that `break`, `continue` and `yield` can jump to, as the depth of its block.
 pub struct Target {
-    node: usize,
-    end: u32,
-    again: u32,
+    pub node: usize,
+    pub end: u32,
+    pub again: u32,
 }
 /// Things numbered while code is written, because only code that is written needs them.
 #[derive(Default)]
@@ -52,7 +54,7 @@ pub struct Shared {
     pub globals: List,
     /// The global of a static field, or the place of another one in its struct.
     pub field: Vec<u32>,
-    /// Whether a class has started its initializers, by class.
+    /// By class: 1 before its initializers run, 2 if they failed, else 0.
     started: Vec<u32>,
     /// The texts of constants and messages, where each is, and the global of its `String`.
     pub constants: Names,
@@ -80,7 +82,7 @@ pub struct Emitter<'c, 'p, 'a> {
     pub c: &'c mut Checker<'p, 'a>,
     pub l: &'c mut Links,
     pub s: Shared,
-    imports: u32,
+    pub imports: u32,
 
     // The function being written.
     pub code: Vec<u8>,
@@ -112,11 +114,14 @@ pub struct Emitter<'c, 'p, 'a> {
     /// The local with `this`.
     pub this: u32,
     /// Whether the function gives `this` back, because it is a `new`.
-    creates: bool,
+    pub creates: bool,
     /// How many places the JVM would use for the variables so far. Its messages name some by number.
     pub places: u32,
     /// The ways out of the function by a failure, and the token whose line each reports.
     pub cold: Vec<(Cold, usize)>,
+    pub regions: Regions,
+    /// Those with a `finally` that the code is in.
+    pub guards: Vec<Guard>,
     /// The result type of the method.
     ret: Ty,
     /// The token whose line a failure is reported at.
@@ -145,7 +150,7 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         ..Shared::default()
     };
     s.types.lowest = l.lowest.clone();
-    let imports = if l.throws { 3 } else { 1 };
+    let imports = if l.throws { 3 } else { 1 } + l.exits as u32;
     let mut e = Emitter {
         c,
         l,
@@ -171,6 +176,8 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         creates: false,
         places: 0,
         cold: Vec::new(),
+        regions: Regions::default(),
+        guards: Vec::new(),
         ret: T_VOID,
         mark: 0,
         sites: Vec::new(),
@@ -196,8 +203,9 @@ impl Emitter<'_, '_, '_> {
             ("write", &[I32, I32, I32][..], &[][..]),
             ("trace", &[], &[EXTERNREF]),
             ("frames", &[EXTERNREF, I32, I32, I32], &[I32]),
+            ("exit", &[I32], &[]),
         ] {
-            if imports.count < self.imports {
+            if n == "write" || (if n == "exit" { self.l.exits } else { self.l.throws }) {
                 imports.next();
                 name(&mut imports.bytes, b"host");
                 name(&mut imports.bytes, n.as_bytes());
@@ -211,7 +219,14 @@ impl Emitter<'_, '_, '_> {
         let mut starts = Vec::new();
         let mut sites = Vec::new();
         for i in 0..self.l.funcs.len() {
-            let (params, results) = self.function(self.l.funcs[i]);
+            self.regions.known.clear();
+            let values = self.s.values.len();
+            let (mut params, mut results) = self.function(self.l.funcs[i]);
+            if self.regions.found.iter().any(|n| *n > 0) {
+                self.regions.known = core::mem::take(&mut self.regions.found);
+                self.s.values.truncate(values);
+                (params, results) = self.function(self.l.funcs[i])
+            }
             let t = self.s.types.function(&params, &results);
             functions.next();
             unsigned(&mut functions.bytes, t);
@@ -555,12 +570,12 @@ impl Emitter<'_, '_, '_> {
     }
     fn started(&mut self, class: u32) -> u32 {
         if self.s.started[class as usize] == NONE {
-            self.s.started[class as usize] = self.global(I32, None)
+            self.s.started[class as usize] = self.global(I32, Some(Value::Int(1)))
         }
         self.s.started[class as usize]
     }
     /// The type of what is thrown.
-    fn thrown(&mut self) -> W {
+    pub fn thrown(&mut self) -> W {
         self.wasm(self.c.classes[self.c.throwable as usize].ty)
     }
     /// Runs the static initializers of another class if this is its first use.
@@ -569,7 +584,6 @@ impl Emitter<'_, '_, '_> {
         if f != NONE && class != self.class {
             let g = self.started(class);
             self.arg(GLOBAL_GET, g);
-            self.op(I32_EQZ);
             self.open(IF, EMPTY);
             self.call(f);
             self.end();
@@ -586,6 +600,8 @@ impl Emitter<'_, '_, '_> {
         self.scope.clear();
         self.sites.clear();
         self.cold.clear();
+        self.regions.found.clear();
+        self.regions.base = 0;
         self.solid.clear();
         self.counts.clear();
         (self.last_set.1, self.last_rest.1) = (usize::MAX, usize::MAX);
@@ -681,22 +697,37 @@ impl Emitter<'_, '_, '_> {
             }
             Func::First(class) => {
                 let g = self.started(class);
-                self.int(1);
+                let name = self.c.full_name(class);
+                let name = self.text_address(&name).0 as i32;
+                if self.l.throws {
+                    self.arg(GLOBAL_GET, g);
+                    self.int(2);
+                    self.op(I32_EQ);
+                    self.open(IF, EMPTY);
+                    self.int(name);
+                    self.needed(Need::Again);
+                    self.end()
+                }
+                self.int(0);
                 self.arg(GLOBAL_SET, g);
+                if self.l.throws {
+                    self.catch()
+                }
                 for t in triggers(self.c, class) {
                     self.first_use(t)
                 }
                 let code = self.l.find(Func::Static(class));
-                if code == NONE {
-                } else if self.l.throws {
-                    self.catch();
-                    self.call(code);
+                if code != NONE {
+                    self.call(code)
+                }
+                if self.l.throws {
                     self.end();
                     self.op(RETURN);
                     self.end();
-                    self.needed(Need::Start);
-                } else {
-                    self.call(code)
+                    self.int(2);
+                    self.arg(GLOBAL_SET, g);
+                    self.int(name);
+                    self.needed(Need::Start)
                 }
             }
             Func::Test(t) => {
@@ -859,7 +890,7 @@ impl Emitter<'_, '_, '_> {
         }
     }
     /// Opens a block that ends with what was thrown, and in it one for the code that may throw.
-    fn catch(&mut self) {
+    pub fn catch(&mut self) {
         let thrown = self.thrown();
         self.open(BLOCK, thrown);
         // One handler, for our tag, that goes to the block around it.
@@ -937,11 +968,6 @@ impl Emitter<'_, '_, '_> {
     }
     pub fn target(&mut self, node: usize, end: u32, again: u32) {
         self.targets.push(Target { node, end, again })
-    }
-    fn jump(&mut self, node: usize, again: bool) {
-        if let Some(t) = self.targets.iter().rev().find(|t| t.node == node) {
-            self.br(BR, if again { t.again } else { t.end })
-        }
     }
     /// A constant condition.
     pub fn known(&self, n: usize) -> Option<bool> {
@@ -1047,19 +1073,16 @@ impl Emitter<'_, '_, '_> {
                 self.targets.pop();
             }
             Switch => self.switch(n, T_VOID),
-            Break | Continue => self.jump(self.c.sym[n] as usize, k == Continue),
+            Break | Continue => self.exit(Exit::Jump(self.c.sym[n] as usize, k == Continue), None),
             Yield => self.give_result(self.c.sym[n] as usize, n - 1),
             Return => {
                 self.value_as(n - 1, self.ret);
-                self.op(RETURN);
+                let w = self.wasm(self.ret);
+                self.exit(Exit::Return, Some(w))
             }
             Throw => self.throw(n - 1),
-            ReturnVoid => {
-                if self.creates {
-                    self.arg(LOCAL_GET, self.this)
-                }
-                self.op(RETURN)
-            }
+            ReturnVoid => self.exit(Exit::Return, None),
+            Try => self.try_stat(n),
             ForEach => self.for_each(n),
             _ => {}
         }
@@ -1067,7 +1090,8 @@ impl Emitter<'_, '_, '_> {
     fn give_result(&mut self, switch: usize, n: usize) {
         let to = if self.switch_ty.0 == switch { self.switch_ty.1 } else { self.c.ty[switch] };
         self.value_as(n, to);
-        self.jump(switch, false);
+        let w = self.wasm(to);
+        self.exit(Exit::Jump(switch, false), Some(w));
     }
     pub fn new_local(&mut self, i: usize, ty: Ty) {
         let w = self.wasm(ty);

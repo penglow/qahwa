@@ -13,7 +13,22 @@ use core::cmp::Reverse;
 
 pub fn class(c: &mut Checker, class: u32) {
     alive(c, class);
-    assigned(c, class);
+    let mut all = assigned(c, class);
+    crate::thrown::class(c, class);
+    // At last, the variables that a class uses inside a method, and resources.
+    let changed = |c: &Checker, n: usize| c.sym[n] != NONE && c.var(c.sym[n]).flags & CHANGED != 0;
+    all.extend(core::mem::take(&mut c.held).into_iter().filter(|n| changed(c, *n)).map(|n| (n, true)));
+    for n in core::mem::take(&mut c.closed) {
+        let s = c.sym[n];
+        if s != NONE && c.var(s).flags & FIN == 0 && (s & FIELD != 0 || changed(c, n)) {
+            all.push((n, false))
+        }
+    }
+    // In order. The library's `sort` would add 3 KB to the compiler.
+    let mut all: BinaryHeap<_> = all.into_iter().map(Reverse).collect();
+    while let Some(Reverse((n, held))) = all.pop() {
+        c.error_at(if held { E::NotFinal } else { E::ResourceNotFinal }, n);
+    }
 }
 fn members(c: &Checker, class: u32) -> Vec<Member> {
     let (from, to) = c.classes[class as usize].members;
@@ -42,7 +57,8 @@ fn alive(c: &mut Checker, class: u32) {
         a.method(*m)
     }
 }
-fn assigned(c: &mut Checker, class: u32) {
+/// Returns where a class gives a variable of the method around it a value.
+fn assigned(c: &mut Checker, class: u32) -> Vec<(usize, bool)> {
     let mut a = Assigned {
         c,
         state: Vec::new(),
@@ -56,20 +72,10 @@ fn assigned(c: &mut Checker, class: u32) {
         width: 0,
         sees: true,
         written: Vec::new(),
+        tried: Vec::new(),
     };
     a.class(class);
-    // At last, the variables that a class uses inside a method.
-    let mut all = core::mem::take(&mut a.written);
-    all.extend(
-        core::mem::take(&mut c.held)
-            .into_iter()
-            .filter(|n| c.sym[*n] != NONE && c.var(c.sym[*n]).flags & CHANGED != 0),
-    );
-    // In order. The library's `sort` would add 3 KB to the compiler.
-    let mut all: BinaryHeap<_> = all.into_iter().map(Reverse).collect();
-    while let Some(Reverse(n)) = all.pop() {
-        c.error_at(E::NotFinal, n);
-    }
+    a.written.into_iter().map(|n| (n, true)).collect()
 }
 
 fn is_static(c: &Checker, f: u32) -> bool {
@@ -206,6 +212,7 @@ impl Alive<'_, '_, '_> {
                 self.arrive();
             }
             Switch => self.switch(n),
+            Try => self.tries(n),
             Break | Continue => {
                 self.reach(self.c.sym[n] as usize, k == Continue);
                 self.alive = Life::No;
@@ -307,6 +314,38 @@ impl Alive<'_, '_, '_> {
         }
         self.arrive();
     }
+    fn tries(&mut self, n: usize) {
+        let kids = children(self.c, n);
+        let before = self.targets.clone();
+        let mut end = Life::No;
+        for &k in &kids {
+            match self.c.kind(k) {
+                Resource => self.expr(k),
+                Finally => {}
+                _ => {
+                    if self.c.kind(k) == Catch {
+                        self.alive = Life::Yes
+                    }
+                    self.stat(if self.c.kind(k) == Catch { k - 1 } else { k });
+                    end = end.or(self.alive)
+                }
+            }
+        }
+        if self.c.kind(n - 1) == Finally {
+            let jumps = core::mem::replace(&mut self.targets, before);
+            self.alive = Life::Yes;
+            self.stat(n - 2);
+            if self.alive == Life::No {
+                // Then nothing that was on its way before gets there.
+                self.c.sym[n] = 0;
+                return;
+            }
+            for (t, j) in self.targets.iter_mut().zip(jumps) {
+                (t.1, t.2) = (t.1 | j.1, t.2 | j.2)
+            }
+        }
+        self.alive = end
+    }
     /// Only switch expressions and classes hold statements; everything else in an expression is passed over.
     fn expr(&mut self, n: usize) {
         let first = n + 1 - self.c.p.tree.size(n);
@@ -362,6 +401,8 @@ struct Assigned<'c, 'p, 'a> {
     width: u32,
     /// Where a class gives a variable of the method around it a value.
     written: Vec<usize>,
+    /// The second bits as they are at the worst place since the innermost `try`: a `catch` can start anywhere.
+    tried: Vec<u64>,
 }
 impl Assigned<'_, '_, '_> {
     fn class(&mut self, class: u32) {
@@ -387,12 +428,13 @@ impl Assigned<'_, '_, '_> {
         let outside = core::mem::replace(&mut self.outside, state.clone());
         let around = (self.base, self.width, self.fields, self.again, self.sees);
         self.sees &= self.c.classes[class as usize].name == self.c.words.empty;
+        let tried = core::mem::take(&mut self.tried);
         let (first, exits, targets) = (core::mem::take(&mut self.first), core::mem::take(&mut self.exits), core::mem::take(&mut self.targets));
         (self.base, self.again) = (self.width, false);
         self.class(class);
         (self.base, self.width, self.fields, self.again, self.sees) = around;
         (self.first, self.exits, self.targets) = (first, exits, targets);
-        (self.outside, self.state) = (outside, state);
+        (self.outside, self.state, self.tried) = (outside, state, tried);
     }
     /// Gives every variable declared below `n` a place, and starts with an empty state.
     fn places(&mut self, n: usize, mut next: u32) -> u32 {
@@ -569,11 +611,16 @@ impl Assigned<'_, '_, '_> {
         let bit = 1 << (slot % 64);
         let w = &mut self.state[slot as usize / 64];
         let free = w[1] & bit != 0;
+        if w[0] & bit == 0
+            && let Some(t) = self.tried.get_mut(slot as usize / 64)
+        {
+            *t &= !bit
+        }
         w[0] |= bit;
         w[1] &= !bit;
         if flags & FIN != 0 {
             if flags & PARAM != 0 {
-                self.c.error(E::FinalParameter, tok);
+                self.c.error(if flags & UNION != 0 { E::CatchAssigned } else { E::FinalParameter }, tok);
             } else if !free {
                 self.c.error(if self.again { E::AssignedInLoop } else { E::AssignedTwice }, tok);
             }
@@ -638,6 +685,7 @@ impl Assigned<'_, '_, '_> {
                 self.arrive();
             }
             Switch => _ = self.switch(n),
+            Try => self.tries(n),
             Break | Continue => {
                 let to = self.c.sym[n] as usize;
                 if let Some(t) = self.targets.iter_mut().rev().find(|t| t.node == to) {
@@ -658,6 +706,93 @@ impl Assigned<'_, '_, '_> {
             LocalClass => self.nested(self.c.sym[n - 1]),
             Body => self.nested(self.c.sym[n]),
             _ => {}
+        }
+    }
+    fn tries(&mut self, n: usize) {
+        let kids = children(self.c, n);
+        let last = self.c.kind(n - 1) == Finally;
+        let start = self.state.clone();
+        let tried = core::mem::replace(&mut self.tried, start.iter().map(|w| w[1]).collect());
+        // With a `finally`, what leaves the statement is kept apart until that has run.
+        let full = self.full();
+        let mut jumps = Vec::new();
+        let exits = self.exits.len();
+        if last {
+            for t in &mut self.targets {
+                let when = t
+                    .when
+                    .as_mut()
+                    .map(|(a, b)| (core::mem::replace(a, full.clone()), core::mem::replace(b, full.clone())));
+                jumps.push((core::mem::replace(&mut t.end, full.clone()), core::mem::replace(&mut t.again, full.clone()), when))
+            }
+        }
+        let mut end = full.clone();
+        let mut caught = None;
+        for &k in &kids {
+            match self.c.kind(k) {
+                Resource if self.c.kind(k - 1) == LocalVar => self.stat(k - 1),
+                Resource => self.expr(k - 1),
+                Finally => {}
+                kind => {
+                    if kind == Catch {
+                        let free = caught.get_or_insert_with(|| self.tried.clone());
+                        self.state = start.iter().zip(free).map(|(w, t)| [w[0], *t]).collect();
+                        let v = &self.c.locals[self.c.sym[self.c.p.tree.before(k - 1)] as usize];
+                        let (slot, bit) = (v.slot as usize / 64, 1 << (v.slot % 64));
+                        self.state[slot][0] |= bit;
+                        self.state[slot][1] &= !bit;
+                        self.stat(k - 1)
+                    } else {
+                        self.stat(k);
+                        for (t, w) in self.tried.iter_mut().zip(&self.state) {
+                            *t &= w[1]
+                        }
+                    }
+                    meet(&mut end, &self.state)
+                }
+            }
+        }
+        if last {
+            let mut left = self.exits.split_off(exits);
+            for (t, (end, again, when)) in self.targets.iter_mut().zip(&mut jumps) {
+                core::mem::swap(&mut t.end, end);
+                core::mem::swap(&mut t.again, again);
+                core::mem::swap(&mut t.when, when)
+            }
+            self.state = start.iter().zip(&self.tried).map(|(w, t)| [w[0], *t]).collect();
+            self.stat(n - 2);
+            if self.c.sym[n] == NONE {
+                let done = self.state.clone();
+                let after = |s: &mut State| {
+                    for (w, d) in s.iter_mut().zip(&done) {
+                        *w = [w[0] | d[0], w[1] & d[1]]
+                    }
+                };
+                let join = |to: &mut State, mut from: State| {
+                    if from != full {
+                        after(&mut from);
+                        meet(to, &from)
+                    }
+                };
+                for (t, (end, again, when)) in self.targets.iter_mut().zip(jumps) {
+                    join(&mut t.end, end);
+                    join(&mut t.again, again);
+                    if let (Some(to), Some(from)) = (&mut t.when, when) {
+                        join(&mut to.0, from.0);
+                        join(&mut to.1, from.1)
+                    }
+                }
+                left.iter_mut().for_each(|e| after(&mut e.0));
+                self.exits.extend(left);
+                after(&mut end);
+                self.state = end
+            }
+        } else {
+            self.state = end
+        }
+        let inside = core::mem::replace(&mut self.tried, tried);
+        for ((t, i), w) in self.tried.iter_mut().zip(inside).zip(&self.state) {
+            *t &= i & w[1]
         }
     }
     fn declare(&mut self, v: usize) {

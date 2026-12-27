@@ -44,7 +44,7 @@ ops! {
     O_LINE 1;
     // Statements. An expression in the place of one is a statement too.
     O_BLOCK 1; O_VAR 1; O_VAR_SET 1; O_VAR_CONST 1; O_VARS 1;
-    O_IF 1; O_IF_ELSE 1; O_WHILE 1; O_DO 1; O_FOR 1; O_EACH 1; O_LABEL 1; O_THROW 1;
+    O_IF 1; O_IF_ELSE 1; O_WHILE 1; O_DO 1; O_FOR 1; O_EACH 1; O_LABEL 1; O_THROW 1; O_TRY 1;
     O_BREAK 1; O_CONTINUE 1; O_YIELD 1; O_RETURN 1; O_LEAVE 1; O_SWITCH 1; O_DEFAULT 1; O_EMPTY 1;
 }
 /// Bits in the first number of `O_CALL_ANY` and `O_NEW_ANY`, whose rest is how many arguments there are.
@@ -251,9 +251,10 @@ impl Checker<'_, '_> {
                 let first = self.params.len();
                 let count = shape.number();
                 let own = if count & 1 != 0 { shape.number() } else { 0 };
-                for _ in 0..count >> 1 {
+                for _ in 0..count >> 2 {
                     self.params.push(shape.number())
                 }
+                let throws = if count & 2 != 0 { shape.number() } else { 0 };
                 var += own;
                 self.enter_method(Method {
                     class,
@@ -261,6 +262,7 @@ impl Checker<'_, '_> {
                     node,
                     params: (first, self.params.len()),
                     ret: ty,
+                    throws: (0..throws).map(|_| shape.number()).collect(),
                     vars: (var - own..var).collect(),
                     flags,
                     ..Method::default()
@@ -800,6 +802,24 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
             O_THROW => {
                 self.code();
                 self.push(Throw, 0, from, ERR, NONE);
+            }
+            O_TRY => {
+                let shape = self.r.number();
+                self.statement();
+                for _ in 0..shape >> 1 {
+                    let first = self.len();
+                    let (name, ty) = (self.r.number(), self.r.number());
+                    self.push(TyName, 0, first, ty, NONE);
+                    self.local(Param, name, ty, 0, first);
+                    self.statement();
+                    self.push(Catch, 0, first, ERR, NONE);
+                }
+                if shape & 1 != 0 {
+                    let first = self.len();
+                    self.statement();
+                    self.push(Finally, 0, first, ERR, NONE);
+                }
+                self.push(Try, 0, from, ERR, NONE);
             }
             O_LEAVE => self.leaf(ReturnVoid),
             O_SWITCH => self.switch(Switch, from, ERR),

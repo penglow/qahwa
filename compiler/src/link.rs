@@ -53,8 +53,9 @@ pub enum Need {
     Hash,
     Same,
     Start,
+    Again,
 }
-const NEEDS: [(&str, &str); 11] = [
+const NEEDS: [(&str, &str); 12] = [
     ("Fail", "none"),
     ("Fail", "index"),
     ("Fail", "size"),
@@ -66,6 +67,7 @@ const NEEDS: [(&str, &str); 11] = [
     ("Text", "hash"),
     ("Text", "same"),
     ("Fail", "start"),
+    ("Fail", "again"),
 ];
 
 #[derive(Default)]
@@ -105,6 +107,8 @@ pub struct Links {
     /// The constructor for the object that an instance `main` runs on.
     pub start: u32,
     pub throws: bool,
+    /// Can it end with `System.exit`?
+    pub exits: bool,
     pub report: u32,
     pub flush: u32,
     pub arguments: u32,
@@ -456,7 +460,8 @@ impl Linker<'_, '_, '_> {
                 self.need(Need::None);
             }
             if self.l.throws && self.l.first.iter().any(|f| *f != NONE) {
-                self.need(Need::Start)
+                self.need(Need::Start);
+                self.need(Need::Again)
             }
             if next == self.l.funcs.len() {
                 return;
@@ -591,6 +596,8 @@ impl Linker<'_, '_, '_> {
             } else if self.c.p.names.get(name) == b"trace" && !self.l.throws {
                 self.l.throws = true;
                 self.l.report = self.library("Uncaught", "report");
+            } else if self.c.p.names.get(name) == b"exit" {
+                self.l.exits = true
             }
             return;
         }
@@ -840,6 +847,11 @@ impl Linker<'_, '_, '_> {
                     }
                 }
                 Throw => self.object(n - 1),
+                Catch => {
+                    for t in self.c.caught_types(self.c.p.tree.before(n - 1)) {
+                        self.test(t)
+                    }
+                }
                 Index => {
                     self.need(Need::Index);
                     self.object(self.c.p.tree.before(n - 1))

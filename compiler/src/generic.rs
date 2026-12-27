@@ -40,6 +40,8 @@ pub struct TyVar {
     pub lower: Ty,
     /// For a type argument that was left out: its parameter.
     pub upper: Ty,
+    /// Of one that was left out: does the method throw it?
+    pub thrown: bool,
 }
 /// More about each type.
 /// Every array is also one of these.
@@ -87,6 +89,8 @@ pub struct Generics {
     pub leaves_out: bool,
     /// The state before the arguments of the call that is being looked at.
     pub start: Mark,
+    /// All methods that the last choice could have meant because they are the same, if there are several.
+    pub merged: Vec<u32>,
 }
 
 impl Generics {
@@ -276,6 +280,7 @@ impl Checker<'_, '_> {
             ty: ERR,
             lower: T_NULL,
             upper: T_OBJECT,
+            thrown: false,
         });
         self.g.vars[v as usize].ty = self.new_type(Kind::Var(v));
         v

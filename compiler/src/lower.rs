@@ -235,3 +235,15 @@ impl Checker<'_, '_> {
         all
     }
 }
+
+impl Checker<'_, '_> {
+    /// The types that the variable `p` of a `catch` is declared with.
+    pub fn caught_types(&self, p: usize) -> Vec<Ty> {
+        let mut nodes = alloc::vec![p - 1];
+        if self.kind(p - 1) == TyUnion {
+            nodes.clear();
+            self.p.tree.children(p - 1, &mut nodes)
+        }
+        nodes.into_iter().map(|n| self.ty[n]).collect()
+    }
+}

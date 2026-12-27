@@ -2,11 +2,11 @@ package java.lang;
 
 public class Object {
     public Object() { }
-    protected native Object clone();
+    protected native Object clone() throws CloneNotSupportedException;
     public boolean equals(Object a) {
         return this == a;
     }
-    protected native void finalize();
+    protected native void finalize() throws Throwable;
     public final Class<?> getClass() {
         return Class.of(Mem.number(this));
     }
@@ -18,7 +18,7 @@ public class Object {
     public String toString() {
         return getClass().getName() + "@" + Integer.toHexString(hashCode());
     }
-    public final native void wait();
-    public final native void wait(long a);
-    public final native void wait(long a, int b);
+    public final native void wait() throws InterruptedException;
+    public final native void wait(long a) throws InterruptedException;
+    public final native void wait(long a, int b) throws InterruptedException;
 }

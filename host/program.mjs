@@ -1,6 +1,12 @@
 // Runs a compiled program. This file knows nothing about files or processes, so it works in any host with
 // WebAssembly: give it the module's bytes and a function that writes bytes to stream 1 or 2.
 
+class Exit {
+  constructor(status) {
+    this.status = status;
+  }
+}
+
 /** Runs the program and returns its exit status. */
 export function run(bytes, write, args = []) {
   const module = new WebAssembly.Module(bytes);
@@ -16,6 +22,9 @@ export function run(bytes, write, args = []) {
       new Uint8Array(memory.buffer, at, Math.min(room, all.length)).set(all.subarray(0, room));
       return all.length;
     },
+    exit(status) {
+      throw new Exit(status);
+    },
   };
   let exports;
   try {
@@ -28,6 +37,7 @@ export function run(bytes, write, args = []) {
     new Uint8Array(memory.buffer).set(text, at);
     return exports.run(at, text.length);
   } catch (error) {
+    if (error instanceof Exit) return error.status & 255;
     // The engine reports a full stack with this error, which a program cannot catch.
     if (!(error instanceof RangeError)) throw error;
     exports.flush();

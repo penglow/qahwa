@@ -9,10 +9,30 @@ class Fail {
         throw t;
     }
 
-    // The static initializers of a class failed.
-    static void start(Throwable t) {
+    // What the static initializers of classes threw, last first.
+    static ExceptionInInitializerError failed;
+
+    // The static initializers of the class with the name at `name` failed.
+    static void start(Throwable t, int name) {
+        // The JVM does not count a message that it wrote itself.
+        String m = t instanceof NullPointerException && t.inside != null ? null : t.detailMessage;
+        String s = "Exception " + t.getClass().getName();
+        ExceptionInInitializerError e = new ExceptionInInitializerError((m == null ? s : s + ": " + m) + " [in thread \"main\"]");
+        e.stackTrace = t.lines();
+        e.name = name;
+        e.next = failed;
+        failed = e;
         if (t instanceof Error) throw t;
         throw new ExceptionInInitializerError(t);
+    }
+
+    // The program uses such a class again.
+    static void again(int name) {
+        ExceptionInInitializerError e = failed;
+        while (e.name != name) e = e.next;
+        Throwable t = new NoClassDefFoundError("Could not initialize class " + String.at(name));
+        t.cause = e;
+        raise(t, "");
     }
 
     // Both are texts in memory; the second can be 0. Both are 0 for the check of `requireNonNull`.

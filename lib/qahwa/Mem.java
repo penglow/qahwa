@@ -75,4 +75,6 @@ class Mem {
     // Writes the lines of a stack, at most `room` bytes, and returns their whole length. The constructors that made
     // an object of the class with this number are left out.
     static native int frames(Trace trace, int number, int at, int room);
+    // Ends the program. No `finally` runs.
+    static native void exit(int status);
 }

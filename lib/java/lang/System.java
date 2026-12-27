@@ -8,7 +8,10 @@ public final class System {
         Copy.copy(a, b, c, d, e);
     }
     public static native long currentTimeMillis();
-    public static native void exit(int a);
+    public static void exit(int a) {
+        Out.flush();
+        Mem.exit(a);
+    }
     public static int identityHashCode(Object a) {
         if (a == null) return 0;
         int h = Mem.hash(a);

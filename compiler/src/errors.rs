@@ -216,4 +216,16 @@ errors! {
     InterfaceTypeArguments "anon.class.impl.intf.no.typeargs";
     DiamondMethod "anonymous.diamond.method.does.not.override.superclass";
     NotFinal "cant.ref.non.effectively.final.var";
+    Unreported "unreported.exception.need.to.catch.or.throw";
+    UnreportedConstructor "unreported.exception.default.constructor";
+    UnreportedClose "unreported.exception.implicit.close";
+    CaughtBefore "except.already.caught";
+    NeverThrown "except.never.thrown.in.try";
+    OverrideThrows "override.meth.doesnt.throw";
+    GenericThrowable "generic.throwable";
+    CatchRelated "multicatch.types.must.be.disjoint";
+    CatchAssigned "multicatch.parameter.may.not.be.assigned";
+    ResourceAssigned "try.resource.may.not.be.assigned";
+    ResourceNotFinal "try.with.resources.expr.effectively.final.var";
+    ResourceVariable "try.with.resources.expr.needs.var";
 }

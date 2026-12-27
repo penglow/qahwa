@@ -903,6 +903,7 @@ impl Checker<'_, '_> {
                     }
                 }
                 if n != NOWHERE {
+                    self.note_thrown(n, m, given);
                     self.sym[n] = m.m;
                     if spread {
                         self.marks[n] |= SPREAD;
@@ -942,7 +943,12 @@ impl Checker<'_, '_> {
                     if self.is_open(m.gives) {
                         self.marks[n] |= RAW
                     } else {
-                        m.gives = self.erased(m.gives)
+                        m.gives = self.erased(m.gives);
+                        if let Ok(i) = self.thrown.binary_search_by_key(&n, |x| x.0) {
+                            for j in 0..self.thrown[i].1.len() {
+                                self.thrown[i].1[j] = self.erased(self.thrown[i].1[j])
+                            }
+                        }
                     }
                 }
                 return Some(m);
@@ -963,6 +969,48 @@ impl Checker<'_, '_> {
         };
         self.error(e, tok);
         None
+    }
+    /// Finds the method `close` for the resource `n`, whose type is `t`.
+    pub fn closes(&mut self, n: usize, t: Ty) {
+        let site = self.base(t);
+        // A type variable that is its own bound has no class.
+        if site == NONE {
+            return;
+        }
+        let name = self.p.names.id("close");
+        let all = self.methods_in(site, name, t);
+        if let Pick::One(s, _) = self.pick(&all, &[], NONE, t, &Given::default()) {
+            self.note_thrown(n, s, &Given::default());
+            self.sym[n] = s.m
+        }
+    }
+    /// Notes what the call `n` can throw if the declaration of the method alone does not tell.
+    fn note_thrown(&mut self, n: usize, s: Seen, given: &Given) {
+        let merged = core::mem::take(&mut self.g.merged);
+        let var = |c: &Self, t: Ty| matches!(c.types[t as usize], Kind::Var(_));
+        if merged.is_empty() && !self.methods[s.m as usize].throws.iter().any(|t| var(self, *t)) {
+            return;
+        }
+        let vars = self.vars_in(s.m, s.on);
+        let own = self.methods[s.m as usize].vars.clone();
+        let mut all = self.throws_on(s.m, s.on);
+        for t in &mut all {
+            let Kind::Var(v) = self.types[*t as usize] else { continue };
+            let new = (s.vars.0..s.vars.1).find(|w| self.g.vars[*w].upper == *t);
+            *t = match vars.iter().position(|w| *w == v).and_then(|i| given.types.get(i)) {
+                Some(given) => *given,
+                None if new.is_some() => new.map_or(ERR, |w| self.g.vars[w].ty),
+                None if own.contains(&v) && vars.is_empty() => self.erased(*t),
+                None => *t,
+            }
+        }
+        // Of several methods that one object has to be, each keeps its promise.
+        for m in merged {
+            let other = self.throws_on(m, s.on);
+            all = self.both_thrown(&all, &other)
+        }
+        let i = self.thrown.partition_point(|x| x.0 < n);
+        self.thrown.insert(i, (n, all))
     }
     /// Does an argument not fit any more when all type arguments are known? A raw type can fit only before. Tells
     /// whether its own type was still open.
@@ -1225,6 +1273,7 @@ impl Checker<'_, '_> {
     /// Chooses one of the methods: first without boxes, then with them, then with arrays for extra arguments.
     /// They are members of the type `on`.
     fn pick_method(&mut self, all: &[u32], args: &[usize], site: u32, on: Ty, given: &Given) -> Pick {
+        self.g.merged.clear();
         self.set_order(all, args.len(), given);
         // Of the last round: how many methods it looked at, and how many of them fit but are private.
         let mut last = None;
@@ -1291,6 +1340,9 @@ impl Checker<'_, '_> {
                 if !self.over(one.m, m.m) && (self.over(m.m, one.m) || a != b && self.subtype(a, b) || (a == b || !self.subtype(b, a)) && better) {
                     one = m
                 }
+            }
+            if best.len() > 1 && best.iter().all(|m| self.methods[m.m as usize].flags & ABS != 0) {
+                self.g.merged = best.iter().map(|m| m.m).collect()
             }
             return Pick::One(one, spread);
         }
@@ -1546,9 +1598,6 @@ impl Checker<'_, '_> {
         let (flags, owner) = (x.flags, x.class);
         if let Some(e) = self.private_through(place, flags) {
             return self.error(e, at);
-        }
-        if owner == OBJECT && !copies && matches!(self.p.names.get(name), b"clone" | b"finalize" | b"wait") {
-            return self.todo("exceptions", n); // each declares one that has to be caught
         }
         if owner == OBJECT && name == self.words.get_class && args.is_empty() {
             // The class of a value is that of its type or one below it.

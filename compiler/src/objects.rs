@@ -601,7 +601,7 @@ impl Emitter<'_, '_, '_> {
         if i == self.cold.len() {
             self.cold.push(entry)
         }
-        self.depth + i as u32
+        self.depth - self.regions.base + i as u32
     }
     /// Takes a condition from the stack and fails if it is true.
     pub fn leave_if(&mut self, c: Cold) {
@@ -1401,7 +1401,13 @@ impl Emitter<'_, '_, '_> {
         if self.c.is_a(self.c.ty[q], t) {
             self.op(REF_IS_NULL);
             self.op(I32_EQZ);
-        } else if let Some(w) = self.struct_for(t) {
+        } else {
+            self.is_of(t)
+        }
+    }
+    /// Is the object on the stack of the type `t`?
+    pub fn is_of(&mut self, t: Ty) {
+        if let Some(w) = self.struct_for(t) {
             self.gc(REF_TEST, &[w])
         } else {
             self.call(self.l.test[t as usize])
@@ -2306,6 +2312,7 @@ impl Emitter<'_, '_, '_> {
             b"write" => self.arg(CALL, WRITE),
             b"trace" => self.arg(CALL, TRACE),
             b"frames" => self.arg(CALL, FRAMES),
+            b"exit" => self.arg(CALL, self.imports - 1),
             b"more" => {
                 // Whole pages; the old end of memory is the address.
                 self.int(0xffff);

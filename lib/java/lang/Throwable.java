@@ -7,8 +7,9 @@ public class Throwable implements java.io.Serializable {
     // What the host noted when this was made, until somebody wants to read it, and then the lines of the stack.
     private Trace backtrace;
     private String stackTrace;
-    // The lines of the JDK's own code above those of the program, without `at java.base/`.
-    String inside = "";
+    // The lines of the JDK's own code above those of the program, without `at java.base/`, or null if
+    // the program made this.
+    String inside;
     private Throwable[] suppressedExceptions = NONE;
     // How many there are.
     private int depth;
@@ -110,7 +111,7 @@ public class Throwable implements java.io.Serializable {
 
     // Each line starts with a tab and `at` and ends with a line break.
     String lines() {
-        if (stackTrace == null) stackTrace = Traces.lines(inside, backtrace, this);
+        if (stackTrace == null) stackTrace = Traces.lines(inside == null ? "" : inside, backtrace, this);
         return stackTrace;
     }
 }

@@ -914,6 +914,7 @@ impl Checker<'_, '_> {
                 _ => T_BOOL,
             },
             TyName if (W_VAR..=W_PERMITS).contains(&self.word(self.tok(n))) => self.error(E::RestrictedUse, self.tok(n)),
+            TyQual if matches!(self.word(self.tok(n)), W_VAR | W_YIELD) => self.error(E::RestrictedUse, self.type_place(n)),
             TyName | TyQual | TyArgs => self.named_type(n),
             TyArray => {
                 let mut leaf = n;
@@ -1492,13 +1493,18 @@ impl Checker<'_, '_> {
                             Throws => {
                                 let (a, b) = self.open(c);
                                 for t in a..b {
-                                    let t = self.type_of(self.kids[t]);
-                                    throws.push(t)
+                                    let t = self.kids[t];
+                                    // Only here, `record`, `sealed` and `permits` are names like any other.
+                                    let plain = self.kind(t) == TyName && !matches!(self.word(self.tok(t)), W_VAR | W_YIELD);
+                                    if plain {
+                                        self.here = t;
+                                        self.ty[t] = self.named_type(t)
+                                    } else {
+                                        self.type_of(t);
+                                    }
+                                    throws.push(self.ty[t])
                                 }
                                 self.done(a);
-                                if !library {
-                                    self.todo("a throws clause", c);
-                                }
                             }
                             Dims => ret = self.with_dims(ret, c),
                             _ => _ = self.todo("this method", c),
@@ -2030,11 +2036,37 @@ impl Checker<'_, '_> {
             E::OverrideAccess
         } else if !self.result_fits(m, other, site) {
             E::OverrideResult
+        } else if self.throws_more(m, other, site) {
+            E::OverrideThrows
         } else {
             return true;
         };
         self.error(e, at);
         false
+    }
+    /// Can `m` throw a checked exception that the method `other`, which it replaces, cannot?
+    fn throws_more(&mut self, m: u32, other: u32, site: u32) -> bool {
+        let on = self.this_type(site);
+        let mut allowed = self.throws_on(other, on);
+        for t in &mut allowed {
+            *t = self.erased(*t)
+        }
+        self.throws_on(m, on)
+            .into_iter()
+            .any(|t| self.checked(t) && !allowed.iter().any(|a| self.assignable(t, *a)))
+    }
+    /// What the method `m` of a value of type `on` can throw.
+    pub fn throws_on(&mut self, m: u32, on: Ty) -> Vec<Ty> {
+        let x = &self.methods[m as usize];
+        let (class, mut all) = (x.class, x.throws.clone());
+        if x.flags & STAT == 0 {
+            for t in &mut all {
+                if matches!(self.types[*t as usize], Kind::Var(_)) {
+                    *t = self.seen(*t, class, on)
+                }
+            }
+        }
+        all
     }
     /// Reports a method that is the same at run time as an inherited one, which it does not replace.
     pub fn clashes(&mut self, m: u32) {

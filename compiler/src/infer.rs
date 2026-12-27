@@ -345,6 +345,15 @@ impl Checker<'_, '_> {
                     let t = match rel {
                         Rel::Same => all[0],
                         Rel::Below => self.common_type(&all),
+                        Rel::Above
+                            if self.g.vars[v as usize].thrown && {
+                                let unchecked = self.library_class(self.words.lang, "RuntimeException");
+                                all.push(self.classes[unchecked as usize].ty);
+                                all.iter().all(|t| self.assignable(all[all.len() - 1], *t))
+                            } =>
+                        {
+                            all[all.len() - 1]
+                        }
                         Rel::Above => self.all_of(&all),
                     };
                     found.push((v, t))
@@ -437,6 +446,7 @@ impl Checker<'_, '_> {
             .map(|v| {
                 let w = self.new_var(LEFT_OUT) as usize;
                 self.g.vars[w].upper = self.g.vars[*v as usize].ty;
+                self.g.vars[w].thrown = self.methods[s.m as usize].throws.contains(&self.g.vars[w].upper);
                 self.g.vars[w].ty
             })
             .collect();
@@ -514,6 +524,17 @@ impl Checker<'_, '_> {
             self.need[k] = self.filled(self.need[k], m);
             if self.kind(k) == Args {
                 self.ty[k] = self.erased(self.ty[k])
+            }
+        }
+        let from = self.thrown.partition_point(|x| x.0 + self.p.tree.size(n) <= n);
+        for i in from..self.thrown.len() {
+            let k = self.thrown[i].0;
+            if k > n {
+                break;
+            }
+            for j in 0..self.thrown[i].1.len() {
+                let t = self.filled(self.thrown[i].1[j], m);
+                self.thrown[i].1[j] = if self.marks[k] & RAW != 0 { self.erased(t) } else { t }
             }
         }
         // What was made for wildcards.

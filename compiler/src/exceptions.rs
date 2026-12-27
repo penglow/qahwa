@@ -1,0 +1,246 @@
+//! The code of `try`, `catch` and `finally`.
+//!
+//! A `finally` is written once. What leaves the statement notes its way in a number and goes there, and the end of
+//! the `finally` goes on that way. The failures inside a `try` lie after its code, like those of a function; how many
+//! there are is only known at the end, so a function with a `try` is written twice.
+use crate::check::*;
+use crate::emit::{Emitter, FAILED};
+use crate::objects::Cold;
+use crate::tree::*;
+use crate::wasm::*;
+use alloc::vec::Vec;
+
+/// What can leave a statement.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Exit {
+    Return,
+    /// To a statement: its end, or its next round.
+    Jump(usize, bool),
+}
+/// A `try` with a `finally` around the code.
+pub struct Guard {
+    /// How many targets are outside of it.
+    targets: usize,
+    /// The block that ends before the `finally`.
+    end: u32,
+    /// The local with the way: 0 for the end of the statement, 1 for an exception, or the place in the list, plus 2.
+    way: u32,
+    /// Each with the local for its value, if it has one.
+    exits: Vec<(Exit, Option<(W, u32)>)>,
+}
+/// The failures inside each `try` of the function, in order.
+#[derive(Default)]
+pub struct Regions {
+    /// How many there were when the function was written the last time.
+    pub known: Vec<u32>,
+    pub found: Vec<u32>,
+    /// The depth from which the ways out of the innermost one count.
+    pub base: u32,
+}
+
+impl Emitter<'_, '_, '_> {
+    /// Leaves for `x`, with a value of the type `value` on the stack if there is one.
+    pub fn exit(&mut self, x: Exit, value: Option<W>) {
+        let target = match x {
+            Exit::Return => 0,
+            Exit::Jump(node, _) => match self.targets.iter().rposition(|t| t.node == node) {
+                Some(i) => i,
+                None => return,
+            },
+        };
+        if self.guards.last().is_some_and(|g| x == Exit::Return || target < g.targets)
+            && let Some(mut g) = self.guards.pop()
+        {
+            let i = g.exits.iter().position(|e| e.0 == x).unwrap_or_else(|| {
+                let local = value.map(|w| (w, self.take(w)));
+                g.exits.push((x, local));
+                g.exits.len() - 1
+            });
+            if let Some((_, local)) = g.exits[i].1 {
+                self.arg(LOCAL_SET, local)
+            }
+            self.int(i as i32 + 2);
+            self.arg(LOCAL_SET, g.way);
+            self.br(BR, g.end);
+            return self.guards.push(g);
+        }
+        match x {
+            Exit::Return => {
+                if self.creates {
+                    self.arg(LOCAL_GET, self.this)
+                }
+                self.op(RETURN)
+            }
+            Exit::Jump(_, again) => {
+                let t = &self.targets[target];
+                self.br(BR, if again { t.again } else { t.end })
+            }
+        }
+    }
+    pub fn try_stat(&mut self, n: usize) {
+        let mut parts = self.children(n);
+        if self.c.kind(n - 1) != Finally {
+            return self.catches(&parts);
+        }
+        parts.pop();
+        let way = self.take(I32);
+        self.int(0);
+        self.arg(LOCAL_SET, way);
+        let end = self.open(BLOCK, EMPTY);
+        self.guards.push(Guard {
+            targets: self.targets.len(),
+            end,
+            way,
+            exits: Vec::new(),
+        });
+        let error = self.protect(|e| {
+            e.catches(&parts);
+            e.br(BR, end)
+        });
+        if error.is_some() {
+            self.int(1);
+            self.arg(LOCAL_SET, way)
+        }
+        let exits = self.guards.pop().map_or(Vec::new(), |g| g.exits);
+        self.end();
+        self.stat(n - 2);
+        // If it cannot end, nothing goes on after it.
+        if self.c.sym[n] == NONE {
+            if let Some(error) = error {
+                self.if_way(way, 1);
+                self.arg(LOCAL_GET, error);
+                self.arg(THROW, FAILED);
+                self.end()
+            }
+            for (i, (x, value)) in exits.iter().enumerate() {
+                self.if_way(way, i as i32 + 2);
+                if let Some((_, local)) = value {
+                    self.arg(LOCAL_GET, *local)
+                }
+                self.exit(*x, value.map(|v| v.0));
+                self.end()
+            }
+        }
+        self.give(I32, way);
+        for (w, local) in exits.into_iter().filter_map(|e| e.1) {
+            self.give(w, local)
+        }
+        if let Some(error) = error {
+            let w = self.thrown();
+            self.give(w, error)
+        }
+    }
+    fn if_way(&mut self, way: u32, i: i32) {
+        self.arg(LOCAL_GET, way);
+        self.int(i);
+        self.op(I32_EQ);
+        self.open(IF, EMPTY);
+    }
+    /// The body of a `try` and its `catch` clauses.
+    fn catches(&mut self, parts: &[usize]) {
+        let first = parts.iter().position(|k| self.c.kind(*k) == Catch).unwrap_or(parts.len());
+        if first == parts.len() || !self.l.throws {
+            return self.guarded(&parts[..first]);
+        }
+        let end = self.open(BLOCK, EMPTY);
+        let error = self.protect(|e| {
+            e.guarded(&parts[..first]);
+            e.br(BR, end)
+        });
+        let Some(error) = error else { return };
+        let throwable = self.c.classes[self.c.throwable as usize].ty;
+        let mut all = false;
+        for &k in &parts[first..] {
+            let p = self.c.p.tree.before(k - 1);
+            let mut types = self.c.caught_types(p);
+            // Those of which there are no objects need no code.
+            types.retain(|t| self.l.lowest[*t as usize] != NONE);
+            all = types.iter().any(|t| self.c.is_a(throwable, *t));
+            if types.is_empty() {
+                continue;
+            }
+            if !all {
+                for (i, t) in types.into_iter().enumerate() {
+                    self.arg(LOCAL_GET, error);
+                    self.is_of(t);
+                    if i > 0 {
+                        self.op(I32_OR)
+                    }
+                }
+                self.open(IF, EMPTY);
+            }
+            let scope = (self.scope.len(), self.places);
+            let v = self.c.sym[p] as usize;
+            let ty = self.c.locals[v].ty;
+            self.new_local(v, ty);
+            self.arg(LOCAL_GET, error);
+            let (w, from) = (self.wasm(ty), self.thrown());
+            if w != from {
+                self.gc(REF_CAST, &[w & !(REF | SOLID)])
+            }
+            self.arg(LOCAL_SET, self.c.locals[v].slot);
+            self.stat(k - 1);
+            self.leave(scope.0);
+            self.places = scope.1;
+            self.br(BR, end);
+            if all {
+                break;
+            }
+            self.end()
+        }
+        if !all {
+            self.arg(LOCAL_GET, error);
+            self.arg(THROW, FAILED)
+        }
+        self.end();
+        let w = self.thrown();
+        self.give(w, error)
+    }
+    /// The resources and the body.
+    fn guarded(&mut self, parts: &[usize]) {
+        for &k in parts {
+            if self.c.kind(k) == Resource {
+                _ = self.c.todo("try with resources", k)
+            } else {
+                self.stat(k)
+            }
+        }
+    }
+    /// Writes code that must leave at its end, and returns the local with what it throws, if that is possible. Only
+    /// that comes to the code after this.
+    fn protect(&mut self, body: impl FnOnce(&mut Self)) -> Option<u32> {
+        if !self.l.throws {
+            body(self);
+            return None;
+        }
+        let outer = core::mem::take(&mut self.cold);
+        let i = self.regions.found.len();
+        self.regions.found.push(0);
+        self.catch();
+        let known = self.regions.known.get(i).copied().unwrap_or(0);
+        for _ in 0..known {
+            self.open(BLOCK, EMPTY);
+        }
+        let base = core::mem::replace(&mut self.regions.base, self.depth);
+        body(self);
+        self.regions.base = base;
+        let own: Vec<(Cold, usize)> = core::mem::replace(&mut self.cold, outer);
+        self.regions.found[i] = own.len() as u32;
+        let mark = self.mark;
+        for (i, (c, mark)) in own.iter().enumerate() {
+            if (i as u32) < known {
+                self.end()
+            }
+            self.mark = *mark;
+            self.fail(c)
+        }
+        self.mark = mark;
+        self.end();
+        self.op(UNREACHABLE);
+        self.end();
+        let w = self.thrown();
+        let error = self.take(w);
+        self.arg(LOCAL_SET, error);
+        Some(error)
+    }
+}
