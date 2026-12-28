@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LONG = sys.argv[1:] == ["long"]
 SIZE_LIMIT = 540_000
-AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists"
+AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists tests/exceptions"
 
 # Checks in one group run at the same time. A search uses all processors, so it is alone.
 GROUPS = [
@@ -41,6 +41,7 @@ GROUPS = [
     {"generics": f"tools/fuzz/generics.py {600 if LONG else 5} {random.randrange(10**6) if LONG else 1}"},
     {"objects": f"tools/fuzz/objects.py {600 if LONG else 5} {random.randrange(10**6)} 0"},
     {"nested classes": f"tools/fuzz/nested.py {600 if LONG else 5} {random.randrange(10**6) if LONG else 1}"},
+    {"functions": f"tools/fuzz/functions.py {600 if LONG else 5} {random.randrange(10**6) if LONG else 1}"},
 ]
 
 

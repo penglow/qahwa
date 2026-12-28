@@ -777,13 +777,13 @@ def batch(seed):
 
 
 def same_trace(text):
-    """Without the lines inside the JDK, which `tools/compare/failures` compares, and the JDK server's class loader."""
+    """Without the lines inside the JDK, which `tools/compare/failures` compares, and those of the JDK server."""
     text = re.sub(r"loader qahwa\.oracle\.\S+ @\w+", "loader 'app'", text)
     # How deep the stack is depends on the machine.
     if "java.lang.StackOverflowError" in text:
         return "".join(l for l in text.splitlines(True) if l[0] != "\t")
     # The JDK shows 1,024 lines, and some of them can be its own.
-    return "".join([l for l in text.splitlines(True) if not l.startswith("\tat java.base/")][:1000])
+    return "".join([l for l in text.splitlines(True) if not l.startswith(("\tat java.base/", "\tat qahwa.oracle."))][:1000])
 
 
 def oracle_error(diagnostics):
