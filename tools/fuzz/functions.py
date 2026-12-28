@@ -308,10 +308,41 @@ class Program:
             lines += self.statement(scope, d, top)
         return lines
 
+    def list(self, scope, d):
+        """Calls of the methods of a list that take functions."""
+        r = self.r
+        t, v = r.choice(["String", "Integer", "Long", "K"]), self.fresh("l")
+        values = ", ".join(self.simple(t) for _ in range(r.randint(1, 4)))
+        lines = [f"{r.choice(['List', 'ArrayList'])}<{t}> {v} = new ArrayList<>(Arrays.asList({values}));"]
+        f = lambda *x: self.function(scope, x, d - 1)
+        key = r.choice(["String", "Integer", "Long", "Character"])
+        first = r.choice([
+            lambda: f"Comparator.comparing(({written(('Function', t, key))}) {self.function(scope, ('Function', t, key), d - 1, True)})",
+            lambda: f"Comparator.comparing({self.lambda_(scope, [t], key, d - 1)})",
+            lambda: f"Comparator.comparingInt(({t} y) -> {self.expr(scope + [('y', t)], 'int', d - 1)})",
+            lambda: f"Comparator.<{t}, {key}>comparing({f('Function', t, key)})",
+        ])
+        order = first()
+        # After a lambda without types, a wrong one for `? super Object` has its error in another place; see docs/status.md.
+        if self.chance(0.4) and order.startswith(("Comparator.comparing(((", "Comparator.comparingInt", "Comparator.<")):
+            order += r.choice([".reversed()", f".thenComparing({f('Function', t, key)})", f".thenComparingInt({f('ToIntFunction', t)})", f".thenComparingLong({f('ToLongFunction', t)})"])
+        for _ in range(r.randint(1, 3)):
+            lines.append(r.choice([
+                lambda: f"{v}.forEach({f('Consumer', t)});",
+                lambda: f"print({v}.removeIf({f('Predicate', t)}));",
+                lambda: f"{v}.replaceAll({f('UnaryOperator', t)});",
+                lambda: f"{v}.sort({order});",
+                lambda: f"Collections.sort({v}, {order});",
+                lambda: f"print({v}.toArray({t}[]::new).length);",
+                lambda: f"print(Collections.max({v}, {order}));",
+                lambda: f"{v}.iterator().forEachRemaining({f('Consumer', t)});",
+            ])())
+        return [*lines, f"print({v});"]
+
     def statement(self, scope, d, top):
         """Statements; the variables that they declare go into `scope`."""
         r = self.r
-        k = r.randrange(12)
+        k = r.randrange(13)
         if self.size > 600:
             k = 11
         if k < 4:
@@ -337,6 +368,8 @@ class Program:
             inside = scope + inner
             m = self.fresh("m")
             return [f"class {c} {{ {t} {f} = {self.expr(scope, t, d - 1)};", f"{t} {m}() {{", *self.block(inside, d - 1, 1, False), f"return {self.expr(inside, t, d - 1)}; }} }}", f"print(new {c}().{m}());"]
+        if k == 12 and d > 0:
+            return self.list(scope, d)
         if k == 9:
             t = self.function_type()
             params, result, name = shape(t)
@@ -378,7 +411,7 @@ class Program:
         statics = [h[0] for h in self.helpers if h[0]]
         own = [h[1] for h in self.helpers if len(h) == 2 and h[1]]
         below = [h[2] for h in self.helpers if len(h) == 3]
-        lines = ["import java.util.function.*;", "class Main {", "static int[] n = {1, 2, 3};", "static int notes = 0;"]
+        lines = ["import java.util.*;", "import java.util.function.*;", "class Main {", "static int[] n = {1, 2, 3};", "static int notes = 0;"]
         lines += ["static int note(String s) { System.out.println(\"note \" + s); return ++notes; }", "static void print(Object o) { System.out.println(o); }", "static <T> T id(T t) { return t; }"]
         lines += ["static void show(Throwable t) {", "System.out.println(t instanceof ClassCastException ? \"cast\" : t.toString());", "for (StackTraceElement e : t.getStackTrace()) if (!e.getClassName().startsWith(\"java.\") && !e.getClassName().startsWith(\"qahwa.\")) System.out.println(\"  \" + e);", "}"]
         lines += [*out, *members, *statics, "public static void main(String[] args) {", *body]
