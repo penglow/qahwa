@@ -1188,9 +1188,10 @@ impl Emitter<'_, '_, '_> {
         }
         // The object goes last, because Java looks at it after the arguments. A constant can wait, unless its first use
         // matters.
+        let none = args.is_empty() && self.c.spread(n).is_none();
         let object = match q {
-            Some(q) if !args.is_empty() && (self.c.value(q).is_none() || self.l.intern != NONE) => Some((q, self.hold(q, &args))),
-            Some(_) if !args.is_empty() => None,
+            Some(q) if !none && (self.c.value(q).is_none() || self.l.intern != NONE) => Some((q, self.hold(q, &args))),
+            Some(_) if !none => None,
             Some(q) => {
                 self.value(q);
                 None
@@ -1204,7 +1205,7 @@ impl Emitter<'_, '_, '_> {
             if let Some((_, h)) = object {
                 self.held(h);
                 self.release(h);
-            } else if !args.is_empty() {
+            } else if !none {
                 self.value(q)
             }
             on = self.c.class_type(self.c.ty[q]).unwrap_or(OBJECT);

@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 118 bytes
+5
+hi 0
+b b b 0 0 10 all0 10 0 10
+0
+0
+b Cannot invoke "VarargsNone$B.n(Object[])" because "VarargsNone.b().me" is null
+stderr: 0 bytes

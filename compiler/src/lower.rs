@@ -171,10 +171,10 @@ impl Checker<'_, '_> {
                 self.at_least(a, t);
                 self.at_least(b, t)
             }
-            SwitchExpr if t > T_NULL => {
+            SwitchExpr => {
                 for v in self.results(n) {
                     let own = self.erased(self.ty[v]);
-                    self.need[v] = if own <= T_NULL || self.is_a(own, t) { own } else { t }
+                    self.need[v] = if own <= T_NULL || t <= T_NULL || self.is_a(own, t) { own } else { t }
                 }
             }
             Call | New if self.sym[n] != NONE => {

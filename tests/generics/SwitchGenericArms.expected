@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 256 bytes
+n: 5
+if 8 3.0 2.5 false 10 true 3 7
+n: 7
+4 2.0 1.0 false 100 false 1 2
+n: 2
+121 18.0 1.0 true 2 false 1 3.5
+n: 0
+1 4.0 1.0 true 2 false 1 3.5
+Cannot invoke "java.lang.Integer.intValue()" because the return value of "java.util.Map.get(Object)" is null
+cast
+stderr: 0 bytes
