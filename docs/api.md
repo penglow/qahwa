@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 129 classes, 1231 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 138 classes, 1397 members.
 
 ## java.io
 
@@ -1123,6 +1123,54 @@ void add(int, E)
 void clear()
 ```
 
+### AbstractMap
+
+```java
+Collection<V> values()
+Set<K> keySet()
+Set<Map$Entry<K, V>> entrySet()
+String toString()
+V get(Object)
+V put(K, V)
+V remove(Object)
+boolean containsKey(Object)
+boolean containsValue(Object)
+boolean equals(Object)
+boolean isEmpty()
+int hashCode()
+int size()
+protected AbstractMap()
+protected Object clone()
+void clear()
+void putAll(Map<? extends K, ? extends V>)
+```
+
+### AbstractMap.SimpleEntry
+
+```java
+AbstractMap$SimpleEntry(K, V)
+AbstractMap$SimpleEntry(Map$Entry<? extends K, ? extends V>)
+K getKey()
+String toString()
+V getValue()
+V setValue(V)
+boolean equals(Object)
+int hashCode()
+```
+
+### AbstractMap.SimpleImmutableEntry
+
+```java
+AbstractMap$SimpleImmutableEntry(K, V)
+AbstractMap$SimpleImmutableEntry(Map$Entry<? extends K, ? extends V>)
+K getKey()
+String toString()
+V getValue()
+V setValue(V)
+boolean equals(Object)
+int hashCode()
+```
+
 ### AbstractSequentialList
 
 ```java
@@ -1134,6 +1182,15 @@ ListIterator<E> listIterator(int)
 boolean addAll(int, Collection<? extends E>)
 protected AbstractSequentialList()
 void add(int, E)
+```
+
+### AbstractSet
+
+```java
+boolean equals(Object)
+boolean removeAll(Collection<?>)
+int hashCode()
+protected AbstractSet()
 ```
 
 ### ArrayList
@@ -1335,6 +1392,8 @@ Not there yet: `parallelStream`, `spliterator`, `stream`
 ### Collections
 
 ```java
+static <K, V> Map<K, V> singletonMap(K, V)
+static <K, V> Map<K, V> unmodifiableMap(Map<? extends K, ? extends V>)
 static <T extends Comparable<? super T>> void sort(List<T>)
 static <T extends Object & Comparable<? super T>> T max(Collection<? extends T>)
 static <T extends Object & Comparable<? super T>> T min(Collection<? extends T>)
@@ -1346,6 +1405,8 @@ static <T> List<T> nCopies(int, T)
 static <T> List<T> singletonList(T)
 static <T> List<T> unmodifiableList(List<? extends T>)
 static <T> ListIterator<T> emptyListIterator()
+static <T> Set<T> singleton(T)
+static <T> Set<T> unmodifiableSet(Set<? extends T>)
 static <T> T max(Collection<? extends T>, Comparator<? super T>)
 static <T> T min(Collection<? extends T>, Comparator<? super T>)
 static <T> boolean addAll(Collection<? super T>, T...)
@@ -1356,8 +1417,12 @@ static <T> void copy(List<? super T>, List<? extends T>)
 static <T> void fill(List<? super T>, T)
 static <T> void sort(List<T>, Comparator<? super T>)
 static boolean disjoint(Collection<?>, Collection<?>)
+static final <K, V> Map<K, V> emptyMap()
 static final <T> List<T> emptyList()
+static final <T> Set<T> emptySet()
 static final List EMPTY_LIST
+static final Map EMPTY_MAP
+static final Set EMPTY_SET
 static int frequency(Collection<?>, Object)
 static int indexOfSubList(List<?>, List<?>)
 static int lastIndexOfSubList(List<?>, List<?>)
@@ -1366,7 +1431,7 @@ static void rotate(List<?>, int)
 static void swap(List<?>, int, int)
 ```
 
-Not there yet: `EMPTY_MAP`, `EMPTY_SET`, `asLifoQueue`, `checkedCollection`, `checkedList`, `checkedMap`, `checkedNavigableMap`, `checkedNavigableSet`, `checkedQueue`, `checkedSet`, `checkedSortedMap`, `checkedSortedSet`, `emptyEnumeration`, `emptyMap`, `emptyNavigableMap`, `emptyNavigableSet`, `emptySet`, `emptySortedMap`, `emptySortedSet`, `enumeration`, `list`, `newSequencedSetFromMap`, `newSetFromMap`, `shuffle` (3), `singleton`, `singletonMap`, `synchronizedCollection`, `synchronizedList`, `synchronizedMap`, `synchronizedNavigableMap`, `synchronizedNavigableSet`, `synchronizedSet`, `synchronizedSortedMap`, `synchronizedSortedSet`, `unmodifiableMap`, `unmodifiableNavigableMap`, `unmodifiableNavigableSet`, `unmodifiableSequencedCollection`, `unmodifiableSequencedMap`, `unmodifiableSequencedSet`, `unmodifiableSet`, `unmodifiableSortedMap`, `unmodifiableSortedSet`
+Not there yet: `asLifoQueue`, `checkedCollection`, `checkedList`, `checkedMap`, `checkedNavigableMap`, `checkedNavigableSet`, `checkedQueue`, `checkedSet`, `checkedSortedMap`, `checkedSortedSet`, `emptyEnumeration`, `emptyNavigableMap`, `emptyNavigableSet`, `emptySortedMap`, `emptySortedSet`, `enumeration`, `list`, `newSequencedSetFromMap`, `newSetFromMap`, `shuffle` (3), `synchronizedCollection`, `synchronizedList`, `synchronizedMap`, `synchronizedNavigableMap`, `synchronizedNavigableSet`, `synchronizedSet`, `synchronizedSortedMap`, `synchronizedSortedSet`, `unmodifiableNavigableMap`, `unmodifiableNavigableSet`, `unmodifiableSequencedCollection`, `unmodifiableSequencedMap`, `unmodifiableSequencedSet`, `unmodifiableSortedMap`, `unmodifiableSortedSet`
 
 ### Comparator
 
@@ -1439,6 +1504,62 @@ void push(E)
 ```java
 EmptyStackException()
 ```
+
+### HashMap
+
+```java
+Collection<V> values()
+HashMap()
+HashMap(Map<? extends K, ? extends V>)
+HashMap(int)
+HashMap(int, float)
+Object clone()
+Set<K> keySet()
+Set<Map$Entry<K, V>> entrySet()
+V compute(K, BiFunction<? super K, ? super V, ? extends V>)
+V computeIfAbsent(K, Function<? super K, ? extends V>)
+V computeIfPresent(K, BiFunction<? super K, ? super V, ? extends V>)
+V get(Object)
+V getOrDefault(Object, V)
+V merge(K, V, BiFunction<? super V, ? super V, ? extends V>)
+V put(K, V)
+V putIfAbsent(K, V)
+V remove(Object)
+V replace(K, V)
+boolean containsKey(Object)
+boolean containsValue(Object)
+boolean isEmpty()
+boolean remove(Object, Object)
+boolean replace(K, V, V)
+int size()
+static <K, V> HashMap<K, V> newHashMap(int)
+void clear()
+void forEach(BiConsumer<? super K, ? super V>)
+void putAll(Map<? extends K, ? extends V>)
+void replaceAll(BiFunction<? super K, ? super V, ? extends V>)
+```
+
+### HashSet
+
+```java
+<T> T[] toArray(T[])
+HashSet()
+HashSet(Collection<? extends E>)
+HashSet(int)
+HashSet(int, float)
+Iterator<E> iterator()
+Object clone()
+Object[] toArray()
+boolean add(E)
+boolean contains(Object)
+boolean isEmpty()
+boolean remove(Object)
+int size()
+static <T> HashSet<T> newHashSet(int)
+void clear()
+```
+
+Not there yet: `spliterator`
 
 ### InputMismatchException
 
@@ -1573,6 +1694,65 @@ void remove()
 void set(E)
 ```
 
+### Map
+
+```java
+Collection<V> values()
+Set<K> keySet()
+Set<Map$Entry<K, V>> entrySet()
+V compute(K, BiFunction<? super K, ? super V, ? extends V>)
+V computeIfAbsent(K, Function<? super K, ? extends V>)
+V computeIfPresent(K, BiFunction<? super K, ? super V, ? extends V>)
+V get(Object)
+V getOrDefault(Object, V)
+V merge(K, V, BiFunction<? super V, ? super V, ? extends V>)
+V put(K, V)
+V putIfAbsent(K, V)
+V remove(Object)
+V replace(K, V)
+boolean containsKey(Object)
+boolean containsValue(Object)
+boolean equals(Object)
+boolean isEmpty()
+boolean remove(Object, Object)
+boolean replace(K, V, V)
+int hashCode()
+int size()
+static <K, V> Map$Entry<K, V> entry(K, V)
+static <K, V> Map<K, V> copyOf(Map<? extends K, ? extends V>)
+static <K, V> Map<K, V> of()
+static <K, V> Map<K, V> of(K, V)
+static <K, V> Map<K, V> of(K, V, K, V)
+static <K, V> Map<K, V> of(K, V, K, V, K, V)
+static <K, V> Map<K, V> of(K, V, K, V, K, V, K, V)
+static <K, V> Map<K, V> of(K, V, K, V, K, V, K, V, K, V)
+static <K, V> Map<K, V> of(K, V, K, V, K, V, K, V, K, V, K, V)
+static <K, V> Map<K, V> of(K, V, K, V, K, V, K, V, K, V, K, V, K, V)
+static <K, V> Map<K, V> of(K, V, K, V, K, V, K, V, K, V, K, V, K, V, K, V)
+static <K, V> Map<K, V> of(K, V, K, V, K, V, K, V, K, V, K, V, K, V, K, V, K, V)
+static <K, V> Map<K, V> of(K, V, K, V, K, V, K, V, K, V, K, V, K, V, K, V, K, V, K, V)
+static <K, V> Map<K, V> ofEntries(Map$Entry<? extends K, ? extends V>...)
+void clear()
+void forEach(BiConsumer<? super K, ? super V>)
+void putAll(Map<? extends K, ? extends V>)
+void replaceAll(BiFunction<? super K, ? super V, ? extends V>)
+```
+
+### Map.Entry
+
+```java
+K getKey()
+V getValue()
+V setValue(V)
+boolean equals(Object)
+int hashCode()
+static <K extends Comparable<? super K>, V> Comparator<Map$Entry<K, V>> comparingByKey()
+static <K, V extends Comparable<? super V>> Comparator<Map$Entry<K, V>> comparingByValue()
+static <K, V> Comparator<Map$Entry<K, V>> comparingByKey(Comparator<? super K>)
+static <K, V> Comparator<Map$Entry<K, V>> comparingByValue(Comparator<? super V>)
+static <K, V> Map$Entry<K, V> copyOf(Map$Entry<? extends K, ? extends V>)
+```
+
 ### NoSuchElementException
 
 ```java
@@ -1632,6 +1812,41 @@ SequencedCollection<E> reversed()
 void addFirst(E)
 void addLast(E)
 ```
+
+### Set
+
+```java
+<T> T[] toArray(T[])
+Iterator<E> iterator()
+Object[] toArray()
+boolean add(E)
+boolean addAll(Collection<? extends E>)
+boolean contains(Object)
+boolean containsAll(Collection<?>)
+boolean equals(Object)
+boolean isEmpty()
+boolean remove(Object)
+boolean removeAll(Collection<?>)
+boolean retainAll(Collection<?>)
+int hashCode()
+int size()
+static <E> Set<E> copyOf(Collection<? extends E>)
+static <E> Set<E> of()
+static <E> Set<E> of(E)
+static <E> Set<E> of(E, E)
+static <E> Set<E> of(E, E, E)
+static <E> Set<E> of(E, E, E, E)
+static <E> Set<E> of(E, E, E, E, E)
+static <E> Set<E> of(E, E, E, E, E, E)
+static <E> Set<E> of(E, E, E, E, E, E, E)
+static <E> Set<E> of(E, E, E, E, E, E, E, E)
+static <E> Set<E> of(E, E, E, E, E, E, E, E, E)
+static <E> Set<E> of(E, E, E, E, E, E, E, E, E, E)
+static <E> Set<E> of(E...)
+void clear()
+```
+
+Not there yet: `spliterator`
 
 ## java.util.function
 

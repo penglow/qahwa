@@ -56,6 +56,15 @@ java/util/ArrayList.java
 java/util/LinkedList.java
 java/util/ReverseOrderListView.java
 java/util/ReverseOrderDequeView.java
+java/util/Map.java
+java/util/Set.java
+java/util/AbstractSet.java
+java/util/AbstractMap.java
+java/util/AbstractMap$1.java
+java/util/AbstractMap$2.java
+java/util/HashMap.java
+java/util/HashSet.java
+java/util/KeyValueHolder.java
 java/util/ImmutableCollections.java
 java/util/Comparators.java
 java/util/Objects.java

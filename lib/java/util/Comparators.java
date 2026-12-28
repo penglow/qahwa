@@ -103,4 +103,34 @@ class Comparators {
             return new NullComparator<T>(!nullFirst, real == null ? null : real.reversed());
         }
     }
+    static class ByKey<K, V> implements Comparator<Map.Entry<K, V>>, java.io.Serializable {
+        public int compare(Map.Entry<K, V> a, Map.Entry<K, V> b) {
+            return Map.Entry.lambda$comparingByKey$bbdbfea9$1(a, b);
+        }
+    }
+    static class ByValue<K, V> implements Comparator<Map.Entry<K, V>>, java.io.Serializable {
+        public int compare(Map.Entry<K, V> a, Map.Entry<K, V> b) {
+            return Map.Entry.lambda$comparingByValue$1065357e$1(a, b);
+        }
+    }
+    static class ByKeyWith<K, V> implements Comparator<Map.Entry<K, V>>, java.io.Serializable {
+        private final Comparator<? super K> cmp;
+
+        ByKeyWith(Comparator<? super K> c) {
+            cmp = c;
+        }
+        public int compare(Map.Entry<K, V> a, Map.Entry<K, V> b) {
+            return Map.Entry.lambda$comparingByKey$6d558cbf$1(cmp, a, b);
+        }
+    }
+    static class ByValueWith<K, V> implements Comparator<Map.Entry<K, V>>, java.io.Serializable {
+        private final Comparator<? super V> cmp;
+
+        ByValueWith(Comparator<? super V> c) {
+            cmp = c;
+        }
+        public int compare(Map.Entry<K, V> a, Map.Entry<K, V> b) {
+            return Map.Entry.lambda$comparingByValue$827a17d5$1(cmp, a, b);
+        }
+    }
 }

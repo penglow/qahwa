@@ -3,6 +3,8 @@ package java.util;
 public final class Collections {
     private Collections() { }
     public static final List EMPTY_LIST = new EmptyList<Object>();
+    public static final Set EMPTY_SET = new EmptySet<Object>();
+    public static final Map EMPTY_MAP = new EmptyMap<Object, Object>();
     static final Object REVERSE = new ReverseComparator();
 
     static boolean eq(Object a, Object b) {
@@ -269,6 +271,26 @@ public final class Collections {
         list.getClass(); //@1476
         if (list instanceof UnmodifiableList) return (List<T>) list;
         return list instanceof RandomAccess ? new UnmodifiableRandomAccessList<T>(list) : new UnmodifiableList<T>(list);
+    }
+    public static final <T> Set<T> emptySet() {
+        return (Set<T>) EMPTY_SET;
+    }
+    public static final <K, V> Map<K, V> emptyMap() {
+        return (Map<K, V>) EMPTY_MAP;
+    }
+    public static <T> Set<T> singleton(T o) {
+        return new SingletonSet<T>(o);
+    }
+    public static <K, V> Map<K, V> singletonMap(K key, V value) {
+        return new SingletonMap<K, V>(key, value);
+    }
+    public static <T> Set<T> unmodifiableSet(Set<? extends T> s) {
+        s.getClass(); //@1239
+        return s instanceof UnmodifiableSet ? (Set<T>) s : new UnmodifiableSet<T>(s);
+    }
+    public static <K, V> Map<K, V> unmodifiableMap(Map<? extends K, ? extends V> m) {
+        m.getClass(); //@1634
+        return m instanceof UnmodifiableMap ? (Map<K, V>) m : new UnmodifiableMap<K, V>(m);
     }
 
     private static class EmptyIterator<E> implements Iterator<E> {
@@ -677,6 +699,442 @@ public final class Collections {
         }
         public List<E> subList(int a, int b) {
             return new UnmodifiableRandomAccessList<E>(list.subList(a, b)); //@1597
+        }
+    }
+    static class UnmodifiableSet<E> extends UnmodifiableCollection<E> implements Set<E>, java.io.Serializable {
+        UnmodifiableSet(Set<? extends E> s) {
+            super(s);
+        }
+        public boolean equals(Object o) {
+            return o == this || c.equals(o); //@1254
+        }
+        public int hashCode() {
+            return c.hashCode(); //@1255
+        }
+    }
+    static class UnmodifiableMap<K, V> implements Map<K, V>, java.io.Serializable {
+        private final Map<K, V> m;
+        private Set<K> keySet;
+        private Set<Map.Entry<K, V>> entrySet;
+        private Collection<V> values;
+
+        UnmodifiableMap(Map<? extends K, ? extends V> m) {
+            this.m = (Map<K, V>) m;
+        }
+        public int size() {
+            return m.size(); //@1657
+        }
+        public boolean isEmpty() {
+            return m.isEmpty(); //@1658
+        }
+        public boolean containsKey(Object key) {
+            return m.containsKey(key); //@1659
+        }
+        public boolean containsValue(Object val) {
+            return m.containsValue(val); //@1660
+        }
+        public V get(Object key) {
+            return m.get(key); //@1661
+        }
+        public V put(K key, V value) {
+            Fail.unsupported(null); //@1664
+            return null;
+        }
+        public V remove(Object key) {
+            Fail.unsupported(null); //@1667
+            return null;
+        }
+        public void putAll(Map<? extends K, ? extends V> m) {
+            Fail.unsupported(null); //@1670
+        }
+        public void clear() {
+            Fail.unsupported(null); //@1673
+        }
+        public Set<K> keySet() {
+            Set<K> ks = keySet;
+            if (ks == null) {
+                ks = unmodifiableSet(m.keySet()); //@1682
+                keySet = ks;
+            }
+            return ks;
+        }
+        public Set<Map.Entry<K, V>> entrySet() {
+            Set<Map.Entry<K, V>> es = entrySet;
+            if (es == null) {
+                es = new UnmodifiableMap$UnmodifiableEntrySet<K, V>(m.entrySet()); //@1688
+                entrySet = es;
+            }
+            return es;
+        }
+        public Collection<V> values() {
+            Collection<V> vs = values;
+            if (vs == null) {
+                vs = new UnmodifiableCollection<V>(m.values()); //@1694
+                values = vs;
+            }
+            return vs;
+        }
+        public boolean equals(Object o) {
+            return o == this || m.equals(o); //@1698
+        }
+        public int hashCode() {
+            return m.hashCode(); //@1699
+        }
+        public String toString() {
+            return m.toString(); //@1700
+        }
+        public V getOrDefault(Object key, V defaultValue) {
+            return m.getOrDefault(key, defaultValue); //@1707
+        }
+        public void forEach(BiConsumer<? super K, ? super V> action) {
+            m.forEach(action); //@1712
+        }
+        public void replaceAll(BiFunction<? super K, ? super V, ? extends V> function) {
+            Fail.unsupported(null); //@1717
+        }
+        public V putIfAbsent(K key, V value) {
+            Fail.unsupported(null); //@1722
+            return null;
+        }
+        public boolean remove(Object key, Object value) {
+            Fail.unsupported(null); //@1727
+            return false;
+        }
+        public boolean replace(K key, V oldValue, V newValue) {
+            Fail.unsupported(null); //@1732
+            return false;
+        }
+        public V replace(K key, V value) {
+            Fail.unsupported(null); //@1737
+            return null;
+        }
+        public V computeIfAbsent(K key, Function<? super K, ? extends V> mappingFunction) {
+            Fail.unsupported(null); //@1742
+            return null;
+        }
+        public V computeIfPresent(K key, BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+            Fail.unsupported(null); //@1748
+            return null;
+        }
+        public V compute(K key, BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+            Fail.unsupported(null); //@1754
+            return null;
+        }
+        public V merge(K key, V value, BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+            Fail.unsupported(null); //@1760
+            return null;
+        }
+    }
+    static class UnmodifiableMap$UnmodifiableEntrySet<K, V> extends UnmodifiableSet<Map.Entry<K, V>> {
+        UnmodifiableMap$UnmodifiableEntrySet(Set<Map.Entry<K, V>> s) {
+            super(s);
+        }
+        public void forEach(Consumer<? super Map.Entry<K, V>> action) {
+            Objects.requireNonNull(action); //@1787
+            c.forEach(entryConsumer(action)); //@1788
+        }
+        static <K, V> Consumer<Map.Entry<K, V>> entryConsumer(Consumer<? super Map.Entry<K, V>> action) {
+            return e -> action.accept(new UnmodifiableMap$UnmodifiableEntrySet$UnmodifiableEntry<K, V>(e)); //@1783
+        }
+        public Iterator<Map.Entry<K, V>> iterator() {
+            return new UnmodifiableMap$UnmodifiableEntrySet$1<K, V>(c); //@1862
+        }
+        public Object[] toArray() {
+            Object[] a = c.toArray(); //@1883
+            int size = a.length;
+            for (int i = 0; i < size; i++)
+                a[i] = new UnmodifiableMap$UnmodifiableEntrySet$UnmodifiableEntry<K, V>((Map.Entry<K, V>) a[i]);
+            return a;
+        }
+        public <T> T[] toArray(T[] a) {
+            int size = c.size();
+            T[] r = c.toArray(a); //@1894
+            for (int i = 0; i < size; i++)
+                r[i] = (T) new UnmodifiableMap$UnmodifiableEntrySet$UnmodifiableEntry<K, V>((Map.Entry<K, V>) r[i]);
+            return r;
+        }
+        public boolean contains(Object o) {
+            if (o instanceof Map.Entry) {
+                return c.contains(new UnmodifiableMap$UnmodifiableEntrySet$UnmodifiableEntry<K, V>((Map.Entry<? extends K, ? extends V>) o)); //@1917
+            }
+            return false;
+        }
+        public boolean containsAll(Collection<?> coll) {
+            for (Object e : coll) if (!contains(e)) return false; //@1927
+            return true;
+        }
+        public boolean equals(Object o) {
+            if (o == this) return true;
+            if (!(o instanceof Set)) return false;
+            Collection<?> coll = (Collection<?>) o;
+            if (coll.size() != size()) return false; //@1938
+            try {
+                return containsAll(coll);
+            } catch (ClassCastException e) {
+                return false;
+            } catch (NullPointerException e) {
+                return false;
+            }
+        }
+    }
+    static class UnmodifiableMap$UnmodifiableEntrySet$1<K, V> implements Iterator<Map.Entry<K, V>> { //@1862
+        private final Iterator<? extends Map.Entry<? extends K, ? extends V>> i;
+        UnmodifiableMap$UnmodifiableEntrySet$1(Collection<? extends Map.Entry<? extends K, ? extends V>> c) {
+            this.i = c.iterator(); //@1863
+        }
+        public boolean hasNext() {
+            return i.hasNext(); //@1866
+        }
+        public Map.Entry<K, V> next() {
+            return new UnmodifiableMap$UnmodifiableEntrySet$UnmodifiableEntry<K, V>(i.next()); //@1869
+        }
+        public void remove() {
+            Fail.unsupported(null); //@1872
+        }
+        public void forEachRemaining(Consumer<? super Map.Entry<K, V>> action) {
+            Objects.requireNonNull(action); //@1875
+            Iterator<Map.Entry<K, V>> it = (Iterator<Map.Entry<K, V>>) (Iterator) i;
+            it.forEachRemaining(UnmodifiableMap$UnmodifiableEntrySet.entryConsumer(action)); //@1876
+        }
+    }
+    static class UnmodifiableMap$UnmodifiableEntrySet$UnmodifiableEntry<K, V> implements Map.Entry<K, V> {
+        private final Map.Entry<? extends K, ? extends V> e;
+        UnmodifiableMap$UnmodifiableEntrySet$UnmodifiableEntry(Map.Entry<? extends K, ? extends V> e) {
+            this.e = e;
+        }
+        public K getKey() {
+            return e.getKey(); //@1955
+        }
+        public V getValue() {
+            return e.getValue(); //@1956
+        }
+        public V setValue(V value) {
+            Fail.unsupported(null); //@1958
+            return null;
+        }
+        public int hashCode() {
+            return e.hashCode(); //@1960
+        }
+        public boolean equals(Object o) {
+            if (o == this) return true;
+            if (o instanceof Map.Entry) return e.equals(o); //@1965
+            return false;
+        }
+        public String toString() {
+            return e.toString(); //@1968
+        }
+    }
+    static class EmptyMap<K, V> extends AbstractMap<K, V> implements java.io.Serializable {
+        public int size() {
+            return 0;
+        }
+        public boolean isEmpty() {
+            return true;
+        }
+        public void clear() { }
+        public boolean containsKey(Object key) {
+            return false;
+        }
+        public boolean containsValue(Object value) {
+            return false;
+        }
+        public V get(Object key) {
+            return null;
+        }
+        public Set<K> keySet() {
+            return emptySet();
+        }
+        public Collection<V> values() {
+            return (Collection<V>) emptySet();
+        }
+        public Set<Map.Entry<K, V>> entrySet() {
+            return (Set<Map.Entry<K, V>>) (Set<?>) emptySet();
+        }
+        public boolean equals(Object o) {
+            return o == this || (o instanceof Map && ((Map<?, ?>) o).isEmpty()); //@5049
+        }
+        public V getOrDefault(Object key, V defaultValue) {
+            return defaultValue;
+        }
+        public void forEach(BiConsumer<? super K, ? super V> action) {
+            Objects.requireNonNull(action); //@5062
+        }
+        public void replaceAll(BiFunction<? super K, ? super V, ? extends V> function) {
+            Objects.requireNonNull(function); //@5067
+        }
+        public V putIfAbsent(K key, V value) {
+            Fail.unsupported(null); //@5072
+            return null;
+        }
+        public boolean remove(Object key, Object value) {
+            Fail.unsupported(null); //@5077
+            return false;
+        }
+        public boolean replace(K key, V oldValue, V newValue) {
+            Fail.unsupported(null); //@5082
+            return false;
+        }
+        public V replace(K key, V value) {
+            Fail.unsupported(null); //@5087
+            return null;
+        }
+        public V computeIfAbsent(K key, Function<? super K, ? extends V> mappingFunction) {
+            Fail.unsupported(null); //@5093
+            return null;
+        }
+        public V computeIfPresent(K key, BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+            Fail.unsupported(null); //@5099
+            return null;
+        }
+        public V compute(K key, BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+            Fail.unsupported(null); //@5105
+            return null;
+        }
+        public V merge(K key, V value, BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+            Fail.unsupported(null); //@5111
+            return null;
+        }
+    }
+    static class EmptySet<E> extends AbstractSet<E> implements java.io.Serializable {
+        public Iterator<E> iterator() {
+            return new EmptyIterator<E>();
+        }
+        public int size() {
+            return 0;
+        }
+        public boolean isEmpty() {
+            return true;
+        }
+        public void clear() { }
+        public boolean contains(Object o) {
+            return false;
+        }
+        public boolean containsAll(Collection<?> c) {
+            return c.isEmpty(); //@4774
+        }
+        public Object[] toArray() {
+            return new Object[0];
+        }
+        public <T> T[] toArray(T[] a) {
+            if (a.length > 0) a[0] = null;
+            return a;
+        }
+        public void forEach(Consumer<? super E> action) {
+            Objects.requireNonNull(action); //@4787
+        }
+        public boolean removeIf(Predicate<? super E> filter) {
+            Objects.requireNonNull(filter); //@4791
+            return false;
+        }
+        public int hashCode() {
+            return 0;
+        }
+    }
+    static class SingletonSet<E> extends AbstractSet<E> implements java.io.Serializable {
+        private final E element;
+        SingletonSet(E e) {
+            element = e;
+        }
+        public Iterator<E> iterator() {
+            return new Collections$1<E>(element);
+        }
+        public int size() {
+            return 1;
+        }
+        public boolean contains(Object o) {
+            return Collections.eq(o, element); //@5230
+        }
+        public void forEach(Consumer<? super E> action) {
+            action.accept(element); //@5235
+        }
+        public boolean removeIf(Predicate<? super E> filter) {
+            Fail.unsupported(null); //@5243
+            return false;
+        }
+        public int hashCode() {
+            return Objects.hashCode(element); //@5247
+        }
+    }
+    static class SingletonMap<K, V> extends AbstractMap<K, V> implements java.io.Serializable {
+        private final K k;
+        private final V v;
+        private Set<K> keySet;
+        private Set<Map.Entry<K, V>> entrySet;
+        private Collection<V> values;
+        SingletonMap(K key, V value) {
+            k = key;
+            v = value;
+        }
+        public int size() {
+            return 1;
+        }
+        public boolean isEmpty() {
+            return false;
+        }
+        public boolean containsKey(Object key) {
+            return Collections.eq(key, k);
+        }
+        public boolean containsValue(Object value) {
+            return Collections.eq(value, v); //@5360
+        }
+        public V get(Object key) {
+            return Collections.eq(key, k) ? v : null; //@5361
+        }
+        public Set<K> keySet() {
+            if (keySet == null) keySet = new SingletonSet<K>(k);
+            return keySet;
+        }
+        public Set<Map.Entry<K, V>> entrySet() {
+            if (entrySet == null) entrySet = new SingletonSet<Map.Entry<K, V>>(new AbstractMap.SimpleImmutableEntry<K, V>(k, v));
+            return entrySet;
+        }
+        public Collection<V> values() {
+            if (values == null) values = new SingletonSet<V>(v);
+            return values;
+        }
+        public V getOrDefault(Object key, V defaultValue) {
+            return Collections.eq(key, k) ? v : defaultValue; //@5389
+        }
+        public void forEach(BiConsumer<? super K, ? super V> action) {
+            action.accept(k, v); //@5394
+        }
+        public void replaceAll(BiFunction<? super K, ? super V, ? extends V> function) {
+            Fail.unsupported(null); //@5399
+        }
+        public V putIfAbsent(K key, V value) {
+            Fail.unsupported(null); //@5404
+            return null;
+        }
+        public boolean remove(Object key, Object value) {
+            Fail.unsupported(null); //@5409
+            return false;
+        }
+        public boolean replace(K key, V oldValue, V newValue) {
+            Fail.unsupported(null); //@5414
+            return false;
+        }
+        public V replace(K key, V value) {
+            Fail.unsupported(null); //@5419
+            return null;
+        }
+        public V computeIfAbsent(K key, Function<? super K, ? extends V> mappingFunction) {
+            Fail.unsupported(null); //@5425
+            return null;
+        }
+        public V computeIfPresent(K key, BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+            Fail.unsupported(null); //@5431
+            return null;
+        }
+        public V compute(K key, BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+            Fail.unsupported(null); //@5437
+            return null;
+        }
+        public V merge(K key, V value, BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+            Fail.unsupported(null); //@5443
+            return null;
+        }
+        public int hashCode() {
+            return Objects.hashCode(k) ^ Objects.hashCode(v); //@5448
         }
     }
 }
