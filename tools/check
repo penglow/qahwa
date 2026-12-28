@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Run every check of this repository. Ends with status 1 if one of them fails.
 
-    tools/check           # about 20 seconds
+    tools/check           # about two minutes
+    tools/check fixed     # without the random searches
+    tools/check random    # only those
     tools/check long      # the random searches run for ten minutes each
 """
 import pathlib, random, subprocess, sys, time
@@ -12,7 +14,7 @@ LONG = sys.argv[1:] == ["long"]
 SIZE_LIMIT = 540_000
 AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists tests/exceptions"
 
-# Checks in one group run at the same time. A search uses all processors, so it is alone.
+# Checks in one group run at the same time, a few at once. A search uses all processors, so it is alone.
 GROUPS = [
     {"build": "tools/build"},
     {
@@ -57,8 +59,9 @@ def run(item):
 
 
 ok = True
-for group in GROUPS:
-    with ThreadPoolExecutor(len(group)) as pool:
+part = {"fixed": GROUPS[:2], "random": GROUPS[:1] + GROUPS[2:]}.get("".join(sys.argv[1:]), GROUPS)
+for group in part:
+    with ThreadPoolExecutor(6) as pool:
         ok &= all(list(pool.map(run, group.items())))
     if not ok and "build" in group:
         break

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs every case of Failures.java, Boxes.java, Casts.java, Pollution.java, Inner.java, Loops.java and ListFailures.java with the JDK and with Qahwa, and compares what an uncaught exception prints:
+"""Runs every case of Failures.java, Boxes.java, Casts.java, Pollution.java, Inner.java, Loops.java, ListFailures.java and Lambdas.java with the JDK and with Qahwa, and compares what an uncaught exception prints:
 the first line, and the lines of the program. The JDK's own lines are compared where Qahwa prints some, too."""
 import concurrent.futures, os, re, subprocess, sys, tempfile
 
@@ -32,6 +32,8 @@ def compare(name):
         out = subprocess.run(java + ["java", "-cp", tmp, "Each", str(cases)], capture_output=True, text=True).stderr
         # The call from Each.main is not part of the program.
         out = re.sub(r"\.\.\. (\d+) more", lambda m: f"... {int(m[1]) - 1} more", out)
+        # The JVM numbers the classes of lambdas.
+        out = re.sub(r"(\$\$Lambda)/0x\w+", r"\1", out)
         jdk = [[l for l in part.splitlines() if "Each.main" not in l] for part in out.split("#\n")[1:]]
         subprocess.run([f"{ROOT}/tools/qahwac", "compile", f"{HERE}/{name}.java", f"{tmp}/o.wasm"], check=True)
 
@@ -52,4 +54,4 @@ def compare(name):
     return bad
 
 
-sys.exit(sum(map(compare, sys.argv[1:] or ["Failures", "Boxes", "Casts", "Pollution", "Inner", "Loops", "ListFailures"])) > 0)
+sys.exit(sum(map(compare, sys.argv[1:] or ["Failures", "Boxes", "Casts", "Pollution", "Inner", "Loops", "ListFailures", "Lambdas"])) > 0)
