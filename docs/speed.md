@@ -5,6 +5,53 @@ Measured on the development Mac (Apple M6) with Node 22.24.0 and `--liftoff-only
 - Compile time and size: `tools/bench tools/speed/speed.mjs`. The input is `tools/speed/Main.java`, 4.8 KB. Cold means the first compilation in a fresh process, without starting Node: the median of 21 processes. Warm is the fastest of 200 later ones.
 - Run time: `RESULT=bench-qahwa ENGINES=teavm,qahwa ROUNDS=5 tools/bench mise x node@22.24.0 java@temurin-25 -- node --liftoff-only experiments/baseline/bench.mjs` and the names of the programs. It needs a copy of Leet70 for TeaVM; see `experiments/baseline/README.md`.
 
+## 2026-12-28, milestone 4, measured again after the review
+
+Nothing else ran this time, but the machine was still slower than on 2026-12-25: the compiler of milestone 3 took 7.9 ms where it took 7.1 then, and the longer benchmarks take 1.5 to 2 times as long as then, TeaVM's too. So compare the columns, not the dates. These numbers replace the ones in the next section.
+
+| Compile time, ms | WebAssembly cold | warm | milestone 3, cold | warm |
+|---|---:|---:|---:|---:|
+| Load the compiler | 0.60 | | 0.54 | |
+| Lex and parse | 1.04 | 0.07 | 1.18 | 0.11 |
+| Check | 4.06 | 1.09 | 3.66 | 0.81 |
+| Link | 1.58 | 0.70 | 1.15 | 0.33 |
+| Emit | 2.15 | 0.61 | 1.74 | 0.38 |
+| **Whole compilation** | **8.97** | **2.56** | **7.86** | **1.66** |
+
+**The targets are 9 and 3, so the cold time has no room left.** Milestones 5 and 6 add more library, and most of the growth comes from it. The next thing to do is to read the members of a library class only when a program uses it.
+
+Size: **567,254 bytes** for the WebAssembly build, 1,097,152 for the native one.
+
+| Run time, ms, median of 5 | Qahwa | TeaVM | JDK, first call | Module: Qahwa | TeaVM |
+|---|---:|---:|---:|---:|---:|
+| Exceptions | 363 | **159** | 104 | 14,437 | 21,203 |
+| IntegerMap | **140** | 181, wrong output | 94 | 35,349 | 26,557 |
+| SortLambda | **77** | 164 | 105 | 37,323 | 29,877 |
+| WordCount | **78** | 108, wrong output | 79 | 30,498 | 26,723 |
+| ArrayListSum | **188** | 219 | 42 | 18,799 | 23,565 |
+| BinaryTrees | **91** | 161 | 58 | 11,927 | 20,408 |
+| Boxes | **98** | 112 | 59 | 20,386 | 38,523 |
+| Collatz | **184** | 282 | 118 | 756 | 20,142 |
+| CommonSubsequence | **293** | 365 | 58 | 13,500 | 21,002 |
+| Digits | **47** | 52 | 30 | 934 | 20,891 |
+| DispatchMany | **147** | 291 | 72 | 13,399 | 22,216 |
+| DispatchOne | **144** | 153 | 57 | 11,790 | 20,360 |
+| Fib | **127** | 321 | 37 | 658 | 19,995 |
+| LinkedLists | **169** | 226 | 69 | 18,764 | 23,909 |
+| LongMix | 101 | 100 | 63 | 11,682 | 20,352 |
+| Mandelbrot | 82 | 81 | 31 | 1,071 | 20,214 |
+| MatrixMultiply | **197** | 241 | 38 | 12,866 | 21,071 |
+| PrintDoubles | 312 | 173, wrong output | 68 | 14,909 | 35,105 |
+| PrintLines | 1.6 | 1.9 | 15 | 11,343 | 19,861 |
+| PrintNumbers | **33** | 42, wrong output | 40 | 13,647 | 35,585 |
+| Sieve | 95 | 94 | 42 | 11,716 | 20,358 |
+| Statics | **223** | 353 | 83 | 791 | 20,117 |
+| StringBuild | **104** | 265 | 49 | 13,401 | 21,271 |
+| StringCompare | **87** | 183 | 34 | 15,171 | 22,695 |
+| SwitchLoop | 50 | 50 | 21 | 786 | 20,201 |
+
+We are faster on 19 of 25, level on LongMix, Mandelbrot, Sieve and SwitchLoop, and slower on Exceptions and PrintDoubles, for the reasons given below.
+
 ## 2026-12-28, milestone 4: exceptions, lambdas and hash maps
 
 **The machine was two to three times slower than usual** (battery at 7%, other programs running), so compare these times only with each other. The column "milestone 3" is the old compiler, measured minutes apart.
