@@ -687,7 +687,9 @@ impl Linker<'_, '_, '_> {
         let (x, y) = (&self.c.methods[m as usize], &self.c.methods[to as usize]);
         let (wanted, mut on) = (x.class, y.class);
         let same = self.c.types_of(m) == self.c.types_of(to);
-        if same && (x.ret == y.ret || self.c.classes[on as usize].library) {
+        // In the library only where a trace shows it: such a class has a line.
+        let at = &self.c.classes[on as usize];
+        if same && (x.ret == y.ret || at.library && self.c.library_line(at.tok) == 0) {
             return to;
         }
         // It is in the class of the method, or in the first one below that also has `m` above it.

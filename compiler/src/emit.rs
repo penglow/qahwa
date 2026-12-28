@@ -276,7 +276,7 @@ impl Emitter<'_, '_, '_> {
             for (at, tok) in core::mem::take(&mut self.sites) {
                 match own {
                     Some((class, _)) if self.c.classes[class as usize].library => {
-                        let line = self.library_line(tok as usize);
+                        let line = self.c.library_line(tok as usize);
                         if line > 0 {
                             self.named.push(i as u32);
                             sites.push((start + at, line | LIBRARY))
@@ -367,15 +367,6 @@ impl Emitter<'_, '_, '_> {
     /// Is this code of the library? Its tokens only say lines, so there is nothing next to them.
     pub fn in_library(&self) -> bool {
         self.class != NONE && self.c.classes[self.class as usize].library
-    }
-    /// The line of the JDK that a call in the library stands for, or 0.
-    pub fn library_line(&self, tok: usize) -> u32 {
-        // Without a stored library, its sources say it. That is only for tests.
-        #[cfg(not(target_arch = "wasm32"))]
-        if self.c.stored.signs == 0 {
-            return self.c.p.noted(self.c.p.toks.pos(tok));
-        }
-        self.c.p.toks.val(tok)
     }
     /// The custom section for stack traces. The names of the program's files; then for every function its name, or
     /// nothing if a trace leaves it out, its file, and more for a constructor of an exception; then the offset and line of every call, as

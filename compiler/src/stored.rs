@@ -135,6 +135,15 @@ impl Checker<'_, '_> {
             signs => signs + 1,
         }
     }
+    /// The line of the JDK that a call in the library stands for, or 0.
+    pub fn library_line(&self, tok: usize) -> u32 {
+        // Without a stored library, its sources say it. That is only for tests.
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.stored.signs == 0 {
+            return self.p.noted(self.p.toks.pos(tok));
+        }
+        self.p.toks.val(tok)
+    }
     /// Enters the classes of the library with their members.
     pub fn read_library(&mut self, library: &'static [u8]) {
         let r = &mut Reader::new(library, 0);

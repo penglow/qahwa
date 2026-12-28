@@ -73,6 +73,9 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
     for (id, x) in c.classes[..count].iter().enumerate() {
         let sup = x.sup != NONE && x.sup != OBJECT && !x.direct.iter().any(|t| c.base(*t) == x.sup);
         assert!(!sup, "a superclass without its type");
+        // Only the first classes, which the reader knows, may come before one of their supertypes.
+        let late = x.direct.iter().any(|t| c.base(*t) as usize > id);
+        assert!(!late || id < 16, "{} comes before a supertype in lib/files", String::from_utf8_lossy(c.p.names.get(x.name)));
         number(&mut head, x.direct.len() as u64);
         for t in &x.direct {
             assert!(id > 0);
