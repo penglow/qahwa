@@ -8613,3 +8613,4 @@ java.util.Comparator<String> c = java.util.Comparator.comparing(String::length, 
 !class A { interface F<T,R>{R f(T t);} static class Q<T>{ Q(F<T,T> f, T t){} } static void m(boolean b){ new Q<>(x -> 5, "").foo(); } }  =>  1:114: prob.found.req
 !class A { interface F<T,R>{R f(T t);} static class Q<T>{ Q(F<T,T> f, T t){} } static void m(boolean b){ new Q<>((String x) -> 5, "").foo(); } }  =>  1:109: cant.apply.diamond.1
 !class A { interface F<T,R>{R f(T t);} static class Q<T>{ Q(F<T,T> f, T t){} } static void m(boolean b){ int k = new Q<>(x -> 5, ""); } }  =>  1:122: prob.found.req
+!try (try  =>  1:6: illegal.start.of.expr

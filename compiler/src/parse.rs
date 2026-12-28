@@ -1440,8 +1440,8 @@ impl P<'_> {
                     self.local_var(r);
                 } else {
                     self.expr();
-                    let e = self.b.len() - 1;
-                    if !matches!(self.b.kind(e), Name | FieldGet) || self.b.open_paren(e).is_some() {
+                    let e = self.b.len().wrapping_sub(1);
+                    if self.err.is_none() && (!matches!(self.b.kind(e), Name | FieldGet) || self.b.open_paren(e).is_some()) {
                         let at = self.b.open_paren(e).unwrap_or(place(&self.b, e));
                         self.stop(E::ResourceVariable, self.t.pos(at))
                     }
