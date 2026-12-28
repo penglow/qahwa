@@ -339,6 +339,42 @@ class Program:
             ])())
         return [*lines, f"print({v});"]
 
+    def map(self, scope, d):
+        """Calls of the methods of a map or its views. Objects without a hash of their own are no keys: their order differs in each run."""
+        r = self.r
+        k, t, v = r.choice(["String", "Integer", "Long", "Character"]), r.choice(["String", "Integer", "Long", "K"]), self.fresh("m")
+        key, value = lambda: self.expr(scope, k, d - 1), lambda: self.expr(scope, t, d - 1)
+        lines = [f"{r.choice(['HashMap', 'java.util.Map', 'var'])}<{k}, {t}> {v} = new HashMap<{r.choice(['', f'{k}, {t}'])}>();"]
+        if lines[0].startswith("var"):
+            lines = [f"var {v} = new HashMap<{k}, {t}>();"]
+        lines += [f"{v}.put({self.simple(k)}, {self.simple(t)});" for _ in range(r.randint(1, 5))]
+        f = lambda *x: self.function(scope, x, d - 1)
+        for _ in range(r.randint(2, 5)):
+            x, y = self.fresh("k"), self.fresh("y")
+            inside = scope + [(x, k), (y, t)]
+            lines += r.choice([
+                lambda: [f"print({v}.put({key()}, {value()}));"],
+                lambda: [f"print({v}.{r.choice(['get', 'remove', 'containsKey', 'containsValue'])}({r.choice([key, value])()}));"],
+                lambda: [f"print({v}.getOrDefault({key()}, {value()}));"],
+                lambda: [f"print({v}.putIfAbsent({key()}, {value()}));"],
+                lambda: [f"print({v}.computeIfAbsent({key()}, {f('Function', k, t)}));"],
+                lambda: [f"print({v}.{r.choice(['compute', 'computeIfPresent'])}({key()}, {f('BiFunction', k, t, t)}));"],
+                lambda: [f"print({v}.merge({key()}, {value()}, {f('BinaryOperator', t) if self.chance(0.3) else f('BiFunction', t, t, t)}));"],
+                lambda: [f"{v}.forEach(({x}, {y}) -> {self.effect(inside, d - 1)});"],
+                lambda: [f"{v}.replaceAll(({x}, {y}) -> {self.expr(inside, t, d - 1)});"],
+                lambda: [f"print({v}.{r.choice(['keySet', 'values', 'entrySet'])}());"],
+                lambda: [f"print({v}.keySet().removeIf({f('Predicate', k)}));"],
+                lambda: [f"print({v}.values().removeIf({f('Predicate', t)}));"],
+                lambda: [f"for ({r.choice([k, 'var'])} {x} : {v}.keySet()) {{", *self.block(scope + [(x, k)], d - 1, 1, False), "}"],
+                lambda: [f"for (java.util.Map.Entry<{k}, {t}> {x} : {v}.entrySet()) {{", *self.block(scope + [(f"{x}.getKey()", k), (f"{x}.getValue()", t)], d - 1, 1, False), "}"],
+                lambda: [f"for (var {x} : {v}.entrySet()) print({x}.setValue({value()}));"],
+                lambda: [f"var {x} = new ArrayList<>({v}.entrySet());", f"{x}.sort(java.util.Map.Entry.comparingBy{r.choice(['Key', 'Key', 'Value' if t != 'K' else 'Key'])}());", f"print({x});"],
+                lambda: [f"Set<{k}> {x} = new HashSet<>({v}.keySet());", f"print({x}.add({key()}));", f"print({x}.contains({key()}) + \" \" + {x} + {x}.equals({v}.keySet()));"],
+                lambda: [f"print(new HashMap<>({v}).equals({v}));"],
+                lambda: [f"print(java.util.Map.of({key()}, {value()}).get({key()}));"],
+            ])()
+        return [*lines, f"print({v});"]
+
     def statement(self, scope, d, top):
         """Statements; the variables that they declare go into `scope`."""
         r = self.r
@@ -369,7 +405,7 @@ class Program:
             m = self.fresh("m")
             return [f"class {c} {{ {t} {f} = {self.expr(scope, t, d - 1)};", f"{t} {m}() {{", *self.block(inside, d - 1, 1, False), f"return {self.expr(inside, t, d - 1)}; }} }}", f"print(new {c}().{m}());"]
         if k == 12 and d > 0:
-            return self.list(scope, d)
+            return self.map(scope, d) if self.chance(0.5) else self.list(scope, d)
         if k == 9:
             t = self.function_type()
             params, result, name = shape(t)
