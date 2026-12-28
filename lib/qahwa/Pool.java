@@ -23,10 +23,16 @@ class Pool {
         all[i] = s;
         count++;
         if (count * 2 > all.length) {
-            String[] old = all;
-            all = new String[2 * old.length];
-            count = 0;
-            for (int j = 0; j < old.length; j++) if (old[j] != null) find(old[j]);
+            // The stack can be full here, so `all` changes when the new table is ready.
+            String[] more = new String[2 * all.length];
+            mask = more.length - 1;
+            for (String x : all) {
+                if (x == null) continue;
+                i = x.hashCode() & mask;
+                while (more[i] != null) i = i + 1 & mask;
+                more[i] = x;
+            }
+            all = more;
         }
         return s;
     }

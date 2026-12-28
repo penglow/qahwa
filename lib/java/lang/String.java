@@ -295,7 +295,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
         boolean more = false;
         for (CharSequence s : elements) { //@3640
             if (more) b.append(d);
-            b.append(String.valueOf(s)); //@3640
+            b.append(String.valueOf(s)); //@3644
             more = true;
         }
         return b.toString();

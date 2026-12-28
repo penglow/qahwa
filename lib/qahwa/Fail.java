@@ -63,8 +63,10 @@ class Fail {
 
     static void store(Object value) {
         if (from != null) {
+            Object a = from;
+            from = null;
             String m = "arraycopy: element type mismatch: can not cast one of the elements of ";
-            raise(new ArrayStoreException(m + outer(from) + "[] to the type of the destination array, " + outer(to)), Copy.HERE);
+            raise(new ArrayStoreException(m + outer(a) + "[] to the type of the destination array, " + outer(to)), Copy.HERE);
         }
         raise(new ArrayStoreException(nameOf(value)), "");
     }

@@ -1,0 +1,8 @@
+javac: ok
+exit: 1
+stdout: 162 bytes
+arraycopy: element type mismatch: can not cast one of the elements of java.lang.Object[] to the type of the destination array, java.lang.Integer
+java.lang.String
+stderr: 122 bytes
+Exception in thread "main" java.lang.ArrayStoreException: java.lang.String
+	at StaleArraycopy.main(StaleArraycopy.java:6)

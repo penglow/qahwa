@@ -79,6 +79,7 @@ public class Throwable implements java.io.Serializable {
     public Throwable fillInStackTrace() {
         if (!still) {
             backtrace = Mem.trace();
+            if (inside != null) inside = "";
             stackTrace = null;
             elements = null;
         }

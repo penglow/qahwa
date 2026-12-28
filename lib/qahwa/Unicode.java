@@ -59,15 +59,17 @@ class Unicode {
     static int letter(int c) {
         if (letters == null) {
             open(Tables.LETTERS);
-            letters = new int[end + 1];
-            int start = 0, kind = 0;
+            int[] all = new int[end + 1];
+            int start = 0, kind = 0, runs = 0;
             while (at < end) {
                 int x = read();
                 start += x >> 1;
                 kind = (x & 1) != 0 ? kind == 2 ? 1 : 2 : kind == 0 ? 1 : 0;
-                letterRuns++;
-                letters[letterRuns] = start * 4 + kind;
+                runs++;
+                all[runs] = start * 4 + kind;
             }
+            letterRuns = runs;
+            letters = all;
         }
         return letters[last(letters, letterRuns, c * 4 + 3)] & 3;
     }
@@ -99,17 +101,14 @@ class Unicode {
 
     static void readCases() {
         open(Tables.CASES);
-        int n = end / 3;
-        starts = new int[n];
-        lengths = new int[n];
-        kinds = new int[n];
-        answers = new int[end];
-        int start = 0, known = 0;
+        // The stack can be full in here, so the fields change when all is ready.
+        int[] first = new int[end / 3], size = new int[end / 3], kinds = new int[end / 3], answers = new int[end];
+        int start = 0, known = 0, runs = 0;
         while (at < end) {
             runs++;
             start += read();
-            starts[runs] = start;
-            start += lengths[runs] = read();
+            first[runs] = start;
+            start += size[runs] = read();
             int kind = read();
             kinds[runs] = 3 * kind;
             if (kind > known) {
@@ -121,6 +120,11 @@ class Unicode {
                 }
             }
         }
+        Unicode.runs = runs;
+        lengths = size;
+        Unicode.kinds = kinds;
+        Unicode.answers = answers;
+        starts = first;
     }
 
     // For comparing without regard to case.
