@@ -1795,6 +1795,20 @@ impl<'p, 'a> Checker<'p, 'a> {
             self.error(e, t);
         }
     }
+    /// Does `n`, the first value of a `var`, contain a lambda or an array in plain braces? `javac` refuses both, however deep
+    /// they are in a switch, but does not look into calls, casts and what follows `new`.
+    fn needs_target(&self, n: usize) -> bool {
+        let end = n + 1 - self.p.tree.size(n);
+        let mut i = n + 1;
+        while i > end {
+            match self.kind(i - 1) {
+                Lambda | MethodRef | NewRef | ArrayInit => return true,
+                Call | New | Cast | NewArray => i -= self.p.tree.size(i - 1),
+                _ => i -= 1,
+            }
+        }
+        false
+    }
     fn local_var(&mut self, n: usize) {
         let (from, to) = self.open(n);
         let mut i = from;
@@ -1831,7 +1845,8 @@ impl<'p, 'a> Checker<'p, 'a> {
             } else {
                 flags &= !HAS_INIT
             }
-            if infer && init.is_some_and(|e| self.holds_lambda(e)) {
+            let untyped = infer && init.is_some_and(|e| self.needs_target(e));
+            if untyped {
                 self.error(E::CannotInfer, self.tok(v));
             }
             let id = self.local(v, ty, flags | if infer { PENDING } else { 0 });
@@ -1844,7 +1859,7 @@ impl<'p, 'a> Checker<'p, 'a> {
                     }
                     Some(e) if self.kind(e) != ArrayInit => {
                         self.known(e);
-                        self.caught(e)
+                        if untyped { ERR } else { self.caught(e) }
                     }
                     _ => T_VOID,
                 };
