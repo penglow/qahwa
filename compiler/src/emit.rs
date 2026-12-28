@@ -352,9 +352,11 @@ impl Emitter<'_, '_, '_> {
         let (class, name) = match f {
             Func::Method(m) => match self.l.closure(m) {
                 Some(k) => (self.l.closures[k].class, self.l.names[k]),
-                // A bridge in the class of a lambda.
-                None if self.l.of_closure(self.c.methods[m as usize].class).is_some() => return None,
-                None => method(m),
+                None => match self.l.bridges.iter().find(|b| b.0 == m) {
+                    Some(&(_, _, NONE)) => return None,
+                    Some(&(_, _, face)) => (face, method(m).1),
+                    None => method(m),
+                },
             },
             Func::Create(m) if self.l.method[m as usize] == NONE => method(m),
             Func::Static(c) => (c, NONE),
@@ -779,8 +781,8 @@ impl Emitter<'_, '_, '_> {
                     self.constructor(m, 0)
                 } else if let Some(b) = body {
                     self.stat(b)
-                } else if let Some(&(_, to)) = self.l.bridges.iter().find(|b| b.0 == m) {
-                    let x = &self.c.classes[class as usize];
+                } else if let Some(&(_, to, face)) = self.l.bridges.iter().find(|b| b.0 == m) {
+                    let x = &self.c.classes[if face == NONE { class } else { face } as usize];
                     self.mark = if x.library {
                         x.tok
                     } else {
@@ -788,11 +790,11 @@ impl Emitter<'_, '_, '_> {
                         self.c.tok(first).min(x.tok - 1)
                     };
                     let (from, own) = (self.c.types_of(m).to_vec(), self.c.types_of(to).to_vec());
-                    for (i, (from, to)) in from.into_iter().zip(own).enumerate() {
-                        self.cast_from(from, to, |e| e.arg(LOCAL_GET, i as u32))
-                    }
                     // Without its first bound, a type parameter can give a class above the result of `m`.
                     self.cast_from(self.c.methods[to as usize].ret, ret, |e| {
+                        for (i, (from, to)) in from.into_iter().zip(own).enumerate() {
+                            e.cast_from(from, to, |e| e.arg(LOCAL_GET, i as u32))
+                        }
                         e.arg(LOCAL_GET, e.this);
                         e.exact(m, to, class)
                     });

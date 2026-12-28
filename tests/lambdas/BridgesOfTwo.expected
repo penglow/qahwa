@@ -1,0 +1,18 @@
+javac: ok
+exit: 0
+stdout: 1754 bytes
+BridgesOfTwo.lambda$main$0(BridgesOfTwo.java:17) BridgesOfTwo.two(BridgesOfTwo.java:14) BridgesOfTwo.main(BridgesOfTwo.java:18) 
+BridgesOfTwo.lambda$main$0(BridgesOfTwo.java:17) BridgesOfTwo.res(BridgesOfTwo.java:15) BridgesOfTwo.main(BridgesOfTwo.java:18) 
+BridgesOfTwo.lambda$main$1(BridgesOfTwo.java:19) BridgesOfTwo.two(BridgesOfTwo.java:14) BridgesOfTwo.main(BridgesOfTwo.java:20) 
+BridgesOfTwo.lambda$main$1(BridgesOfTwo.java:19) BridgesOfTwo.res(BridgesOfTwo.java:15) BridgesOfTwo.main(BridgesOfTwo.java:20) 
+BridgesOfTwo.lambda$main$2(BridgesOfTwo.java:21) BridgesOfTwo.two(BridgesOfTwo.java:14) BridgesOfTwo.main(BridgesOfTwo.java:22) 
+BridgesOfTwo.lambda$main$2(BridgesOfTwo.java:21) BridgesOfTwo.res(BridgesOfTwo.java:15) BridgesOfTwo.main(BridgesOfTwo.java:22) 
+BridgesOfTwo.lambda$main$3(BridgesOfTwo.java:23) BridgesOfTwo.main(BridgesOfTwo.java:24) 
+BridgesOfTwo.lambda$main$3(BridgesOfTwo.java:23) BridgesOfTwo$X4.go(BridgesOfTwo.java:9) BridgesOfTwo.two(BridgesOfTwo.java:14) BridgesOfTwo.main(BridgesOfTwo.java:24) 
+BridgesOfTwo.lambda$main$3(BridgesOfTwo.java:23) BridgesOfTwo.res(BridgesOfTwo.java:15) BridgesOfTwo.main(BridgesOfTwo.java:24) 
+BridgesOfTwo.lambda$main$4(BridgesOfTwo.java:25) BridgesOfTwo.main(BridgesOfTwo.java:26) 
+BridgesOfTwo.lambda$main$4(BridgesOfTwo.java:25) BridgesOfTwo.res(BridgesOfTwo.java:15) BridgesOfTwo.main(BridgesOfTwo.java:26) 
+BridgesOfTwo$Impl.go(BridgesOfTwo.java:12) BridgesOfTwo.main(BridgesOfTwo.java:28) 
+BridgesOfTwo$Impl.go(BridgesOfTwo.java:12) BridgesOfTwo$Impl.go(BridgesOfTwo.java:12) BridgesOfTwo.two(BridgesOfTwo.java:14) BridgesOfTwo.main(BridgesOfTwo.java:28) 
+BridgesOfTwo$Impl.go(BridgesOfTwo.java:12) BridgesOfTwo.res(BridgesOfTwo.java:15) BridgesOfTwo.main(BridgesOfTwo.java:28) 
+stderr: 0 bytes

@@ -105,7 +105,7 @@ pub struct Links {
     pub indirect: Vec<bool>,
     pub wide: Vec<bool>,
     /// The methods that `javac` adds: the number of each, and the method that it calls.
-    pub bridges: Vec<(u32, u32)>,
+    pub bridges: Vec<(u32, u32, u32)>,
     /// The lambdas and references, and the names of their methods in stack traces, or `NONE`.
     pub closures: Vec<Closure>,
     pub names: Vec<u32>,
@@ -494,7 +494,7 @@ impl Linker<'_, '_, '_> {
         may_not_fit(self.c, &self.created, a, v)
     }
     fn body(&mut self, m: u32) {
-        if let Some(&(_, to)) = self.l.bridges.iter().find(|b| b.0 == m) {
+        if let Some(&(_, to, _)) = self.l.bridges.iter().find(|b| b.0 == m) {
             let (from, own) = (self.c.types_of(m).to_vec(), self.c.types_of(to).to_vec());
             for (from, to) in from.into_iter().zip(own) {
                 self.cast(from, to)
@@ -712,7 +712,7 @@ impl Linker<'_, '_, '_> {
             checked: true,
             ..Method::default()
         };
-        let same = |b: &&(u32, u32)| {
+        let same = |b: &&(u32, u32, u32)| {
             let x = &self.c.methods[b.0 as usize];
             b.1 == to && x.class == on && x.ret == bridge.ret && self.c.types_of(b.0) == self.c.types_of(m)
         };
@@ -720,11 +720,16 @@ impl Linker<'_, '_, '_> {
             return b.0;
         }
         let id = self.c.methods.len() as u32;
+        // That of a lambda is in the interface, if the method there replaces `m`.
+        let face = self.l.of_closure(on).map_or(on, |k| {
+            let c = self.c.methods[self.l.closures[k].of as usize].class;
+            if c != wanted && self.c.above[c as usize].contains(&wanted) { c } else { NONE }
+        });
         self.c.methods.push(bridge);
         self.l.method.push(NONE);
         self.l.indirect.push(false);
         self.l.wide.push(false);
-        self.l.bridges.push((id, to));
+        self.l.bridges.push((id, to, face));
         id
     }
     pub fn call(&mut self, m: u32, class: u32) {

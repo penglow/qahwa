@@ -195,7 +195,10 @@ impl Emitter<'_, '_, '_> {
             self.arg(LOCAL_GET, size);
             self.new_array(a.ret);
         } else if self.c.kind(n) == NewRef {
-            self.construct(n, a.m, arguments)
+            self.construct(n, a.m, |e| {
+                arguments(e);
+                e.mark = own
+            })
         } else {
             arguments(self);
             self.mark = own;

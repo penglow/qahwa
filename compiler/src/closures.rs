@@ -14,6 +14,8 @@ pub struct Closure {
     pub class: u32,
     pub own: u32,
     pub m: u32,
+    /// The method of the interface.
+    pub of: u32,
     /// The parameters and the result that it has for its type. Those of its method can be more general.
     pub types: Vec<Ty>,
     pub ret: Ty,
@@ -272,6 +274,7 @@ impl Linker<'_, '_, '_> {
             class: self.class,
             own,
             m,
+            of: f.m,
             types,
             ret,
         });
