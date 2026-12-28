@@ -258,29 +258,33 @@ impl Checker<'_, '_> {
             }
         }
         let i = &self.imports[file];
-        let mut later = denied;
         for p in &i.stars {
-            match self.top_class(*p, name, false) {
-                Named::Later => later = Named::Later,
-                c => found = found.and(c),
+            found = found.and(self.top_class(*p, name, false));
+            let other = [b"+", self.p.names.get(*p)].concat();
+            if jdk_has(&other, self.p.names.get(name)) {
+                found = found.and(Named::Later)
             }
         }
         if found != Named::None {
             return found;
         }
-        if i.base && later != Named::Later {
+        if i.base {
             let mut rest = JDK;
             // Every package is a list whose key has a dot and starts with a small letter after the last one.
             while let [n, tail @ ..] = rest {
                 let (key, tail) = tail.split_at(*n as usize);
                 let count = u16::from_le_bytes([tail[0], tail[1]]) as usize;
                 if jdk_has(key, self.p.names.get(name)) && key.starts_with(b"java.") && !key.iter().any(u8::is_ascii_uppercase) {
-                    return Named::Later;
+                    let mut c = self.class_of[name as usize];
+                    while c != NONE && !(self.classes[c as usize].outer == NONE && self.p.names.get(self.classes[c as usize].package) == key) {
+                        c = self.classes[c as usize].next
+                    }
+                    found = found.and(if c == NONE { Named::Later } else { Named::Class(c) })
                 }
                 rest = &tail[2 + 2 * count..];
             }
         }
-        later
+        if found == Named::None { denied } else { found }
     }
     /// The class of this name in a method.
     fn class_in_code(&self, name: u32, code: u32) -> Option<u32> {

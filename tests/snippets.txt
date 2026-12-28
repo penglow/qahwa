@@ -8733,3 +8733,13 @@ class A { void m(int _[]) { } }  =>  2:26: use.of.underscore.not.allowed.non.var
 !class A { static void m() { Runnable r = () -> { int x; int x; }; } }  =>  1:65: already.defined
 !class A { static java.util.function.IntUnaryOperator r = x -> { for (int x = 0; ; ) { } }; }  =>  1:78: already.defined.in.clinit
 !class A { static Runnable r = () -> { try { } catch (Exception e) { int e; } }; }  =>  1:77: already.defined.in.clinit
+!import java.util.*; import java.awt.*; class A { List<Integer> l; }  =>  1:54: ref.ambiguous
+!import java.awt.*; import java.util.List; import java.util.*; class A { List<Integer> l; ArrayList<String> m; }  =>  ok
+!import java.util.*; import java.sql.*; class A { Date d; }  =>  1:54: ref.ambiguous
+!import java.awt.List; import java.util.*; class A { }  =>  ok
+!import module java.base; class A { List<Integer> l = new ArrayList<>(); Map<String, Integer> m = new HashMap<>(); Function<String, String> f = x -> x; }  =>  ok
+!import module java.base; import java.awt.*; class A { List l; }  =>  ok
+!import module java.base; class List { } class A { List l; List<String> m; }  =>  1:67: type.doesnt.take.params
+!import module java.base; import java.util.*; class A { List<String> m; Objects o; IOException e; }  =>  ok
+!List<Integer> l = new ArrayList<>();\nvoid main() { l.add(1); IO.println(l); Supplier<String> s = () -> "a"; }  =>  ok
+@SuppressWarnings({"unused"}) int x = 1; @SuppressWarnings({}) String s = "a"; for (@SuppressWarnings({"a", "b"}) int i = 0; i < 1; i++) { }  =>  ok

@@ -9,7 +9,8 @@ import java.util.stream.*;
  * Names of the JDK as lists. A list is: the length of its key, the key, the number of names (two bytes, low one
  * first), and for each name a hash of 16 bits, sorted. The keys: a package of java.base, whose names are its
  * public classes; `module`, whose names are the modules; `package`, whose names are the packages of all other
- * modules; and each class of our library, whose names are the public and protected
+ * modules; `+` and such a package of `java.`, whose names are its public classes that java.base has too, such as
+ * `List` of `java.awt`; and each class of our library, whose names are the public and protected
  * members that it has in the JDK.
  */
 class JdkNames {
@@ -29,10 +30,23 @@ class JdkNames {
         }
     }
 
+    static TreeSet<String> classes(String module, String packageName) throws Exception {
+        var names = new TreeSet<String>();
+        try (var files = Files.list(FileSystems.getFileSystem(java.net.URI.create("jrt:/")).getPath("modules/" + module, packageName.replace('.', '/')))) {
+            for (var f : files.toList()) {
+                var name = f.getFileName().toString().replace(".class", "");
+                if (!f.toString().endsWith(".class") || name.contains("$") || name.contains("-")) continue;
+                if (Modifier.isPublic(Class.forName(packageName + "." + name, false, ClassLoader.getSystemClassLoader()).getModifiers())) names.add(name);
+            }
+        }
+        return names;
+    }
+
     public static void main(String[] args) throws Exception {
         var out = new ByteArrayOutputStream();
         var modules = new TreeSet<String>();
         var others = new TreeSet<String>();
+        var base = new TreeSet<String>();
         for (var m : ModuleFinder.ofSystem().findAll()) {
             var d = m.descriptor();
             modules.add(d.name());
@@ -40,18 +54,20 @@ class JdkNames {
         }
         for (var e : new TreeSet<>(ModuleFinder.ofSystem().find("java.base").orElseThrow().descriptor().exports())) {
             if (e.isQualified()) continue;
-            var names = new TreeSet<String>();
-            try (var files = Files.list(FileSystems.getFileSystem(java.net.URI.create("jrt:/")).getPath("modules/java.base", e.source().replace('.', '/')))) {
-                for (var f : files.toList()) {
-                    var name = f.getFileName().toString().replace(".class", "");
-                    if (!f.toString().endsWith(".class") || name.contains("$") || name.contains("-")) continue;
-                    if (Modifier.isPublic(Class.forName(e.source() + "." + name, false, null).getModifiers())) names.add(name);
-                }
-            }
+            var names = classes("java.base", e.source());
+            base.addAll(names);
             list(out, e.source(), names);
         }
         list(out, "module", modules);
         list(out, "package", others);
+        for (var name : modules) {
+            for (var e : new TreeSet<>(ModuleFinder.ofSystem().find(name).orElseThrow().descriptor().exports())) {
+                if (e.isQualified() || !e.source().startsWith("java.") || name.equals("java.base")) continue;
+                var both = classes(name, e.source());
+                both.retainAll(base);
+                if (!both.isEmpty()) list(out, "+" + e.source(), both);
+            }
+        }
         for (int i = 1; i < args.length; i++) {
             var name = args[i].replace(".java", "").replace('/', '.');
             var c = Class.forName(name);
