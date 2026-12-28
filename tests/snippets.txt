@@ -8751,3 +8751,44 @@ class A { void m(int _[]) { } }  =>  2:26: use.of.underscore.not.allowed.non.var
 !import java.io.*;\nclass Main { interface B<R, X extends Exception> { R run() throws X; }\nstatic <R, X extends Exception> R go(B<R, X> b) throws X { return b.run(); }\nstatic int read() throws IOException { return 1; }\nstatic void m() { int k = go(() -> go(() -> read())); } }  =>  5:29: unreported.exception.need.to.catch.or.throw
 !import java.io.*;\nclass Main { interface B<R, X extends Exception> { R run() throws X; }\nstatic <R, X extends Exception> R go(B<R, X> b) throws X { return b.run(); }\nstatic int read() throws IOException { return 1; }\nstatic void m() { int k = go(() -> { try { return go(() -> read()); } catch (IOException e) { return 2; } }); } }  =>  5:29: unreported.exception.need.to.catch.or.throw
 !import java.util.function.*;\nclass Main<T> { class Inner { } Supplier<Main<String>.Inner> s = Inner::new; }  =>  2:66: prob.found.req
+!class Main { int z; Main(Runnable r) { } Main() { this(() -> { z = 1; }); } }  =>  1:64: cant.ref.before.ctor.called
+!class Main { int z; Main(Runnable r) { } Main() { this(() -> { this.z = 1; }); } }  =>  1:64: cant.ref.before.ctor.called
+!class Main { int z; Main() { Runnable q = () -> { z = 1; }; super(); } }  =>  1:51: cant.ref.before.ctor.called
+!class Main { int z; Main() { z = 1; Runnable q = () -> { int w; w = 1; }; super(); } }  =>  ok
+!import java.util.function.*;\nabstract class P { abstract int z(); int w() { return 1; } }\nclass Main extends P { int z() { return 1; } IntSupplier s = super::z; }  =>  3:62: abstract.cant.be.accessed.directly
+!import java.util.function.*;\nabstract class P { abstract int z(); int w() { return 1; } }\nclass Main extends P { int z() { return 1; } IntSupplier s = super::w; }  =>  ok
+!interface I { void m(); }\nclass Main implements I { public void m() { Runnable r = I.super::m; } }  =>  2:58: abstract.cant.be.accessed.directly
+!interface F<T extends Comparable<T>> { int f(T t); }\ninterface H<T, U extends T> { int f(T t, U u); }\ninterface K<T extends Number> { int f(T t); }\ninterface M<T, U extends java.util.List<T>> { int f(U u); }\nclass Main { F<?> b = t -> 1; }  =>  5:23: prob.found.req
+!interface F<T extends Comparable<T>> { int f(T t); }\ninterface H<T, U extends T> { int f(T t, U u); }\ninterface K<T extends Number> { int f(T t); }\ninterface M<T, U extends java.util.List<T>> { int f(U u); }\nclass Main { F<? extends Comparable<?>> b = t -> 1; }  =>  5:45: prob.found.req
+!interface F<T extends Comparable<T>> { int f(T t); }\ninterface H<T, U extends T> { int f(T t, U u); }\ninterface K<T extends Number> { int f(T t); }\ninterface M<T, U extends java.util.List<T>> { int f(U u); }\nclass Main { F<? super String> b = t -> 1; }  =>  ok
+!interface F<T extends Comparable<T>> { int f(T t); }\ninterface H<T, U extends T> { int f(T t, U u); }\ninterface K<T extends Number> { int f(T t); }\ninterface M<T, U extends java.util.List<T>> { int f(U u); }\nclass Main { F<? extends String> b = t -> 1; }  =>  ok
+!interface F<T extends Comparable<T>> { int f(T t); }\ninterface H<T, U extends T> { int f(T t, U u); }\ninterface K<T extends Number> { int f(T t); }\ninterface M<T, U extends java.util.List<T>> { int f(U u); }\nclass Main { F<?> b = (String t) -> 1; }  =>  ok
+!interface F<T extends Comparable<T>> { int f(T t); }\ninterface H<T, U extends T> { int f(T t, U u); }\ninterface K<T extends Number> { int f(T t); }\ninterface M<T, U extends java.util.List<T>> { int f(U u); }\nclass Main { F<?> b = (Object t) -> 1; }  =>  5:23: prob.found.req
+!interface F<T extends Comparable<T>> { int f(T t); }\ninterface H<T, U extends T> { int f(T t, U u); }\ninterface K<T extends Number> { int f(T t); }\ninterface M<T, U extends java.util.List<T>> { int f(U u); }\nclass Main { F<?> b = Object::hashCode; }  =>  5:23: prob.found.req
+!interface F<T extends Comparable<T>> { int f(T t); }\ninterface H<T, U extends T> { int f(T t, U u); }\ninterface K<T extends Number> { int f(T t); }\ninterface M<T, U extends java.util.List<T>> { int f(U u); }\nclass Main { K<?> b = t -> 1; }  =>  ok
+!interface F<T extends Comparable<T>> { int f(T t); }\ninterface H<T, U extends T> { int f(T t, U u); }\ninterface K<T extends Number> { int f(T t); }\ninterface M<T, U extends java.util.List<T>> { int f(U u); }\nclass Main { H<?, String> b = (t, u) -> 1; }  =>  5:19: not.within.bounds
+!interface F<T extends Comparable<T>> { int f(T t); }\ninterface H<T, U extends T> { int f(T t, U u); }\ninterface K<T extends Number> { int f(T t); }\ninterface M<T, U extends java.util.List<T>> { int f(U u); }\nclass Main { H<String, ?> b = (t, u) -> 1; }  =>  5:31: prob.found.req
+!interface F<T extends Comparable<T>> { int f(T t); }\ninterface H<T, U extends T> { int f(T t, U u); }\ninterface K<T extends Number> { int f(T t); }\ninterface M<T, U extends java.util.List<T>> { int f(U u); }\nclass Main { M<?, java.util.List<String>> b = u -> 1; }  =>  5:47: prob.found.req
+!import java.util.function.*;\nclass Main { void hi() { } static <T extends Main> void m() { Consumer<Main> c = T::hi; } }  =>  2:82: prob.found.req
+!import java.util.function.*;\nclass Main { void hi() { } static <T extends Main> void m() { Consumer<T> c = T::hi; } }  =>  ok
+!import java.util.function.*;\nclass Main { void hi() { } static <T extends Main, U extends T> void m() { Consumer<U> c = T::hi; } }  =>  ok
+!import java.util.function.*;\nclass Main { void hi() { } static <T extends Main, U extends T> void m() { Consumer<T> c = U::hi; } }  =>  2:92: prob.found.req
+!import java.util.function.*;\nclass Main { void hi() { } static <T> void m() { Function<Object, String> c = T::toString; } }  =>  2:79: prob.found.req
+!import java.util.function.*;\nclass Main { void hi() { } static <T extends Comparable<T>> void m() { java.util.Comparator<T> c = T::compareTo; } }  =>  ok
+!class Main { interface F { int f(int[] s); } F f = (var s[]) -> 1; }  =>  1:57: restricted.type.not.allowed.array
+!class Main { interface F { int f(int[] s); } F f = (int s[]) -> 1; }  =>  ok
+!class Main { interface F { int f(int[] s); } F f = (var[] s) -> 1; }  =>  1:59: restricted.type.not.allowed.array
+!class Main { interface F { int f(int[] s, int k); } F f = (var s, var k[]) -> 1; }  =>  1:71: restricted.type.not.allowed.array
+!class Main { @SafeVarargs static void f(int x) { } }  =>  1:39: varargs.invalid.trustme.anno
+!class Main { @SafeVarargs static void f(int[] x) { } }  =>  1:39: varargs.invalid.trustme.anno
+!class Main { @SafeVarargs static <T> void f(T... x) { } }  =>  ok
+!class Main { @SafeVarargs <T> void f(T... x) { } }  =>  1:36: varargs.invalid.trustme.anno
+!class Main { @SafeVarargs final <T> void f(T... x) { } }  =>  ok
+!class Main { @SafeVarargs private <T> void f(T... x) { } }  =>  ok
+!class Main { @SafeVarargs Main(int... x) { } }  =>  ok
+!class Main { @SafeVarargs Main(int x) { } }  =>  1:27: varargs.invalid.trustme.anno
+!class Main { @FunctionalInterface static int g() { return 1; } }  =>  1:14: annotation.type.not.applicable
+!class Main { @FunctionalInterface Main() { } }  =>  1:14: annotation.type.not.applicable
+!class Main { @Override Main() { } }  =>  1:14: annotation.type.not.applicable
+!class Main { void m() { try { } catch (@Override RuntimeException e) { } } }  =>  1:40: annotation.type.not.applicable
+!class Main { void m() { try { } catch (@SuppressWarnings("x") final RuntimeException e) { } } }  =>  ok

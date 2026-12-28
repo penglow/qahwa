@@ -1460,8 +1460,12 @@ impl Checker<'_, '_> {
                     let tok = self.tok(n);
                     let mut over = None;
                     for a in 0..self.notes.len() {
-                        if self.note(self.notes[a]) {
-                            over = Some(self.notes[a])
+                        let note = self.notes[a];
+                        let name = self.p.names.get(self.word(self.tok(note) + 1));
+                        if name == b"FunctionalInterface" || k == Ctor && name == b"Override" {
+                            self.error(E::AnnotationHere, self.tok(note));
+                        } else if self.note(note) {
+                            over = Some(note)
                         }
                     }
                     let mut flags = Self::flags(mods);

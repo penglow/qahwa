@@ -1213,7 +1213,11 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         let written = !self.classes[class as usize].library && node != NOWHERE && matches!(self.kind(node), Method | Ctor);
         if written {
-            self.torn_params(node)
+            self.torn_params(node);
+            // `@SafeVarargs` promises something about a method that takes any number and that no other can replace.
+            if (flags & VARIABLE == 0 || !ctor && flags & (STAT | FIN | PRIV) == 0) && self.has_note(node, b"SafeVarargs").is_some() {
+                self.error(E::SafeVarargsHere, self.tok(node));
+            }
         }
         if !ctor {
             self.clashes(m);
@@ -1690,6 +1694,11 @@ impl<'p, 'a> Checker<'p, 'a> {
         let (from, to) = self.open(p);
         let fin = self.kind(self.kids[from]) == Mods && self.modifiers(self.tok(self.kids[from])) >> FINAL & 1 != 0;
         let last = self.kids[to - 1];
+        for i in from..to {
+            if self.kind(self.kids[i]) == Anno {
+                self.annotated(&[self.kids[i]], false)
+            }
+        }
         self.done(from);
         if self.kind(last) != TyUnion {
             let t = self.type_of(last);

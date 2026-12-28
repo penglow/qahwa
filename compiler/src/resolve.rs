@@ -304,7 +304,7 @@ impl Checker<'_, '_> {
     /// Before `super(...)` a field of the class itself can only be given a value, once.
     fn early(&mut self, f: u32, tok: usize, n: usize) {
         let v = &self.fields[f as usize];
-        if self.written != n || v.class != self.env.class {
+        if self.written != n || v.class != self.env.class || self.env.lambda != 0 {
             self.error(E::EarlyUse, tok);
         } else if v.flags & HAS_INIT != 0 {
             self.error(E::EarlyAssign, tok);
@@ -661,7 +661,7 @@ impl Checker<'_, '_> {
     pub fn field_get(&mut self, n: usize) -> Ty {
         let q = n - 1;
         // `this.x = 1` is allowed where `this` is not.
-        let early = self.env.early && self.written == n && matches!(self.kind(q), This | Super);
+        let early = self.env.early && self.env.lambda == 0 && self.written == n && matches!(self.kind(q), This | Super);
         self.env.early &= !early;
         let before = self.site(q, false);
         let place = self.select(n, before, false, false);

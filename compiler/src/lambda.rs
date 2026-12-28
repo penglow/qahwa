@@ -140,18 +140,22 @@ impl Checker<'_, '_> {
         self.g.singles.push((class, one));
         one
     }
+    /// The annotation of this name in front of the declaration `n`.
+    pub fn has_note(&mut self, n: usize, name: &[u8]) -> Option<usize> {
+        let (from, to) = self.open(n);
+        let note = (from..to)
+            .map(|i| self.kids[i])
+            .find(|n| self.kind(*n) == Anno && self.p.names.get(self.word(self.tok(*n) + 1)) == name);
+        self.done(from);
+        note
+    }
     /// Reports `@FunctionalInterface` in front of something else.
     pub fn promised(&mut self, class: u32) {
         let node = self.classes[class as usize].node;
         if self.classes[class as usize].implicit {
             return;
         }
-        let (from, to) = self.open(node);
-        let note = (from..to)
-            .map(|i| self.kids[i])
-            .find(|n| self.kind(*n) == Anno && self.p.names.get(self.word(self.tok(*n) + 1)) == b"FunctionalInterface");
-        self.done(from);
-        if let Some(n) = note
+        if let Some(n) = self.has_note(node, b"FunctionalInterface")
             && self.single(class) == NONE
         {
             self.error(E::NotFunctional, self.tok(n));
@@ -187,8 +191,18 @@ impl Checker<'_, '_> {
             let Kind::Wild(mode, of) = self.types[args[i] as usize] else { continue };
             wild = true;
             let upper = self.g.vars[self.classes[class as usize].params[i] as usize].upper;
-            args[i] = if mode == ANY { upper } else { of };
-            if mode == EXTENDS && !self.is_open(of) {
+            // `T extends Comparable<T>` says nothing about a wildcard.
+            let fixed = upper == T_OBJECT || {
+                let params = self.classes[class as usize].params.clone();
+                let other = alloc::vec![T_OBJECT; params.len()];
+                self.subst(upper, &params, &other) == upper
+            };
+            args[i] = match mode {
+                ANY if !fixed => T_OBJECT,
+                ANY => upper,
+                _ => of,
+            };
+            if mode == EXTENDS && fixed && !self.is_open(of) {
                 args[i] = match self.both(of, upper) {
                     ERR => of,
                     t => t,
@@ -212,6 +226,10 @@ impl Checker<'_, '_> {
             }
         }
         let on = if wild { self.generic(class, &args) } else { t };
+        let bounded = self.classes[class as usize].params.iter().any(|v| self.g.vars[*v as usize].upper != T_OBJECT);
+        if wild && bounded && !self.is_open(on) && self.out_of_bounds(on).is_some() {
+            return None;
+        }
         Some(self.seen_method(m, on))
     }
     /// The method that a lambda or reference with a type stands for.

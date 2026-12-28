@@ -173,6 +173,7 @@ errors! {
     OverridesNothing "method.does.not.override.superclass";
     OverrideOnStatic "static.methods.cannot.be.annotated.with.override";
     AnnotationHere "annotation.type.not.applicable";
+    SafeVarargsHere "varargs.invalid.trustme.anno";
     AbstractBody "abstract.meth.cant.have.body";
     InterfaceBody "intf.meth.cant.have.body";
     NativeBody "native.meth.cant.have.body";

@@ -862,6 +862,7 @@ impl P<'_> {
         let mut kinds = [false; 2];
         while self.k != RPAREN && self.k != EOF {
             let p = self.b.len();
+            let mut infer = false;
             if lambda && self.k == IDENT && matches!(self.peek(1), COMMA | RPAREN) {
                 return self.stop(E::LambdaParameter, self.t.pos(t));
             }
@@ -871,7 +872,12 @@ impl P<'_> {
                 self.bump();
             } else if lambda {
                 kinds[!self.word(W_VAR) as usize] = true;
-                self.local_ty();
+                infer = self.word(W_VAR) && self.peek(1) != DOT;
+                if infer {
+                    self.any_ty()
+                } else {
+                    self.ty()
+                }
                 if self.flag(PRIM) {
                     self.missing(E::Expected3)
                 }
@@ -896,10 +902,14 @@ impl P<'_> {
                 self.bump();
                 kind = Receiver;
             } else {
+                let array = self.b.top() == TyArray;
                 if lambda {
                     _ = self.name()
                 } else {
                     self.want(IDENT)
+                }
+                if infer && (array || self.k == LBRACK) {
+                    self.stop(E::VarArray, self.t.pos(n))
                 }
                 if self.k == LBRACK && kind == VarParam {
                     self.fail(E::VariableOldArray)

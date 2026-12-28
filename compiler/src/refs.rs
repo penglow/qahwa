@@ -60,10 +60,16 @@ impl Checker<'_, '_> {
                     if new && self.kind(q) == Name && matches!(self.find_class(self.word(self.tok(q))), Named::Var(_)) {
                         return self.error_at(E::TypeNeeded, n);
                     }
-                    let around = self.args_around(c);
-                    let x = &self.classes[c as usize];
-                    let whole = new && x.own == 0 && !around.is_empty();
-                    (if whole { self.generic(c, &around) } else { x.ty }, true)
+                    if self.kind(q) == Name
+                        && let Named::Var(v) = self.find_class(self.word(self.tok(q)))
+                    {
+                        (self.g.vars[v as usize].ty, true)
+                    } else {
+                        let around = self.args_around(c);
+                        let x = &self.classes[c as usize];
+                        let whole = new && x.own == 0 && !around.is_empty();
+                        (if whole { self.generic(c, &around) } else { x.ty }, true)
+                    }
                 }
                 p @ Place::Super(_) => (self.site_type(p), false),
                 _ => (ERR, false),
@@ -270,6 +276,9 @@ impl Checker<'_, '_> {
             if self.refs[id].new {
                 let tok = crate::parse::place(&self.p.tree, n);
                 self.captured_by(self.methods[s.m as usize].class, true, tok, tok)
+            }
+            if self.methods[s.m as usize].flags & ABS != 0 && self.refs[id].site == NONE {
+                self.error_at(E::AbstractCall, n);
             }
             let array = matches!(self.types[s.on as usize], Kind::Array(_));
             let given = Given {
