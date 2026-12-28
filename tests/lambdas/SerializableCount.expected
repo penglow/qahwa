@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 172 bytes
+Exception in thread "main" java.lang.RuntimeException: x
+	at SerializableCount.lambda$main$0(SerializableCount.java:4)
+	at SerializableCount.main(SerializableCount.java:5)

@@ -2,6 +2,7 @@
 //! fields keep what the code uses of its surroundings. The code still belongs to the class around it.
 use crate::check::*;
 use crate::fold::*;
+use crate::generic::T_SERIALIZABLE;
 use crate::link::{Func, Linker, Need, Target};
 use crate::tree::*;
 use alloc::vec::Vec;
@@ -92,10 +93,11 @@ impl Checker<'_, '_> {
     /// comes before those in it, and code that is left out has none. A reference that is no part of a lambda has the
     /// name of the field whose first value it is in.
     pub fn name_functions(&mut self, class: u32) {
-        let mut counts: Vec<(Vec<u8>, i64)> = Vec::new();
+        let mut counts: Vec<(Vec<u8>, i64, bool)> = Vec::new();
         let (from, to) = self.classes[class as usize].members;
         for i in from..to {
             let mut field = NONE;
+            let mut starts = false;
             let (root, stat, name) = match self.members[i] {
                 Member::Field(f) if self.fields[f as usize].flags & HAS_INIT != 0 => {
                     let v = &self.fields[f as usize];
@@ -106,6 +108,7 @@ impl Checker<'_, '_> {
                 Member::Method(m) => {
                     let x = &self.methods[m as usize];
                     let Some(body) = x.body else { continue };
+                    starts = x.name == self.words.init;
                     (body, false, if x.name == self.words.init { NONE } else { x.name })
                 }
                 _ => continue,
@@ -129,13 +132,19 @@ impl Checker<'_, '_> {
                     own = self.p.names.get(field).to_vec();
                     name = &own
                 }
-                let k = counts.iter().position(|c| c.0 == *name).unwrap_or(counts.len());
+                // Those that can be written out are counted by themselves.
+                let to = self.function_of(n).to;
+                let base = self.base(to);
+                let apart = base != NONE && self.above[base as usize].contains(&self.base(T_SERIALIZABLE));
+                let k = counts.iter().position(|c| c.0 == *name && c.2 == apart).unwrap_or(counts.len());
                 if k == counts.len() {
-                    counts.push((name.clone(), 0))
+                    counts.push((name.clone(), 0, apart))
                 }
                 let full = [b"lambda$", &name[..], b"$", &crate::num::integer(counts[k].1)].concat();
                 counts[k].1 += 1;
-                self.function_of(n).name = self.p.names.id(&full)
+                let id = self.p.names.id(&full);
+                let made = self.function_of(n);
+                (made.name, made.starts) = (id, starts)
             }
         }
     }

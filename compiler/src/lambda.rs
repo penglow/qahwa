@@ -45,6 +45,8 @@ pub struct Made {
     pub class: u32,
     /// The name of its method in stack traces, or `NONE`.
     pub name: u32,
+    /// Is it in the code of a constructor?
+    pub starts: bool,
 }
 impl Default for Made {
     fn default() -> Made {
@@ -52,6 +54,7 @@ impl Default for Made {
             to: ERR,
             class: NONE,
             name: NONE,
+            starts: false,
         }
     }
 }
@@ -79,7 +82,7 @@ impl Lambda {
             misfit: false,
             env: None,
             results: Vec::new(),
-            made: Made { to, class: NONE, name },
+            made: Made { to, name, ..Made::default() },
         }
     }
 }

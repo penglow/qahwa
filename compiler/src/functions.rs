@@ -118,6 +118,8 @@ impl Emitter<'_, '_, '_> {
             self.places += places(self.c.locals[*v].ty)
         }
         let body = n - 1;
+        self.lambda = Some(n + 1 - self.c.p.tree.size(n));
+        self.c.starting = self.c.function_of(n).starts;
         self.loops(body);
         for v in vars {
             self.new_raw(v);

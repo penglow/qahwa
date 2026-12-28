@@ -239,7 +239,7 @@ impl Checker<'_, '_> {
             }
         }
         // A constructor has it as a parameter.
-        let given = last == class && self.making != NONE;
+        let given = last == class && (self.making != NONE || self.starting);
         let mut text = if given { None } else { self.shown_outer(class, last, deep - 1) }.unwrap_or_default();
         if !text.is_empty() {
             text.push(b'.')
@@ -348,6 +348,14 @@ impl Checker<'_, '_> {
         }
         self.describe(n, class, deep, hidden)
     }
+}
+/// A variable that `javac` adds.
+enum Hidden {
+    Array,
+    /// Also the index in an array.
+    Iterator,
+    /// The value of the `switch` whose first part ends here.
+    Text(usize),
 }
 /// How the JVM names a variable that has no name in the source.
 fn unnamed(place: u32) -> Vec<u8> {
@@ -549,8 +557,8 @@ impl Emitter<'_, '_, '_> {
                 self.null_exit(b"", b"")
             } else {
                 let action = b"Cannot invoke \"String.hashCode()\"";
-                let place = self.places;
-                self.null_place(action, place);
+                let place = self.hidden(self.places, Hidden::Text(n));
+                self.null_place(action, &place);
             }
         }
         self.needed(Need::Hash);
@@ -648,11 +656,37 @@ impl Emitter<'_, '_, '_> {
         self.arg(BR_ON_NULL, label)
     }
     /// The same for a variable that has no name in the source.
-    fn null_place(&mut self, action: &[u8], place: u32) {
+    fn null_place(&mut self, action: &[u8], place: &[u8]) {
         let mut reason = b" because \"".to_vec();
-        reason.extend(unnamed(place));
+        reason.extend_from_slice(place);
         reason.extend_from_slice(b"\" is null");
         self.null_exit(action, &reason);
+    }
+    /// The name of a hidden variable. In a lambda the JVM knows the one that `javac` gives it.
+    fn hidden(&self, place: u32, what: Hidden) -> Vec<u8> {
+        let Some(from) = self.lambda else { return unnamed(place) };
+        match what {
+            Hidden::Array => b"arr$".to_vec(),
+            Hidden::Iterator => b"i$".to_vec(),
+            Hidden::Text(mut n) => {
+                // Each `switch` on a text has two numbers. Those of a block that has ended are used again.
+                let mut count = 0;
+                while n > from {
+                    n -= 1;
+                    match self.c.kind(n) {
+                        Block | LocalVar | LocalClass | Lambda | Body => n = n + 1 - self.c.p.tree.size(n),
+                        Switch | SwitchExpr => {
+                            let value = self.c.p.tree.before_all(n);
+                            if self.c.ty[value] == T_STRING && value + 2 < n {
+                                count += 2
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                [b"s", &crate::num::integer(count)[..], b"$"].concat()
+            }
+        }
     }
     /// The value of `n` is on the stack. Fails if it is null, because of what is done with it.
     fn not_null(&mut self, n: usize, act: Act) {
@@ -1847,7 +1881,8 @@ impl Emitter<'_, '_, '_> {
             top = self.open(LOOP, EMPTY);
             self.arg(LOCAL_GET, r.1);
             let action = [b"Cannot invoke \"", &self.c.shown_method(more.0, on)[..], b"\""].concat();
-            self.null_place(&action, depth.1);
+            let place = self.hidden(depth.1, Hidden::Iterator);
+            self.null_place(&action, &place);
             self.dispatch(more.0, ITERATOR);
             self.op(I32_EQZ);
             self.br(BR_IF, end);
@@ -1857,8 +1892,8 @@ impl Emitter<'_, '_, '_> {
             T_OBJECT
         } else {
             if !self.c.never_null(values) {
-                let place = self.places;
-                self.null_place(b"Cannot read the array length", place);
+                let place = self.hidden(self.places, Hidden::Array);
+                self.null_place(b"Cannot read the array length", &place);
             }
             self.places += 3;
             self.raw(t);
@@ -1887,7 +1922,8 @@ impl Emitter<'_, '_, '_> {
                 self.recast(of, element);
                 b" because the return value of \"java.util.Iterator.next()\" is null".to_vec()
             } else {
-                [b" because \"", &unnamed(depth.1)[..], b"[", &unnamed(depth.1 + 2), b"]\" is null"].concat()
+                let (array, index) = (self.hidden(depth.1, Hidden::Array), self.hidden(depth.1 + 2, Hidden::Iterator));
+                [b" because \"", &array[..], b"[", &index, b"]\" is null"].concat()
             };
             let action = [b"Cannot invoke \"", &self.c.shown_unboxing(element)[..], b"\""].concat();
             self.null_exit(&action, &reason);

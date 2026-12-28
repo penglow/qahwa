@@ -1,0 +1,31 @@
+javac: ok
+exit: 0
+stdout: 1641 bytes
+Cannot read the array length because "arr$" is null
+Cannot read the array length because "arr$" is null
+Cannot invoke "java.lang.Integer.intValue()" because "arr$[i$]" is null
+Cannot invoke "java.util.Iterator.hasNext()" because "i$" is null
+Cannot invoke "java.util.Iterator.hasNext()" because "i$" is null
+Cannot invoke "java.lang.Integer.intValue()" because the return value of "java.util.Iterator.next()" is null
+Cannot invoke "String.hashCode()" because "s0$" is null
+Cannot invoke "String.hashCode()" because "s2$" is null
+Cannot invoke "String.hashCode()" because "s0$" is null
+Cannot invoke "String.hashCode()" because "s0$" is null
+Cannot invoke "String.hashCode()" because "s0$" is null
+Cannot read the array length because "arr$" is null
+Cannot invoke "String.hashCode()" because "s0$" is null
+Cannot read the array length because "<local1>" is null
+Cannot invoke "String.hashCode()" because "<local1>" is null
+Cannot invoke "java.lang.Integer.intValue()" because "<local1>[<local3>]" is null
+Cannot read the array length because "arr$" is null
+Cannot invoke "String.hashCode()" because "s0$" is null
+Cannot read the array length because "arr$" is null
+Cannot invoke "String.hashCode()" because "s0$" is null
+Cannot invoke "String.hashCode()" because "s0$" is null
+Cannot invoke "java.lang.Integer.intValue()" because "arr$[i$]" is null
+Cannot read the array length because "arr$" is null
+Cannot read the array length because "arr$" is null
+Cannot invoke "java.lang.Integer.intValue()" because "q" is null
+Cannot read the array length because "arr$" is null
+Cannot invoke "java.lang.Integer.intValue()" because "arr$[i$]" is null
+stderr: 0 bytes

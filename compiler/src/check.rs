@@ -395,6 +395,8 @@ pub struct Checker<'p, 'a> {
     codes: u32,
     /// The constructor whose body is being written out: it has what goes to the hidden fields as parameters, too.
     pub making: u32,
+    /// Is this a lambda inside a constructor? It takes the object around from the parameter, too.
+    pub starting: bool,
     /// Those variables of methods around its class that the lambda being written out has as its own.
     pub inside: Vec<u32>,
     /// Names and calls that mean something of a class around the one with the code, and that class.
@@ -495,6 +497,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             env: Env::default(),
             codes: 0,
             making: NONE,
+            starting: false,
             inside: Vec::new(),
             levels: Vec::new(),
             lowered: Vec::new(),

@@ -1,0 +1,21 @@
+javac: ok
+exit: 0
+stdout: 255 bytes
+ "s0$" is null
+ "s0$" is null
+ "s2$" is null
+ "s2$" is null
+ "s2$" is null
+ "s0$" is null
+ "s0$" is null
+ "s0$" is null
+ "s0$" is null
+ "s0$" is null
+ "s0$" is null
+ "s0$" is null
+ "s2$" is null
+ "s2$" is null
+ "s2$" is null
+ "s2$" is null
+ "s4$" is null
+stderr: 0 bytes

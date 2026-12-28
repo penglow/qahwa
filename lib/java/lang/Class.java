@@ -32,6 +32,8 @@ public final class Class<T> implements java.io.Serializable, java.lang.constant.
         if (n > 0) s = element(s, n);
         s = s.substring(s.lastIndexOf('.') + 1);
         int i = s.lastIndexOf('$');
+        // The class of a lambda has its whole name.
+        if (s.endsWith("$$Lambda")) return s;
         // `A$B` is B in A, but `$` can also be in a name.
         if (i > 0 && i < s.length - 1) {
             // A class in a method has a number in front, and an anonymous class has only that.

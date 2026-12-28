@@ -101,6 +101,8 @@ pub struct Emitter<'c, 'p, 'a> {
     /// For each variable with an array that a loop looks into but does not replace, the local with its raw
     /// array; else `NONE`.
     pub raws: Vec<u32>,
+    /// The first node of the lambda whose code this is.
+    pub lambda: Option<usize>,
     /// The newest place that gives each variable a value.
     changed: Vec<usize>,
     /// The variables that only get a value where they are declared.
@@ -177,6 +179,7 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         targets: Vec::new(),
         class: NONE,
         raws: Vec::new(),
+        lambda: None,
         changed: Vec::new(),
         fixed: Vec::new(),
         solid: Vec::new(),
@@ -743,6 +746,8 @@ impl Emitter<'_, '_, '_> {
         self.creates = false;
         self.places = 0;
         self.c.inside.clear();
+        self.lambda = None;
+        self.c.starting = false;
         let object = REF | self.s.types.class(self.c, OBJECT);
         let mut sig = (Vec::new(), Vec::new());
         match f {

@@ -1,0 +1,24 @@
+javac: ok
+exit: 0
+stdout: 1075 bytes
+Cannot invoke "String.hashCode()" because "s0$" is null
+Cannot invoke "String.hashCode()" because "<local1>" is null
+Cannot invoke "String.hashCode()" because "s0$" is null
+Cannot invoke "String.hashCode()" because "s0$" is null
+Cannot invoke "String.hashCode()" because "s4$" is null
+Cannot invoke "String.hashCode()" because "s2$" is null
+Cannot invoke "String.hashCode()" because "s4$" is null
+Cannot invoke "String.hashCode()" because "s0$" is null
+Cannot invoke "String.hashCode()" because "s2$" is null
+Cannot invoke "String.hashCode()" because "<local1>" is null
+Cannot invoke "String.hashCode()" because "s2$" is null
+Cannot invoke "String.hashCode()" because "s0$" is null
+Cannot invoke "String.hashCode()" because "s0$" is null
+null
+Cannot invoke "String.hashCode()" because "s0$" is null
+Cannot invoke "String.hashCode()" because "s0$" is null
+Cannot invoke "String.hashCode()" because "s0$" is null
+Cannot invoke "String.hashCode()" because "s0$" is null
+Cannot invoke "String.hashCode()" because "s0$" is null
+Cannot read the array length because "arr$" is null
+stderr: 0 bytes
