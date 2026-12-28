@@ -173,9 +173,13 @@ public final class Oracle {
         boolean isolate = alwaysIsolate;
         for (Map.Entry<String, byte[]> entry : compiled.classes.entrySet()) {
             byte[] bytes = entry.getValue();
-            Rewriter.Verdict verdict = isolate ? Rewriter.Verdict.ISOLATE : Rewriter.inspect(bytes);
-            isolate |= verdict == Rewriter.Verdict.ISOLATE;
-            classes.put(entry.getKey(), verdict == Rewriter.Verdict.REWRITE ? Rewriter.rewrite(bytes, compiled.classes) : bytes);
+            try {
+                Rewriter.Verdict verdict = isolate ? Rewriter.Verdict.ISOLATE : Rewriter.inspect(bytes);
+                isolate |= verdict == Rewriter.Verdict.ISOLATE;
+                classes.put(entry.getKey(), verdict == Rewriter.Verdict.REWRITE ? Rewriter.rewrite(bytes, compiled.classes) : bytes);
+            } catch (IllegalArgumentException unreadable) {
+                isolate = true; // Rarely javac writes code with instructions that do not exist. A real JVM has to say what it thinks of it.
+            }
         }
         if (isolate) {
             return Isolated.run(compiled.classes, program, diagnostics);
