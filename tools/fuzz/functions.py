@@ -109,7 +109,8 @@ class Program:
         e = lambda x: self.expr(scope, x, d - 1)
         r = self.r
         options = {
-            "int": [lambda: f"({e('int')} {r.choice('+-*&|^')} {e('int')})", lambda: f"({e('int')} {r.choice('/%')} {e('int')})", lambda: f"{self.object(scope, 'K', d)}.size()", lambda: f"{self.object(scope, 'String', d)}.length()", lambda: f"n[{r.randrange(3)}]++", lambda: f"{self.object(scope, 'int[]', d)}[{r.randrange(3)}]", lambda: f"(n[{r.randrange(3)}] += {e('int')})", lambda: e("Integer")],
+            "int": [lambda: f"({e('int')} {r.choice('+-*&|^')} {e('int')})", lambda: f"({e('int')} {r.choice('/%')} {e('int')})", lambda: f"{self.object(scope, 'K', d)}.size()", lambda: f"{self.object(scope, 'String', d)}.length()", lambda: f"n[{r.randrange(3)}]++", lambda: f"{self.object(scope, 'int[]', d)}[{r.randrange(3)}]",
+                    lambda: f"{self.object(scope, 'K', d)}.many({', '.join(e('int') for _ in range(r.randrange(3)))})", lambda: f"(switch ({e('int')} + 0) {{ case 1 -> id({e('Integer')}); case 2 -> {e('int')}; default -> id({e('int')}); }})", lambda: f"(n[{r.randrange(3)}] += {e('int')})", lambda: e("Integer")],
             "long": [lambda: f"({e('long')} + {e('int')})", lambda: e("int"), lambda: f"n[{r.randrange(3)}]--"],
             "String": [lambda: f"({e('String')} + {e(r.choice(['int', 'String', 'Object', 'K', 'char', 'Long']))})", lambda: f"String.valueOf({e('Object')})", lambda: f"{self.object(scope, 'K', d)}.toString()"],
             "boolean": [lambda: f"{e('int')} {r.choice(['<', '==', '>='])} {e('int')}", lambda: f"({e('boolean')} {r.choice(['&&', '||', '^'])} {e('boolean')})", lambda: f"{self.object(scope, 'Object', d)}.equals({e('Object')})"],
@@ -453,7 +454,7 @@ class Program:
         lines += ["static void show(Throwable t) {", "System.out.println(t instanceof ClassCastException ? \"cast\" : t.toString());", "for (StackTraceElement e : t.getStackTrace()) if (!e.getClassName().startsWith(\"java.\") && !e.getClassName().startsWith(\"qahwa.\")) System.out.println(\"  \" + e);", "}"]
         lines += [*out, *members, *statics, "public static void main(String[] args) {", *body]
         lines += ["try { new Main().inst(4, \"four\"); } catch (RuntimeException e) { show(e); }", "new Main(3).inst(9);", "}", "}"]
-        lines += ["class K {", "int v;", "K() { this(1); }", "K(int v) { this.v = v; }", "K(K k) { v = k.v + 1; }", "int size() { return v; }", "K more(int i) { v += i; return this; }", "K join(K k) { return new K(v + k.v); }", "Object boxed(Integer i) { return i + v; }", "public String toString() { return \"K\" + v; }", "public boolean equals(Object o) { return o instanceof K && ((K) o).v == v; }", "public int hashCode() { return v; }", "}"]
+        lines += ["class K {", "int v;", "K() { this(1); }", "K(int v) { this.v = v; }", "K(K k) { v = k.v + 1; }", "int size() { return v; }", "int many(int... i) { return i.length + v; }", "K more(int i) { v += i; return this; }", "K join(K k) { return new K(v + k.v); }", "Object boxed(Integer i) { return i + v; }", "public String toString() { return \"K\" + v; }", "public boolean equals(Object o) { return o instanceof K && ((K) o).v == v; }", "public int hashCode() { return v; }", "}"]
         lines += ["class M {", "int[] n = Main.n;", "static void print(Object o) { Main.print(o); }", "static void show(Throwable t) { Main.show(t); }", "static <T> T id(T t) { return t; }", *own, "}", "class L extends M {", *below, "}", *FACES]
         text, quote = [], False
         for ch in "\n".join(lines) + "\n":
