@@ -60,7 +60,10 @@ impl Checker<'_, '_> {
                     if new && self.kind(q) == Name && matches!(self.find_class(self.word(self.tok(q))), Named::Var(_)) {
                         return self.error_at(E::TypeNeeded, n);
                     }
-                    (self.classes[c as usize].ty, true)
+                    let around = self.args_around(c);
+                    let x = &self.classes[c as usize];
+                    let whole = new && x.own == 0 && !around.is_empty();
+                    (if whole { self.generic(c, &around) } else { x.ty }, true)
                 }
                 p @ Place::Super(_) => (self.site_type(p), false),
                 _ => (ERR, false),
@@ -163,7 +166,8 @@ impl Checker<'_, '_> {
         };
         let class = self.base(on);
         let on = if given.diamond {
-            self.any_of(class, &[], self.tok(self.refs[id].node))
+            let around = self.args_around(class);
+            self.any_of(class, &around, self.tok(self.refs[id].node))
         } else {
             on
         };

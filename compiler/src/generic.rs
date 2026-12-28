@@ -925,18 +925,23 @@ impl Checker<'_, '_> {
         let (params, args) = (self.classes[*c as usize].params.clone(), self.args(t).to_vec());
         (0..own).find(|i| {
             let bound = self.subst(self.g.vars[params[*i] as usize].upper, &params, &args);
-            let above = match self.types[bound as usize] {
-                Kind::Wild(EXTENDS, of) => of,
-                Kind::Wild(..) => T_OBJECT,
+            let below = match self.types[bound as usize] {
+                Kind::Wild(SUPER, of) => of,
                 _ => bound,
             };
             let a = args[*i];
             bound != ERR
                 && !match self.types[a as usize] {
                     Kind::Wild(ANY, _) => true,
-                    Kind::Wild(EXTENDS, of) => self.castable(above, of) && self.both(of, bound) != ERR,
-                    Kind::Wild(_, of) => self.may_be_below(of, bound),
-                    _ => self.subtype(a, bound),
+                    // For `<T, U extends T>` the bound of the second can be the wildcard of the first.
+                    Kind::Wild(EXTENDS, of) if let Kind::Wild(mode, by) = self.types[bound as usize] => {
+                        let by = if mode == ANY { self.end_of(self.g.vars[params[*i] as usize].upper) } else { by };
+                        let class = |c: &Self, t: Ty, flag: u16| c.base(t) != NONE && c.has(c.base(t), flag);
+                        self.subtype(by, of) || mode == SUPER && self.subtype(of, by) || class(self, of, FACE) && (mode == SUPER || !class(self, by, FIN))
+                    }
+                    Kind::Wild(EXTENDS, of) => self.castable(bound, of) && self.both(of, bound) != ERR,
+                    Kind::Wild(_, of) => self.may_be_below(of, below),
+                    _ => self.subtype(a, below),
                 }
         })
     }

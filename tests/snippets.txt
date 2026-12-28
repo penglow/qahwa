@@ -8743,3 +8743,11 @@ class A { void m(int _[]) { } }  =>  2:26: use.of.underscore.not.allowed.non.var
 !import module java.base; import java.util.*; class A { List<String> m; Objects o; IOException e; }  =>  ok
 !List<Integer> l = new ArrayList<>();\nvoid main() { l.add(1); IO.println(l); Supplier<String> s = () -> "a"; }  =>  ok
 @SuppressWarnings({"unused"}) int x = 1; @SuppressWarnings({}) String s = "a"; for (@SuppressWarnings({"a", "b"}) int i = 0; i < 1; i++) { }  =>  ok
+!class Main { static class P<T, U extends T> { } P<?, Integer> p; }  =>  1:54: not.within.bounds
+!class Main { static class P<T, U extends T> { } P<? super Integer, Number> p; }  =>  1:68: not.within.bounds
+!class Main { static class P<T, U extends T> { } P<? super Integer, ? extends String> p; }  =>  1:68: not.within.bounds
+!class Main { static class P<T, U extends T> { } P<? extends Number, ? extends java.util.List<String>> p; }  =>  ok
+!class Main { static class P<T, U extends T> { } P<?, ? extends Integer> p; }  =>  1:54: not.within.bounds
+!import java.io.*;\nclass Main { interface B<R, X extends Exception> { R run() throws X; }\nstatic <R, X extends Exception> R go(B<R, X> b) throws X { return b.run(); }\nstatic int read() throws IOException { return 1; }\nstatic void m() { int k = go(() -> go(() -> read())); } }  =>  5:29: unreported.exception.need.to.catch.or.throw
+!import java.io.*;\nclass Main { interface B<R, X extends Exception> { R run() throws X; }\nstatic <R, X extends Exception> R go(B<R, X> b) throws X { return b.run(); }\nstatic int read() throws IOException { return 1; }\nstatic void m() { int k = go(() -> { try { return go(() -> read()); } catch (IOException e) { return 2; } }); } }  =>  5:29: unreported.exception.need.to.catch.or.throw
+!import java.util.function.*;\nclass Main<T> { class Inner { } Supplier<Main<String>.Inner> s = Inner::new; }  =>  2:66: prob.found.req

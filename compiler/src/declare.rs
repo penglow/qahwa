@@ -1080,6 +1080,13 @@ impl Checker<'_, '_> {
         }
         Some(Vec::new())
     }
+    /// What the parameters of the classes around `class` have in the code here, as far as there are any.
+    pub fn args_around(&mut self, class: u32) -> Vec<Ty> {
+        let x = &self.classes[class as usize];
+        let some = x.params.len() > x.own;
+        let outer = x.outer;
+        if some { self.args_here(outer).unwrap_or_default() } else { Vec::new() }
+    }
     /// A name in front of a dot in a type: a class, or else a package. For the whole type, `n` is the last part.
     /// A class comes with the arguments known for it: all, only those of the classes around it, or none. A type
     /// parameter is a value.
