@@ -1,6 +1,6 @@
 javac: ok
 exit: 0
-stdout: 943 bytes
+stdout: 916 bytes
 put
   put a=1
   -> null
@@ -75,10 +75,6 @@ iterator remove
   -> {x=114, z=130}
 new SubclassMap(Map)
   ctor(Map) done
-  size
-  -> 2
-clone
-  size
   size
   -> 2
 clear

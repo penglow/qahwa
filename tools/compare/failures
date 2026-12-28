@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs every case of Failures.java, Boxes.java, Casts.java, Pollution.java, Inner.java, Loops.java, ListFailures.java, Lambdas.java and FunctionFailures.java with the JDK and with Qahwa, and compares what an uncaught exception prints:
+"""Runs every case of Failures.java, Boxes.java, Casts.java, Pollution.java, Inner.java, Loops.java, ListFailures.java, Lambdas.java, FunctionFailures.java and MapFailures.java with the JDK and with Qahwa, and compares what an uncaught exception prints:
 the first line, and the lines of the program. The JDK's own lines are compared where Qahwa prints some, too."""
 import concurrent.futures, os, re, subprocess, sys, tempfile
 
@@ -55,4 +55,4 @@ def compare(name):
 
 
 with concurrent.futures.ThreadPoolExecutor(3) as pool:
-    sys.exit(sum(pool.map(compare, sys.argv[1:] or ["Failures", "Boxes", "Casts", "Pollution", "Inner", "Loops", "ListFailures", "Lambdas", "FunctionFailures"])) > 0)
+    sys.exit(sum(pool.map(compare, sys.argv[1:] or ["Failures", "Boxes", "Casts", "Pollution", "Inner", "Loops", "ListFailures", "Lambdas", "FunctionFailures", "MapFailures"])) > 0)

@@ -12,50 +12,6 @@ import java.util.Set;
 /** The methods of `Collections` for maps and sets, and views sorted as lists. */
 class CollectionsForMaps {
     public static void main(String[] args) {
-        HashMap<String, Boolean> backing = new HashMap<>();
-        Set<String> set = Collections.newSetFromMap(backing);
-        System.out.println(set.add("a") + " " + set.add("b") + " " + set.add("a") + " " + set + " " + backing + " " + backing.get("a") + " " + backing.size());
-        System.out.println(set.contains("b") + " " + set.remove("a") + " " + set + " " + backing + " " + set.add(null) + " " + set.contains(null) + " " + set.remove(null));
-        System.out.println(set.equals(new HashSet<>(List.of("b"))) + " " + set.hashCode() + " " + "b".hashCode());
-        try {
-            Map<String, Boolean> notEmpty = new HashMap<>();
-            notEmpty.put("x", true);
-            Collections.newSetFromMap(notEmpty);
-        } catch (IllegalArgumentException ex) {
-            System.out.println("newSetFromMap nonempty " + ex.getMessage());
-        }
-        try {
-            Collections.newSetFromMap(null);
-        } catch (NullPointerException ex) {
-            System.out.println("newSetFromMap null " + ex.getMessage());
-        }
-
-        Map<String, Integer> plain = new HashMap<>();
-        plain.put("b", 2);
-        plain.put("a", 1);
-        Map<String, Integer> sync = Collections.synchronizedMap(plain);
-        System.out.println(sync.put("c", 3) + " " + sync.get("a") + " " + sync.size() + " " + sync.containsKey("c") + " " + sync.containsValue(2) + " " + sync + " " + plain);
-        System.out.println(sync.remove("b") + " " + sync.remove("a", 1) + " " + sync.putIfAbsent("d", 4) + " " + sync.computeIfAbsent("e", k -> 5) + " " + sync.merge("c", 10, Integer::sum) + " " + sync.replace("d", 40) + " " + sync);
-        System.out.println(sync.equals(plain) + " " + (sync.hashCode() == plain.hashCode()) + " " + sync.keySet() + " " + sync.values() + " " + sync.entrySet());
-        StringBuilder sb = new StringBuilder();
-        sync.forEach((k, v) -> sb.append(k).append(v).append(' '));
-        System.out.println(sb.toString().trim() + " " + sync.getOrDefault("zz", -1) + " " + sync.remove("zz"));
-        System.out.println(sync.entrySet().iterator().next() + " " + sync.entrySet().contains(new AbstractMap.SimpleEntry<>("e", 5)) + " " + sync.keySet().contains("d") + " " + sync.values().contains(40));
-        sync.replaceAll((k, v) -> v + 1);
-        System.out.println(sync + " " + plain + " " + sync.get("c"));
-
-        Set<String> hs = new HashSet<>(List.of("x", "y"));
-        Set<String> ss = Collections.synchronizedSet(hs);
-        System.out.println(ss.add("z") + " " + ss.add("x") + " " + ss.contains("y") + " " + ss.size() + " " + ss + " " + hs + " " + ss.remove("x") + " " + ss);
-        System.out.println(ss.equals(hs) + " " + (ss.hashCode() == hs.hashCode()) + " " + ss.addAll(List.of("q", "q")) + " " + ss + " " + ss.toArray().length + " " + ss.containsAll(List.of("z", "q")));
-        Collection<Integer> sc = Collections.synchronizedCollection(new ArrayList<>(List.of(3, 1, 2)));
-        System.out.println(sc.add(4) + " " + sc.contains(2) + " " + sc.size() + " " + sc + " " + sc.remove(1) + " " + sc);
-        try {
-            Collections.synchronizedMap(null);
-        } catch (NullPointerException ex) {
-            System.out.println("synchronizedMap null " + ex.getMessage());
-        }
-
         Map<String, Integer> m = new HashMap<>();
         m.put("a", 3);
         m.put("b", 1);

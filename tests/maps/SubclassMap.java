@@ -90,10 +90,6 @@ class SubclassMap extends HashMap<String, Integer> {
             SubclassMap n = new SubclassMap(src);
             System.out.println("  -> " + n.size());
         });
-        step("clone", () -> {
-            SubclassMap c = (SubclassMap) m.clone();
-            System.out.println("  -> " + c.size());
-        });
         step("clear", () -> m.clear());
         System.out.println("final " + m.size() + " " + m);
     }

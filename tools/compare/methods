@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs one of these programs with the JDK and with Qahwa and shows the first differences.
-#   tools/compare/methods Strings SEED COUNT        (or Library, Lists, Functions, Overrides)
+#   tools/compare/methods Strings SEED COUNT        (or Library, Lists, Functions, Maps, Overrides)
 # Java leaves the last bit of some functions of Math open; Qahwa gives the results of StrictMath.
 cd "$(dirname "$0")/../.."
 name=$1
