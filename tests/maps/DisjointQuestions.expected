@@ -1,0 +1,32 @@
+javac: ok
+exit: 0
+stdout: 638 bytes
+false false
+true a.size b.size b.it a.has4 a.has5 
+true a.size b.size a.it b.has1 b.has2 
+true a.size b.size a.it b.has1 b.has2 
+true a.size b.size 
+true a.size b.size 
+false a.size b.size a.it b.has1 
+true false
+true b.it a.has4 a.has5 
+true b.it a.has4 a.has5 a.has6 
+true b.it a.has4 a.has5 
+true b.it a.has4 a.has5 
+true b.it 
+false b.it a.has1 
+false true
+true a.it b.has1 b.has2 b.has3 
+true a.it b.has1 b.has2 
+true a.it b.has1 b.has2 
+true a.it 
+true a.it b.has1 
+false a.it b.has1 
+true true
+true b.it a.has4 a.has5 
+true b.it a.has4 a.has5 a.has6 
+true b.it a.has4 a.has5 
+true b.it a.has4 a.has5 
+true b.it 
+false b.it a.has1 
+stderr: 0 bytes

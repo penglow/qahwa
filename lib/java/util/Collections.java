@@ -70,11 +70,15 @@ public final class Collections {
         }
     }
     public static boolean disjoint(Collection<?> c1, Collection<?> c2) {
-        int n1 = c1.size(); //@5929
-        int n2 = c2.size(); //@5930
-        if (n1 == 0 || n2 == 0) return true;
         Collection<?> in = c2, all = c1;
-        if (n1 > n2) {
+        boolean turn = c1 instanceof Set;
+        if (!turn && !(c2 instanceof Set)) {
+            int n1 = c1.size(); //@5929
+            int n2 = c2.size(); //@5930
+            if (n1 == 0 || n2 == 0) return true;
+            turn = n1 > n2;
+        }
+        if (turn) {
             in = c1;
             all = c2;
         }

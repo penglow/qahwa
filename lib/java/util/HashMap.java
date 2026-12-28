@@ -237,7 +237,8 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
     final Node<K, V> removeNode(int h, Object key, Object value, boolean any, boolean iterator) {
         Node<K, V> x = table == null ? null : table[h & table.length - 1];
         if (x != null && (x.hash != h || x.key != key && (key == null || !key.equals(x.key)))) //@827
-            x = look(x instanceof TreeNode ? x : x.next, h, key); //@836
+            x = x instanceof TreeNode ? ((TreeNode<K, V>) x).getTreeNode(h, key) //@831
+                : look(x.next, h, key); //@836
         if (x == null || !any && x.value != value && (value == null || !value.equals(x.value))) return null; //@845
         unlink(x, iterator);
         return x;
@@ -662,7 +663,10 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
         // Below 0 if a key belongs to the left of this node, and 0 if nothing says where.
         private int side(int h, Object k) {
             if (h != hash) return h < hash ? -1 : 1;
-            return k instanceof Comparable && key != null && Mem.number(k) == Mem.number(key) ? ((Comparable<Object>) k).compareTo(key) : 0; //@371
+            return compareComparables(k, key);
+        }
+        private static int compareComparables(Object k, Object x) {
+            return k instanceof Comparable && x != null && Mem.number(k) == Mem.number(x) ? ((Comparable<Object>) k).compareTo(x) : 0; //@371
         }
         TreeNode<K, V> getTreeNode(int h, Object k) {
             return root().find(h, k); //@2049
@@ -671,8 +675,9 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
             TreeNode<K, V> x = this;
             while (x != null) {
                 if (x.hash == h && (x.key == k || k != null && k.equals(x.key))) return x; //@2027
-                int side = x.side(h, k); //@2035
-                if (side == 0 && x.right != null) {
+                // The key is only asked if there are two ways.
+                int side = h != x.hash ? h < x.hash ? -1 : 1 : x.left == null ? 1 : x.right == null ? -1 : x.side(h, k); //@2035
+                if (side == 0) {
                     TreeNode<K, V> y = x.right.find(h, k); //@2037
                     if (y != null) return y;
                 }
@@ -682,10 +687,29 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
         }
         // Finds the key, or adds it and returns null.
         TreeNode<K, V> putTreeVal(Node<K, V>[] t, int i, int h, K k, V v) {
-            TreeNode<K, V> root = root(), x = root.find(h, k); //@2145
-            if (x != null) return x;
+            TreeNode<K, V> x = root(), y = x;
+            int side = 0;
+            boolean searched = false;
+            while (x != null) {
+                y = x;
+                if (x.hash == h && (x.key == k || k != null && k.equals(x.key))) return x; //@2145
+                side = x.side(h, k); //@2149
+                if (side == 0) {
+                    if (!searched) {
+                        searched = true;
+                        TreeNode<K, V> found = x.left == null ? null : x.left.find(h, k); //@2154
+                        if (found == null && x.right != null) found = x.right.find(h, k); //@2156
+                        if (found != null) return found;
+                    }
+                    side = tieBreakOrder(k, x.key);
+                }
+                x = side > 0 ? x.right : x.left;
+            }
             x = new TreeNode<K, V>(h, k, v);
-            TreeNode<K, V> y = x.hang(root), after = (TreeNode<K, V>) y.next;
+            x.up = y;
+            if (side > 0) y.right = x;
+            else y.left = x;
+            TreeNode<K, V> after = (TreeNode<K, V>) y.next;
             y.next = x;
             x.prev = y;
             x.next = after;
@@ -693,8 +717,8 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
             x.added().front(t, i);
             return null;
         }
-        // Hangs this node below the last one on its way down from `x`, and returns that.
-        TreeNode<K, V> hang(TreeNode<K, V> x) {
+        // Hangs this node below the last one on its way down from `x`.
+        void hang(TreeNode<K, V> x) {
             while (true) {
                 int side = x.side(hash, key); //@2095
                 if (side == 0) side = tieBreakOrder(key, x.key);
@@ -703,7 +727,7 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
                     up = x;
                     if (side > 0) x.right = this;
                     else x.left = this;
-                    return x;
+                    return;
                 }
                 x = y;
             }

@@ -1,0 +1,30 @@
+javac: ok
+exit: 0
+stdout: 1416 bytes
+0e putVal:642 put:619
+0e putTreeVal:2145 putVal:645 put:619
+0c compareComparables:371 putTreeVal:2149 putVal:645 put:619
+0e find:2027 putTreeVal:2154 putVal:645 put:619
+0e find:2027 find:2037 putTreeVal:2154 putVal:645 put:619
+0e find:2027 putTreeVal:2156 putVal:645 put:619
+0e find:2027 find:2037 putTreeVal:2156 putVal:645 put:619
+0c compareComparables:371 find:2035 putTreeVal:2156 putVal:645 put:619
+1e putVal:642 put:619
+1e putTreeVal:2145 putVal:645 put:619
+1c compareComparables:371 putTreeVal:2149 putVal:645 put:619
+1e find:2027 putTreeVal:2154 putVal:645 put:619
+1e find:2027 find:2037 putTreeVal:2154 putVal:645 put:619
+1e find:2027 putTreeVal:2156 putVal:645 put:619
+1e find:2027 find:2037 putTreeVal:2156 putVal:645 put:619
+1c compareComparables:371 find:2035 putTreeVal:2156 putVal:645 put:619
+2e getNode:579 get:565
+2e find:2027 getTreeNode:2049 getNode:583 get:565
+2c compareComparables:371 find:2035 getTreeNode:2049 getNode:583 get:565
+2e find:2027 find:2037 getTreeNode:2049 getNode:583 get:565
+2c compareComparables:371 find:2035 find:2037 getTreeNode:2049 getNode:583 get:565
+3e removeNode:827 remove:806
+3e find:2027 getTreeNode:2049 removeNode:831 remove:806
+3c compareComparables:371 find:2035 getTreeNode:2049 removeNode:831 remove:806
+3e find:2027 find:2037 getTreeNode:2049 removeNode:831 remove:806
+3c compareComparables:371 find:2035 find:2037 getTreeNode:2049 removeNode:831 remove:806
+stderr: 0 bytes
