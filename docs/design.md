@@ -171,7 +171,7 @@ From [C1](research/c1-exception-handling.md) and [C2](research/c2-explicit-check
 - If nothing in the program could notice, there is no counter, and the host prints Java's `StackOverflowError` message.
 - If a `finally`, a try-with-resources or a `catch` in the student's code could see it, the whole program is compiled with a depth counter (0.3 to 0.5 ns per call) and a real Java exception. The note proposed skipping `finally` blocks; we do not, because output would silently be missing. There is no exemption for handlers that rethrow, since they may print first. A caller that adds its own code around a program, as Leet70 does, can name files whose handlers do not count; the host then prints what they would have.
 - Library methods are counted too, since they can call back into the student's code. They are written out per program, so this needs nothing special.
-- The counter adds up estimated frame sizes, not calls. A method with 200 `long` variables uses up the stack many times sooner than a small one, so a plain count would be wrong for one of them. The host passes the limit, because it depends on the stack it reserved.
+- The counter adds up estimated frame sizes, not calls. A method with 200 `long` variables uses up the stack many times sooner than a small one, so a plain count would be wrong for one of them. How much stack there is, the program finds out at the start: a small function calls itself until the engine stops it, which takes 0.2 to 1 ms.
 - **No special stack size is needed.** Programs run on whatever stack the host gives. Our own command-line host uses a worker with Node's default of 4 MB: 82,392 levels of a small method, where Java reached 46,600 to 123,484. Small frames, through reuse of locals, are the way to go deeper.
 
 **Out of memory** is reported by the host from outside the program. An impossible array size throws a real `OutOfMemoryError`.
@@ -196,7 +196,7 @@ From [C1](research/c1-exception-handling.md) and [C2](research/c2-explicit-check
 
 Two parts, both made when Qahwa is built, and read in place without a startup step ([E2](research/e2-snapshots.md)):
 
-1. **Signature tables** for the checker, in a dense variable-length form. All of them are entered at the start of a compilation; decoding only the classes that are looked up was the plan, and it stays possible if the library makes the start slow. The sampled API (175 types, 2,865 members) takes 41 KB in a form that still leaves some details out.
+1. **Signature tables** for the checker, in a dense variable-length form. All of them are entered at the start of a compilation, which takes about a fifth of the time in the native build with 138 classes. Decoding only the classes that are looked up was the plan. It is the next step if the library makes the start slow; until then only the types above a class wait until something asks for them. The sampled API (175 types, 2,865 members) takes 41 KB in a form that still leaves some details out.
 2. **Bodies as compact checked trees**, described in `compiler/src/stored.rs`. The build script of the compiler checks the sources in `lib/` with the compiler's own checker and writes them, so no generated file can be out of date. A body is unpacked when a program first reaches it. They hold what pass 4 produces, so nothing in the library is parsed or checked at run time. Pass 6 reads them like the student's own code.
 
 **Why trees and not ready WebAssembly.** The first version of this design stored ready code with holes for the numbers. Measuring 82 real methods changed that ([E9](research/e9-library-code-size.md)):
@@ -294,7 +294,7 @@ The native build should be 2 to 3 times faster, as the parser is.
 
 For the WebAssembly build, uncompressed.
 
-The target was 300 KB until 2026-12-24, when Abdullah set 400 KB, and 500 KB since 2026-12-25 ([decision 18](decisions.md)). The parts are counted in [milestone-3.md](milestone-3.md).
+The target was 300 KB until 2026-12-24, when Abdullah set 400 KB, and 500 KB since 2026-12-25 ([decision 18](decisions.md)). The parts are counted in [milestone-3.md](milestone-3.md) and [milestone-4.md](milestone-4.md).
 
 Rust settings: `opt-level = "z"` for the WebAssembly build and `"s"` for the native one ([decision 13](decisions.md)), one code unit, link-time optimization, stop on panic. Compiling the parser for three tree types made it 4.3 times bigger, so no large generic code ([E6](research/e6-small-fast-rust.md)).
 
@@ -347,7 +347,7 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 
 | # | Risk | Earliest test |
 |---|---|---|
-| 1 | The finished compiler does not fit in 500 KB. After milestone 3 it has 442, and every part took more than planned | The size check, after every step |
+| 1 | The finished compiler does not fit in 500 KB. After milestone 4 it has about 560, and every part took more than planned | The size check, after every step |
 | 2 | The checker is wrong in rare mixes of overloads, generics and lambdas | Milestone 3: the traces of A1 and A2 as tests, then generated programs against `javac` |
 | 3 | Writing library methods from trees is too slow in a cold run | Measured for 100 methods: 0.27 ms cold ([E10](research/e10-emitting-from-trees.md)). Again in milestone 2, with real classes, inlining and numbering |
 | 4 | Checking is slow under Liftoff | Milestone 1: time every pass in both builds from the first working program |
