@@ -73,6 +73,8 @@ errors! {
     DefaultLabel "default.label.not.allowed";
     PatternExpected "pattern.expected";
     UnderscoreUse "use.of.underscore.not.allowed.non.variable";
+    UnderscoreField "use.of.underscore.not.allowed";
+    UnderscoreArray "use.of.underscore.not.allowed.with.brackets";
     ParenType "illegal.parenthesized.expression";
     InvalidYield "invalid.yield";
     TooDeep "qahwa.too.deep";

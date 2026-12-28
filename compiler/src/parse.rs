@@ -214,10 +214,12 @@ impl P<'_> {
     /// A declared name; `_` is allowed and the checker decides where.
     fn name(&mut self) -> usize {
         let i = self.i;
-        if self.k == UNDERSCORE {
-            self.bump()
-        } else {
+        if self.k != UNDERSCORE {
             self.want(IDENT)
+        } else if self.peek(1) == LBRACK {
+            self.fail(E::UnderscoreArray)
+        } else {
+            self.bump()
         }
         i
     }
@@ -729,7 +731,7 @@ impl P<'_> {
             self.node(kind, t, m);
         } else {
             let t = self.i;
-            self.declarators(0, ctx == Ctx::Interface);
+            self.declarators(0, true, ctx == Ctx::Interface);
             self.want(SEMI);
             self.node(Field, t, m);
         }
@@ -894,7 +896,11 @@ impl P<'_> {
                 self.bump();
                 kind = Receiver;
             } else {
-                self.name();
+                if lambda {
+                    _ = self.name()
+                } else {
+                    self.want(IDENT)
+                }
                 if self.k == LBRACK && kind == VarParam {
                     self.fail(E::VariableOldArray)
                 }
@@ -961,11 +967,20 @@ impl P<'_> {
         }
     }
     /// `infer` is the token of the word `var`, or 0. `constants`: each must have a value.
-    fn declarators(&mut self, infer: usize, constants: bool) {
+    fn declarators(&mut self, infer: usize, field: bool, constants: bool) {
         let first = self.i;
         loop {
             let m = self.b.len();
-            let t = self.name();
+            let t = self.i;
+            let unnamed = self.k == UNDERSCORE;
+            if unnamed && field {
+                return self.fail(match self.peek(1) {
+                    _ if t == first => E::UnderscoreUse,
+                    LBRACK => E::UnderscoreArray,
+                    _ => E::UnderscoreField,
+                });
+            }
+            self.name();
             if infer != 0 && t != first {
                 self.stop(E::VarCompound, self.t.pos(infer))
             }
@@ -973,6 +988,9 @@ impl P<'_> {
                 self.stop(E::VarArray, self.t.pos(infer))
             }
             self.dims();
+            if unnamed && self.k != ASSIGN {
+                return self.missing(E::Expected);
+            }
             if self.eat(ASSIGN) {
                 if self.k == LBRACE { self.array_init() } else { self.expr() }
             } else if constants {
@@ -1144,7 +1162,7 @@ impl P<'_> {
     fn local_var(&mut self, m: usize) {
         let t = self.i;
         let infer = self.local_ty();
-        self.declarators(infer, false);
+        self.declarators(infer, false, false);
         self.node(LocalVar, t, m);
     }
     fn expr_stmt(&mut self) {
@@ -1389,7 +1407,7 @@ impl P<'_> {
                 self.inner();
                 return self.node(ForEach, t, m);
             }
-            self.declarators(infer, false);
+            self.declarators(infer, false, false);
             self.node(LocalVar, v, d);
         } else if self.k == IDENT && self.peek(1) == COLON {
             return self.fail(E::BadInitializer);

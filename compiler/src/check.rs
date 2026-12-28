@@ -1353,9 +1353,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         self.sym[node] = id;
         let before = self.local_of[name as usize];
         if self.p.toks.kind(tok) != IDENT {
-            if self.env.lambda == 0 || flags & PARAM == 0 {
-                self.todo("unnamed variables", node);
-            }
+            // `_` names nothing.
         } else if before != NONE && self.locals[before as usize].code == self.env.code {
             self.twice(tok);
         } else {

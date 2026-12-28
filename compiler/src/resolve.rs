@@ -1398,11 +1398,13 @@ impl Checker<'_, '_> {
             // Static ones that are not related come from imports.
             if best[1..].iter().any(|m| {
                 let both = self.methods[m.m as usize].flags & self.methods[first.m as usize].flags;
+                let bare = both & ABS != 0 && !self.over(m.m, first.m) && !self.over(first.m, m.m) && !self.same_erasure(m.m, first.m);
                 let bodies = (self.methods[m.m as usize].flags | self.methods[first.m as usize].flags) & ABS == 0
                     && [m.m, first.m].iter().all(|m| !self.has(self.methods[*m as usize].class, FACE));
                 !self.equal(*m, first)
                     || both & STAT != 0 && !self.over(m.m, first.m) && !self.over(first.m, m.m)
                     // The type arguments made them the same, and none of them replaces the other.
+                    || bare
                     || bodies && !self.below_as(m.m, first.m) && !self.below_as(first.m, m.m)
             }) {
                 return self.many(&fit, args, spread);

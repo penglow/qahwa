@@ -8614,3 +8614,106 @@ java.util.Comparator<String> c = java.util.Comparator.comparing(String::length, 
 !class A { interface F<T,R>{R f(T t);} static class Q<T>{ Q(F<T,T> f, T t){} } static void m(boolean b){ new Q<>((String x) -> 5, "").foo(); } }  =>  1:109: cant.apply.diamond.1
 !class A { interface F<T,R>{R f(T t);} static class Q<T>{ Q(F<T,T> f, T t){} } static void m(boolean b){ int k = new Q<>(x -> 5, ""); } }  =>  1:122: prob.found.req
 !try (try  =>  1:6: illegal.start.of.expr
+int _;  =>  2:6: expected
+int _ = 1, _ = 2;  =>  ok
+int _, a = 1;  =>  2:6: expected
+int a = 1, _ = 2;  =>  ok
+int _[] = {1};  =>  2:5: use.of.underscore.not.allowed.with.brackets
+int[] _ = {1};  =>  ok
+final int _ = 1;  =>  ok
+var _ = 1;  =>  ok
+var _ = null;  =>  2:5: cant.infer.local.var.type
+var _;  =>  2:6: expected
+int _ = "a";  =>  2:9: prob.found.req
+int _ = 1; _ = 2;  =>  2:12: use.of.underscore.not.allowed.non.variable
+int _ = 1; int b = _;  =>  2:20: use.of.underscore.not.allowed.non.variable
+int _ = 1; _++;  =>  2:12: use.of.underscore.not.allowed.non.variable
+_ = 3;  =>  2:1: use.of.underscore.not.allowed.non.variable
+int b = _ + 1;  =>  2:9: use.of.underscore.not.allowed.non.variable
+for (int _ : new int[] {1, 2}) System.out.println("x");  =>  ok
+for (var _ : new int[] {1, 2}) System.out.println("x");  =>  ok
+for (int _ = 0; ; ) break;  =>  ok
+for (int _ = 0, _ = 1; ; ) break;  =>  ok
+for (int i = 0, _ = 1; i < 1; i++) { }  =>  ok
+for (int _ = 0, i = 1; i < 3; i++) { }  =>  ok
+for (int _; ; ) break;  =>  2:11: expected
+try { throw new RuntimeException("a"); } catch (RuntimeException _) { System.out.println("c"); }  =>  ok
+try { throw new RuntimeException("a"); } catch (IllegalStateException | NullPointerException _) { System.out.println("c"); } catch (final Exception _) { }  =>  ok
+try { int k = 1; } catch (RuntimeException _) { int _ = 1; }  =>  ok
+class R implements AutoCloseable { public void close() { System.out.println("close"); } } try (R _ = new R()) { System.out.println("in"); }  =>  ok
+class R implements AutoCloseable { public void close() { System.out.println("close"); } } try (var _ = new R(); R _ = new R()) { System.out.println("in"); }  =>  ok
+class R implements AutoCloseable { public void close() { System.out.println("close"); } } try (R _ = null) { System.out.println("in"); }  =>  ok
+class A { int _; }  =>  2:19: use.of.underscore.not.allowed.non.variable
+class A { int _ = 1; }  =>  2:19: use.of.underscore.not.allowed.non.variable
+class A { int a = 1, _ = 2; }  =>  2:26: use.of.underscore.not.allowed
+class A { static final int _ = 1; }  =>  2:32: use.of.underscore.not.allowed.non.variable
+class _ { }  =>  2:7: use.of.underscore.not.allowed.non.variable
+class A { void _() { } }  =>  2:20: use.of.underscore.not.allowed.non.variable
+class A { void m(int _) { } }  =>  2:26: use.of.underscore.not.allowed.non.variable
+class A { A(int _) { } }  =>  2:25: use.of.underscore.not.allowed.non.variable
+class A { void m(int... _) { } }  =>  2:29: use.of.underscore.not.allowed.non.variable
+class A { <_> void m() { } }  =>  2:16: use.of.underscore.not.allowed.non.variable
+class A<_> { }  =>  2:13: use.of.underscore.not.allowed.non.variable
+_: for (;;) break _;  =>  2:1: use.of.underscore.not.allowed.non.variable
+interface I { int _ = 1; }  =>  2:19: use.of.underscore.not.allowed.non.variable
+interface I { int f(int _); }  =>  2:25: use.of.underscore.not.allowed.non.variable
+Object o = _;  =>  2:12: use.of.underscore.not.allowed.non.variable
+Object o = _.x;  =>  2:12: use.of.underscore.not.allowed.non.variable
+_.x();  =>  2:1: use.of.underscore.not.allowed.non.variable
+_ x = null;  =>  2:1: use.of.underscore.not.allowed.non.variable
+this_: for (;;) break this_;  =>  ok
+Object o = System._;  =>  2:19: use.of.underscore.not.allowed.non.variable
+Object o = "a"._();  =>  2:16: use.of.underscore.not.allowed.non.variable
+int __ = 1; System.out.println(__);  =>  ok
+int _ = 1; Runnable r = () -> { int _ = 2; };  =>  ok
+switch (1) { case 1: int _ = 3; default: int _ = 4; }  =>  ok
+long _ = 1L << 3; double _ = 2;  =>  ok
+int _ = 1 / 0;  =>  ok
+String s = null; int _ = s.length();  =>  ok
+int _ = System.out.hashCode() == 0 ? 1 : 2;  =>  ok
+if (true) int _ = 1;  =>  2:15: variable.not.allowed
+int _ = _;  =>  2:9: use.of.underscore.not.allowed.non.variable
+int x = 1; { int _ = x++; } System.out.println(x);  =>  ok
+byte _ = 300;  =>  2:10: prob.found.req
+byte _ = 3; char _ = 'a'; Integer _ = 4; Object _ = 5;  =>  ok
+int _ = m();  =>  2:9: cant.resolve.location.args
+int _ = Undefined.x;  =>  2:9: cant.resolve.location
+final var _ = new int[2]; int[] _[] = {};  =>  2:33: use.of.underscore.not.allowed.with.brackets
+class R implements AutoCloseable { public void close() { } } try (R _) { }  =>  2:70: expected
+class R implements AutoCloseable { public void close() { } } try (R _; R b = null) { }  =>  2:70: expected
+interface I { int f(int a, int b); } I i = (int _[], _) -> 1;  =>  2:49: use.of.underscore.not.allowed.with.brackets
+interface I { int f(int a); } I i = (int _[]) -> 1;  =>  2:42: use.of.underscore.not.allowed.with.brackets
+interface I { int f(int... a); } I i = (int... _) -> 1;  =>  ok
+interface I { int f(int a); } I i = (_) -> _;  =>  2:44: use.of.underscore.not.allowed.non.variable
+interface I { int f(int a, int b); } I i = (_, b) -> { int _ = b; return b; };  =>  ok
+interface I { int f(int a, int b); } I i = (_, _) -> { for (int _ : new int[3]) { } return 1; }; System.out.println(i.f(1, 2));  =>  ok
+for (int _[] : new int[][] {{1}}) { }  =>  2:10: use.of.underscore.not.allowed.with.brackets
+try { } catch (RuntimeException _[]) { }  =>  2:33: use.of.underscore.not.allowed.with.brackets
+int a = 1, _[] = {2};  =>  2:12: use.of.underscore.not.allowed.with.brackets
+int a = 1, _;  =>  2:13: expected
+class A { int a, _; }  =>  2:22: use.of.underscore.not.allowed
+class A { int a, _[]; }  =>  2:22: use.of.underscore.not.allowed.with.brackets
+class A { int _[]; }  =>  2:19: use.of.underscore.not.allowed.non.variable
+class A { int[] _() { } }  =>  2:21: use.of.underscore.not.allowed.non.variable
+class A { A _; }  =>  2:21: use.of.underscore.not.allowed.non.variable
+class A { A _() { } }  =>  2:21: use.of.underscore.not.allowed.non.variable
+class A { void _; }  =>  2:20: use.of.underscore.not.allowed.non.variable
+class A { static { int _ = 2; } { int _ = 3; } }  =>  2:1: already.defined
+class A { void m(final int _, int a) { } }  =>  2:32: use.of.underscore.not.allowed.non.variable
+class A { void m(int _[]) { } }  =>  2:26: use.of.underscore.not.allowed.non.variable
+}  interface A<T> { void f(T t); } interface B { void f(Integer i); } interface C extends A<Integer>, B { } static void g(C c) { c.f(1);  =>  2:4: already.defined
+}  interface A<T> { void f(T t); } interface B { void f(Integer i); } interface C extends B, A<Integer> { } static void g(C c) { c.f(1);  =>  2:4: already.defined
+}  interface A<T> { void f(T t); } interface B { void f(Integer i); } interface C extends B, A<Integer> { void f(Integer i); } static void g(C c) { c.f(1);  =>  2:4: already.defined
+}  interface A<T> { void f(T t); } interface B<T> { void f(T i); } interface C extends B<Integer>, A<Integer> { } static void g(C c) { c.f(1);  =>  2:4: already.defined
+}  interface A<T> { void f(T t); } interface B<T extends Number> { void f(T i); } interface C extends B<Integer>, A<Integer> { } static void g(C c) { c.f(1);  =>  2:4: already.defined
+}  interface A<T> { void f(T t); } static abstract class B { abstract void f(Integer i); } static abstract class C extends B implements A<Integer> { public abstract void f(Integer i); } static void g(C c) { c.f(1);  =>  2:4: already.defined
+}  interface A<T> { void f(T t); } static abstract class B { public abstract void f(Integer i); } static abstract class C extends B implements A<Integer> { } static void g(C c) { c.f(1);  =>  2:4: already.defined
+}  interface A<T> { void f(T t); } static abstract class B<T extends Number> { public abstract void f(T i); } static abstract class C extends B<Integer> implements A<Integer> { } static void g(C c) { c.f(1);  =>  2:4: already.defined
+}  interface A<T> { void f(T t); } interface B { void f(Integer i); } static <C extends B & A<Integer>> void g(C c) { c.f(1);  =>  2:4: already.defined
+}  interface A<T> { void f(T t); } interface B { void f(Integer i); } static <C extends A<Integer> & B> void g(C c) { c.f(1);  =>  2:4: already.defined
+}  interface A<T> { void f(T t); } interface B { default void f(Integer i) { } } static abstract class D implements B { public void f(Integer i) { } } static abstract class C extends D implements A<Integer> { } static void g(C c) { c.f(1);  =>  2:4: already.defined
+}  interface A<T> { void f(T t); } interface B { void f(Integer i); } interface C extends A<Integer>, B { } static void g(C c) { c.f(null);  =>  2:4: already.defined
+}  interface A<T> { void f(T t); } interface B { void f(Integer i); } interface C extends A<Integer>, B { } static void g() { C c = x -> { };  =>  2:4: already.defined
+}  interface A<T> { void f(T t); } interface B { void f(Integer i); } interface C extends A<Integer>, B { } static void g(C c) { java.util.function.Consumer<Integer> x = c::f;  =>  2:4: already.defined
+}  interface A<T> { void f(T t); } interface B { void f(Integer i); } interface C extends A<Integer>, B { } interface D extends C, B { } static void g(D c) { c.f(1);  =>  2:4: already.defined
+}  interface A<T> { T f(T t); } interface B { Object f(Integer i); } interface C extends A<Integer>, B { } static void g(C c) { c.f(1);  =>  2:4: already.defined

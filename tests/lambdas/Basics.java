@@ -2,7 +2,6 @@ import java.util.function.IntUnaryOperator;
 
 /** JLS 15.27: the forms of lambda parameters and bodies. */
 class Basics {
-    @interface Mark {}
     interface None { String get(); }
     interface One { int apply(int x); }
     interface Two { String join(String a, int b); }
@@ -25,11 +24,11 @@ class Basics {
         One inc = x -> x + 1;
         One block = x -> { int y = x * 2; return y + 1; };
         One varOne = (var x) -> x * 3;
-        One annotated = (@Mark final int x) -> x - 1;
+        One annotated = (@SuppressWarnings("unused") final int x) -> x - 1;
         System.out.println(sq.apply(5) + " " + inc.apply(5) + " " + block.apply(5)
                 + " " + varOne.apply(5) + " " + annotated.apply(5));
         Two two = (String a, int b) -> a + b;
-        Two finals = (final String a, @Mark int b) -> a + ":" + b;
+        Two finals = (final String a, @SuppressWarnings("unused") int b) -> a + ":" + b;
         Two vars = (var a, var b) -> a + "=" + b;
         Two inferred = (a, b) -> a + "#" + b;
         System.out.println(two.join("a", 1) + " " + finals.join("b", 2)

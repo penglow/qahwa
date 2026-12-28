@@ -1,0 +1,26 @@
+javac: ok
+exit: 1
+stdout: 120 bytes
+a
+b
+c
+d
+loop
+loop
+init
+0
+1
+open one
+open two
+open three
+three
+close three
+close two
+close one
+caught
+again
+lambda
+inner
+stderr: 166 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "String.length()" because "none" is null
+	at UnnamedVariables.main(UnnamedVariables.java:32)

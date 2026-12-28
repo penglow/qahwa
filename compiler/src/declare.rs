@@ -1334,6 +1334,7 @@ impl Checker<'_, '_> {
         if above.len() > 256 || links > 60 {
             self.todo("this many supertypes", node);
             above.truncate(1);
+            self.classes[class as usize].sup = OBJECT;
         }
         self.above[class as usize] = above;
         self.classes[class as usize].rank = self.rank(class);
@@ -1407,6 +1408,7 @@ impl Checker<'_, '_> {
         let interface = self.has(class, FACE);
         self.env = Env { class, file, ..Env::default() };
         let start = self.members.len();
+        let oldest = self.methods.len();
         let mut constructor = interface;
         for n in nodes {
             if matches!(self.kind(n), Class | Interface | Enum | Record | AnnoType) {
@@ -1522,7 +1524,7 @@ impl Checker<'_, '_> {
                     if flags & LATER != 0 && body.is_none() && !library || mods >> SYNCHRONIZED & 1 != 0 {
                         self.todo("native and synchronized methods", n);
                     }
-                    self.method_decl(Method {
+                    let m = Method {
                         class,
                         name,
                         node: n,
@@ -1534,7 +1536,8 @@ impl Checker<'_, '_> {
                         flags,
                         over,
                         ..Method::default()
-                    });
+                    };
+                    self.method_decl(oldest, m);
                     self.env.vars.clear()
                 }
                 _ => _ = self.todo("this member", n),
@@ -1544,7 +1547,7 @@ impl Checker<'_, '_> {
         if !constructor {
             let access = self.classes[class as usize].flags & (PUB | PROT | PRIV);
             let at = self.params.len();
-            self.method_decl(Method {
+            let m = Method {
                 class,
                 name: self.words.init,
                 node: if implicit { NOWHERE } else { node },
@@ -1552,7 +1555,8 @@ impl Checker<'_, '_> {
                 ret: T_VOID,
                 flags: access,
                 ..Method::default()
-            });
+            };
+            self.method_decl(oldest, m);
         }
         self.classes[class as usize].members = (start, self.members.len());
     }
@@ -1623,10 +1627,6 @@ impl Checker<'_, '_> {
                 flags |= HAS_INIT
             }
             self.done(from);
-        }
-        if self.p.toks.kind(tok) != IDENT {
-            self.todo("unnamed variables", v);
-            return;
         }
         if flags & HAS_INIT == 0 && self.has(class, FACE) {
             // The parser of `javac` misses the `=`.
@@ -1708,11 +1708,12 @@ impl Checker<'_, '_> {
         self.done(from);
         variable
     }
-    fn method_decl(&mut self, m: Method) {
+    /// Adds a method to a class whose first one has the number `oldest`.
+    fn method_decl(&mut self, oldest: usize, m: Method) {
         let tok = if m.node == NOWHERE { 0 } else { self.tok(m.node) };
         self.grow(m.name);
         let mut o = self.method_of[m.name as usize];
-        while o != NONE {
+        while o != NONE && o as usize >= oldest {
             let other = &self.methods[o as usize];
             if other.class == m.class && other.vars.is_empty() && m.vars.is_empty() && self.params[other.params.0..other.params.1] == self.params[m.params.0..m.params.1]
             {
