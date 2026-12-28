@@ -462,7 +462,7 @@ class Program:
         hidden = [f.name for f in self.visible if scope.get(f.name) is None or scope[f.name].owner]
         name = self.r.choice(hidden) if hidden and self.chance(0.1) else self.fresh()
         final = self.chance(0.15)
-        word = "final " if final else ""
+        word = "final " if final else '@SuppressWarnings({"unused", "x"}) ' if self.chance(0.02) else ""
         # From here on, the name means the new variable, which has no value yet.
         scope[name] = Var(name, None, True)
         if self.chance(0.12) and type != "boolean":

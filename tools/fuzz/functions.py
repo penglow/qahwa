@@ -384,7 +384,8 @@ class Program:
         if k < 4:
             t = self.type()
             v = self.fresh("v")
-            line = f"{written(t)} {v} = {self.expr(scope, t, d)};"
+            notes = r.choice(['@SuppressWarnings({"unused"}) ', "@SuppressWarnings({}) "]) if self.chance(0.02) else ""
+            line = f"{notes}{written(t)} {v} = {self.expr(scope, t, d)};"
             scope.append((v, t))
             return [line]
         if k == 4 and d > 0:
