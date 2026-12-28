@@ -11,7 +11,11 @@ use alloc::vec::Vec;
 /// Lists of types of which none is below another.
 impl Checker<'_, '_> {
     fn covered(&mut self, t: Ty, all: &[Ty]) -> bool {
-        all.iter().any(|u| self.assignable(t, *u))
+        all.iter().any(|u| self.is_below(t, *u))
+    }
+    /// To compare open types would say something about them.
+    fn is_below(&mut self, t: Ty, u: Ty) -> bool {
+        t == u || !self.is_open(t) && !self.is_open(u) && self.assignable(t, u)
     }
     fn include(&mut self, t: Ty, all: &mut Vec<Ty>) {
         if !self.covered(t, all) {
@@ -20,7 +24,7 @@ impl Checker<'_, '_> {
         }
     }
     fn exclude(&mut self, t: Ty, all: &mut Vec<Ty>) {
-        all.retain(|u| !self.assignable(*u, t))
+        all.retain(|u| !self.is_below(*u, t))
     }
     /// What is in both lists.
     pub fn both_thrown(&mut self, a: &[Ty], b: &[Ty]) -> Vec<Ty> {
@@ -162,7 +166,10 @@ impl Thrown<'_, '_, '_> {
     }
     fn throw(&mut self, all: &[Ty], e: E, tok: usize) {
         for &t in all {
-            if self.c.checked(t) {
+            // What a call inside a lambda throws can still be open.
+            if self.c.is_open(t) {
+                self.c.include(t, &mut self.thrown)
+            } else if self.c.checked(t) {
                 if !self.c.covered(t, &self.caught) {
                     self.pending.push((e, self.c.pos(tok)))
                 }
@@ -210,6 +217,10 @@ impl Thrown<'_, '_, '_> {
                     LocalClass => self.class(self.c.sym[s - 1], false),
                     Lambda => {
                         let all = self.c.lambda_throws(s);
+                        if all.iter().any(|t| self.c.is_open(*t)) {
+                            i = s + 1;
+                            continue;
+                        }
                         let around = (
                             core::mem::take(&mut self.caught),
                             core::mem::take(&mut self.thrown),

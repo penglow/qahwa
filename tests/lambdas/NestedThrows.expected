@@ -1,0 +1,14 @@
+javac: ok
+exit: 1
+stdout: 12 bytes
+1
+calm
+no 2
+stderr: 331 bytes
+Exception in thread "main" java.io.IOException: no 3
+	at NestedThrows.read(NestedThrows.java:14)
+	at NestedThrows.lambda$main$8(NestedThrows.java:28)
+	at NestedThrows.go(NestedThrows.java:10)
+	at NestedThrows.lambda$main$7(NestedThrows.java:28)
+	at NestedThrows.go(NestedThrows.java:10)
+	at NestedThrows.main(NestedThrows.java:28)

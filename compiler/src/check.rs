@@ -699,7 +699,9 @@ impl<'p, 'a> Checker<'p, 'a> {
     /// Is this the type of a checked exception?
     pub fn checked(&mut self, t: Ty) -> bool {
         let lang = self.words.lang;
+        // Of an open one nobody knows; and to ask would say something about it.
         t > T_NULL
+            && !self.is_open(t)
             && ["RuntimeException", "Error"].iter().all(|n| {
                 let class = self.library_class(lang, n);
                 !self.assignable(t, self.classes[class as usize].ty)

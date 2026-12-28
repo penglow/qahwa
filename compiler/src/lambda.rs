@@ -542,8 +542,9 @@ impl Checker<'_, '_> {
         let open: Vec<u32> = open.into_iter().filter_map(|t| self.open_var(t)).collect();
         let mut any = false;
         for t in thrown {
-            if !self.is_open(t) && self.checked(t) && !known.iter().any(|k| self.assignable(t, *k)) {
-                any = true;
+            let later = self.open_var(t).is_some();
+            if later || self.checked(t) && !known.iter().any(|k| self.assignable(t, *k)) {
+                any |= !later;
                 for v in &open {
                     self.bound(*v, Rel::Below, t);
                 }
@@ -718,14 +719,33 @@ impl Checker<'_, '_> {
             }
         }
     }
+    /// Which of the lambdas that wait from `first` on is next: one that needs nothing, or else one whose needs do not
+    /// depend on what another one gives.
+    fn next_wait(&mut self, first: usize) -> usize {
+        let end = self.g.waits.len();
+        let needs: Vec<Vec<u32>> = (first..end).map(|i| self.needed(i)).collect();
+        if let Some(i) = needs.iter().position(|n| n.is_empty()) {
+            return first + i;
+        }
+        let gives: Vec<Vec<u32>> = (first..end)
+            .map(|i| {
+                let mut all = Vec::new();
+                self.mentions(self.g.waits[i].to, &mut all);
+                all.retain(|v| !needs[i - first].contains(v));
+                all
+            })
+            .collect();
+        let free = |i: &usize| {
+            let all = self.leads_to(&needs[*i]);
+            !(0..gives.len()).any(|j| j != *i && gives[j].iter().any(|v| all.contains(v)))
+        };
+        first + if needs.len() > 1 { (0..needs.len()).find(free).unwrap_or(0) } else { 0 }
+    }
     /// Checks the lambdas that wait since `m`, in the expression `n`.
     pub fn run_waits(&mut self, n: usize, m: Mark) -> bool {
         let mut ok = true;
         while self.g.waits.len() > m.waits {
-            let mut next = m.waits;
-            if ok {
-                next = (m.waits..self.g.waits.len()).find(|i| self.needed(*i).is_empty()).unwrap_or(next)
-            }
+            let next = if ok { self.next_wait(m.waits) } else { m.waits };
             let vars = self.needed(next);
             let mut w = self.g.waits.remove(next);
             ok = ok && self.solve(&vars);

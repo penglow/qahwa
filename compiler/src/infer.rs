@@ -277,6 +277,19 @@ impl Checker<'_, '_> {
             _ => self.args(t).iter().for_each(|a| self.mentions(*a, all)),
         }
     }
+    /// These variables and all others that they depend on.
+    pub fn leads_to(&self, vars: &[u32]) -> Vec<u32> {
+        let mut all = vars.to_vec();
+        let mut i = 0;
+        while i < all.len() {
+            let v = all[i];
+            if self.g.vars[v as usize].lower == T_NULL {
+                self.g.bounds.iter().filter(|b| b.var == v).for_each(|b| self.mentions(b.ty, &mut all))
+            }
+            i += 1
+        }
+        all
+    }
     /// The variables that must get their types together and before the others, starting from `v`: those that
     /// `v` needs, and that need nothing else.
     fn group(&self, v: u32) -> Vec<u32> {
