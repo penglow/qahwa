@@ -11,13 +11,14 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LONG = sys.argv[1:] == ["long"]
-SIZE_LIMIT = 545_000
-AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists tests/exceptions tests/lambdas"
+SIZE_LIMIT = 565_000
+AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists tests/exceptions tests/lambdas tests/maps"
 
 # Checks in one group run at the same time, a few at once. A search uses all processors, so it is alone.
 GROUPS = [
     {"build": "tools/build"},
     {
+        "failures": "tools/compare/failures",
         "format": "cd compiler && ../tools/cargo fmt --check -- --config max_width=170",
         "unit tests": "cd compiler && ../tools/cargo test --quiet",
         "test runner": "python3 tests/selftest/selftest.py",
@@ -32,8 +33,7 @@ GROUPS = [
         "counted stack": "mise x node@24 -- node tests/host/stack.mjs",
         "unused code": "python3 tests/host/unused.py",
         "stored library": "tools/compare/stored",
-        **{f"library, {name} {seed}": f"tools/compare/methods {name} {seed} {n}" for name, seed, n in (("Strings", 1, 40000), *(("Library", seed, 5000) for seed in (1, 2, 3, 4)), ("Lists", 1, 200000), ("Functions", 1, 200000), ("Overrides", 1, 1))},
-        "failures": "tools/compare/failures",
+        **{f"library, {name} {seed}": f"tools/compare/methods {name} {seed} {n}" for name, seed, n in (("Strings", 1, 40000), *(("Library", seed, 5000) for seed in (1, 2, 3, 4)), ("Lists", 1, 200000), ("Functions", 1, 200000), ("Maps", 1, 1000000), ("Overrides", 1, 1))},
         "both builds": "tools/both-builds",
         **{f"tests, Node {v}": f"QAHWA_NODE={v} tools/tests check --compiler tools/qahwac {AREAS}" for v in (22, 24, 26)},
         "printing": f"tools/compare/run tools/compare/Printing.java {200 if LONG else 2}",
