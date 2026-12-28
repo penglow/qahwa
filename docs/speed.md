@@ -5,6 +5,61 @@ Measured on the development Mac (Apple M6) with Node 22.24.0 and `--liftoff-only
 - Compile time and size: `tools/bench tools/speed/speed.mjs`. The input is `tools/speed/Main.java`, 4.8 KB. Cold means the first compilation in a fresh process, without starting Node: the median of 21 processes. Warm is the fastest of 200 later ones.
 - Run time: `RESULT=bench-qahwa ENGINES=teavm,qahwa ROUNDS=5 tools/bench mise x node@22.24.0 java@temurin-25 -- node --liftoff-only experiments/baseline/bench.mjs` and the names of the programs. It needs a copy of Leet70 for TeaVM; see `experiments/baseline/README.md`.
 
+## 2026-12-28, milestone 4: exceptions, lambdas and hash maps
+
+**The machine was two to three times slower than usual** (battery at 7%, other programs running), so compare these times only with each other. The column "milestone 3" is the old compiler, measured minutes apart.
+
+| Compile time, ms | WebAssembly cold | warm | milestone 3, cold | warm |
+|---|---:|---:|---:|---:|
+| Load the compiler | 2.00 | | 1.98 | |
+| Lex and parse | 3.13 | 0.27 | 3.51 | 0.37 |
+| Check | 11.90 | 2.73 | 10.73 | 2.35 |
+| Link | 4.92 | 1.94 | 3.55 | 1.03 |
+| Emit | 6.57 | 1.63 | 4.95 | 1.09 |
+| **Whole compilation** | **27.81** | **6.83** | **23.13** | **5.01** |
+
+That is 1.2 times the cold time of milestone 3 and 1.4 to 1.5 times the warm one. On a quiet machine this gives about 8.6 and 2.4 ms; the targets are 9 and 3.
+
+- **Reading the library** was a quarter of the native compile time. Its names are no longer copied before they are looked up, its lists get their room at once, and the types above a class are worked out when something asks for them. This took 14% off the warm compilation. What is left still grows with the library. If milestones 5 and 6 pass the target, the next step is to read the members of a class only when a program uses it.
+- **Link and emit** grew because every program that can fail now brings the exception classes and the printing of traces. The profile shows no single slow place.
+
+Size: **560,574 bytes** for the WebAssembly build, 1,080,608 for the native one.
+
+| Run time, ms, median of 5 | Qahwa | TeaVM | JDK, first call | Module: Qahwa | TeaVM |
+|---|---:|---:|---:|---:|---:|
+| Exceptions | 738 | **327** | 188 | 14,418 | 21,203 |
+| IntegerMap | **383** | 445, wrong output | 164 | 34,696 | 26,557 |
+| SortLambda | **220** | 367 | 193 | 37,107 | 29,877 |
+| WordCount | **165** | 223, wrong output | 134 | 29,905 | 26,723 |
+| ArrayListSum | **359** | 423 | 80 | 18,769 | 23,565 |
+| BinaryTrees | **180** | 311 | 101 | 11,908 | 20,408 |
+| Boxes | 205 | 209 | 145 | 20,367 | 38,523 |
+| Collatz | **381** | 476 | 209 | 756 | 20,142 |
+| CommonSubsequence | **605** | 837 | 104 | 13,481 | 21,002 |
+| Digits | **209** | 333 | 79 | 934 | 20,891 |
+| DispatchMany | **170** | 390 | 134 | 13,380 | 22,216 |
+| DispatchOne | 280 | 269 | 109 | 11,771 | 20,360 |
+| Fib | **171** | 399 | 82 | 658 | 19,995 |
+| LinkedLists | **337** | 396 | 123 | 18,745 | 23,909 |
+| LongMix | **358** | 564 | 105 | 11,663 | 20,352 |
+| Mandelbrot | 147 | **136** | 63 | 1,071 | 20,214 |
+| MatrixMultiply | **443** | 697 | 80 | 12,847 | 21,071 |
+| PrintDoubles | 570 | 494, wrong output | 147 | 14,890 | 35,105 |
+| PrintLines | 3.0 | 4.1 | 29 | 11,324 | 19,861 |
+| PrintNumbers | **50** | 69, wrong output | 61 | 13,628 | 35,585 |
+| Sieve | 136 | 136 | 68 | 11,697 | 20,358 |
+| Statics | **272** | 479 | 145 | 791 | 20,117 |
+| StringBuild | **180** | 451 | 110 | 13,382 | 21,271 |
+| StringCompare | **133** | 244 | 49 | 15,152 | 22,695 |
+| SwitchLoop | 80 | 71 | 51 | 786 | 20,201 |
+
+Where TeaVM is faster:
+
+- **Exceptions.** Java notes the stack when an exception is made, and we ask the engine for it with `new Error()`. That is about 500 of the 740 ms: some 0.5 µs for each call on the stack, 4.7 µs for each exception here. Without it the program takes 240 ms, less than TeaVM, which in Leet70's host keeps no stack at all. A program that never shows a trace could do without, but the compiler cannot know which exceptions stay unseen without following each one through the whole program. It matters only for programs that throw more than about ten thousand times, so it stays.
+- **Mandelbrot and PrintDoubles** for the reasons given for milestone 2 below. DispatchOne and SwitchLoop differ by less than their runs differ from each other.
+
+A call of a lambda is direct when no other object can be there: `map.merge(k, 1, Integer::sum)` in IntegerMap calls the code of `Integer::sum` without a table. Our modules with maps and sorting are larger than TeaVM's. About 10,500 of the 34,696 bytes of IntegerMap are the messages of exceptions, other texts, and the names and lines for traces.
+
 ## 2026-12-25, milestone 3: generics, boxes and lists
 
 Quiet machine. Measured with the change "Make objects in place of the call" in the compiler; TeaVM's times are from the same day.
