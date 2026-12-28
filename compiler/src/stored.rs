@@ -7,6 +7,7 @@
 //! for the most frequent pairs of an operation and the byte after it, which can be such a pair again.
 use crate::check::*;
 use crate::fold::*;
+use crate::lambda::Lambda as Function;
 use crate::literal::Value;
 use crate::names::Names;
 use crate::tok::*;
@@ -39,7 +40,7 @@ ops! {
     O_BINARY 19; O_ASSIGN 12;
     // Without and with parentheses around them.
     O_COND 2; O_CHOOSE 2;
-    O_CAST 1; O_IS 1;
+    O_CAST 1; O_IS 1; O_LAMBDA 1;
     // The line in the JDK's own code, for stack traces, and then what is on it.
     O_LINE 1;
     // Statements. An expression in the place of one is a statement too.
@@ -128,7 +129,11 @@ pub const PLAIN: u32 = 4;
 impl Checker<'_, '_> {
     /// A token for library code that no stack trace shows. The ones beside it are the same.
     pub fn nowhere(&self) -> usize {
-        self.stored.signs + 1
+        match self.stored.signs {
+            // The library is there as sources. Its last line has no note.
+            0 => self.p.toks.len() - 2,
+            signs => signs + 1,
+        }
     }
     /// Enters the classes of the library with their members.
     pub fn read_library(&mut self, library: &'static [u8]) {
@@ -391,7 +396,7 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
             class: self.class,
             ..Var::default()
         });
-        self.push(kind, 0, from, ERR, id);
+        self.c.locals[id as usize].node = self.push(kind, 0, from, ERR, id);
     }
     /// Members of the class itself are close.
     fn near(&mut self, first: u32) -> u32 {
@@ -478,7 +483,7 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
         {
             self.c.locals[id].cst = self.c.p.values.add(convert(v, ty)) + 1
         }
-        self.push(VarDecl, 0, from, ERR, id as u32);
+        self.c.locals[id].node = self.push(VarDecl, 0, from, ERR, id as u32);
     }
     /// A text is made of pieces: new bytes, or some that are there already in another one.
     fn text(&mut self) -> Vec<u8> {
@@ -710,6 +715,20 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
                 let end = self.len();
                 self.push(TyName, 0, end, ty, NONE);
                 self.push(InstanceOf, 0, from, T_BOOL, NONE);
+            }
+            O_LAMBDA => {
+                let (to, name) = (self.r.number(), self.r.number());
+                for _ in 0..self.r.number() {
+                    let (name, ty, from) = (self.r.number(), self.r.number(), self.len());
+                    self.local(Param, name, ty, 0, from);
+                }
+                self.push(Params, 0, from, ERR, NONE);
+                self.leaf(LambdaMark);
+                self.code();
+                let id = self.c.lambdas.len() as u32;
+                let ty = self.c.erased(to);
+                let node = self.push(Lambda, 0, from, ty, id);
+                self.c.lambdas.push(Function::stored(node, to, name));
             }
             _ => {
                 self.other(op, from);

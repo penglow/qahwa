@@ -31,6 +31,9 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
         c.p.diagnostics().iter().map(|d| (d.error.key(), d.file, d.line)).collect::<Vec<_>>()
     );
     assert!(c.unsupported.is_none(), "{:?}", c.unsupported.map(|u| (u.0, c.p.locate(u.1))));
+    for class in 0..c.classes.len() as u32 {
+        c.name_functions(class)
+    }
     // Code only needs what is left of types at run time.
     let fields_full: Vec<Ty> = c.fields.iter().map(|f| f.ty).collect();
     c.erase();
@@ -144,7 +147,7 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
                         params.extend((x.node + 1 - c.p.tree.size(x.node)..first).filter(|n| matches!(c.kind(*n), Param | VarParam)));
                     }
                     for p in &params {
-                        w.first_local.get_or_insert(c.sym[*p]);
+                        w.locals.push(c.sym[*p]);
                         w.name(c.locals[c.sym[*p] as usize].name)
                     }
                     match x.body {
@@ -354,7 +357,8 @@ struct Writer<'x, 'c, 'p, 'a> {
     out: Vec<Byte>,
     first_field: u32,
     first_method: u32,
-    first_local: Option<u32>,
+    /// The local variables so far.
+    locals: Vec<u32>,
     /// The statements around this place that can be left.
     around: Vec<usize>,
     /// The line in the JDK's own code.
@@ -370,7 +374,7 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
             out: Vec::new(),
             first_field,
             first_method,
-            first_local: None,
+            locals: Vec::new(),
             around: Vec::new(),
             line: 0,
         }
@@ -444,7 +448,7 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
     }
     fn variable(&mut self, v: usize) {
         let l = &self.c.locals[self.c.sym[v] as usize];
-        self.first_local.get_or_insert(self.c.sym[v]);
+        self.locals.push(self.c.sym[v]);
         self.op(match l {
             _ if l.flags & HAS_INIT == 0 => O_VAR,
             _ if l.cst != 0 => O_VAR_CONST,
@@ -503,12 +507,12 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
                 self.near(self.first_field, s & !FIELD)
             }
             Name | NameLv => {
-                let l = s - self.first_local.unwrap();
+                let l = self.locals.iter().position(|l| *l == s).unwrap();
                 if l < 16 {
                     self.op(O_LOCALS + l as u8)
                 } else {
                     self.op(O_LOCAL);
-                    self.number(l as usize)
+                    self.number(l)
                 }
             }
             Index => {
@@ -580,6 +584,21 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
                 self.op(O_IS);
                 self.ty(c.ty[n - 1]);
                 self.code(c.p.tree.before(n - 1))
+            }
+            Lambda => {
+                self.op(O_LAMBDA);
+                let made = &c.lambdas[s as usize].made;
+                self.ty(made.to);
+                self.name(made.name);
+                let params = c.lambda_params(n);
+                self.number(params.len());
+                for p in params {
+                    self.locals.push(c.sym[p]);
+                    let l = &c.locals[c.sym[p] as usize];
+                    self.name(l.name);
+                    self.ty(l.ty)
+                }
+                self.code(n - 1)
             }
             _ => self.statement(n, kind),
         }
@@ -701,10 +720,7 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
                 self.op(O_EACH);
                 self.target(n, |w| {
                     let l = &c.locals[c.sym[kids[0]] as usize];
-                    // Its number comes first here, but the checker gives it after those in the values.
-                    let within = c.sym[kids[1] + 1 - c.p.tree.size(kids[1])..=kids[1]].len();
-                    assert!((kids[1] + 1 - within..=kids[1]).all(|k| c.kind(k) != VarDecl));
-                    w.first_local.get_or_insert(c.sym[kids[0]]);
+                    w.locals.push(c.sym[kids[0]]);
                     w.name(l.name);
                     w.ty(l.ty);
                     w.many(&[kids[1], kids[3]])
@@ -745,7 +761,7 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
                             let p = c.p.tree.before(k - 1);
                             assert!(c.kind(p - 1) != TyUnion, "the stored form has no `catch` for several types yet");
                             let l = &c.locals[c.sym[p] as usize];
-                            self.first_local.get_or_insert(c.sym[p]);
+                            self.locals.push(c.sym[p]);
                             self.name(l.name);
                             self.ty(l.ty);
                             self.code(k - 1)
