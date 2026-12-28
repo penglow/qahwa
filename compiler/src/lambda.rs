@@ -765,24 +765,30 @@ impl Checker<'_, '_> {
     /// Which of the lambdas that wait from `first` on is next: one that needs nothing, or else one whose needs do not
     /// depend on what another one gives.
     fn next_wait(&mut self, first: usize) -> usize {
-        let end = self.g.waits.len();
-        let needs: Vec<Vec<u32>> = (first..end).map(|i| self.needed(i)).collect();
-        if let Some(i) = needs.iter().position(|n| n.is_empty()) {
-            return first + i;
+        let count = self.g.waits.len() - first;
+        let mut needs: Vec<Vec<u32>> = Vec::new();
+        for i in 0..count {
+            needs.push(self.needed(first + i));
+            if needs[i].is_empty() {
+                return first + i;
+            }
         }
-        let gives: Vec<Vec<u32>> = (first..end)
-            .map(|i| {
-                let mut all = Vec::new();
-                self.mentions(self.g.waits[i].to, &mut all);
-                all.retain(|v| !needs[i - first].contains(v));
-                all
-            })
-            .collect();
-        let free = |i: &usize| {
-            let all = self.leads_to(&needs[*i]);
-            !(0..gives.len()).any(|j| j != *i && gives[j].iter().any(|v| all.contains(v)))
-        };
-        first + if needs.len() > 1 { (0..needs.len()).find(free).unwrap_or(0) } else { 0 }
+        // From the first one to what it depends on, and so on. In a circle the first one has to do.
+        let (mut i, mut seen) = (0, alloc::vec![false; count]);
+        while count > 1 && !core::mem::replace(&mut seen[i], true) {
+            let all = self.leads_to(&needs[i]);
+            let gives = |j: &usize| {
+                let mut own = Vec::new();
+                self.mentions(self.g.waits[first + j].to, &mut own);
+                own.iter().any(|v| all.contains(v) && !needs[*j].contains(v))
+            };
+            match (0..count).filter(|j| *j != i).find(gives) {
+                Some(j) if seen[j] => return first,
+                Some(j) => i = j,
+                None => return first + i,
+            }
+        }
+        first
     }
     /// Checks the lambdas that wait since `m`, in the expression `n`.
     pub fn run_waits(&mut self, n: usize, m: Mark) -> bool {
