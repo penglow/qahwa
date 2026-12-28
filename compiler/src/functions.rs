@@ -27,8 +27,12 @@ impl Emitter<'_, '_, '_> {
                 ABOVE => {
                     let q = self.c.p.tree.before_all(n);
                     self.value(q);
-                    if !self.c.never_null(q) {
-                        self.mark = self.place_mark(q);
+                    let sure = self.c.never_null(q);
+                    // A new object is not checked, but the call that makes a lambda of it is on its line, too.
+                    if !sure || self.c.kind(q) == New && self.l.of_closure(own).is_some_and(|k| self.l.names[k] != NONE) {
+                        self.mark = self.place_mark(q)
+                    }
+                    if !sure {
                         self.null_exit(b"", b"")
                     }
                 }

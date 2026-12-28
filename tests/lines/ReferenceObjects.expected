@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 736 bytes
+ReferenceObjects.a(ReferenceObjects.java:7) / by zero
+ReferenceObjects.b(ReferenceObjects.java:10) / by zero
+ReferenceObjects.c(ReferenceObjects.java:12) / by zero
+ReferenceObjects.d(ReferenceObjects.java:14) / by zero
+ReferenceObjects.e(ReferenceObjects.java:16) / by zero
+ReferenceObjects.f(ReferenceObjects.java:18) / by zero
+ReferenceObjects.g(ReferenceObjects.java:20) / by zero
+ReferenceObjects.h(ReferenceObjects.java:22) / by zero
+ReferenceObjects.i(ReferenceObjects.java:23) / by zero
+ReferenceObjects.j(ReferenceObjects.java:25) / by zero
+java.base/java.util.Objects.requireNonNull(Objects.java:220) null
+java.base/java.util.Objects.requireNonNull(Objects.java:220) null
+ReferenceObjects.n(ReferenceObjects.java:32) / by zero
+stderr: 0 bytes
