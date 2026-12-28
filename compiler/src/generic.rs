@@ -406,6 +406,9 @@ impl Checker<'_, '_> {
         let Some(at) = self.above[c as usize].iter().position(|a| *a == class) else {
             return ERR;
         };
+        if core::mem::take(&mut self.classes[c as usize].unset) {
+            self.set_supers(c)
+        }
         match self.types[t as usize] {
             Kind::Var(v) => self.super_type(self.g.vars[v as usize].upper, class),
             _ if self.is_raw(t) => self.classes[class as usize].ty,

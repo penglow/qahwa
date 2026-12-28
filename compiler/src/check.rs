@@ -114,6 +114,8 @@ pub struct Class {
     pub direct: Vec<Ty>,
     /// The type of each class in `above`, if some of them are generic.
     pub supers: Vec<Ty>,
+    /// `supers` waits until something asks for it, because a program uses few classes of the library.
+    pub unset: bool,
     /// Does it have a generic class above it twice, with different arguments?
     pub torn: bool,
     /// The number of steps on the longest way up to `Object`.
@@ -158,6 +160,7 @@ impl Default for Class {
             direct: Vec::new(),
             torn: false,
             supers: Vec::new(),
+            unset: false,
             state: 0,
             checked: false,
             place: Level::default(),
@@ -785,7 +788,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         self.nodes_in(root, true)
     }
     fn nodes_in(&self, root: usize, own: bool) -> Vec<usize> {
-        let mut all = Vec::new();
+        let mut all = Vec::with_capacity(self.p.tree.size(root));
         let (mut n, end) = (root + 1, root + 1 - self.p.tree.size(root));
         while n > end {
             n -= 1;

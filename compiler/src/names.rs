@@ -39,9 +39,9 @@ impl Names {
     /// A table in which the id of each keyword is its token.
     pub fn new() -> Names {
         let mut n = Names {
-            table: alloc::vec![0; 1024],
-            ents: Vec::with_capacity(512),
-            text: Vec::with_capacity(4096),
+            table: alloc::vec![0; 4096],
+            ents: Vec::with_capacity(2048),
+            text: Vec::with_capacity(16384),
         };
         // The padding lets the eight-byte loads run past the last word.
         let mut buf = [0u8; 512];

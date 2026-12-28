@@ -117,9 +117,15 @@ impl<'a> Reader<'a> {
 pub fn names(library: &[u8], names: &mut Names) {
     let mut r = Reader::new(library, 0);
     for _ in 0..r.number() {
-        names.id(r.text());
+        let n = r.number() as usize;
+        // Much more than eight bytes follow the names.
+        names.intern(library, r.at, r.at + n);
+        r.at += n
     }
 }
+
+/// Room for the members of the library and of a program of usual size, so that the lists are not copied while they grow.
+const ROOM: usize = 2048;
 
 // The lowest bits of the first number of a shape.
 pub const CODE: u32 = 1;
@@ -176,6 +182,9 @@ impl Checker<'_, '_> {
         }
         // Any name will do for a type parameter.
         let vars = r.number();
+        self.g.vars.reserve(ROOM);
+        self.types.reserve(ROOM);
+        self.arrays.reserve(ROOM);
         for _ in 0..vars {
             self.new_var(0);
         }
@@ -225,7 +234,7 @@ impl Checker<'_, '_> {
             self.above[id as usize] = self.all_above(id);
             self.classes[id as usize].rank = self.rank(id);
             if self.above[id as usize].iter().any(|c| !self.classes[*c as usize].params.is_empty()) {
-                self.set_supers(id)
+                self.classes[id as usize].unset = true
             }
         }
         // Members with the same flags and types share a shape.
@@ -236,6 +245,10 @@ impl Checker<'_, '_> {
         }
         // Where the code of the next method or field starts.
         let mut code = STORED;
+        self.methods.reserve(ROOM);
+        self.params.reserve(ROOM);
+        self.members.reserve(ROOM);
+        self.fields.reserve(ROOM / 4);
         for class in 0..count {
             let start = self.members.len();
             for _ in 0..r.number() {
