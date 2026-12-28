@@ -366,16 +366,15 @@ impl Checker<'_, '_> {
                     let t = match rel {
                         Rel::Same => all[0],
                         Rel::Below => self.common_type(&all),
-                        Rel::Above
-                            if self.g.vars[v as usize].thrown && {
-                                let unchecked = self.library_class(self.words.lang, "RuntimeException");
-                                all.push(self.classes[unchecked as usize].ty);
-                                all.iter().all(|t| self.assignable(all[all.len() - 1], *t))
-                            } =>
-                        {
-                            all[all.len() - 1]
+                        Rel::Above => {
+                            let unchecked = self.library_class(self.words.lang, "RuntimeException");
+                            let unchecked = self.classes[unchecked as usize].ty;
+                            if self.g.vars[v as usize].thrown && all.iter().all(|t| self.assignable(unchecked, *t)) {
+                                unchecked
+                            } else {
+                                self.all_of(&all)
+                            }
                         }
-                        Rel::Above => self.all_of(&all),
                     };
                     found.push((v, t))
                 }
@@ -428,6 +427,11 @@ impl Checker<'_, '_> {
     }
     fn bounds_of(&self, v: u32, rel: Rel) -> Vec<Ty> {
         self.g.bounds.iter().filter(|b| b.var == v && b.rel == rel).map(|b| b.ty).collect()
+    }
+    /// What a variable is below of, as far as it is known.
+    pub fn upper_of(&mut self, v: u32) -> Ty {
+        let all = self.bounds_of(v, Rel::Above);
+        self.all_of(&all)
     }
     /// What is all of these types at once, as far as they are known, or `ERR`.
     fn all_of(&mut self, all: &[Ty]) -> Ty {

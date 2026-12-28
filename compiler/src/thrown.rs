@@ -13,9 +13,13 @@ impl Checker<'_, '_> {
     fn covered(&mut self, t: Ty, all: &[Ty]) -> bool {
         all.iter().any(|u| self.is_below(t, *u))
     }
-    /// To compare open types would say something about them.
+    /// To compare an open type would say something about it, so its bound stands for it.
     fn is_below(&mut self, t: Ty, u: Ty) -> bool {
-        t == u || !self.is_open(t) && !self.is_open(u) && self.assignable(t, u)
+        let own = match self.open_var(t) {
+            Some(v) => self.upper_of(v),
+            None => t,
+        };
+        t == u || !self.is_open(own) && !self.is_open(u) && self.assignable(own, u)
     }
     fn include(&mut self, t: Ty, all: &mut Vec<Ty>) {
         if !self.covered(t, all) {
@@ -344,7 +348,7 @@ impl Thrown<'_, '_, '_> {
                 let above = [self.c.throwable, self.c.library_class(self.c.words.lang, "Exception")].contains(&self.c.base(t));
                 if self.c.covered(t, &taken) {
                     self.c.error(E::CaughtBefore, tok);
-                } else if self.c.checked(t) && !above && !self.c.covered(t, &inside) && !inside.iter().any(|u| self.c.assignable(*u, t)) {
+                } else if self.c.checked(t) && !above && !self.c.covered(t, &inside) && !inside.iter().any(|u| self.c.is_open(*u) || self.c.is_below(*u, t)) {
                     self.c.error(E::NeverThrown, tok);
                 }
                 self.c.include(t, &mut taken);

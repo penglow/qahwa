@@ -908,7 +908,7 @@ impl P<'_> {
                 } else {
                     self.want(IDENT)
                 }
-                if infer && (array || self.k == LBRACK) {
+                if infer && kind != VarParam && (array || self.k == LBRACK) || infer && kind == VarParam && self.k != LBRACK {
                     self.stop(E::VarArray, self.t.pos(n))
                 }
                 if self.k == LBRACK && kind == VarParam {

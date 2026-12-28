@@ -1,0 +1,11 @@
+javac: ok
+exit: 1
+stdout: 23 bytes
+-2 0 -1 4 inner
+broken
+stderr: 229 bytes
+Exception in thread "main" java.io.IOException: three
+	at ThrowsInTry.lambda$both$0(ThrowsInTry.java:35)
+	at ThrowsInTry.go(ThrowsInTry.java:21)
+	at ThrowsInTry.both(ThrowsInTry.java:35)
+	at ThrowsInTry.main(ThrowsInTry.java:46)

@@ -417,8 +417,8 @@ pub struct Checker<'p, 'a> {
     pub asking: usize,
     /// The calls with a lambda whose result does not fit, and their errors.
     pub misfits: Vec<(E, usize)>,
-    /// What the lambda that is read next is for, or `T_MIXED`.
-    pub target: Ty,
+    /// What some lambdas are for, which are read next.
+    pub targets: Vec<(usize, Ty)>,
     /// The anonymous classes that `javac` numbers last of those in the arguments that were just checked.
     pub postponed: Vec<usize>,
     /// The order for the errors in the arguments of the call that was just looked up.
@@ -511,7 +511,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             refs: Vec::new(),
             asking: NOWHERE,
             misfits: Vec::new(),
-            target: T_MIXED,
+            targets: Vec::new(),
             postponed: Vec::new(),
             order: Order::Same,
             waiting: 0,
@@ -1218,10 +1218,6 @@ impl<'p, 'a> Checker<'p, 'a> {
         let written = !self.classes[class as usize].library && node != NOWHERE && matches!(self.kind(node), Method | Ctor);
         if written {
             self.torn_params(node);
-            // `@SafeVarargs` promises something about a method that takes any number and that no other can replace.
-            if (flags & VARIABLE == 0 || !ctor && flags & (STAT | FIN | PRIV) == 0) && self.has_note(node, b"SafeVarargs").is_some() {
-                self.error(E::SafeVarargsHere, self.tok(node));
-            }
         }
         if written {
             let (from, to) = self.open(node);
@@ -1232,6 +1228,12 @@ impl<'p, 'a> Checker<'p, 'a> {
         if !ctor {
             self.clashes(m);
             self.overrides(m)
+        }
+        if written {
+            // `@SafeVarargs` promises something about a method that takes any number and that no other can replace.
+            if (flags & VARIABLE == 0 || !ctor && flags & (STAT | FIN | PRIV) == 0) && self.has_note(node, b"SafeVarargs").is_some() {
+                self.error(E::SafeVarargsHere, self.tok(node));
+            }
         }
         if written {
             self.validate_parts(node, &[Params, TypeParams, TyArgs, TyArray, TyQual]);

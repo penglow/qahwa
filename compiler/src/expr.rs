@@ -13,10 +13,12 @@ impl Checker<'_, '_> {
     pub fn assign(&mut self, n: usize, to: Ty) {
         let first = self.p.errors.len();
         let mark = self.mark();
-        if self.kind(n) == Lambda && to != ERR {
-            self.target = to
+        let known = self.targets.len();
+        if to != ERR {
+            self.aim(n, to)
         }
         let t = self.expr(n);
+        self.targets.truncate(known);
         if t != ERR && to != ERR {
             let before = self.p.errors.len();
             let parts = self.kind(n) == Cond && (t == T_MIXED || self.divided(n));
@@ -34,6 +36,18 @@ impl Checker<'_, '_> {
         }
         self.give_up(n, mark);
         self.bodies()
+    }
+    /// Notes what the lambdas among the values of `n` are for.
+    fn aim(&mut self, n: usize, to: Ty) {
+        match self.kind(n) {
+            Lambda => self.targets.push((n, to)),
+            Cond => {
+                let (_, a, b) = self.arms(n);
+                self.aim(a, to);
+                self.aim(b, to)
+            }
+            _ => {}
+        }
     }
     /// Moves the errors from `before` on in front of those since `first` that stand behind them, up to `end`.
     fn sort_errors(&mut self, first: usize, before: usize, end: u32) {

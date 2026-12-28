@@ -66,11 +66,11 @@ impl Default for Made {
 pub struct Wait {
     node: usize,
     to: Ty,
+    /// The same as it was at first, before anything was known.
+    first: Ty,
     env: Env,
     /// The call it is an argument of, or `NOWHERE`.
     call: usize,
-    /// Is it for a type parameter itself?
-    bare: bool,
 }
 
 impl Lambda {
@@ -223,13 +223,16 @@ impl Checker<'_, '_> {
         {
             let this = self.this_type(class);
             let s = self.seen_method(m, this);
+            if to - from != s.params.1 - s.params.0 {
+                return None;
+            }
             for j in 0..(to - from).min(s.params.1 - s.params.0) {
                 let (own, t) = (self.params[s.params.0 + j], self.params[from + j]);
                 if let Some(i) = self.args(this).iter().position(|v| *v == own) {
                     if primitive(t) {
                         return None;
                     }
-                    args[i] = t
+                    args[i] = if t == ERR { args[i] } else { t }
                 }
             }
         }
@@ -266,7 +269,7 @@ impl Checker<'_, '_> {
     pub fn lambda(&mut self, n: usize) -> Ty {
         let (list, body) = self.lambda_parts(n);
         let id = self.lambdas.len();
-        let target = core::mem::replace(&mut self.target, T_MIXED);
+        let target = self.targets.iter().find(|t| t.0 == n).map_or(T_MIXED, |t| t.1);
         let block = self.kind(body) == Block;
         let written = self.written(n);
         let mut typed = None;
@@ -274,6 +277,13 @@ impl Checker<'_, '_> {
             let from = self.params.len();
             self.param_types(list);
             typed = Some((from, self.params.len()))
+        }
+        if !written && self.kind(list) == Params {
+            for k in list + 1 - self.p.tree.size(list)..list {
+                if self.kind(k) == Anno {
+                    self.annotated(&[k], false)
+                }
+            }
         }
         self.sym[n] = id as u32;
         self.lambdas.push(Lambda {
@@ -301,7 +311,6 @@ impl Checker<'_, '_> {
             };
             self.lambdas[id].compared = ret != T_MIXED;
             self.lambda_body(id, &types, ret, false);
-            self.void_params(list)
         }
         if block {
             let (mut gives, mut leaves) = (false, false);
@@ -519,8 +528,7 @@ impl Checker<'_, '_> {
         // The lambda around it may be left by now.
         let env = self.lambda_at(node).and_then(|id| self.lambdas[id].env.take());
         let (env, call) = (env.unwrap_or_else(|| self.env.clone()), self.asking);
-        let bare = self.open_var(to).is_some();
-        self.g.waits.push(Wait { node, to, env, call, bare })
+        self.g.waits.push(Wait { node, to, first: to, env, call })
     }
     /// Compares a lambda whose body is checked with its type.
     fn fit_typed(&mut self, id: usize, to: Ty) -> bool {
@@ -560,7 +568,7 @@ impl Checker<'_, '_> {
     /// Reports a lambda in the place of something that is no interface for it.
     fn no_function(&mut self, id: usize, to: Ty) -> bool {
         let n = self.lambdas[id].node;
-        let (typed, known) = (self.lambdas[id].typed.is_some(), self.function(to, None).is_some());
+        let (typed, known) = (self.lambdas[id].typed.is_some(), self.function(to, self.lambdas[id].typed).is_some());
         // `javac` reads types that are written before it looks for the method, and other parameters after that.
         if typed || known {
             self.recover_lambda(id)
@@ -627,6 +635,9 @@ impl Checker<'_, '_> {
             let leaf = p + 1 - self.p.tree.size(p);
             let fin = self.kind(leaf) == Mods && self.modifiers(self.tok(leaf)) >> FINAL & 1 != 0;
             self.local(p, params.get(i).copied().unwrap_or(ERR), PARAM | if fin { FIN } else { 0 });
+        }
+        if self.lambdas[id].typed.is_some() {
+            self.void_params(self.lambda_parts(n).0)
         }
         self.lambdas[id].errors = self.p.errors.len();
         if self.kind(body) == Block {
@@ -943,8 +954,13 @@ impl Checker<'_, '_> {
             if self.leaves_out(open) {
                 self.misfits.push((E::Incompatible, open))
             }
-            if w.bare {
-                // The outer call has given the parameter its type, so it is content.
+            // The outer call only takes the blame if its parameter says something about the result.
+            let ret = self.function(w.first, None).map_or(ERR, |f| f.ret);
+            let (mut asked, mut given) = (Vec::new(), Vec::new());
+            self.mentions(ret, &mut asked);
+            self.mentions(self.ty[open], &mut given);
+            let given = self.leads_to(&given);
+            if !self.leads_to(&asked).iter().any(|v| given.contains(v)) {
                 self.misfits[first..].reverse()
             }
             return;

@@ -936,8 +936,8 @@ impl Checker<'_, '_> {
                     // For `<T, U extends T>` the bound of the second can be the wildcard of the first.
                     Kind::Wild(EXTENDS, of) if let Kind::Wild(mode, by) = self.types[bound as usize] => {
                         let by = if mode == ANY { self.end_of(self.g.vars[params[*i] as usize].upper) } else { by };
-                        let class = |c: &Self, t: Ty, flag: u16| c.base(t) != NONE && c.has(c.base(t), flag);
-                        self.subtype(by, of) || mode == SUPER && self.subtype(of, by) || class(self, of, FACE) && (mode == SUPER || !class(self, by, FIN))
+                        let class = |c: &Self, t: Ty| c.base(t) != NONE && c.has(c.base(t), FACE);
+                        self.subtype(by, of) || mode == SUPER && self.subtype(of, by) || class(self, of) && (mode == SUPER || self.castable(by, of))
                     }
                     Kind::Wild(EXTENDS, of) => self.castable(bound, of) && self.both(of, bound) != ERR,
                     Kind::Wild(_, of) => self.may_be_below(of, below),

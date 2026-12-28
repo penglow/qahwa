@@ -165,12 +165,14 @@ impl Checker<'_, '_> {
         if new && matches!(self.types[on as usize], Kind::Array(_)) {
             return args.len() == 1 && self.accepts(args[0], T_INT) != Fits::No && (f.ret == T_VOID || self.agrees(on, f.ret) != Fits::No);
         }
+        let class = self.base(on);
+        let types = r.given.clone();
         let given = Given {
-            types: r.given.clone(),
-            diamond: new && self.is_raw(on),
+            types,
+            // In a class below a raw one, the inner classes of that are raw, too.
+            diamond: new && self.is_raw(on) && self.classes[class as usize].params.len() == self.classes[class as usize].own + self.args_around(class).len(),
             ..Given::default()
         };
-        let class = self.base(on);
         let on = if given.diamond {
             let around = self.args_around(class);
             self.any_of(class, &around, self.tok(self.refs[id].node))
