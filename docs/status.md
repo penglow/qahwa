@@ -105,6 +105,8 @@ The [plan](milestone-4.md) has the steps; [F12](research/f12-exceptions-lambdas-
 
 - Class families that mix a raw type and the same type with arguments can give another first error than `javac`, about once in 5,000 random families.
 - `f((Long x) -> 5)` where `f` takes a `Function<? super Object, ..>`, or `? super T` with `Object` for `T`: both compilers refuse it, but `javac` points at the parenthesis of the call and we point at the name.
+- A failure of the machine itself inside a lambda, such as an array of `Integer.MAX_VALUE` elements: the JVM's trace has an extra line `Main$$Lambda.run(Unknown Source)`.
+- A key whose `equals` or `compareTo` throws in a `HashMap` bucket with many equal hashes, during `merge` or one of the `compute` methods: the line inside `HashMap` can be another one.
 - The names of hidden methods for `Serializable` lambdas have a hash in Java; ours have a plain number.
 - An interface that lists a generic interface again which its superinterface already has: the trace of a lambda for it shows one bridge too many.
 - Wrong arguments of annotations such as `@SuppressWarnings` without a value are not reported.
@@ -126,7 +128,7 @@ The [plan](milestone-4.md) has the steps; [F12](research/f12-exceptions-lambdas-
 - The message about null for a static field read through `T.super.x` names a method that `javac` adds (`T.access$001()`); we name the field.
 - Looking back over several characters in `split`, as in `(?<=..)`, can end in the middle of a surrogate pair in other places than in the JDK.
 - A `CharSequence` that appends more than 14 characters to the same `StringBuilder` it is being inserted into leaves other characters behind the inserted ones than in the JDK.
-- `import java.util.*; import p.A.*;` with a class `A.List`: `javac` calls `List` ambiguous; we take `A.List`, because the JDK's class is not in our library yet. The error about a cycle such as `class T extends A.B {} class A extends T { static class B {} }` names the other class. An error in the members of a class whose types are imported with `import p.U.*` can come after the one for a missing static import. `"\uD83D\\u..."`, a backslash right behind an escaped first half of a pair, is an error in `javac` only.
+- The error about a cycle such as `class T extends A.B {} class A extends T { static class B {} }` names the other class. An error in the members of a class whose types are imported with `import p.U.*` can come after the one for a missing static import. `"\uD83D\\u..."`, a backslash right behind an escaped first half of a pair, is an error in `javac` only.
 - The JVM throws an `AbstractMethodError` when a superclass has a private method like an interface's default method. We call the default method.
 - `javac` rejects a method with more than 64 KB of bytecode. We do not notice it.
 - Where the JDK has an overload that our library lacks, the key of an error can differ (`cant.apply.symbols` instead of `cant.apply.symbol`).
