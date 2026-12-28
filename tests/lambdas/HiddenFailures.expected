@@ -1,0 +1,92 @@
+javac: ok
+exit: 0
+stdout: 4696 bytes
+5
+ok
+java.lang.ClassCastException: class java.lang.Integer cannot be cast to class java.lang.String (java.lang.Integer and java.lang.String are in module java.base of loader 'bootstrap')
+   HiddenFailures.lambda$main$1(HiddenFailures.java:24)
+   HiddenFailures.t(HiddenFailures.java:16)
+   HiddenFailures.main(HiddenFailures.java:24)
+java.lang.NullPointerException
+   HiddenFailures.lambda$main$2(HiddenFailures.java:26)
+   HiddenFailures.t(HiddenFailures.java:16)
+   HiddenFailures.main(HiddenFailures.java:26)
+java.lang.NullPointerException
+   HiddenFailures.lambda$main$3(HiddenFailures.java:28)
+   HiddenFailures.t(HiddenFailures.java:16)
+   HiddenFailures.main(HiddenFailures.java:28)
+java.lang.ClassCastException: class java.lang.Integer cannot be cast to class java.lang.String (java.lang.Integer and java.lang.String are in module java.base of loader 'bootstrap')
+   HiddenFailures.lambda$main$4(HiddenFailures.java:30)
+   HiddenFailures.t(HiddenFailures.java:16)
+   HiddenFailures.main(HiddenFailures.java:30)
+[Ljava.lang.String;
+ok
+[Ljava.lang.String;
+ok
+[Ljava.lang.Integer;
+ok
+java.lang.NullPointerException
+   HiddenFailures.lambda$main$11(HiddenFailures.java:38)
+   HiddenFailures.t(HiddenFailures.java:16)
+   HiddenFailures.main(HiddenFailures.java:38)
+java.lang.NullPointerException
+   java.base/java.util.Objects.requireNonNull(Objects.java:220)
+   HiddenFailures.lambda$main$12(HiddenFailures.java:40)
+   HiddenFailures.t(HiddenFailures.java:16)
+   HiddenFailures.main(HiddenFailures.java:40)
+java.lang.NegativeArraySizeException: -1
+   HiddenFailures.lambda$main$13(HiddenFailures.java:41)
+   HiddenFailures.lambda$main$14(HiddenFailures.java:42)
+   HiddenFailures.t(HiddenFailures.java:16)
+   HiddenFailures.main(HiddenFailures.java:42)
+java.lang.NullPointerException: Cannot invoke "java.lang.Integer.intValue()" because "x$0" is null
+   HiddenFailures.lambda$main$13(HiddenFailures.java:41)
+   HiddenFailures.lambda$main$15(HiddenFailures.java:43)
+   HiddenFailures.t(HiddenFailures.java:16)
+   HiddenFailures.main(HiddenFailures.java:43)
+java.lang.NegativeArraySizeException: -2
+   HiddenFailures.lambda$main$16(HiddenFailures.java:44)
+   HiddenFailures.lambda$main$17(HiddenFailures.java:45)
+   HiddenFailures.t(HiddenFailures.java:16)
+   HiddenFailures.main(HiddenFailures.java:45)
+java.lang.ClassCastException: class java.lang.Integer cannot be cast to class java.lang.String (java.lang.Integer and java.lang.String are in module java.base of loader 'bootstrap')
+   HiddenFailures.lambda$main$19(HiddenFailures.java:47)
+   HiddenFailures.t(HiddenFailures.java:16)
+   HiddenFailures.main(HiddenFailures.java:47)
+java.lang.NullPointerException: Cannot invoke "String.length()" because "x" is null
+   HiddenFailures.lambda$main$18(HiddenFailures.java:46)
+   HiddenFailures.lambda$main$20(HiddenFailures.java:48)
+   HiddenFailures.t(HiddenFailures.java:16)
+   HiddenFailures.main(HiddenFailures.java:48)
+java.lang.NullPointerException: Cannot invoke "String.length()" because "w" is null
+   HiddenFailures.lambda$main$21(HiddenFailures.java:50)
+   HiddenFailures.t(HiddenFailures.java:16)
+   HiddenFailures.main(HiddenFailures.java:50)
+java.lang.NullPointerException: Cannot store to int array because "arr" is null
+   HiddenFailures.lambda$main$22(HiddenFailures.java:51)
+   HiddenFailures.t(HiddenFailures.java:16)
+   HiddenFailures.main(HiddenFailures.java:51)
+java.lang.NullPointerException: Cannot invoke "String.length()" because "s2" is null
+   HiddenFailures.lambda$main$23(HiddenFailures.java:52)
+   HiddenFailures.t(HiddenFailures.java:16)
+   HiddenFailures.main(HiddenFailures.java:52)
+java.lang.NullPointerException: Cannot load from int array because "y" is null
+   HiddenFailures.lambda$main$24(HiddenFailures.java:53)
+   HiddenFailures.lambda$main$25(HiddenFailures.java:54)
+   HiddenFailures.t(HiddenFailures.java:16)
+   HiddenFailures.main(HiddenFailures.java:54)
+java.lang.ArithmeticException: / by zero
+   HiddenFailures.lambda$main$26(HiddenFailures.java:55)
+   HiddenFailures.lambda$main$27(HiddenFailures.java:56)
+   HiddenFailures.t(HiddenFailures.java:16)
+   HiddenFailures.main(HiddenFailures.java:56)
+java.lang.NullPointerException: Cannot invoke "java.lang.Integer.intValue()" because "z" is null
+   HiddenFailures.lambda$main$28(HiddenFailures.java:57)
+   HiddenFailures.t(HiddenFailures.java:16)
+   HiddenFailures.main(HiddenFailures.java:58)
+java.lang.NullPointerException: Cannot invoke "java.lang.Integer.intValue()" because "x" is null
+   HiddenFailures.lambda$main$29(HiddenFailures.java:59)
+   HiddenFailures.lambda$main$30(HiddenFailures.java:60)
+   HiddenFailures.t(HiddenFailures.java:16)
+   HiddenFailures.main(HiddenFailures.java:60)
+stderr: 0 bytes

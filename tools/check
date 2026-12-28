@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LONG = sys.argv[1:] == ["long"]
-SIZE_LIMIT = 515_000
+SIZE_LIMIT = 540_000
 AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists"
 
 # Checks in one group run at the same time. A search uses all processors, so it is alone.

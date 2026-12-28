@@ -1,0 +1,74 @@
+javac: ok
+exit: 1
+stdout: 2370 bytes
+Cannot invoke "NamesAndMessages$A.go()" because "this.fa" is null
+   lambda$new$1
+   <init>
+Cannot invoke "NamesAndMessages$A.go()" because "z" is null
+   lambda$new$0
+   <init>
+Cannot assign field "f" because "this.fa" is null
+   lambda$inst$0
+Cannot invoke "NamesAndMessages$A.go()" because "p" is null
+   lambda$inst$1
+Cannot invoke "NamesAndMessages$A.go()" because "q" is null
+   lambda$inst$2
+Cannot invoke "NamesAndMessages$A.go()" because "z" is null
+   lambda$inst$3
+Cannot invoke "NamesAndMessages$A.go()" because "q" is null
+   lambda$inst$5
+   lambda$inst$4
+Cannot invoke "NamesAndMessages$A.go()" because "q" is null
+   lambda$inst$4
+Cannot invoke "NamesAndMessages$A.go()" because "this.val$q" is null
+   lambda$inst$6
+Cannot invoke "NamesAndMessages$A.go()" because "q" is null
+   lambda$m$0
+   lambda$inst$7
+ok
+Cannot invoke "NamesAndMessages$A.go()" because "z" is null
+   lambda$new$3
+Cannot invoke "NamesAndMessages$A.go()" because "z" is null
+   lambda$static$0
+Cannot invoke "NamesAndMessages$A.go()" because "e" is null
+   lambda$inst$8
+Cannot invoke "NamesAndMessages$A.go()" because "es[0]" is null
+   lambda$inst$9
+Cannot read field "f" because "a" is null
+   lambda$inst$10
+   lambda$inst$11
+Cannot invoke "java.lang.Integer.intValue()" because "i" is null
+   lambda$inst$10
+   lambda$inst$12
+Cannot read field "f" because "c" is null
+   lambda$inst$13
+   lambda$inst$14
+Cannot invoke "NamesAndMessages$A.go()" because "q" is null
+   lambda$inst$15
+Cannot invoke "NamesAndMessages$A.go()" because "q" is null
+   lambda$inst$16
+Cannot invoke "java.lang.Throwable.getMessage()" because the return value of "java.lang.NullPointerException.getCause()" is null
+   lambda$inst$17
+Cannot invoke "NamesAndMessages$A.go()" because "q" is null
+   lambda$inst$18
+Cannot invoke "NamesAndMessages$A.go()" because "y" is null
+   lambda$inst$19
+Cannot invoke "NamesAndMessages$A.go()" because "this.fa" is null
+   lambda$new$2
+   <init>
+Cannot invoke "NamesAndMessages$A.go()" because "z" is null
+   lambda$new$0
+   <init>
+Cannot invoke "NamesAndMessages$A.go()" because "this.fa" is null
+   lambda$inst$20
+Cannot invoke "NamesAndMessages$R.run()" because "NamesAndMessages.sfld" is null
+   lambda$gen$0
+Cannot load from int array because "NamesAndMessages$A.none" is null
+   lambda$gen$1
+Cannot invoke "Object.hashCode()" because "o" is null
+   lambda$gen$2
+stderr: 226 bytes
+Exception in thread "main" java.lang.NullPointerException
+	at java.base/java.util.Objects.requireNonNull(Objects.java:220)
+	at NamesAndMessages.gen(NamesAndMessages.java:46)
+	at NamesAndMessages.main(NamesAndMessages.java:47)

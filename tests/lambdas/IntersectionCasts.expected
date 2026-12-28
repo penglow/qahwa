@@ -1,0 +1,9 @@
+javac: ok
+exit: 0
+stdout: 30 bytes
+ok
+class IntersectionCa
+4
+4
+3
+stderr: 0 bytes

@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 86 classes, 1120 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 129 classes, 1199 members.
 
 ## java.io
 
@@ -1605,4 +1605,300 @@ E removeLast()
 SequencedCollection<E> reversed()
 void addFirst(E)
 void addLast(E)
+```
+
+## java.util.function
+
+### BiConsumer
+
+```java
+BiConsumer<T, U> andThen(BiConsumer<? super T, ? super U>)
+void accept(T, U)
+```
+
+### BiFunction
+
+```java
+<V> BiFunction<T, U, V> andThen(Function<? super R, ? extends V>)
+R apply(T, U)
+```
+
+### BiPredicate
+
+```java
+BiPredicate<T, U> and(BiPredicate<? super T, ? super U>)
+BiPredicate<T, U> negate()
+BiPredicate<T, U> or(BiPredicate<? super T, ? super U>)
+boolean test(T, U)
+```
+
+### BinaryOperator
+
+```java
+static <T> BinaryOperator<T> maxBy(Comparator<? super T>)
+static <T> BinaryOperator<T> minBy(Comparator<? super T>)
+```
+
+### BooleanSupplier
+
+```java
+boolean getAsBoolean()
+```
+
+### Consumer
+
+```java
+Consumer<T> andThen(Consumer<? super T>)
+void accept(T)
+```
+
+### DoubleBinaryOperator
+
+```java
+double applyAsDouble(double, double)
+```
+
+### DoubleConsumer
+
+```java
+DoubleConsumer andThen(DoubleConsumer)
+void accept(double)
+```
+
+### DoubleFunction
+
+```java
+R apply(double)
+```
+
+### DoublePredicate
+
+```java
+DoublePredicate and(DoublePredicate)
+DoublePredicate negate()
+DoublePredicate or(DoublePredicate)
+boolean test(double)
+```
+
+### DoubleSupplier
+
+```java
+double getAsDouble()
+```
+
+### DoubleToIntFunction
+
+```java
+int applyAsInt(double)
+```
+
+### DoubleToLongFunction
+
+```java
+long applyAsLong(double)
+```
+
+### DoubleUnaryOperator
+
+```java
+DoubleUnaryOperator andThen(DoubleUnaryOperator)
+DoubleUnaryOperator compose(DoubleUnaryOperator)
+double applyAsDouble(double)
+static DoubleUnaryOperator identity()
+```
+
+### Function
+
+```java
+<V> Function<T, V> andThen(Function<? super R, ? extends V>)
+<V> Function<V, R> compose(Function<? super V, ? extends T>)
+R apply(T)
+static <T> Function<T, T> identity()
+```
+
+### IntBinaryOperator
+
+```java
+int applyAsInt(int, int)
+```
+
+### IntConsumer
+
+```java
+IntConsumer andThen(IntConsumer)
+void accept(int)
+```
+
+### IntFunction
+
+```java
+R apply(int)
+```
+
+### IntPredicate
+
+```java
+IntPredicate and(IntPredicate)
+IntPredicate negate()
+IntPredicate or(IntPredicate)
+boolean test(int)
+```
+
+### IntSupplier
+
+```java
+int getAsInt()
+```
+
+### IntToDoubleFunction
+
+```java
+double applyAsDouble(int)
+```
+
+### IntToLongFunction
+
+```java
+long applyAsLong(int)
+```
+
+### IntUnaryOperator
+
+```java
+IntUnaryOperator andThen(IntUnaryOperator)
+IntUnaryOperator compose(IntUnaryOperator)
+int applyAsInt(int)
+static IntUnaryOperator identity()
+```
+
+### LongBinaryOperator
+
+```java
+long applyAsLong(long, long)
+```
+
+### LongConsumer
+
+```java
+LongConsumer andThen(LongConsumer)
+void accept(long)
+```
+
+### LongFunction
+
+```java
+R apply(long)
+```
+
+### LongPredicate
+
+```java
+LongPredicate and(LongPredicate)
+LongPredicate negate()
+LongPredicate or(LongPredicate)
+boolean test(long)
+```
+
+### LongSupplier
+
+```java
+long getAsLong()
+```
+
+### LongToDoubleFunction
+
+```java
+double applyAsDouble(long)
+```
+
+### LongToIntFunction
+
+```java
+int applyAsInt(long)
+```
+
+### LongUnaryOperator
+
+```java
+LongUnaryOperator andThen(LongUnaryOperator)
+LongUnaryOperator compose(LongUnaryOperator)
+long applyAsLong(long)
+static LongUnaryOperator identity()
+```
+
+### ObjDoubleConsumer
+
+```java
+void accept(T, double)
+```
+
+### ObjIntConsumer
+
+```java
+void accept(T, int)
+```
+
+### ObjLongConsumer
+
+```java
+void accept(T, long)
+```
+
+### Predicate
+
+```java
+Predicate<T> and(Predicate<? super T>)
+Predicate<T> negate()
+Predicate<T> or(Predicate<? super T>)
+boolean test(T)
+static <T> Predicate<T> isEqual(Object)
+static <T> Predicate<T> not(Predicate<? super T>)
+```
+
+### Supplier
+
+```java
+T get()
+```
+
+### ToDoubleBiFunction
+
+```java
+double applyAsDouble(T, U)
+```
+
+### ToDoubleFunction
+
+```java
+double applyAsDouble(T)
+```
+
+### ToIntBiFunction
+
+```java
+int applyAsInt(T, U)
+```
+
+### ToIntFunction
+
+```java
+int applyAsInt(T)
+```
+
+### ToLongBiFunction
+
+```java
+long applyAsLong(T, U)
+```
+
+### ToLongFunction
+
+```java
+long applyAsLong(T)
+```
+
+### UnaryOperator
+
+```java
+static <T> UnaryOperator<T> identity()
 ```
