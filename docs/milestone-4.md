@@ -62,7 +62,22 @@ These programs must pass at the end, because they need nothing from later milest
 | Measured after step 5 | 477 KB | 35 KB for everything about exceptions so far |
 | Measured after step 9 | 511 KB | 30 KB for lambdas and references in the checker instead of 18; the counter for the stack took 3 |
 | Measured after step 12 | 560 KB | 19 KB for maps and sets, 29 for running lambdas, `java.util.function` and the methods that take functions |
+| Measured at the end | 567 KB | 7 KB for what the reviews found, almost all in the checker |
 | **Together** | **about 70 KB** | **about 510 KB after this milestone** |
+
+Each part at the end, from `tools/sizes`. Its build keeps the names of functions, so it is about 4% larger than the compiler that is shipped:
+
+| Part | Milestone 3 | Now | Grew by | Plan |
+|---|---:|---:|---:|---:|
+| Lexer and parser | 54 KB | 61 KB | 7 KB | none |
+| Declarations and checks | 155 KB | 193 KB | 38 KB | 26 KB |
+| Link and generated code | 84 KB | 112 KB | 28 KB | 12 KB |
+| Rust's own library | 55 KB | 74 KB | 19 KB | none |
+| Tables and texts | 21 KB | 27 KB | 6 KB | none |
+| Java library, with the code that reads it | 93 KB | 125 KB | 32 KB | 30 KB |
+| **Together** | **461 KB** | **593 KB** | **131 KB** | **about 70 KB** |
+
+The Java library came out as planned. The checker and the generated code took more, and the plan forgot that new code also brings more of Rust's library.
 
 So this milestone alone probably goes past 500 KB, and milestones 5 and 6 come after it. The savings known today are about 20 KB. Abdullah wants the cuts at the end, so being above 500 KB during the work does not stop it. But:
 
