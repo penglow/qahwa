@@ -266,6 +266,7 @@ impl Checker<'_, '_> {
     pub fn lambda(&mut self, n: usize) -> Ty {
         let (list, body) = self.lambda_parts(n);
         let id = self.lambdas.len();
+        let target = core::mem::replace(&mut self.target, T_MIXED);
         let block = self.kind(body) == Block;
         let written = self.written(n);
         let mut typed = None;
@@ -294,7 +295,7 @@ impl Checker<'_, '_> {
         if let Some((from, to)) = typed {
             let types = self.params[from..to].to_vec();
             // Where the type is known, `javac` compares each result with it when it comes to it.
-            let ret = match core::mem::replace(&mut self.target, T_MIXED) {
+            let ret = match target {
                 T_MIXED => T_MIXED,
                 t => self.function(t, typed).filter(|f| self.vars_in(f.m, f.on).is_empty()).map_or(T_MIXED, |f| f.ret),
             };
