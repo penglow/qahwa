@@ -350,7 +350,9 @@ class Library {
         state = Long.parseLong(args[0]);
         int count = Integer.parseInt(args[1]);
         if (args.length > 2) watch = Integer.parseInt(args[2]);
-        characters(0, 0x110000);
+        // Every seed takes a quarter of all characters. Four seeds in a row take them all, as in tools/check.
+        int quarter = (int) (state & 3);
+        characters(quarter * 0x44000, (quarter + 1) * 0x44000);
         for (int i = 1; i <= count; i++) {
             wholes(whole(), whole(), random(140) - 70);
             reals(real(), real(), real(), random(2400) - 1200);

@@ -11,8 +11,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LONG = sys.argv[1:] == ["long"]
-SIZE_LIMIT = 540_000
-AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists tests/exceptions"
+SIZE_LIMIT = 545_000
+AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists tests/exceptions tests/lambdas"
 
 # Checks in one group run at the same time, a few at once. A search uses all processors, so it is alone.
 GROUPS = [
@@ -32,7 +32,7 @@ GROUPS = [
         "counted stack": "mise x node@24 -- node tests/host/stack.mjs",
         "unused code": "python3 tests/host/unused.py",
         "stored library": "tools/compare/stored",
-        **{f"library, {name}": f"tools/compare/methods {name} {seed} {n}" for name, seed, n in (("Strings", 1, 40000), ("Library", 1, 20000), ("Lists", 1, 200000), ("Overrides", 1, 1))},
+        **{f"library, {name} {seed}": f"tools/compare/methods {name} {seed} {n}" for name, seed, n in (("Strings", 1, 40000), *(("Library", seed, 5000) for seed in (1, 2, 3, 4)), ("Lists", 1, 200000), ("Functions", 1, 200000), ("Overrides", 1, 1))},
         "failures": "tools/compare/failures",
         "both builds": "tools/both-builds",
         **{f"tests, Node {v}": f"QAHWA_NODE={v} tools/tests check --compiler tools/qahwac {AREAS}" for v in (22, 24, 26)},
@@ -61,7 +61,7 @@ def run(item):
 ok = True
 part = {"fixed": GROUPS[:2], "random": GROUPS[:1] + GROUPS[2:]}.get("".join(sys.argv[1:]), GROUPS)
 for group in part:
-    with ThreadPoolExecutor(6) as pool:
+    with ThreadPoolExecutor(3) as pool:
         ok &= all(list(pool.map(run, group.items())))
     if not ok and "build" in group:
         break
