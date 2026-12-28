@@ -55,7 +55,7 @@ pub fn api(stored: &'static [u8]) -> String {
         let kind = if x.flags & FACE != 0 { "interface" } else { "class" };
         out += &format!(
             "{}{kind} {}{} : {}\n",
-            words(x.flags & !STAT),
+            words(if x.outer == NONE { x.flags & !STAT } else { x.flags }),
             String::from_utf8_lossy(&c.full_name(class as u32)),
             c.shown_bounds(&vars, &vars, &[]),
             direct.join(", ")

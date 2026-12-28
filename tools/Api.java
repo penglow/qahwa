@@ -142,19 +142,20 @@ class Api {
             }
             there += lines.size();
             Collections.sort(lines);
-            var text = new StringBuilder("### " + c.getSimpleName() + "\n\n");
+            String name = c.getCanonicalName().substring(c.getPackageName().length() + 1);
+            var text = new StringBuilder("### " + name + "\n\n");
             if (!lines.isEmpty()) text.append("```java\n" + String.join("\n", lines) + "\n```\n\n");
             var names = new TreeMap<String, Integer>();
             for (var m : left.values()) names.merge(m instanceof Constructor ? "constructors" : m.getName(), 1, Integer::sum);
             if (!names.isEmpty()) {
                 text.append("Not there yet: " + names.entrySet().stream().map(e -> "`" + e.getKey() + "`" + (e.getValue() > 1 ? " (" + e.getValue() + ")" : "")).collect(Collectors.joining(", ")) + "\n\n");
             }
-            parts.put(c.getPackageName() + "." + c.getSimpleName(), text.toString());
+            parts.put(c.getPackageName() + "." + name, text.toString());
         }
         out.append("# What Qahwa has of Java's library\n\nWritten by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. " + parts.size() + " classes, " + there + " members.\n\n");
         String in = "";
         for (var part : parts.entrySet()) {
-            String p = part.getKey().replaceFirst("\\.[^.]*$", "");
+            String p = part.getKey().replaceFirst("\\.[A-Z].*", "");
             if (!p.equals(in)) out.append("## " + p + "\n\n");
             in = p;
             out.append(part.getValue());
