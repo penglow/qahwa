@@ -921,7 +921,8 @@ impl Linker<'_, '_, '_> {
                         self.array(t, dims as u32)
                     }
                 }
-                ArrayInit => self.created(self.c.ty[n]),
+                // Not one of an annotation, which has no type.
+                ArrayInit if self.c.ty[n] != ERR => self.created(self.c.ty[n]),
                 InstanceOf => self.test(self.c.ty[n - 1]),
                 Cast if self.c.ty[n - 1] >= T_NULL && !is_box(self.c.ty[n - 1]) && !self.c.is_function(n - 1) => {
                     let mut from = self.c.ty[n - 1];
