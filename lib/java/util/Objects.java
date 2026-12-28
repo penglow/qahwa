@@ -63,8 +63,15 @@ public final class Objects {
         if (o == null) Fail.nothing(m); //@246
         return o;
     }
+    public static <T> T requireNonNull(T o, Supplier<String> m) {
+        if (o == null) Fail.nothing(m == null ? null : m.get()); //@340
+        return o;
+    }
     public static <T> T requireNonNullElse(T o, T defaultObj) {
         return o != null ? o : requireNonNull(defaultObj, "defaultObj"); //@295
+    }
+    public static <T> T requireNonNullElseGet(T o, Supplier<? extends T> s) {
+        return o != null ? o : requireNonNull(requireNonNull(s, "supplier").get(), "supplier.get()"); //@314
     }
     public static String toIdentityString(Object o) {
         requireNonNull(o); //@176

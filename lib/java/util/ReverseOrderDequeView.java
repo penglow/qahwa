@@ -6,6 +6,11 @@ class ReverseOrderDequeView<E> implements Deque<E> {
     ReverseOrderDequeView(Deque<E> d) {
         base = d;
     }
+    public void forEach(Consumer<? super E> action) {
+        for (Iterator<E> it = iterator(); it.hasNext(); ) { E e = it.next(); //@55
+            action.accept(e); //@56
+        }
+    }
     public Iterator<E> iterator() {
         return base.descendingIterator(); //@60
     }
@@ -84,6 +89,9 @@ class ReverseOrderDequeView<E> implements Deque<E> {
     }
     public <T> T[] toArray(T[] a) {
         return jdk.internal.util.ArraysSupport.toArrayReversed(base, a); //@165
+    }
+    public <T> T[] toArray(IntFunction<T[]> generator) {
+        return ReverseOrderListView.turned(base.toArray(generator)); //@169
     }
     public String toString() {
         Iterator<E> it = iterator(); //@174

@@ -263,6 +263,15 @@ public class LinkedList<E> extends AbstractSequentialList<E> implements List<E>,
         public boolean isEmpty() {
             return rlist.isEmpty(); //@1321
         }
+        public boolean removeIf(Predicate<? super E> filter) {
+            return rlist.removeIf(filter); //@1333
+        }
+        public <T> T[] toArray(IntFunction<T[]> generator) {
+            return rlist.toArray(generator); //@1337
+        }
+        public void forEach(Consumer<? super E> action) {
+            rlist.forEach(action); //@1341
+        }
         public Iterator<E> iterator() {
             return rlist.iterator(); //@1345
         }
@@ -280,6 +289,9 @@ public class LinkedList<E> extends AbstractSequentialList<E> implements List<E>,
         }
         public void sort(Comparator<? super E> c) {
             rlist.sort(c); //@1365
+        }
+        public void replaceAll(UnaryOperator<E> operator) {
+            rlist.replaceAll(operator); //@1369
         }
         public Object[] toArray() {
             return rlist.toArray(); //@1381
@@ -460,6 +472,16 @@ public class LinkedList<E> extends AbstractSequentialList<E> implements List<E>,
             list.link(e, next);
             index++;
             count++;
+        }
+        public void forEachRemaining(Consumer<? super E> action) {
+            Objects.requireNonNull(action); //@966
+            while (next != null && list.modCount == count) {
+                action.accept(next.item); //@968
+                last = next;
+                next = next.next;
+                index++;
+            }
+            checkForComodification(); //@973
         }
         final void checkForComodification() {
             if (list.modCount != count) Fail.changed(); //@978

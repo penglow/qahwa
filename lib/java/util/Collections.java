@@ -282,6 +282,9 @@ public final class Collections {
         public void remove() {
             Fail.state(); //@4641
         }
+        public void forEachRemaining(Consumer<? super E> action) {
+            Objects.requireNonNull(action); //@4644
+        }
     }
     private static class EmptyListIterator<E> extends EmptyIterator<E> implements ListIterator<E> {
         public boolean hasPrevious() {
@@ -338,6 +341,16 @@ public final class Collections {
         public int hashCode() {
             return 1;
         }
+        public boolean removeIf(Predicate<? super E> filter) {
+            Objects.requireNonNull(filter); //@4927
+            return false;
+        }
+        public void replaceAll(UnaryOperator<E> operator) {
+            Objects.requireNonNull(operator); //@4932
+        }
+        public void forEach(Consumer<? super E> action) {
+            Objects.requireNonNull(action); //@4941
+        }
         public void sort(Comparator<? super E> c) { }
     }
 
@@ -361,6 +374,16 @@ public final class Collections {
             return element;
         }
         public void sort(Comparator<? super E> c) { }
+        public void forEach(Consumer<? super E> action) {
+            action.accept(element); //@5297
+        }
+        public boolean removeIf(Predicate<? super E> filter) {
+            Fail.unsupported(null); //@5301
+            return false;
+        }
+        public void replaceAll(UnaryOperator<E> operator) {
+            Fail.unsupported(null); //@5305
+        }
         public int hashCode() {
             return 31 + Objects.hashCode(element); //@5316
         }
@@ -389,6 +412,12 @@ public final class Collections {
         public E get(int i) {
             Objects.checkIndex(i, n); //@5516
             return element;
+        }
+        public void forEach(Consumer<? super E> action) {
+            Objects.requireNonNull(action); //@5522
+            int n = this.n;
+            for (int i = 0; i < n; i++)
+                action.accept(element); //@5526
         }
         public Object[] toArray() {
             Object[] a = new Object[n];
@@ -490,6 +519,9 @@ public final class Collections {
         public <T> T[] toArray(T[] a) {
             return c.toArray(a); //@1071
         }
+        public <T> T[] toArray(IntFunction<T[]> generator) {
+            return c.toArray(generator); //@1072
+        }
         public String toString() {
             return c.toString(); //@1073
         }
@@ -522,6 +554,13 @@ public final class Collections {
         public void clear() {
             Fail.unsupported(null); //@1112
         }
+        public void forEach(Consumer<? super E> action) {
+            c.forEach(action); //@1118
+        }
+        public boolean removeIf(Predicate<? super E> filter) {
+            Fail.unsupported(null); //@1122
+            return false;
+        }
     }
     private static class UnmodifiableCollection$1<E> implements Iterator<E> {
         private final Iterator<? extends E> i;
@@ -537,6 +576,9 @@ public final class Collections {
         }
         public void remove() {
             Fail.unsupported(null); //@1082
+        }
+        public void forEachRemaining(Consumer<? super E> action) {
+            i.forEachRemaining(action); //@1087
         }
     }
     static class UnmodifiableList<E> extends UnmodifiableCollection<E> implements List<E> {
@@ -575,6 +617,9 @@ public final class Collections {
         public boolean addAll(int i, Collection<? extends E> x) {
             Fail.unsupported(null); //@1518
             return false;
+        }
+        public void replaceAll(UnaryOperator<E> operator) {
+            Fail.unsupported(null); //@1523
         }
         public void sort(Comparator<? super E> c) {
             Fail.unsupported(null); //@1527
@@ -621,6 +666,9 @@ public final class Collections {
         }
         public void add(E e) {
             Fail.unsupported(null); //@1551
+        }
+        public void forEachRemaining(Consumer<? super E> action) {
+            i.forEachRemaining(action); //@1556
         }
     }
     static class UnmodifiableRandomAccessList<E> extends UnmodifiableList<E> implements RandomAccess {

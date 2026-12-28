@@ -19,4 +19,11 @@ class Collections$1<E> implements Iterator<E> {
     public void remove() {
         Fail.unsupported(null); //@5149
     }
+    public void forEachRemaining(Consumer<? super E> action) {
+        Objects.requireNonNull(action); //@5153
+        if (more) {
+            more = false;
+            action.accept(e); //@5156
+        }
+    }
 }

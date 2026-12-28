@@ -244,6 +244,55 @@ public class ArrayList<E> extends AbstractList<E> implements List<E>, RandomAcce
     private void shiftTailOverGap(Object[] a, int from, int to) {
         System.arraycopy(a, to, a, from, size - to); //@829
     }
+    public void forEach(Consumer<? super E> action) {
+        Objects.requireNonNull(action); //@1599
+        int expected = modCount;
+        Object[] a = elementData;
+        int n = size;
+        for (int i = 0; modCount == expected && i < n; i++)
+            action.accept((E) a[i]); //@1604
+        if (modCount != expected) Fail.changed(); //@1606
+    }
+    public boolean removeIf(Predicate<? super E> filter) {
+        return removeIf(filter, 0, size); //@1751
+    }
+    boolean removeIf(Predicate<? super E> filter, int from, int to) {
+        Objects.requireNonNull(filter); //@1759
+        int expected = modCount;
+        Object[] a = elementData;
+        int i = from;
+        while (i < to && !filter.test((E) a[i])) //@1763
+            i++;
+        if (i >= to) {
+            if (modCount != expected) Fail.changed(); //@1786
+            return false;
+        }
+        boolean[] remove = new boolean[to - from];
+        remove[i - from] = true;
+        for (i++; i < to; i++)
+            if (filter.test((E) a[i])) //@1773
+                remove[i - from] = true;
+        if (modCount != expected) Fail.changed(); //@1776
+        int w = from;
+        for (int j = from; j < to; j++)
+            if (!remove[j - from]) a[w++] = a[j];
+        close(w, to);
+        modCount += to - w;
+        return true;
+    }
+    public void replaceAll(UnaryOperator<E> operator) {
+        replaceAllRange(operator, 0, size); //@1793
+        modCount++;
+    }
+    void replaceAllRange(UnaryOperator<E> operator, int from, int to) {
+        Objects.requireNonNull(operator); //@1799
+        int expected = modCount;
+        Object[] a = elementData;
+        for (int i = from; i < to; i++) {
+            a[i] = operator.apply((E) a[i]); //@1803
+            if (modCount != expected) Fail.changed(); //@1805
+        }
+    }
     public E set(int i, E e) {
         Objects.checkIndex(i, size); //@471
         E old = (E) elementData[i];
@@ -311,6 +360,19 @@ public class ArrayList<E> extends AbstractList<E> implements List<E>, RandomAcce
             cursor = last;
             last = -1;
             count = list.modCount;
+        }
+        public void forEachRemaining(Consumer<? super E> action) {
+            Objects.requireNonNull(action); //@1078
+            int n = list.size;
+            int i = cursor;
+            if (i < n) {
+                Object[] a = list.elementData;
+                for (; i < n && count == list.modCount; i++)
+                    action.accept((E) a[i]); //@1086
+                cursor = i;
+                last = i - 1;
+                checkForComodification(); //@1090
+            }
         }
         final void checkForComodification() {
             if (list.modCount != count) Fail.changed(); //@1096
@@ -412,11 +474,21 @@ public class ArrayList<E> extends AbstractList<E> implements List<E>, RandomAcce
             update(n);
             return true;
         }
+        public void replaceAll(UnaryOperator<E> operator) {
+            root.replaceAllRange(operator, offset, offset + size); //@1279
+        }
         public boolean removeAll(Collection<?> c) {
             return batchRemove(c, false); //@1283
         }
         public boolean retainAll(Collection<?> c) {
             return batchRemove(c, true); //@1287
+        }
+        public boolean removeIf(Predicate<? super E> filter) {
+            checkForComodification(); //@1301
+            int old = root.size;
+            boolean changed = root.removeIf(filter, offset, offset + size); //@1303
+            if (changed) update(root.size - old);
+            return changed;
         }
         private boolean batchRemove(Collection<?> c, boolean keep) {
             checkForComodification(); //@1291
@@ -548,6 +620,20 @@ public class ArrayList<E> extends AbstractList<E> implements List<E>, RandomAcce
             cursor = i + 1;
             last = -1;
             count = list.modCount;
+        }
+        public void forEachRemaining(Consumer<? super E> action) {
+            Objects.requireNonNull(action); //@1410
+            int n = list.size;
+            int i = cursor;
+            if (i < n) {
+                Object[] a = list.root.elementData;
+                int base = list.offset;
+                for (; i < n && count == list.root.modCount; i++)
+                    action.accept((E) a[base + i]); //@1418
+                cursor = i;
+                last = i - 1;
+                checkForComodification(); //@1422
+            }
         }
         final void checkForComodification() {
             if (list.root.modCount != count) Fail.changed(); //@1477

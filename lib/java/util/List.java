@@ -90,6 +90,13 @@ public interface List<E> extends SequencedCollection<E> {
         return remove(size() - 1); //@881
     }
     boolean retainAll(Collection<?> c);
+    default void replaceAll(UnaryOperator<E> operator) {
+        Objects.requireNonNull(operator); //@438
+        ListIterator<E> li = listIterator(); //@439
+        while (li.hasNext()) { //@440
+            li.set(operator.apply(li.next())); //@441
+        }
+    }
     default List<E> reversed() {
         return ReverseOrderListView.of(this, true);
     }

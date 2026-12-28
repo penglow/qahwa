@@ -81,6 +81,11 @@ class ReverseOrderListView<E> implements List<E> {
         }
     }
 
+    public void forEach(Consumer<? super E> action) {
+        for (Iterator<E> it = iterator(); it.hasNext(); ) { E e = it.next(); //@145
+            action.accept(e); //@146
+        }
+    }
     public Iterator<E> iterator() {
         return new DescendingIterator<E>(this); //@150
     }
@@ -192,6 +197,9 @@ class ReverseOrderListView<E> implements List<E> {
     public <T> T[] toArray(T[] a) {
         return jdk.internal.util.ArraysSupport.toArrayReversed(base, a); //@290
     }
+    public <T> T[] toArray(IntFunction<T[]> generator) {
+        return turned(base.toArray(generator)); //@294
+    }
     public String toString() {
         Iterator<E> it = iterator(); //@299
         if (!it.hasNext()) return "[]"; //@300
@@ -246,6 +254,12 @@ class ReverseOrderListView<E> implements List<E> {
         int n = base.size(); //@365
         Objects.checkIndex(i, n); //@366
         return base.remove(n - i - 1); //@367
+    }
+    public boolean removeIf(Predicate<? super E> filter) {
+        return base.removeIf(filter); //@372
+    }
+    public void replaceAll(UnaryOperator<E> operator) {
+        base.replaceAll(operator); //@377
     }
     public void sort(Comparator<? super E> c) {
         checkModifiable(); //@381

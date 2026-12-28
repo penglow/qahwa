@@ -43,6 +43,10 @@ class ImmutableCollections {
             uoe(); //@168
             return false;
         }
+        public boolean removeIf(Predicate<? super E> filter) {
+            uoe(); //@169
+            return false;
+        }
         public boolean retainAll(Collection<?> c) {
             uoe(); //@170
             return false;
@@ -68,6 +72,9 @@ class ImmutableCollections {
         public E removeLast() {
             uoe(); //@279
             return null;
+        }
+        public void replaceAll(UnaryOperator<E> operator) {
+            uoe(); //@280
         }
         public E set(int i, E e) {
             uoe(); //@281
@@ -257,6 +264,11 @@ class ImmutableCollections {
             if (n == 2) a[1] = (T) e1; //@670
             if (a.length > n) a[n] = null;
             return a;
+        }
+        public void forEach(Consumer<? super E> action) {
+            action.accept(e0); //@681
+            if (e1 != EMPTY)
+                action.accept((E) e1); //@683
         }
     }
 

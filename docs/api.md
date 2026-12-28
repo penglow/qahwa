@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 129 classes, 1199 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 129 classes, 1231 members.
 
 ## java.io
 
@@ -541,9 +541,10 @@ InterruptedException(String)
 
 ```java
 Iterator<T> iterator()
+void forEach(Consumer<? super T>)
 ```
 
-Not there yet: `forEach`, `spliterator`
+Not there yet: `spliterator`
 
 ### LinkageError
 
@@ -1163,6 +1164,7 @@ boolean equals(Object)
 boolean isEmpty()
 boolean remove(Object)
 boolean removeAll(Collection<?>)
+boolean removeIf(Predicate<? super E>)
 boolean retainAll(Collection<?>)
 int hashCode()
 int indexOf(Object)
@@ -1174,11 +1176,13 @@ void addFirst(E)
 void addLast(E)
 void clear()
 void ensureCapacity(int)
+void forEach(Consumer<? super E>)
+void replaceAll(UnaryOperator<E>)
 void sort(Comparator<? super E>)
 void trimToSize()
 ```
 
-Not there yet: `forEach`, `removeIf`, `replaceAll`, `spliterator`
+Not there yet: `spliterator`
 
 ### Arrays
 
@@ -1190,6 +1194,9 @@ static <T> T[] copyOf(T[], int)
 static <T> T[] copyOfRange(T[], int, int)
 static <T> int binarySearch(T[], T, Comparator<? super T>)
 static <T> int binarySearch(T[], int, int, T, Comparator<? super T>)
+static <T> void parallelPrefix(T[], BinaryOperator<T>)
+static <T> void parallelPrefix(T[], int, int, BinaryOperator<T>)
+static <T> void setAll(T[], IntFunction<? extends T>)
 static <T> void sort(T[], Comparator<? super T>)
 static <T> void sort(T[], int, int, Comparator<? super T>)
 static String deepToString(Object[])
@@ -1272,6 +1279,15 @@ static void fill(long[], int, int, long)
 static void fill(long[], long)
 static void fill(short[], int, int, short)
 static void fill(short[], short)
+static void parallelPrefix(double[], DoubleBinaryOperator)
+static void parallelPrefix(double[], int, int, DoubleBinaryOperator)
+static void parallelPrefix(int[], IntBinaryOperator)
+static void parallelPrefix(int[], int, int, IntBinaryOperator)
+static void parallelPrefix(long[], LongBinaryOperator)
+static void parallelPrefix(long[], int, int, LongBinaryOperator)
+static void setAll(double[], IntToDoubleFunction)
+static void setAll(int[], IntUnaryOperator)
+static void setAll(long[], IntToLongFunction)
 static void sort(Object[])
 static void sort(Object[], int, int)
 static void sort(byte[])
@@ -1290,11 +1306,12 @@ static void sort(short[])
 static void sort(short[], int, int)
 ```
 
-Not there yet: `compare` (20), `compareUnsigned` (8), `equals` (11), `mismatch` (20), `parallelPrefix` (8), `parallelSetAll` (4), `parallelSort` (18), `setAll` (4), `spliterator` (8), `stream` (8)
+Not there yet: `compare` (20), `compareUnsigned` (8), `equals` (11), `mismatch` (20), `parallelSetAll` (4), `parallelSort` (18), `spliterator` (8), `stream` (8)
 
 ### Collection
 
 ```java
+<T> T[] toArray(IntFunction<T[]>)
 <T> T[] toArray(T[])
 Iterator<E> iterator()
 Object[] toArray()
@@ -1306,13 +1323,14 @@ boolean equals(Object)
 boolean isEmpty()
 boolean remove(Object)
 boolean removeAll(Collection<?>)
+boolean removeIf(Predicate<? super E>)
 boolean retainAll(Collection<?>)
 int hashCode()
 int size()
 void clear()
 ```
 
-Not there yet: `parallelStream`, `removeIf`, `spliterator`, `stream`, `toArray`
+Not there yet: `parallelStream`, `spliterator`, `stream`
 
 ### Collections
 
@@ -1353,17 +1371,25 @@ Not there yet: `EMPTY_MAP`, `EMPTY_SET`, `asLifoQueue`, `checkedCollection`, `ch
 ### Comparator
 
 ```java
+<U extends Comparable<? super U>> Comparator<T> thenComparing(Function<? super T, ? extends U>)
+<U> Comparator<T> thenComparing(Function<? super T, ? extends U>, Comparator<? super U>)
 Comparator<T> reversed()
 Comparator<T> thenComparing(Comparator<? super T>)
+Comparator<T> thenComparingDouble(ToDoubleFunction<? super T>)
+Comparator<T> thenComparingInt(ToIntFunction<? super T>)
+Comparator<T> thenComparingLong(ToLongFunction<? super T>)
 boolean equals(Object)
 int compare(T, T)
 static <T extends Comparable<? super T>> Comparator<T> naturalOrder()
 static <T extends Comparable<? super T>> Comparator<T> reverseOrder()
+static <T, U extends Comparable<? super U>> Comparator<T> comparing(Function<? super T, ? extends U>)
+static <T, U> Comparator<T> comparing(Function<? super T, ? extends U>, Comparator<? super U>)
+static <T> Comparator<T> comparingDouble(ToDoubleFunction<? super T>)
+static <T> Comparator<T> comparingInt(ToIntFunction<? super T>)
+static <T> Comparator<T> comparingLong(ToLongFunction<? super T>)
 static <T> Comparator<T> nullsFirst(Comparator<? super T>)
 static <T> Comparator<T> nullsLast(Comparator<? super T>)
 ```
-
-Not there yet: `comparing` (2), `comparingDouble`, `comparingInt`, `comparingLong`, `thenComparing` (2), `thenComparingDouble`, `thenComparingInt`, `thenComparingLong`
 
 ### ConcurrentModificationException
 
@@ -1426,10 +1452,9 @@ InputMismatchException(String)
 ```java
 E next()
 boolean hasNext()
+void forEachRemaining(Consumer<? super E>)
 void remove()
 ```
-
-Not there yet: `forEachRemaining`
 
 ### LinkedList
 
@@ -1528,10 +1553,11 @@ void add(int, E)
 void addFirst(E)
 void addLast(E)
 void clear()
+void replaceAll(UnaryOperator<E>)
 void sort(Comparator<? super E>)
 ```
 
-Not there yet: `replaceAll`, `spliterator`
+Not there yet: `spliterator`
 
 ### ListIterator
 
@@ -1561,7 +1587,9 @@ NoSuchElementException(Throwable)
 ```java
 static <T> T requireNonNull(T)
 static <T> T requireNonNull(T, String)
+static <T> T requireNonNull(T, Supplier<String>)
 static <T> T requireNonNullElse(T, T)
+static <T> T requireNonNullElseGet(T, Supplier<? extends T>)
 static <T> int compare(T, T, Comparator<? super T>)
 static String toIdentityString(Object)
 static String toString(Object)
@@ -1579,8 +1607,6 @@ static long checkFromIndexSize(long, long, long)
 static long checkFromToIndex(long, long, long)
 static long checkIndex(long, long)
 ```
-
-Not there yet: `requireNonNull`, `requireNonNullElseGet`
 
 ### Queue
 

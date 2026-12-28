@@ -737,6 +737,82 @@ public final class Arrays {
             TimSort.sort(a, from, to, (Comparator<Object>) c); //@1304
         }
     }
+    public static <T> void parallelPrefix(T[] array, BinaryOperator<T> op) {
+        Objects.requireNonNull(op); //@1384
+        int n = array.length; //@1385
+        for (int i = 1; i < n; i++)
+            array[i] = op.apply(array[i - 1], array[i]); //@1387
+    }
+    public static <T> void parallelPrefix(T[] array, int fromIndex, int toIndex, BinaryOperator<T> op) {
+        Objects.requireNonNull(op); //@1408
+        rangeCheck(array.length, fromIndex, toIndex); //@1409
+        if (toIndex - fromIndex > 1)
+            for (int i = fromIndex + 1; i < toIndex; i++)
+                array[i] = op.apply(array[i - 1], array[i]); //@1412
+    }
+    public static void parallelPrefix(long[] array, LongBinaryOperator op) {
+        Objects.requireNonNull(op); //@1430
+        int n = array.length; //@1431
+        for (int i = 1; i < n; i++)
+            array[i] = op.applyAsLong(array[i - 1], array[i]); //@1433
+    }
+    public static void parallelPrefix(long[] array, int fromIndex, int toIndex, LongBinaryOperator op) {
+        Objects.requireNonNull(op); //@1453
+        rangeCheck(array.length, fromIndex, toIndex); //@1454
+        if (toIndex - fromIndex > 1)
+            for (int i = fromIndex + 1; i < toIndex; i++)
+                array[i] = op.applyAsLong(array[i - 1], array[i]); //@1457
+    }
+    public static void parallelPrefix(double[] array, DoubleBinaryOperator op) {
+        Objects.requireNonNull(op); //@1478
+        int n = array.length; //@1479
+        for (int i = 1; i < n; i++)
+            array[i] = op.applyAsDouble(array[i - 1], array[i]); //@1481
+    }
+    public static void parallelPrefix(double[] array, int fromIndex, int toIndex, DoubleBinaryOperator op) {
+        Objects.requireNonNull(op); //@1501
+        rangeCheck(array.length, fromIndex, toIndex); //@1502
+        if (toIndex - fromIndex > 1)
+            for (int i = fromIndex + 1; i < toIndex; i++)
+                array[i] = op.applyAsDouble(array[i - 1], array[i]); //@1505
+    }
+    public static void parallelPrefix(int[] array, IntBinaryOperator op) {
+        Objects.requireNonNull(op); //@1523
+        int n = array.length; //@1524
+        for (int i = 1; i < n; i++)
+            array[i] = op.applyAsInt(array[i - 1], array[i]); //@1526
+    }
+    public static void parallelPrefix(int[] array, int fromIndex, int toIndex, IntBinaryOperator op) {
+        Objects.requireNonNull(op); //@1546
+        rangeCheck(array.length, fromIndex, toIndex); //@1547
+        if (toIndex - fromIndex > 1)
+            for (int i = fromIndex + 1; i < toIndex; i++)
+                array[i] = op.applyAsInt(array[i - 1], array[i]); //@1550
+    }
+    public static <T> void setAll(T[] array, IntFunction<? extends T> generator) {
+        Objects.requireNonNull(generator); //@5096
+        int n = array.length; //@5097
+        for (int i = 0; i < n; i++)
+            array[i] = generator.apply(i); //@5098
+    }
+    public static void setAll(int[] array, IntUnaryOperator generator) {
+        Objects.requireNonNull(generator); //@5152
+        int n = array.length; //@5153
+        for (int i = 0; i < n; i++)
+            array[i] = generator.applyAsInt(i); //@5154
+    }
+    public static void setAll(long[] array, IntToLongFunction generator) {
+        Objects.requireNonNull(generator); //@5207
+        int n = array.length; //@5208
+        for (int i = 0; i < n; i++)
+            array[i] = generator.applyAsLong(i); //@5209
+    }
+    public static void setAll(double[] array, IntToDoubleFunction generator) {
+        Objects.requireNonNull(generator); //@5262
+        int n = array.length; //@5263
+        for (int i = 0; i < n; i++)
+            array[i] = generator.applyAsDouble(i); //@5264
+    }
     public static String toString(Object[] a) {
         if (a == null) return "null";
         StringBuilder s = new StringBuilder("[");
@@ -785,6 +861,16 @@ public final class Arrays {
         }
         public void sort(Comparator<? super E> c) {
             Arrays.sort(a, c); //@4279
+        }
+        public void forEach(Consumer<? super E> action) {
+            Objects.requireNonNull(action); //@4262
+            for (int i = 0; i < a.length; i++)
+                action.accept(a[i]); //@4264
+        }
+        public void replaceAll(UnaryOperator<E> operator) {
+            Objects.requireNonNull(operator); //@4270
+            for (int i = 0; i < a.length; i++)
+                a[i] = (E) operator.apply(a[i]); //@4273
         }
         public Iterator<E> iterator() {
             return new ArrayItr<E>(a);

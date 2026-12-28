@@ -16,4 +16,19 @@ public interface Collection<E> extends Iterable<E> {
     int size();
     Object[] toArray();
     <T> T[] toArray(T[] a);
+    default <T> T[] toArray(IntFunction<T[]> generator) {
+        return toArray(generator.apply(0)); //@418
+    }
+    default boolean removeIf(Predicate<? super E> filter) {
+        Objects.requireNonNull(filter); //@577
+        boolean removed = false;
+        Iterator<E> each = iterator(); //@579
+        while (each.hasNext()) { //@580
+            if (filter.test(each.next())) { //@581
+                each.remove(); //@582
+                removed = true;
+            }
+        }
+        return removed;
+    }
 }

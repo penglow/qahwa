@@ -29,6 +29,58 @@ class Comparators {
             return Comparator.lambda$thenComparing$36697e65$1(first, other, a, b);
         }
     }
+    static class Comparing<T, U> implements Comparator<T>, java.io.Serializable {
+        private final Function<? super T, ? extends U> key;
+
+        Comparing(Function<? super T, ? extends U> f) {
+            key = f;
+        }
+        public int compare(T a, T b) {
+            return Comparator.lambda$comparing$77a9974f$1((Function) key, a, b);
+        }
+    }
+    static class ComparingWith<T, U> implements Comparator<T>, java.io.Serializable {
+        private final Function<? super T, ? extends U> key;
+        private final Comparator<? super U> cmp;
+
+        ComparingWith(Function<? super T, ? extends U> f, Comparator<? super U> c) {
+            key = f;
+            cmp = c;
+        }
+        public int compare(T a, T b) {
+            return Comparator.lambda$comparing$ea9a8b3a$1((Function) key, (Comparator) cmp, a, b);
+        }
+    }
+    static class ComparingInt<T> implements Comparator<T>, java.io.Serializable {
+        private final ToIntFunction<? super T> key;
+
+        ComparingInt(ToIntFunction<? super T> f) {
+            key = f;
+        }
+        public int compare(T a, T b) {
+            return Comparator.lambda$comparingInt$7b0bb60$1((ToIntFunction) key, a, b);
+        }
+    }
+    static class ComparingLong<T> implements Comparator<T>, java.io.Serializable {
+        private final ToLongFunction<? super T> key;
+
+        ComparingLong(ToLongFunction<? super T> f) {
+            key = f;
+        }
+        public int compare(T a, T b) {
+            return Comparator.lambda$comparingLong$6043328a$1((ToLongFunction) key, a, b);
+        }
+    }
+    static class ComparingDouble<T> implements Comparator<T>, java.io.Serializable {
+        private final ToDoubleFunction<? super T> key;
+
+        ComparingDouble(ToDoubleFunction<? super T> f) {
+            key = f;
+        }
+        public int compare(T a, T b) {
+            return Comparator.lambda$comparingDouble$8dcf42ea$1((ToDoubleFunction) key, a, b);
+        }
+    }
 
     static final class NullComparator<T> implements Comparator<T>, java.io.Serializable {
         private final boolean nullFirst;
