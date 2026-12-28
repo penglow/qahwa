@@ -568,7 +568,18 @@ impl Checker<'_, '_> {
     pub fn type_place(&self, n: usize) -> usize {
         if self.kind(n) == TyQual { self.tok(n) - 1 } else { self.tok(n) }
     }
-    /// The same for a supertype of the wrong kind: its name, not its type arguments.
+    /// Reports a class in the place of an interface, or the other way round, or a final class, as the type `n` above
+    /// another one.
+    fn kind_above(&mut self, class: u32, interface: bool, n: usize) {
+        let e = match (self.has(class, FACE), interface) {
+            (false, true) => E::NotInterface,
+            (true, false) => E::NotClass,
+            (false, false) if self.has(class, FIN) => E::FinalClass,
+            _ => return,
+        };
+        self.error(e, self.named_place(n));
+    }
+    /// The place of a supertype of the wrong kind: its name, not its type arguments.
     fn named_place(&self, n: usize) -> usize {
         let mut parts = Vec::new();
         self.p.tree.children(n, &mut parts);
@@ -1284,7 +1295,19 @@ impl Checker<'_, '_> {
                     let env = self.header_env(class, true);
                     let env = core::mem::replace(&mut self.env, env);
                     let n = self.kids[j];
-                    let t = self.type_of(n);
+                    let before = self.p.errors.len();
+                    if self.kind(n) == TyArgs {
+                        // What it is counts before its arguments.
+                        let (a, _) = self.open(n);
+                        let name = self.kids[a];
+                        self.done(a);
+                        let place = self.qualifier(name).0;
+                        self.p.errors.truncate(before);
+                        if let Place::Class(s) = place {
+                            self.kind_above(s, k == Implements || interface, n)
+                        }
+                    }
+                    let t = if self.p.errors.len() > before { ERR } else { self.type_of(n) };
                     let place = self.type_place(n);
                     if self.has_wildcard(n) {
                         self.error(E::TypeNeeded, self.tok(n + 1 - self.p.tree.size(n)));
@@ -1305,17 +1328,15 @@ impl Checker<'_, '_> {
                         if self.p.errors.len() > before {
                         } else if k == Implements || interface {
                             if f & FACE == 0 {
-                                self.error(E::NotInterface, self.named_place(n));
+                                self.kind_above(s, true, n)
                             } else if interfaces.contains(&s) {
                                 self.error(E::RepeatedInterface, place);
                             } else {
                                 interfaces.push(s);
                                 direct.push(t)
                             }
-                        } else if f & FACE != 0 {
-                            self.error(E::NotClass, self.named_place(n));
-                        } else if f & FIN != 0 {
-                            self.error(E::FinalClass, self.named_place(n));
+                        } else if f & (FACE | FIN) != 0 {
+                            self.kind_above(s, false, n)
                         } else {
                             sup = s;
                             direct.insert(0, t)
@@ -1705,7 +1726,8 @@ impl Checker<'_, '_> {
                         self.annotated(&[c], false);
                         ty
                     }
-                    TyVoid => self.error(E::VoidHere, self.tok(c)),
+                    // See `void_params`.
+                    TyVoid => ERR,
                     _ => self.type_of(c),
                 }
             }
@@ -1722,6 +1744,14 @@ impl Checker<'_, '_> {
         }
         self.done(from);
         variable
+    }
+    /// Reports the parameters of type `void` in this list. `javac` finds them after everything else in the header.
+    pub fn void_params(&mut self, list: usize) {
+        for k in list + 1 - self.p.tree.size(list)..list {
+            if self.kind(k) == TyVoid {
+                self.error(E::VoidHere, self.tok(k));
+            }
+        }
     }
     /// Adds a method to a class whose first one has the number `oldest`.
     fn method_decl(&mut self, oldest: usize, m: Method) {

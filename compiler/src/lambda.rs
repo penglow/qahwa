@@ -31,6 +31,10 @@ pub struct Lambda {
     checked: bool,
     /// Did a result not fit the call that the lambda is an argument of?
     misfit: bool,
+    /// Were the results compared with the type while the body was checked?
+    compared: bool,
+    /// How many errors there were between its parameters and its body.
+    errors: usize,
     /// What is visible where it stands, until it waits or is checked.
     env: Option<Env>,
     /// The values it can give, and each `return` without one.
@@ -65,6 +69,8 @@ pub struct Wait {
     env: Env,
     /// The call it is an argument of, or `NOWHERE`.
     call: usize,
+    /// Is it for a type parameter itself?
+    bare: bool,
 }
 
 impl Lambda {
@@ -80,6 +86,8 @@ impl Lambda {
             ends: false,
             checked: true,
             misfit: false,
+            compared: false,
+            errors: 0,
             env: None,
             results: Vec::new(),
             made: Made { to, name, ..Made::default() },
@@ -260,12 +268,10 @@ impl Checker<'_, '_> {
         let id = self.lambdas.len();
         let block = self.kind(body) == Block;
         let written = self.written(n);
-        let (mut typed, mut nothing) = (None, Vec::new());
+        let mut typed = None;
         if written {
-            let (from, before) = (self.params.len(), self.p.errors.len());
+            let from = self.params.len();
             self.param_types(list);
-            // `javac` finds a parameter without a value after two with the same name.
-            nothing = self.p.errors.extract_if(before.., |e| e.0 == E::VoidHere).collect();
             typed = Some((from, self.params.len()))
         }
         self.sym[n] = id as u32;
@@ -279,14 +285,22 @@ impl Checker<'_, '_> {
             ends: false,
             checked: false,
             misfit: false,
+            compared: false,
+            errors: 0,
             env: if typed.is_none() { Some(self.env.clone()) } else { None },
             results: Vec::new(),
             made: Made::default(),
         });
         if let Some((from, to)) = typed {
             let types = self.params[from..to].to_vec();
-            self.lambda_body(id, &types, T_MIXED, false);
-            nothing.into_iter().for_each(|(e, at)| self.error_at_pos(e, at))
+            // Where the type is known, `javac` compares each result with it when it comes to it.
+            let ret = match core::mem::replace(&mut self.target, T_MIXED) {
+                T_MIXED => T_MIXED,
+                t => self.function(t, typed).filter(|f| self.vars_in(f.m, f.on).is_empty()).map_or(T_MIXED, |f| f.ret),
+            };
+            self.lambdas[id].compared = ret != T_MIXED;
+            self.lambda_body(id, &types, ret, false);
+            self.void_params(list)
         }
         if block {
             let (mut gives, mut leaves) = (false, false);
@@ -504,7 +518,8 @@ impl Checker<'_, '_> {
         // The lambda around it may be left by now.
         let env = self.lambda_at(node).and_then(|id| self.lambdas[id].env.take());
         let (env, call) = (env.unwrap_or_else(|| self.env.clone()), self.asking);
-        self.g.waits.push(Wait { node, to, env, call })
+        let bare = self.open_var(to).is_some();
+        self.g.waits.push(Wait { node, to, env, call, bare })
     }
     /// Compares a lambda whose body is checked with its type.
     fn fit_typed(&mut self, id: usize, to: Ty) -> bool {
@@ -513,6 +528,9 @@ impl Checker<'_, '_> {
             (Some(f), Some((from, _))) if self.same_types(from, f) && self.assignable(f.on, to) => f,
             _ => return self.no_function(id, to),
         };
+        if self.lambdas[id].compared {
+            return !self.lambdas[id].misfit;
+        }
         let mut ok = true;
         for r in self.lambdas[id].results.clone() {
             if self.kind(r) == ReturnVoid {
@@ -541,16 +559,21 @@ impl Checker<'_, '_> {
     /// Reports a lambda in the place of something that is no interface for it.
     fn no_function(&mut self, id: usize, to: Ty) -> bool {
         let n = self.lambdas[id].node;
-        self.recover_lambda(id);
+        let (typed, known) = (self.lambdas[id].typed.is_some(), self.function(to, None).is_some());
+        // `javac` reads types that are written before it looks for the method, and other parameters after that.
+        if typed || known {
+            self.recover_lambda(id)
+        }
         let before = self.p.errors.len();
         self.error_at(E::Incompatible, n);
-        if self.lambdas[id].typed.is_none() || self.function(to, None).is_none() {
-            // `javac` finds this between the parameters and the body.
-            let at = self.pos(self.tok(n));
-            let first = self.p.errors[..before].iter().rposition(|e| e.1 < at).map_or(0, |i| i + 1);
+        if typed != known {
+            // It finds this between the parameters and the body.
+            let (at, from) = (self.pos(self.tok(n)), self.lambdas[id].errors.min(before));
+            let first = self.p.errors[from..before].iter().position(|e| e.1 > at).map_or(before, |i| from + i);
             let new = self.p.errors.len() - before;
             self.p.errors[first..].rotate_right(new)
         }
+        self.recover_lambda(id);
         self.ty[n] = ERR;
         false
     }
@@ -604,6 +627,7 @@ impl Checker<'_, '_> {
             let fin = self.kind(leaf) == Mods && self.modifiers(self.tok(leaf)) >> FINAL & 1 != 0;
             self.local(p, params.get(i).copied().unwrap_or(ERR), PARAM | if fin { FIN } else { 0 });
         }
+        self.lambdas[id].errors = self.p.errors.len();
         if self.kind(body) == Block {
             self.stmt(body);
             let ends = flow::completes(self, body);
@@ -811,7 +835,11 @@ impl Checker<'_, '_> {
             // After an error.
             return true;
         }
-        let Some(f) = self.function_for(id, to) else {
+        let few = |c: &mut Self| {
+            c.function(to, None)
+                .filter(|f| c.lambda_params(n).len() < f.params.1 - f.params.0 && c.vars_in(f.m, f.on).is_empty())
+        };
+        let Some(f) = self.function_for(id, to).or_else(|| if quiet { None } else { few(self) }) else {
             if quiet {
                 self.recover_lambda(id);
                 return false;
@@ -820,6 +848,11 @@ impl Checker<'_, '_> {
         };
         let types = self.params[f.params.0..f.params.1].to_vec();
         self.lambda_body(id, &types, f.ret, quiet);
+        if self.lambda_params(n).len() != types.len() {
+            self.error_at(E::Incompatible, n);
+            self.ty[n] = ERR;
+            return false;
+        }
         self.body_bounds(id, f);
         !self.lambdas[id].misfit
     }
@@ -896,11 +929,16 @@ impl Checker<'_, '_> {
                     }
                 }
             }
+            let first = self.misfits.len();
+            if matches!(self.kind(n), Call | New) {
+                self.misfits.push((E::CannotApply, n))
+            }
             if self.leaves_out(open) {
                 self.misfits.push((E::Incompatible, open))
             }
-            if matches!(self.kind(n), Call | New) {
-                self.misfits.push((E::CannotApply, n))
+            if w.bare {
+                // The outer call has given the parameter its type, so it is content.
+                self.misfits[first..].reverse()
             }
             return;
         }

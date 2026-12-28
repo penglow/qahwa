@@ -8792,3 +8792,74 @@ class A { void m(int _[]) { } }  =>  2:26: use.of.underscore.not.allowed.non.var
 !class Main { @Override Main() { } }  =>  1:14: annotation.type.not.applicable
 !class Main { void m() { try { } catch (@Override RuntimeException e) { } } }  =>  1:40: annotation.type.not.applicable
 !class Main { void m() { try { } catch (@SuppressWarnings("x") final RuntimeException e) { } } }  =>  ok
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a2() { Function<String, String> f = (String x) -> { if (x == null) return 1; return nme; }; } }  =>  3:87: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a5() { Function<String, String> f = (String x) -> { if (x == null) return; int q = nme; return ""; }; } }  =>  3:80: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a6() { Runnable f = () -> { if (true) return 1; int q = nme; }; } }  =>  3:58: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a7() { Supplier<String> f = () -> { if (true) return 1; int q = nme; return ""; }; } }  =>  3:66: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a15() { Supplier<Supplier<String>> f = () -> () -> { if (true) return 1; int q = nme; return ""; }; } }  =>  3:83: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a16() { Supplier<Supplier<String>> f = () -> { if (true) return () -> 1; int q = nme; return null; }; } }  =>  3:83: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic Supplier<String> a17() { return () -> { if (true) return 1; int q = nme; return ""; }; } }  =>  3:65: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a22() { Function<String, String> f = (int x) -> { return 1; }; } }  =>  3:70: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void b1() { Comparator<String> f = x -> x.length() - y.length(); } }  =>  3:61: cant.resolve.location
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void b3() { Comparator<String> f = x -> { return nme; }; } }  =>  3:57: cant.resolve.location
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void b6() { Consumer<String> f = () -> { return 1; }; } }  =>  3:56: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void b10() { Consumer<String> f = () -> 1; } }  =>  3:48: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void b11() { Function<String, String> f = () -> { return 1; }; } }  =>  3:65: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void b13() { Function<String, String> f = (x, y) -> { return 1; }; } }  =>  3:50: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void b17() { Consumer<String> f = (int x, int y) -> { return 1; }; } }  =>  3:69: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void b18() { Consumer<String> f = (int x) -> { return 1; }; } }  =>  3:62: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void b19() { Consumer<String> f = (int x) -> { return nme; }; } }  =>  3:62: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void c2() { List<String> l = null; l.sort(Comparator.comparing(x -> x.length()).reversed().thenComparing(x -> x.trim())); } }  =>  3:77: cant.resolve.location.args
+!import java.util.function.*; import java.util.*;\nclass Main { static <T> T id(T t) { return t; }\nstatic void c5() { List<String> l = null; l.sort(id(Comparator.comparing(x -> x.length()).thenComparing(x -> x.foo()))); } }  =>  3:80: cant.resolve.location.args
+!import java.util.function.*; import java.util.*;\nclass Main { static <A, B> B map(A a, Function<A, B> f) { return null; } static void take(int i) { }\nstatic void d2() { take(map("", x -> "")); } }  =>  3:24: cant.apply.symbol
+!import java.util.function.*; import java.util.*;\nclass Main { static <A, B> B map(A a, Function<A, B> f) { return null; } static void take(int i) { }\nstatic void d3() { take(map("", x -> { return ""; })); } }  =>  3:24: cant.apply.symbol
+!import java.util.function.*; import java.util.*;\nclass Main { static <A, B> B map(A a, Function<A, B> f) { return null; } static void taks(String i) { }\nstatic void d9() { taks(map("", x -> 1)); } }  =>  3:24: cant.apply.symbol
+!import java.util.function.*; import java.util.*;\nclass Main { static <A, B> B map(A a, Function<A, B> f) { return null; } static void taks(String i) { }\nstatic void d10() { taks(map("", x -> x.length())); } }  =>  3:25: cant.apply.symbol
+!import java.util.function.*; import java.util.*;\nclass Main { static <A, B> B map(A a, Function<A, B> f) { return null; }\nstatic void d14() { List<String> l = null; l.add(map("", x -> 1)); } }  =>  3:49: cant.apply.symbol
+!import java.util.function.*; import java.util.*;\nclass Main { static <A, B> B map(A a, Function<A, B> f) { return null; }\nstatic void d17() { "".concat(map("", x -> 1)); } }  =>  3:30: cant.apply.symbol
+!import java.util.function.*; import java.util.*;\nclass Main { static <A, B> B map(A a, Function<A, B> f) { return null; } static void take(int i) { }\nstatic void d21() { take((map("", x -> ""))); } }  =>  3:25: cant.apply.symbol
+!import java.util.function.*; import java.util.*;\nclass Main { static <A, B> B map(A a, Function<A, B> f) { return null; } static void taks(String i) { } static <T> T id(T t) { return t; }\nstatic void d24() { taks(id(map("", x -> 1))); } }  =>  3:25: cant.apply.symbol
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a1() { int x = x -> x; } }  =>  3:28: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a3() { var a = 1; var a = () -> 1; } }  =>  3:35: cant.infer.local.var.type
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a5() { int a = 1; Runnable r = a -> { }; } }  =>  3:44: already.defined
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a12() { int a = 1; var a = null; } }  =>  3:36: already.defined
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a16() { int x = 1 + x -> x; } }  =>  3:33: unexpected.lambda
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a17() { boolean x = !x -> true; } }  =>  3:34: unexpected.lambda
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a18() { int x = -x -> 1; } }  =>  3:30: unexpected.lambda
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a19() { int q = zy; int x = 1 + (y) -> y; } }  =>  3:29: cant.resolve.location
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a20() { int q = zy; int x = -(y) -> y; } }  =>  3:29: cant.resolve.location
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a21() { int q = zy; int x = 1 + () -> 2; } }  =>  3:29: cant.resolve.location
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a22() { int q = zy; int x = 1 + (int y) -> 2; } }  =>  3:29: cant.resolve.location
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a23() { int q = zy; boolean x = true && y -> 2; } }  =>  3:29: cant.resolve.location
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a24() { int q = zy; Object x = (Object) y -> 2; } }  =>  3:29: cant.resolve.location
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a34() { int q = zy; Object o = "" + (y -> 2); } }  =>  3:29: cant.resolve.location
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a35() { int q = zy; Object o = (y -> 2) + ""; } }  =>  3:29: cant.resolve.location
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a46() { int q = 1; Runnable o = q > y -> 2 ? null : null; } }  =>  3:49: unexpected.lambda
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void a14() { int a = 1; int a = b1::foo; } }  =>  3:36: already.defined
+!import java.util.function.*; import java.util.*;\nclass Main { static int b() { return 1; }\nstatic void b3() { (b() > 1 ? 1 : "").foo(); } }  =>  3:38: cant.resolve.args
+!import java.util.function.*; import java.util.*;\nclass Main { static <T> T pick(T a, T b) { return a; }\nstatic void b5() { pick("", new StringBuilder()).foo(); } }  =>  3:49: cant.resolve.args
+!import java.util.function.*; import java.util.*;\nclass Main { static <T> T pick(T a, T b) { return a; }\nstatic void b7() { int i = pick(1, "").foo; } }  =>  3:39: cant.resolve
+!import java.util.function.*; import java.util.*;\nclass Main { static <T> T pick(T a, T b) { return a; }\nstatic void b10() { int i = pick(1, "").foo(1); } }  =>  3:40: cant.resolve.args
+!import java.util.function.*; import java.util.*;\nclass Main { static <T> T pick(T a, T b) { return a; }\nstatic void b12() { int i = pick(new ArrayList<String>(), new LinkedList<String>()).foo(1); } }  =>  3:84: cant.resolve.args
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic <T extends Number & Runnable> void b13(T t) { t.foo(); } }  =>  3:55: cant.resolve.location.args
+!import java.util.function.*; import java.util.*;\nclass Main { static <T> T pick(T a, T b) { return a; }\nstatic void b17() { var v = pick(1, ""); v.foo(); } }  =>  3:43: cant.resolve.location.args
+!import java.util.function.*; import java.util.*;\nclass Main { static <T> T pick(T a, T b) { return a; }\nstatic void b18() { var v = pick(1, ""); v.foo = 1; } }  =>  3:43: cant.resolve.location
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void c1() { int i = ""; } void c2(void x) { } }  =>  3:28: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void c4() { int i = ""; } static void c5(int a, void x, int a) { } }  =>  3:68: already.defined
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void c7(int a, void a) { int i = ""; } }  =>  3:28: already.defined
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic class D2 implements Throwable<String> { } }  =>  3:28: intf.expected.here
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic class D3 extends String<Integer> { } }  =>  3:25: cant.inherit.from.final
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic class D4 extends Runnable<Integer> { } }  =>  3:25: no.intf.expected.here
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic class D8 extends Comparable<Integer, Integer> { } }  =>  3:25: no.intf.expected.here
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic class D9 extends ArrayList<Integer, Integer> { } }  =>  3:34: wrong.number.type.args
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic class D11 implements ArrayList<Integer, Integer> { } }  =>  3:29: intf.expected.here
+!import java.util.function.*; import java.util.*;\nclass Main { \ninterface D14 extends Number<Integer> { } }  =>  3:23: intf.expected.here
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic class D18 extends Integer<Nope> { } }  =>  3:26: cant.inherit.from.final
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic class D19 implements String<Nope> { } }  =>  3:29: intf.expected.here
+!import java.util.function.*; import java.util.*;\nclass Main { static int b() { return 1; }\n@FunctionalInterface interface E1 { int a(); int b(); default int c() { return ""; } } }  =>  3:80: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { static int b() { return 1; }\n@FunctionalInterface interface E2 { int a(); int b(); default int c() { return 1; } int d = ""; } }  =>  3:93: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { static int b() { return 1; }\n@FunctionalInterface interface E3 { int a(); int b(); static class X { int c = ""; } } }  =>  3:80: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { \n@FunctionalInterface interface E4 { default int c() { return ""; } } }  =>  3:62: prob.found.req
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void f1() { int x = "" ; } static class F2 { int k = y -> 1; } Nope f3() { return null; } }  =>  3:71: cant.resolve.location
+!import java.util.function.*; import java.util.*;\nclass Main { \nint f4 = y -> 1; Nope f5; }  =>  3:18: cant.resolve.location
+!import java.util.function.*; import java.util.*;\nclass Main { \nstatic void f15() { Object a = () -> 1; } void f16(Nope x) { } }  =>  3:52: cant.resolve.location

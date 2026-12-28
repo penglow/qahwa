@@ -13,6 +13,9 @@ impl Checker<'_, '_> {
     pub fn assign(&mut self, n: usize, to: Ty) {
         let first = self.p.errors.len();
         let mark = self.mark();
+        if self.kind(n) == Lambda && to != ERR {
+            self.target = to
+        }
         let t = self.expr(n);
         if t != ERR && to != ERR {
             let before = self.p.errors.len();

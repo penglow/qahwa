@@ -367,6 +367,10 @@ impl Checker<'_, '_> {
             E::CannotResolve
         }
     }
+    /// Is `n` a value of several types at once, and no variable?
+    fn nameless(&self, n: usize, place: Place) -> bool {
+        n != NOWHERE && !matches!(self.kind(n), Name | FieldGet) && matches!(place, Place::Value(t) if matches!(self.types[t as usize], Kind::Mix(_)))
+    }
     /// What `n`, which stands before a dot, means. If `package`, it may be a package.
     pub fn site(&mut self, n: usize, package: bool) -> Place {
         let place = match self.kind(n) {
@@ -622,7 +626,7 @@ impl Checker<'_, '_> {
             Found::None if types && matches!(before, Place::Class(_)) => self.inside(before, name, tok - 1, false),
             Found::None if self.may_be_field(name) && self.known_member(class, name) => Place::Value(self.todo("this member of the library", n)),
             Found::None => {
-                let bare = matches!(self.kind(n - 1), This | Super);
+                let bare = matches!(self.kind(n - 1), This | Super) || self.nameless(n - 1, before);
                 Place::Value(self.error(if bare { E::ResolveType } else { self.unknown(class) }, tok - 1))
             }
         }
@@ -775,6 +779,7 @@ impl Checker<'_, '_> {
         self.env.early |= constructor && self.env.ctor && self.env.call.is_none();
         let (args, wrong, mut held) = self.arguments(n - 1);
         self.order = Order::Same;
+        let before = self.p.errors.len();
         let t = if constructor {
             self.call_constructor(n, &args, wrong);
             T_VOID
@@ -784,7 +789,12 @@ impl Checker<'_, '_> {
         if constructor || t == ERR {
             self.recover_args(&mut held)
         }
+        // What was found in the lambdas that waited comes after what was found before them.
+        let inside = self.pos(self.tok(n - 1));
+        let waits = t != ERR && held.iter().any(|h| self.kind(h.arg) == Call && !h.errors.is_empty());
+        let late: Vec<_> = self.p.errors.extract_if(before.., |e| waits && e.1 > inside).collect();
         self.report(held, self.order);
+        self.p.errors.extend(late);
         self.report_misfits();
         self.validate_given(self.in_front(n).1);
         self.env.early = early;
@@ -1639,7 +1649,7 @@ impl Checker<'_, '_> {
             if self.known_member(site, name) {
                 return self.todo("this method of the library", n);
             }
-            let plain = matches!(self.kind(q.min(n)), This | Super) && q != NOWHERE;
+            let plain = matches!(self.kind(q.min(n)), This | Super) && q != NOWHERE || self.nameless(q, place);
             let e = self.unknown(site);
             let e = match (plain || e == E::ResolveType, given.types.is_empty()) {
                 (true, true) => E::ResolveArgs,

@@ -1849,6 +1849,8 @@ impl P<'_> {
                         };
                     }
                 }
+                // `javac` reads a lambda here, too, and complains later.
+                _ if self.lambda_ahead() => self.lambda(),
                 _ => {
                     self.leaf(Name);
                     self.bump();
@@ -1864,9 +1866,7 @@ impl P<'_> {
             }
             LPAREN => {
                 if self.lambda_ahead() {
-                    // `javac` reads it here, too, and complains later.
-                    self.lambda();
-                    return self.stop(E::UnexpectedLambda, self.t.pos(t));
+                    return self.lambda();
                 }
                 let open = self.i;
                 self.bump();

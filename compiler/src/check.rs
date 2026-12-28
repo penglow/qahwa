@@ -417,6 +417,8 @@ pub struct Checker<'p, 'a> {
     pub asking: usize,
     /// The calls with a lambda whose result does not fit, and their errors.
     pub misfits: Vec<(E, usize)>,
+    /// What the lambda that is read next is for, or `T_MIXED`.
+    pub target: Ty,
     /// The anonymous classes that `javac` numbers last of those in the arguments that were just checked.
     pub postponed: Vec<usize>,
     /// The order for the errors in the arguments of the call that was just looked up.
@@ -509,6 +511,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             refs: Vec::new(),
             asking: NOWHERE,
             misfits: Vec::new(),
+            target: T_MIXED,
             postponed: Vec::new(),
             order: Order::Same,
             waiting: 0,
@@ -1008,9 +1011,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         let before = self.p.errors.len();
         self.owes(class);
-        if self.p.errors.len() == before {
-            self.promised(class)
-        }
+        let whole = self.p.errors.len() == before;
         if self.above[class as usize].contains(&self.throwable) && !self.classes[class as usize].params.is_empty() {
             let node = self.classes[class as usize].node;
             let above = if self.kind(node) == Body {
@@ -1055,6 +1056,9 @@ impl<'p, 'a> Checker<'p, 'a> {
                 Member::Method(m) => self.method(m),
                 Member::Class(c) => self.class(c),
             }
+        }
+        if whole {
+            self.promised(class)
         }
         let late = core::mem::replace(&mut self.late, late);
         late.into_iter().for_each(|(e, at)| self.error_at_pos(e, at));
@@ -1218,6 +1222,12 @@ impl<'p, 'a> Checker<'p, 'a> {
             if (flags & VARIABLE == 0 || !ctor && flags & (STAT | FIN | PRIV) == 0) && self.has_note(node, b"SafeVarargs").is_some() {
                 self.error(E::SafeVarargsHere, self.tok(node));
             }
+        }
+        if written {
+            let (from, to) = self.open(node);
+            let list = (from..to).map(|i| self.kids[i]).find(|c| self.kind(*c) == Params);
+            self.done(from);
+            list.into_iter().for_each(|l| self.void_params(l))
         }
         if !ctor {
             self.clashes(m);
@@ -1819,11 +1829,13 @@ impl<'p, 'a> Checker<'p, 'a> {
             } else {
                 flags &= !HAS_INIT
             }
+            if infer && init.is_some_and(|e| self.holds_lambda(e)) {
+                self.error(E::CannotInfer, self.tok(v));
+            }
             let id = self.local(v, ty, flags | if infer { PENDING } else { 0 });
             if infer {
                 let t = match init {
                     Some(e) if self.holds_lambda(e) => {
-                        self.error(E::CannotInfer, self.tok(v));
                         self.expr(e);
                         self.recover(e);
                         ERR
