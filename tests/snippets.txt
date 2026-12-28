@@ -8717,3 +8717,19 @@ class A { void m(int _[]) { } }  =>  2:26: use.of.underscore.not.allowed.non.var
 }  interface A<T> { void f(T t); } interface B { void f(Integer i); } interface C extends A<Integer>, B { } static void g(C c) { java.util.function.Consumer<Integer> x = c::f;  =>  2:4: already.defined
 }  interface A<T> { void f(T t); } interface B { void f(Integer i); } interface C extends A<Integer>, B { } interface D extends C, B { } static void g(D c) { c.f(1);  =>  2:4: already.defined
 }  interface A<T> { T f(T t); } interface B { Object f(Integer i); } interface C extends A<Integer>, B { } static void g(C c) { c.f(1);  =>  2:4: already.defined
+!class A { static Runnable r = () -> { int x; int x; }; }  =>  1:54: already.defined.in.clinit
+!class A { Runnable r = () -> { int x; int x; }; }  =>  1:47: already.defined
+!class A { static java.util.function.IntUnaryOperator r = x -> { int x = 1; return x; }; }  =>  1:73: already.defined.in.clinit
+!class A { java.util.function.IntBinaryOperator r = (x, x) -> 1; }  =>  1:60: already.defined
+!class A { static java.util.function.IntUnaryOperator r = x -> ((java.util.function.IntUnaryOperator) x -> 1).applyAsInt(x); }  =>  1:106: already.defined.in.clinit
+!class A { static { Runnable r = () -> { int x; int x; }; } }  =>  1:56: already.defined.in.clinit
+!class A { { Runnable r = () -> { int x; int x; }; } }  =>  1:49: already.defined.in.clinit
+!class A { static int r = switch (1) { default -> { int x; int x; yield 1; } }; }  =>  1:67: already.defined
+!class A { int r = switch (1) { default -> { int x; int x; yield 1; } }; }  =>  1:60: already.defined
+!class A { static Runnable r = () -> { class B { } class B { } }; }  =>  1:55: already.defined.in.clinit
+!class A { static Runnable r = () -> { new Object() { void m() { int x; int x; } }; }; }  =>  1:80: already.defined
+!class A { static Runnable r = () -> { Runnable s = () -> { int x; int x; }; }; }  =>  1:75: already.defined.in.clinit
+!interface A { Runnable r = () -> { int x; int x; }; }  =>  1:51: already.defined.in.clinit
+!class A { static void m() { Runnable r = () -> { int x; int x; }; } }  =>  1:65: already.defined
+!class A { static java.util.function.IntUnaryOperator r = x -> { for (int x = 0; ; ) { } }; }  =>  1:78: already.defined.in.clinit
+!class A { static Runnable r = () -> { try { } catch (Exception e) { int e; } }; }  =>  1:77: already.defined.in.clinit

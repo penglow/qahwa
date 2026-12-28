@@ -1374,7 +1374,7 @@ impl<'p, 'a> Checker<'p, 'a> {
 
     /// Reports a second variable or class with the same name in a method.
     pub fn twice(&mut self, tok: usize) {
-        let block = self.env.init && self.env.field == 0;
+        let block = self.env.init && (self.env.field == 0 || self.env.stat && self.env.lambda != 0);
         self.error(if block { E::DefinedInBlock } else { E::AlreadyDefined }, tok);
     }
     fn new_code(&mut self) -> u32 {
