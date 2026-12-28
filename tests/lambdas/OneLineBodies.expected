@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 518 bytes
+A / by zero lambda$static$0:3 run:29 main:40
+B / by zero lambda$static$1:5 run:29 main:40
+C / by zero lambda$static$2:7 run:29 main:40
+d / by zero d:9 run:29 main:40
+e / by zero e:11 run:29 main:40
+F / by zero lambda$static$3:13 run:29 main:40
+G / by zero lambda$static$4:15 run:29 main:40
+H / by zero lambda$static$5:17 run:29 main:40
+J Cannot invoke "String.length()" because "null" is null lambda$static$7:24 run:37 main:40
+K Cannot invoke "String.length()" because "null" is null lambda$static$8:26 run:37 main:40
+stderr: 0 bytes

@@ -1,0 +1,37 @@
+javac: ok
+exit: 0
+stdout: 967 bytes
+o1 t lambda$o1$0 run <clinit>
+o1 t lambda$o1$1 run <clinit>
+o2 t lambda$o2$0 run <clinit>
+o2 t lambda$o2$1 run <clinit>
+R2 t lambda$R2$0 run <clinit>
+R2 t lambda$static$0 run <clinit>
+R2 t lambda$R2$1 run <clinit>
+R2 t lambda$static$2 lambda$static$1 run <clinit>
+R2 t lambda$R2$2 run <clinit>
+R3 t lambda$R3$0 run <clinit>
+A t lambda$A$0 run main
+B t lambda$B$0 run main
+C t lambda$static$4 lambda$static$3 run main
+D t lambda$static$6 run main
+E t lambda$E$0 run main
+F t lambda$f$0 run main
+G t lambda$static$7 run main
+H t lambda$m$0 run main
+I lambda$static$8 run main
+a t lambda$a$0 run main
+b t lambda$b$0 run main
+c t lambda$new$1 lambda$new$0 run main
+d t lambda$new$2 run main
+e t lambda$new$3 run main
+R t lambda$R$0 run main
+R1 t lambda$static$9 run main
+r t lambda$r$0 run main
+r1 t lambda$new$4 run main
+k t lambda$new$5 run main
+Q t lambda$Q$0 run main
+P t lambda$static$0 run main
+loc t lambda$main$0 run main
+w t lambda$main$2 lambda$main$1 run main
+stderr: 0 bytes

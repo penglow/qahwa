@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 1406 bytes
+a Cannot invoke "java.lang.Integer.intValue()" because the return value of "java.util.function.UnaryOperator.apply(Object)" is null lambda$main$0:15 run:6 main:14
+b Cannot invoke "java.lang.Integer.intValue()" because the return value of "LambdaLines.z(int)" is null lambda$main$2:17 run:6 main:16
+c Cannot invoke "java.lang.Integer.intValue()" because the return value of "java.util.function.UnaryOperator.apply(Object)" is null lambda$main$3:20 run:6 main:19
+d Cannot invoke "java.lang.Integer.intValue()" because the return value of "java.util.function.UnaryOperator.apply(Object)" is null lambda$main$5:22 run:6 main:21
+e Cannot invoke "java.lang.Integer.intValue()" because the return value of "java.util.function.UnaryOperator.apply(Object)" is null lambda$main$7:24 run:6 main:23
+f Cannot invoke "java.lang.Integer.intValue()" because the return value of "java.util.function.UnaryOperator.apply(Object)" is null lambda$main$9:27 run:6 main:25
+g Cannot invoke "java.lang.Integer.intValue()" because the return value of "java.util.function.UnaryOperator.apply(Object)" is null lambda$main$11:29 run:6 main:28
+h Cannot invoke "java.lang.Integer.intValue()" because the return value of "LambdaLines.z(int)" is null lambda$main$12:30 run:6 main:30
+j null lambda$main$13:32 run:6 main:32
+k null lambda$main$14:34 run:6 main:34
+l null lambda$main$15:37 run:6 main:37
+m null lambda$main$16:42 run:6 main:41
+stderr: 0 bytes

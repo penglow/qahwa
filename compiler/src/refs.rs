@@ -301,10 +301,13 @@ impl Checker<'_, '_> {
             _ => false,
         }
     }
-    /// Says that a reference among the values of `n` has to wait for the types of its parameters.
+    /// Says that the lambda or reference `n` has to wait for the types of its parameters.
     pub fn let_wait(&mut self, n: usize) {
         if let Some(id) = self.ref_at(n) {
             self.refs[id].exact = false
+        }
+        if let Some(id) = self.lambda_at(n) {
+            self.lambdas[id].joins = true
         }
     }
     pub fn is_exact(&self, id: usize) -> bool {

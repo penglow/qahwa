@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 425 bytes
+UnusedLambdas.lambda$a$1(UnusedLambdas.java:4)
+UnusedLambdas.lambda$b$0(UnusedLambdas.java:5)
+UnusedLambdas.lambda$c$2(UnusedLambdas.java:6)
+UnusedLambdas.lambda$d$0(UnusedLambdas.java:7)
+UnusedLambdas.lambda$e$0(UnusedLambdas.java:8)
+UnusedLambdas.lambda$e$2(UnusedLambdas.java:8)
+UnusedLambdas.lambda$f$0(UnusedLambdas.java:9)
+UnusedLambdas.lambda$g$1(UnusedLambdas.java:10)
+UnusedLambdas.lambda$h$0(UnusedLambdas.java:11)
+stderr: 0 bytes

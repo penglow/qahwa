@@ -1,0 +1,42 @@
+javac: ok
+exit: 1
+stdout: 1483 bytes
+java.lang.ArithmeticException: / by zero
+  FieldLines$A.<init>(FieldLines.java:2)
+  FieldLines.main(FieldLines.java:38)
+java.lang.ArithmeticException: / by zero
+  FieldLines$B.<init>(FieldLines.java:4)
+  FieldLines.main(FieldLines.java:39)
+java.lang.ArithmeticException: / by zero
+  FieldLines$C.<init>(FieldLines.java:7)
+  FieldLines.main(FieldLines.java:40)
+java.lang.ArithmeticException: / by zero
+  FieldLines$D.<init>(FieldLines.java:9)
+  FieldLines.main(FieldLines.java:41)
+java.lang.ArithmeticException: / by zero
+  FieldLines$E.<init>(FieldLines.java:13)
+  FieldLines.main(FieldLines.java:42)
+java.lang.ArithmeticException: / by zero
+  FieldLines$F.<init>(FieldLines.java:15)
+  FieldLines.main(FieldLines.java:43)
+java.lang.ExceptionInInitializerError
+  FieldLines.main(FieldLines.java:44)
+java.lang.ArithmeticException: / by zero
+  FieldLines$G.<clinit>(FieldLines.java:19)
+  FieldLines.main(FieldLines.java:44)
+java.lang.ArithmeticException: / by zero
+  FieldLines$H.<init>(FieldLines.java:21)
+  FieldLines.main(FieldLines.java:45)
+java.lang.ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 1
+  FieldLines$I.<init>(FieldLines.java:23)
+  FieldLines.main(FieldLines.java:46)
+java.lang.ArithmeticException: / by zero
+  FieldLines$A.<init>(FieldLines.java:2)
+  FieldLines$J.<init>(FieldLines.java:26)
+  FieldLines.main(FieldLines.java:47)
+java.lang.ArithmeticException: / by zero
+  FieldLines$1L.<init>(FieldLines.java:51)
+  FieldLines.main(FieldLines.java:53)
+stderr: 108 bytes
+Exception in thread "main" java.lang.ArithmeticException: / by zero
+	at FieldLines.main(FieldLines.java:56)

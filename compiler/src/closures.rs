@@ -87,14 +87,17 @@ impl Checker<'_, '_> {
         }
     }
     /// Names the methods that `javac` makes for the lambdas of a class, as stack traces show them. An outer lambda
-    /// comes before those in it, and code that is left out has none.
+    /// comes before those in it, and code that is left out has none. A reference that is no part of a lambda has the
+    /// name of the field whose first value it is in.
     pub fn name_functions(&mut self, class: u32) {
         let mut counts: Vec<(Vec<u8>, i64)> = Vec::new();
         let (from, to) = self.classes[class as usize].members;
         for i in from..to {
+            let mut field = NONE;
             let (root, stat, name) = match self.members[i] {
                 Member::Field(f) if self.fields[f as usize].flags & HAS_INIT != 0 => {
                     let v = &self.fields[f as usize];
+                    field = v.name;
                     (v.node - 1, v.flags & STAT != 0, NONE)
                 }
                 Member::Init(n, stat) => (n - 1, stat, NONE),
@@ -113,8 +116,18 @@ impl Checker<'_, '_> {
             .to_vec();
             let mut all = self.functions_in(root);
             all.sort_by_key(|n| (n + 1 - self.p.tree.size(*n), Reverse(*n)));
+            // The last lambda that is not in another one.
+            let mut outer = 0;
             for n in all {
-                let k = counts.iter().position(|c| c.0 == name).unwrap_or(counts.len());
+                let mut name = &name;
+                let own;
+                if self.kind(n) == Lambda {
+                    outer = outer.max(n)
+                } else if field != NONE && n > outer {
+                    own = self.p.names.get(field).to_vec();
+                    name = &own
+                }
+                let k = counts.iter().position(|c| c.0 == *name).unwrap_or(counts.len());
                 if k == counts.len() {
                     counts.push((name.clone(), 0))
                 }
@@ -127,6 +140,8 @@ impl Checker<'_, '_> {
     /// The lambdas below `root` and the references like them.
     fn functions_in(&self, root: usize) -> Vec<usize> {
         let (mut all, mut dead) = (Vec::new(), Vec::new());
+        // `javac` keeps the choice that is never made if a class is declared in it.
+        let classless = |n: &usize| !(n + 1 - self.p.tree.size(*n)..=*n).any(|x| matches!(self.kind(x), LocalClass | Body));
         let (mut n, end) = (root + 1, root + 1 - self.p.tree.size(root));
         while n > end {
             n -= 1;
@@ -144,11 +159,11 @@ impl Checker<'_, '_> {
                     let mut kids = Vec::new();
                     self.p.tree.children(n, &mut kids);
                     let other = |c: bool| kids.get(if c { 4 } else { 2 }).copied();
-                    dead.extend(self.decided(kids[0]).and_then(other))
+                    dead.extend(self.decided(kids[0]).and_then(other).filter(classless))
                 }
                 Cond => {
                     let (c, a, b) = self.arms(n);
-                    dead.extend(self.decided(c).map(|c| if c { b } else { a }))
+                    dead.extend(self.decided(c).map(|c| if c { b } else { a }).filter(classless))
                 }
                 And | Or if self.decided(self.left(n)) == Some(k == Or) => dead.push(n - 1),
                 _ => {}

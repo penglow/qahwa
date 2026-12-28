@@ -1,0 +1,37 @@
+javac: ok
+exit: 0
+stdout: 3884 bytes
+a0 Cannot invoke "HiddenMethods.va(int[])" because "rec$" is null lambda$main$0:33 lambda$main$1:34 run:25 main:34
+a1 null lambda$main$2:35 run:25 main:35
+a2 null lambda$main$3:36 run:25 main:36
+a3 Cannot invoke "java.lang.Integer.intValue()" because the return value of "HiddenMethods.va(int[])" is null lambda$main$0:33 lambda$main$4:37 run:25 main:37
+b1 null lambda$main$6:39 run:25 main:39
+b2 Cannot invoke "java.lang.Integer.intValue()" because the return value of "HiddenMethods.sva(Object, int[])" is null lambda$main$5:38 lambda$main$7:40 run:25 main:40
+f1 null lambda$main$10:44 run:25 main:44
+f2 Cannot invoke "java.lang.Integer.intValue()" because the return value of "HiddenMethods.va(int[])" is null lambda$main$9:43 lambda$main$11:45 run:25 main:45
+g0 Cannot invoke "HiddenMethods.va(int[])" because "rec$" is null lambda$main$12:46 lambda$main$13:47 run:25 main:47
+g1 cast lambda$main$14:48 run:25 main:48
+g2 Cannot invoke "java.lang.Integer.intValue()" because the return value of "HiddenMethods.va(int[])" is null lambda$main$12:46 lambda$main$15:49 run:25 main:49
+w1 Cannot invoke "java.lang.Integer.intValue()" because "x$0" is null lambda$w$0:21 lambda$main$16:51 run:25 main:51
+w2 Cannot invoke "java.lang.Integer.intValue()" because the return value of "HiddenMethods$P.pv(int)" is null lambda$w$0:21 lambda$main$17:52 run:25 main:52
+n1 Cannot invoke "java.lang.Integer.intValue()" because "x$0" is null lambda$main$18:53 lambda$main$19:54 run:25 main:54
+n2 -1 lambda$main$18:53 lambda$main$20:55 run:25 main:55
+n3 -1 lambda$main$21:56 lambda$main$22:57 run:25 main:57
+n4 Cannot invoke "java.lang.Integer.intValue()" because "x$0" is null lambda$main$21:56 lambda$main$23:58 run:25 main:58
+c Cannot invoke "[I.clone()" because "rec$" is null lambda$main$24:59 lambda$main$25:60 run:25 main:60
+l Cannot invoke "java.lang.Integer.intValue()" because "x$0" is null lambda$main$26:62 lambda$main$27:63 run:25 main:63
+few1 Cannot invoke "HiddenMethods$Sub.few(int, long, Object[])" because "rec$" is null lambda$main$28:64 lambda$main$30:65 run:25 main:65
+few2 Cannot invoke "java.lang.Integer.intValue()" because "x$0" is null lambda$main$28:64 lambda$main$31:65 run:25 main:65
+few3 Cannot invoke "java.lang.Integer.intValue()" because "x$1" is null lambda$main$28:64 lambda$main$32:65 run:25 main:65
+few4 ok
+few5 Cannot invoke "java.lang.Integer.intValue()" because the return value of "HiddenMethods$Sub.gen(Object, java.lang.Integer[])" is null lambda$main$29:64 lambda$main$34:66 run:25 main:66
+sv Cannot invoke "java.lang.Integer.intValue()" because the return value of "HiddenMethods$Sub.va(int[])" is null lambda$main$35:67 lambda$main$36:67 run:25 main:67
+ss Cannot invoke "java.lang.Integer.intValue()" because the return value of "HiddenMethods$Sub.sva(Object, int[])" is null lambda$main$37:68 lambda$main$40:68 run:25 main:68
+sg Cannot invoke "java.lang.Integer.intValue()" because the return value of "HiddenMethods$Sub.sgen(Object[])" is null lambda$main$38:68 lambda$main$41:68 run:25 main:68
+bv Cannot invoke "java.lang.Integer.intValue()" because the return value of "HiddenMethods$Sub.va(int[])" is null lambda$main$39:68 lambda$main$42:68 run:25 main:68
+gg Cannot invoke "java.lang.Integer.intValue()" because the return value of "HiddenMethods$Sub.gen(Object, java.lang.Integer[])" is null lambda$main$43:69 lambda$main$44:69 run:25 main:69
+os Cannot invoke "java.lang.Integer.intValue()" because the return value of "HiddenMethods$Outer.same(Object)" is null lambda$w$0:15 lambda$main$45:70 run:25 main:70
+os2 ok
+d Cannot invoke "java.lang.Integer.intValue()" because the return value of "HiddenMethods.va(int[])" is null lambda$t$0:71 <init>:71 lambda$main$47:72 run:25 main:72
+e Cannot invoke "java.lang.Integer.intValue()" because the return value of "HiddenMethods.va(int[])" is null lambda$t$0:73 <init>:73 lambda$main$48:73 run:25 main:73
+stderr: 0 bytes

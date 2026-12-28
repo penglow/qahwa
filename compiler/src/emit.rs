@@ -1031,6 +1031,13 @@ impl Emitter<'_, '_, '_> {
                 let v = &self.c.fields[f as usize];
                 let (node, ty, constant, stat) = (v.node, v.ty, v.cst != 0, v.flags & STAT != 0);
                 self.mark = self.c.tok(node);
+                if !stat && !self.in_library() {
+                    // The first token of the declaration, which may have several fields.
+                    let t = &self.c.p.tree;
+                    let all = (node + 1..t.len()).find(|x| t.kind(*x) == Field && x - t.size(*x) < node);
+                    let first = all.map_or(node, |x| x + 1 - t.size(x));
+                    self.mark = (first..=node).map(|x| t.tok(x)).min().unwrap_or(self.mark)
+                }
                 if stat {
                     // Every use of a constant already has its value.
                     if !constant {
@@ -1869,7 +1876,7 @@ impl Emitter<'_, '_, '_> {
             _ => self.op(UNREACHABLE),
         }
     }
-    fn place_mark(&self, n: usize) -> usize {
+    pub fn place_mark(&self, n: usize) -> usize {
         if self.in_library() {
             return self.box_mark(n);
         }
@@ -1890,6 +1897,18 @@ impl Emitter<'_, '_, '_> {
             return self.whole.1;
         }
         let (n, t) = (self.chosen(n), &self.c.p.tree);
+        // A cast that `javac` adds for a type argument hides what is in front of it.
+        let first = n - t.size(n);
+        let front = (first + 1..=n)
+            .rev()
+            .filter(|x| x - t.size(*x) == first)
+            .find(|x| t.open_paren(*x).is_some() || self.c.casts(*x));
+        if let Some(x) = front
+            && t.open_paren(x).is_none()
+            && !self.in_library()
+        {
+            return place(t, x);
+        }
         let tokens = (n + 1 - t.size(n)..=n).map(|x| t.open_paren(x).unwrap_or(t.tok(x)));
         // In the stored library the operators have the smallest tokens, and those say no line.
         if self.in_library() { tokens.max() } else { tokens.min() }.unwrap_or(0)

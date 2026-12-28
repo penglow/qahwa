@@ -19,6 +19,8 @@ pub struct Lambda {
     pub node: usize,
     /// The types of its parameters if they are written down, in `Checker::params`.
     typed: Option<(usize, usize)>,
+    /// Does it wait although it has those, because something next to it does?
+    pub joins: bool,
     /// Can it stand for a method without a result, and for one with a result?
     nothing: bool,
     value: bool,
@@ -68,6 +70,7 @@ impl Lambda {
         Lambda {
             node,
             typed: None,
+            joins: false,
             nothing: false,
             value: false,
             neither: false,
@@ -248,6 +251,7 @@ impl Checker<'_, '_> {
         self.lambdas.push(Lambda {
             node: n,
             typed,
+            joins: false,
             nothing: !block && self.is_statement(body),
             value: true,
             neither: false,
@@ -469,7 +473,7 @@ impl Checker<'_, '_> {
     pub fn fit_lambda(&mut self, id: usize, to: Ty) -> bool {
         let n = self.lambdas[id].node;
         self.ty[n] = to;
-        if self.lambdas[id].typed.is_some() && self.open_var(to).is_none() {
+        if self.lambdas[id].typed.is_some() && !self.lambdas[id].joins && self.open_var(to).is_none() {
             return self.fit_typed(id, to);
         }
         self.wait(n, to);
@@ -696,7 +700,7 @@ impl Checker<'_, '_> {
             return;
         }
         let known = if lambda {
-            self.written(n)
+            self.written(n) && !self.lambda_at(n).is_some_and(|id| self.lambdas[id].joins)
         } else {
             self.ref_at(n).is_some_and(|id| self.is_exact(id))
         };

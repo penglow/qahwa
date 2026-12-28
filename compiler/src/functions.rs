@@ -27,8 +27,8 @@ impl Emitter<'_, '_, '_> {
                 ABOVE => {
                     let q = self.c.p.tree.before_all(n);
                     self.value(q);
-                    self.mark = place(&self.c.p.tree, q);
                     if !self.c.never_null(q) {
+                        self.mark = self.place_mark(q);
                         self.null_exit(b"", b"")
                     }
                 }
@@ -127,7 +127,7 @@ impl Emitter<'_, '_, '_> {
             self.stat(body);
             return if self.ret != T_VOID { self.op(UNREACHABLE) } else { self.freed() };
         }
-        self.mark = if self.in_library() { self.c.tok(body) } else { place(&self.c.p.tree, body) };
+        self.mark = if self.in_library() { self.c.tok(body) } else { self.box_mark(body) };
         if self.ret == T_VOID {
             self.effect(body)
         } else {
@@ -150,12 +150,23 @@ impl Emitter<'_, '_, '_> {
             _ if self.in_library() => self.c.tok(n),
             _ => place(&self.c.p.tree, n),
         };
+        let first = usize::from(a.unbound);
+        let all = a.list.map_or(a.args.len(), |l| l.0);
         let given = |e: &mut Self, i: usize, to: Ty| {
+            // The values for a list have the type of its elements before `javac`'s method runs.
+            let own = if i < first + all { own } else { nowhere };
             e.mark = nowhere;
             e.cast_from(declared[i], types[i], |e| e.arg(LOCAL_GET, i as u32));
             e.mark = own;
             if primitive(to) && !primitive(types[i]) {
-                e.open_box(types[i], shown.then_some(i));
+                e.open_box(
+                    types[i],
+                    if own == nowhere {
+                        Vec::new()
+                    } else {
+                        [b"x$", &crate::num::integer((i - first) as i64)[..]].concat()
+                    },
+                );
                 e.convert(unboxed(types[i]), to)
             } else if !primitive(to) && !primitive(types[i]) {
                 e.recast(types[i], to)
@@ -163,9 +174,7 @@ impl Emitter<'_, '_, '_> {
                 e.convert(types[i], to)
             }
         };
-        let first = usize::from(a.unbound);
         let arguments = |e: &mut Self| {
-            let all = a.list.map_or(a.args.len(), |l| l.0);
             for (i, t) in a.args[..all].iter().enumerate() {
                 given(e, first + i, *t)
             }
@@ -200,7 +209,7 @@ impl Emitter<'_, '_, '_> {
                 if a.unbound {
                     given(self, 0, a.on);
                     let action = [b"Cannot invoke \"", &self.c.shown_method(a.m, a.on)[..], b"\""].concat();
-                    self.missing(&action, shown.then_some(0));
+                    self.missing(&action, if shown { b"rec$" } else { b"" });
                 } else if self.c.kind(q) == Super {
                     self.own_or_outer(q, true);
                     on = self.c.level(q).unwrap_or(self.class)
@@ -218,7 +227,12 @@ impl Emitter<'_, '_, '_> {
             self.op(DROP)
         } else if primitive(ret) && !primitive(a.ret) {
             self.recast(a.ret, a.gives);
-            self.open_box(a.gives, None);
+            let from = if shown {
+                [b"the return value of ", &self.c.shown_method(a.m, a.on)[..]].concat()
+            } else {
+                Vec::new()
+            };
+            self.open_box(a.gives, from);
             self.convert(unboxed(a.gives), ret)
         } else if ret != T_VOID && !primitive(a.ret) {
             self.recast(a.ret, ret)
@@ -227,20 +241,19 @@ impl Emitter<'_, '_, '_> {
         }
         self.freed()
     }
-    /// Takes the value out of the box `t` on the stack: the parameter `i`, if a message can say so.
-    fn open_box(&mut self, t: Ty, i: Option<usize>) {
+    /// Takes the value out of the box `t` on the stack, which comes from `from`.
+    fn open_box(&mut self, t: Ty, from: Vec<u8>) {
         let action = [b"Cannot invoke \"", &self.c.shown_unboxing(t)[..], b"\""].concat();
-        self.missing(&action, i);
+        self.missing(&action, &from);
         self.contents(t)
     }
-    /// Fails if the value on the stack is null. Code that `javac` does not write has no message.
-    fn missing(&mut self, action: &[u8], i: Option<usize>) {
-        match i {
-            Some(i) => {
-                let reason = [b" because \"x$", &crate::num::integer(i as i64)[..], b"\" is null"].concat();
-                self.null_exit(action, &reason)
-            }
-            None => self.leave_if_null(Cold::Null(1, 0)),
+    /// Fails if the value on the stack is null, which comes from `from`. Code that `javac` does not write has no message.
+    fn missing(&mut self, action: &[u8], from: &[u8]) {
+        if from.is_empty() {
+            return self.leave_if_null(Cold::Null(1, 0));
         }
+        let call: &[u8] = b"the return value of ";
+        let (start, name) = from.split_at(if from.starts_with(call) { call.len() } else { 0 });
+        self.null_exit(action, &[b" because ", start, b"\"", name, b"\" is null"].concat())
     }
 }

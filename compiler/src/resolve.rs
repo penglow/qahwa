@@ -917,7 +917,7 @@ impl Checker<'_, '_> {
                     let asking = core::mem::replace(&mut self.asking, n);
                     let lambda = n != NOWHERE && self.holds_lambda(*a);
                     if lambda && parts.len() > 1 && self.waits_for_types(*a, t) {
-                        // If one waits, then all references next to it.
+                        // If one waits, then all next to it.
                         parts.iter().for_each(|p| self.let_wait(*p))
                     }
                     let ok = if lambda { self.quietly(|c| c.fit(*a, t)) } else { self.fit(*a, t) };
