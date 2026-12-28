@@ -10,10 +10,14 @@ class Exit {
 /** Runs the program and returns its exit status. */
 export function run(bytes, write, args = []) {
   const module = new WebAssembly.Module(bytes);
+  const { imports, start } = prepare(module, write, args);
+  return start(new WebAssembly.Instance(module, imports));
+}
+
+/** The same in parts, for a host that wants to do something between them: what the module imports, and how to start it. */
+export function prepare(module, write, args = []) {
   let memory;
   const text = (s) => write(2, new TextEncoder().encode(s));
-  const limit = Error.stackTraceLimit;
-  Error.stackTraceLimit = 2048; // room for the host frames; Java keeps the first 1024
   const host = {
     write: (stream, at, count) => write(stream, new Uint8Array(memory.buffer, at, count)),
     trace: () => new Error(),
@@ -26,37 +30,40 @@ export function run(bytes, write, args = []) {
       throw new Exit(status);
     },
   };
-  let exports;
   // What the host's own functions and those that do not count get of the stack, in bytes.
   const reserve = 1 << 16;
-  try {
-    ({ exports } = new WebAssembly.Instance(module, { host }));
-    memory = exports.memory;
-    // Each argument ends with a zero byte.
-    const text = new TextEncoder().encode(args.map((a) => `${a}\0`).join(""));
-    const pages = Math.ceil(text.length / 65536);
-    const at = pages && memory.grow(pages) * 65536;
-    new Uint8Array(memory.buffer).set(text, at);
-    if (exports.probe) {
-      // The program could notice a full stack, so it counts what it uses. How much there is it finds out here.
-      try {
-        exports.probe(0);
-      } catch (error) {
-        if (!(error instanceof RangeError)) throw error;
+  const start = ({ exports }) => {
+    const limit = Error.stackTraceLimit;
+    Error.stackTraceLimit = 2048; // room for the host frames; Java keeps the first 1024
+    try {
+      memory = exports.memory;
+      // Each argument ends with a zero byte.
+      const text = new TextEncoder().encode(args.map((a) => `${a}\0`).join(""));
+      const pages = Math.ceil(text.length / 65536);
+      const at = pages && memory.grow(pages) * 65536;
+      new Uint8Array(memory.buffer).set(text, at);
+      if (exports.probe) {
+        // The program could notice a full stack, so it counts what it uses. How much there is it finds out here.
+        try {
+          exports.probe(0);
+        } catch (error) {
+          if (!(error instanceof RangeError)) throw error;
+        }
+        exports.left.value -= reserve;
       }
-      exports.left.value -= reserve;
+      return exports.run(at, text.length);
+    } catch (error) {
+      if (error instanceof Exit) return error.status & 255;
+      // The engine reports a full stack with this error, which a program cannot catch.
+      if (!(error instanceof RangeError)) throw error;
+      exports.flush();
+      text(`Exception in thread "main" java.lang.StackOverflowError\n${frames(module, error)}`);
+      return 1;
+    } finally {
+      Error.stackTraceLimit = limit;
     }
-    return exports.run(at, text.length);
-  } catch (error) {
-    if (error instanceof Exit) return error.status & 255;
-    // The engine reports a full stack with this error, which a program cannot catch.
-    if (!(error instanceof RangeError)) throw error;
-    exports.flush();
-    text(`Exception in thread "main" java.lang.StackOverflowError\n${frames(module, error)}`);
-    return 1;
-  } finally {
-    Error.stackTraceLimit = limit;
-  }
+  };
+  return { imports: { host }, start };
 }
 
 /**

@@ -4,7 +4,7 @@ process.once('message', async ({ engine, leet70, bytes, args, repeat = false }) 
   const { createHost } = await import(`./engines/${engine}.mjs`);
   const once = async (module) => {
     const output = { 1: [], 2: [] };
-    const host = await createHost(leet70, { args, write: (fd, byte) => output[fd].push(byte) });
+    const host = await createHost(leet70, { args, module, write: (fd, byte) => output[fd].push(byte) });
     const before = performance.now();
     const cpu = process.cpuUsage();
     let instantiated = before;
