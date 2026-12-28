@@ -867,16 +867,13 @@ impl Checker<'_, '_> {
         self.generic(outer, args.get(own..).unwrap_or(&[]))
     }
     pub fn constructors(&self, class: u32) -> Vec<u32> {
-        let mut all = Vec::new();
-        let mut m = self.method_of[self.words.init as usize];
-        while m != NONE {
-            let x = &self.methods[m as usize];
-            if x.class == class && !self.hidden(class, x.flags) {
-                all.push(m)
-            }
-            m = x.next
-        }
-        all
+        let (from, to) = self.classes.get(class as usize).map_or((0, 0), |c| c.members);
+        let all = self.members[from..to]
+            .iter()
+            .rev()
+            .filter_map(|m| if let Member::Method(m) = *m { Some(m) } else { None });
+        all.filter(|m| self.methods[*m as usize].name == self.words.init && !self.hidden(class, self.methods[*m as usize].flags))
+            .collect()
     }
     /// The constructor of the class type `on` for these arguments; errors are reported at `tok`.
     pub fn find_constructor(&mut self, on: Ty, args: &[usize], tok: usize, n: usize, given: &Given) -> Option<Seen> {

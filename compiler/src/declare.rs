@@ -1743,7 +1743,7 @@ impl Checker<'_, '_> {
         }
         let name = m.name;
         self.enter_method(m);
-        if self.same_as_before(self.methods.len() as u32 - 1, tok) {
+        if self.same_as_before(oldest, self.methods.len() as u32 - 1, tok) {
             let next = self.methods.pop().map_or(NONE, |m| m.next);
             self.method_of[name as usize] = next;
             self.members.pop();
@@ -1751,10 +1751,10 @@ impl Checker<'_, '_> {
     }
     /// Reports a method that has the parameters of another one in its class, or the same ones at run time.
     /// Returns whether it does not count.
-    fn same_as_before(&mut self, m: u32, tok: usize) -> bool {
+    fn same_as_before(&mut self, oldest: usize, m: u32, tok: usize) -> bool {
         let class = self.methods[m as usize].class;
         let mut o = self.methods[m as usize].next;
-        while o != NONE {
+        while o != NONE && o as usize >= oldest {
             let next = self.methods[o as usize].next;
             let generic = self.methods[o as usize].class == class && (self.takes_generic(m) || self.takes_generic(o));
             let same = generic && self.same_params(m, o, class);
