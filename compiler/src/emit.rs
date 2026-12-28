@@ -62,6 +62,8 @@ pub struct Shared {
     pub strings: Vec<u32>,
     /// For each of these texts the global with the string that `intern` gives for it, once it was used.
     pub interned: Vec<u32>,
+    /// For each lambda or reference that keeps nothing the global with its object.
+    pub only: Vec<u32>,
     /// What lies in memory from the start, and what arrays are filled from.
     pub data: Vec<u8>,
     pub values: Vec<u8>,
@@ -130,7 +132,9 @@ pub struct Emitter<'c, 'p, 'a> {
     /// Those with a `finally` that the code is in.
     pub guards: Vec<Guard>,
     /// The result type of the method.
-    ret: Ty,
+    pub ret: Ty,
+    /// The same as the function declares it, which can be more general for a lambda.
+    pub gives: Ty,
     /// The token whose line a failure is reported at.
     pub mark: usize,
     /// (offset in this function, token) of every call that can be part of a stack trace.
@@ -189,6 +193,7 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         waiting: 0,
         guards: Vec::new(),
         ret: T_VOID,
+        gives: T_VOID,
         mark: 0,
         sites: Vec::new(),
         named: Vec::new(),
@@ -277,8 +282,8 @@ impl Emitter<'_, '_, '_> {
                             sites.push((start + at, line | LIBRARY))
                         }
                     }
-                    Some(_) => sites.push((start + at, tok)),
-                    None => {}
+                    Some(_) if tok as usize != self.c.nowhere() => sites.push((start + at, tok)),
+                    _ => {}
                 }
             }
         }
@@ -345,12 +350,17 @@ impl Emitter<'_, '_, '_> {
     fn shown(&self, f: Func) -> Option<(u32, u32)> {
         let method = |m: u32| (self.c.methods[m as usize].class, self.c.methods[m as usize].name);
         let (class, name) = match f {
-            Func::Method(m) => method(m),
+            Func::Method(m) => match self.l.closure(m) {
+                Some(k) => (self.l.closures[k].class, self.l.names[k]),
+                // A bridge in the class of a lambda.
+                None if self.l.of_closure(self.c.methods[m as usize].class).is_some() => return None,
+                None => method(m),
+            },
             Func::Create(m) if self.l.method[m as usize] == NONE => method(m),
             Func::Static(c) => (c, NONE),
             _ => return None,
         };
-        Some((class, name))
+        (name != NONE || matches!(f, Func::Static(_))).then_some((class, name))
     }
     /// Is this code of the library? Its tokens only say lines, so there is nothing next to them.
     pub fn in_library(&self) -> bool {
@@ -646,7 +656,7 @@ impl Emitter<'_, '_, '_> {
         self.sites.extend(sites.into_iter().map(|s| (s.0 + shift, s.1)))
     }
     /// Starts to count the stack that a function uses, unless it calls nothing that could come back to it.
-    fn counts(&mut self, f: Func) {
+    pub fn counts(&mut self, f: Func) {
         if self.left == NONE {
             return;
         }
@@ -657,7 +667,8 @@ impl Emitter<'_, '_, '_> {
             Func::Method(m) | Func::Create(m) => {
                 let x = &self.c.methods[m as usize];
                 let (class, call) = (x.class, x.call);
-                match x.body {
+                let lambda = self.l.closure(m).map(|k| self.l.closures[k].node).filter(|n| self.c.kind(*n) == Lambda);
+                match x.body.or(lambda.map(|n| n - 1)) {
                     Some(b) => roots.push(b),
                     None => counts = x.name != self.c.words.init,
                 }
@@ -681,7 +692,7 @@ impl Emitter<'_, '_, '_> {
         for root in roots {
             let mut waits = alloc::vec![0; self.c.p.tree.size(root)];
             let first = root + 1 - waits.len();
-            for n in self.c.code_in(root) {
+            for n in self.c.code_of(root) {
                 let k = self.c.kind(n);
                 tries |= k == Try;
                 counts |= matches!(k, Call | New | ForEach | Try) || matches!(k, Binary | AssignOp) && self.c.ty[n] == T_STRING;
@@ -738,6 +749,7 @@ impl Emitter<'_, '_, '_> {
         self.mark = self.c.nowhere();
         self.creates = false;
         self.places = 0;
+        self.c.inside.clear();
         let object = REF | self.s.types.class(self.c, OBJECT);
         let mut sig = (Vec::new(), Vec::new());
         match f {
@@ -747,6 +759,11 @@ impl Emitter<'_, '_, '_> {
                 let (body, ret, stat, class) = (x.body, x.ret, x.flags & STAT != 0, x.class);
                 self.params = sig.0.len() as u32;
                 self.counts(f);
+                if let Some(k) = self.l.closure(m) {
+                    self.closure_code(k);
+                    self.finish();
+                    return sig;
+                }
                 self.begin(m);
                 if !stat {
                     self.this = self.params - 1;
@@ -937,7 +954,7 @@ impl Emitter<'_, '_, '_> {
     fn begin(&mut self, m: u32) {
         let x = &self.c.methods[m as usize];
         self.class = x.class;
-        self.ret = x.ret;
+        (self.ret, self.gives) = (x.ret, x.ret);
         self.places = u32::from(x.flags & STAT == 0);
         for (i, v) in self.c.parameters(m).into_iter().enumerate() {
             self.c.locals[v].slot = self.first + i as u32;
@@ -1218,8 +1235,8 @@ impl Emitter<'_, '_, '_> {
             Break | Continue => self.exit(Exit::Jump(self.c.sym[n] as usize, k == Continue), None),
             Yield => self.give_result(self.c.sym[n] as usize, n - 1),
             Return => {
-                self.value_as(n - 1, self.ret);
-                let w = self.wasm(self.ret);
+                self.result(n - 1);
+                let w = self.wasm(self.gives);
                 self.exit(Exit::Return, Some(w))
             }
             Throw => self.throw(n - 1),
@@ -1244,8 +1261,8 @@ impl Emitter<'_, '_, '_> {
         self.new_raw(i);
     }
     /// Notes the variables that never change, and those with arrays that a loop looks into again and again.
-    fn loops(&mut self, root: usize) {
-        for n in self.c.code_in(root) {
+    pub fn loops(&mut self, root: usize) {
+        for n in self.c.code_of(root) {
             let first = n + 1 - self.c.p.tree.size(n);
             match self.c.kind(n) {
                 VarDecl => {
@@ -1360,7 +1377,7 @@ impl Emitter<'_, '_, '_> {
         let fixed = |v: u32| self.fixed[v as usize];
         (start && fixed(c.array) && (c.limit == NONE || fixed(c.limit))).then_some((c.array, c.counter))
     }
-    fn new_raw(&mut self, v: usize) {
+    pub fn new_raw(&mut self, v: usize) {
         if self.raws[v] != NONE {
             let w = self.raw_type(self.c.locals[v].ty);
             self.raws[v] = self.take(w);
@@ -1795,6 +1812,7 @@ impl Emitter<'_, '_, '_> {
             LitNull => self.code.extend_from_slice(&[REF_NULL, NULLREF as u8]),
             This => self.own_or_outer(n, true),
             New => self.create(n),
+            Lambda | MethodRef | NewRef => self.closure(n),
             NewArray | ArrayInit => self.array_value(n),
             Index => self.element(n),
             InstanceOf => self.instance_of(n),
@@ -1864,36 +1882,7 @@ impl Emitter<'_, '_, '_> {
             return n;
         }
         let (c, a, b) = self.c.arms(n);
-        self.decided(c).map_or(n, |c| self.chosen(if c { a } else { b }))
-    }
-    /// The result of a condition for which `javac` writes no code, because its left side decides it.
-    fn decided(&self, mut n: usize) -> Option<bool> {
-        let k = self.c.kind(n);
-        if let Some(v) = self.known(n) {
-            return Some(v);
-        }
-        match k {
-            Unary => self.decided(n - 1).map(|x| !x),
-            Cond => {
-                let (c, a, b) = self.c.arms(n);
-                self.decided(if self.decided(c)? { a } else { b })
-            }
-            And | Or => {
-                let mut parts = Vec::new();
-                while self.c.kind(n) == k {
-                    parts.push(n - 1);
-                    n = self.c.left(n)
-                }
-                let mut left = self.decided(n)?;
-                while left == (k == And)
-                    && let Some(n) = parts.pop()
-                {
-                    left = self.decided(n)?
-                }
-                Some(left)
-            }
-            _ => None,
-        }
+        self.c.decided(c).map_or(n, |c| self.chosen(if c { a } else { b }))
     }
     /// The token whose line `javac` gives to putting `n` into a box or taking it out: the first one.
     pub fn box_mark(&self, n: usize) -> usize {
@@ -1923,7 +1912,7 @@ impl Emitter<'_, '_, '_> {
                 e.truth(x)
             }
         };
-        match self.decided(c) {
+        match self.c.decided(c) {
             Some(true) => {
                 if marks {
                     self.operand_as(a, ty)

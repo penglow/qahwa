@@ -113,7 +113,7 @@ impl Checker<'_, '_> {
         self.shown_name(self.classes[class as usize].ty)
     }
     /// `Main.add(int, String)`, where `on` is the type of the value.
-    fn shown_method(&self, m: u32, on: Ty) -> Vec<u8> {
+    pub fn shown_method(&self, m: u32, on: Ty) -> Vec<u8> {
         let x = &self.methods[m as usize];
         let mut s = if x.name == self.words.clone && self.element(on) != ERR {
             self.runtime_name(on)
@@ -135,7 +135,7 @@ impl Checker<'_, '_> {
         s
     }
     /// `java.lang.Integer.intValue()`: the method that takes the value out of the box `t`.
-    fn shown_unboxing(&self, t: Ty) -> Vec<u8> {
+    pub fn shown_unboxing(&self, t: Ty) -> Vec<u8> {
         let mut s = self.shown_name(t);
         s.push(b'.');
         s.extend_from_slice(&self.shown_name(unboxed(t)));
@@ -277,7 +277,7 @@ impl Checker<'_, '_> {
                     return None;
                 }
                 if s & FIELD == 0 {
-                    if self.locals[s as usize].class == class {
+                    if self.locals[s as usize].class == class || self.inside.contains(&s) {
                         return Some(name(s).to_vec());
                     }
                     if self.making != NONE {
@@ -636,11 +636,15 @@ impl Emitter<'_, '_, '_> {
         self.needed(need);
         self.op(UNREACHABLE);
     }
-    fn null_exit(&mut self, action: &[u8], reason: &[u8]) {
+    pub fn null_exit(&mut self, action: &[u8], reason: &[u8]) {
         let action = if action.is_empty() { 0 } else { self.text_address(action).0 };
         let reason = if reason.is_empty() { 0 } else { self.text_address(reason).0 };
-        let label = self.way_out(Cold::Null(action, reason));
-        self.arg(BR_ON_NULL, label);
+        self.leave_if_null(Cold::Null(action, reason))
+    }
+    /// Fails if the value on the stack is null, and keeps it there.
+    pub fn leave_if_null(&mut self, c: Cold) {
+        let label = self.way_out(c);
+        self.arg(BR_ON_NULL, label)
     }
     /// The same for a variable that has no name in the source.
     fn null_place(&mut self, action: &[u8], place: u32) {
@@ -724,7 +728,7 @@ impl Emitter<'_, '_, '_> {
         self.not_null(n, Act::Unbox(t));
         self.contents(t)
     }
-    fn contents(&mut self, t: Ty) {
+    pub fn contents(&mut self, t: Ty) {
         let (class, name) = (self.c.class_type(t), self.c.p.names.id("value"));
         if let Some(f) = self.c.fields.iter().position(|f| Some(f.class) == class && f.name == name) {
             self.get_field(f as u32)
@@ -863,7 +867,7 @@ impl Emitter<'_, '_, '_> {
         self.c.stored_first(m).into_iter().take_while(|k| self.pure(k.1)).collect()
     }
     /// The first two fields of every object.
-    fn head(&mut self, class: u32) {
+    pub fn head(&mut self, class: u32) {
         self.int(self.l.number[self.c.classes[class as usize].ty as usize] as i32);
         self.int(0);
     }
@@ -873,7 +877,7 @@ impl Emitter<'_, '_, '_> {
         self.first_values(class, known, 0)
     }
     /// The first values after the first `done`, and then the object.
-    fn first_values(&mut self, class: u32, known: &[(u32, usize)], done: usize) {
+    pub fn first_values(&mut self, class: u32, known: &[(u32, usize)], done: usize) {
         let own = self.c.classes[class as usize].hidden.clone();
         let mut fields = 0;
         let mut chain = Vec::new();
@@ -947,7 +951,7 @@ impl Emitter<'_, '_, '_> {
         let at = self.place(f);
         self.gc(STRUCT_SET, &at)
     }
-    fn get_field(&mut self, f: u32) {
+    pub fn get_field(&mut self, f: u32) {
         let at = self.place(f);
         self.gc(reads(STRUCT_GET, self.c.fields[f as usize].ty), &at)
     }
@@ -1007,7 +1011,10 @@ impl Emitter<'_, '_, '_> {
         self.gc(ARRAY_LEN, &[]);
     }
     pub fn create(&mut self, n: usize) {
-        let m = self.c.sym[n];
+        self.construct(n, self.c.sym[n], |e| e.arguments(n))
+    }
+    /// The same for the constructor `m`, with what puts its arguments on the stack. `n` can be a reference to it.
+    pub fn construct(&mut self, n: usize, m: u32, arguments: impl FnOnce(&mut Self)) {
         let class = self.c.methods[m as usize].class;
         self.first_use(class);
         let direct = self.l.direct[m as usize];
@@ -1016,14 +1023,15 @@ impl Emitter<'_, '_, '_> {
         }
         let hidden = self.c.classes[class as usize].hidden.clone();
         let done = hidden.len() + self.c.types_of(m).len();
+        let object = if self.c.kind(n) == New { self.c.outer_object(n) } else { None };
         for (what, _) in hidden {
-            match self.c.outer_object(n) {
+            match object {
                 Some(q) if what == ABOVE || what == OUTER && self.c.kind(n - 1) != Body => self.known_object(q),
                 _ if what == OUTER => self.outer(self.c.holder(class, self.class)),
                 _ => self.variable(what),
             }
         }
-        self.arguments(n);
+        arguments(self);
         if direct {
             return self.first_values(class, &[], done);
         }
@@ -1035,13 +1043,13 @@ impl Emitter<'_, '_, '_> {
         self.call(f);
     }
     /// The value of `q`, which may not be null.
-    fn known_object(&mut self, q: usize) {
+    pub fn known_object(&mut self, q: usize) {
         self.value(q);
         self.not_null(q, Act::Known)
     }
     /// Is this a variable of a method around the class?
     pub fn is_captured(&self, v: u32) -> bool {
-        self.c.locals[v as usize].class != self.class
+        self.c.locals[v as usize].class != self.class && !self.c.inside.contains(&v)
     }
     /// The value of a local variable, which can be in a hidden field.
     pub fn variable(&mut self, v: u32) {
@@ -1176,6 +1184,10 @@ impl Emitter<'_, '_, '_> {
             self.own_or_outer(at, true);
             on = self.c.level(at).unwrap_or(on)
         }
+        self.on_object(target, m, on)
+    }
+    /// Calls what `m` means for the object on the stack, which is of the class `on`. The arguments lie below it.
+    pub fn on_object(&mut self, target: Target, m: u32, on: u32) {
         match target {
             Target::Copy(t) => {
                 let f = self.l.find(Func::Clone(t));
@@ -1417,7 +1429,8 @@ impl Emitter<'_, '_, '_> {
         let (from, ty) = (self.c.ty[n - 1], self.c.kept(n));
         let to = boxed(ty);
         let mut types = self.c.cast_types(n);
-        if types.is_empty() && self.c.is_a(from, to) {
+        // A lambda is of all the types.
+        if types.is_empty() && self.c.is_a(from, to) || self.c.is_function(n - 1) {
             return self.value_as(n - 1, to);
         }
         // `(A & B & C) x`: `javac` looks at the later types first.
@@ -1514,7 +1527,7 @@ impl Emitter<'_, '_, '_> {
         self.gc(STRUCT_GET, &[a, 2]);
     }
     /// Makes a Java array of type `t` around what `raw` puts on the stack.
-    fn around(&mut self, t: Ty, raw: impl FnOnce(&mut Self, u32)) {
+    pub fn around(&mut self, t: Ty, raw: impl FnOnce(&mut Self, u32)) {
         let s = storage(self.c.element(t));
         self.int(self.l.number[t as usize] as i32);
         self.int(0);
@@ -1543,7 +1556,7 @@ impl Emitter<'_, '_, '_> {
         };
         (1 << 30) / bytes - 100
     }
-    fn check_size(&mut self, size: u32, t: Ty) {
+    pub fn check_size(&mut self, size: u32, t: Ty) {
         self.int(self.longest(t));
         self.arg(LOCAL_GET, size);
         self.op(I32_LT_U);

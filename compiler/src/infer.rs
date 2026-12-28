@@ -540,6 +540,10 @@ impl Checker<'_, '_> {
             if self.kind(k) == Args {
                 self.ty[k] = self.erased(self.ty[k])
             }
+            if let Some(id) = self.ref_at(k) {
+                let (gives, list) = (self.refs[id].gives, self.refs[id].list);
+                (self.refs[id].gives, self.refs[id].list) = (self.filled(gives, m), self.filled(list, m))
+            }
         }
         let from = self.thrown.partition_point(|x| x.0 + self.p.tree.size(n) <= n);
         for i in from..self.thrown.len() {

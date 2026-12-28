@@ -38,6 +38,17 @@ impl Checker<'_, '_> {
             (x.params, x.ret) = ((first, first + params.1 - params.0), ret)
         }
         self.need.resize(self.ty.len(), ERR);
+        for i in 0..self.lambdas.len() {
+            let n = self.lambdas[i].node;
+            self.lambdas[i].made.to = self.ty[n];
+            // The value of a body that is an expression may have no use.
+            if self.kind(n - 1) != Block && self.stands_for(n).is_some_and(|f| f.ret == T_VOID) {
+                self.need[n - 1] = ANY_TYPE
+            }
+        }
+        for r in &mut self.refs {
+            r.made.to = self.ty[r.node]
+        }
         // Each expression tells its parts what it needs them as.
         for n in (0..self.ty.len()).rev() {
             self.lower(n)
@@ -189,6 +200,12 @@ impl Checker<'_, '_> {
                         class = self.classes[class as usize].outer
                     }
                     self.object(q, class, stat)
+                }
+            }
+            MethodRef if self.sym[n] != NONE => {
+                let r = &self.refs[self.sym[n] as usize];
+                if let (false, Some((s, ..))) = (r.stat, r.found) {
+                    self.object(self.p.tree.before_all(n), self.methods[s.m as usize].class, false)
                 }
             }
             ForEach => {

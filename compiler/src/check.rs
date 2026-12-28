@@ -392,6 +392,8 @@ pub struct Checker<'p, 'a> {
     codes: u32,
     /// The constructor whose body is being written out: it has what goes to the hidden fields as parameters, too.
     pub making: u32,
+    /// Those variables of methods around its class that the lambda being written out has as its own.
+    pub inside: Vec<u32>,
     /// Names and calls that mean something of a class around the one with the code, and that class.
     pub levels: Vec<(usize, u32)>,
     /// Errors that `javac` only finds when it writes out a program without others.
@@ -490,6 +492,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             env: Env::default(),
             codes: 0,
             making: NONE,
+            inside: Vec::new(),
             levels: Vec::new(),
             lowered: Vec::new(),
             held: Vec::new(),
@@ -775,6 +778,13 @@ impl<'p, 'a> Checker<'p, 'a> {
     }
     /// The nodes below `root` and itself, without those of the classes inside.
     pub fn code_in(&self, root: usize) -> Vec<usize> {
+        self.nodes_in(root, false)
+    }
+    /// The same without the bodies of lambdas, which are code of their own.
+    pub fn code_of(&self, root: usize) -> Vec<usize> {
+        self.nodes_in(root, true)
+    }
+    fn nodes_in(&self, root: usize, own: bool) -> Vec<usize> {
         let mut all = Vec::new();
         let (mut n, end) = (root + 1, root + 1 - self.p.tree.size(root));
         while n > end {
@@ -782,7 +792,10 @@ impl<'p, 'a> Checker<'p, 'a> {
             if matches!(self.kind(n), LocalClass | Body) {
                 n = n + 1 - self.p.tree.size(n)
             } else {
-                all.push(n)
+                all.push(n);
+                if own && self.kind(n) == Lambda {
+                    n = n + 1 - self.p.tree.size(n)
+                }
             }
         }
         all.reverse();
@@ -1247,7 +1260,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         self.leave(0);
         let mut bytes = 0usize;
-        for i in self.code_in(body) {
+        for i in self.code_of(body) {
             bytes += match self.kind(i) {
                 Name => 1,
                 LitInt..=LitNull => 1,

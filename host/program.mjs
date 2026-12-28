@@ -112,12 +112,12 @@ function frames(module, error, exception = -1) {
   for (const [, index, at] of error.stack.matchAll(/wasm-function\[(\d+)\]:0x([0-9a-f]+)/g)) {
     const f = functions[index - imports];
     const line = lines.get(parseInt(at, 16));
-    if (f && (line || !f.library)) {
+    if (f && line) {
       inside &&= exception >= f.first && exception < f.first + f.count;
       if (inside) continue;
       if (shown === 1024) break;
       shown++;
-      out += `\tat ${f.library ? "java.base/" : ""}${f.name}(${f.file}${line ? `:${line}` : ""})\n`;
+      out += `\tat ${f.library ? "java.base/" : ""}${f.name}(${f.file}:${line})\n`;
     }
   }
   return out;

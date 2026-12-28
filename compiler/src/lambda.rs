@@ -33,6 +33,25 @@ pub struct Lambda {
     env: Option<Env>,
     /// The values it can give, and each `return` without one.
     results: Vec<usize>,
+    pub made: Made,
+}
+/// What the code for a lambda or a method reference needs.
+pub struct Made {
+    /// Its type with type arguments.
+    pub to: Ty,
+    /// The class of its objects, or `NONE`.
+    pub class: u32,
+    /// The name of its method in stack traces, or `NONE`.
+    pub name: u32,
+}
+impl Default for Made {
+    fn default() -> Made {
+        Made {
+            to: ERR,
+            class: NONE,
+            name: NONE,
+        }
+    }
 }
 /// A lambda or method reference that waits for the types of its parameters.
 pub struct Wait {
@@ -43,9 +62,28 @@ pub struct Wait {
     call: usize,
 }
 
+impl Lambda {
+    /// One of the library, which is checked.
+    pub fn stored(node: usize, to: Ty, name: u32) -> Lambda {
+        Lambda {
+            node,
+            typed: None,
+            nothing: false,
+            value: false,
+            neither: false,
+            ends: false,
+            checked: true,
+            misfit: false,
+            env: None,
+            results: Vec::new(),
+            made: Made { to, class: NONE, name },
+        }
+    }
+}
+
 impl Checker<'_, '_> {
     /// The `Params` or `Param` of a lambda, and its body.
-    fn lambda_parts(&self, n: usize) -> (usize, usize) {
+    pub fn lambda_parts(&self, n: usize) -> (usize, usize) {
         (self.p.tree.before(n - 1) - 1, n - 1)
     }
     /// The nodes of its parameters.
@@ -170,6 +208,12 @@ impl Checker<'_, '_> {
         let on = if wild { self.generic(class, &args) } else { t };
         Some(self.seen_method(m, on))
     }
+    /// The method that a lambda or reference with a type stands for.
+    pub fn stands_for(&mut self, n: usize) -> Option<Seen> {
+        let typed = self.lambda_at(n).and_then(|id| self.lambdas[id].typed);
+        let to = self.function_of(n).to;
+        self.function(to, typed)
+    }
     /// The same, if the lambda has as many parameters.
     fn function_for(&mut self, id: usize, t: Ty) -> Option<Seen> {
         let count = self.lambda_params(self.lambdas[id].node).len();
@@ -212,6 +256,7 @@ impl Checker<'_, '_> {
             misfit: false,
             env: if typed.is_none() { Some(self.env.clone()) } else { None },
             results: Vec::new(),
+            made: Made::default(),
         });
         if let Some((from, to)) = typed {
             let types = self.params[from..to].to_vec();

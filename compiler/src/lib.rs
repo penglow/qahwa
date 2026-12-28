@@ -7,6 +7,7 @@ extern crate alloc;
 extern crate std;
 
 mod check;
+mod closures;
 mod declare;
 mod emit;
 mod errors;
@@ -14,6 +15,7 @@ mod exceptions;
 mod expr;
 mod flow;
 mod fold;
+mod functions;
 mod generic;
 mod infer;
 mod lambda;
@@ -78,9 +80,6 @@ pub fn compile_with(files: &[File], library: usize, stored: &'static [u8], check
     }
     let mut c = Checker::new(&mut p, library, stored);
     done("check");
-    if !check_only && let Some(n) = c.lambdas.first().map(|l| l.node).or(c.refs.first().map(|r| r.node)) {
-        c.todo("lambdas", n);
-    }
     let mut todo = c.unsupported;
     if c.p.errors.is_empty() && todo.is_none() && !check_only {
         if library < files.len() {

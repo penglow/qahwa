@@ -4,6 +4,7 @@
 //! A method of an object is only needed if some call can reach it on a class that is created. Both lists
 //! grow together until nothing changes.
 use crate::check::*;
+use crate::closures::Closure;
 use crate::fold::*;
 use crate::literal::Value;
 use crate::names::Names;
@@ -105,6 +106,9 @@ pub struct Links {
     pub wide: Vec<bool>,
     /// The methods that `javac` adds: the number of each, and the method that it calls.
     pub bridges: Vec<(u32, u32)>,
+    /// The lambdas and references, and the names of their methods in stack traces, or `NONE`.
+    pub closures: Vec<Closure>,
+    pub names: Vec<u32>,
     keys: Names,
     reach: Vec<Reach>,
     /// The table: methods, or `NONE` where no call looks.
@@ -126,6 +130,13 @@ pub struct Links {
 impl Links {
     fn key(method: u32, class: u32) -> [u8; 8] {
         ((method as u64) << 32 | class as u64).to_le_bytes()
+    }
+    /// The lambda or reference whose code the method `m` is, and the one whose objects are of the class `own`.
+    pub fn closure(&self, m: u32) -> Option<usize> {
+        self.closures.binary_search_by_key(&m, |c| c.m).ok()
+    }
+    pub fn of_closure(&self, own: u32) -> Option<usize> {
+        self.closures.binary_search_by_key(&own, |c| c.own).ok()
     }
     /// What a call of `method` on a value of `class` can reach.
     pub fn reached(&mut self, method: u32, class: u32) -> Option<&Reach> {
@@ -338,10 +349,10 @@ impl Checker<'_, '_> {
     }
 }
 
-struct Linker<'c, 'p, 'a> {
-    c: &'c mut Checker<'p, 'a>,
-    l: Links,
-    seen: Vec<bool>,
+pub struct Linker<'c, 'p, 'a> {
+    pub c: &'c mut Checker<'p, 'a>,
+    pub l: Links,
+    pub seen: Vec<bool>,
     /// The types of which objects are created.
     created: Vec<Ty>,
     /// The methods called on objects, with the class of the value.
@@ -351,7 +362,7 @@ struct Linker<'c, 'p, 'a> {
     /// The types of arrays and values that are put together.
     stores: Vec<(Ty, Ty)>,
     /// The class whose code is read.
-    class: u32,
+    pub class: u32,
     /// The newest call in the program itself.
     at: usize,
 }
@@ -491,6 +502,9 @@ impl Linker<'_, '_, '_> {
             self.cast(self.c.methods[to as usize].ret, self.c.methods[m as usize].ret);
             return self.method(to);
         }
+        if let Some(k) = self.l.closure(m) {
+            return self.closure_code(k);
+        }
         self.c.method(m);
         let x = &self.c.methods[m as usize];
         let (class, body, init, call, sup) = (x.class, x.body, x.name == self.c.words.init, x.call, x.sup);
@@ -593,7 +607,7 @@ impl Linker<'_, '_, '_> {
                 })
             })
     }
-    fn method(&mut self, m: u32) {
+    pub fn method(&mut self, m: u32) {
         let x = &self.c.methods[m as usize];
         if self.l.method[m as usize] != NONE || x.flags & ABS != 0 {
             return;
@@ -614,7 +628,7 @@ impl Linker<'_, '_, '_> {
         self.l.method[m as usize] = self.l.funcs.len() as u32;
         self.l.funcs.push(Func::Method(m));
     }
-    fn create(&mut self, m: u32) {
+    pub fn create(&mut self, m: u32) {
         if self.l.direct[m as usize] {
             return;
         }
@@ -638,7 +652,7 @@ impl Linker<'_, '_, '_> {
         }
     }
     /// There are objects of this type.
-    fn created(&mut self, t: Ty) {
+    pub fn created(&mut self, t: Ty) {
         if self.created.contains(&t) {
             return;
         }
@@ -661,7 +675,12 @@ impl Linker<'_, '_, '_> {
     /// The method that a call of `m` on an object of exactly this class runs first. If the one of the class
     /// has another result type, that is a method which `javac` adds; stack traces show it.
     fn landing(&mut self, class: u32, m: u32) -> u32 {
-        let to = self.c.chosen(class, m, true);
+        let mut to = self.c.chosen(class, m, true);
+        if let Some(k) = self.l.of_closure(class)
+            && (to == NONE || self.c.methods[to as usize].flags & ABS != 0)
+        {
+            to = self.l.closures[k].m
+        }
         if to == NONE {
             return NONE;
         }
@@ -708,7 +727,7 @@ impl Linker<'_, '_, '_> {
         self.l.bridges.push((id, to));
         id
     }
-    fn call(&mut self, m: u32, class: u32) {
+    pub fn call(&mut self, m: u32, class: u32) {
         let id = self.l.keys.id(Links::key(m, class)) as usize;
         if id == self.calls.len() {
             self.calls.push((m, class));
@@ -726,7 +745,7 @@ impl Linker<'_, '_, '_> {
         }
         m
     }
-    fn need(&mut self, n: Need) {
+    pub fn need(&mut self, n: Need) {
         if self.l.needs[n as usize] == NONE {
             let (class, name) = NEEDS[n as usize];
             self.l.needs[n as usize] = self.library(class, name);
@@ -765,7 +784,7 @@ impl Linker<'_, '_, '_> {
     }
     /// A class whose initializers run when it is first used, after those of its superclass and of the
     /// interfaces with default methods. Returns whether there is anything to run.
-    fn use_class(&mut self, class: u32) -> bool {
+    pub fn use_class(&mut self, class: u32) -> bool {
         if core::mem::replace(&mut self.seen[class as usize], true) {
             return self.l.first[class as usize] != NONE;
         }
@@ -790,7 +809,7 @@ impl Linker<'_, '_, '_> {
         before || code
     }
     /// A value of the type `from` is checked to be a `to`.
-    fn cast(&mut self, from: Ty, to: Ty) {
+    pub fn cast(&mut self, from: Ty, to: Ty) {
         if !self.c.is_a(from, to) {
             self.need(Need::Cast);
             self.test(to)
@@ -802,7 +821,7 @@ impl Linker<'_, '_, '_> {
         }
     }
     /// An array of the type `t` whose first `dims` sizes are given.
-    fn array(&mut self, t: Ty, dims: u32) {
+    pub fn array(&mut self, t: Ty, dims: u32) {
         let mut inner = t;
         for d in (1..=dims).rev() {
             self.created(inner);
@@ -817,8 +836,8 @@ impl Linker<'_, '_, '_> {
             self.stores.push((array, value))
         }
     }
-    fn scan(&mut self, root: usize) {
-        for n in self.c.code_in(root) {
+    pub fn scan(&mut self, root: usize) {
+        for n in self.c.code_of(root) {
             if self.c.marks[n] & BOX != 0 {
                 self.boxing(self.c.ty[n])
             }
@@ -860,6 +879,7 @@ impl Linker<'_, '_, '_> {
                         self.object(n - 1)
                     }
                 }
+                Lambda | MethodRef | NewRef if s != NONE => self.closure(n),
                 Throw => self.object(n - 1),
                 Resource if s != NONE => {
                     let class = self.c.methods[s as usize].class;
@@ -896,11 +916,14 @@ impl Linker<'_, '_, '_> {
                 }
                 ArrayInit => self.created(self.c.ty[n]),
                 InstanceOf => self.test(self.c.ty[n - 1]),
-                Cast if self.c.ty[n - 1] >= T_NULL && !is_box(self.c.ty[n - 1]) && !self.c.is_a(self.c.ty[n - 1], self.c.ty[n]) => {
-                    for t in self.c.cast_types(n) {
-                        self.cast(self.c.ty[n - 1], t)
+                Cast if self.c.ty[n - 1] >= T_NULL && !is_box(self.c.ty[n - 1]) && !self.c.is_function(n - 1) => {
+                    let mut from = self.c.ty[n - 1];
+                    let mut types = self.c.cast_types(n);
+                    types.push(boxed(self.c.kept(n)));
+                    for to in types {
+                        self.cast(from, to);
+                        from = to
                     }
-                    self.cast(self.c.ty[n - 1], boxed(self.c.ty[n]));
                     if primitive(self.c.ty[n]) {
                         self.object(n - 1)
                     }
@@ -946,7 +969,7 @@ impl Linker<'_, '_, '_> {
         }
     }
     /// Something of the type `t`, or of its box, goes into a box.
-    fn boxing(&mut self, t: Ty) {
+    pub fn boxing(&mut self, t: Ty) {
         let m = self.c.boxing(boxed(t));
         if m != NONE {
             self.use_class(self.c.methods[m as usize].class);
@@ -954,7 +977,7 @@ impl Linker<'_, '_, '_> {
         }
     }
     /// Something is done with this value that fails if it is null.
-    fn object(&mut self, n: usize) {
+    pub fn object(&mut self, n: usize) {
         if !self.c.never_null(n) {
             self.need(Need::None)
         }

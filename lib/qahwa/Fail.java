@@ -40,10 +40,11 @@ class Fail {
         throw new StackOverflowError();
     }
 
-    // Both are texts in memory; the second can be 0. Both are 0 for the check of `requireNonNull`.
+    // Both are texts in memory; the second can be 0. Both are 0 for the check of `requireNonNull`,
+    // and the first is 1 if there is no message.
     static void none(int action, int reason) {
         if (action == 0) raise(new NullPointerException(), "java.util.Objects.requireNonNull(Objects.java:220)");
-        String m = String.at(action);
+        String m = action == 1 ? null : String.at(action);
         raise(new NullPointerException(reason == 0 ? m : Text.join(m, String.at(reason))), "");
     }
 

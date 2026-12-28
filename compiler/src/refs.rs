@@ -8,6 +8,7 @@ use crate::declare::Named;
 use crate::errors::Error as E;
 use crate::fold::*;
 use crate::generic::EXTENDS;
+use crate::lambda::Made;
 use crate::resolve::{Fits, Given, Pick, Place, Seen};
 use crate::tree::*;
 use alloc::vec::Vec;
@@ -31,6 +32,10 @@ pub struct Ref {
     /// The method, once it is known, and whether the first parameter is the object it is called on, and whether the
     /// last ones go into an array.
     pub found: Option<(Seen, bool, bool)>,
+    /// What the method gives, and the type of the array for the last arguments.
+    pub gives: Ty,
+    pub list: Ty,
+    pub made: Made,
 }
 
 impl Checker<'_, '_> {
@@ -106,6 +111,9 @@ impl Checker<'_, '_> {
             all,
             exact,
             found: None,
+            gives: ERR,
+            list: ERR,
+            made: Made::default(),
         });
         T_MIXED
     }
@@ -206,6 +214,9 @@ impl Checker<'_, '_> {
             }
         }
         self.refs[id].found = Some((s, unbound, spread));
+        if spread {
+            self.refs[id].list = self.params[s.asks.1 - 1]
+        }
         if f.ret == T_VOID {
             return true;
         }
@@ -218,6 +229,7 @@ impl Checker<'_, '_> {
             ret = self.generic(self.base(ret), &[below])
         }
         let ret = self.capture(ret);
+        self.refs[id].gives = ret;
         ret != T_VOID && self.agrees(ret, f.ret) != Fits::No
     }
     /// Gives a reference its type, or lets it wait. Returns false after an error.
