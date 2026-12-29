@@ -170,7 +170,13 @@ public interface Stream<T> extends BaseStream<T, Stream<T>> {
     }
     default <R, A> R collect(Collector<? super T, A, R> collector) {
         Objects.requireNonNull(collector);
-        Object box = collected(this, collector.supplier(), collector.accumulator());
+        Supplier<?> supplier = collector.supplier();
+        BiConsumer<?, ?> accumulator = collector.accumulator();
+        // Here all elements go into one container, but a collector of the program can notice the questions.
+        collector.combiner();
+        ((Pipe<?, ?>) this).check();
+        collector.characteristics();
+        Object box = collected(this, supplier, accumulator);
         return CollectorImpl.finish(collector, box);
     }
     private static Object collected(Object stream, Supplier<?> supplier, BiConsumer<?, ?> accumulator) {

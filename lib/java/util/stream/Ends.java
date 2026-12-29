@@ -190,24 +190,41 @@ class Ends {
             if (!found) accept(Double.valueOf(x));
         }
     }
-    // An array of the right size from the start if the size is known.
-    static class ToArray extends End {
-        final IntFunction<?> maker;
-        final int known;
-        Object[] array;
+    // An array of the right size from the start if the size is known. A source can be wrong about it.
+    abstract static class Fill extends End {
+        // Below 0 if nobody knows.
+        int known;
         int size;
 
+        Fill(long known) {
+            this.known = (int) Math.min(known, Integer.MAX_VALUE);
+        }
+        void begin(long n) {
+            if (known >= 0 && n != known) throw new IllegalStateException("Begin size " + n + " is not equal to fixed size " + known);
+        }
+        void end() {
+            if (known >= 0 && size < known) throw new IllegalStateException("End size " + size + " is less than fixed size " + known);
+        }
+        void full() {
+            if (known >= 0) throw new IllegalStateException("Accept exceeded fixed size of " + known);
+        }
+    }
+    static class ToArray extends Fill {
+        final IntFunction<?> maker;
+        Object[] array;
+
         ToArray(IntFunction<?> maker, long known) {
+            super(known);
             this.maker = maker;
-            this.known = (int) known;
             array = known < 0 ? new Object[16] : (Object[]) maker.apply(this.known);
         }
         void begin(long n) {
-            if (known >= 0 && n != array.length) throw new IllegalStateException("Begin size " + n + " is not equal to fixed size " + array.length);
+            if (known >= 0) known = array.length;
+            super.begin(n);
         }
         public void accept(Object x) {
             if (size == array.length) {
-                if (known >= 0) throw new IllegalStateException("Accept exceeded fixed size of " + array.length);
+                full();
                 array = Copy.part(array, 0, size, size * 2);
             }
             array[size++] = x;
@@ -220,45 +237,54 @@ class Ends {
             return all;
         }
     }
-    static class ToInts extends End {
+    static class ToInts extends Fill {
         int[] a;
-        int size;
 
-        ToInts(long known) {
-            a = new int[known < 0 ? 16 : (int) known];
+        ToInts(long n) {
+            super(n);
+            a = new int[known < 0 ? 16 : known];
         }
         public void accept(int x) {
-            if (size == a.length) a = Arrays.copyOf(a, size * 2);
+            if (size == a.length) {
+                full();
+                a = Arrays.copyOf(a, size * 2);
+            }
             a[size++] = x;
         }
         int[] all() {
             return size == a.length ? a : Arrays.copyOf(a, size);
         }
     }
-    static class ToLongs extends End {
+    static class ToLongs extends Fill {
         long[] a;
-        int size;
 
-        ToLongs(long known) {
-            a = new long[known < 0 ? 16 : (int) known];
+        ToLongs(long n) {
+            super(n);
+            a = new long[known < 0 ? 16 : known];
         }
         public void accept(long x) {
-            if (size == a.length) a = Arrays.copyOf(a, size * 2);
+            if (size == a.length) {
+                full();
+                a = Arrays.copyOf(a, size * 2);
+            }
             a[size++] = x;
         }
         long[] all() {
             return size == a.length ? a : Arrays.copyOf(a, size);
         }
     }
-    static class ToDoubles extends End {
+    static class ToDoubles extends Fill {
         double[] a;
-        int size;
 
-        ToDoubles(long known) {
-            a = new double[known < 0 ? 16 : (int) known];
+        ToDoubles(long n) {
+            super(n);
+            a = new double[known < 0 ? 16 : known];
         }
         public void accept(double x) {
-            if (size == a.length) a = Arrays.copyOf(a, size * 2);
+            if (size == a.length) {
+                full();
+                a = Arrays.copyOf(a, size * 2);
+            }
             a[size++] = x;
         }
         double[] all() {

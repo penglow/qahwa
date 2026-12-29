@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 144 bytes
+java.lang.IllegalStateException: End size 2 is less than fixed size 3
+java.lang.IllegalStateException: End size 2 is less than fixed size 3
+2
+3
+stderr: 0 bytes

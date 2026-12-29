@@ -23,12 +23,15 @@ public final class Spliterators {
         Iterator<? extends T> it;
         long size;
         final int characteristics;
+        // Does the size go down? It does in the JDK's lists and queues.
+        final boolean counts;
 
         Steps(Collection<? extends T> c, Iterator<? extends T> it, long size, int characteristics) {
             this.c = c;
             this.it = it;
             this.size = size;
             this.characteristics = characteristics;
+            counts = c instanceof List && c instanceof RandomAccess || c instanceof LinkedList || c instanceof ArrayDeque || c instanceof PriorityQueue;
         }
         private void ensure() {
             if (it == null) {
@@ -40,6 +43,7 @@ public final class Spliterators {
             if (action == null) Fail.nothing(null);
             ensure();
             if (!it.hasNext()) return false;
+            if (counts) size--;
             action.accept((T) it.next());
             return true;
         }
@@ -60,7 +64,8 @@ public final class Spliterators {
         }
         public void forEachRemaining(Consumer<? super T> action) {
             ensure();
-            ((Iterator<Object>) it).forEachRemaining((Consumer<Object>) action);
+            if (counts) size = 0;
+            Source.each(it, action);
         }
     }
 

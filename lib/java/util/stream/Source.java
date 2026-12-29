@@ -20,6 +20,12 @@ abstract class Source {
         while (one(to)) { }
     }
 
+    // A step of a stream is a function for numbers, too, and an iterator of numbers would take it for that.
+    static void each(Iterator<?> it, Consumer<?> to) {
+        Consumer<Object> f = (Consumer<Object>) to;
+        ((Iterator<Object>) it).forEachRemaining(it instanceof PrimitiveIterator && to instanceof Sink ? x -> f.accept(x) : f);
+    }
+
     static void check(int from, int to, int size) {
         if (from > to) throw new ArrayIndexOutOfBoundsException("origin(" + from + ") > fence(" + to + ")");
         if (from < 0 || to > size) throw new ArrayIndexOutOfBoundsException(from < 0 ? from : to);
@@ -57,7 +63,7 @@ abstract class Source {
             return true;
         }
         void all(Sink to) {
-            ((Iterator<Object>) it).forEachRemaining(to);
+            each(it, to);
         }
     }
     // The one element of an immutable list.
@@ -122,14 +128,18 @@ abstract class Source {
     // A list that is fast at any place.
     static class Places extends Source {
         final List<?> list;
-        int at, to;
+        // One that can tell about changes.
+        final AbstractList<?> known;
+        int at, to, expected;
 
         Places(List<?> list) {
             this.list = list;
+            known = list instanceof AbstractList ? (AbstractList<?>) list : null;
             flags = Pipe.SIZED;
         }
         void snapshot() {
             to = list.size();
+            if (known != null) expected = known.modCount;
         }
         long size() {
             return to - at;
@@ -137,7 +147,15 @@ abstract class Source {
         boolean one(Sink s) {
             if (at >= to) return false;
             s.accept(list.get(at++));
+            changed();
             return true;
+        }
+        void all(Sink s) {
+            while (at < to) s.accept(list.get(at++));
+            changed();
+        }
+        private void changed() {
+            if (known != null && known.modCount != expected) Fail.changed();
         }
     }
     static class Array extends Source {
@@ -302,17 +320,20 @@ abstract class Source {
     }
     static class Chars extends Source {
         final CharSequence text;
-        int at;
+        int at, to;
 
         Chars(CharSequence text) {
             this.text = text;
             flags = Pipe.SIZED;
         }
+        void snapshot() {
+            to = text.length();
+        }
         long size() {
-            return text.length() - at;
+            return to - at;
         }
         boolean one(Sink s) {
-            if (at >= text.length()) return false;
+            if (at >= to) return false;
             s.accept((int) text.charAt(at++));
             return true;
         }
@@ -447,10 +468,15 @@ abstract class Source {
             flags = a.flags & b.flags & Pipe.SIZED;
             parallel = a.source.parallel || b.source.parallel;
             closer = Pipe.both(() -> a.close(), () -> b.close());
+            snapshot(false);
         }
         void snapshot() {
-            a.source.snapshot();
-            b.source.snapshot();
+            snapshot(true);
+        }
+        // The JDK asks all sources but a spliterator already here.
+        private void snapshot(boolean later) {
+            if (a.source instanceof StreamSupport.FromSpliterator == later) a.source.snapshot();
+            if (b.source instanceof StreamSupport.FromSpliterator == later) b.source.snapshot();
         }
         long size() {
             return a.size() + b.size();

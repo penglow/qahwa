@@ -826,6 +826,9 @@ public final class Collections {
         public Stream<E> stream() {
             return (Stream<E>) (Object) c.stream();
         }
+        public Spliterator<E> spliterator() {
+            return (Spliterator<E>) (Object) c.spliterator();
+        }
         public boolean removeIf(Predicate<? super E> filter) {
             Fail.unsupported(null); //@1122
             return false;
@@ -1079,6 +1082,13 @@ public final class Collections {
         public void forEach(Consumer<? super Map.Entry<K, V>> action) {
             Objects.requireNonNull(action); //@1787
             c.forEach(entryConsumer(action)); //@1788
+        }
+        public Stream<Map.Entry<K, V>> stream() {
+            Function<Object, Object> wrap = e -> new UnmodifiableMap$UnmodifiableEntrySet$UnmodifiableEntry<K, V>((Map.Entry<K, V>) e);
+            return (Stream<Map.Entry<K, V>>) (Object) ((Stream<Object>) (Object) c.stream()).<Object>map(wrap);
+        }
+        public Spliterator<Map.Entry<K, V>> spliterator() {
+            return Spliterators.spliterator(this, Spliterator.DISTINCT);
         }
         static <K, V> Consumer<Map.Entry<K, V>> entryConsumer(Consumer<? super Map.Entry<K, V>> action) {
             return e -> action.accept(new UnmodifiableMap$UnmodifiableEntrySet$UnmodifiableEntry<K, V>(e)); //@1783

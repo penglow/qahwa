@@ -316,6 +316,10 @@ class Steps {
             down.accept(x);
         }
     }
+    static int places(long n) {
+        if (n >= Integer.MAX_VALUE - 8) Fail.argument("Stream size exceeds max array size");
+        return (int) n;
+    }
     static class Sorted extends Sink {
         final Comparator<Object> order;
         final boolean sized;
@@ -330,7 +334,7 @@ class Steps {
         void begin(long n) {
             if (sized) {
                 all = null;
-                array = new Object[(int) n];
+                array = new Object[places(n)];
                 size = 0;
             } else {
                 array = null;
@@ -376,7 +380,7 @@ class Steps {
             this.kind = kind;
         }
         void begin(long n) {
-            all = new long[n > 0 && n < 1 << 20 ? (int) n : 16];
+            all = new long[places(n) > 0 && n < 1 << 20 ? (int) n : 16];
         }
         boolean cancelled() {
             return false;

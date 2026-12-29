@@ -1,0 +1,5 @@
+javac: ok
+exit: 0
+stdout: 44 bytes
+java.lang.UnsupportedOperationException: no
+stderr: 0 bytes
