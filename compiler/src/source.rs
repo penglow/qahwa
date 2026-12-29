@@ -102,6 +102,7 @@ impl<'a> Program<'a> {
         let first = self.toks.len();
         let mut map = Vec::new();
         let mut error = None;
+        let mut extra = None;
         if too_large {
             error = Some((Error::TooLarge, start as u32));
         } else {
@@ -147,10 +148,11 @@ impl<'a> Program<'a> {
             // The parser may stop before the place where the lexer gave up, which can be a number.
             let last = self.toks.pos(eof.max(1) - 1) as usize;
             let bad = eof > first && lex::token_end(&self.src, last, self.toks.kind(eof - 1)) == last && !matches!(error, Some((Error::OctalDigit, _)));
-            if let Some((e, p, at)) = parse::parse(&self.src, &mut self.toks, &mut self.tree, first, eof)
+            if let Some((e, p, at, invalid_yield)) = parse::parse(&self.src, &mut self.toks, &mut self.tree, first, eof)
                 && error.is_none_or(|x| at < eof - usize::from(bad) && p < x.1)
             {
                 error = Some((e, p));
+                extra = invalid_yield.map(|pos| (Error::InvalidYield, pos));
             }
             if let Some((e, p)) = literal::read(&self.src, &mut self.toks, &self.tree, nodes, &mut self.values)
                 && error.is_none_or(|x| p < x.1)
@@ -165,6 +167,7 @@ impl<'a> Program<'a> {
             map,
         });
         self.errors.extend(error);
+        self.errors.extend(extra);
     }
 
     /// Index of the file that holds a position.

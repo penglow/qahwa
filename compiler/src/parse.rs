@@ -75,6 +75,7 @@ struct P<'a> {
     eof: usize,
     depth: u32,
     err: Option<(E, u32, usize)>,
+    invalid_yield: Option<u32>,
     /// First token of the current expression statement.
     start: usize,
     /// Name of the class whose body is being read; only its constructors have no result type.
@@ -92,8 +93,8 @@ struct P<'a> {
 }
 
 /// Parses the file whose tokens start at `first` and end at the end-of-file token `eof`. The tree gets one
-/// more `Unit`. The error, if any, is the first one, with its position, and the token that was read last.
-pub fn parse(src: &[u8], t: &mut Toks, b: &mut Tree, first: usize, eof: usize) -> Option<(E, u32, usize)> {
+/// more `Unit`. The error, if any, is the first one, with its position, the last token read and the position of a trailing invalid yield diagnostic.
+pub fn parse(src: &[u8], t: &mut Toks, b: &mut Tree, first: usize, eof: usize) -> Option<(E, u32, usize, Option<u32>)> {
     let k = t.kind(first);
     let mut p = P {
         src,
@@ -105,6 +106,7 @@ pub fn parse(src: &[u8], t: &mut Toks, b: &mut Tree, first: usize, eof: usize) -
         eof,
         depth: 0,
         err: None,
+        invalid_yield: None,
         start: 0,
         class: u32::MAX,
         label: false,
@@ -115,7 +117,7 @@ pub fn parse(src: &[u8], t: &mut Toks, b: &mut Tree, first: usize, eof: usize) -
         marks: Vec::new(),
     };
     p.unit();
-    p.err
+    p.err.map(|(e, pos, at)| (e, pos, at, p.invalid_yield))
 }
 
 impl P<'_> {
@@ -1245,6 +1247,7 @@ impl P<'_> {
                 COMMA => comma |= open == 1 && !types,
                 LT => types = true,
                 GT => types = false,
+                SEMI if open == 1 && comma => return true,
                 EOF => return false,
                 _ => {}
             }
@@ -1370,7 +1373,14 @@ impl P<'_> {
                     self.inner();
                     self.node(Label, t, m);
                 } else if self.word(W_YIELD) && self.yield_call() {
-                    self.fail(E::InvalidYield)
+                    let at = self.t.pos(t);
+                    self.bump();
+                    self.args();
+                    if self.err.is_some() {
+                        self.invalid_yield = Some(at)
+                    } else {
+                        self.stop(E::InvalidYield, at)
+                    }
                 } else if self.yield_ahead() {
                     self.bump();
                     self.expr();
