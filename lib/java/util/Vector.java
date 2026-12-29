@@ -340,6 +340,13 @@ public class Vector<E> extends AbstractList<E> implements List<E>, RandomAccess,
         public boolean hasNext() {
             return cursor != v.elementCount;
         }
+        public void forEachRemaining(Consumer<? super E> action) {
+            Objects.requireNonNull(action);
+            int n = v.elementCount;
+            if (cursor >= n) return;
+            while (cursor < n && v.modCount == expected) action.accept(next());
+            checkForComodification();
+        }
         final void checkForComodification() {
             if (v.modCount != expected) Fail.changed(); //@1292
         }
