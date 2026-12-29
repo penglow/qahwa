@@ -170,9 +170,7 @@ public final class Collectors {
         Function<Object, Object> df = fn(down.finisher());
         Objects.requireNonNull(finisher);
         Function<Object, Object> after = fn(finisher);
-        HashSet<Collector.Characteristics> more = new HashSet<Collector.Characteristics>(ch);
-        more.remove(Collector.Characteristics.IDENTITY_FINISH);
-        return (Collector<T, A, RR>) (Collector) collect(ds, da, dc, a -> after.apply(df.apply(a)), chars(more));
+        return (Collector<T, A, RR>) (Collector) collect(ds, da, dc, a -> after.apply(df.apply(a)), CollectorImpl.Traits.rest(ch, ch));
     }
     public static <T, R1, R2, R> Collector<T, ?, R> teeing(Collector<? super T, ?, R1> downstream1, Collector<? super T, ?, R2> downstream2, BiFunction<? super R1, ? super R2, R> merger) {
         Objects.requireNonNull(downstream1, "downstream1");
@@ -183,9 +181,7 @@ public final class Collectors {
         BiConsumer<Object, Object> a1 = bc(d1.accumulator()), a2 = bc(d2.accumulator());
         BinaryOperator<Object> c1 = op(d1.combiner()), c2 = op(d2.combiner());
         Function<Object, Object> f1 = fn(d1.finisher()), f2 = fn(d2.finisher());
-        Set<Collector.Characteristics> both = new HashSet<Collector.Characteristics>(d1.characteristics());
-        both.retainAll(d2.characteristics());
-        both.remove(Collector.Characteristics.IDENTITY_FINISH);
+        Collector.Characteristics[] both = CollectorImpl.Traits.rest(d1.characteristics(), d2.characteristics());
         final BiFunction<Object, Object, Object> merge = (BiFunction<Object, Object, Object>) (Object) merger;
         return (Collector<T, ?, R>) (Collector) collect(() -> new Pair(s1.get(), s2.get()), (p, t) -> {
             Pair x = (Pair) p;
@@ -199,7 +195,7 @@ public final class Collectors {
         }, p -> {
             Pair x = (Pair) p;
             return merge.apply(f1.apply(x.a), f2.apply(x.b));
-        }, chars(both));
+        }, both);
     }
     public static <T> Collector<T, ?, Long> counting() { return (Collector<T, ?, Long>) (Collector) collect(() -> new long[1], (a, t) -> { ((long[]) a)[0]++; }, (a, b) -> { ((long[]) a)[0] += ((long[]) b)[0]; return a; }, a -> Long.valueOf(((long[]) a)[0])); }
     public static <T> Collector<T, ?, Integer> summingInt(ToIntFunction<? super T> f) {

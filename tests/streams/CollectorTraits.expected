@@ -1,0 +1,21 @@
+javac: ok
+exit: 0
+stdout: 511 bytes
+list [IDENTITY_FINISH] 1 true false
+set [UNORDERED, IDENTITY_FINISH] 2 true false
+joining [] 0 false false
+then [UNORDERED] 1 false false
+teeing [UNORDERED] 1 false false
+teeing 2 [] 0 false false
+all [CONCURRENT, UNORDERED, IDENTITY_FINISH] 3 true false
+mapping [UNORDERED, IDENTITY_FINISH] 2 true false
+grouping [IDENTITY_FINISH] 1 true false
+counting [] 0 false false
+skips [IDENTITY_FINISH] 1 true false
+[1, 2] the finisher is not called
+[2, 3]
+{1=[1], 2=[2]}
+each UNORDERED
+each IDENTITY_FINISH
+fixed null
+stderr: 0 bytes

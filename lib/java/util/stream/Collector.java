@@ -17,13 +17,15 @@ public interface Collector<T, A, R> {
 
     // An enum when the compiler has them.
     static final class Characteristics {
-        public static final Characteristics CONCURRENT = new Characteristics("CONCURRENT");
-        public static final Characteristics UNORDERED = new Characteristics("UNORDERED");
-        public static final Characteristics IDENTITY_FINISH = new Characteristics("IDENTITY_FINISH");
+        public static final Characteristics CONCURRENT = new Characteristics("CONCURRENT", 1);
+        public static final Characteristics UNORDERED = new Characteristics("UNORDERED", 2);
+        public static final Characteristics IDENTITY_FINISH = new Characteristics("IDENTITY_FINISH", 4);
         private final String name;
+        final int bit;
 
-        private Characteristics(String name) {
+        private Characteristics(String name, int bit) {
             this.name = name;
+            this.bit = bit;
         }
         public String toString() {
             return name;
