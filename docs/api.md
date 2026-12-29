@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 203 classes, 2167 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 209 classes, 2301 members.
 
 ## java.io
 
@@ -1530,8 +1530,12 @@ static <T> void parallelPrefix(T[], int, int, BinaryOperator<T>)
 static <T> void setAll(T[], IntFunction<? extends T>)
 static <T> void sort(T[], Comparator<? super T>)
 static <T> void sort(T[], int, int, Comparator<? super T>)
+static DoubleStream stream(double[])
+static DoubleStream stream(double[], int, int)
 static IntStream stream(int[])
 static IntStream stream(int[], int, int)
+static LongStream stream(long[])
+static LongStream stream(long[], int, int)
 static String deepToString(Object[])
 static String toString(Object[])
 static String toString(boolean[])
@@ -1639,7 +1643,7 @@ static void sort(short[])
 static void sort(short[], int, int)
 ```
 
-Not there yet: `compare` (20), `compareUnsigned` (8), `equals` (11), `mismatch` (20), `parallelSetAll` (4), `parallelSort` (18), `spliterator` (8), `stream` (4)
+Not there yet: `compare` (20), `compareUnsigned` (8), `equals` (11), `mismatch` (20), `parallelSetAll` (4), `parallelSort` (18), `spliterator` (8)
 
 ### Collection
 
@@ -2354,6 +2358,7 @@ Not there yet: `stream`
 
 ```java
 <X extends Throwable> double orElseThrow(Supplier<? extends X>)
+DoubleStream stream()
 String toString()
 boolean equals(Object)
 boolean isEmpty()
@@ -2369,12 +2374,11 @@ void ifPresent(DoubleConsumer)
 void ifPresentOrElse(DoubleConsumer, Runnable)
 ```
 
-Not there yet: `stream`
-
 ### OptionalInt
 
 ```java
 <X extends Throwable> int orElseThrow(Supplier<? extends X>)
+IntStream stream()
 String toString()
 boolean equals(Object)
 boolean isEmpty()
@@ -2390,12 +2394,11 @@ void ifPresent(IntConsumer)
 void ifPresentOrElse(IntConsumer, Runnable)
 ```
 
-Not there yet: `stream`
-
 ### OptionalLong
 
 ```java
 <X extends Throwable> long orElseThrow(Supplier<? extends X>)
+LongStream stream()
 String toString()
 boolean equals(Object)
 boolean isEmpty()
@@ -2410,8 +2413,6 @@ static OptionalLong of(long)
 void ifPresent(LongConsumer)
 void ifPresentOrElse(LongConsumer, Runnable)
 ```
-
-Not there yet: `stream`
 
 ### PrimitiveIterator
 
@@ -2488,6 +2489,18 @@ boolean offer(E)
 ### Random
 
 ```java
+DoubleStream doubles()
+DoubleStream doubles(double, double)
+DoubleStream doubles(long)
+DoubleStream doubles(long, double, double)
+IntStream ints()
+IntStream ints(int, int)
+IntStream ints(long)
+IntStream ints(long, int, int)
+LongStream longs()
+LongStream longs(long)
+LongStream longs(long, long)
+LongStream longs(long, long, long)
 Random()
 Random(long)
 boolean nextBoolean()
@@ -2502,7 +2515,7 @@ void nextBytes(byte[])
 void setSeed(long)
 ```
 
-Not there yet: `doubles` (4), `from`, `ints` (4), `longs` (4)
+Not there yet: `from`
 
 ### RandomAccess
 
@@ -3124,6 +3137,18 @@ static <T> UnaryOperator<T> identity()
 ### RandomGenerator
 
 ```java
+DoubleStream doubles()
+DoubleStream doubles(double, double)
+DoubleStream doubles(long)
+DoubleStream doubles(long, double, double)
+IntStream ints()
+IntStream ints(int, int)
+IntStream ints(long)
+IntStream ints(long, int, int)
+LongStream longs()
+LongStream longs(long)
+LongStream longs(long, long)
+LongStream longs(long, long, long)
 boolean nextBoolean()
 double nextDouble()
 double nextDouble(double)
@@ -3141,7 +3166,7 @@ long nextLong(long, long)
 void nextBytes(byte[])
 ```
 
-Not there yet: `doubles` (4), `equiDoubles`, `getDefault`, `ints` (4), `isDeprecated`, `longs` (4), `nextExponential`, `nextGaussian`, `of`
+Not there yet: `equiDoubles`, `getDefault`, `isDeprecated`, `nextExponential`, `nextGaussian`, `of`
 
 ## java.util.stream
 
@@ -3181,11 +3206,75 @@ static final Collector$Characteristics UNORDERED
 
 Not there yet: `valueOf`, `values`
 
+### DoubleStream
+
+```java
+<R> R collect(Supplier<R>, ObjDoubleConsumer<R>, BiConsumer<R, R>)
+<U> Stream<U> mapToObj(DoubleFunction<? extends U>)
+DoubleStream distinct()
+DoubleStream dropWhile(DoublePredicate)
+DoubleStream filter(DoublePredicate)
+DoubleStream flatMap(DoubleFunction<? extends DoubleStream>)
+DoubleStream limit(long)
+DoubleStream map(DoubleUnaryOperator)
+DoubleStream mapMulti(DoubleStream$DoubleMapMultiConsumer)
+DoubleStream peek(DoubleConsumer)
+DoubleStream skip(long)
+DoubleStream sorted()
+DoubleStream takeWhile(DoublePredicate)
+DoubleSummaryStatistics summaryStatistics()
+IntStream mapToInt(DoubleToIntFunction)
+LongStream mapToLong(DoubleToLongFunction)
+OptionalDouble average()
+OptionalDouble findAny()
+OptionalDouble findFirst()
+OptionalDouble max()
+OptionalDouble min()
+OptionalDouble reduce(DoubleBinaryOperator)
+PrimitiveIterator$OfDouble iterator()
+Stream<Double> boxed()
+boolean allMatch(DoublePredicate)
+boolean anyMatch(DoublePredicate)
+boolean noneMatch(DoublePredicate)
+double reduce(double, DoubleBinaryOperator)
+double sum()
+double[] toArray()
+long count()
+static DoubleStream concat(DoubleStream, DoubleStream)
+static DoubleStream empty()
+static DoubleStream generate(DoubleSupplier)
+static DoubleStream iterate(double, DoublePredicate, DoubleUnaryOperator)
+static DoubleStream iterate(double, DoubleUnaryOperator)
+static DoubleStream of(double)
+static DoubleStream of(double...)
+static DoubleStream$Builder builder()
+void forEach(DoubleConsumer)
+void forEachOrdered(DoubleConsumer)
+```
+
+Not there yet: `parallel`, `sequential`, `spliterator`
+
+### DoubleStream.Builder
+
+```java
+DoubleStream build()
+DoubleStream$Builder add(double)
+void accept(double)
+```
+
+### DoubleStream.DoubleMapMultiConsumer
+
+```java
+void accept(double, DoubleConsumer)
+```
+
 ### IntStream
 
 ```java
 <R> R collect(Supplier<R>, ObjIntConsumer<R>, BiConsumer<R, R>)
 <U> Stream<U> mapToObj(IntFunction<? extends U>)
+DoubleStream asDoubleStream()
+DoubleStream mapToDouble(IntToDoubleFunction)
 IntStream distinct()
 IntStream dropWhile(IntPredicate)
 IntStream filter(IntPredicate)
@@ -3198,6 +3287,8 @@ IntStream skip(long)
 IntStream sorted()
 IntStream takeWhile(IntPredicate)
 IntSummaryStatistics summaryStatistics()
+LongStream asLongStream()
+LongStream mapToLong(IntToLongFunction)
 OptionalDouble average()
 OptionalInt findAny()
 OptionalInt findFirst()
@@ -3227,7 +3318,7 @@ void forEach(IntConsumer)
 void forEachOrdered(IntConsumer)
 ```
 
-Not there yet: `asDoubleStream`, `asLongStream`, `mapToDouble`, `mapToLong`, `parallel`, `sequential`, `spliterator`
+Not there yet: `parallel`, `sequential`, `spliterator`
 
 ### IntStream.Builder
 
@@ -3243,6 +3334,71 @@ void accept(int)
 void accept(int, IntConsumer)
 ```
 
+### LongStream
+
+```java
+<R> R collect(Supplier<R>, ObjLongConsumer<R>, BiConsumer<R, R>)
+<U> Stream<U> mapToObj(LongFunction<? extends U>)
+DoubleStream asDoubleStream()
+DoubleStream mapToDouble(LongToDoubleFunction)
+IntStream mapToInt(LongToIntFunction)
+LongStream distinct()
+LongStream dropWhile(LongPredicate)
+LongStream filter(LongPredicate)
+LongStream flatMap(LongFunction<? extends LongStream>)
+LongStream limit(long)
+LongStream map(LongUnaryOperator)
+LongStream mapMulti(LongStream$LongMapMultiConsumer)
+LongStream peek(LongConsumer)
+LongStream skip(long)
+LongStream sorted()
+LongStream takeWhile(LongPredicate)
+LongSummaryStatistics summaryStatistics()
+OptionalDouble average()
+OptionalLong findAny()
+OptionalLong findFirst()
+OptionalLong max()
+OptionalLong min()
+OptionalLong reduce(LongBinaryOperator)
+PrimitiveIterator$OfLong iterator()
+Stream<Long> boxed()
+boolean allMatch(LongPredicate)
+boolean anyMatch(LongPredicate)
+boolean noneMatch(LongPredicate)
+long count()
+long reduce(long, LongBinaryOperator)
+long sum()
+long[] toArray()
+static LongStream concat(LongStream, LongStream)
+static LongStream empty()
+static LongStream generate(LongSupplier)
+static LongStream iterate(long, LongPredicate, LongUnaryOperator)
+static LongStream iterate(long, LongUnaryOperator)
+static LongStream of(long)
+static LongStream of(long...)
+static LongStream range(long, long)
+static LongStream rangeClosed(long, long)
+static LongStream$Builder builder()
+void forEach(LongConsumer)
+void forEachOrdered(LongConsumer)
+```
+
+Not there yet: `parallel`, `sequential`, `spliterator`
+
+### LongStream.Builder
+
+```java
+LongStream build()
+LongStream$Builder add(long)
+void accept(long)
+```
+
+### LongStream.LongMapMultiConsumer
+
+```java
+void accept(long, LongConsumer)
+```
+
 ### Stream
 
 ```java
@@ -3253,10 +3409,16 @@ void accept(int, IntConsumer)
 <R> Stream<R> map(Function<? super T, ? extends R>)
 <R> Stream<R> mapMulti(BiConsumer<? super T, ? super Consumer<R>>)
 <U> U reduce(U, BiFunction<U, ? super T, U>, BinaryOperator<U>)
+DoubleStream flatMapToDouble(Function<? super T, ? extends DoubleStream>)
+DoubleStream mapMultiToDouble(BiConsumer<? super T, ? super DoubleConsumer>)
+DoubleStream mapToDouble(ToDoubleFunction<? super T>)
 IntStream flatMapToInt(Function<? super T, ? extends IntStream>)
 IntStream mapMultiToInt(BiConsumer<? super T, ? super IntConsumer>)
 IntStream mapToInt(ToIntFunction<? super T>)
 List<T> toList()
+LongStream flatMapToLong(Function<? super T, ? extends LongStream>)
+LongStream mapMultiToLong(BiConsumer<? super T, ? super LongConsumer>)
+LongStream mapToLong(ToLongFunction<? super T>)
 Object[] toArray()
 Optional<T> findAny()
 Optional<T> findFirst()
@@ -3290,7 +3452,7 @@ void forEach(Consumer<? super T>)
 void forEachOrdered(Consumer<? super T>)
 ```
 
-Not there yet: `flatMapToDouble`, `flatMapToLong`, `gather`, `mapMultiToDouble`, `mapMultiToLong`, `mapToDouble`, `mapToLong`
+Not there yet: `gather`
 
 ### Stream.Builder
 
