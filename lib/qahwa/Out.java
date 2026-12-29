@@ -79,7 +79,7 @@ class Out {
 
     static void print(String x) {
         String s = Text.of(x);
-        print(s.chars(), 0, s.length);
+        print(s.text(), 0, s.length);
     }
 
     static void print(Chars c, int from, int to) {

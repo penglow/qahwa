@@ -362,7 +362,7 @@ class Pattern {
     }
 
     String[] split(String s, int limit) {
-        string = s.chars();
+        string = s.text();
         length = s.length;
         if (limit == 1) return new String[] { s };
         String[] parts = new String[8];

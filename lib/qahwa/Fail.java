@@ -152,7 +152,7 @@ class Fail {
 
     static void codePoint(int c) {
         String s = Integer.toHexString(c);
-        Chars d = s.chars();
+        Chars d = s.text();
         Chars u = Mem.chars(s.length);
         for (int i = 0; i < s.length; i++) Mem.set(u, i, Mem.get(d, i) >= 'a' ? Mem.get(d, i) - 32 : Mem.get(d, i));
         argument("Not a valid Unicode code point: 0x" + new String(u, s.length));
@@ -186,7 +186,7 @@ class Fail {
 
     // Does the name of a class, or of the elements of an array, belong to the JDK?
     static boolean own(String name) {
-        Chars c = name.chars();
+        Chars c = name.text();
         int i = 0, n = Mem.size(c);
         while (i < n && Mem.get(c, i) == '[') i++;
         if (i > 0 && i == n - 1) return true;

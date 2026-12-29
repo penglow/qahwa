@@ -88,7 +88,7 @@ class Numbers {
 
     static int put(String constant) {
         int n = constant.length;
-        for (int i = 0; i < n; i++) Mem.store8(TEXT + i, Mem.get(constant.chars(), i));
+        for (int i = 0; i < n; i++) Mem.store8(TEXT + i, Mem.get(constant.text(), i));
         return n;
     }
 

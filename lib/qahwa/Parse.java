@@ -49,7 +49,7 @@ class Parse {
             line = radix < 2 ? wide ? 560 : 531 : wide ? 565 : 536;
         } else {
             if (s.length > 0) {
-                long x = digits(s.chars(), 0, s.length, radix, wide);
+                long x = digits(s.text(), 0, s.length, radix, wide);
                 if (wrong < 0) return x;
                 line = wide ? 594 : 565;
             } else {
@@ -100,7 +100,7 @@ class Parse {
 
     static boolean is(Chars c, int i, int end, String word) {
         if (end - i != word.length) return false;
-        for (int j = 0; j < word.length; j++) if (Mem.get(c, i + j) != Mem.get(word.chars(), j)) return false;
+        for (int j = 0; j < word.length; j++) if (Mem.get(c, i + j) != Mem.get(word.text(), j)) return false;
         return true;
     }
 
@@ -112,7 +112,7 @@ class Parse {
             Fail.raise(new NullPointerException("Cannot invoke \"String.length()\" because \"in\" is null"),
                 "jdk.internal.math.FloatingDecimal.readJavaFormatString(FloatingDecimal.java:1861)\njdk.internal.math.FloatingDecimal." + caller);
         }
-        Chars c = s.chars();
+        Chars c = s.text();
         int i = s.strip(true, true), n = s.strip(false, true);
         if (i >= n) real("empty String", "readJavaFormatString(FloatingDecimal.java:1866");
         long sign = 0, infinity = (long) max << bits;

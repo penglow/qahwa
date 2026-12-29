@@ -11,7 +11,7 @@ class ScannerRegex implements ScannerDelimiter {
             pattern = null;
         } else {
             int n = regex.length();
-            pattern = new Pattern(regex.chars(), n);
+            pattern = new Pattern(regex.text(), n);
         }
     }
 

@@ -10,7 +10,7 @@ class Pool {
         if (all == null) all = new String[64];
         // The JDK itself has used the empty text and many of one character.
         if (s.length == 0) return "";
-        int c = Mem.get(s.chars(), 0);
+        int c = Mem.get(s.text(), 0);
         return find(s.length == 1 && c >= ' ' && c < 127 ? new String(s) : s);
     }
 

@@ -22,7 +22,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
     }
 
     // The array that starts with the units of this string. It may be longer.
-    Chars chars() {
+    Chars text() {
         Chars c = value;
         return c != null ? c : load();
     }
@@ -55,7 +55,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
 
     // Does the JDK store it with two bytes for each character? Its code has other line numbers then.
     boolean wide() {
-        Chars c = chars();
+        Chars c = text();
         for (int i = 0; i < length; i++) if (Mem.get(c, i) > 255) return true;
         return false;
     }
@@ -68,7 +68,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
     public String(String original) {
         this.value = original.value;
         this.length = original.length;
-        if (value == null) value = original.chars();
+        if (value == null) value = original.text();
         this.hash = original.hash;
     }
 
@@ -187,12 +187,12 @@ public final class String implements java.io.Serializable, Comparable<String>, C
 
     public int codePointAt(int index) {
         if (Mem.outside(index, length)) Fail.outside(index, length, null);
-        return Text.codePoint(chars(), index, length);
+        return Text.codePoint(text(), index, length);
     }
 
     public int codePointCount(int beginIndex, int endIndex) {
         if (beginIndex < 0 || beginIndex > endIndex || endIndex > length) Fail.range(beginIndex, endIndex, length, null);
-        Chars c = chars();
+        Chars c = text();
         int n = 0;
         for (int i = beginIndex; i < endIndex; i++) {
             n++;
@@ -207,8 +207,8 @@ public final class String implements java.io.Serializable, Comparable<String>, C
 
     public int compareTo(String anotherString) {
         Chars d = anotherString.value; //@2105
-        if (d == null) d = anotherString.chars();
-        Chars c = chars();
+        if (d == null) d = anotherString.text();
+        Chars c = text();
         int n = length < anotherString.length ? length : anotherString.length;
         for (int i = 0; i < n; i++) if (Mem.get(c, i) != Mem.get(d, i)) return Mem.get(c, i) - Mem.get(d, i);
         return length - anotherString.length;
@@ -216,8 +216,8 @@ public final class String implements java.io.Serializable, Comparable<String>, C
 
     public int compareToIgnoreCase(String s2) {
         Chars d = s2.value;
-        if (d == null) d = s2.chars();
-        Chars c = chars();
+        if (d == null) d = s2.text();
+        Chars c = text();
         int m = s2.length, n = length < m ? length : m;
         for (int i = 0; i < n; i++) {
             int a = Mem.get(c, i), b = Mem.get(d, i);
@@ -246,7 +246,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
     public boolean contentEquals(CharSequence cs) {
         int n = cs.length();
         if (n != length) return false;
-        Chars c = chars();
+        Chars c = text();
         for (int i = 0; i < n; i++) if (Mem.get(c, i) != cs.charAt(i)) return false;
         return true;
     }
@@ -269,7 +269,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
         String s = (String) a;
         int n = length;
         if (n != s.length) return false;
-        Chars c = chars(), d = s.chars();
+        Chars c = text(), d = s.text();
         for (int i = 0; i < n; i++) if (Mem.get(c, i) != Mem.get(d, i)) return false;
         return true;
     }
@@ -282,11 +282,11 @@ public final class String implements java.io.Serializable, Comparable<String>, C
         if (srcBegin < 0 || srcBegin > srcEnd || srcEnd > length) Fail.range(srcBegin, srcEnd, length, null);
         int n = dst.length, count = srcEnd - srcBegin;
         if ((dstBegin | n - dstBegin - count) < 0) Fail.count(dstBegin, count, n);
-        Mem.copy(Mem.data(dst), dstBegin, chars(), srcBegin, count);
+        Mem.copy(Mem.data(dst), dstBegin, text(), srcBegin, count);
     }
 
     public int hashCode() {
-        Chars c = chars();
+        Chars c = text();
         int h = hash, n = length;
         if (h == 0) {
             for (int i = 0; i < n; i++) h = 31 * h + Mem.get(c, i);
@@ -297,31 +297,31 @@ public final class String implements java.io.Serializable, Comparable<String>, C
 
     public int indexOf(String str) {
         if (str == null) Fail.nothing("Cannot invoke \"String.coder()\" because \"str\" is null");
-        return Text.find(chars(), length, str.chars(), str.length, 0);
+        return Text.find(text(), length, str.text(), str.length, 0);
     }
 
     public int indexOf(String tgtStr, int fromIndex) {
         int m = tgtStr.length();
-        return Text.find(chars(), length, tgtStr.chars(), m, fromIndex);
+        return Text.find(text(), length, tgtStr.text(), m, fromIndex);
     }
 
     public int indexOf(String str, int beginIndex, int endIndex) {
         int m = str.length();
         if (beginIndex < 0 || beginIndex > endIndex || endIndex > length) Fail.range(beginIndex, endIndex, length, null);
-        return Text.find(chars(), endIndex, str.chars(), m, beginIndex);
+        return Text.find(text(), endIndex, str.text(), m, beginIndex);
     }
 
     public int indexOf(int ch) {
-        return Text.find(chars(), ch, 0, length);
+        return Text.find(text(), ch, 0, length);
     }
 
     public int indexOf(int ch, int fromIndex) {
-        return Text.find(chars(), ch, fromIndex < 0 ? 0 : fromIndex, length);
+        return Text.find(text(), ch, fromIndex < 0 ? 0 : fromIndex, length);
     }
 
     public int indexOf(int ch, int beginIndex, int endIndex) {
         if (beginIndex < 0 || beginIndex > endIndex || endIndex > length) Fail.range(beginIndex, endIndex, length, null);
-        return Text.find(chars(), ch, beginIndex, endIndex);
+        return Text.find(text(), ch, beginIndex, endIndex);
     }
 
     public String intern() {
@@ -367,15 +367,15 @@ public final class String implements java.io.Serializable, Comparable<String>, C
 
     public int lastIndexOf(String tgtStr, int fromIndex) {
         Chars d = tgtStr.value;
-        return Text.findLast(chars(), length, d == null ? tgtStr.chars() : d, tgtStr.length, fromIndex);
+        return Text.findLast(text(), length, d == null ? tgtStr.text() : d, tgtStr.length, fromIndex);
     }
 
     public int lastIndexOf(int ch) {
-        return Text.findLast(chars(), length, ch, length - 1);
+        return Text.findLast(text(), length, ch, length - 1);
     }
 
     public int lastIndexOf(int ch, int fromIndex) {
-        return Text.findLast(chars(), length, ch, fromIndex);
+        return Text.findLast(text(), length, ch, fromIndex);
     }
 
     public int length() {
@@ -389,7 +389,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
     public boolean regionMatches(boolean ignoreCase, int toffset, String other, int ooffset, int len) {
         int m = other.length();
         if (ooffset < 0 || toffset < 0 || toffset > (long) length - len || ooffset > (long) m - len) return false;
-        Chars c = chars(), d = other.chars();
+        Chars c = text(), d = other.text();
         for (int i = 0; i < len; i++) {
             if (Mem.get(c, toffset + i) == Mem.get(d, ooffset + i)) continue;
             if (!ignoreCase) return false;
@@ -404,7 +404,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
         if (count == 1) return this;
         if (count == 0 || length == 0) return "";
         int n = length;
-        Chars c = chars(), d;
+        Chars c = text(), d;
         if (n > 2147483647 / count) Fail.raise(new OutOfMemoryError("Required length exceeds implementation limit"), "");
         d = Text.room(n * count);
         for (int i = 0; i < count; i++) Mem.copy(d, i * n, c, 0, n);
@@ -413,7 +413,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
 
     public String replace(CharSequence target, CharSequence replacement) {
         String t = target.toString(), r = replacement.toString();
-        Chars c = chars(), d = t.chars();
+        Chars c = text(), d = t.text();
         int m = t.length;
         if (m == 1 && r.length == 1) return replace(t.charAt(0), r.charAt(0));
         int i = Text.find(c, length, d, m, 0);
@@ -438,7 +438,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
 
     public String replace(char oldChar, char newChar) {
         int n = length, i = 0;
-        Chars c = chars();
+        Chars c = text();
         while (i < n && Mem.get(c, i) != oldChar) i++;
         if (i == n || oldChar == newChar) return this;
         Chars d = Mem.chars(n);
@@ -453,7 +453,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
 
     public String[] split(String regex, int limit) {
         int m = regex.length();
-        return new Pattern(regex.chars(), m).split(this, limit);
+        return new Pattern(regex.text(), m).split(this, limit);
     }
 
     public boolean startsWith(String prefix) {
@@ -463,14 +463,14 @@ public final class String implements java.io.Serializable, Comparable<String>, C
     public boolean startsWith(String prefix, int toffset) {
         int m = prefix.length();
         if (toffset < 0 || toffset > length - m) return false;
-        Chars c = chars(), d = prefix.chars();
+        Chars c = text(), d = prefix.text();
         for (int i = 0; i < m; i++) if (Mem.get(c, toffset + i) != Mem.get(d, i)) return false;
         return true;
     }
 
     // Where the text starts or ends without white space: from the left, or from the right.
     int strip(boolean left, boolean plain) {
-        Chars c = chars();
+        Chars c = text();
         int i = left ? 0 : length;
         while (left ? i < length : i > 0) {
             char x = Mem.get(c, left ? i : i - 1);
@@ -481,7 +481,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
     }
 
     String cut(int from, int to) {
-        return from == 0 && to == length ? this : from >= to ? "" : part(chars(), from, to);
+        return from == 0 && to == length ? this : from >= to ? "" : part(text(), from, to);
     }
 
     public String strip() {
@@ -519,7 +519,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
 
     public char[] toCharArray() {
         char[] a = new char[length];
-        Mem.copy(Mem.data(a), 0, chars(), 0, length);
+        Mem.copy(Mem.data(a), 0, text(), 0, length);
         return a;
     }
 

@@ -86,7 +86,7 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
 
     public StringBuilder append(String str) {
         String s = Text.of(str);
-        append(s.chars(), 0, s.length);
+        append(s.text(), 0, s.length);
         return this;
     }
 
@@ -191,7 +191,7 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
 
     public int indexOf(String tgtStr, int fromIndex) {
         int m = tgtStr.length();
-        return Text.find(value, count, tgtStr.chars(), m, fromIndex);
+        return Text.find(value, count, tgtStr.text(), m, fromIndex);
     }
 
     StringBuilder insert(int at, Chars c, int from, int to) {
@@ -228,7 +228,7 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
 
     public StringBuilder insert(int offset, String str) {
         String s = Text.of(str);
-        return insert(offset, s.chars(), 0, s.length);
+        return insert(offset, s.text(), 0, s.length);
     }
 
     public StringBuilder insert(int offset, boolean b) {
@@ -276,7 +276,7 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
 
     public int lastIndexOf(String tgtStr, int fromIndex) {
         Chars d = tgtStr.value;
-        return Text.findLast(value, count, d == null ? tgtStr.chars() : d, tgtStr.length, fromIndex);
+        return Text.findLast(value, count, d == null ? tgtStr.text() : d, tgtStr.length, fromIndex);
     }
 
     public int length() {
@@ -314,7 +314,7 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
         String s = str;
         room(count + m - (end - start));
         Mem.copy(value, start + m, value, end, count - end);
-        Mem.copy(value, start, s.chars(), 0, m);
+        Mem.copy(value, start, s.text(), 0, m);
         count += m - (end - start);
         return this;
     }

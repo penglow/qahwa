@@ -55,9 +55,9 @@ class Text {
     // not start with 0, which would look unused.
     static String join(String a, String b) {
         int n = a.length, m = b.length, all = n + m;
-        Chars to = a.chars();
+        Chars to = a.text();
         if (m == 0) return new String(to, n);
-        Chars from = b.chars();
+        Chars from = b.text();
         if (all > Mem.size(to) || Mem.get(to, n) != 0 || Mem.get(from, 0) == 0) {
             Chars old = to;
             to = room(all > 300000000 ? all : all + (all >> 1) + 8);

@@ -7,7 +7,7 @@ class Unicode {
     static int at, end;
 
     static void open(String table) {
-        from = table.chars();
+        from = table.text();
         at = 0;
         end = table.length;
     }
@@ -134,7 +134,7 @@ class Unicode {
 
     static String lower(String s) {
         int n = s.length, i = 0;
-        Chars c = s.chars();
+        Chars c = s.text();
         StringBuilder b = null;
         while (i < n) {
             int x = Text.codePoint(c, i, n), y = Character.toLowerCase(x), size = x > 0xFFFF ? 2 : 1;
@@ -192,7 +192,7 @@ class Unicode {
 
     static String upper(String s) {
         int n = s.length;
-        Chars c = s.chars();
+        Chars c = s.text();
         StringBuilder b = null;
         for (int i = 0; i < n; ) {
             int x = Text.codePoint(c, i, n), y = Character.toUpperCase(x);
