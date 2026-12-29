@@ -51,6 +51,22 @@ public class Vector<E> extends AbstractList<E> implements List<E>, RandomAccess,
     public void add(int index, E element) {
         insertElementAt(element, index); //@827
     }
+    public boolean addAll(Collection<? extends E> c) {
+        return put(elementCount, c.toArray()); //@896
+    }
+    public boolean addAll(int index, Collection<? extends E> c) {
+        if (index < 0 || index > elementCount) Fail.raise(new ArrayIndexOutOfBoundsException(index), ""); //@1033
+        return put(index, c.toArray()); //@1035
+    }
+    private boolean put(int index, Object[] a) {
+        modCount++;
+        int n = a.length;
+        room(elementCount + n);
+        System.arraycopy(elementData, index, elementData, index + n, elementCount - index);
+        System.arraycopy(a, 0, elementData, index, n);
+        elementCount += n;
+        return n > 0;
+    }
     public void addElement(E obj) {
         modCount++;
         room(elementCount + 1);
@@ -162,6 +178,27 @@ public class Vector<E> extends AbstractList<E> implements List<E>, RandomAccess,
     public int capacity() {
         return elementData.length;
     }
+    public void ensureCapacity(int minCapacity) {
+        if (minCapacity <= 0) return;
+        modCount++;
+        room(minCapacity);
+    }
+    public void trimToSize() {
+        modCount++;
+        elementData = Copy.part(elementData, 0, elementCount, elementCount);
+    }
+    public void setSize(int newSize) {
+        modCount++;
+        room(newSize);
+        for (int i = newSize; i < elementCount; i++) elementData[i] = null; //@284
+        elementCount = newSize;
+    }
+    public void copyInto(Object[] anArray) {
+        System.arraycopy(elementData, 0, anArray, 0, elementCount); //@205
+    }
+    public Enumeration<E> elements() {
+        return new Vector.Elements<E>(this);
+    }
     public Object[] toArray() {
         return Copy.part(elementData, 0, elementCount, elementCount);
     }
@@ -204,6 +241,35 @@ public class Vector<E> extends AbstractList<E> implements List<E>, RandomAccess,
         modCount++;
     }
 
+    private static class Elements<E> implements Enumeration<E> {
+        private final Vector<E> v;
+        private int next;
+
+        Elements(Vector<E> v) {
+            this.v = v;
+        }
+        public boolean hasMoreElements() {
+            return next < v.elementCount;
+        }
+        public E nextElement() {
+            if (next >= v.elementCount)
+                Fail.raise(new NoSuchElementException("Vector Enumeration"), "java.util.Vector$1.nextElement(Vector.java:344)");
+            return (E) v.elementData[next++];
+        }
+    }
+    static class Rest<E> implements Iterator<E> {
+        private final Enumeration<E> from;
+
+        Rest(Enumeration<E> e) {
+            from = e;
+        }
+        public boolean hasNext() {
+            return from.hasMoreElements();
+        }
+        public E next() {
+            return from.nextElement();
+        }
+    }
     private static class Itr<E> implements Iterator<E> {
         final Vector<E> v;
         int cursor, lastRet = -1, expected;

@@ -67,6 +67,7 @@ java/util/Set.java
 java/util/SequencedSet.java
 java/util/SortedSet.java
 java/util/PriorityQueue.java
+java/util/Enumeration.java
 java/util/Vector.java
 java/util/Stack.java
 java/util/AbstractSet.java
