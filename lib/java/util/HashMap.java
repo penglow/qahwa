@@ -449,8 +449,14 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
         return entries;
     }
     public Object clone() {
-        if (Mem.number(this) != Mem.number(new HashMap<Object, Object>())) Fail.later("clone() of a class below HashMap");
-        HashMap<K, V> m = new HashMap<K, V>(1, load);
+        HashMap<K, V> m;
+        if (Mem.number(this) == Mem.number(new LinkedHashMap<Object, Object>()))
+            m = (HashMap<K, V>) new LinkedHashMap<K, V>(1, load, ((LinkedHashMap<Object, Object>) this).byAccess);
+        else if (Mem.number(this) == Mem.number(new HashMap<Object, Object>())) m = new HashMap<K, V>(1, load);
+        else {
+            Fail.later("clone() of a class below HashMap");
+            return null;
+        }
         m.limit = 0;
         m.putMapEntries(this, false);
         return m;

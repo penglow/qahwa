@@ -1,8 +1,8 @@
 package java.util;
 
 public class HashSet<E> extends AbstractSet<E> implements Set<E>, Cloneable, java.io.Serializable {
-    private HashMap<E, Object> map;
-    private static final Object PRESENT = new Object();
+    HashMap<E, Object> map;
+    static final Object PRESENT = new Object();
 
     public HashSet() {
         map = new HashMap<E, Object>();
@@ -16,6 +16,12 @@ public class HashSet<E> extends AbstractSet<E> implements Set<E>, Cloneable, jav
     }
     public HashSet(int initialCapacity) {
         map = new HashMap<E, Object>(initialCapacity); //@155
+    }
+    HashSet(HashMap<E, Object> map) {
+        this.map = map;
+    }
+    HashSet(int initialCapacity, float loadFactor, boolean linked) {
+        map = new LinkedHashMap<E, Object>(initialCapacity, loadFactor); //@172
     }
     public Iterator<E> iterator() {
         return map.keySet().iterator();
@@ -39,8 +45,13 @@ public class HashSet<E> extends AbstractSet<E> implements Set<E>, Cloneable, jav
         map.clear();
     }
     public Object clone() {
-        if (Mem.number(this) != Mem.number(new HashSet<Object>())) Fail.later("clone() of a class below HashSet");
-        HashSet<E> s = new HashSet<E>();
+        HashSet<E> s;
+        if (Mem.number(this) == Mem.number(new LinkedHashSet<Object>())) s = new LinkedHashSet<E>();
+        else if (Mem.number(this) == Mem.number(new HashSet<Object>())) s = new HashSet<E>();
+        else {
+            Fail.later("clone() of a class below HashSet");
+            return null;
+        }
         s.map = (HashMap<E, Object>) map.clone();
         return s;
     }
