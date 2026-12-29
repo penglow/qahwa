@@ -332,7 +332,7 @@ enum Hidden {
     Array,
     /// Also the index in an array.
     Iterator,
-    /// The value of the `switch` whose first part ends here.
+    /// The switch, including its cases.
     Text(usize),
 }
 /// How the JVM names a variable that has no name in the source.
@@ -516,7 +516,8 @@ impl Emitter<'_, '_, '_> {
         self.call_method(m)
     }
     /// A `switch` on a string, whose value is on the stack: by the hash, then by the text.
-    pub fn choose_text(&mut self, n: usize, empty: bool, cases: Vec<(usize, u32)>, label: u32, other: u32) {
+    pub fn choose_text(&mut self, switch: usize, empty: bool, cases: Vec<(usize, u32)>, label: u32, other: u32) {
+        let n = self.c.p.tree.before_all(switch);
         let mut all: Vec<(i32, Vec<u8>, u32)> = Vec::new();
         for (l, group) in cases {
             if let Some(Value::Str(s)) = self.c.value(l) {
@@ -535,7 +536,7 @@ impl Emitter<'_, '_, '_> {
                 self.null_exit(b"", b"")
             } else {
                 let action = b"Cannot invoke \"String.hashCode()\"";
-                let place = self.hidden(self.places, Hidden::Text(n));
+                let place = self.hidden(self.places, Hidden::Text(switch));
                 self.null_place(action, &place);
             }
         }

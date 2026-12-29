@@ -1,0 +1,5 @@
+javac: ok
+exit: 0
+stdout: 56 bytes
+Cannot invoke "String.hashCode()" because "s2$" is null
+stderr: 0 bytes

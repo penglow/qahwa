@@ -1584,7 +1584,7 @@ impl Emitter<'_, '_, '_> {
             self.convert_of(kids[0], T_INT)
         }
         if text {
-            self.choose_text(kids[0], groups.is_empty(), texts, label, other);
+            self.choose_text(n, groups.is_empty(), texts, label, other);
             // The JVM has two hidden variables here.
             self.places += 2;
         } else if dense(&cases) {
