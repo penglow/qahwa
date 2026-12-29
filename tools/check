@@ -43,7 +43,7 @@ GROUPS = [
         "examples": "mise x node@22 -- node tests/host/examples.mjs",
         "unused code": "python3 tests/host/unused.py",
         "stored library": "tools/compare/stored",
-        **{f"library, {name} {seed}": f"tools/compare/methods {name} {seed} {n}" for name, seed, n in (("Strings", 1, 40000), *(("Library", seed, 5000) for seed in (1, 2, 3, 4)), ("Lists", 1, 200000), ("Functions", 1, 200000), ("Maps", 1, 1000000), ("Linked", 1, 300000), ("Sorted", 1, 300000), ("Everyday", 1, 100000), ("Values", 1, 100000), ("Changes", 1, 1), ("Streams", 1, 60000), ("StreamsMore", 1, 30000), ("Overrides", 1, 1))},
+        **{f"library, {name} {seed}": f"tools/compare/methods {name} {seed} {n}" for name, seed, n in (("Strings", 1, 40000), *(("Library", seed, 5000) for seed in (1, 2, 3, 4)), ("Lists", 1, 200000), ("Functions", 1, 200000), ("Maps", 1, 1000000), ("Linked", 1, 300000), ("Sorted", 1, 300000), ("Everyday", 1, 100000), ("Values", 1, 100000), ("Changes", 1, 1), ("Streams", 1, 60000), ("StreamsMore", 1, 30000), ("Overrides", 1, 1), ("OverridesMore", 1, 1))},
         "both builds": "tools/both-builds",
         **{f"tests, Node {v}": f"QAHWA_NODE={v} tools/tests check --compiler tools/qahwac {AREAS}" for v in (22, 24, 26)},
         "format": f"tools/compare/run tools/compare/Formats.java {20 if LONG else 1}",
