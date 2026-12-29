@@ -991,11 +991,7 @@ impl Checker<'_, '_> {
             Place::Value(t) => return t,
             Place::Later => return self.todo("this class of the library", n),
             Place::Package(_) => {
-                let e = if self.env.class == NONE {
-                    E::ResolveType
-                } else {
-                    self.unknown(self.env.class)
-                };
+                let e = if self.env.class == NONE { E::ResolveType } else { self.unknown(self.env.class) };
                 return self.error(e, self.tok(n));
             }
             _ => return ERR,

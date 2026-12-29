@@ -191,7 +191,9 @@ pub fn initializers(c: &Checker, class: u32, stat: bool) -> Vec<Member> {
 /// In the library those of the fields that the program uses: they do nothing that anybody could notice.
 pub fn static_code(c: &Checker, late: &[bool], class: u32) -> Vec<Member> {
     if c.classes[class as usize].library {
-        return all_initializers(c, class, true).filter(|m| matches!(m, Member::Field(f) if late[*f as usize])).collect();
+        return all_initializers(c, class, true)
+            .filter(|m| matches!(m, Member::Field(f) if late[*f as usize]))
+            .collect();
     }
     let early = |m: &Member| !needs_code(c, *m) && !matches!(m, Member::Field(f) if late[*f as usize]);
     all_initializers(c, class, true).skip_while(early).collect()
