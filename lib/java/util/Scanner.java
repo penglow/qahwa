@@ -232,7 +232,8 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
             }
             if (firstGroup) {
                 if (len < 1 || len > 3) return null;
-                if (text.charAt(start) == '0') return null;
+                char c = text.charAt(start);
+                if (c == '0' || Character.digit(c, 10) < 0) return null;
                 firstGroup = false;
             } else if (len != 3) {
                 return null;

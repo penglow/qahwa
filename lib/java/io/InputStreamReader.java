@@ -194,7 +194,7 @@ public class InputStreamReader extends Reader {
     public int read(char[] cbuf, int off, int len) throws IOException {
         ensureOpen();
         if (cbuf == null) Fail.nothing("Cannot read the array length because \"cbuf\" is null");
-        java.util.Objects.checkFromIndexSize(off, len, cbuf.length);
+        if (off < 0 || len < 0 || len > cbuf.length - off) throw new IndexOutOfBoundsException();
         if (len == 0) return 0;
         if (kind != 2) {
             if (!loaded) loadAll();
@@ -215,7 +215,7 @@ public class InputStreamReader extends Reader {
     }
 
     public String getEncoding() {
-        return encoding;
+        return closed ? null : encoding;
     }
 
     public void close() throws IOException {

@@ -55,6 +55,7 @@ public class StringReader extends Reader {
     }
 
     public void mark(int readAheadLimit) throws IOException {
+        if (readAheadLimit < 0) throw new IllegalArgumentException("Read-ahead limit < 0");
         ensureOpen();
         mark = pos;
     }

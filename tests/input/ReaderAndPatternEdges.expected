@@ -1,0 +1,21 @@
+javac: ok
+exit: 0
+stdout: 751 bytes
+joiner: a,a
+radix group: java.util.InputMismatchException
+$00: ab
+$01 no group: ab1
+cpc: java.lang.IndexOutOfBoundsException: Range [1, 3) out of bounds for length 1
+%8,d: java.util.UnknownFormatConversionException: Conversion = '8'
+%+ X: java.util.IllegalFormatFlagsException: Flags = '^+ '
+%+ s: java.util.FormatFlagsConversionMismatchException: Conversion = s, Flags = + 
+%-.1c: java.util.IllegalFormatPrecisionException: 1
+%-#b: java.util.FormatFlagsConversionMismatchException: Conversion = b, Flags = #
+isr: 97
+read: 3
+isr closed: null
+mark: java.lang.IllegalArgumentException: Read-ahead limit < 0
+allocate: java.lang.IllegalArgumentException: capacity < 0: (-1 < 0)
+emoji: 2
+infinity: java.util.InputMismatchException: For input string: "∞"
+stderr: 0 bytes

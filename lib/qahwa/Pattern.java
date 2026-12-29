@@ -13,7 +13,7 @@ class Pattern {
     int at;
     // Three numbers for each step: what, its argument, and the number of a SPLIT or LAZY.
     int[] code = new int[48];
-    int size, splits;
+    int size, splits, groups;
     // Can something match a character of two units, or half of one? Then no match starts inside of a pair that did not
     // match.
     boolean wide;
@@ -102,6 +102,8 @@ class Pattern {
                 else if (take('!')) look = 1;
                 else if (back || !take(':')) refuse();
                 if (back) look += 2;
+            } else {
+                groups++;
             }
             if (look >= 0) add(LOOK + look, 0);
             choice();
@@ -151,6 +153,8 @@ class Pattern {
             }
             if (peek() == '+') refuse();
             repeat(start, low, high, take('?') ? LAZY : SPLIT);
+            c = peek();
+            if (c == '*' || c == '+' || c == '?' || c == '{') refuse();
         }
     }
 
@@ -418,7 +422,7 @@ class Pattern {
         return b == null ? s : b.append(s, from, length).toString();
     }
     // Writes `by`, where `$0` is the match and a backslash takes the next character as it is.
-    private static void expand(StringBuilder b, String by, String s, int start, int stop) {
+    private void expand(StringBuilder b, String by, String s, int start, int stop) {
         if (by == null) Fail.nothing("Cannot invoke \"String.length()\" because \"replacement\" is null");
         int n = by.length();
         for (int i = 0; i < n; i++) {
@@ -431,6 +435,11 @@ class Pattern {
                 c = by.charAt(i);
                 if (c == '{' || c > '0' && c <= '9') Fail.later("the groups of a regular expression in a replacement");
                 if (c != '0') Fail.argument("Illegal group reference");
+                // More digits belong to the number as long as there is such a group.
+                while (i + 1 < n && (c = by.charAt(i + 1)) >= '0' && c <= '0' + groups && c <= '9') {
+                    if (c != '0') Fail.later("the groups of a regular expression in a replacement");
+                    i++;
+                }
                 b.append(s, start, stop);
             } else {
                 b.append(c);

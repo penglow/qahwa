@@ -16,7 +16,13 @@ public abstract class InputStream implements Closeable {
         if (len == 0) return 0;
         int i = 0;
         while (i < len) {
-            int c = read();
+            int c;
+            try {
+                c = read();
+            } catch (IOException e) {
+                if (i == 0) throw e;
+                return i;
+            }
             if (c == -1) return i == 0 ? -1 : i;
             b[off + i] = (byte) c;
             i++;

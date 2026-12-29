@@ -62,9 +62,9 @@ class ScannerRegex implements ScannerDelimiter {
                 while (q < len) {
                     sync(s);
                     int stop = pattern.match(0, q, seen, -1);
-                    if (stop >= 0) {
+                    if (stop > q || stop == q && q > p) {
                         s.from = p;
-                        s.to = stop > q ? q : q + 1;
+                        s.to = q;
                         return true;
                     }
                     if (pattern.wide && q + 1 < len && Text.codePoint(s.text.value, q, len) > 0xFFFF) q += 2;

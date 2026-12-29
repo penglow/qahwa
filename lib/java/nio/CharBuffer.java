@@ -6,7 +6,7 @@ public abstract class CharBuffer extends Buffer {
     }
 
     public static CharBuffer allocate(int capacity) {
-        if (capacity < 0) throw new IllegalArgumentException("capacity < 0: " + capacity);
+        if (capacity < 0) throw new IllegalArgumentException("capacity < 0: (" + capacity + " < 0)");
         return new Array(new char[capacity]);
     }
     public abstract CharBuffer put(char c);

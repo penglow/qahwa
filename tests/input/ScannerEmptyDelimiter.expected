@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 80 bytes
+[HelloWorld][ ][foo]
+[Hello][World foo]
+[Hello][Wo][rld fo][o]
+[HelloWorld foo]
+stderr: 0 bytes

@@ -191,7 +191,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
     }
 
     public int codePointCount(int beginIndex, int endIndex) {
-        if (beginIndex < 0 || beginIndex > endIndex || endIndex > length) Fail.range(beginIndex, endIndex, length, null);
+        if (beginIndex < 0 || beginIndex > endIndex || endIndex > length) throw new IndexOutOfBoundsException("Range [" + beginIndex + ", " + endIndex + ") out of bounds for length " + length);
         Chars c = text();
         int n = 0;
         for (int i = beginIndex; i < endIndex; i++) {
