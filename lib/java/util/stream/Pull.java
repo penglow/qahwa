@@ -4,6 +4,7 @@ package java.util.stream;
 // what comes out waits here. Numbers wait in boxes.
 class Pull extends Sink implements Iterator<Object> {
     private final Pipe<?, ?> stream;
+    private final boolean snapshot;
     private Sink first;
     private Object[] waiting = new Object[1];
     private int from, to;
@@ -13,7 +14,8 @@ class Pull extends Sink implements Iterator<Object> {
     private boolean has;
 
     // The stream is marked as used. Its source is looked at when the first element is asked for.
-    Pull(Pipe<?, ?> stream) {
+    Pull(Pipe<?, ?> stream, boolean snapshot) {
+        this.snapshot = snapshot;
         this.stream = stream;
     }
     void begin(long n) { }
@@ -37,7 +39,7 @@ class Pull extends Sink implements Iterator<Object> {
 
     private boolean more() {
         if (first == null) {
-            if (!(stream.source instanceof StreamSupport.FromSpliterator)) stream.source.snapshot();
+            if (snapshot && !(stream.source instanceof StreamSupport.FromSpliterator)) stream.source.snapshot();
             first = stream.link(this, true);
             if (first != this) stream.start(first);
         }

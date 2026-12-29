@@ -483,8 +483,8 @@ abstract class Source {
         }
         boolean one(Sink s) {
             if (first == null) {
-                first = new Pull(a);
-                second = new Pull(b);
+                first = new Pull(a, false);
+                second = new Pull(b, false);
             }
             return first.one(s) || second.one(s);
         }

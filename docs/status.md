@@ -108,7 +108,7 @@ The [plan](milestone-5.md) has the steps; [F13](research/f13-streams-format-inpu
 | 11 Whole programs | done: 103 programs (`tests/programs`), 43 of them wrong, all written by a model that has seen neither the compiler nor its tests. 92 run and agree with the JDK, 11 need enums, records or class literals (milestone 6). They found: `toLowerCase(Locale)`, `matches` and `replaceAll` missing, and a program with a `Scanner` that removes something through an iterator refused |
 | 12 Speed | done: [speed.md](speed.md). Of 28 benchmarks we are faster than TeaVM on 18, level on 7, and behind on Exceptions, Mandelbrot and PrintDoubles, where its output is wrong. StreamChain takes 32 ms to its 73, TreeMapOrder 36 to 49, formatting 18.5 to 42. Whole programs from source to result take 11 to 28 ms, with TeaVM 600 to 1,480. Programs with streams were 2 to 3 times larger and slower to compile than needed; that is fixed. **The first compilation takes 10.2 ms, above the target of 9**: 1.25 ms of it unpack the library. Later ones take 2.3 (target 3) |
 | 13 Use by others | done: [embedding.md](embedding.md), three examples that run in `tools/check` (the page itself was not tried in a real browser, only its worker in Node), and `tools/leet70`: all 25 answers pass |
-| 14 Review | **open.** Checker: reviewed by somebody who did not write it, 22 findings, repaired with about 430 new small programs. Library and generated code: that reviewer was stopped by its provider (no credits) after 4 findings, all fixed; the author went through the rest of the list with about 10,000 cases next to the JDK, which found `BufferedReader.mark`, a lost message of a failed class, the methods that `TreeMap.putAll`, `Vector` and `ArrayDeque` call, and the order of some errors, all fixed with tests. Still missing: the independent review of the rest, and the second look at the repairs |
+| 14 Review | **nearly done.** Checker: reviewed by somebody who did not write it, 22 findings, repaired with about 430 new small programs. Then the author read the generated code, streams, `format` and `Scanner` again, and fresh reviewers went over streams and collections, texts and input, generated code, and the repairs of the checker (about 1,840 programs and 4,200 damaged ones for the last alone). Their findings are fixed with new tests, except those under "Known problems". The most useful: `interface J implements I` was accepted, sizes and changes of lists while a stream runs, `clone()` of a `Stack`, lines in traces of boxed values and of a `switch` on a text, white space in text blocks. A second look at these last repairs is done; its findings are under "To fix before milestone 5 ends". Still missing: those repairs, the parts it did not test, and after them all of `tools/check` once more |
 | 15 API list, docs | done up to here: [api.md](api.md) has 214 classes and 2,380 members, all the same as the JDK's by `tools/api`; design, README, plan and speed are up to date; the compiler has 582 KB; all of `tools/check` passes. To be repeated after step 14 |
 
 ## Done before
@@ -116,6 +116,23 @@ The [plan](milestone-5.md) has the steps; [F13](research/f13-streams-format-inpu
 - Research: one note for every question in the original research list, plus the ones we added. Start at the [index](research/README.md).
 - [Design](design.md), corrected after four reviews. The cases are kept in [reviews](reviews/) and become tests.
 - [Decisions](decisions.md).
+
+## To fix before milestone 5 ends
+
+Found by the second look at the last repairs (2026-12-29), not checked or fixed yet. It is not known which of them the repairs brought in.
+
+1. **Serious:** `Stream.concat` asks its sources twice when the end can stop early (`anyMatch`, `limit`, `findFirst`, `iterator()`). `var q = Stream.concat(l.stream(), Stream.of(99)); l.add(7); q.anyMatch(z -> z == 99)` gives `true` instead of a `ConcurrentModificationException`. Probably `Source.Both.one`: `new Pull` takes the snapshot again.
+2. `yield(1)` as an expression (`int x = yield(1);`, `f(yield(1))`, `() -> yield(1)`) is accepted; `javac` says `invalid.yield`.
+3. The error of the call is missing after one inside its argument: `s(li(typo))` with `s(String)` and `<A> List<A> li(A)` lacks `cant.apply.symbol`; also `String s = new ArrayList<>(first(1.5));`. With lambdas the order or the first error can differ, or an `already.defined` is too many.
+4. A list of the program with `RandomAccess` that shrinks during a stream, or tells a size that is too large: `IndexOutOfBoundsException` of `get` instead of `ConcurrentModificationException` (`Source.Places`).
+5. A sorted stream of numbers whose source gives more than its size: a normal result instead of `ArrayIndexOutOfBoundsException` (`Steps`).
+6. `toArray(n -> smaller)` with an unknown size: the JDK says `IndexOutOfBoundsException: does not fit` (`Ends.ToArray`).
+7. Changes during a loop: `PriorityQueue.forEach` and `spliterator().forEachRemaining` should go on to the end and then throw; `tryAdvance` should throw after the action; the spliterator of `ArrayDeque` should not throw; `forEachRemaining` of a `Vector` iterator that removes the last element should throw.
+8. `boxes[⏎ five]++` with an `Integer` index: the trace should have the line of `five` (`assign_element` in `objects.rs`).
+9. `System.in`: `mark` and `reset`, `available()` above 8,192, `skip`, and calls after `close()`.
+10. Small: `TreeSet.addAll` compares the comparators the wrong way round and also for an empty argument; `StringBuilder.chars()` of a builder that gets shorter; `ArrayDeque.removeIf` with a test that adds; impossible sizes of a source; when `collect` asks for `characteristics()`; `"s2$"` in a message about null for a text `switch` inside another one in a lambda; `class A extends Object, Runnable`; unclosed `yield (a, b;`.
+
+Not tested by it: `Scanner` (delimiters, numbers, several scanners), closing under readers, and all of `Pattern.java`.
 
 ## Known problems
 
@@ -192,3 +209,11 @@ The [plan](milestone-5.md) has the steps; [F13](research/f13-streams-format-inpu
 - The first error can be another one in these cases: a lambda with the wrong number of parameters in an arm of `? :` with an error in its body; a call with a lambda whose body has an error and a second argument with one; a lambda's parameter declared again in its body, as an argument; `super.f()` in a default method and `super::nope` (another key at the same place); `(void x, Nope y) -> ..`. The same annotation twice is accepted.
 - A resource whose `close` throws a type that is a wildcard: `javac` reports an exception `? extends IOException` that nobody can catch, probably by mistake. We accept the program.
 - The first error can be another one if a lambda gives a method reference to a method that does not exist where no interface is expected (`Object o() { return x -> A::nope; }`), or if several waiting lambdas need each other's types. For `(b ? () -> aa : () -> bb).run()` we report `aa` before the lambda.
+- An import of a class that does not exist in a package outside `java.base`, such as `java.awt.Dog`, is accepted, and a class found through `import java.awt.*` is reported as unknown instead of "not supported yet": the list of names has only the packages of those modules.
+- `clone()` on an object of the program (`super.clone()` with `Cloneable`) is not there yet. It is standard teaching material and should come early in milestone 6.
+- Another first error than `javac`'s in rare wrong programs: `List<? extends int>` (at `int` instead of `?`), `<T extends Object & T>`, `Object r = Main::nope`, `super.super()`, `return; super("")`, a call of `super()` as an arm of `? :`, and an unknown name in a `switch` inside two calls.
+- After a right first error a further one can be missing or too many: bodies of anonymous classes whose class is unknown or whose `<>` does not fit, the whole conditional when one arm has its own error, a lambda arm next to a wrong one, `l.forEach(x -> x)`, `case 1` in a `switch` on a `long`, `(a, a) -> a`, and `yield (new int[] {1, 2}).length;`.
+- `System.in`: `available()` counts at most one block of 8,192 bytes, and asks the host once at the start; `mark` is not supported.
+- `Scanner.nextDouble` does not know hexadecimal numbers or the infinity sign. `CharBuffer` throws other exceptions when it is full or empty. Dates in `format` (`%tY`) are "not supported yet".
+- A spliterator that the program asks for itself notices a change of its collection at the next element, not after the last one, in `forEachRemaining`; one of a part of a `TreeSet` or of a reversed list tells another size after some steps.
+- Messages about null name a local variable without a name by its number (`<local12>`). With patterns in branches without braces, or a `switch` on a text inside an expression, that number can differ.
