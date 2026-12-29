@@ -109,6 +109,7 @@ public class Vector<E> extends AbstractList<E> implements List<E>, RandomAccess,
                 return true;
             }
         }
+        modCount++; // also the JDK
         return false;
     }
     public boolean removeElement(Object obj) {
