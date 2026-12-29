@@ -148,11 +148,12 @@ impl Checker<'_, '_> {
         false
     }
     /// Does a member with these flags of `class` reach `site` through its superclasses? One without any of
-    /// `public`, `protected` and `private` is lost in a class of another package.
+    /// `public`, `protected` and `private` is lost in a class of another package,
+    /// except inside the library.
     fn passes(&self, flags: u16, class: u32, site: u32) -> bool {
         let mut c = site;
         while flags & (PUB | PROT | PRIV) == 0 && c != class && c != NONE {
-            if self.classes[c as usize].package != self.classes[class as usize].package {
+            if !self.classes[c as usize].library && self.classes[c as usize].package != self.classes[class as usize].package {
                 return false;
             }
             c = self.classes[c as usize].sup

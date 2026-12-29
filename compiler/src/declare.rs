@@ -1927,7 +1927,7 @@ impl Checker<'_, '_> {
         x.flags & PRIV == 0
             && x.name != self.words.init
             && !(x.flags & STAT != 0 && self.has(x.class, FACE))
-            && (x.flags & (PUB | PROT) != 0 || self.classes[x.class as usize].package == self.classes[by as usize].package)
+            && (x.flags & (PUB | PROT) != 0 || self.classes[by as usize].library || self.classes[x.class as usize].package == self.classes[by as usize].package)
     }
     /// The methods of all supertypes, not of the class itself, that `m` would replace in `class`.
     pub fn replaced(&mut self, m: u32, class: u32) -> Vec<u32> {
