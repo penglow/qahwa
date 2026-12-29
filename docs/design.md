@@ -110,6 +110,8 @@ In code that runs only once, the table is slightly cheaper than comparisons (4.1
 
 Interface slots, the usual design, take 3.5 to 4.6 ns. The table loses this lead in Node 26, so the choice sits behind one function in the code generator.
 
+`x instanceof T t` gives its variable a value where the test succeeds. Which code may use the variable is decided by the checker with the rules of JLS 6.3.1 (`compiler/src/flow.rs` checks that it has a value there).
+
 `instanceof` and casts to a class use `ref.test` and `br_on_cast_fail`. For an interface: up to three class-number ranges, else a byte per class in a table.
 
 ```java
@@ -192,6 +194,12 @@ From [C1](research/c1-exception-handling.md) and [C2](research/c2-explicit-check
 - `double` and `float` are printed by one routine, and parsed with the same power-of-ten code. There are no tables: the one power needed is computed. A prototype had no mismatch with the JDK in 10 million random values of each type. As a WebAssembly module from Rust, the `double` half takes 2.2 KB, and one print costs 0.1 to 2 µs. Hexadecimal text and the exact messages of `NumberFormatException` match too ([F8](research/f8-printing-numbers.md)).
 - Where we cannot match yet, the program stops with a clear message. The known case is a removal that leaves a crowded `HashMap` bucket with fewer than 9 keys ([F9](research/f9-more-library-behaviour.md)).
 
+### Streams, formatting and input
+
+- **A stream** is a source and a chain of steps (`lib/java/util/stream/Pipe.java`). Nothing runs until a last operation starts: then the source gives one element after the other to the first step, each step hands on what it lets through, and a step that has enough says so. `sorted` collects everything first. Streams of `int`, `long` and `double` share this code; only the steps that hold numbers exist for each kind. What a program can see is copied from experiments: the order of all calls, which steps are left out when the size is known, and when the source is asked for its elements ([F13](research/f13-streams-format-input.md)). A parallel stream runs in one thread, like any other.
+- **`format`** reads the pattern each time (`lib/qahwa/Format.java`) and rounds the shortest decimal digits, as the JDK does.
+- **Input** comes from the host's `read` when the program asks for it, so a question is on the screen before the program waits. A browser page cannot wait; there the program runs in a worker or gets all its input at the start ([embedding.md](embedding.md)).
+
 ### How it is stored
 
 Two parts, both made when Qahwa is built. Together they are packed with copies and code lengths, as gzip does (`compiler/pack.rs`, `src/packed.rs`): 70 KB instead of 114. Each instance of the compiler unpacks them once, at its first compilation, in 0.6 ms:
@@ -212,7 +220,7 @@ Ready code alone could use up half of the whole budget. Trees also need no speci
 
 ### What ends up in the output
 
-Pass 5 starts at `main` and follows summaries. A virtual call adds the methods of classes created so far, and a newly created class adds its methods to calls seen so far, until nothing changes ([D2](research/d2-reachability.md)). Naming a class is not creating it. Unused code costs little in the engine (about 0.13 ms per 1,000 methods), but it costs bytes ([F3](research/f3-liftoff.md)).
+Pass 5 starts at `main` and follows summaries. A virtual call adds the methods of classes created so far, and a newly created class adds its methods to calls seen so far, until nothing changes ([D2](research/d2-reachability.md)). Naming a class is not creating it. A static field of the library gets its first value only if some code uses the field, because its initializer does nothing that a program could notice; otherwise one constant of `Collections` would bring `TreeMap` into every program that sorts a list. Unused code costs little in the engine (about 0.13 ms per 1,000 methods), but it costs bytes ([F3](research/f3-liftoff.md)).
 
 ## 6. Host interface
 
