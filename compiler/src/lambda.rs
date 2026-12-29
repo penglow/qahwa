@@ -911,8 +911,8 @@ impl Checker<'_, '_> {
             _ => false,
         }
     }
-    /// Checks the lambdas in the arguments of a call that failed, and puts their errors with the others of the argument.
-    pub fn recover_args(&mut self, held: &mut [Held]) {
+    /// With a bad argument, deferred lambdas inside calls are checked before the held errors are reported.
+    pub fn recover_args(&mut self, held: &mut [Held], wrong: bool) {
         for h in held {
             let before = self.p.errors.len();
             let (a, from) = (h.arg, h.arg + 1 - self.p.tree.size(h.arg));
@@ -922,7 +922,9 @@ impl Checker<'_, '_> {
                 self.in_env(w.env, |c| c.recover(w.node))
             }
             self.recover(a);
-            h.errors.extend(self.p.errors.drain(before..))
+            if !wrong || self.kind(a) != Call {
+                h.errors.extend(self.p.errors.drain(before..))
+            }
         }
     }
     /// Forgets everything since `mark` about the expression `n`, after looking at the lambdas that still wait.

@@ -789,7 +789,7 @@ impl Checker<'_, '_> {
             self.call_method(n, &args, wrong)
         };
         if constructor || t == ERR {
-            self.recover_args(&mut held)
+            self.recover_args(&mut held, wrong)
         }
         // What was found in the lambdas that waited comes after what was found before them.
         let inside = self.pos(self.tok(n - 1));

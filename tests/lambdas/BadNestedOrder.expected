@@ -1,0 +1,7 @@
+9:35: compiler.err.already.defined
+9:14: compiler.err.cant.apply.symbol
+10:32: compiler.err.cant.resolve.location
+10:14: compiler.err.cant.apply.symbol
+11:35: compiler.err.already.defined
+11:40: compiler.err.cant.resolve.location
+11:14: compiler.err.cant.apply.symbol

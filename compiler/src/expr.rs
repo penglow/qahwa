@@ -720,7 +720,7 @@ impl Checker<'_, '_> {
             }
         }
         if t == ERR {
-            self.recover_args(&mut held)
+            self.recover_args(&mut held, wrong)
         }
         self.report(held, order);
         self.report_misfits();
