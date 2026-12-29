@@ -114,6 +114,8 @@ class StreamsMore {
 
     static String fail(RuntimeException e) {
         if (e instanceof NullPointerException) return e.getClass().getName();
+        // The rest names the loaders of the classes.
+        if (e instanceof ClassCastException) return e.getMessage().substring(0, e.getMessage().indexOf('('));
         return e.toString();
     }
 
