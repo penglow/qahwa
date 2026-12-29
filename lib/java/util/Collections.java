@@ -327,6 +327,18 @@ public final class Collections {
         m.getClass(); //@1634
         return m instanceof UnmodifiableMap ? (Map<K, V>) m : new UnmodifiableMap<K, V>(m);
     }
+    public static <T> Collection<T> synchronizedCollection(Collection<T> c) {
+        return new SynchronizedCollection<T>(c); //@2277
+    }
+    public static <T> List<T> synchronizedList(List<T> list) {
+        return list instanceof RandomAccess ? new SynchronizedRandomAccessList<T>(list) : new SynchronizedList<T>(list); //@2688
+    }
+    public static <T> Set<T> synchronizedSet(Set<T> s) {
+        return new SynchronizedSet<T>(s); //@2411
+    }
+    public static <K, V> Map<K, V> synchronizedMap(Map<K, V> m) {
+        return new SynchronizedMap<K, V>(m); //@2948
+    }
     public static <T> Queue<T> asLifoQueue(Deque<T> deque) {
         Objects.requireNonNull(deque); //@6195
         return new AsLIFOQueue<T>(deque);
@@ -1633,6 +1645,257 @@ public final class Collections {
         }
         public int hashCode() {
             return Objects.hashCode(k) ^ Objects.hashCode(v); //@5448
+        }
+    }
+    static class SynchronizedCollection<E> implements Collection<E>, java.io.Serializable {
+        final Collection<E> c;
+
+        SynchronizedCollection(Collection<E> c) {
+            this.c = Objects.requireNonNull(c); //@2299
+        }
+        public int size() {
+            return c.size();
+        }
+        public boolean isEmpty() {
+            return c.isEmpty();
+        }
+        public boolean contains(Object o) {
+            return c.contains(o);
+        }
+        public Object[] toArray() {
+            return c.toArray();
+        }
+        public <T> T[] toArray(T[] a) {
+            return c.toArray(a);
+        }
+        public <T> T[] toArray(IntFunction<T[]> generator) {
+            return c.toArray(generator);
+        }
+        public String toString() {
+            return c.toString();
+        }
+        public Iterator<E> iterator() {
+            return c.iterator();
+        }
+        public boolean add(E e) {
+            return c.add(e);
+        }
+        public boolean remove(Object o) {
+            return c.remove(o);
+        }
+        public boolean containsAll(Collection<?> x) {
+            return c.containsAll(x);
+        }
+        public boolean addAll(Collection<? extends E> x) {
+            return c.addAll(x);
+        }
+        public boolean removeAll(Collection<?> x) {
+            return c.removeAll(x);
+        }
+        public boolean retainAll(Collection<?> x) {
+            return c.retainAll(x);
+        }
+        public void clear() {
+            c.clear();
+        }
+        public void forEach(Consumer<? super E> action) {
+            c.forEach(action);
+        }
+        public boolean removeIf(Predicate<? super E> filter) {
+            return c.removeIf(filter);
+        }
+        public Spliterator<E> spliterator() {
+            return c.spliterator();
+        }
+        public Stream<E> stream() {
+            return c.stream();
+        }
+        public Stream<E> parallelStream() {
+            return c.parallelStream();
+        }
+    }
+    static class SynchronizedList<E> extends SynchronizedCollection<E> implements List<E> {
+        final List<E> list;
+
+        SynchronizedList(List<E> list) {
+            super(list); //@2715
+            this.list = list;
+        }
+        public boolean equals(Object o) {
+            return o == this || list.equals(o);
+        }
+        public int hashCode() {
+            return list.hashCode();
+        }
+        public E get(int i) {
+            return list.get(i);
+        }
+        public E set(int i, E e) {
+            return list.set(i, e);
+        }
+        public void add(int i, E e) {
+            list.add(i, e);
+        }
+        public E remove(int i) {
+            return list.remove(i);
+        }
+        public int indexOf(Object o) {
+            return list.indexOf(o);
+        }
+        public int lastIndexOf(Object o) {
+            return list.lastIndexOf(o);
+        }
+        public boolean addAll(int i, Collection<? extends E> x) {
+            return list.addAll(i, x);
+        }
+        public ListIterator<E> listIterator() {
+            return list.listIterator();
+        }
+        public ListIterator<E> listIterator(int i) {
+            return list.listIterator(i);
+        }
+        public List<E> subList(int a, int b) {
+            return new SynchronizedList<E>(list.subList(a, b));
+        }
+        public void replaceAll(UnaryOperator<E> operator) {
+            list.replaceAll(operator);
+        }
+        public void sort(Comparator<? super E> c) {
+            list.sort(c);
+        }
+        public E getFirst() {
+            return list.getFirst();
+        }
+        public E getLast() {
+            return list.getLast();
+        }
+        public void addFirst(E e) {
+            list.addFirst(e);
+        }
+        public void addLast(E e) {
+            list.addLast(e);
+        }
+        public E removeFirst() {
+            return list.removeFirst();
+        }
+        public E removeLast() {
+            return list.removeLast();
+        }
+        public List<E> reversed() {
+            return new SynchronizedList<E>(list.reversed());
+        }
+    }
+    static class SynchronizedRandomAccessList<E> extends SynchronizedList<E> implements RandomAccess {
+        SynchronizedRandomAccessList(List<E> list) {
+            super(list);
+        }
+        public List<E> subList(int a, int b) {
+            return new SynchronizedRandomAccessList<E>(list.subList(a, b));
+        }
+        public List<E> reversed() {
+            return new SynchronizedRandomAccessList<E>(list.reversed());
+        }
+    }
+    static class SynchronizedSet<E> extends SynchronizedCollection<E> implements Set<E> {
+        SynchronizedSet(Set<E> s) {
+            super(s); //@2428
+        }
+        public boolean equals(Object o) {
+            return o == this || c.equals(o);
+        }
+        public int hashCode() {
+            return c.hashCode();
+        }
+    }
+    static class SynchronizedMap<K, V> implements Map<K, V>, java.io.Serializable {
+        final Map<K, V> m;
+        Set<K> keySet;
+        Set<Map.Entry<K, V>> entrySet;
+        Collection<V> values;
+
+        SynchronizedMap(Map<K, V> m) {
+            this.m = Objects.requireNonNull(m); //@2967
+        }
+        public int size() {
+            return m.size();
+        }
+        public boolean isEmpty() {
+            return m.isEmpty();
+        }
+        public boolean containsKey(Object key) {
+            return m.containsKey(key);
+        }
+        public boolean containsValue(Object value) {
+            return m.containsValue(value);
+        }
+        public V get(Object key) {
+            return m.get(key);
+        }
+        public V put(K key, V value) {
+            return m.put(key, value);
+        }
+        public V remove(Object key) {
+            return m.remove(key);
+        }
+        public void putAll(Map<? extends K, ? extends V> map) {
+            m.putAll(map);
+        }
+        public void clear() {
+            m.clear();
+        }
+        public Set<K> keySet() {
+            if (keySet == null) keySet = new SynchronizedSet<K>(m.keySet());
+            return keySet;
+        }
+        public Set<Map.Entry<K, V>> entrySet() {
+            if (entrySet == null) entrySet = new SynchronizedSet<Map.Entry<K, V>>(m.entrySet());
+            return entrySet;
+        }
+        public Collection<V> values() {
+            if (values == null) values = new SynchronizedCollection<V>(m.values());
+            return values;
+        }
+        public boolean equals(Object o) {
+            return o == this || m.equals(o);
+        }
+        public int hashCode() {
+            return m.hashCode();
+        }
+        public String toString() {
+            return m.toString();
+        }
+        public V getOrDefault(Object key, V defaultValue) {
+            return m.getOrDefault(key, defaultValue);
+        }
+        public void forEach(BiConsumer<? super K, ? super V> action) {
+            m.forEach(action);
+        }
+        public void replaceAll(BiFunction<? super K, ? super V, ? extends V> function) {
+            m.replaceAll(function);
+        }
+        public V putIfAbsent(K key, V value) {
+            return m.putIfAbsent(key, value);
+        }
+        public boolean remove(Object key, Object value) {
+            return m.remove(key, value);
+        }
+        public boolean replace(K key, V oldValue, V newValue) {
+            return m.replace(key, oldValue, newValue);
+        }
+        public V replace(K key, V value) {
+            return m.replace(key, value);
+        }
+        public V computeIfAbsent(K key, Function<? super K, ? extends V> mappingFunction) {
+            return m.computeIfAbsent(key, mappingFunction);
+        }
+        public V computeIfPresent(K key, BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+            return m.computeIfPresent(key, remappingFunction);
+        }
+        public V compute(K key, BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+            return m.compute(key, remappingFunction);
+        }
+        public V merge(K key, V value, BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+            return m.merge(key, value, remappingFunction);
         }
     }
 }
