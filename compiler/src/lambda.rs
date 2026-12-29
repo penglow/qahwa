@@ -927,11 +927,17 @@ impl Checker<'_, '_> {
     }
     /// Forgets everything since `mark` about the expression `n`, after looking at the lambdas that still wait.
     pub fn give_up(&mut self, n: usize, mark: Mark) {
+        let before = self.p.errors.len();
         while self.g.waits.len() > mark.waits {
             let w = self.g.waits.remove(mark.waits);
             self.in_env(w.env, |c| c.recover(w.node))
         }
         self.recover(n);
+        // After the target ruled out the call, javac checks names in its deferred
+        // lambdas without reporting clashes with their parameters.
+        if self.kind(n) == Call && self.p.errors[..before].contains(&(E::Incompatible, self.pos(self.tok(n - 1)))) {
+            self.p.errors.extract_if(before.., |e| e.0 == E::AlreadyDefined).for_each(drop);
+        }
         self.undo(mark);
         self.report_misfits()
     }
