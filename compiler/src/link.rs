@@ -645,6 +645,10 @@ impl Linker<'_, '_, '_> {
             return;
         }
         self.created.push(t);
+        // Its fields are written even if nothing asks for a member.
+        if let Some(c) = self.c.class_type(t) {
+            self.c.read(c)
+        }
         for i in 0..self.calls.len() {
             let (m, class) = self.calls[i];
             self.meet(t, m, class)
