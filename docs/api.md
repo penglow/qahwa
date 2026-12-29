@@ -1,8 +1,44 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 185 classes, 1941 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 195 classes, 2046 members.
 
 ## java.io
+
+### BufferedReader
+
+```java
+BufferedReader(Reader)
+BufferedReader(Reader, int)
+String readLine()
+boolean ready()
+int read()
+int read(char[], int, int)
+long skip(long)
+void close()
+```
+
+Not there yet: `lines`, `mark`, `markSupported`, `reset`
+
+### ByteArrayInputStream
+
+```java
+ByteArrayInputStream(byte[])
+ByteArrayInputStream(byte[], int, int)
+boolean markSupported()
+int available()
+int read()
+int read(byte[], int, int)
+long skip(long)
+protected byte[] buf
+protected int count
+protected int mark
+protected int pos
+void close()
+void mark(int)
+void reset()
+```
+
+Not there yet: `readAllBytes`, `readNBytes`, `transferTo`
 
 ### Closeable
 
@@ -32,6 +68,40 @@ IOException(String)
 IOException(String, Throwable)
 IOException(Throwable)
 ```
+
+### InputStream
+
+```java
+InputStream()
+boolean markSupported()
+byte[] readAllBytes()
+byte[] readNBytes(int)
+int available()
+int read()
+int read(byte[])
+int read(byte[], int, int)
+long skip(long)
+void close()
+void mark(int)
+void reset()
+```
+
+Not there yet: `nullInputStream`, `readNBytes`, `skipNBytes`, `transferTo`
+
+### InputStreamReader
+
+```java
+InputStreamReader(InputStream)
+InputStreamReader(InputStream, Charset)
+InputStreamReader(InputStream, String)
+String getEncoding()
+boolean ready()
+int read()
+int read(char[], int, int)
+void close()
+```
+
+Not there yet: `constructors`, `read`
 
 ### PrintStream
 
@@ -64,7 +134,41 @@ void println(long)
 
 Not there yet: `append` (3), `charset`, `checkError`, `clearError`, `close`, `constructors` (10), `setError`, `write` (3), `writeBytes`
 
+### Reader
+
+```java
+boolean markSupported()
+boolean ready()
+int read()
+int read(CharBuffer)
+int read(char[])
+int read(char[], int, int)
+long skip(long)
+protected Object lock
+protected Reader()
+protected Reader(Object)
+void close()
+void mark(int)
+void reset()
+```
+
+Not there yet: `nullReader`, `of`, `readAllAsString`, `readAllLines`, `transferTo`
+
 ### Serializable
+
+### StringReader
+
+```java
+StringReader(String)
+boolean markSupported()
+boolean ready()
+int read()
+int read(char[], int, int)
+long skip(long)
+void close()
+void mark(int)
+void reset()
+```
 
 ### UncheckedIOException
 
@@ -787,6 +891,12 @@ OutOfMemoryError()
 OutOfMemoryError(String)
 ```
 
+### Readable
+
+```java
+int read(CharBuffer)
+```
+
 ### ReflectiveOperationException
 
 ```java
@@ -1040,6 +1150,7 @@ StringIndexOutOfBoundsException(int)
 
 ```java
 static String lineSeparator()
+static final InputStream in
 static final PrintStream err
 static final PrintStream out
 static int identityHashCode(Object)
@@ -1049,7 +1160,7 @@ static void arraycopy(Object, int, Object, int, int)
 static void exit(int)
 ```
 
-Not there yet: `clearProperty`, `console`, `gc`, `getLogger` (2), `getProperties`, `getProperty` (2), `getSecurityManager`, `getenv` (2), `in`, `inheritedChannel`, `load`, `loadLibrary`, `mapLibraryName`, `runFinalization`, `setErr`, `setIn`, `setOut`, `setProperties`, `setProperty`, `setSecurityManager`
+Not there yet: `clearProperty`, `console`, `gc`, `getLogger` (2), `getProperties`, `getProperty` (2), `getSecurityManager`, `getenv` (2), `inheritedChannel`, `load`, `loadLibrary`, `mapLibraryName`, `runFinalization`, `setErr`, `setIn`, `setOut`, `setProperties`, `setProperty`, `setSecurityManager`
 
 ### Throwable
 
@@ -1102,6 +1213,33 @@ Not there yet: `describeConstable`
 ### ConstantDesc
 
 Not there yet: `resolveConstantDesc`
+
+## java.nio
+
+### Buffer
+
+```java
+final boolean hasRemaining()
+final int position()
+final int remaining()
+```
+
+Not there yet: `array`, `arrayOffset`, `capacity`, `clear`, `duplicate`, `flip`, `hasArray`, `isDirect`, `isReadOnly`, `limit` (2), `mark`, `position`, `reset`, `rewind`, `slice` (2)
+
+### CharBuffer
+
+```java
+CharBuffer get(char[], int, int)
+CharBuffer put(String, int, int)
+CharBuffer put(char)
+CharBuffer put(char[], int, int)
+char get()
+final CharBuffer put(String)
+final CharBuffer put(char[])
+static CharBuffer allocate(int)
+```
+
+Not there yet: `append` (3), `array`, `arrayOffset`, `asReadOnlyBuffer`, `charAt`, `chars`, `clear`, `compact`, `compareTo`, `duplicate`, `equals`, `flip`, `get` (4), `getChars`, `hasArray`, `hashCode`, `isDirect`, `isEmpty`, `length`, `limit`, `mark`, `mismatch`, `order`, `position`, `put` (5), `read`, `reset`, `rewind`, `slice` (2), `subSequence`, `toString`, `wrap` (4)
 
 ## java.nio.charset
 
@@ -2353,6 +2491,41 @@ void setSeed(long)
 Not there yet: `doubles` (4), `from`, `ints` (4), `longs` (4)
 
 ### RandomAccess
+
+### Scanner
+
+```java
+Scanner useDelimiter(String)
+Scanner useLocale(Locale)
+Scanner(InputStream)
+Scanner(InputStream, Charset)
+Scanner(InputStream, String)
+Scanner(Readable)
+Scanner(String)
+String next()
+String nextLine()
+boolean hasNext()
+boolean hasNextBoolean()
+boolean hasNextByte()
+boolean hasNextDouble()
+boolean hasNextFloat()
+boolean hasNextInt()
+boolean hasNextInt(int)
+boolean hasNextLine()
+boolean hasNextLong()
+boolean hasNextShort()
+boolean nextBoolean()
+byte nextByte()
+double nextDouble()
+float nextFloat()
+int nextInt()
+int nextInt(int)
+long nextLong()
+short nextShort()
+void close()
+```
+
+Not there yet: `constructors` (9), `delimiter`, `findAll` (2), `findInLine` (2), `findWithinHorizon` (2), `hasNext` (2), `hasNextBigDecimal`, `hasNextBigInteger` (2), `hasNextByte`, `hasNextLong`, `hasNextShort`, `ioException`, `locale`, `match`, `next` (2), `nextBigDecimal`, `nextBigInteger` (2), `nextByte`, `nextLong`, `nextShort`, `radix`, `remove`, `reset`, `skip` (2), `toString`, `tokens`, `useDelimiter`, `useRadix`
 
 ### SequencedCollection
 
