@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 155 bytes
+strings:1:hi
+ints:2:4
+objects:3
+objects:2
+none none
+big-int:8 small-int:2
+long:9 char:x
+bool:true number none
+older:36 runnable
+none none
+true true true b
+stderr: 0 bytes

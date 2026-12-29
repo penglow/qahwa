@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 112 bytes
+yes:abc calls=1
+early calls=1 / empty calls=1
+xy! calls=1
+2:done calls=3
+2 calls=2
+null-false calls=1
+4 calls=1
+stderr: 0 bytes

@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 124 bytes
+return:AB not a string
+throw:cd
+caught not a string
+after:2
+caught bad
+a;bc;
+label:xy break0 not
+label-scope:zz none
+4 2 -2
+stderr: 0 bytes

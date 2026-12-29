@@ -1,0 +1,19 @@
+javac: ok
+exit: 0
+stdout: 88 bytes
+string
+integer
+other
+both one 
+one 
+not 
+str:1
+no:0
+1:done
+0:done
+s
+i
+d
+final-string
+no
+stderr: 0 bytes

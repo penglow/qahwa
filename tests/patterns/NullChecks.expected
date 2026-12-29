@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 105 bytes
+none matched
+false false false false
+or no not
+or yes is
+and yes is
+match:4 no
+loop:0
+loop:2
+false false
+stderr: 0 bytes

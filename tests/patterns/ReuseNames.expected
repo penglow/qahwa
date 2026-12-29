@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 86 bytes
+a:1,2 b:3,4 
+b:7,8 
+c:11,12 
+1:a 2:bb 
+long:abc
+short:a
+fallback:fallback
+xy2
+q
+q!
+n5
+stderr: 0 bytes

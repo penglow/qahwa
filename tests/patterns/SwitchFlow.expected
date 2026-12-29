@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 87 bytes
+AB none
+len:4 yes:x default
+caught three
+xy! a:xy d
+ABC 
+abc
+two:abc:three skip
+:three
+stderr: 0 bytes

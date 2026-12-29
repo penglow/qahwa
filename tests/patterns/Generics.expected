@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 94 bytes
+list:1 none
+typed:2:one
+wild-array:2 wild-array:1
+raw:2
+str:text int:5 other
+14 5
+sboxed
+l2
+?
+stderr: 0 bytes

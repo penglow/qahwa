@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 112 bytes
+s:ABC n:5 other
+true true false true
+false true
+local:lo none
+inner/param/out
+anon:5 none
+fieldInAnon:11/out
+a!
+stderr: 0 bytes

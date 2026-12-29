@@ -1,0 +1,20 @@
+javac: ok
+exit: 0
+stdout: 117 bytes
+all:abc:5:z 
+
+sum=6 
+same:same 
+diff:ab 
+short
+ab:5
+short
+s3
+s
+t
+none
+same-length:abcd
+charseq:ab
+several:ab:4
+fewer
+stderr: 0 bytes

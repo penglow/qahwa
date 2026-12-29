@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 76 bytes
+q=5 q=-1
+q=-1
+r=3 t=4 r=0 t=1
+q2=4 none
+2:AB 0:NONE
+4 2
+3 4
+4
+1
+2
+ok:4 no:4
+stderr: 0 bytes

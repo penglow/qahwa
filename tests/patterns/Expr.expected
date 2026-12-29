@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 66 bytes
+((2*x)+-4) = 2 size 6
+((a+1)*-b) = -12 size 6
+? 0
+caught bad node
+stderr: 0 bytes

@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 139 bytes
+pattern:abc
+field
+field:field
+pattern=xy field=field
+field=field
+lambda:LO
+lambda:field
+changed
+still keep
+changed
+z!/changed
+none/changed
+stderr: 0 bytes

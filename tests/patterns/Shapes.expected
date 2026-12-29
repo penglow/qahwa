@@ -1,0 +1,9 @@
+javac: ok
+exit: 0
+stdout: 81 bytes
+circle 2 square 3 rect 2x5
+tri 4x6 group 4
+null unknown
+C2 (C2 S3 R2x5 T4x6)
+? ?
+stderr: 0 bytes

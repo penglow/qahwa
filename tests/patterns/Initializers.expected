@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 82 bytes
+5 BLOCK 6 not-string
+8 HELLO init:init abc:3
+none
+3:xy
+caught not string
+static:q
+stderr: 0 bytes

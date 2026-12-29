@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 100 bytes
+both:Ada/36
+robot:R2
+aged:12
+chars:5
+none
+none
+Ada:36
+long-name:R2
+no
+not runnable
+not runnable
+ran
+stderr: 0 bytes

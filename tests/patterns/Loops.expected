@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 105 bytes
+iterations:4 iterations:4
+1:value1
+1:v1 1:ok
+stopped:1:loop
+3:xy,xyx,xyxx, 1:abcd,
+1:v0 0:start
+4
+HI[3]X
+stderr: 0 bytes

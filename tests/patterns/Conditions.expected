@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 234 bytes
+long:hello word:hello yes:hello paren:hello
+no word:a yes:a short:a
+no missing-or-empty yes: short:
+no missing-or-empty not none
+no missing-or-empty not none
+ABC|abc|Abc
+none|none|int:3
+none|none|other
+abc/4
+one:abc/2
+one:?/2
+neither
+stderr: 0 bytes
