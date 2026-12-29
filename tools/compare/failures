@@ -55,4 +55,4 @@ def compare(name):
 
 
 with concurrent.futures.ThreadPoolExecutor(3) as pool:
-    sys.exit(sum(pool.map(compare, sys.argv[1:] or ["Failures", "Boxes", "Casts", "Pollution", "Inner", "Loops", "ListFailures", "Lambdas", "FunctionFailures", "MapFailures", "LinkedFailures", "QueueFailures"])) > 0)
+    sys.exit(sum(pool.map(compare, sys.argv[1:] or ["Failures", "Boxes", "Casts", "Pollution", "Inner", "Loops", "ListFailures", "Lambdas", "FunctionFailures", "MapFailures", "LinkedFailures", "QueueFailures", "SortedFailures"])) > 0)
