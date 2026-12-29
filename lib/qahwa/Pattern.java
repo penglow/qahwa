@@ -394,6 +394,50 @@ class Pattern {
         return all;
     }
 
+    // All matches in `s` or only the first replaced with what `by` says.
+    String replace(String s, String by, boolean all) {
+        string = s.text();
+        length = s.length;
+        StringBuilder b = null;
+        int from = 0, start = 0;
+        boolean[] seen = table();
+        while (start <= length) {
+            int stop = match(0, start, seen, -1);
+            if (stop < 0) {
+                start += wide && start < length && Text.codePoint(string, start, length) > 0xFFFF ? 2 : 1;
+                continue;
+            }
+            if (b == null) b = new StringBuilder();
+            b.append(s, from, start);
+            expand(b, by, s, start, stop);
+            from = stop;
+            if (!all) break;
+            start = stop == start ? start + 1 : stop;
+            for (int i = stop * splits; i < (reach + 1) * splits; i++) seen[i] = false;
+        }
+        return b == null ? s : b.append(s, from, length).toString();
+    }
+    // Writes `by`, where `$0` is the match and a backslash takes the next character as it is.
+    private static void expand(StringBuilder b, String by, String s, int start, int stop) {
+        if (by == null) Fail.nothing("Cannot invoke \"String.length()\" because \"replacement\" is null");
+        int n = by.length();
+        for (int i = 0; i < n; i++) {
+            char c = by.charAt(i);
+            if (c == '\\') {
+                if (++i == n) Fail.argument("character to be escaped is missing");
+                b.append(by.charAt(i));
+            } else if (c == '$') {
+                if (++i == n) Fail.argument("Illegal group reference: group index is missing");
+                c = by.charAt(i);
+                if (c == '{' || c > '0' && c <= '9') Fail.later("the groups of a regular expression in a replacement");
+                if (c != '0') Fail.argument("Illegal group reference");
+                b.append(s, start, stop);
+            } else {
+                b.append(c);
+            }
+        }
+    }
+
     static String[] more(String[] a, int n) {
         if (n < a.length) return a;
         String[] b = new String[2 * n];

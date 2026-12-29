@@ -1,0 +1,31 @@
+javac: ok
+exit: 0
+stdout: 683 bytes
+[-a-b-c-]
+[xxbx]
+[xbxxcx]
+[-?-?-b-]
+java.lang.IllegalArgumentException: Illegal group reference: group index is missing
+java.lang.IllegalArgumentException: character to be escaped is missing
+[a$c]
+[a<b>c]
+java.lang.IllegalArgumentException: Illegal group reference
+[abc]
+[abbab]
+java.lang.NullPointerException: Cannot invoke "String.length()" because "replacement" is null
+[abc]
+java.lang.NullPointerException: replacement
+java.lang.NullPointerException: Cannot invoke "String.isEmpty()" because "this.pattern" is null
+java.lang.NullPointerException: Cannot invoke "String.isEmpty()" because "this.pattern" is null
+[true]
+[false]
+[true]
+[a b]
+[ab1c]
+[abcx]
+[a
+bx
+x]
+[|a|.|b|]
+[xa_c]
+stderr: 0 bytes

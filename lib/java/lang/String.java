@@ -447,6 +447,25 @@ public final class String implements java.io.Serializable, Comparable<String>, C
         return new String(d, n);
     }
 
+    private static Pattern pattern(String regex) {
+        if (regex == null) Fail.nothing("Cannot invoke \"String.isEmpty()\" because \"this.pattern\" is null");
+        return new Pattern(regex.text(), regex.length);
+    }
+    public boolean matches(String regex) {
+        Pattern p = pattern(regex);
+        p.string = text();
+        p.length = length;
+        return p.match(0, 0, p.table(), length) >= 0;
+    }
+    public String replaceAll(String regex, String replacement) {
+        return pattern(regex).replace(this, replacement, true);
+    }
+    public String replaceFirst(String regex, String replacement) {
+        Pattern p = pattern(regex);
+        if (replacement == null) Fail.nothing("replacement");
+        return p.replace(this, replacement, false);
+    }
+
     public String[] split(String regex) {
         return split(regex, 0);
     }
@@ -521,6 +540,16 @@ public final class String implements java.io.Serializable, Comparable<String>, C
         char[] a = new char[length];
         Mem.copy(Mem.data(a), 0, text(), 0, length);
         return a;
+    }
+
+    // The locales that write small and capital letters in their own way cannot be made yet.
+    public String toLowerCase(Locale locale) {
+        Objects.requireNonNull(locale);
+        return Unicode.lower(this);
+    }
+    public String toUpperCase(Locale locale) {
+        Objects.requireNonNull(locale);
+        return Unicode.upper(this);
     }
 
     public String toLowerCase() {

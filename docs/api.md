@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 203 classes, 2162 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 203 classes, 2167 members.
 
 ## java.io
 
@@ -1004,14 +1004,18 @@ String intern()
 String repeat(int)
 String replace(CharSequence, CharSequence)
 String replace(char, char)
+String replaceAll(String, String)
+String replaceFirst(String, String)
 String strip()
 String stripLeading()
 String stripTrailing()
 String substring(int)
 String substring(int, int)
 String toLowerCase()
+String toLowerCase(Locale)
 String toString()
 String toUpperCase()
+String toUpperCase(Locale)
 String trim()
 String()
 String(String)
@@ -1036,6 +1040,7 @@ boolean equals(Object)
 boolean equalsIgnoreCase(String)
 boolean isBlank()
 boolean isEmpty()
+boolean matches(String)
 boolean regionMatches(boolean, int, String, int, int)
 boolean regionMatches(int, String, int, int)
 boolean startsWith(String)
@@ -1080,7 +1085,7 @@ static final Comparator<String> CASE_INSENSITIVE_ORDER
 void getChars(int, int, char[], int)
 ```
 
-Not there yet: `codePointBefore`, `codePoints`, `constructors`, `contentEquals`, `describeConstable`, `getBytes`, `indent`, `matches`, `offsetByCodePoints`, `replaceAll`, `replaceFirst`, `resolveConstantDesc`, `splitWithDelimiters`, `stripIndent`, `toLowerCase`, `toUpperCase`, `transform`, `translateEscapes`
+Not there yet: `codePointBefore`, `codePoints`, `constructors`, `contentEquals`, `describeConstable`, `getBytes`, `indent`, `offsetByCodePoints`, `resolveConstantDesc`, `splitWithDelimiters`, `stripIndent`, `transform`, `translateEscapes`
 
 ### StringBuilder
 

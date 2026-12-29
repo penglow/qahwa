@@ -133,6 +133,7 @@ class Strings {
         for (int i = 0; i < n; i++) if (s.charAt(i) >= 0x300 && pattern.equalsIgnoreCase("\\b")) pattern = "a";
         if (watch == 31 || watch == 32) System.out.println(pattern);
         add(31, s.split(pattern));
+        add(31, s.replaceAll(pattern, "<$0>") + s.replaceFirst(pattern, "") + s.matches(pattern));
         add(32, s.split(pattern, random(5) - 1));
         add(33, s.startsWith(part));
         add(34, s.startsWith(part, any));
