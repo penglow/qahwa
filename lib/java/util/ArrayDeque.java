@@ -259,21 +259,25 @@ public class ArrayDeque<E> extends AbstractCollection<E> implements Deque<E>, Cl
         return true;
     }
     private boolean batch(Predicate<Object> drop) {
-        int n = size;
-        boolean[] gone = new boolean[n];
-        boolean any = false;
-        for (int i = 0; i < n; i++)
-            if (drop.test(at(i))) {
-                gone[i] = true;
-                any = true;
-            }
-        if (!any) return false;
-        int w = 0;
-        for (int i = 0; i < n; i++)
-            if (!gone[i]) {
-                if (w != i) ring[pos(w)] = at(i);
-                w++;
-            }
+        int n = size, first = 0, oldHead = head;
+        while (first < n && !drop.test(at(first))) first++;
+        if (first == n) {
+            if (size != n) Fail.changed();
+            return false;
+        }
+        // The first match starts a second pass with the tail as it is now.
+        int start = oldHead + first, end = pos(size);
+        if (start >= ring.length) start -= ring.length;
+        int count = end - start;
+        if (count < 0) count += ring.length;
+        boolean[] gone = new boolean[count];
+        gone[0] = true;
+        n = size;
+        for (int i = first + 1; i < n; i++) gone[i - first] = drop.test(at(i));
+        int w = first;
+        for (int i = first + 1; i < n; i++)
+            if (!gone[i - first]) ring[pos(w++)] = at(i);
+        if (size != n) Fail.changed();
         for (int i = w; i < n; i++) ring[pos(i)] = null;
         size = w;
         return true;

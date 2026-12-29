@@ -1,0 +1,7 @@
+javac: ok
+exit: 0
+stdout: 92 bytes
+1
+java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0
+[1, 2, 3, 9]
+stderr: 0 bytes
