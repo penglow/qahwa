@@ -1,0 +1,4 @@
+8:14: compiler.err.cant.resolve.location
+8:10: compiler.err.cant.apply.symbol
+9:36: compiler.err.cant.apply.symbol
+9:33: compiler.err.prob.found.req

@@ -710,7 +710,7 @@ impl Checker<'_, '_> {
             }
             let late = calls || matches!(self.kind(a), Lambda | MethodRef | NewRef) || self.p.tree.open_paren(a).is_some();
             made[late as usize].extend((classes..self.classes.len()).filter(|c| self.classes[*c].outer == self.env.class));
-            if late {
+            if late && self.marks[a] & RECOVERED == 0 {
                 // `javac` reports an impossible cast at once.
                 let casts: Vec<u32> = (a + 1 - self.p.tree.size(a)..=a)
                     .filter(|n| !calls && self.kind(*n) == Cast)
@@ -1652,6 +1652,14 @@ impl Checker<'_, '_> {
             if matches!(place, Place::Class(_)) && !all.is_empty() && all.iter().all(|m| self.methods[*m as usize].flags & STAT == 0) {
                 self.error(E::NonStatic, at);
             }
+            // A generic call can still rule out a target by the class of its result.
+            if let [m] = all.as_slice() {
+                let method = &self.methods[*m as usize];
+                if !method.vars.is_empty() && matches!(self.types[method.ret as usize], Kind::Of(..)) {
+                    self.marks[n] |= RECOVERED;
+                    return self.erased(method.ret);
+                }
+            }
             return ERR;
         }
         if all.is_empty() {
@@ -1684,6 +1692,11 @@ impl Checker<'_, '_> {
         };
         if matches!(picked, Pick::One(..)) && class != NONE && self.print_plain(n, class, name, args) {
             return T_VOID;
+        }
+        if matches!(picked, Pick::Wrong(_)) && args.iter().any(|a| self.marks[*a] & RECOVERED != 0) {
+            let generic = all.iter().any(|m| !self.methods[*m as usize].vars.is_empty());
+            self.error_at(if generic { E::Incompatible } else { E::CannotApply }, n);
+            return ERR;
         }
         let settled = self.settle(picked, args, at, n, &given);
         for &tok in &given.basic {

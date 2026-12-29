@@ -138,7 +138,7 @@ impl Checker<'_, '_> {
             self.boxes(n, to);
             return true;
         }
-        if self.is_open(t) {
+        if self.is_open(t) || self.marks[n] & RECOVERED != 0 {
             self.incompatible(n)
         } else {
             self.error_at(E::Incompatible, n);
@@ -859,7 +859,12 @@ impl Checker<'_, '_> {
             self.find_constructor(t, args, self.tok(n), n, &given).map(|s| s.gives)
         };
         self.p.errors.truncate(before);
-        if wrong && given.diamond { ERR } else { found.unwrap_or(ERR) }
+        if wrong && given.diamond {
+            self.marks[n] |= RECOVERED;
+            self.erased(t)
+        } else {
+            found.unwrap_or(ERR)
+        }
     }
     /// The type of a `new I() { ... }`, as if the interface had a constructor.
     fn interface_type(&mut self, n: usize, t: &mut Ty, diamond: bool) -> Option<Ty> {
