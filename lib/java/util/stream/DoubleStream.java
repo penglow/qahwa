@@ -99,7 +99,7 @@ public interface DoubleStream extends BaseStream<Double, DoubleStream> {
     }
     default DoubleStream sorted() {
         boolean is = (((Pipe<?, ?>) this).flags & Pipe.SORTED) != 0;
-        return new Doubles(this, is ? null : new Steps.SortedNumbers(Steps.SortedNumbers.DOUBLE), 0, Pipe.SORTED);
+        return new Doubles(this, is ? null : new Steps.SortedNumbers(Steps.SortedNumbers.DOUBLE, (((Pipe<?, ?>) this).flags & Pipe.SIZED) != 0), 0, Pipe.SORTED);
     }
     default DoubleStream peek(DoubleConsumer action) {
         Steps.Peek s = new Steps.Peek();

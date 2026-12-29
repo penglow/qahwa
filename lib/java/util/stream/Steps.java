@@ -373,20 +373,22 @@ class Steps {
     static class SortedNumbers extends Sink {
         static final int INT = 0, LONG = 1, DOUBLE = 2;
         final int kind;
+        final boolean sized;
         long[] all;
         int size;
 
-        SortedNumbers(int kind) {
+        SortedNumbers(int kind, boolean sized) {
+            this.sized = sized;
             this.kind = kind;
         }
         void begin(long n) {
-            all = new long[places(n) > 0 && n < 1 << 20 ? (int) n : 16];
+            all = new long[sized ? places(n) : 16];
         }
         boolean cancelled() {
             return false;
         }
         public void accept(long x) {
-            if (size == all.length) all = Arrays.copyOf(all, size * 2);
+            if (!sized && size == all.length) all = Arrays.copyOf(all, size * 2);
             all[size++] = x;
         }
         public void accept(int x) {

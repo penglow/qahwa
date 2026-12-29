@@ -115,7 +115,7 @@ public interface IntStream extends BaseStream<Integer, IntStream> {
     }
     default IntStream sorted() {
         boolean is = (((Pipe<?, ?>) this).flags & Pipe.SORTED) != 0;
-        return new Ints(this, is ? null : new Steps.SortedNumbers(Steps.SortedNumbers.INT), 0, Pipe.SORTED);
+        return new Ints(this, is ? null : new Steps.SortedNumbers(Steps.SortedNumbers.INT, (((Pipe<?, ?>) this).flags & Pipe.SIZED) != 0), 0, Pipe.SORTED);
     }
     default IntStream peek(IntConsumer action) {
         Steps.Peek s = new Steps.Peek();

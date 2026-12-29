@@ -1,0 +1,24 @@
+javac: ok
+exit: 0
+stdout: 747 bytes
+java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0
+java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0
+java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0
+6
+java.lang.ArrayIndexOutOfBoundsException: Index 1 out of bounds for length 1
+java.lang.ArrayIndexOutOfBoundsException: Index 1 out of bounds for length 1
+java.lang.ArrayIndexOutOfBoundsException: Index 1 out of bounds for length 1
+6
+java.lang.ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2
+java.lang.ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2
+java.lang.ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2
+6
+6
+OptionalLong[1]
+6.0
+6
+6
+OptionalLong[1]
+6.0
+6
+stderr: 0 bytes

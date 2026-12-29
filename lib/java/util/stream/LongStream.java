@@ -105,7 +105,7 @@ public interface LongStream extends BaseStream<Long, LongStream> {
     }
     default LongStream sorted() {
         boolean is = (((Pipe<?, ?>) this).flags & Pipe.SORTED) != 0;
-        return new Longs(this, is ? null : new Steps.SortedNumbers(Steps.SortedNumbers.LONG), 0, Pipe.SORTED);
+        return new Longs(this, is ? null : new Steps.SortedNumbers(Steps.SortedNumbers.LONG, (((Pipe<?, ?>) this).flags & Pipe.SIZED) != 0), 0, Pipe.SORTED);
     }
     default LongStream peek(LongConsumer action) {
         Steps.Peek s = new Steps.Peek();
