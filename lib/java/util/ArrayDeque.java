@@ -112,6 +112,8 @@ public class ArrayDeque<E> extends AbstractCollection<E> implements Deque<E>, Cl
         int left = p - head;
         if (left < 0) left += len;
         int right = size - left - 1;
+        // Only an iterator can ask for a place that is no longer in use.
+        if (right < 0) Fail.changed();
         if (left < right) {
             for (int k = p; k != head; k = dec(k)) ring[k] = ring[dec(k)];
             ring[head] = null;
@@ -378,6 +380,26 @@ public class ArrayDeque<E> extends AbstractCollection<E> implements Deque<E>, Cl
             int len = d.ring.length;
             cursor = desc ? (c == 0 ? len - 1 : c - 1) : (c + 1 == len ? 0 : c + 1);
             return (E) e;
+        }
+        // The place where the deque ends in this direction: its first one, or the one after its last.
+        private int edge() {
+            return desc ? d.head : d.pos(d.size);
+        }
+        // Looks for changes of the deque only before and after.
+        public void forEachRemaining(Consumer<? super E> action) {
+            Objects.requireNonNull(action);
+            int n = remaining;
+            if (n <= 0) return;
+            Object[] ring = d.ring;
+            int c = cursor, len = ring.length, edge = (desc ? c - n + 1 + len : c + n) % len;
+            if (ring[c] == null || edge() != edge) Fail.changed();
+            remaining = 0;
+            for (; n > 0; n--) {
+                lastRet = c;
+                action.accept((E) ring[c]);
+                c = desc ? (c == 0 ? len - 1 : c - 1) : (c + 1 == len ? 0 : c + 1);
+            }
+            if (edge() != edge) Fail.changed();
         }
         public void remove() {
             if (lastRet < 0) Fail.state();
