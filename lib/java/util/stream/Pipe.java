@@ -130,7 +130,7 @@ abstract class Pipe<T, S extends BaseStream<T, S>> implements BaseStream<T, S> {
     }
 
     public Iterator<T> iterator() {
-        use();
+        take();
         return (Iterator<T>) (Object) new Pull(this);
     }
     public boolean isParallel() {

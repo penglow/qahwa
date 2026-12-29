@@ -3,6 +3,10 @@ package java.util;
 public abstract class AbstractCollection<E> implements Collection<E> {
     protected AbstractCollection() { }
     // For a stream of the elements.
+    // Where a stream of any collection takes its elements.
+    static Source sourceOf(Collection<?> c) {
+        return c instanceof AbstractCollection ? ((AbstractCollection<?>) c).source() : new Source.Walk(c);
+    }
     Source source() {
         return this instanceof RandomAccess ? new Source.Places((List<?>) this) : new Source.Walk(this);
     }

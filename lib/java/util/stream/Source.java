@@ -25,37 +25,39 @@ abstract class Source {
         if (from < 0 || to > size) throw new ArrayIndexOutOfBoundsException(from < 0 ? from : to);
     }
 
-    // Any collection, by its iterator.
+    // Any collection, by its iterator, which is made when the terminal operation starts.
     static class Walk extends Source {
         final Collection<?> c;
         Iterator<?> it;
+        long n;
 
         Walk(Collection<?> c) {
+            this(c, true);
+        }
+        Walk(Collection<?> c, boolean sized) {
             this.c = c;
-            flags = Pipe.SIZED;
+            if (sized) flags = Pipe.SIZED;
+            else it = c.iterator();
             if (c instanceof Set) {
                 flags |= Pipe.DISTINCT;
                 if (c instanceof SortedSet && ((SortedSet<?>) c).comparator() == null) flags |= Pipe.SORTED;
             }
         }
+        void snapshot() {
+            if ((flags & Pipe.SIZED) == 0) return;
+            it = c.iterator();
+            n = c.size();
+        }
         long size() {
-            return c.size();
+            return n;
         }
         boolean one(Sink to) {
-            if (it == null) it = c.iterator();
             if (!it.hasNext()) return false;
             to.accept(it.next());
             return true;
         }
-    }
-    // A collection whose `forEach` notices only at the end that it was changed.
-    static class Whole extends Walk {
-        Whole(Collection<?> c) {
-            super(c);
-        }
         void all(Sink to) {
-            if (it == null) ((Collection<Object>) c).forEach(to);
-            else super.all(to);
+            ((Iterator<Object>) it).forEachRemaining(to);
         }
     }
     // The one element of an immutable list.
@@ -80,24 +82,6 @@ abstract class Source {
             if (done) return;
             done = true;
             s.accept(x);
-        }
-    }
-    // A collection whose iterator is made when the terminal operation starts.
-    static class Fresh extends Walk {
-        long n;
-
-        Fresh(Collection<?> c) {
-            super(c);
-        }
-        void snapshot() {
-            n = c.size();
-            it = c.iterator();
-        }
-        long size() {
-            return n;
-        }
-        boolean one(Sink to) {
-            return super.one(to);
         }
     }
     // A list kept in an array: reads all positions up to the first size, and looks for changes after each.
@@ -138,17 +122,19 @@ abstract class Source {
     // A list that is fast at any place.
     static class Places extends Source {
         final List<?> list;
-        int at, to = -1;
+        int at, to;
 
         Places(List<?> list) {
             this.list = list;
             flags = Pipe.SIZED;
         }
+        void snapshot() {
+            to = list.size();
+        }
         long size() {
-            return to < 0 ? list.size() : to - at;
+            return to - at;
         }
         boolean one(Sink s) {
-            if (to < 0) to = list.size();
             if (at >= to) return false;
             s.accept(list.get(at++));
             return true;

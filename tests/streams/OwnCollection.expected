@@ -1,0 +1,50 @@
+javac: ok
+exit: 0
+stdout: 1558 bytes
+iterator size supplier more next more next more next more [1, 2, 3]
+iterator size 3
+iterator size more next more next more next more 2
+iterator size array more next more next more next more 3
+iterator size more next more next true
+iterator size more next Optional[1]
+made iterator size more next more next more next more 
+iterator size more next more next more next more [2, 3, 4, 2]
+iterator size more next more next more next more [1]
+iterator size more next more next more next more 6
+iterator size more next more next more next more [2, 3]
+iterator size supplier more []
+iterator size 0
+iterator size more 0
+iterator size array more 0
+iterator size more false
+iterator size more Optional.empty
+made iterator size more 
+iterator size more [2]
+iterator size more []
+iterator size more 0
+iterator size more []
+size supplier size get0 size get1 size get2 size [0, 1, 2]
+size 3
+size size get0 size get1 size get2 size 1
+size array size get0 size get1 size get2 size 3
+size size get0 size get1 size get2 true
+size size get0 Optional[0]
+made size size get0 size get1 size get2 size 
+size size get0 size get1 size get2 size [1, 2, 3, 2]
+size size get0 size get1 size get2 size [0]
+size size get0 size get1 size get2 size 3
+size size get0 size get1 size get2 size [1, 2]
+size supplier get0 get1 get2 [0, 1, 2]
+size 3
+size get0 get1 get2 1
+size array get0 get1 get2 3
+size get0 get1 get2 true
+size get0 Optional[0]
+made size get0 get1 get2 
+size get0 get1 get2 [1, 2, 3, 2]
+size get0 get1 get2 [0]
+size get0 get1 get2 3
+size get0 get1 get2 [1, 2]
+[6, 4, 2]
+[2, 3]
+stderr: 0 bytes

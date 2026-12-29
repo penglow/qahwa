@@ -540,34 +540,48 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
         }
     }
 
-    static class ViewSource extends Source.Whole {
-        final Collection<Object> view;
+    static class Elements extends Source {
         final HashMap<Object, Object> map;
-        long n;
-        int expected;
-        Iterator<Object> it;
+        // 0 for keys, 1 for values, 2 for entries.
+        final int kind;
+        Node<Object, Object> next;
+        // The next row of the table, and their number at the start.
+        int at, rows;
+        int n, expected;
 
-        ViewSource(Collection<Object> view, HashMap<?, ?> map) {
-            super(view);
-            this.view = view;
+        Elements(HashMap<?, ?> map, int kind) {
             this.map = (HashMap<Object, Object>) map;
+            this.kind = kind;
+            flags = kind == 1 ? Pipe.SIZED : Pipe.SIZED | Pipe.DISTINCT;
         }
         void snapshot() {
             expected = map.modCount;
             n = map.size;
-            it = view.iterator();
+            rows = map.table == null ? 0 : map.table.length;
         }
         long size() {
-            return map.modCount == expected ? n : -1;
+            return map.size == n ? n : -1;
+        }
+        private boolean more(Node<Object, Object>[] t) {
+            while (next == null && at < rows) next = t[at++];
+            return next != null;
+        }
+        private void send(Sink s) {
+            Node<Object, Object> x = next;
+            s.accept(kind == 0 ? x.key : kind == 1 ? x.value : x);
+            next = x.next;
         }
         boolean one(Sink s) {
-            if (!it.hasNext()) return false;
-            s.accept(it.next());
+            if (!more(map.table)) return false;
+            send(s);
             if (map.modCount != expected) Fail.changed();
             return true;
         }
         void all(Sink s) {
-            view.forEach(s);
+            if (next == null && at >= rows) return;
+            // Growing the map empties this table.
+            Node<Object, Object>[] t = map.table;
+            while (more(t)) send(s);
             if (map.modCount != expected) Fail.changed();
         }
     }
@@ -578,7 +592,7 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
             map = (HashMap<K, Object>) m;
         }
         Source source() {
-            return new ViewSource((Collection<Object>) (Object) this, map);
+            return new Elements(map, 0);
         }
         public int size() {
             return map.size;
@@ -617,7 +631,7 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
             map = (HashMap<Object, V>) m;
         }
         Source source() {
-            return new ViewSource((Collection<Object>) (Object) this, map);
+            return new Elements(map, 1);
         }
         public int size() {
             return map.size;
@@ -653,7 +667,7 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
             map = m;
         }
         Source source() {
-            return new ViewSource((Collection<Object>) (Object) this, map);
+            return new Elements(map, 2);
         }
         public int size() {
             return map.size;

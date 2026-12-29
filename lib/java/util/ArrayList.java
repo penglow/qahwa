@@ -592,6 +592,10 @@ public class ArrayList<E> extends AbstractList<E> implements List<E>, RandomAcce
             SubElements(ArrayList.SubList<E> list) {
                 this.list = list;
             }
+            void snapshot() {
+                super.snapshot();
+                expected = list.modCount;
+            }
             Object[] array() {
                 return list.root.elementData;
             }

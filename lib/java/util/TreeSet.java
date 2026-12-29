@@ -25,7 +25,7 @@ public class TreeSet<E> extends AbstractSet<E> implements NavigableSet<E>, Clone
     }
 
     Source source() {
-        return m instanceof TreeMap ? ((TreeMap<E, ?>) m).streamSource(0) : new Source.Walk(this);
+        return TreeMap.streamSource(this, m, 0);
     }
     public Iterator<E> iterator() {
         return m.navigableKeySet().iterator();

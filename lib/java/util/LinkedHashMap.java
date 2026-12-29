@@ -257,7 +257,7 @@ public class LinkedHashMap<K, V> extends HashMap<K, V> implements SequencedMap<K
             root = r;
         }
         Source source() {
-            return new Source.Fresh((Collection<Object>) (Object) this);
+            return new Source.Walk((Collection<Object>) (Object) this);
         }
         public int size() {
             return map.size;
@@ -337,7 +337,7 @@ public class LinkedHashMap<K, V> extends HashMap<K, V> implements SequencedMap<K
             root = r;
         }
         Source source() {
-            return new Source.Fresh((Collection<Object>) (Object) this);
+            return new Source.Walk((Collection<Object>) (Object) this);
         }
         public int size() {
             return map.size;
@@ -414,7 +414,7 @@ public class LinkedHashMap<K, V> extends HashMap<K, V> implements SequencedMap<K
             root = r;
         }
         Source source() {
-            return new Source.Fresh((Collection<Object>) (Object) this);
+            return new Source.Walk((Collection<Object>) (Object) this);
         }
         public int size() {
             return map.size;

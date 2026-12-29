@@ -12,7 +12,7 @@ class Pull extends Sink implements Iterator<Object> {
     private Object ready;
     private boolean has;
 
-    // The stream is marked as used.
+    // The stream is marked as used. Its source is looked at when the first element is asked for.
     Pull(Pipe<?, ?> stream) {
         this.stream = stream;
     }
@@ -37,13 +37,14 @@ class Pull extends Sink implements Iterator<Object> {
 
     private boolean more() {
         if (first == null) {
+            stream.source.snapshot();
             first = stream.link(this, true);
             stream.start(first);
         }
         while (from == to) {
+            if (finished) return false;
             from = to = 0;
             if (first.cancelled() || !stream.source.one(first)) {
-                if (finished) return false;
                 finished = true;
                 first.end();
             }

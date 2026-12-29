@@ -32,7 +32,7 @@ public interface Collection<E> extends Iterable<E> {
         return removed;
     }
     default Stream<E> stream() {
-        return new Ref<E>(this instanceof AbstractCollection ? ((AbstractCollection<E>) this).source() : new Source.Walk(this));
+        return new Ref<E>(AbstractCollection.sourceOf(this));
     }
     default Stream<E> parallelStream() {
         return stream().parallel();

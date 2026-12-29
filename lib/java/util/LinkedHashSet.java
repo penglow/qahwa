@@ -15,7 +15,7 @@ public class LinkedHashSet<E> extends HashSet<E> implements SequencedSet<E>, Clo
         addAll(c);
     }
     Source source() {
-        return new Source.Fresh((Collection<Object>) (Object) this);
+        return new Source.Walk((Collection<Object>) (Object) this);
     }
     private SequencedSet<E> keys() {
         return (SequencedSet<E>) (Object) ((LinkedHashMap<E, Object>) map).keySet();

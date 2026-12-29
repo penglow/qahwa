@@ -44,6 +44,9 @@ class SequencedViews {
         private Set<K> base() {
             return map.keySet();
         }
+        Source source() {
+            return AbstractCollection.sourceOf(base());
+        }
         public Iterator<K> iterator() {
             return base().iterator();
         }
@@ -143,6 +146,9 @@ class SequencedViews {
         private Collection<V> base() {
             return map.values();
         }
+        Source source() {
+            return AbstractCollection.sourceOf(base());
+        }
         public Iterator<V> iterator() {
             return base().iterator();
         }
@@ -235,6 +241,9 @@ class SequencedViews {
         }
         private Set<Map.Entry<K, V>> base() {
             return map.entrySet();
+        }
+        Source source() {
+            return AbstractCollection.sourceOf(base());
         }
         public Iterator<Map.Entry<K, V>> iterator() {
             return base().iterator();
