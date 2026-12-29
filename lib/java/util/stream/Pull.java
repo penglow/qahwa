@@ -39,7 +39,7 @@ class Pull extends Sink implements Iterator<Object> {
         if (first == null) {
             stream.source.snapshot();
             first = stream.link(this, true);
-            stream.start(first);
+            if (first != this) stream.start(first);
         }
         while (from == to) {
             if (finished) return false;

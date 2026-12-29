@@ -1,0 +1,26 @@
+javac: ok
+exit: 0
+stdout: 1735 bytes
+collect sized: characteristics | getExactSizeIfKnown forEachRemaining => [c, a, b]
+collect unsized: characteristics | getExactSizeIfKnown forEachRemaining => [c, a, b]
+count sized: characteristics | getExactSizeIfKnown => 3
+count unsized: characteristics | getExactSizeIfKnown forEachRemaining => 3
+toArray sized: characteristics | getExactSizeIfKnown getExactSizeIfKnown forEachRemaining => [c, a, b]
+toArray unsized: characteristics | getExactSizeIfKnown forEachRemaining => [c, a, b]
+limit sized: characteristics | getExactSizeIfKnown getExactSizeIfKnown tryAdvance tryAdvance => [c, a]
+limit unsized: characteristics | getExactSizeIfKnown tryAdvance tryAdvance => [c, a]
+iterator sized: characteristics | tryAdvance tryAdvance => c true
+iterator unsized: characteristics | tryAdvance tryAdvance => c true
+findFirst sized: characteristics | getExactSizeIfKnown tryAdvance => Optional[c]
+findFirst unsized: characteristics | getExactSizeIfKnown tryAdvance => Optional[c]
+sorted sized: characteristics | getExactSizeIfKnown getExactSizeIfKnown forEachRemaining => [a, b, c]
+sorted unsized: characteristics | getExactSizeIfKnown forEachRemaining => [a, b, c]
+sorted flag: characteristics getComparator | getExactSizeIfKnown forEachRemaining => [c, a, b]
+distinct flag: characteristics | getExactSizeIfKnown forEachRemaining => [c, a, b]
+parallel flag: characteristics | characteristics => true
+iterable spliterator:  iterator est=9223372036854775807 iterator 
+iterable stream: [2, 4, 6] calls: iterator hasNext next hasNext next hasNext next hasNext 
+iterable advance: true iterator hasNext next accept1 
+iterable rest: iterator hasNext next accept1 hasNext next accept2 hasNext next accept3 hasNext 
+ArrayList ORDERED SIZED SUBSIZED 
+stderr: 0 bytes
