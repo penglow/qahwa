@@ -57,7 +57,9 @@ class Streams {
     }
 
     static String fail(RuntimeException e) {
-        if (e instanceof NullPointerException) return e.getClass().getName();
+        // The messages for null and a wrong class name mention variables, classes and class loaders of the JDK.
+        if (e instanceof NullPointerException || e instanceof ClassCastException || e instanceof ArrayStoreException)
+            return e.getClass().getName();
         return e.toString();
     }
 
