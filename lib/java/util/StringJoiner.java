@@ -2,7 +2,7 @@ package java.util;
 
 public final class StringJoiner {
     private final String delimiter, prefix, suffix;
-    private final StringBuilder value;
+    private StringBuilder value;
     private String emptyValue;
 
     public StringJoiner(CharSequence delimiter) {
@@ -15,7 +15,7 @@ public final class StringJoiner {
         this.delimiter = delimiter.toString();
         this.prefix = prefix.toString();
         this.suffix = suffix.toString();
-        value = new StringBuilder();
+        value = null;
     }
     public StringJoiner setEmptyValue(CharSequence emptyValue) {
         if (emptyValue == null) Fail.nothing("The empty value must not be null");
@@ -23,24 +23,26 @@ public final class StringJoiner {
         return this;
     }
     public String toString() {
-        if (value.length() == 0) return emptyValue != null ? emptyValue : prefix + suffix;
+        if (value == null) return emptyValue != null ? emptyValue : prefix + suffix;
         return prefix + value.toString() + suffix;
     }
     public StringJoiner add(CharSequence newElement) {
-        if (value.length() > 0) value.append(delimiter);
+        if (value == null) value = new StringBuilder();
+        else value.append(delimiter);
         value.append(newElement == null ? "null" : newElement.toString());
         return this;
     }
     public StringJoiner merge(StringJoiner other) {
         if (other == null) Fail.nothing(null);
-        if (other.value.length() > 0) {
-            if (value.length() > 0) value.append(delimiter);
+        if (other.value != null) {
+            if (value == null) value = new StringBuilder();
+            else value.append(delimiter);
             value.append(other.value);
         }
         return this;
     }
     public int length() {
-        if (value.length() == 0) return emptyValue != null ? emptyValue.length() : prefix.length() + suffix.length();
+        if (value == null) return emptyValue != null ? emptyValue.length() : prefix.length() + suffix.length();
         return prefix.length() + value.length() + suffix.length();
     }
 }
