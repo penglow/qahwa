@@ -235,6 +235,8 @@ java/util/Scanner.java
 java/util/stream/BaseStream.java
 java/util/stream/Stream.java
 java/util/stream/IntStream.java
+java/util/stream/LongStream.java
+java/util/stream/DoubleStream.java
 java/util/stream/Sink.java
 java/util/stream/Ends.java
 java/util/stream/Steps.java
@@ -242,7 +244,11 @@ java/util/stream/Pull.java
 java/util/stream/Pipe.java
 java/util/stream/Ref.java
 java/util/stream/Ints.java
+java/util/stream/Longs.java
+java/util/stream/Doubles.java
 java/util/stream/Building.java
 java/util/stream/BuildingInts.java
+java/util/stream/BuildingLongs.java
+java/util/stream/BuildingDoubles.java
 java/util/stream/Collector.java
 java/util/stream/CollectorImpl.java

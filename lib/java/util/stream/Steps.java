@@ -199,6 +199,8 @@ class Steps {
     static class Multi extends Sink {
         BiConsumer<Object, Object> o;
         IntStream.IntMapMultiConsumer i;
+        LongStream.LongMapMultiConsumer l;
+        DoubleStream.DoubleMapMultiConsumer d;
 
         Multi() { }
         Multi(BiConsumer<?, ?> f) {
@@ -212,6 +214,12 @@ class Steps {
         }
         public void accept(int x) {
             i.accept(x, down);
+        }
+        public void accept(long x) {
+            l.accept(x, down);
+        }
+        public void accept(double x) {
+            d.accept(x, down);
         }
     }
     // Leaves out the first `skip` elements and those after the next `most`; -1 is no end.

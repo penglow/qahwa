@@ -898,12 +898,24 @@ public final class Arrays {
         return stream(array, 0, array.length);
     }
     public static <T> Stream<T> stream(T[] array, int startInclusive, int endExclusive) {
-        return new Ref<T>(new Source.Array(array, startInclusive, endExclusive));
+        return new Ref<T>(new Source.Array(Objects.requireNonNull(array), startInclusive, endExclusive));
     }
     public static IntStream stream(int[] array) {
         return stream(array, 0, array.length);
     }
     public static IntStream stream(int[] array, int startInclusive, int endExclusive) {
-        return new Ints(new Source.IntArray(array, startInclusive, endExclusive));
+        return new Ints(new Source.IntArray(Objects.requireNonNull(array), startInclusive, endExclusive));
+    }
+    public static LongStream stream(long[] array) {
+        return stream(array, 0, array.length);
+    }
+    public static LongStream stream(long[] array, int startInclusive, int endExclusive) {
+        return new Longs(new Source.LongArray(Objects.requireNonNull(array), startInclusive, endExclusive));
+    }
+    public static DoubleStream stream(double[] array) {
+        return stream(array, 0, array.length);
+    }
+    public static DoubleStream stream(double[] array, int startInclusive, int endExclusive) {
+        return new Doubles(new Source.DoubleArray(Objects.requireNonNull(array), startInclusive, endExclusive));
     }
 }

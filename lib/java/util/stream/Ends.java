@@ -47,6 +47,19 @@ class Ends {
             count++;
         }
     }
+    // The number of elements and the compensated sum of doubles.
+    static class DoubleTotal extends End {
+        final Kahan sum = new Kahan();
+        long count;
+
+        public void accept(double x) {
+            count++;
+            sum.add(x);
+        }
+        double total() {
+            return sum.total();
+        }
+    }
     static class Reduce extends End {
         final BiFunction<Object, Object, Object> f;
         boolean some;
@@ -70,6 +83,32 @@ class Ends {
         }
         public void accept(int y) {
             x = some ? f.applyAsInt(x, y) : y;
+            some = true;
+        }
+    }
+    static class ReduceLong extends End {
+        final LongBinaryOperator f;
+        boolean some;
+        long x;
+
+        ReduceLong(LongBinaryOperator f) {
+            this.f = Objects.requireNonNull(f);
+        }
+        public void accept(long y) {
+            x = some ? f.applyAsLong(x, y) : y;
+            some = true;
+        }
+    }
+    static class ReduceDouble extends End {
+        final DoubleBinaryOperator f;
+        boolean some;
+        double x;
+
+        ReduceDouble(DoubleBinaryOperator f) {
+            this.f = Objects.requireNonNull(f);
+        }
+        public void accept(double y) {
+            x = some ? f.applyAsDouble(x, y) : y;
             some = true;
         }
     }
@@ -183,6 +222,36 @@ class Ends {
             a[size++] = x;
         }
         int[] all() {
+            return size == a.length ? a : Arrays.copyOf(a, size);
+        }
+    }
+    static class ToLongs extends End {
+        long[] a;
+        int size;
+
+        ToLongs(long known) {
+            a = new long[known < 0 ? 16 : (int) known];
+        }
+        public void accept(long x) {
+            if (size == a.length) a = Arrays.copyOf(a, size * 2);
+            a[size++] = x;
+        }
+        long[] all() {
+            return size == a.length ? a : Arrays.copyOf(a, size);
+        }
+    }
+    static class ToDoubles extends End {
+        double[] a;
+        int size;
+
+        ToDoubles(long known) {
+            a = new double[known < 0 ? 16 : (int) known];
+        }
+        public void accept(double x) {
+            if (size == a.length) a = Arrays.copyOf(a, size * 2);
+            a[size++] = x;
+        }
+        double[] all() {
             return size == a.length ? a : Arrays.copyOf(a, size);
         }
     }

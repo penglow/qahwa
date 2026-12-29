@@ -124,6 +124,48 @@ abstract class Source {
             return true;
         }
     }
+    static class LongArray extends Source {
+        final long[] a;
+        int at;
+        final int to;
+
+        LongArray(long[] a, int from, int to) {
+            this.a = a;
+            at = from;
+            this.to = to;
+            flags = Pipe.SIZED;
+            check(from, to, a.length);
+        }
+        long size() {
+            return to - at;
+        }
+        boolean one(Sink s) {
+            if (at >= to) return false;
+            s.accept(a[at++]);
+            return true;
+        }
+    }
+    static class DoubleArray extends Source {
+        final double[] a;
+        int at;
+        final int to;
+
+        DoubleArray(double[] a, int from, int to) {
+            this.a = a;
+            at = from;
+            this.to = to;
+            flags = Pipe.SIZED;
+            check(from, to, a.length);
+        }
+        long size() {
+            return to - at;
+        }
+        boolean one(Sink s) {
+            if (at >= to) return false;
+            s.accept(a[at++]);
+            return true;
+        }
+    }
     // The numbers from `at` to before `to`.
     static class Range extends Source {
         int at;
@@ -153,6 +195,41 @@ abstract class Source {
         void all(Sink s) {
             int i = at;
             int n = to;
+            if (i < n) at = n;
+            while (i < n) s.accept(i++);
+            if (last) one(s);
+        }
+    }
+    // The same for `long`, where a range can have more numbers than a `long` counts.
+    static class LongRange extends Source {
+        long at;
+        final long to;
+        boolean last;
+
+        LongRange(long from, long to, boolean last) {
+            at = from;
+            this.to = to;
+            this.last = last && from <= to;
+            long n = to - from + (this.last ? 1 : 0);
+            flags = Pipe.SORTED | Pipe.DISTINCT;
+            if (to <= from && !this.last || n > 0) flags |= Pipe.SIZED;
+        }
+        long size() {
+            return Math.max(0, to - at) + (last ? 1 : 0);
+        }
+        boolean one(Sink s) {
+            if (at < to) {
+                s.accept(at++);
+                return true;
+            }
+            if (!last) return false;
+            last = false;
+            s.accept(at);
+            return true;
+        }
+        void all(Sink s) {
+            long i = at;
+            long n = to;
             if (i < n) at = n;
             while (i < n) s.accept(i++);
             if (last) one(s);
@@ -228,6 +305,69 @@ abstract class Source {
             s.accept(next.get());
             return true;
         }
+    }
+    // Values from a function (a random generator), with a known number unless `left` is negative.
+    static class Counted extends Source {
+        IntSupplier i;
+        LongSupplier l;
+        DoubleSupplier d;
+        long left;
+
+        Counted(IntSupplier i, long n) {
+            this.i = i;
+            start(n);
+        }
+        Counted(LongSupplier l, long n) {
+            this.l = l;
+            start(n);
+        }
+        Counted(DoubleSupplier d, long n) {
+            this.d = d;
+            start(n);
+        }
+        private void start(long n) {
+            left = n;
+            if (n >= 0) flags = Pipe.SIZED;
+        }
+        long size() {
+            return left;
+        }
+        boolean one(Sink s) {
+            if (left == 0) return false;
+            if (left > 0) left--;
+            if (i != null) s.accept(i.getAsInt());
+            else if (l != null) s.accept(l.getAsLong());
+            else s.accept(d.getAsDouble());
+            return true;
+        }
+    }
+    static long checkSize(long n) {
+        if (n < 0) Fail.argument("size must be non-negative");
+        return n;
+    }
+    static IntStream ints(IntSupplier next, long n) {
+        return new Ints(new Counted(next, n));
+    }
+    static LongStream longs(LongSupplier next, long n) {
+        return new Longs(new Counted(next, n));
+    }
+    static DoubleStream doubles(DoubleSupplier next, long n) {
+        return new Doubles(new Counted(next, n));
+    }
+    static IntStream ints(RandomGenerator r, int origin, int bound, long n) {
+        if (origin >= bound) Fail.argument("bound must be greater than origin");
+        return ints(() -> r.nextInt(origin, bound), n);
+    }
+    static LongStream longs(RandomGenerator r, long origin, long bound, long n) {
+        if (origin >= bound) Fail.argument("bound must be greater than origin");
+        return longs(() -> r.nextLong(origin, bound), n);
+    }
+    static DoubleStream doubles(RandomGenerator r, double origin, double bound, long n) {
+        if (!(origin < bound) || origin == Double.NEGATIVE_INFINITY || origin == Double.POSITIVE_INFINITY
+            || bound == Double.NEGATIVE_INFINITY || bound == Double.POSITIVE_INFINITY) {
+            Fail.argument("bound must be greater than origin");
+        }
+        return doubles(() -> r.nextDouble(origin, bound), n);
     }
     // One stream after the other.
     static class Both extends Source {
