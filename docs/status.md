@@ -122,12 +122,15 @@ The [plan](milestone-5.md) has the steps; [F13](research/f13-streams-format-inpu
 - We accept some programs with `Function.identity()` or `Comparator.naturalOrder()` deep inside collectors that `javac` refuses, such as `.max(Comparator.comparing(Function.identity(), Comparator.reverseOrder()))`.
 - If an expression that goes over several lines declares a variable with `instanceof`, a failure in its first part that has no line of its own (a static initializer, an index) shows the line of the statement; `javac` notes that of the operator.
 - `trySplit()` of the spliterators that the library makes stops with "not supported yet". A parallel stream runs like any other, so `reduce` with a start value that is not neutral adds it once and not once per part.
+- `assert`, `synchronized`, `native` and a parameter called `this` say "not supported yet"; they come with milestone 6. A chain of more than 256 constants that each need the next one is a limit that stays.
+- About one unknown class name in 300 has the same hash as a class of the JDK and is reported as "not supported yet" instead of `cant.resolve`.
+- Three wrong programs get another error key than `javac`'s at the same place: `(var final x) ->`, `catch (void e)` and `catch (Exception e[])`; so does a type with more than 255 dimensions.
 - `Collector.Characteristics` is a plain class with three constants until there are enums.
 - An exception that a comparison throws while two sorted parts are merged (32 elements or more) lacks the lines of the JDK's merge methods.
 - `clone()` of a class of the program below `ArrayList`, `LinkedList`, `HashMap`, `HashSet` or one of their relatives stops with an error that says it is not supported yet.
 - `reversed()` of a sorted map or set that the program wrote itself stops with an error that says it is not supported yet. `reversed()` and `lastEntry()` of `Collections.unmodifiableSortedMap` ask the comparator less often than in the JDK.
 - `nextGaussian(mean, stddev)` of `Random` is "not supported yet", and so is `nextGaussian` of a generator other than `Random`.
-- Not there yet: the `synchronized` and `checked` wrappers of `Collections`, `Arrays.compare`, `mismatch`, `equals` for ranges and `parallelSort`.
+- Not there yet: the `checked` wrappers of `Collections`, `Arrays.compare`, `mismatch`, `equals` for ranges and `parallelSort`.
 - `split`, `matches`, `replaceAll` and `replaceFirst` understand the common part of regular expressions. A replacement can name the whole match (`$0`), but `$1` stops the program with an error that says it is not supported yet. Back references, flags such as `(?i)`, `\p{..}`, possessive loops and `&&` in classes stop the program with an `UnsupportedOperationException` that says so, and so do patterns that are wrong, where Java has a `PatternSyntaxException`. `\b` does not know the marks that stand on top of a letter.
 - `toLowerCase` of a capital sigma decides about the end of a word by a simple rule. Next to Asian or rare scripts the JDK sometimes decides otherwise.
 - `StringBuilder.capacity()` differs once a character above 255 was added.
