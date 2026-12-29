@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Usage: node run.mjs PROGRAM.wasm [arguments]. The program runs in a worker, whose stack is four times as
 // deep as that of the main thread.
-import { readFileSync, writeSync } from "node:fs";
+import { readFileSync, readSync, writeSync } from "node:fs";
 import { Worker, isMainThread, workerData } from "node:worker_threads";
 import { fileURLToPath } from "node:url";
 import { run } from "./program.mjs";
@@ -29,5 +29,17 @@ if (isMainThread) {
       }
     }
   };
-  parentPort.postMessage(run(readFileSync(workerData.path), write, workerData.args));
+  const pause = new Int32Array(new SharedArrayBuffer(4));
+  const read = (bytes) => {
+    while (true) {
+      try {
+        return readSync(0, bytes);
+      } catch (error) {
+        if (error.code === "EOF") return 0;
+        if (error.code !== "EAGAIN") throw error;
+        Atomics.wait(pause, 0, 0, 10);
+      }
+    }
+  };
+  parentPort.postMessage(run(readFileSync(workerData.path), write, workerData.args, { read }));
 }
