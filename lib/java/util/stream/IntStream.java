@@ -156,7 +156,7 @@ public interface IntStream extends BaseStream<Integer, IntStream> {
         Objects.requireNonNull(combiner);
         Pipe<?, ?> p = (Pipe<?, ?>) this;
         p.use();
-        Ends.Collect end = new Ends.Collect(supplier.get());
+        Ends.Collect end = new Ends.Collect(supplier);
         end.i = (ObjIntConsumer<Object>) accumulator;
         p.go(end, 0);
         return (R) end.box;

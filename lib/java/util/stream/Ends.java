@@ -114,14 +114,18 @@ class Ends {
     }
     // collect: puts every element into the same container.
     static class Collect extends End {
-        final Object box;
+        final Supplier<Object> supplier;
+        Object box;
         BiConsumer<Object, Object> o;
         ObjIntConsumer<Object> i;
         ObjLongConsumer<Object> l;
         ObjDoubleConsumer<Object> d;
 
-        Collect(Object box) {
-            this.box = box;
+        Collect(Supplier<?> supplier) {
+            this.supplier = (Supplier<Object>) supplier;
+        }
+        void begin(long n) {
+            box = supplier.get();
         }
         public void accept(Object x) {
             o.accept(box, x);

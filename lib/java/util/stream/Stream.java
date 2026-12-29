@@ -174,7 +174,7 @@ public interface Stream<T> extends BaseStream<T, Stream<T>> {
     private static Object collected(Object stream, Supplier<?> supplier, BiConsumer<?, ?> accumulator) {
         Pipe<?, ?> p = (Pipe<?, ?>) stream;
         p.use();
-        Ends.Collect end = new Ends.Collect(supplier.get());
+        Ends.Collect end = new Ends.Collect(supplier);
         end.o = (BiConsumer<Object, Object>) accumulator;
         p.go(end, 0);
         return end.box;
