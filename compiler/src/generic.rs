@@ -47,7 +47,7 @@ pub struct TyVar {
 /// More about each type.
 /// Every array is also one of these.
 pub const T_SERIALIZABLE: Ty = T_OBJECT + 10;
-const T_CLONEABLE: Ty = T_OBJECT + 11;
+pub const T_CLONEABLE: Ty = T_OBJECT + 11;
 
 #[derive(Default, Clone, Copy)]
 pub struct Info {

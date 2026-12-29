@@ -6,6 +6,7 @@
 use crate::check::*;
 use crate::closures::Closure;
 use crate::fold::*;
+use crate::generic::{T_CLONEABLE, T_SERIALIZABLE};
 use crate::literal::Value;
 use crate::names::Names;
 use crate::tok::*;
@@ -368,6 +369,8 @@ pub struct Linker<'c, 'p, 'a> {
     tests: Vec<Ty>,
     /// The types of arrays and values that are put together.
     stores: Vec<(Ty, Ty)>,
+    /// The number of a call, the type of an object it can meet, and the method it then runs.
+    met: Vec<(u32, Ty, u32)>,
     /// Static fields of the library whose first values were not read yet.
     fields: Vec<u32>,
     /// The class whose code is read.
@@ -405,6 +408,7 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
         tests: Vec::new(),
         stores: Vec::new(),
         fields: Vec::new(),
+        met: Vec::new(),
         class: NONE,
         at: 0,
     };
@@ -664,16 +668,17 @@ impl Linker<'_, '_, '_> {
             self.c.read(c)
         }
         for i in 0..self.calls.len() {
-            let (m, class) = self.calls[i];
-            self.meet(t, m, class)
+            self.meet(t, i)
         }
     }
-    /// A call of `m` on a value of `class` may meet an object of the type `t`.
-    fn meet(&mut self, t: Ty, m: u32, class: u32) {
+    /// The call number `i` may meet an object of the type `t`.
+    fn meet(&mut self, t: Ty, i: usize) {
+        let (m, class) = self.calls[i];
         let c = self.c.class_type(t).unwrap_or(OBJECT);
         if self.c.above[c as usize].contains(&class) {
             let m = self.landing(c, m);
             if m != NONE {
+                self.met.push((i as u32, t, m));
                 self.method(m)
             }
         }
@@ -745,7 +750,7 @@ impl Linker<'_, '_, '_> {
         if id == self.calls.len() {
             self.calls.push((m, class));
             for i in 0..self.created.len() {
-                self.meet(self.created[i], m, class)
+                self.meet(self.created[i], id)
             }
         }
     }
@@ -1076,20 +1081,25 @@ impl Linker<'_, '_, '_> {
         let count = self.c.types.len();
         let mut objects = alloc::vec![0; count];
         self.l.lowest = alloc::vec![NONE; count];
+        let arrays: Vec<Ty> = (0..count as Ty).filter(|t| matches!(self.c.types[*t as usize], Kind::Array(_))).collect();
         for t in &self.created {
             let class = self.c.class_type(*t).unwrap_or(OBJECT);
-            for on in 0..count {
-                if self.c.is_a(*t, on as Ty) {
-                    objects[on] += 1;
-                    let mut low = self.l.lowest[on];
-                    if low == NONE {
-                        low = class
-                    }
-                    while !self.c.above[class as usize].contains(&low) {
-                        low = self.c.classes[low as usize].sup
-                    }
-                    self.l.lowest[on] = low;
+            let on: Vec<Ty> = if matches!(self.c.types[*t as usize], Kind::Array(_)) {
+                let more = [T_OBJECT, T_SERIALIZABLE, T_CLONEABLE];
+                more.into_iter().chain(arrays.iter().copied()).filter(|on| self.c.is_a(*t, *on)).collect()
+            } else {
+                self.c.above[class as usize].iter().map(|c| self.c.classes[*c as usize].ty).collect()
+            };
+            for on in on {
+                objects[on as usize] += 1;
+                let mut low = self.l.lowest[on as usize];
+                if low == NONE {
+                    low = class
                 }
+                while !self.c.above[class as usize].contains(&low) {
+                    low = self.c.classes[low as usize].sup
+                }
+                self.l.lowest[on as usize] = low;
             }
         }
         self.l.lowest[T_OBJECT as usize] = OBJECT;
@@ -1141,22 +1151,15 @@ impl Linker<'_, '_, '_> {
     }
     /// Works out what each call can reach, and builds the table for the calls that reach many methods.
     fn reach(&mut self) {
-        let mut rows: Vec<Vec<(u32, u32)>> = Vec::new();
-        for i in 0..self.calls.len() {
-            let (m, class) = self.calls[i];
-            let mut row: Vec<(u32, u32)> = Vec::new();
-            for (number, t) in self.l.order.clone().into_iter().enumerate() {
-                let c = self.c.class_type(t).unwrap_or(OBJECT);
-                if self.c.above[c as usize].contains(&class) {
-                    let to = self.landing(c, m);
-                    if to != NONE {
-                        row.push((number as u32, to))
-                    }
-                }
-            }
+        let mut rows: Vec<Vec<(u32, u32)>> = alloc::vec![Vec::new(); self.calls.len()];
+        for (i, t, to) in &self.met {
+            rows[*i as usize].push((self.l.number[*t as usize], *to))
+        }
+        for row in &mut rows {
+            row.sort_unstable();
             let mut groups: Vec<(u32, u32)> = Vec::new();
             let mut distinct: Vec<u32> = Vec::new();
-            for &(number, to) in &row {
+            for &(number, to) in row.iter() {
                 if groups.last().is_none_or(|g| g.1 != to) {
                     groups.push((number, to))
                 }
@@ -1172,7 +1175,9 @@ impl Linker<'_, '_, '_> {
                 groups,
                 offset: if many { 0 } else { NONE },
             });
-            rows.push(if many { row } else { Vec::new() });
+            if !many {
+                row.clear()
+            }
         }
         // Methods that one call can reach have one type, so their results do too.
         loop {
