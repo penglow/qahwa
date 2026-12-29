@@ -29,7 +29,7 @@ class Utf8 {
                 } else if (low(c)) len++;
                 else len += 3;
             }
-        } else len = n * 2 + (kind == 3 ? 2 : 0);
+        } else len = n * 2 + (kind == 3 && n > 0 ? 2 : 0);
         byte[] a = new byte[len];
         int k = 0;
         if (kind == 0 || kind == 1) {
@@ -66,7 +66,7 @@ class Utf8 {
             }
         } else {
             boolean little = kind == 5;
-            if (kind == 3) {
+            if (kind == 3 && n > 0) {
                 a[k++] = (byte) 0xFE;
                 a[k++] = (byte) 0xFF;
             }
@@ -134,11 +134,12 @@ class Utf8 {
                     if (low((char) v)) {
                         Mem.set(c, k++, u);
                         Mem.set(c, k++, v);
-                        i += 2;
-                        continue;
-                    }
+                    } else Mem.set(c, k++, 0xFFFD);
+                    i += 2;
+                } else {
+                    Mem.set(c, k++, 0xFFFD);
+                    i = to;
                 }
-                Mem.set(c, k++, 0xFFFD);
             } else if (low((char) u)) Mem.set(c, k++, 0xFFFD);
             else Mem.set(c, k++, u);
         }
