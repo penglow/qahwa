@@ -18,7 +18,7 @@ WAITING = {
     "student": "EnumDays EnumStateMachine GenericPair RecordPoints SealedExpr ShoppingCart Simulation StreamGrouping TaskQueue",
     "programs": "BadScheduler BadSpreadsheet BankInterfaceHierarchy BusTimetable ChessMoveChecker CsvReport Eventsystem Exprvisitor "
     "GeometryHull Shapes Statemachine "
-    "BankQueue2 Ringlist Treeiter",
+    "Ringlist Treeiter",
 }
 PROGRAMS = sorted([*(ROOT / "tests/student").glob("*.java"), *(ROOT / "tests/programs").glob("*.launch")])
 AREAS += "".join(f" tests/{p.parent.name}/{p.name}" for p in PROGRAMS if p.stem not in WAITING[p.parent.name].split())

@@ -1,0 +1,9 @@
+javac: ok
+exit: 1
+stdout: 11 bytes
+[3]
+closed
+stderr: 177 bytes
+Exception in thread "main" java.lang.UnsupportedOperationException
+	at java.base/java.util.Scanner.remove(Scanner.java:1528)
+	at ScannerAndRemove.main(ScannerAndRemove.java:23)

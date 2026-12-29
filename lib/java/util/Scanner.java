@@ -775,5 +775,7 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
     public native Locale locale();
     public native Scanner reset();
     public native java.io.IOException ioException();
-    public native void remove();
+    public void remove() {
+        Fail.unsupported(null);
+    }
 }
