@@ -7,7 +7,9 @@ public final class System {
     public static void arraycopy(Object a, int b, Object c, int d, int e) {
         Copy.copy(a, b, c, d, e);
     }
-    public static native long currentTimeMillis();
+    public static long currentTimeMillis() {
+        return (long) Mem.clock(0);
+    }
     public static void exit(int a) {
         Out.flush();
         Mem.exit(a);
@@ -29,5 +31,7 @@ public final class System {
     public static String lineSeparator() {
         return "\n";
     }
-    public static native long nanoTime();
+    public static long nanoTime() {
+        return (long) Mem.clock(1);
+    }
 }

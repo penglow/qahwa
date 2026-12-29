@@ -1,5 +1,10 @@
 // Runs a compiled program. This file knows nothing about files or processes, so it works in any host with
 // WebAssembly: give it the module's bytes and a function that writes bytes to stream 1 or 2.
+//
+// The last argument, `more`, can replace what a program gets from its host:
+// - `read(bytes)` puts input into `bytes` and returns how many there are, 0 at the end. Without it there is no input.
+// - `clock(kind)` gives the time in milliseconds since 1970 (kind 0), or in nanoseconds from any start (kind 1).
+// - `random()` gives a number from 0 to below 1, from which random numbers without a seed start.
 
 class Exit {
   constructor(status) {
@@ -8,14 +13,14 @@ class Exit {
 }
 
 /** Runs the program and returns its exit status. */
-export function run(bytes, write, args = []) {
+export function run(bytes, write, args = [], more = {}) {
   const module = new WebAssembly.Module(bytes);
-  const { imports, start } = prepare(module, write, args);
+  const { imports, start } = prepare(module, write, args, more);
   return start(new WebAssembly.Instance(module, imports));
 }
 
 /** The same in parts, for a host that wants to do something between them: what the module imports, and how to start it. */
-export function prepare(module, write, args = []) {
+export function prepare(module, write, args = [], more = {}) {
   let memory;
   const text = (s) => write(2, new TextEncoder().encode(s));
   const host = {
@@ -29,6 +34,9 @@ export function prepare(module, write, args = []) {
     exit(status) {
       throw new Exit(status);
     },
+    clock: more.clock ?? ((kind) => (kind ? performance.now() * 1e6 : Date.now())),
+    random: more.random ?? Math.random,
+    read: (at, count) => more.read?.(new Uint8Array(memory.buffer, at, count)) ?? 0,
   };
   // What the host's own functions and those that do not count get of the stack, in bytes.
   const reserve = 1 << 16;

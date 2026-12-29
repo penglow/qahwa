@@ -3,7 +3,7 @@
 use crate::check::*;
 use crate::exceptions::{Exit, Guard, Regions};
 use crate::fold::*;
-use crate::link::{Func, Links, Need, may_throw, static_code, triggers};
+use crate::link::{Func, HOST, Links, Need, may_throw, static_code, triggers};
 use crate::literal::Value;
 use crate::names::Names;
 use crate::objects::Cold;
@@ -16,11 +16,6 @@ use alloc::vec::Vec;
 
 /// Where string constants start; the library's fixed buffers are below.
 pub const CONSTANTS: u32 = 8360;
-/// Imports: `write(stream, at, count)`, and for stack traces `trace()` and `frames(trace, class, at, room)`. The last
-/// one can be `exit(status)`.
-pub const WRITE: u32 = 0;
-pub const TRACE: u32 = 1;
-pub const FRAMES: u32 = 2;
 /// The tag of an exception.
 pub const FAILED: u32 = 0;
 
@@ -163,7 +158,7 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         ..Shared::default()
     };
     s.types.lowest = l.lowest.clone();
-    let imports = if l.throws { 3 } else { 1 } + l.exits as u32;
+    let imports = l.host.count_ones();
     let mut e = Emitter {
         c,
         l,
@@ -217,16 +212,21 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
 impl Emitter<'_, '_, '_> {
     fn module(&mut self) -> Vec<u8> {
         let mut imports = List::default();
-        for (n, p, r) in [
-            ("write", &[I32, I32, I32][..], &[][..]),
-            ("trace", &[], &[EXTERNREF]),
-            ("frames", &[EXTERNREF, I32, I32, I32], &[I32]),
-            ("exit", &[I32], &[]),
-        ] {
-            if n == "write" || (if n == "exit" { self.l.exits } else { self.l.throws }) {
+        // The parameters and results of `HOST`.
+        let types: [(&[W], &[W]); HOST.len()] = [
+            (&[I32, I32, I32], &[]),
+            (&[], &[EXTERNREF]),
+            (&[EXTERNREF, I32, I32, I32], &[I32]),
+            (&[I32], &[]),
+            (&[I32], &[F64]),
+            (&[], &[F64]),
+            (&[I32, I32], &[I32]),
+        ];
+        for (i, (p, r)) in types.into_iter().enumerate() {
+            if self.l.host >> i & 1 != 0 {
                 imports.next();
                 name(&mut imports.bytes, b"host");
-                name(&mut imports.bytes, n.as_bytes());
+                name(&mut imports.bytes, HOST[i]);
                 imports.bytes.push(0);
                 let t = self.s.types.function(p, r);
                 unsigned(&mut imports.bytes, t);

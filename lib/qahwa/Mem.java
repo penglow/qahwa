@@ -75,6 +75,12 @@ class Mem {
     // Writes the lines of a stack, at most `room` bytes, and returns their whole length. The constructors that made
     // an object of the class with this number are left out.
     static native int frames(Trace trace, int number, int at, int room);
+    // The time in milliseconds since 1970 (0), or in nanoseconds from any start (1).
+    static native double clock(int kind);
+    // Any number from 0 to below 1.
+    static native double random();
+    // Puts at most this many bytes of the input at `at`. Returns how many, and 0 at the end.
+    static native int read(int at, int count);
     // Ends the program. No `finally` runs.
     static native void exit(int status);
 }

@@ -78,6 +78,9 @@ const NEEDS: [(&str, &str); 14] = [
     ("Fail", "overflow"),
 ];
 
+/// The functions that a module can import, in their order. `write` is always there, and `frames` comes with `trace`.
+pub const HOST: [&[u8]; 7] = [b"write", b"trace", b"frames", b"exit", b"clock", b"random", b"read"];
+
 #[derive(Default)]
 pub struct Links {
     pub funcs: Vec<Func>,
@@ -118,8 +121,8 @@ pub struct Links {
     /// The constructor for the object that an instance `main` runs on.
     pub start: u32,
     pub throws: bool,
-    /// Can it end with `System.exit`?
-    pub exits: bool,
+    /// Which functions of `HOST` it imports, one bit for each.
+    pub host: u8,
     pub report: u32,
     pub flush: u32,
     pub arguments: u32,
@@ -378,6 +381,7 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
         wide: alloc::vec![false; c.methods.len()],
         needs: [NONE; NEEDS.len()],
         entry,
+        host: 1,
         start: NONE,
         refused: NONE,
         intern: NONE,
@@ -617,11 +621,13 @@ impl Linker<'_, '_, '_> {
             if self.c.p.names.get(self.c.classes[x.class as usize].name) != b"Mem" {
                 self.l.method[m as usize] = 0;
                 self.c.todo("this method of the library", self.at);
-            } else if self.c.p.names.get(name) == b"trace" && !self.l.throws {
-                self.l.throws = true;
-                self.l.report = self.library("Uncaught", "report");
-            } else if self.c.p.names.get(name) == b"exit" {
-                self.l.exits = true
+            } else if let Some(i) = HOST.iter().position(|h| *h == self.c.p.names.get(name)) {
+                self.l.host |= 1 << i;
+                if i == 1 && !self.l.throws {
+                    self.l.throws = true;
+                    self.l.host |= 1 << 2;
+                    self.l.report = self.library("Uncaught", "report");
+                }
             }
             return;
         }

@@ -3,7 +3,7 @@
 use crate::check::*;
 use crate::emit::*;
 use crate::fold::*;
-use crate::link::{Func, Need, Target, all_initializers, initializers, instance_fields, may_not_fit, may_throw, text_method};
+use crate::link::{Func, HOST, Need, Target, all_initializers, initializers, instance_fields, may_not_fit, may_throw, text_method};
 use crate::literal::Value;
 use crate::tok::{MINUS, PERCENT, PLUS, PLUSPLUS, SLASH};
 use crate::tree::*;
@@ -2360,10 +2360,6 @@ impl Emitter<'_, '_, '_> {
             b"ceil" => self.op(F64_CEIL),
             b"nearest" => self.op(F64_NEAREST),
             b"sqrt" => self.op(F64_SQRT),
-            b"write" => self.arg(CALL, WRITE),
-            b"trace" => self.arg(CALL, TRACE),
-            b"frames" => self.arg(CALL, FRAMES),
-            b"exit" => self.arg(CALL, self.imports - 1),
             b"more" => {
                 // Whole pages; the old end of memory is the address.
                 self.int(0xffff);
@@ -2374,7 +2370,10 @@ impl Emitter<'_, '_, '_> {
                 self.int(16);
                 self.op(I32_SHL);
             }
-            _ => self.op(UNREACHABLE),
+            name => match HOST.iter().position(|h| *h == name) {
+                Some(i) => self.arg(CALL, (self.l.host & (1 << i) - 1).count_ones()),
+                None => self.op(UNREACHABLE),
+            },
         }
     }
 }

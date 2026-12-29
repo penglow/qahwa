@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 138 classes, 1397 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 138 classes, 1399 members.
 
 ## java.io
 
@@ -1020,11 +1020,13 @@ static String lineSeparator()
 static final PrintStream err
 static final PrintStream out
 static int identityHashCode(Object)
+static long currentTimeMillis()
+static long nanoTime()
 static void arraycopy(Object, int, Object, int, int)
 static void exit(int)
 ```
 
-Not there yet: `clearProperty`, `console`, `currentTimeMillis`, `gc`, `getLogger` (2), `getProperties`, `getProperty` (2), `getSecurityManager`, `getenv` (2), `in`, `inheritedChannel`, `load`, `loadLibrary`, `mapLibraryName`, `nanoTime`, `runFinalization`, `setErr`, `setIn`, `setOut`, `setProperties`, `setProperty`, `setSecurityManager`
+Not there yet: `clearProperty`, `console`, `gc`, `getLogger` (2), `getProperties`, `getProperty` (2), `getSecurityManager`, `getenv` (2), `in`, `inheritedChannel`, `load`, `loadLibrary`, `mapLibraryName`, `runFinalization`, `setErr`, `setIn`, `setOut`, `setProperties`, `setProperty`, `setSecurityManager`
 
 ### Throwable
 
