@@ -139,7 +139,8 @@ pub struct Class {
     pub diamond: bool,
     /// The next class with the same name.
     pub next: u32,
-    /// The first field and method of a class of the library.
+    /// The first field and method of a class of the library. Classes made later have the highest numbers, because
+    /// `read_owner` searches here.
     pub firsts: (u32, u32),
     /// Set until something asks for its members.
     pub unread: Option<Unread>,
@@ -177,7 +178,7 @@ impl Default for Class {
             hidden: Vec::new(),
             diamond: false,
             next: NONE,
-            firsts: (0, 0),
+            firsts: (NONE, NONE),
             unread: None,
         }
     }

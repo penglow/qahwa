@@ -259,7 +259,7 @@ impl Checker<'_, '_> {
         };
         if known == NONE {
             let first = |x: &Class| if field { x.firsts.0 } else { x.firsts.1 };
-            let after = self.classes.partition_point(|x| x.library && x.name != NONE && first(x) <= member);
+            let after = self.classes.partition_point(|x| first(x) <= member);
             self.read(after as u32 - 1)
         }
     }
