@@ -70,11 +70,16 @@ java/util/PriorityQueue.java
 java/util/Enumeration.java
 java/util/Vector.java
 java/util/Stack.java
+java/util/SortedMap.java
+java/util/NavigableMap.java
+java/util/NavigableSet.java
 java/util/AbstractSet.java
 java/util/AbstractMap.java
 java/util/AbstractMap$1.java
 java/util/AbstractMap$2.java
 java/util/SequencedViews.java
+java/util/TreeMap.java
+java/util/TreeSet.java
 java/util/HashMap.java
 java/util/LinkedHashMap.java
 java/util/ReversedMap.java

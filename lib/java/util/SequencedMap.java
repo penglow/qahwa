@@ -19,15 +19,17 @@ public interface SequencedMap<K, V> extends Map<K, V> {
         Iterator<Map.Entry<K, V>> it = entrySet().iterator();
         if (!it.hasNext()) return null;
         Map.Entry<K, V> e = it.next();
-        it.remove();
-        return new SequencedViews.Entry<K, V>(e.getKey(), e.getValue());
+        e = new SequencedViews.Entry<K, V>(e.getKey(), e.getValue());
+        it.remove(); //@191
+        return e;
     }
     default Map.Entry<K, V> pollLastEntry() {
         Iterator<Map.Entry<K, V>> it = reversed().entrySet().iterator();
         if (!it.hasNext()) return null;
         Map.Entry<K, V> e = it.next();
+        e = new SequencedViews.Entry<K, V>(e.getKey(), e.getValue());
         it.remove();
-        return new SequencedViews.Entry<K, V>(e.getKey(), e.getValue());
+        return e;
     }
     default V putFirst(K k, V v) {
         Fail.unsupported(null);

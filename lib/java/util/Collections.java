@@ -335,6 +335,22 @@ public final class Collections {
         if (!map.isEmpty()) Fail.argument("Map is non-empty");
         return new SetFromMap<E>(map);
     }
+    public static <E> SequencedSet<E> newSequencedSetFromMap(SequencedMap<E, Boolean> map) {
+        if (!map.isEmpty()) Fail.argument("Map is non-empty"); //@6130
+        return new SequencedSetFromMap<E>(map);
+    }
+    public static <T> SequencedCollection<T> unmodifiableSequencedCollection(SequencedCollection<? extends T> c) {
+        c.getClass(); //@1166
+        return c instanceof UnmodifiableSequencedCollection ? (SequencedCollection<T>) c : new UnmodifiableSequencedCollection<T>(c);
+    }
+    public static <T> SequencedSet<T> unmodifiableSequencedSet(SequencedSet<? extends T> s) {
+        s.getClass(); //@1277
+        return s instanceof UnmodifiableSequencedSet ? (SequencedSet<T>) s : new UnmodifiableSequencedSet<T>(s);
+    }
+    public static <K, V> SequencedMap<K, V> unmodifiableSequencedMap(SequencedMap<? extends K, ? extends V> m) {
+        m.getClass(); //@1993
+        return m instanceof UnmodifiableSequencedMap ? (SequencedMap<K, V>) m : new UnmodifiableSequencedMap<K, V>(m);
+    }
 
     static class AsLIFOQueue<E> extends AbstractQueue<E> {
         private final Deque<E> queue;
@@ -442,6 +458,71 @@ public final class Collections {
         public boolean equals(Object o) {
             return o == this || s.equals(o);
         }
+    }
+    static class SequencedSetFromMap<E> extends SetFromMap<E> implements SequencedSet<E> {
+        private final SequencedMap<E, Boolean> map;
+
+        SequencedSetFromMap(SequencedMap<E, Boolean> m) {
+            super(m);
+            map = m;
+        }
+        private E key(Map.Entry<E, Boolean> e) {
+            if (e == null) Fail.raise(new NoSuchElementException(), ""); //@6141
+            return e.getKey();
+        }
+        public SequencedSet<E> reversed() {
+            return new SequencedSetFromMap<E>(map.reversed());
+        }
+        public void addFirst(E e) {
+            map.putFirst(e, Boolean.TRUE); //@6160
+        }
+        public void addLast(E e) {
+            map.putLast(e, Boolean.TRUE); //@6161
+        }
+        public E getFirst() {
+            return key(map.firstEntry()); //@6162
+        }
+        public E getLast() {
+            return key(map.lastEntry()); //@6163
+        }
+        public E removeFirst() {
+            return key(map.pollFirstEntry()); //@6164
+        }
+        public E removeLast() {
+            return key(map.pollLastEntry()); //@6165
+        }
+    }
+    public static <K, V> SortedMap<K, V> unmodifiableSortedMap(SortedMap<K, ? extends V> m) {
+        m.getClass();
+        return m instanceof UnmodifiableSortedMap ? (SortedMap<K, V>) m : new UnmodifiableSortedMap<K, V>(m);
+    }
+    public static <K, V> NavigableMap<K, V> unmodifiableNavigableMap(NavigableMap<K, ? extends V> m) {
+        m.getClass();
+        return m instanceof UnmodifiableNavigableMap ? (NavigableMap<K, V>) m : new UnmodifiableNavigableMap<K, V>(m);
+    }
+    public static <E> SortedSet<E> unmodifiableSortedSet(SortedSet<E> s) {
+        s.getClass();
+        return s instanceof UnmodifiableSortedSet ? (SortedSet<E>) s : new UnmodifiableSortedSet<E>(s);
+    }
+    public static <E> NavigableSet<E> unmodifiableNavigableSet(NavigableSet<E> s) {
+        s.getClass();
+        return s instanceof UnmodifiableNavigableSet ? (NavigableSet<E>) s : new UnmodifiableNavigableSet<E>(s);
+    }
+    private static final SortedMap EMPTY_SORTED_MAP = new UnmodifiableSortedMap<Object, Object>(new TreeMap<Object, Object>());
+    private static final NavigableMap EMPTY_NAVIGABLE_MAP = new UnmodifiableNavigableMap<Object, Object>(new TreeMap<Object, Object>());
+    private static final SortedSet EMPTY_SORTED_SET = new UnmodifiableSortedSet<Object>(new TreeSet<Object>());
+    private static final NavigableSet EMPTY_NAVIGABLE_SET = new UnmodifiableNavigableSet<Object>(new TreeSet<Object>());
+    public static final <K, V> SortedMap<K, V> emptySortedMap() {
+        return (SortedMap<K, V>) EMPTY_SORTED_MAP;
+    }
+    public static final <K, V> NavigableMap<K, V> emptyNavigableMap() {
+        return (NavigableMap<K, V>) EMPTY_NAVIGABLE_MAP;
+    }
+    public static <E> SortedSet<E> emptySortedSet() {
+        return (SortedSet<E>) EMPTY_SORTED_SET;
+    }
+    public static <E> NavigableSet<E> emptyNavigableSet() {
+        return (NavigableSet<E>) EMPTY_NAVIGABLE_SET;
     }
 
     private static class EmptyIterator<E> implements Iterator<E> {
@@ -864,10 +945,10 @@ public final class Collections {
         }
     }
     static class UnmodifiableMap<K, V> implements Map<K, V>, java.io.Serializable {
-        private final Map<K, V> m;
-        private Set<K> keySet;
-        private Set<Map.Entry<K, V>> entrySet;
-        private Collection<V> values;
+        final Map<K, V> m;
+        Set<K> keySet;
+        Set<Map.Entry<K, V>> entrySet;
+        Collection<V> values;
 
         UnmodifiableMap(Map<? extends K, ? extends V> m) {
             this.m = (Map<K, V>) m;
@@ -1073,6 +1154,269 @@ public final class Collections {
         }
         public String toString() {
             return e.toString(); //@1968
+        }
+    }
+    static class UnmodifiableSequencedCollection<E> extends UnmodifiableCollection<E> implements SequencedCollection<E> {
+        UnmodifiableSequencedCollection(SequencedCollection<? extends E> x) {
+            super(x);
+        }
+        public SequencedCollection<E> reversed() {
+            return new UnmodifiableSequencedCollection<E>(((SequencedCollection<E>) c).reversed());
+        }
+        public E getFirst() {
+            return ((SequencedCollection<E>) c).getFirst(); //@1206
+        }
+        public E getLast() {
+            return ((SequencedCollection<E>) c).getLast(); //@1210
+        }
+        public E removeFirst() {
+            Fail.unsupported(null); //@1214
+            return null;
+        }
+        public E removeLast() {
+            Fail.unsupported(null); //@1218
+            return null;
+        }
+    }
+    static class UnmodifiableSequencedSet<E> extends UnmodifiableSequencedCollection<E> implements SequencedSet<E> {
+        UnmodifiableSequencedSet(SequencedSet<? extends E> s) {
+            super(s);
+        }
+        public SequencedSet<E> reversed() {
+            return new UnmodifiableSequencedSet<E>(((SequencedSet<E>) c).reversed());
+        }
+        public boolean equals(Object o) {
+            return o == this || c.equals(o);
+        }
+        public int hashCode() {
+            return c.hashCode();
+        }
+    }
+    static class UnmodifiableSequencedMap<K, V> extends UnmodifiableMap<K, V> implements SequencedMap<K, V> {
+        private final SequencedMap<K, V> sm;
+
+        UnmodifiableSequencedMap(SequencedMap<? extends K, ? extends V> m) {
+            super(m);
+            sm = (SequencedMap<K, V>) m;
+        }
+        public SequencedMap<K, V> reversed() {
+            return new UnmodifiableSequencedMap<K, V>(sm.reversed());
+        }
+        public Map.Entry<K, V> pollFirstEntry() {
+            Fail.unsupported(null); //@2023
+            return null;
+        }
+        public Map.Entry<K, V> pollLastEntry() {
+            Fail.unsupported(null); //@2027
+            return null;
+        }
+    }
+    static class UnmodifiableSortedMap<K, V> extends UnmodifiableMap<K, V> implements SortedMap<K, V> {
+        final SortedMap<K, V> sm;
+        UnmodifiableSortedMap(SortedMap<K, ? extends V> m) {
+            super(m);
+            sm = (SortedMap<K, V>) m;
+        }
+        public Comparator<? super K> comparator() {
+            return sm.comparator();
+        }
+        public K firstKey() {
+            return sm.firstKey(); //@2087
+        }
+        public K lastKey() {
+            return sm.lastKey(); //@2088
+        }
+        public SortedMap<K, V> subMap(K fromKey, K toKey) {
+            return unmodifiableSortedMap(sm.subMap(fromKey, toKey));
+        }
+        public SortedMap<K, V> headMap(K toKey) {
+            return unmodifiableSortedMap(sm.headMap(toKey));
+        }
+        public SortedMap<K, V> tailMap(K fromKey) {
+            return unmodifiableSortedMap(sm.tailMap(fromKey));
+        }
+        public SortedMap<K, V> reversed() {
+            return unmodifiableSortedMap(sm.reversed());
+        }
+        public V putFirst(K k, V v) {
+            Fail.unsupported(null);
+            return null;
+        }
+        public V putLast(K k, V v) {
+            Fail.unsupported(null);
+            return null;
+        }
+    }
+    static class UnmodifiableNavigableMap<K, V> extends UnmodifiableSortedMap<K, V> implements NavigableMap<K, V> {
+        final NavigableMap<K, V> nm;
+        UnmodifiableNavigableMap(NavigableMap<K, ? extends V> m) {
+            super(m);
+            nm = (NavigableMap<K, V>) m;
+        }
+        public Map.Entry<K, V> lowerEntry(K key) {
+            return nm.lowerEntry(key);
+        }
+        public K lowerKey(K key) {
+            return nm.lowerKey(key);
+        }
+        public Map.Entry<K, V> floorEntry(K key) {
+            return nm.floorEntry(key);
+        }
+        public K floorKey(K key) {
+            return nm.floorKey(key);
+        }
+        public Map.Entry<K, V> ceilingEntry(K key) {
+            return nm.ceilingEntry(key);
+        }
+        public K ceilingKey(K key) {
+            return nm.ceilingKey(key);
+        }
+        public Map.Entry<K, V> higherEntry(K key) {
+            return nm.higherEntry(key);
+        }
+        public K higherKey(K key) {
+            return nm.higherKey(key);
+        }
+        public Map.Entry<K, V> firstEntry() {
+            return nm.firstEntry();
+        }
+        public Map.Entry<K, V> lastEntry() {
+            return nm.lastEntry();
+        }
+        public Map.Entry<K, V> pollFirstEntry() {
+            Fail.unsupported(null);
+            return null;
+        }
+        public Map.Entry<K, V> pollLastEntry() {
+            Fail.unsupported(null);
+            return null;
+        }
+        public NavigableMap<K, V> descendingMap() {
+            return unmodifiableNavigableMap(nm.descendingMap());
+        }
+        public NavigableMap<K, V> reversed() {
+            return unmodifiableNavigableMap((NavigableMap<K, V>) nm.reversed());
+        }
+        public NavigableSet<K> navigableKeySet() {
+            return unmodifiableNavigableSet(nm.navigableKeySet());
+        }
+        public NavigableSet<K> descendingKeySet() {
+            return unmodifiableNavigableSet(nm.descendingKeySet());
+        }
+        public NavigableMap<K, V> subMap(K fromKey, boolean fromInclusive, K toKey, boolean toInclusive) {
+            return unmodifiableNavigableMap(nm.subMap(fromKey, fromInclusive, toKey, toInclusive));
+        }
+        public NavigableMap<K, V> headMap(K toKey, boolean inclusive) {
+            return unmodifiableNavigableMap(nm.headMap(toKey, inclusive));
+        }
+        public NavigableMap<K, V> tailMap(K fromKey, boolean inclusive) {
+            return unmodifiableNavigableMap(nm.tailMap(fromKey, inclusive));
+        }
+        public NavigableMap<K, V> subMap(K fromKey, K toKey) {
+            return unmodifiableNavigableMap((NavigableMap<K, V>) nm.subMap(fromKey, toKey));
+        }
+        public NavigableMap<K, V> headMap(K toKey) {
+            return unmodifiableNavigableMap((NavigableMap<K, V>) nm.headMap(toKey));
+        }
+        public NavigableMap<K, V> tailMap(K fromKey) {
+            return unmodifiableNavigableMap((NavigableMap<K, V>) nm.tailMap(fromKey));
+        }
+        public SequencedSet<K> sequencedKeySet() {
+            return new SequencedViews.KeySet<K>(this);
+        }
+        public SequencedCollection<V> sequencedValues() {
+            return new SequencedViews.Values<V>(this);
+        }
+        public SequencedSet<Map.Entry<K, V>> sequencedEntrySet() {
+            return new SequencedViews.EntrySet<K, V>(this);
+        }
+    }
+    static class UnmodifiableSortedSet<E> extends UnmodifiableSet<E> implements SortedSet<E> {
+        final SortedSet<E> ss;
+        UnmodifiableSortedSet(SortedSet<E> s) {
+            super(s);
+            ss = s;
+        }
+        public Comparator<? super E> comparator() {
+            return ss.comparator();
+        }
+        public E first() {
+            return ss.first(); //@1359
+        }
+        public E last() {
+            return ss.last(); //@1360
+        }
+        public SortedSet<E> subSet(E fromElement, E toElement) {
+            return unmodifiableSortedSet(ss.subSet(fromElement, toElement));
+        }
+        public SortedSet<E> headSet(E toElement) {
+            return unmodifiableSortedSet(ss.headSet(toElement));
+        }
+        public SortedSet<E> tailSet(E fromElement) {
+            return unmodifiableSortedSet(ss.tailSet(fromElement));
+        }
+        public SortedSet<E> reversed() {
+            return unmodifiableSortedSet(ss.reversed());
+        }
+        public void addFirst(E e) {
+            Fail.unsupported(null);
+        }
+        public void addLast(E e) {
+            Fail.unsupported(null);
+        }
+    }
+    static class UnmodifiableNavigableSet<E> extends UnmodifiableSortedSet<E> implements NavigableSet<E> {
+        final NavigableSet<E> ns;
+        UnmodifiableNavigableSet(NavigableSet<E> s) {
+            super(s);
+            ns = s;
+        }
+        public E lower(E e) {
+            return ns.lower(e);
+        }
+        public E floor(E e) {
+            return ns.floor(e);
+        }
+        public E ceiling(E e) {
+            return ns.ceiling(e);
+        }
+        public E higher(E e) {
+            return ns.higher(e);
+        }
+        public E pollFirst() {
+            Fail.unsupported(null);
+            return null;
+        }
+        public E pollLast() {
+            Fail.unsupported(null);
+            return null;
+        }
+        public Iterator<E> descendingIterator() {
+            return new UnmodifiableCollection$1<E>(ns.descendingSet());
+        }
+        public NavigableSet<E> descendingSet() {
+            return unmodifiableNavigableSet(ns.descendingSet());
+        }
+        public NavigableSet<E> reversed() {
+            return unmodifiableNavigableSet((NavigableSet<E>) ns.reversed());
+        }
+        public NavigableSet<E> subSet(E fromElement, boolean fromInclusive, E toElement, boolean toInclusive) {
+            return unmodifiableNavigableSet(ns.subSet(fromElement, fromInclusive, toElement, toInclusive));
+        }
+        public NavigableSet<E> headSet(E toElement, boolean inclusive) {
+            return unmodifiableNavigableSet(ns.headSet(toElement, inclusive));
+        }
+        public NavigableSet<E> tailSet(E fromElement, boolean inclusive) {
+            return unmodifiableNavigableSet(ns.tailSet(fromElement, inclusive));
+        }
+        public NavigableSet<E> subSet(E fromElement, E toElement) {
+            return unmodifiableNavigableSet((NavigableSet<E>) ns.subSet(fromElement, toElement));
+        }
+        public NavigableSet<E> headSet(E toElement) {
+            return unmodifiableNavigableSet((NavigableSet<E>) ns.headSet(toElement));
+        }
+        public NavigableSet<E> tailSet(E fromElement) {
+            return unmodifiableNavigableSet((NavigableSet<E>) ns.tailSet(fromElement));
         }
     }
     static class EmptyMap<K, V> extends AbstractMap<K, V> implements java.io.Serializable {

@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 178 classes, 1775 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 185 classes, 1941 members.
 
 ## java.io
 
@@ -1518,9 +1518,15 @@ Not there yet: `parallelStream`, `spliterator`, `stream`
 ### Collections
 
 ```java
+static <E> NavigableSet<E> emptyNavigableSet()
+static <E> SequencedSet<E> newSequencedSetFromMap(SequencedMap<E, Boolean>)
 static <E> Set<E> newSetFromMap(Map<E, Boolean>)
+static <E> SortedSet<E> emptySortedSet()
 static <K, V> Map<K, V> singletonMap(K, V)
 static <K, V> Map<K, V> unmodifiableMap(Map<? extends K, ? extends V>)
+static <K, V> NavigableMap<K, V> unmodifiableNavigableMap(NavigableMap<K, ? extends V>)
+static <K, V> SequencedMap<K, V> unmodifiableSequencedMap(SequencedMap<? extends K, ? extends V>)
+static <K, V> SortedMap<K, V> unmodifiableSortedMap(SortedMap<K, ? extends V>)
 static <T extends Comparable<? super T>> void sort(List<T>)
 static <T extends Object & Comparable<? super T>> T max(Collection<? extends T>)
 static <T extends Object & Comparable<? super T>> T min(Collection<? extends T>)
@@ -1532,9 +1538,13 @@ static <T> List<T> nCopies(int, T)
 static <T> List<T> singletonList(T)
 static <T> List<T> unmodifiableList(List<? extends T>)
 static <T> ListIterator<T> emptyListIterator()
+static <T> NavigableSet<T> unmodifiableNavigableSet(NavigableSet<T>)
 static <T> Queue<T> asLifoQueue(Deque<T>)
+static <T> SequencedCollection<T> unmodifiableSequencedCollection(SequencedCollection<? extends T>)
+static <T> SequencedSet<T> unmodifiableSequencedSet(SequencedSet<? extends T>)
 static <T> Set<T> singleton(T)
 static <T> Set<T> unmodifiableSet(Set<? extends T>)
+static <T> SortedSet<T> unmodifiableSortedSet(SortedSet<T>)
 static <T> T max(Collection<? extends T>, Comparator<? super T>)
 static <T> T min(Collection<? extends T>, Comparator<? super T>)
 static <T> boolean addAll(Collection<? super T>, T...)
@@ -1546,6 +1556,8 @@ static <T> void fill(List<? super T>, T)
 static <T> void sort(List<T>, Comparator<? super T>)
 static boolean disjoint(Collection<?>, Collection<?>)
 static final <K, V> Map<K, V> emptyMap()
+static final <K, V> NavigableMap<K, V> emptyNavigableMap()
+static final <K, V> SortedMap<K, V> emptySortedMap()
 static final <T> List<T> emptyList()
 static final <T> Set<T> emptySet()
 static final List EMPTY_LIST
@@ -1562,7 +1574,7 @@ static void shuffle(List<?>, RandomGenerator)
 static void swap(List<?>, int, int)
 ```
 
-Not there yet: `checkedCollection`, `checkedList`, `checkedMap`, `checkedNavigableMap`, `checkedNavigableSet`, `checkedQueue`, `checkedSet`, `checkedSortedMap`, `checkedSortedSet`, `emptyEnumeration`, `emptyNavigableMap`, `emptyNavigableSet`, `emptySortedMap`, `emptySortedSet`, `enumeration`, `list`, `newSequencedSetFromMap`, `synchronizedCollection`, `synchronizedList`, `synchronizedMap`, `synchronizedNavigableMap`, `synchronizedNavigableSet`, `synchronizedSet`, `synchronizedSortedMap`, `synchronizedSortedSet`, `unmodifiableNavigableMap`, `unmodifiableNavigableSet`, `unmodifiableSequencedCollection`, `unmodifiableSequencedMap`, `unmodifiableSequencedSet`, `unmodifiableSortedMap`, `unmodifiableSortedSet`
+Not there yet: `checkedCollection`, `checkedList`, `checkedMap`, `checkedNavigableMap`, `checkedNavigableSet`, `checkedQueue`, `checkedSet`, `checkedSortedMap`, `checkedSortedSet`, `emptyEnumeration`, `enumeration`, `list`, `synchronizedCollection`, `synchronizedList`, `synchronizedMap`, `synchronizedNavigableMap`, `synchronizedNavigableSet`, `synchronizedSet`, `synchronizedSortedMap`, `synchronizedSortedSet`
 
 ### Comparator
 
@@ -1657,6 +1669,14 @@ String getMessage()
 
 ```java
 EmptyStackException()
+```
+
+### Enumeration
+
+```java
+E nextElement()
+Iterator<E> asIterator()
+boolean hasMoreElements()
 ```
 
 ### FormatFlagsConversionMismatchException
@@ -2067,6 +2087,56 @@ String getFormatSpecifier()
 String getMessage()
 ```
 
+### NavigableMap
+
+```java
+K ceilingKey(K)
+K floorKey(K)
+K higherKey(K)
+K lowerKey(K)
+Map$Entry<K, V> ceilingEntry(K)
+Map$Entry<K, V> firstEntry()
+Map$Entry<K, V> floorEntry(K)
+Map$Entry<K, V> higherEntry(K)
+Map$Entry<K, V> lastEntry()
+Map$Entry<K, V> lowerEntry(K)
+Map$Entry<K, V> pollFirstEntry()
+Map$Entry<K, V> pollLastEntry()
+NavigableMap<K, V> descendingMap()
+NavigableMap<K, V> headMap(K, boolean)
+NavigableMap<K, V> reversed()
+NavigableMap<K, V> subMap(K, boolean, K, boolean)
+NavigableMap<K, V> tailMap(K, boolean)
+NavigableSet<K> descendingKeySet()
+NavigableSet<K> navigableKeySet()
+SortedMap<K, V> headMap(K)
+SortedMap<K, V> subMap(K, K)
+SortedMap<K, V> tailMap(K)
+```
+
+### NavigableSet
+
+```java
+E ceiling(E)
+E floor(E)
+E higher(E)
+E lower(E)
+E pollFirst()
+E pollLast()
+E removeFirst()
+E removeLast()
+Iterator<E> descendingIterator()
+Iterator<E> iterator()
+NavigableSet<E> descendingSet()
+NavigableSet<E> headSet(E, boolean)
+NavigableSet<E> reversed()
+NavigableSet<E> subSet(E, boolean, E, boolean)
+NavigableSet<E> tailSet(E, boolean)
+SortedSet<E> headSet(E)
+SortedSet<E> subSet(E, E)
+SortedSet<E> tailSet(E)
+```
+
 ### NoSuchElementException
 
 ```java
@@ -2352,6 +2422,43 @@ void clear()
 
 Not there yet: `spliterator`
 
+### SortedMap
+
+```java
+Collection<V> values()
+Comparator<? super K> comparator()
+K firstKey()
+K lastKey()
+Set<K> keySet()
+Set<Map$Entry<K, V>> entrySet()
+SortedMap<K, V> headMap(K)
+SortedMap<K, V> reversed()
+SortedMap<K, V> subMap(K, K)
+SortedMap<K, V> tailMap(K)
+V putFirst(K, V)
+V putLast(K, V)
+```
+
+### SortedSet
+
+```java
+Comparator<? super E> comparator()
+E first()
+E getFirst()
+E getLast()
+E last()
+E removeFirst()
+E removeLast()
+SortedSet<E> headSet(E)
+SortedSet<E> reversed()
+SortedSet<E> subSet(E, E)
+SortedSet<E> tailSet(E)
+void addFirst(E)
+void addLast(E)
+```
+
+Not there yet: `spliterator`
+
 ### Stack
 
 ```java
@@ -2375,6 +2482,99 @@ StringJoiner(CharSequence, CharSequence, CharSequence)
 int length()
 ```
 
+### TreeMap
+
+```java
+Collection<V> values()
+Comparator<? super K> comparator()
+K ceilingKey(K)
+K firstKey()
+K floorKey(K)
+K higherKey(K)
+K lastKey()
+K lowerKey(K)
+Map$Entry<K, V> ceilingEntry(K)
+Map$Entry<K, V> firstEntry()
+Map$Entry<K, V> floorEntry(K)
+Map$Entry<K, V> higherEntry(K)
+Map$Entry<K, V> lastEntry()
+Map$Entry<K, V> lowerEntry(K)
+Map$Entry<K, V> pollFirstEntry()
+Map$Entry<K, V> pollLastEntry()
+NavigableMap<K, V> descendingMap()
+NavigableMap<K, V> headMap(K, boolean)
+NavigableMap<K, V> subMap(K, boolean, K, boolean)
+NavigableMap<K, V> tailMap(K, boolean)
+NavigableSet<K> descendingKeySet()
+NavigableSet<K> navigableKeySet()
+Object clone()
+Set<K> keySet()
+Set<Map$Entry<K, V>> entrySet()
+SortedMap<K, V> headMap(K)
+SortedMap<K, V> subMap(K, K)
+SortedMap<K, V> tailMap(K)
+TreeMap()
+TreeMap(Comparator<? super K>)
+TreeMap(Map<? extends K, ? extends V>)
+TreeMap(SortedMap<K, ? extends V>)
+V compute(K, BiFunction<? super K, ? super V, ? extends V>)
+V computeIfAbsent(K, Function<? super K, ? extends V>)
+V computeIfPresent(K, BiFunction<? super K, ? super V, ? extends V>)
+V get(Object)
+V merge(K, V, BiFunction<? super V, ? super V, ? extends V>)
+V put(K, V)
+V putIfAbsent(K, V)
+V remove(Object)
+V replace(K, V)
+boolean containsKey(Object)
+boolean containsValue(Object)
+boolean replace(K, V, V)
+int size()
+void clear()
+void forEach(BiConsumer<? super K, ? super V>)
+void putAll(Map<? extends K, ? extends V>)
+void replaceAll(BiFunction<? super K, ? super V, ? extends V>)
+```
+
+Not there yet: `putFirst`, `putLast`
+
+### TreeSet
+
+```java
+Comparator<? super E> comparator()
+E ceiling(E)
+E first()
+E floor(E)
+E higher(E)
+E last()
+E lower(E)
+E pollFirst()
+E pollLast()
+Iterator<E> descendingIterator()
+Iterator<E> iterator()
+NavigableSet<E> descendingSet()
+NavigableSet<E> headSet(E, boolean)
+NavigableSet<E> subSet(E, boolean, E, boolean)
+NavigableSet<E> tailSet(E, boolean)
+Object clone()
+SortedSet<E> headSet(E)
+SortedSet<E> subSet(E, E)
+SortedSet<E> tailSet(E)
+TreeSet()
+TreeSet(Collection<? extends E>)
+TreeSet(Comparator<? super E>)
+TreeSet(SortedSet<E>)
+boolean add(E)
+boolean addAll(Collection<? extends E>)
+boolean contains(Object)
+boolean isEmpty()
+boolean remove(Object)
+int size()
+void clear()
+```
+
+Not there yet: `addFirst`, `addLast`, `spliterator`
+
 ### UnknownFormatConversionException
 
 ```java
@@ -2393,6 +2593,7 @@ E get(int)
 E lastElement()
 E remove(int)
 E set(int, E)
+Enumeration<E> elements()
 Iterator<E> iterator()
 ListIterator<E> listIterator()
 ListIterator<E> listIterator(int)
@@ -2403,6 +2604,8 @@ Vector(Collection<? extends E>)
 Vector(int)
 Vector(int, int)
 boolean add(E)
+boolean addAll(Collection<? extends E>)
+boolean addAll(int, Collection<? extends E>)
 boolean contains(Object)
 boolean isEmpty()
 boolean remove(Object)
@@ -2419,15 +2622,19 @@ protected int elementCount
 void add(int, E)
 void addElement(E)
 void clear()
+void copyInto(Object[])
+void ensureCapacity(int)
 void forEach(Consumer<? super E>)
 void insertElementAt(E, int)
 void removeAllElements()
 void removeElementAt(int)
 void setElementAt(E, int)
+void setSize(int)
 void sort(Comparator<? super E>)
+void trimToSize()
 ```
 
-Not there yet: `addAll` (2), `containsAll`, `copyInto`, `elements`, `ensureCapacity`, `equals`, `hashCode`, `removeAll`, `removeIf`, `removeRange`, `replaceAll`, `retainAll`, `setSize`, `spliterator`, `subList`, `toString`, `trimToSize`
+Not there yet: `containsAll`, `equals`, `hashCode`, `removeAll`, `removeIf`, `removeRange`, `replaceAll`, `retainAll`, `spliterator`, `subList`, `toString`
 
 ## java.util.function
 
