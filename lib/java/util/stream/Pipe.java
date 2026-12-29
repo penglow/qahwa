@@ -69,6 +69,8 @@ abstract class Pipe<T, S extends BaseStream<T, S>> implements BaseStream<T, S> {
     void go(Sink end, int more) {
         boolean shorts = ((flags | more) & SHORT) != 0;
         Sink s = link(end, shorts);
+        if (end instanceof Ends.Collect && source instanceof StreamSupport.FromSpliterator && (source.flags & SIZED) == 0)
+            ((StreamSupport.FromSpliterator<?>) source).ask();
         start(s);
         if (shorts) {
             while (!s.cancelled() && source.one(s)) { }

@@ -21,7 +21,7 @@ public final class StreamSupport {
             if ((c & Spliterator.SORTED) != 0 && spliterator.getComparator() == null) flags |= Pipe.SORTED;
             if ((c & Spliterator.SIZED) != 0) flags |= Pipe.SIZED;
         }
-        private void ask() {
+        void ask() {
             if (!asked) {
                 asked = true;
                 spliterator.getExactSizeIfKnown();
