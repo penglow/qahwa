@@ -35,9 +35,10 @@ public final class StringJoiner {
     public StringJoiner merge(StringJoiner other) {
         if (other == null) Fail.nothing(null);
         if (other.value != null) {
+            String more = other.value.toString();
             if (value == null) value = new StringBuilder();
             else value.append(delimiter);
-            value.append(other.value);
+            value.append(more);
         }
         return this;
     }

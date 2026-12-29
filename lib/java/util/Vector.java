@@ -245,8 +245,8 @@ public class Vector<E> extends AbstractList<E> implements List<E>, RandomAccess,
         return a;
     }
     public Object clone() {
-        if (Mem.number(this) != Mem.number(new Vector<Object>(0))) Fail.later("clone() of a class below Vector");
-        Vector<E> v = new Vector<E>(0);
+        Vector<E> v = Mem.number(this) == Mem.number(new Stack<Object>()) ? new Stack<E>() : new Vector<E>(0);
+        if (Mem.number(this) != Mem.number(v)) Fail.later("clone() of a class below Vector");
         v.elementData = Copy.part(elementData, 0, elementCount, elementCount);
         v.elementCount = elementCount;
         v.capacityIncrement = capacityIncrement;
@@ -281,14 +281,15 @@ public class Vector<E> extends AbstractList<E> implements List<E>, RandomAccess,
         return new Vector.ListItr<E>(this, 0);
     }
     public ListIterator<E> listIterator(int index) {
-        if (index < 0 || index > elementCount) Fail.place(index, elementCount);
+        if (index < 0 || index > elementCount) throw new IndexOutOfBoundsException("Index: " + index);
         return new Vector.ListItr<E>(this, index);
     }
     public void forEach(Consumer<? super E> action) {
         Objects.requireNonNull(action); //@1354
         int expected = modCount;
         int n = elementCount;
-        for (int i = 0; i < n; i++) action.accept((E) elementData[i]);
+        Object[] a = elementData;
+        for (int i = 0; modCount == expected && i < n; i++) action.accept((E) a[i]);
         if (modCount != expected) Fail.changed(); //@1361
     }
     public void sort(Comparator<? super E> c) {

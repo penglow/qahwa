@@ -334,9 +334,10 @@ public class ArrayDeque<E> extends AbstractCollection<E> implements Deque<E>, Cl
         Objects.requireNonNull(action); //@881
         int n = size;
         int p = head;
+        Object[] a = ring;
         for (int i = 0; i < n; i++) {
-            action.accept((E) ring[p]); //@884
-            p = inc(p);
+            action.accept((E) a[p]); //@884
+            if (++p == a.length) p = 0;
         }
         if (p != (ring.length == 0 ? 0 : pos(size))) Fail.changed(); //@888
     }

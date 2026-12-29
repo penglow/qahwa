@@ -1,0 +1,10 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 621 bytes
+Exception in thread "main" java.lang.ClassCastException: class PriorityQueueFirstElement$P cannot be cast to class java.lang.Comparable (PriorityQueueFirstElement$P is in unnamed module of loader 'app'; java.lang.Comparable is in module java.base of loader 'bootstrap')
+	at java.base/java.util.PriorityQueue.siftUpComparable(PriorityQueue.java:643)
+	at java.base/java.util.PriorityQueue.siftUp(PriorityQueue.java:639)
+	at java.base/java.util.PriorityQueue.offer(PriorityQueue.java:330)
+	at java.base/java.util.PriorityQueue.add(PriorityQueue.java:311)
+	at PriorityQueueFirstElement.main(PriorityQueueFirstElement.java:6)
