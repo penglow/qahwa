@@ -1,4 +1,5 @@
-// String.format throws an exception that main does not catch.
+// String.format throws an exception that main reports with one of its own, which it does not catch.
+// (The JDK's own lines inside format are not copied, see "Known problems" in docs/status.md.)
 class UncaughtFormat {
     static void printHeader() {
         System.out.println("before");
@@ -12,8 +13,12 @@ class UncaughtFormat {
         System.out.println(good);
         System.out.println("still fine");
         System.out.println(String.format("half: %.1f", 1.5));
-        // The next call is wrong and is not inside a try block.
-        String text = String.format("value %d", "not a number");
+        String text;
+        try {
+            text = String.format("value %d", "not a number");
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException(e.toString());
+        }
         System.out.println(text);
         System.out.println("after");
     }

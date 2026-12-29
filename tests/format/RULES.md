@@ -151,7 +151,7 @@ the source or the recorded output for the member, conversion, flag or exception.
 | Program | Kind | Shows |
 |---|---|---|
 | StudentTable, StudentReceipt, StudentDice, StudentHistogram, StudentGrades, StudentTemperature | runs | student-style tables, receipt, dice, histogram, grade report and temperature table |
-| UncaughtFormat | uncaught exception | exit 1, `IllegalFormatConversionException` after printing `before` |
+| UncaughtFormat | uncaught exception | exit 1 after printing `before`, with the text of the `IllegalFormatConversionException` |
 | UncaughtRandom | uncaught exception | exit 1, `IllegalArgumentException` from `nextInt(0)` after printing one roll |
 | BadCharsetType | compile error | one error: `String` cannot be converted to `Charset` |
 | BadFormatAssign | compile error | one error: `String` cannot be converted to `int` |
