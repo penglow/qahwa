@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 210 classes, 2341 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 214 classes, 2372 members.
 
 ## java.io
 
@@ -658,10 +658,9 @@ InterruptedException(String)
 
 ```java
 Iterator<T> iterator()
+Spliterator<T> spliterator()
 void forEach(Consumer<? super T>)
 ```
-
-Not there yet: `spliterator`
 
 ### LinkageError
 
@@ -1653,6 +1652,7 @@ Not there yet: `compare` (20), `compareUnsigned` (8), `equals` (11), `mismatch` 
 <T> T[] toArray(T[])
 Iterator<E> iterator()
 Object[] toArray()
+Spliterator<E> spliterator()
 Stream<E> parallelStream()
 Stream<E> stream()
 boolean add(E)
@@ -1670,8 +1670,6 @@ int size()
 void clear()
 ```
 
-Not there yet: `spliterator`
-
 ### Collections
 
 ```java
@@ -1680,6 +1678,7 @@ static <E> SequencedSet<E> newSequencedSetFromMap(SequencedMap<E, Boolean>)
 static <E> Set<E> newSetFromMap(Map<E, Boolean>)
 static <E> SortedSet<E> emptySortedSet()
 static <K, V> Map<K, V> singletonMap(K, V)
+static <K, V> Map<K, V> synchronizedMap(Map<K, V>)
 static <K, V> Map<K, V> unmodifiableMap(Map<? extends K, ? extends V>)
 static <K, V> NavigableMap<K, V> unmodifiableNavigableMap(NavigableMap<K, ? extends V>)
 static <K, V> SequencedMap<K, V> unmodifiableSequencedMap(SequencedMap<? extends K, ? extends V>)
@@ -1687,12 +1686,14 @@ static <K, V> SortedMap<K, V> unmodifiableSortedMap(SortedMap<K, ? extends V>)
 static <T extends Comparable<? super T>> void sort(List<T>)
 static <T extends Object & Comparable<? super T>> T max(Collection<? extends T>)
 static <T extends Object & Comparable<? super T>> T min(Collection<? extends T>)
+static <T> Collection<T> synchronizedCollection(Collection<T>)
 static <T> Collection<T> unmodifiableCollection(Collection<? extends T>)
 static <T> Comparator<T> reverseOrder()
 static <T> Comparator<T> reverseOrder(Comparator<T>)
 static <T> Iterator<T> emptyIterator()
 static <T> List<T> nCopies(int, T)
 static <T> List<T> singletonList(T)
+static <T> List<T> synchronizedList(List<T>)
 static <T> List<T> unmodifiableList(List<? extends T>)
 static <T> ListIterator<T> emptyListIterator()
 static <T> NavigableSet<T> unmodifiableNavigableSet(NavigableSet<T>)
@@ -1700,6 +1701,7 @@ static <T> Queue<T> asLifoQueue(Deque<T>)
 static <T> SequencedCollection<T> unmodifiableSequencedCollection(SequencedCollection<? extends T>)
 static <T> SequencedSet<T> unmodifiableSequencedSet(SequencedSet<? extends T>)
 static <T> Set<T> singleton(T)
+static <T> Set<T> synchronizedSet(Set<T>)
 static <T> Set<T> unmodifiableSet(Set<? extends T>)
 static <T> SortedSet<T> unmodifiableSortedSet(SortedSet<T>)
 static <T> T max(Collection<? extends T>, Comparator<? super T>)
@@ -1731,7 +1733,7 @@ static void shuffle(List<?>, RandomGenerator)
 static void swap(List<?>, int, int)
 ```
 
-Not there yet: `checkedCollection`, `checkedList`, `checkedMap`, `checkedNavigableMap`, `checkedNavigableSet`, `checkedQueue`, `checkedSet`, `checkedSortedMap`, `checkedSortedSet`, `emptyEnumeration`, `enumeration`, `list`, `synchronizedCollection`, `synchronizedList`, `synchronizedMap`, `synchronizedNavigableMap`, `synchronizedNavigableSet`, `synchronizedSet`, `synchronizedSortedMap`, `synchronizedSortedSet`
+Not there yet: `checkedCollection`, `checkedList`, `checkedMap`, `checkedNavigableMap`, `checkedNavigableSet`, `checkedQueue`, `checkedSet`, `checkedSortedMap`, `checkedSortedSet`, `emptyEnumeration`, `enumeration`, `list`, `synchronizedNavigableMap`, `synchronizedNavigableSet`, `synchronizedSortedMap`, `synchronizedSortedSet`
 
 ### Comparator
 
@@ -2550,9 +2552,10 @@ int nextInt(int)
 long nextLong()
 short nextShort()
 void close()
+void remove()
 ```
 
-Not there yet: `constructors` (9), `delimiter`, `findAll` (2), `findInLine` (2), `findWithinHorizon` (2), `hasNext` (2), `hasNextBigDecimal`, `hasNextBigInteger` (2), `hasNextByte`, `hasNextLong`, `hasNextShort`, `ioException`, `locale`, `match`, `next` (2), `nextBigDecimal`, `nextBigInteger` (2), `nextByte`, `nextLong`, `nextShort`, `radix`, `remove`, `reset`, `skip` (2), `toString`, `tokens`, `useDelimiter`, `useRadix`
+Not there yet: `constructors` (9), `delimiter`, `findAll` (2), `findInLine` (2), `findWithinHorizon` (2), `hasNext` (2), `hasNextBigDecimal`, `hasNextBigInteger` (2), `hasNextByte`, `hasNextLong`, `hasNextShort`, `ioException`, `locale`, `match`, `next` (2), `nextBigDecimal`, `nextBigInteger` (2), `nextByte`, `nextLong`, `nextShort`, `radix`, `reset`, `skip` (2), `toString`, `tokens`, `useDelimiter`, `useRadix`
 
 ### SequencedCollection
 
@@ -2658,6 +2661,46 @@ void addLast(E)
 ```
 
 Not there yet: `spliterator`
+
+### Spliterator
+
+```java
+Comparator<? super T> getComparator()
+Spliterator<T> trySplit()
+boolean hasCharacteristics(int)
+boolean tryAdvance(Consumer<? super T>)
+int characteristics()
+long estimateSize()
+long getExactSizeIfKnown()
+static final int CONCURRENT
+static final int DISTINCT
+static final int IMMUTABLE
+static final int NONNULL
+static final int ORDERED
+static final int SIZED
+static final int SORTED
+static final int SUBSIZED
+void forEachRemaining(Consumer<? super T>)
+```
+
+### Spliterators
+
+```java
+static <T> Spliterator<T> spliterator(Collection<? extends T>, int)
+static <T> Spliterator<T> spliterator(Iterator<? extends T>, long, int)
+static <T> Spliterator<T> spliteratorUnknownSize(Iterator<? extends T>, int)
+```
+
+Not there yet: `emptyDoubleSpliterator`, `emptyIntSpliterator`, `emptyLongSpliterator`, `emptySpliterator`, `iterator` (4), `spliterator` (11), `spliteratorUnknownSize` (3)
+
+### Spliterators.AbstractSpliterator
+
+```java
+Spliterator<T> trySplit()
+int characteristics()
+long estimateSize()
+protected Spliterators$AbstractSpliterator(long, int)
+```
 
 ### Stack
 
@@ -3506,3 +3549,11 @@ Stream$Builder<T> add(T)
 Stream<T> build()
 void accept(T)
 ```
+
+### StreamSupport
+
+```java
+static <T> Stream<T> stream(Spliterator<T>, boolean)
+```
+
+Not there yet: `doubleStream` (2), `intStream` (2), `longStream` (2), `stream`
