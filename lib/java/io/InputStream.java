@@ -25,22 +25,7 @@ public abstract class InputStream implements Closeable {
     }
 
     public byte[] readAllBytes() throws IOException {
-        byte[] all = new byte[8192];
-        int n = 0;
-        while (true) {
-            if (n == all.length) {
-                byte[] bigger = new byte[all.length * 2];
-                System.arraycopy(all, 0, bigger, 0, n);
-                all = bigger;
-            }
-            int k = read(all, n, all.length - n);
-            if (k == -1) break;
-            n += k;
-        }
-        if (n == all.length) return all;
-        byte[] r = new byte[n];
-        System.arraycopy(all, 0, r, 0, n);
-        return r;
+        return readNBytes(2147483647);
     }
 
     public byte[] readNBytes(int len) throws IOException {
@@ -65,18 +50,6 @@ public abstract class InputStream implements Closeable {
         return r;
     }
 
-    public int readNBytes(byte[] b, int off, int len) throws IOException {
-        if (b == null) Fail.nothing("Cannot read the array length because \"b\" is null");
-        java.util.Objects.checkFromIndexSize(off, len, b.length);
-        int n = 0;
-        while (n < len) {
-            int k = read(b, off + n, len - n);
-            if (k == -1) break;
-            n += k;
-        }
-        return n;
-    }
-
     public long skip(long n) throws IOException {
         if (n <= 0) return 0;
         byte[] buf = new byte[2048];
@@ -88,17 +61,6 @@ public abstract class InputStream implements Closeable {
             left -= k;
         }
         return n - left;
-    }
-
-    public void skipNBytes(long n) throws IOException {
-        if (n <= 0) return;
-        while (n > 0) {
-            long k = skip(n);
-            if (k == 0) {
-                if (read() == -1) throw new EOFException();
-                n--;
-            } else n -= k;
-        }
     }
 
     public int available() throws IOException {

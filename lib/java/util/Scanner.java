@@ -8,7 +8,7 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
     boolean closed;
     int from, to;
     ScannerDelimiter delimiter;
-    private int cacheKind, cacheRadix, cacheFrom, cacheTo;
+    private int cacheKind, cacheRadix, cacheTo;
     private String cacheValue;
     private boolean lineReady, intFallback;
     private char[] input = new char[1024];
@@ -63,9 +63,9 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
             java.nio.CharBuffer cb = java.nio.CharBuffer.allocate(len);
             int n = in.read(cb);
             if (n < 0) return -1;
-            cb.flip();
-            int k = cb.remaining();
+            int k = cb.position();
             if (k == 0) return 0;
+            cb.position = 0;
             cb.get(cbuf, off, k > len ? len : k);
             return k > len ? len : k;
         }
@@ -379,7 +379,6 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
             Integer.parseInt(s, radix);
             cacheKind = 1;
             cacheRadix = radix;
-            cacheFrom = from;
             cacheTo = to;
             cacheValue = s;
             intFallback = false;
@@ -438,7 +437,6 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
         try {
             Long.parseLong(s, 10);
             cacheKind = 2;
-            cacheFrom = from;
             cacheTo = to;
             cacheValue = s;
             intFallback = false;
@@ -498,7 +496,6 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
         try {
             Short.parseShort(s, 10);
             cacheKind = 3;
-            cacheFrom = from;
             cacheTo = to;
             cacheValue = s;
             intFallback = false;
@@ -558,7 +555,6 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
         try {
             Byte.parseByte(s, 10);
             cacheKind = 4;
-            cacheFrom = from;
             cacheTo = to;
             cacheValue = s;
             intFallback = false;
@@ -612,7 +608,6 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
             return false;
         }
         cacheKind = 5;
-        cacheFrom = from;
         cacheTo = to;
         cacheValue = s;
         intFallback = false;
@@ -662,7 +657,6 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
             return false;
         }
         cacheKind = 6;
-        cacheFrom = from;
         cacheTo = to;
         cacheValue = s;
         intFallback = false;
@@ -709,7 +703,6 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
         else if (s.equalsIgnoreCase("false")) v = false;
         else return false;
         cacheKind = 7;
-        cacheFrom = from;
         cacheTo = to;
         cacheValue = v ? "true" : "false";
         intFallback = false;

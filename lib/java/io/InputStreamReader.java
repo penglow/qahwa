@@ -50,19 +50,8 @@ public class InputStreamReader extends Reader {
     }
 
     private void loadAll() throws IOException {
-        byte[] all = new byte[8192];
-        int n = 0;
-        while (true) {
-            if (n == all.length) {
-                byte[] bigger = new byte[all.length * 2];
-                System.arraycopy(all, 0, bigger, 0, n);
-                all = bigger;
-            }
-            int k = in.read(all, n, all.length - n);
-            if (k == -1) break;
-            if (k > 0) n += k;
-        }
-        chars = Utf8.decode(all, 0, n, kind).toCharArray();
+        byte[] all = in.readAllBytes();
+        chars = Utf8.decode(all, 0, all.length, kind).toCharArray();
         charLen = chars.length;
         loaded = true;
     }
