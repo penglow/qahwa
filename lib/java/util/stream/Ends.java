@@ -197,9 +197,12 @@ class Ends {
         int size;
 
         Fill(long known) {
-            this.known = (int) Math.min(known, Integer.MAX_VALUE);
+            this.known = known < 0 || known >= Integer.MAX_VALUE - 8 ? -1 : (int) known;
         }
         void begin(long n) {
+            // A size too large for a fixed array reaches the growing buffer only
+            // after earlier steps (such as sorting) have checked their own sizes.
+            if (n >= Integer.MAX_VALUE - 8) throw new OutOfMemoryError("Java heap space");
             if (known >= 0 && n != known) throw new IllegalStateException("Begin size " + n + " is not equal to fixed size " + known);
         }
         void end() {
@@ -216,7 +219,7 @@ class Ends {
         ToArray(IntFunction<?> maker, long known) {
             super(known);
             this.maker = maker;
-            array = known < 0 ? new Object[16] : (Object[]) maker.apply(this.known);
+            array = this.known < 0 ? new Object[16] : (Object[]) maker.apply(this.known);
         }
         void begin(long n) {
             if (known >= 0) known = array.length;

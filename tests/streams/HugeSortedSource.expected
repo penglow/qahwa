@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 852 bytes
+java.lang.IllegalArgumentException: Stream size exceeds max array size
+java.lang.IllegalArgumentException: Stream size exceeds max array size
+java.lang.IllegalArgumentException: Stream size exceeds max array size
+java.lang.IllegalArgumentException: Stream size exceeds max array size
+java.lang.IllegalArgumentException: Stream size exceeds max array size
+java.lang.IllegalArgumentException: Stream size exceeds max array size
+java.lang.IllegalArgumentException: Stream size exceeds max array size
+java.lang.IllegalArgumentException: Stream size exceeds max array size
+java.lang.IllegalArgumentException: Stream size exceeds max array size
+java.lang.IllegalArgumentException: Stream size exceeds max array size
+java.lang.IllegalArgumentException: Stream size exceeds max array size
+java.lang.IllegalArgumentException: Stream size exceeds max array size
+stderr: 0 bytes
