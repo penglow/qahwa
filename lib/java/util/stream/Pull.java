@@ -60,6 +60,7 @@ class Pull extends Sink implements Iterator<Object> {
     }
     // Sends one element on.
     boolean one(Sink s) {
+        if (stream.first == null) return stream.source.one(s);
         if (!more()) return false;
         stream.send(take(), s);
         return true;
