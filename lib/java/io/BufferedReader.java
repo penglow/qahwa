@@ -126,6 +126,26 @@ public class BufferedReader extends Reader {
         }
     }
 
+    static final class LineSource extends Source {
+        final BufferedReader in;
+        LineSource(BufferedReader in) { this.in = in; }
+        boolean one(Sink to) {
+            String s;
+            try {
+                s = in.readLine();
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            if (s == null) return false;
+            to.accept(s);
+            return true;
+        }
+    }
+
+    public Stream<String> lines() {
+        return new Ref<String>(new LineSource(this));
+    }
+
     public long skip(long n) throws IOException {
         if (n < 0) throw new IllegalArgumentException("skip value is negative");
         ensureOpen();
