@@ -24,7 +24,7 @@ class Fixed {
             else {
                 number = digits.substring(0, digits.length() - cut);
                 if (digits.charAt(digits.length() - cut) >= '5') number = plusOne(number);
-                if (number.length() == 0) number = "1";
+                if (number.length() == 0) number = "0";
             }
         }
         int at = number.length() - 6;
