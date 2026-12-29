@@ -85,32 +85,33 @@ abstract class Pipe<T, S extends BaseStream<T, S>> implements BaseStream<T, S> {
     }
     // Sends all elements to a step of another stream.
     void pass(Sink to, int more) {
-        go(new Pass(to), more);
+        go(new Pass(to, more != 0), more);
     }
     private static class Pass extends Ends.End {
         boolean sent;
 
-        Pass(Sink to) {
+        Pass(Sink to, boolean shorts) {
             down = to;
+            this.shorts = shorts;
         }
         boolean cancelled() {
             return sent && down.cancelled();
         }
         public void accept(Object x) {
             sent = true;
-            if (!down.cancelled()) down.accept(x);
+            if (!shorts || !down.cancelled()) down.accept(x);
         }
         public void accept(int x) {
             sent = true;
-            if (!down.cancelled()) down.accept(x);
+            if (!shorts || !down.cancelled()) down.accept(x);
         }
         public void accept(long x) {
             sent = true;
-            if (!down.cancelled()) down.accept(x);
+            if (!shorts || !down.cancelled()) down.accept(x);
         }
         public void accept(double x) {
             sent = true;
-            if (!down.cancelled()) down.accept(x);
+            if (!shorts || !down.cancelled()) down.accept(x);
         }
     }
 

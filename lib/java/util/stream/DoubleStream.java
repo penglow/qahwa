@@ -95,10 +95,11 @@ public interface DoubleStream extends BaseStream<Double, DoubleStream> {
         return new Doubles(this, s, Pipe.KNOWN, 0);
     }
     default DoubleStream distinct() {
-        return new Doubles(this, new Steps.Distinct(), Pipe.SIZED, 0);
+        return new Doubles(this, new Steps.Distinct(), Pipe.SIZED | Pipe.SORTED, 0);
     }
     default DoubleStream sorted() {
-        return new Doubles(this, new Steps.SortedNumbers(Steps.SortedNumbers.DOUBLE), 0, Pipe.SORTED);
+        boolean is = (((Pipe<?, ?>) this).flags & Pipe.SORTED) != 0;
+        return new Doubles(this, is ? null : new Steps.SortedNumbers(Steps.SortedNumbers.DOUBLE), 0, Pipe.SORTED);
     }
     default DoubleStream peek(DoubleConsumer action) {
         Steps.Peek s = new Steps.Peek();
@@ -122,7 +123,10 @@ public interface DoubleStream extends BaseStream<Double, DoubleStream> {
     }
     default double[] toArray() {
         Pipe<?, ?> p = (Pipe<?, ?>) this;
-        return p.run(new Ends.ToDoubles(p.size()), 0).all();
+        p.use();
+        Ends.ToDoubles end = new Ends.ToDoubles(p.size());
+        p.go(end, 0);
+        return end.all();
     }
     default double reduce(double identity, DoubleBinaryOperator op) {
         Ends.ReduceDouble end = new Ends.ReduceDouble(op);
@@ -140,7 +144,7 @@ public interface DoubleStream extends BaseStream<Double, DoubleStream> {
         Objects.requireNonNull(combiner);
         Pipe<?, ?> p = (Pipe<?, ?>) this;
         p.use();
-        Ends.Collect end = new Ends.Collect(supplier.get());
+        Ends.Collect end = new Ends.Collect(supplier);
         end.d = (ObjDoubleConsumer<Object>) accumulator;
         p.go(end, 0);
         return (R) end.box;

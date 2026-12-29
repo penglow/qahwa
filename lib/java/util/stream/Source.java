@@ -67,9 +67,6 @@ abstract class Source {
             this.x = x;
             flags = Pipe.SIZED | Pipe.DISTINCT;
         }
-        void snapshot() {
-            done = false;
-        }
         long size() {
             return 1;
         }
@@ -87,23 +84,19 @@ abstract class Source {
     }
     // A collection whose iterator is made when the terminal operation starts.
     static class Fresh extends Walk {
-        boolean started;
         long n;
 
         Fresh(Collection<?> c) {
             super(c);
         }
         void snapshot() {
-            started = true;
             n = c.size();
             it = c.iterator();
         }
         long size() {
-            if (!started) snapshot();
             return n;
         }
         boolean one(Sink to) {
-            if (!started) snapshot();
             return super.one(to);
         }
     }
@@ -111,7 +104,6 @@ abstract class Source {
     static abstract class Indexed extends Source {
         Object[] data;
         int at, to, expected;
-        boolean started;
 
         Indexed() {
             flags = Pipe.SIZED;
@@ -121,26 +113,25 @@ abstract class Source {
         abstract int end();
         abstract int changes();
         void snapshot() {
-            started = true;
             data = array();
             at = start();
             to = end();
             expected = changes();
         }
         long size() {
-            if (!started) snapshot();
             return to - at;
         }
         boolean one(Sink s) {
-            if (!started) snapshot();
             if (at >= to) return false;
             s.accept(data[at++]);
             if (changes() != expected) Fail.changed();
             return true;
         }
         void all(Sink s) {
-            if (!started) snapshot();
-            while (at < to) s.accept(data[at++]);
+            Object[] a = data;
+            int i = at, n = to;
+            at = n;
+            while (i < n) s.accept(a[i++]);
             if (changes() != expected) Fail.changed();
         }
     }

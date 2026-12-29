@@ -139,7 +139,10 @@ public interface IntStream extends BaseStream<Integer, IntStream> {
     }
     default int[] toArray() {
         Pipe<?, ?> p = (Pipe<?, ?>) this;
-        return p.run(new Ends.ToInts(p.size()), 0).all();
+        p.use();
+        Ends.ToInts end = new Ends.ToInts(p.size());
+        p.go(end, 0);
+        return end.all();
     }
     default int reduce(int identity, IntBinaryOperator op) {
         Ends.ReduceInt end = new Ends.ReduceInt(op);
