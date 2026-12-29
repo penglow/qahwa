@@ -66,6 +66,10 @@ public final class Optional<T> {
         return (Optional<T>) Objects.requireNonNull(supplier.get()); //@314
     }
 
+    public Stream<T> stream() {
+        return Stream.ofNullable(value);
+    }
+
     public T orElse(T other) {
         return value != null ? value : other;
     }
