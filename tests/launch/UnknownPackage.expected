@@ -1,0 +1,6 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 94 bytes
+Error: Could not find or load main class q.C
+Caused by: java.lang.ClassNotFoundException: q.C

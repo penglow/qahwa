@@ -1,0 +1,24 @@
+main: A.In
+== A.java
+public class A {
+    static { System.out.println("A starts"); }
+    public static void main(String[] args) { System.out.println("main of A, " + args.length); }
+    static class In { public static void main(String[] args) { System.out.println("main of A$In"); } }
+    class Inner { static void main(String[] args) { System.out.println("main of A$Inner"); } }
+}
+class Second extends A {}
+class Third {
+    static { System.out.println("Third starts"); }
+    void main() { System.out.println("an object of Third"); A.main(new String[2]); }
+}
+class Nothing { static { System.out.println("never seen"); } }
+== p/C.java
+package p;
+public class C {
+    public static void main(String[] args) { System.out.println("main of p.C"); throw new IllegalStateException("from p"); }
+}
+== p/D.java
+package p;
+public class D extends C {
+    public static void main() { System.out.println("without arguments"); }
+}

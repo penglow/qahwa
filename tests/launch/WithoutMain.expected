@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 196 bytes
+Error: Main method not found in class Nothing, please define the main method as:
+   public static void main(String[] args)
+or a JavaFX application class must extend javafx.application.Application

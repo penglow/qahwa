@@ -1,0 +1,6 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 87 bytes
+Error: abstract class Out$Abstract can not be instantiated
+please use a concrete class

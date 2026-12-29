@@ -1,0 +1,40 @@
+main: Out$3
+== Out.java
+class Out {
+    abstract class Abstract { void main() {} }
+    class NoMain {}
+    class Inner { void main() {} }
+    class InnerPrivate { private InnerPrivate() {} void main() {} }
+    static class Private { static { System.out.println("never seen"); } private Private() {} void main() {} }
+    static class Argument { Argument(int x) {} void main() {} }
+    static class Variable { Variable(int... x) {} void main() {} }
+    static class Protected { protected Protected() { System.out.println("created"); } protected void main() { System.out.println("protected"); } }
+    static class Throws { Throws() { throw new IllegalStateException("not today"); } void main() {} }
+    void f() {
+        int k = 1;
+        class Uses { void main() { System.out.println(k); } }
+        class Local { void main() { System.out.println("local"); } }
+        Object o = new Object() { public void main() { System.out.println("anonymous"); } };
+        Object p = new Object() { public static void main(String[] a) { System.out.println("static and anonymous"); } };
+    }
+    static void g() {
+        int k = 1;
+        class Captures { void main() { System.out.println(k); } }
+        class Free { void main() { System.out.println("free"); } }
+        Object o = new Object() { public void main() { System.out.println("anonymous in a static method"); } };
+    }
+}
+interface HasStatic { static void main(String[] a) { System.out.println("static in an interface"); } }
+class Inherits implements HasStatic {}
+class InheritsAndHas implements HasStatic { void main() { System.out.println("its own"); } }
+interface HasDefault { default void main(String[] a) { System.out.println("default"); } }
+class NoArguments { void main() { System.out.println("no arguments"); } }
+class Both extends NoArguments implements HasDefault {}
+class StaticArguments { static void main(String[] a) { System.out.println("static, inherited"); } }
+class Closer extends StaticArguments { public void main() { System.out.println("closer, without arguments"); } }
+class PrivateMain { private static void main(String[] a) {} }
+class WrongParameter { public static void main(Object[] a) {} }
+class WrongResult { public static int main(String[] a) { return 0; } }
+class WrongAndRight { static int main(String[] a) { return 0; } static void main() { System.out.println("right"); } }
+abstract class AbstractStatic { static void main(String... a) { System.out.println("an abstract class can start"); } }
+abstract class AbstractPrivate { private AbstractPrivate(int x) {} void main() {} }

@@ -1,0 +1,5 @@
+javac: ok
+exit: 0
+stdout: 16 bytes
+main of A$Inner
+stderr: 0 bytes

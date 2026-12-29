@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 12 bytes
+main of p.C
+stderr: 90 bytes
+Exception in thread "main" java.lang.IllegalStateException: from p
+	at p.C.main(C.java:3)

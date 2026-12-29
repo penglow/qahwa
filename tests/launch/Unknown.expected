@@ -1,0 +1,6 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 96 bytes
+Error: Could not find or load main class Nope
+Caused by: java.lang.ClassNotFoundException: Nope

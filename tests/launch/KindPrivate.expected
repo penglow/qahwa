@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 154 bytes
+Error: no non-private zero argument constructor found in class Out$Private
+remove private from existing constructor or define as:
+   public Out$Private()

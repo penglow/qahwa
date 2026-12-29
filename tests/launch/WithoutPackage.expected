@@ -1,0 +1,6 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 90 bytes
+Error: Could not find or load main class C
+Caused by: java.lang.ClassNotFoundException: C

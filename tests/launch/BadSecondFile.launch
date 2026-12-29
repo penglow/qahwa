@@ -1,0 +1,7 @@
+main: A
+== A.java
+class A { public static void main(String[] a) { B.go(); } }
+== B.java
+class B {
+    static void go() { int x = "no"; }
+}

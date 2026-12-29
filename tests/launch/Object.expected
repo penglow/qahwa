@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 54 bytes
+Third starts
+an object of Third
+A starts
+main of A, 2
+stderr: 0 bytes

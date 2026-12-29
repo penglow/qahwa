@@ -1,0 +1,6 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 105 bytes
+Exception in thread "main" java.lang.IllegalStateException: not today
+	at Out$Throws.<init>(Out.java:10)

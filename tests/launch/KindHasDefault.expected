@@ -1,0 +1,6 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 85 bytes
+Error: abstract class HasDefault can not be instantiated
+please use a concrete class
