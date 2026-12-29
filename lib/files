@@ -209,3 +209,7 @@ java/util/StringJoiner.java
 java/util/IntSummaryStatistics.java
 java/util/LongSummaryStatistics.java
 java/util/DoubleSummaryStatistics.java
+java/util/Optional.java
+java/util/OptionalInt.java
+java/util/OptionalLong.java
+java/util/OptionalDouble.java
