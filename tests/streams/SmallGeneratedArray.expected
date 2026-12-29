@@ -1,0 +1,29 @@
+javac: ok
+exit: 0
+stdout: 530 bytes
+0
+1
+2
+3
+4
+java.lang.IndexOutOfBoundsException: does not fit
+1
+2
+3
+4
+java.lang.IndexOutOfBoundsException: does not fit
+java.lang.IndexOutOfBoundsException: does not fit
+2
+3
+4
+java.lang.IndexOutOfBoundsException: does not fit
+java.lang.IndexOutOfBoundsException: does not fit
+java.lang.IndexOutOfBoundsException: does not fit
+3
+4
+java.lang.IndexOutOfBoundsException: does not fit
+java.lang.IndexOutOfBoundsException: does not fit
+java.lang.IndexOutOfBoundsException: does not fit
+java.lang.IndexOutOfBoundsException: does not fit
+4
+stderr: 0 bytes

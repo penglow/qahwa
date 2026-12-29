@@ -233,6 +233,7 @@ class Ends {
             if (known >= 0) return array;
             Object[] all = (Object[]) maker.apply(size);
             if (all == null) Fail.nothing("Cannot read the array length because \"array\" is null");
+            if (all.length < size) throw new IndexOutOfBoundsException("does not fit");
             System.arraycopy(array, 0, all, 0, size);
             return all;
         }
