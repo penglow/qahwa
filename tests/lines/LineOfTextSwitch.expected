@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 523 bytes
+7 Cannot invoke "String.hashCode()" because "<local2>" is null
+12 Cannot read field "f" because "LineOfTextSwitch.z" is null
+16 Index 5 out of bounds for length 0
+19 Cannot invoke "String.hashCode()" because "<local1>" is null
+23 Cannot read field "f" because "LineOfTextSwitch.z" is null
+29 Cannot invoke "String.hashCode()" because "<local3>" is null
+33 Cannot invoke "String.hashCode()" because "<local2>" is null
+38 Cannot invoke "java.lang.Integer.intValue()" because "i" is null
+42 Index 0 out of bounds for length 0
+stderr: 0 bytes

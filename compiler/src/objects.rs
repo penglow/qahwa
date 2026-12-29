@@ -2175,7 +2175,17 @@ impl Emitter<'_, '_, '_> {
                 None => {}
             }
             self.hidden.extend(hidden.map(|p| (a, p)));
+            if hides {
+                self.mark = self.box_mark(a)
+            }
+            let mark = self.mark;
             let hidden = if hides { self.hide(i) } else { None };
+            // For an index out of a box, parentheses around all of it do not count.
+            if !is_box(self.c.ty[i]) {
+                self.mark = mark
+            } else if self.c.p.tree.open_paren(i) == Some(self.mark) {
+                self.mark += 1
+            }
             index = self.hold_index(i, right);
             self.hidden.extend(hidden.map(|p| (i, p)));
             self.changes_box(l);

@@ -1570,12 +1570,20 @@ impl Emitter<'_, '_, '_> {
         // Group i starts at the end of the block that is i levels out.
         let label = self.depth;
         let other = default.map_or(if statement { end } else { label + 1 - count }, |d| label - d);
+        // `javac` makes other statements of a `switch` on a text, all with its line.
+        let text = self.c.ty[kids[0]] == T_STRING;
+        if text {
+            self.mark = self.c.tok(n)
+        }
         self.value(kids[0]);
+        if text {
+            self.mark = self.c.tok(n)
+        }
         self.whole = (kids[0], self.c.tok(n) + 1);
         if is_box(self.c.ty[kids[0]]) {
             self.convert_of(kids[0], T_INT)
         }
-        if self.c.ty[kids[0]] == T_STRING {
+        if text {
             self.choose_text(kids[0], groups.is_empty(), texts, label, other);
             // The JVM has two hidden variables here.
             self.places += 2;
@@ -1614,6 +1622,7 @@ impl Emitter<'_, '_, '_> {
         self.mark = match self.c.p.toks.val(self.c.tok(kids[1])) {
             0 => self.c.nowhere(),
             _ if self.in_library() => self.c.nowhere(),
+            _ if text && !statement => self.c.tok(n),
             tok => tok as usize,
         };
     }
@@ -1992,6 +2001,8 @@ impl Emitter<'_, '_, '_> {
         let front = (first + 1..=n)
             .rev()
             .filter(|x| x - t.size(*x) == first)
+            // What is in front of an unqualified call are not its arguments.
+            .take_while(|x| t.kind(*x) != Args)
             .find(|x| t.open_paren(*x).is_some() || self.c.casts(*x));
         if let Some(x) = front
             && t.open_paren(x).is_none()
@@ -2018,7 +2029,7 @@ impl Emitter<'_, '_, '_> {
         let (c, a, b) = self.c.arms(n);
         let part = |e: &mut Self, x: usize| {
             if marks {
-                e.mark = e.place_mark(x);
+                e.mark = if primitive(e.c.ty[x]) == primitive(ty) { e.place_mark(x) } else { e.box_mark(x) };
                 e.operand_as(x, ty);
             } else {
                 e.truth(x)
