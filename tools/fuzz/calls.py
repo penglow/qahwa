@@ -564,6 +564,13 @@ def reported(java, path, error):
     return f":{place}: compiler.err.{key}:" in run.stdout + run.stderr
 
 
+def refused(java, path):
+    """Does javac refuse this only because it finds no type for variables that lean on each other? We find one; see docs/status.md."""
+    run = subprocess.run([f"{java}/bin/javac", "-XDrawDiagnostics", "-Xlint:none", "-d", f"{path}.out", path], capture_output=True, text=True)
+    first = (run.stdout + run.stderr).split("\n")[0]
+    return "incompatible.upper.bounds" in first and "Comparable<? super" in first
+
+
 PROGRAMS = [program, generic_program, inferring_program, function_program, stream_program]
 if len(sys.argv) > 3:
     PROGRAMS = [f for f in PROGRAMS if f.__name__ == sys.argv[3]]
@@ -579,18 +586,20 @@ with tempfile.TemporaryDirectory() as d:
     java = subprocess.run(["mise", "where", "java@temurin-25"], capture_output=True, text=True, check=True).stdout.strip()
     theirs = answers([f"{java}/bin/java", str(ROOT / "tools/fuzz/Javac.java")], paths)
     ours = answers([str(ROOT / "compiler/target/release/qahwac"), "check"], paths)
-    different = later = fine = order = 0
+    different = later = fine = order = known = 0
     for path, a, b in zip(paths, theirs, ours, strict=True):
         fine += a == "ok"
         if b.startswith("not supported"):
             later += 1
         elif a != b and "ok" not in (a, b) and reported(java, path, b):
             order += 1
+        elif b == "ok" and refused(java, path):
+            known += 1
         elif a != b:
             different += 1
             if different <= 10:
                 kept = keep / pathlib.Path(path).name
                 kept.write_text(pathlib.Path(path).read_text())
                 print(f"{kept}\n    javac {a}\n    ours  {b}")
-print(f"seed {SEED}: {COUNT} programs, {fine} correct, {later} not supported yet, {order} with their errors in another order, {different} different")
+print(f"seed {SEED}: {COUNT} programs, {fine} correct, {later} not supported yet, {order} with their errors in another order, {known} that only javac refuses, {different} different")
 sys.exit(different > 0)
