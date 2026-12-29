@@ -103,6 +103,10 @@ The [plan](milestone-5.md) has the steps; [F13](research/f13-streams-format-inpu
 | Size after step 7 | **565 KB**, 36 more than after step 3; the plan had about 40 for this |
 | 10 Input | done: `System.in`, `Scanner`, `BufferedReader` and what they need. `tools/compare/run tools/compare/Input.java` reads random texts in every way: 1.4 million lines without a difference. What the program printed goes out before it waits for a line. Left out: patterns given to a `Scanner`, `BufferedReader.mark` |
 | Size after steps 4 to 7 and 10 | **572 KB** |
+| 8 Inference with streams | in work: `tools/fuzz/calls.py` writes chains of streams with collectors inside collectors, and `tools/fuzz/hostile.py` has five kinds of endless ones. Without collectors there is no difference |
+| 9 Streams run | in work: `Stream` and `IntStream` are there (`lib/java/util/stream`); three agents write `LongStream` and `DoubleStream`, `Collectors`, and the random comparison |
+| 11 Whole programs | 54 of 100 are there (`tests/programs`). Those that need no streams or enums agree, after `toLowerCase(Locale)` was added; with it came `matches`, `replaceAll` and `replaceFirst` |
+| 13 Use by others | done: [embedding.md](embedding.md), three examples that run in `tools/check` (the page itself was not tried in a real browser, only its worker in Node), and `tools/leet70`: 24 of 25 answers pass, the last one needs `Collectors` |
 
 ## Done before
 
