@@ -128,7 +128,7 @@ class ReverseOrderDequeView<E> implements Deque<E> {
         return base.getFirst(); //@212
     }
     public boolean offer(E e) {
-        return offerFirst(e); //@216
+        return offerLast(e); //@216
     }
     public boolean offerFirst(E e) {
         return base.offerLast(e); //@220
