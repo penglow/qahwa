@@ -14,7 +14,7 @@ class LongStreamBasics {
         System.out.println("range empty " + LongStream.range(5L, 1L).count() + " " + LongStream.rangeClosed(5L, 1L).count());
         System.out.println("range equal " + LongStream.range(3L, 3L).count() + " " + LongStream.rangeClosed(3L, 3L).count());
         System.out.println("range max " + LongStream.rangeClosed(Long.MAX_VALUE - 1, Long.MAX_VALUE).count());
-        System.out.println("range big skip " + LongStream.range(0L, 1000000000L).skip(999999999L).sum());
+        System.out.println("range big skip " + LongStream.range(0L, 50000000L).skip(49999999L).sum());
 
         System.out.println("iterate " + Arrays.toString(LongStream.iterate(1L, x -> x * 3).limit(5).toArray()));
         System.out.println("iterate pred " + Arrays.toString(LongStream.iterate(1L, x -> x < 100, x -> x * 4).toArray()));

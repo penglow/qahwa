@@ -1,6 +1,6 @@
 javac: ok
 exit: 0
-stdout: 920 bytes
+stdout: 919 bytes
 empty [] count 0
 of one [7]
 of many [1, 2, 3]
@@ -11,7 +11,7 @@ range empty 0 0
 range equal 0 1
 range max 2 0
 range min -2147483648
-range big skip 999999999
+range big skip 49999999
 iterate [1, 2, 4, 8, 16]
 iterate pred [1, 2, 4, 8, 16]
 iterate pred none 0

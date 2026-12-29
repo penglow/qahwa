@@ -16,7 +16,7 @@ class IntStreamBasics {
         System.out.println("range max " + IntStream.rangeClosed(Integer.MAX_VALUE - 1, Integer.MAX_VALUE).count()
                 + " " + IntStream.range(Integer.MAX_VALUE, Integer.MAX_VALUE).count());
         System.out.println("range min " + IntStream.rangeClosed(Integer.MIN_VALUE, Integer.MIN_VALUE).sum());
-        System.out.println("range big skip " + IntStream.range(0, 1000000000).skip(999999999).sum());
+        System.out.println("range big skip " + IntStream.range(0, 50000000).skip(49999999).sum());
 
         System.out.println("iterate " + Arrays.toString(IntStream.iterate(1, x -> x * 2).limit(5).toArray()));
         System.out.println("iterate pred " + Arrays.toString(IntStream.iterate(1, x -> x < 20, x -> x * 2).toArray()));

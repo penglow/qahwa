@@ -103,10 +103,10 @@ The [plan](milestone-5.md) has the steps; [F13](research/f13-streams-format-inpu
 | Size after step 7 | **565 KB**, 36 more than after step 3; the plan had about 40 for this |
 | 10 Input | done: `System.in`, `Scanner`, `BufferedReader` and what they need. `tools/compare/run tools/compare/Input.java` reads random texts in every way: 1.4 million lines without a difference. What the program printed goes out before it waits for a line. Left out: patterns given to a `Scanner`, `BufferedReader.mark` |
 | Size after steps 4 to 7 and 10 | **572 KB** |
-| 8 Inference with streams | in work: `tools/fuzz/calls.py` writes chains of streams with collectors inside collectors, and `tools/fuzz/hostile.py` has five kinds of endless ones. Without collectors there is no difference |
-| 9 Streams run | in work: `Stream` and `IntStream` are there (`lib/java/util/stream`); three agents write `LongStream` and `DoubleStream`, `Collectors`, and the random comparison |
-| 11 Whole programs | 54 of 100 are there (`tests/programs`). Those that need no streams or enums agree, after `toLowerCase(Locale)` was added; with it came `matches`, `replaceAll` and `replaceFirst` |
-| 13 Use by others | done: [embedding.md](embedding.md), three examples that run in `tools/check` (the page itself was not tried in a real browser, only its worker in Node), and `tools/leet70`: 24 of 25 answers pass, the last one needs `Collectors` |
+| 8 Inference with streams | done: the types of T1 to T6 are `javac`'s. `tools/fuzz/calls.py` writes chains of streams with collectors inside collectors: of 2,000 programs 7 differ, all by one rule of `javac` that refuses `Comparator.comparing(Function.identity(), ...)` and `maxBy(Comparator.naturalOrder())` in some places (see "Known problems"). `javac` also refuses `System.out.println(stream.collect(toCollection(TreeSet::new)))`; so do we now. `tools/fuzz/hostile.py` has five kinds of endless chains, none takes long |
+| 9 Streams run | done: `Stream`, `IntStream`, `LongStream`, `DoubleStream`, all collectors except the concurrent ones. Random chains (`tools/compare/methods Streams` and `StreamsMore`) print the same as in the JDK, with every call of every function in the same order. `methods Changes` changes 36 kinds of collections at every moment of a stream: all 21,168 lines are the same. The random comparison found a crash of the compiler in large programs, which is fixed |
+| 11 Whole programs | done: 103 programs (`tests/programs`), 43 of them wrong, all written by a model that has seen neither the compiler nor its tests. 92 run and agree with the JDK, 11 need enums, records or class literals (milestone 6). They found: `toLowerCase(Locale)`, `matches` and `replaceAll` missing, and a program with a `Scanner` that removes something through an iterator refused |
+| 13 Use by others | done: [embedding.md](embedding.md), three examples that run in `tools/check` (the page itself was not tried in a real browser, only its worker in Node), and `tools/leet70`: all 25 answers pass |
 
 ## Done before
 
@@ -118,6 +118,9 @@ The [plan](milestone-5.md) has the steps; [F13](research/f13-streams-format-inpu
 
 - Lines of the JDK's own code in a stack trace are printed for the lists, maps and sets, `Arrays`, `Collections`, `Objects`, comparators, the boxes' and `String`'s `compareTo`, `String.valueOf` and `join`, printing an object, `charAt`, `substring`, `subSequence`, `StringBuilder`'s `charAt`, `setCharAt` and `deleteCharAt`, `parseInt`, `parseLong`, `parseDouble` and the same for the other boxes, `valueOf` of a text, and `arraycopy`. In the other methods they are missing; the exception, its message and the program's own lines are right.
 - The JDK's own lines inside a stream (`java.util.stream`, and the classes that split a collection) are not in a stack trace. The exception, its message and the lines of the program are.
+- We accept some programs with `Function.identity()` or `Comparator.naturalOrder()` deep inside collectors that `javac` refuses, such as `.max(Comparator.comparing(Function.identity(), Comparator.reverseOrder()))`.
+- If an expression that goes over several lines declares a variable with `instanceof`, a failure in its first part that has no line of its own (a static initializer, an index) shows the line of the statement; `javac` notes that of the operator.
+- `trySplit()` of the spliterators that the library makes stops with "not supported yet". A parallel stream runs like any other, so `reduce` with a start value that is not neutral adds it once and not once per part.
 - `Collector.Characteristics` is a plain class with three constants until there are enums.
 - An exception that a comparison throws while two sorted parts are merged (32 elements or more) lacks the lines of the JDK's merge methods.
 - `clone()` of a class of the program below `ArrayList`, `LinkedList`, `HashMap`, `HashSet` or one of their relatives stops with an error that says it is not supported yet.
