@@ -203,8 +203,6 @@ java/nio/charset/Charset.java
 java/nio/charset/StandardCharsets.java
 java/util/random/RandomGenerator.java
 java/util/Random.java
-qahwa/Zig.java
-java/util/Locale.java
 java/util/StringJoiner.java
 java/util/IntSummaryStatistics.java
 java/util/LongSummaryStatistics.java

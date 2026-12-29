@@ -91,10 +91,7 @@ public interface RandomGenerator {
         return r;
     }
     default double nextGaussian() {
-        return Zig.normal(this);
-    }
-    default double nextGaussian(double mean, double stddev) {
-        if (stddev < 0) Fail.argument("standard deviation must be non-negative");
-        return mean + stddev * Zig.normal(this);
+        Fail.later("RandomGenerator.nextGaussian of other generators than Random");
+        return 0;
     }
 }

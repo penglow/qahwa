@@ -109,7 +109,7 @@ class Everyday {
                 case 20 -> r.nextFloat(0f);
                 case 21 -> r.nextFloat(2f, 1f);
                 case 22 -> r.nextFloat(Float.NaN, 1f);
-                default -> r.nextGaussian(1.0, -0.5);
+                default -> r.nextInt(-5);
             }
             return "wrong?";
         } catch (RuntimeException e) {
@@ -220,11 +220,8 @@ class Everyday {
             }
             case 14:
                 return "g " + r.nextGaussian();
-            case 15: {
-                double mean = pick(11) - 5 + (pick(2) == 0 ? 0 : pick(100) / 100.0);
-                double dev = pick(4) == 0 ? 0.0 : pick(4) == 1 ? 0.25 : pick(4) == 2 ? 2.0 : 7.5;
-                return "gm " + r.nextGaussian(mean, dev);
-            }
+            case 15:
+                return "g " + r.nextGaussian();
             case 16: {
                 long seed = random();
                 r.setSeed(seed);
