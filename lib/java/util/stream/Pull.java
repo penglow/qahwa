@@ -37,7 +37,7 @@ class Pull extends Sink implements Iterator<Object> {
 
     private boolean more() {
         if (first == null) {
-            stream.source.snapshot();
+            if (!(stream.source instanceof StreamSupport.FromSpliterator)) stream.source.snapshot();
             first = stream.link(this, true);
             if (first != this) stream.start(first);
         }

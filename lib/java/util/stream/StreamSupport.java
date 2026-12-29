@@ -10,7 +10,8 @@ public final class StreamSupport {
 
     static class FromSpliterator<T> extends Source {
         final Spliterator<T> spliterator;
-        boolean asked;
+        boolean asked, have;
+        long known;
 
         FromSpliterator(Spliterator<T> spliterator, boolean parallel) {
             this.spliterator = spliterator;
@@ -26,7 +27,17 @@ public final class StreamSupport {
                 spliterator.getExactSizeIfKnown();
             }
         }
+        void snapshot() {
+            if ((flags & Pipe.SIZED) != 0) {
+                known = spliterator.getExactSizeIfKnown();
+                have = true;
+            }
+        }
         long size() {
+            if (have) {
+                have = false;
+                return known;
+            }
             return spliterator.getExactSizeIfKnown();
         }
         boolean one(Sink to) {
