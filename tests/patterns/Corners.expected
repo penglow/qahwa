@@ -1,0 +1,19 @@
+javac: ok
+exit: 0
+stdout: 105 bytes
+5 10 x5
+not a text: 5
+3
+24
+a!
+n3
+run
+ran
+b!
+3 0
+a4int 6otherother
+swap
+[4]
+true false true false
+no text
+stderr: 0 bytes

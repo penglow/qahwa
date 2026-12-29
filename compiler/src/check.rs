@@ -56,6 +56,8 @@ pub const CHANGED: u16 = 16384;
 /// Of local variables: that of a `catch` for several types, and that of a resource.
 pub const UNION: u16 = ABS;
 pub const RESOURCE: u16 = FACE;
+/// Of the variable of a pattern, until a statement gives it to those after it.
+pub const BOUND: u16 = PRIV;
 
 // Marks of nodes.
 /// The value goes into a box, or comes out of one, where it is used.
@@ -317,6 +319,8 @@ pub struct Env {
     pub jumps: Vec<Jump>,
     /// The variables that can be used here, and the classes in the method, with `FIELD`.
     pub scope: Vec<u32>,
+    /// Where the innermost part of `scope` starts.
+    pub floor: usize,
     /// The type parameters of the method, or of the class whose header this is.
     pub vars: Vec<u32>,
     /// The innermost block.
@@ -459,6 +463,14 @@ pub struct Checker<'p, 'a> {
     pub local_of: Vec<u32>,
     pub kids: Vec<usize>,
     pub spine: Vec<usize>,
+    /// The variables of patterns that have a value after the last expression: if it is false, and if it is true.
+    pub binds: [Vec<u32>; 2],
+    /// The same after the last statement.
+    after: Vec<u32>,
+    /// The conditionals that declare a name twice.
+    pub doubles: Vec<usize>,
+    /// Has the program patterns?
+    pub patterns: bool,
 }
 
 pub fn is_binary(k: u8) -> bool {
@@ -540,6 +552,10 @@ impl<'p, 'a> Checker<'p, 'a> {
             local_of: alloc::vec![NONE; names],
             kids: Vec::new(),
             spine: Vec::new(),
+            binds: Default::default(),
+            after: Vec::new(),
+            doubles: Vec::new(),
+            patterns: false,
         };
         // The library goes first, so that its classes have the first numbers.
         if library == files {
@@ -1328,6 +1344,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             let n = self.kids[i];
             self.env.top = n;
             self.stmt(n);
+            self.keep_after();
             if n > 0 && self.env.call == Some(n - 1) {
                 self.env.early = false
             }
@@ -1353,6 +1370,62 @@ impl<'p, 'a> Checker<'p, 'a> {
     }
     /// Declares a local variable or parameter.
     pub fn local(&mut self, node: usize, ty: Ty, flags: u16) -> u32 {
+        let id = self.new_local(node, ty, flags);
+        let (name, tok) = (self.locals[id as usize].name, self.tok(node));
+        let before = self.local_of[name as usize];
+        if self.p.toks.kind(tok) != IDENT {
+            // `_` names nothing.
+        } else if before != NONE && self.locals[before as usize].code == self.env.code {
+            self.twice(tok);
+        } else {
+            self.enter_scope(id)
+        }
+        id
+    }
+    fn enter_scope(&mut self, id: u32) {
+        let v = &mut self.locals[id as usize];
+        v.next = core::mem::replace(&mut self.local_of[v.name as usize], id);
+        self.env.scope.push(id);
+    }
+    /// Declares the variable of the pattern `n`. Where it can be used is up to the code around it.
+    pub fn bind(&mut self, n: usize, ty: Ty, flags: u16) {
+        let tok = self.tok(n);
+        if self.p.toks.kind(tok) != IDENT {
+            return;
+        }
+        let id = self.new_local(n, ty, flags | HAS_INIT | BOUND);
+        let before = self.local_of[self.locals[id as usize].name as usize];
+        if before != NONE && self.locals[before as usize].code == self.env.code {
+            if self.locals[before as usize].flags & BOUND != 0 && self.env.scope[self.env.floor..].contains(&before) {
+                self.error(E::BindingExists, tok);
+            } else {
+                self.twice(tok)
+            }
+        }
+        self.binds[1].push(id);
+        self.patterns = true
+    }
+    /// Does something where these variables of patterns can be used.
+    pub fn with<R>(&mut self, vars: &[u32], act: impl FnOnce(&mut Self) -> R) -> R {
+        let depth = self.env.scope.len();
+        let floor = core::mem::replace(&mut self.env.floor, depth);
+        vars.iter().for_each(|v| self.enter_scope(*v));
+        let r = act(self);
+        self.leave(depth);
+        self.env.floor = floor;
+        r
+    }
+    /// Do all these variables of patterns have different names?
+    pub fn no_double(&self, a: &[u32], b: &[u32]) -> bool {
+        let name = |v: &u32| self.locals[*v as usize].name;
+        !a.iter().any(|v| b.iter().any(|w| name(v) == name(w)))
+    }
+    /// Checks a condition and returns the variables that have a value if it is false, and if it is true.
+    fn condition(&mut self, n: usize) -> [Vec<u32>; 2] {
+        self.assign(n, T_BOOL);
+        core::mem::take(&mut self.binds)
+    }
+    fn new_local(&mut self, node: usize, ty: Ty, flags: u16) -> u32 {
         let tok = self.tok(node);
         let id = self.locals.len() as u32;
         let name = self.word(tok);
@@ -1365,19 +1438,9 @@ impl<'p, 'a> Checker<'p, 'a> {
             class: self.env.class,
             code: self.env.code,
             lambda: self.env.lambda,
-            next: self.local_of[name as usize],
             ..Var::default()
         });
         self.sym[node] = id;
-        let before = self.local_of[name as usize];
-        if self.p.toks.kind(tok) != IDENT {
-            // `_` names nothing.
-        } else if before != NONE && self.locals[before as usize].code == self.env.code {
-            self.twice(tok);
-        } else {
-            self.local_of[name as usize] = id;
-            self.env.scope.push(id);
-        }
         id
     }
     pub fn leave(&mut self, depth: usize) {
@@ -1446,11 +1509,25 @@ impl<'p, 'a> Checker<'p, 'a> {
 
     fn stmts(&mut self, from: usize, to: usize) {
         for i in from..to {
-            self.stmt(self.kids[i])
+            self.stmt(self.kids[i]);
+            self.keep_after()
+        }
+    }
+    /// The variables of patterns that the last statement leaves can be used in the rest of the block.
+    fn keep_after(&mut self) {
+        for v in core::mem::take(&mut self.after) {
+            self.locals[v as usize].flags &= !BOUND;
+            self.enter_scope(v)
         }
     }
     pub fn stmt(&mut self, n: usize) {
         let k = self.kind(n);
+        // Only what the statement itself leaves counts, not what one inside it does.
+        let after = self.statement(n, k);
+        self.after = after
+    }
+    /// Checks a statement and returns the variables of patterns that those after it can use.
+    fn statement(&mut self, n: usize, k: u8) -> Vec<u32> {
         match k {
             Empty | BlockMark => {}
             ExprStmt => _ = self.known(n - 1),
@@ -1459,21 +1536,29 @@ impl<'p, 'a> Checker<'p, 'a> {
                 let (from, to) = self.open(n);
                 let block = self.new_code();
                 let around = core::mem::replace(&mut self.env.block, block);
+                let floor = core::mem::replace(&mut self.env.floor, depth);
                 self.stmts(from, to);
-                self.env.block = around;
+                (self.env.block, self.env.floor) = (around, floor);
                 self.done(from);
                 self.leave(depth);
             }
             LocalVar => self.local_var(n),
             If => {
                 let mut n = n;
+                let (depth, floor) = (self.env.scope.len(), self.env.floor);
+                // The variables of the first condition, and the statements after it.
+                let mut first = None;
                 loop {
                     let (from, to) = self.open(n);
                     let (cond, then, other) = (self.kids[from], self.kids[from + 2], self.kids[to - 1]);
                     self.done(from);
-                    self.assign(cond, T_BOOL);
-                    self.stmt(then);
-                    if to - from < 5 {
+                    let [no, yes] = self.condition(cond);
+                    self.with(&yes, |c| c.stmt(then));
+                    self.env.floor = self.env.scope.len();
+                    no.iter().for_each(|v| self.enter_scope(*v));
+                    let more = to - from == 5;
+                    first.get_or_insert(([no, yes], then, more.then_some(other)));
+                    if !more {
                         break;
                     }
                     if self.kind(other) != If {
@@ -1482,23 +1567,38 @@ impl<'p, 'a> Checker<'p, 'a> {
                     }
                     n = other;
                 }
+                self.leave(depth);
+                self.env.floor = floor;
+                if let Some(([no, yes], then, other)) = first
+                    && !(no.is_empty() && yes.is_empty())
+                {
+                    let ends = (flow::completes(self, then), other.is_none_or(|n| flow::completes(self, n)));
+                    return match ends {
+                        (false, true) => no,
+                        (true, false) => yes,
+                        _ => Vec::new(),
+                    };
+                }
             }
             While | Do => {
                 let (from, _) = self.open(n);
                 let (a, b) = (self.kids[from + 1], self.kids[from + 3]);
                 self.done(from);
                 self.jump(JumpKind::Loop, NONE, n);
-                if k == While {
-                    self.assign(a, T_BOOL);
-                    self.stmt(b);
+                let [no, _] = if k == While {
+                    let [no, yes] = self.condition(a);
+                    self.with(&yes, |c| c.stmt(b));
+                    [no, yes]
                 } else {
                     self.stmt(a);
-                    self.assign(b, T_BOOL);
-                }
+                    self.condition(b)
+                };
                 self.env.jumps.pop();
+                return self.unless_left(no, n, if k == While { b } else { a });
             }
             For => {
                 let depth = self.env.scope.len();
+                let floor = core::mem::replace(&mut self.env.floor, depth);
                 let (from, to) = self.open(n);
                 let mark = (from..to).find(|i| self.kind(self.kids[*i]) == LoopMark).unwrap_or(from);
                 for i in from..mark {
@@ -1507,17 +1607,20 @@ impl<'p, 'a> Checker<'p, 'a> {
                     }
                 }
                 let cond = self.kids[mark + 1];
-                if self.kind(cond) != ForNone {
-                    self.assign(cond, T_BOOL);
-                }
+                let [no, yes] = if self.kind(cond) != ForNone { self.condition(cond) } else { Default::default() };
                 self.jump(JumpKind::Loop, NONE, n);
-                let (a, b) = self.open(self.kids[mark + 3]);
-                self.stmts(a, b);
-                self.done(a);
-                self.stmt(self.kids[to - 1]);
+                let (update, body) = (self.kids[mark + 3], self.kids[to - 1]);
+                self.with(&yes, |c| {
+                    let (a, b) = c.open(update);
+                    c.stmts(a, b);
+                    c.done(a);
+                    c.stmt(body)
+                });
                 self.env.jumps.pop();
                 self.done(from);
                 self.leave(depth);
+                self.env.floor = floor;
+                return self.unless_left(no, n, body);
             }
             Label => {
                 let name = self.word(self.tok(n));
@@ -1527,6 +1630,8 @@ impl<'p, 'a> Checker<'p, 'a> {
                 self.jump(JumpKind::Label, name, n);
                 self.stmt(n - 1);
                 self.env.jumps.pop();
+                let after = core::mem::take(&mut self.after);
+                return self.unless_left(after, n, n - 1);
             }
             Switch => self.switch(n),
             Break | Continue => self.leave_to(n, k),
@@ -1545,7 +1650,8 @@ impl<'p, 'a> Checker<'p, 'a> {
             Return | ReturnVoid => {
                 let inside = self.jumps().iter().any(|j| j.kind == JumpKind::SwitchExpr);
                 if self.env.lambda != 0 && !inside {
-                    return self.lambda_result(if k == Return { n - 1 } else { n });
+                    self.lambda_result(if k == Return { n - 1 } else { n });
+                    return Vec::new();
                 }
                 if self.env.early {
                     self.error(E::EarlyReturn, self.tok(n));
@@ -1630,12 +1736,17 @@ impl<'p, 'a> Checker<'p, 'a> {
                     self.error_before(E::Incompatible, values);
                 }
                 self.jump(JumpKind::Loop, NONE, n);
-                self.stmt(body);
+                self.with(&[], |c| c.stmt(body));
                 self.env.jumps.pop();
                 self.leave(depth);
             }
             _ => _ = self.todo("this statement", n),
         }
+        Vec::new()
+    }
+    /// These variables, if no `break` in `body` leaves the statement `n`.
+    fn unless_left(&mut self, vars: Vec<u32>, n: usize, body: usize) -> Vec<u32> {
+        if vars.is_empty() || flow::leaves(self, n, body) { Vec::new() } else { vars }
     }
     fn try_stmt(&mut self, n: usize) {
         let depth = self.env.scope.len();
@@ -1907,6 +2018,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         self.jump(if statement { JumpKind::Switch } else { JumpKind::SwitchExpr }, NONE, n);
         let (depth, block) = (self.env.scope.len(), self.env.block);
+        let floor = core::mem::replace(&mut self.env.floor, depth);
         let mut seen: Vec<i32> = Vec::new();
         let mut default = false;
         if !statement && from + 2 == to {
@@ -1943,7 +2055,16 @@ impl<'p, 'a> Checker<'p, 'a> {
                 self.leave(inner);
             } else {
                 self.env.block = self.new_code();
-                self.stmts(j + 1, b)
+                self.stmts(j + 1, b);
+                // Later groups can use the variables of this one, but not those of its patterns.
+                for i in (depth..self.env.scope.len()).rev() {
+                    let v = self.env.scope[i];
+                    if v & FIELD == 0 && self.kind(self.locals[v as usize].node) == TypePat {
+                        let v = &self.locals[v as usize];
+                        self.local_of[v.name as usize] = v.next;
+                        self.env.scope.remove(i);
+                    }
+                }
             }
             self.done(a);
         }
@@ -1951,7 +2072,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             self.todo("switch on this type", n);
         }
         self.sym[n] |= default as u32;
-        self.env.block = block;
+        (self.env.block, self.env.floor) = (block, floor);
         self.leave(depth);
         self.env.jumps.pop();
         self.done(from);

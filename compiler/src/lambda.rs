@@ -619,7 +619,8 @@ impl Checker<'_, '_> {
         let n = self.lambdas[id].node;
         let body = self.lambda_parts(n).1;
         let depth = self.env.scope.len();
-        let around = (self.env.lambda, self.env.ret, self.env.quiet);
+        let around = (self.env.lambda, self.env.ret, self.env.quiet, self.env.floor);
+        self.env.floor = depth;
         self.jump(JumpKind::Lambda, NONE, n);
         (self.env.lambda, self.env.ret, self.env.quiet) = (id as u32 + 1, Some(ret), quiet);
         let kept = (
@@ -656,7 +657,7 @@ impl Checker<'_, '_> {
         }
         self.leave(depth);
         self.env.jumps.pop();
-        (self.env.lambda, self.env.ret, self.env.quiet) = around;
+        (self.env.lambda, self.env.ret, self.env.quiet, self.env.floor) = around;
         (self.order, self.postponed, self.written, self.g.start, self.misfits) = kept;
         (self.asking, self.deep) = (asking, deep)
     }

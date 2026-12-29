@@ -1,6 +1,6 @@
 # Rules for type patterns in `instanceof`
 
-By section of JLS 25, for type patterns. Tests are the programs in `tests/patterns`, named as `patterns/Name`; `Bad*` programs must be rejected with one error. Snippets are the lines of `tests/new-patterns.txt`; the Snippets column names the kind of line that tests the rule. Record patterns, patterns in switch case labels, and `when` guards are out of scope; they are named gaps where these sections mention them.
+By section of JLS 25, for type patterns. Tests are the programs in `tests/patterns`, named as `patterns/Name`; `Bad*` programs must be rejected with one error. Snippets are the lines of `tests/snippets.txt`; the Snippets column names the kind of line that tests the rule. Record patterns, patterns in switch case labels, and `when` guards are out of scope; they are named gaps where these sections mention them.
 
 | Section | Rule | Tests | Snippets | Gap |
 |---|---|---|---|---|
@@ -108,4 +108,4 @@ By section of JLS 25, for type patterns. Tests are the programs in `tests/patter
 | 16.8 | Static initializers and static final fields definite assignment | patterns/Initializers | static field initializers and pattern conditions in static blocks | |
 | 16.9 | Constructors and instance initializers definite assignment for fields and locals | patterns/Initializers | constructors assigning blank finals through pattern conditions; instance initializers | |
 
-The library's part, only the classes and methods used by these programs, is not repeated here. `tests/new-patterns.txt` has 900 lines: 360 `ok` and 540 first errors.
+The library's part, only the classes and methods used by these programs, is not repeated here. `tests/snippets.txt` has 900 lines: 360 `ok` and 540 first errors.

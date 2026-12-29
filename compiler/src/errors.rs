@@ -91,6 +91,7 @@ errors! {
     CannotResolveArgs "cant.resolve.location.args";
     CannotResolveParams "cant.resolve.location.args.params";
     AlreadyDefined "already.defined";
+    BindingExists "match.binding.exists";
     DefinedInBlock "already.defined.in.clinit";
     DuplicateClass "duplicate.class";
     PublicFile "class.public.should.be.in.file";

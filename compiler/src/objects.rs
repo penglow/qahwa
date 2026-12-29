@@ -1425,12 +1425,35 @@ impl Emitter<'_, '_, '_> {
     pub fn instance_of(&mut self, n: usize) {
         let (q, t) = (self.c.p.tree.before(n - 1), self.c.ty[n - 1]);
         self.value(q);
+        let v = if self.c.kind(n - 1) == TypePat { self.c.sym[n - 1] } else { NONE };
+        let from = self.wasm(self.c.ty[q]);
+        let object = if v == NONE { NONE } else { self.take(from) };
+        if v != NONE {
+            self.arg(LOCAL_TEE, object)
+        }
         if self.c.is_a(self.c.ty[q], t) {
             self.op(REF_IS_NULL);
             self.op(I32_EQZ);
         } else {
             self.is_of(t)
         }
+        if v == NONE {
+            return;
+        }
+        // The variable keeps its old value if the object does not fit; nothing reads it then.
+        self.open(IF, I32);
+        self.arg(LOCAL_GET, object);
+        let to = self.wasm(t);
+        if to != from && !self.c.is_a(self.c.ty[q], t) {
+            self.gc(REF_CAST_NULL, &[to & !REF])
+        }
+        self.arg(LOCAL_SET, self.c.locals[v as usize].slot);
+        self.set_raw(v as usize);
+        self.int(1);
+        self.op(ELSE);
+        self.int(0);
+        self.end();
+        self.give(from, object)
     }
     /// Is the object on the stack of the type `t`?
     pub fn is_of(&mut self, t: Ty) {

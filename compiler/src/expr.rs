@@ -143,14 +143,55 @@ impl Checker<'_, '_> {
     /// Is `n` a conditional that hands the question for its type to its two values? One about numbers or
     /// about `boolean` has a type of its own. For `javac` the word `null` counts as both.
     pub fn divided(&self, n: usize) -> bool {
-        let own = |n: usize| match self.ty[n] {
+        self.divides(n, &mut Vec::new())
+    }
+    /// The same for a conditional inside others with these conditions.
+    fn divides(&self, n: usize, around: &mut Vec<usize>) -> bool {
+        let (c, a, b) = self.arms(n);
+        around.push(c);
+        let mut own = |n: usize| match self.ty[n] {
             T_NULL => true,
-            T_MIXED => self.kind(n) == Cond && !self.divided(n),
-            _ if self.kind(n) == Cond && self.divided(n) => false,
-            t => primitive(self.unboxes(t)) && !self.is_open(t) && !(is_box(t) && self.kind(n) == Call && self.gives_own(self.sym[n])),
+            _ if self.kind(n) == Cond => !self.divides(n, around),
+            T_MIXED => false,
+            t => {
+                primitive(self.unboxes(t))
+                    && !self.is_open(t)
+                    && !(is_box(t) && self.kind(n) == Call && self.gives_own(self.sym[n]))
+                    && !(self.patterns && self.unknown_to(n, around))
+            }
         };
-        let (_, a, b) = self.arms(n);
-        !(own(a) && own(b))
+        let own = own(a) && own(b);
+        around.pop();
+        !own
+    }
+    /// `javac` guesses whether a conditional is about numbers before its condition has declared the variables of its
+    /// patterns. Does the type of `n` need one of them?
+    fn unknown_to(&self, n: usize, conditions: &[usize]) -> bool {
+        let unknown = |n: usize| self.unknown_to(n, conditions);
+        match self.kind(n) {
+            Name | NameLv => {
+                let v = self.sym[n];
+                v & FIELD == 0 && {
+                    let at = self.locals[v as usize].node;
+                    conditions.iter().any(|c| at < *c && at + self.p.tree.size(*c) > *c)
+                }
+            }
+            Binary | BinShr | BinUshr | BinGe | And | Or => unknown(self.left(n)) || unknown(n - 1),
+            Assign | AssignOp | Index => unknown(self.p.tree.before(n - 1)),
+            Unary | PreInc | PostInc | FieldGet => unknown(n - 1),
+            Call => match self.in_front(n).0 {
+                NOWHERE => false,
+                // An unknown argument leaves open which of several methods is called, so also what the result has.
+                q if self.kind(q) == Call => {
+                    let mut args = Vec::new();
+                    self.p.tree.children(self.args_of(q), &mut args);
+                    unknown(q) || args.into_iter().any(unknown)
+                }
+                q => unknown(q),
+            },
+            SwitchExpr => self.results(n).into_iter().any(unknown),
+            _ => false,
+        }
     }
     /// Is the result of the method `m` one of its own type parameters?
     fn gives_own(&self, m: u32) -> bool {
@@ -230,6 +271,7 @@ impl Checker<'_, '_> {
 
     pub fn expr(&mut self, n: usize) -> Ty {
         self.here = n;
+        self.binds.iter_mut().for_each(Vec::clear);
         let k = self.kind(n);
         if is_binary(k) {
             return self.binary(n);
@@ -276,6 +318,11 @@ impl Checker<'_, '_> {
                     self.boxes(n - 1, t);
                     if let Some(v) = self.value(n - 1) {
                         self.set(n, unary(op, convert(v, t)))
+                    }
+                    if op == BANG {
+                        self.ty[n] = t;
+                        self.binds.reverse();
+                        return t;
                     }
                     t
                 }
@@ -333,8 +380,17 @@ impl Checker<'_, '_> {
             Cond => {
                 let (c, a, b) = self.arms(n);
                 self.assign(c, T_BOOL);
-                self.expr(a);
-                self.expr(b);
+                let [no, yes] = core::mem::take(&mut self.binds);
+                self.with(&yes, |c| c.expr(a));
+                let first = core::mem::take(&mut self.binds);
+                self.with(&no, |c| c.expr(b));
+                let second = core::mem::take(&mut self.binds);
+                let clear = second.iter().all(|s| self.no_double(&yes, s))
+                    && first.iter().all(|f| self.no_double(&no, f))
+                    && first.iter().zip(&second).all(|(f, s)| self.no_double(f, s));
+                if !clear {
+                    self.doubles.push(self.tok(n))
+                }
                 self.whole(n)
             }
             SwitchExpr => {
@@ -385,23 +441,34 @@ impl Checker<'_, '_> {
             InstanceOf => {
                 let q = self.p.tree.before(n - 1);
                 let t = self.known(q);
-                if matches!(self.kind(n - 1), TypePat | RecPat | AnyPat) {
+                if self.kind(n - 1) == RecPat {
                     return self.todo("patterns", n);
                 }
-                let to = self.type_of(n - 1);
-                self.validate(n - 1);
+                let pattern = self.kind(n - 1) == TypePat;
+                // The type, without the variable.
+                let r = if pattern { n - 2 } else { n - 1 };
+                let to = self.type_of(r);
+                self.validate(r);
                 if t != ERR && to != ERR {
                     if t < T_NULL {
-                        self.error_at(if t == T_VOID { E::Incompatible } else { E::Preview }, q);
+                        self.error_at(if t == T_VOID { E::StartOfType } else { E::Preview }, q);
                     } else if to < T_NULL {
-                        self.error(E::Preview, self.tok(n - 1));
+                        self.error(E::Preview, self.type_place(r));
                     } else if !self.castable(t, to) {
                         self.error_before(E::Incompatible, q);
                     } else if !self.reifiable(to) && !self.safe(t, to) {
                         self.error_before(E::UnsafeTest, q);
                     }
                 }
-                T_BOOL
+                if pattern {
+                    self.ty[n - 1] = to;
+                    let first = n - self.p.tree.size(n - 1);
+                    let fin = self.kind(first) == Mods && self.modifiers(self.tok(first)) >> FINAL & 1 != 0;
+                    self.binds = Default::default();
+                    self.bind(n - 1, to, if fin { FIN } else { 0 });
+                }
+                self.ty[n] = T_BOOL;
+                return T_BOOL;
             }
             New => self.create(n),
             NewArray => self.create_array(n),
@@ -425,6 +492,7 @@ impl Checker<'_, '_> {
             _ => self.todo("this expression", n),
         };
         self.ty[n] = t;
+        self.binds.iter_mut().for_each(Vec::clear);
         t
     }
     /// Can a cast turn a value of one type into the other?
@@ -795,6 +863,10 @@ impl Checker<'_, '_> {
     }
     /// Checks the bodies of the `new C(...) { ... }` whose types are known.
     pub fn bodies(&mut self) {
+        // `javac` compares the parts of a conditional with the type they are for first.
+        for tok in core::mem::take(&mut self.doubles) {
+            self.error(E::BindingExists, tok);
+        }
         let mut i = 0;
         while let Some(&(n, _)) = self.pending.get(i) {
             let t = self.ty[n];
@@ -804,10 +876,12 @@ impl Checker<'_, '_> {
             }
             let env = self.pending.remove(i).1;
             if t != ERR && self.sym[n] != NONE {
+                let binds = core::mem::take(&mut self.binds);
                 self.ty[n] = match env {
                     Some(env) => self.in_env(env, |c| c.anonymous(n, t)),
                     None => self.anonymous(n, t),
-                }
+                };
+                self.binds = binds
             }
         }
     }
@@ -957,9 +1031,26 @@ impl Checker<'_, '_> {
         while self.spine.len() > from {
             let Some(b) = self.spine.pop() else { break };
             let (l, r) = (self.left(b), b - 1);
-            let rt = self.operand(r);
+            let left = core::mem::take(&mut self.binds);
+            let k = self.kind(b);
+            // What the left side must be for the right one to run.
+            let way = (k == And) as usize;
+            let rt = if matches!(k, And | Or) {
+                self.with(&left[way], |c| c.operand(r))
+            } else {
+                self.operand(r)
+            };
             a = if a == ERR || rt == ERR { ERR } else { self.apply(b, l, r, a, rt) };
             self.ty[b] = a;
+            let mut right = core::mem::take(&mut self.binds);
+            if matches!(k, And | Or) {
+                if !self.no_double(&left[1 - way], &right[1 - way]) {
+                    self.error(E::BindingExists, self.tok(b));
+                }
+                right[1 - way].clear();
+                right[way].splice(..0, left[way].iter().copied());
+                self.binds = right
+            }
         }
         a
     }

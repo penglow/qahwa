@@ -1766,6 +1766,9 @@ impl P<'_> {
                 self.bump();
                 let p = self.b.len();
                 self.only_final();
+                if self.k == VOID && self.peek(1) == IDENT {
+                    self.fail(E::VoidHere)
+                }
                 self.ty();
                 if matches!(self.k, IDENT | UNDERSCORE | LPAREN) {
                     self.pattern_rest(p)

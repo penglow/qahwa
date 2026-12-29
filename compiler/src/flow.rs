@@ -43,6 +43,19 @@ pub fn completes(c: &mut Checker, block: usize) -> bool {
     c.p.errors.truncate(errors);
     alive != Life::No
 }
+/// Does a `break` in `body` leave the statement `n`?
+pub fn leaves(c: &mut Checker, n: usize, body: usize) -> bool {
+    let errors = c.p.errors.len();
+    let mut a = Alive {
+        c,
+        alive: Life::Yes,
+        targets: alloc::vec![(n, false, false)],
+    };
+    a.stat(body);
+    let left = a.targets[0].1;
+    c.p.errors.truncate(errors);
+    left
+}
 fn members(c: &Checker, class: u32) -> Vec<Member> {
     let (from, to) = c.classes[class as usize].members;
     c.members[from..to].to_vec()
@@ -494,7 +507,7 @@ impl Assigned<'_, '_, '_> {
     /// Gives every variable declared below `n` a place, and starts with an empty state.
     fn places(&mut self, n: usize, mut next: u32) -> u32 {
         for i in self.c.code_in(n) {
-            if matches!(self.c.kind(i), VarDecl | Param | VarParam) {
+            if matches!(self.c.kind(i), VarDecl | Param | VarParam | TypePat) && self.c.sym[i] != NONE {
                 self.c.locals[self.c.sym[i] as usize].slot = next;
                 next += 1;
             }
@@ -1124,6 +1137,15 @@ impl Assigned<'_, '_, '_> {
             }
             SwitchExpr => _ = self.switch(n),
             Lambda => self.lambda(n),
+            InstanceOf => {
+                self.expr(self.c.p.tree.before(n - 1));
+                if self.c.kind(n - 1) == TypePat && self.c.sym[n - 1] != NONE {
+                    let v = &self.c.locals[self.c.sym[n - 1] as usize];
+                    let (slot, flags) = (v.slot, v.flags);
+                    self.fresh(slot, flags);
+                    self.set(slot, flags, self.c.tok(n - 1))
+                }
+            }
             _ => {
                 for c in children(self.c, n) {
                     if self.c.kind(c) == Body { self.stat(c) } else { self.expr(c) }

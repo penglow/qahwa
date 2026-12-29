@@ -1039,11 +1039,13 @@ impl Emitter<'_, '_, '_> {
                 if stat {
                     // Every use of a constant already has its value.
                     if !constant {
+                        self.loops(node - 1);
                         self.value_as(node - 1, ty);
                         let g = self.field(f);
                         self.arg(GLOBAL_SET, g);
                     }
                 } else {
+                    self.loops(node - 1);
                     self.arg(LOCAL_GET, self.this);
                     self.value_as(node - 1, ty);
                     self.set_field(f);
@@ -1263,6 +1265,7 @@ impl Emitter<'_, '_, '_> {
     }
     /// Notes the variables that never change, and those with arrays that a loop looks into again and again.
     pub fn loops(&mut self, root: usize) {
+        let mut patterns = Vec::new();
         for n in self.c.code_of(root) {
             let first = n + 1 - self.c.p.tree.size(n);
             match self.c.kind(n) {
@@ -1273,6 +1276,12 @@ impl Emitter<'_, '_, '_> {
                     if self.fixed[s] {
                         self.sizes[s] = self.length_of(n - 1)
                     }
+                }
+                TypePat if self.c.sym[n] != NONE => {
+                    let s = self.c.sym[n] as usize;
+                    self.changed[s] = n;
+                    self.fixed[s] = true;
+                    patterns.push(s)
                 }
                 PreInc | PostInc if self.c.sym[n - 1] & FIELD == 0 => {
                     let s = self.c.sym[n - 1] as usize;
@@ -1314,6 +1323,10 @@ impl Emitter<'_, '_, '_> {
                 }
                 _ => {}
             }
+        }
+        // They have their places from the start: code that never runs may read one whose pattern is not written.
+        for s in patterns {
+            self.new_local(s, self.c.locals[s].ty)
         }
     }
     /// The array variable whose length `n` is, or `NONE`.
