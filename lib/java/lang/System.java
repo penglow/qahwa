@@ -4,6 +4,7 @@ public final class System {
     private System() { }
     public static final PrintStream out = new PrintStream(1);
     public static final PrintStream err = new PrintStream(2);
+    public static final InputStream in = new Input();
     public static void arraycopy(Object a, int b, Object c, int d, int e) {
         Copy.copy(a, b, c, d, e);
     }

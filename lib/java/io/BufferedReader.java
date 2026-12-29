@@ -1,0 +1,144 @@
+package java.io;
+
+public class BufferedReader extends Reader {
+    private Reader in;
+    private char[] buf;
+    private int from, to;
+    private boolean skipNewline;
+    private boolean closed;
+
+    public BufferedReader(Reader in, int sz) {
+        if (in == null) Fail.nothing(null);
+        if (sz <= 0) throw new IllegalArgumentException("Buffer size <= 0");
+        this.in = in;
+        buf = new char[sz];
+    }
+
+    public BufferedReader(Reader in) {
+        this(in, 8192);
+    }
+
+    private void ensureOpen() throws IOException {
+        if (closed) throw new IOException("Stream closed");
+    }
+
+    private boolean fill() throws IOException {
+        from = 0;
+        to = 0;
+        int n = in.read(buf, 0, buf.length);
+        if (n < 0) return false;
+        to = n;
+        return true;
+    }
+
+    public int read() throws IOException {
+        ensureOpen();
+        while (true) {
+            if (from < to) {
+                char c = buf[from++];
+                if (skipNewline) {
+                    skipNewline = false;
+                    if (c == '\n') continue;
+                }
+                return c;
+            }
+            if (!fill()) return -1;
+        }
+    }
+
+    public int read(char[] cbuf, int off, int len) throws IOException {
+        ensureOpen();
+        if (cbuf == null) Fail.nothing("Cannot read the array length because \"cbuf\" is null");
+        java.util.Objects.checkFromIndexSize(off, len, cbuf.length);
+        if (len == 0) return 0;
+        if (skipNewline == false && from == to && len >= buf.length) {
+            return in.read(cbuf, off, len);
+        }
+        while (true) {
+            if (from < to) {
+                if (skipNewline) {
+                    skipNewline = false;
+                    if (buf[from] == '\n') {
+                        from++;
+                        if (from == to) continue;
+                    }
+                }
+                if (from < to) {
+                    int n = to - from;
+                    if (n > len) n = len;
+                    System.arraycopy(buf, from, cbuf, off, n);
+                    from += n;
+                    return n;
+                }
+            }
+            if (!fill()) return -1;
+        }
+    }
+
+    public String readLine() throws IOException {
+        ensureOpen();
+        StringBuilder line = new StringBuilder();
+        while (true) {
+            if (from == to) {
+                if (!fill()) return line.length() == 0 ? null : line.toString();
+            }
+            if (skipNewline) {
+                skipNewline = false;
+                if (buf[from] == '\n') {
+                    from++;
+                    continue;
+                }
+            }
+            int start = from;
+            while (from < to) {
+                char c = buf[from++];
+                if (c == '\n') {
+                    line.append(buf, start, from - 1 - start);
+                    return line.toString();
+                }
+                if (c == '\r') {
+                    line.append(buf, start, from - 1 - start);
+                    skipNewline = true;
+                    return line.toString();
+                }
+            }
+            line.append(buf, start, from - start);
+        }
+    }
+
+    public long skip(long n) throws IOException {
+        if (n < 0) throw new IllegalArgumentException("skip value is negative");
+        ensureOpen();
+        long left = n;
+        while (left > 0) {
+            if (from < to) {
+                if (skipNewline) {
+                    skipNewline = false;
+                    if (buf[from] == '\n') {
+                        from++;
+                        continue;
+                    }
+                }
+                int k = to - from;
+                if (k > left) k = (int) left;
+                from += k;
+                left -= k;
+                continue;
+            }
+            if (!fill()) break;
+        }
+        return n - left;
+    }
+
+    public boolean ready() throws IOException {
+        ensureOpen();
+        if (from < to) return true;
+        return in.ready();
+    }
+
+    public void close() throws IOException {
+        if (closed) return;
+        closed = true;
+        in.close();
+    }
+}

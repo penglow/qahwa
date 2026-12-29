@@ -218,3 +218,13 @@ java/util/OptionalInt.java
 java/util/OptionalLong.java
 java/util/OptionalDouble.java
 java/util/PrimitiveIterator.java
+java/lang/Readable.java
+java/nio/Buffer.java
+java/nio/CharBuffer.java
+java/io/InputStream.java
+qahwa/Input.java
+java/io/ByteArrayInputStream.java
+java/io/Reader.java
+java/io/StringReader.java
+java/io/InputStreamReader.java
+java/io/BufferedReader.java
