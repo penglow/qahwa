@@ -2,7 +2,7 @@ package java.util;
 
 public class ArrayDeque<E> extends AbstractCollection<E> implements Deque<E>, Cloneable, java.io.Serializable {
     Object[] ring;
-    int head, size;
+    int head, size, modCount;
 
     public ArrayDeque() {
         ring = new Object[17];
@@ -61,9 +61,11 @@ public class ArrayDeque<E> extends AbstractCollection<E> implements Deque<E>, Cl
         head = dec(head);
         ring[head] = e;
         size++;
+        modCount++;
     }
     private void putBack(E e) {
         int old = ring.length;
+        modCount++;
         if (size < old - 1) {
             ring[pos(size)] = e;
             size++;
@@ -91,6 +93,7 @@ public class ArrayDeque<E> extends AbstractCollection<E> implements Deque<E>, Cl
         ring[head] = null;
         head = inc(head);
         size--;
+        modCount++;
         return e;
     }
     private E takeBack() {
@@ -98,6 +101,7 @@ public class ArrayDeque<E> extends AbstractCollection<E> implements Deque<E>, Cl
         E e = at(size - 1);
         ring[pos(size - 1)] = null;
         size--;
+        modCount++;
         return e;
     }
     private E lookFront() {
@@ -108,6 +112,7 @@ public class ArrayDeque<E> extends AbstractCollection<E> implements Deque<E>, Cl
     }
     // Removes a physical slot, closing the gap from the shorter side. True if the left side moved.
     private boolean removeSlot(int p) {
+        modCount++;
         int len = ring.length;
         int left = p - head;
         if (left < 0) left += len;
@@ -232,6 +237,7 @@ public class ArrayDeque<E> extends AbstractCollection<E> implements Deque<E>, Cl
         for (int i = 0; i < size; i++) ring[pos(i)] = null;
         head = 0;
         size = 0;
+        modCount++;
     }
     public ArrayDeque<E> clone() {
         if (Mem.number(this) != Mem.number(new ArrayDeque<Object>(0))) Fail.later("clone() of a class below ArrayDeque");
@@ -241,6 +247,7 @@ public class ArrayDeque<E> extends AbstractCollection<E> implements Deque<E>, Cl
         d.ring = a;
         d.head = head;
         d.size = size;
+        d.modCount = modCount;
         return d;
     }
     public boolean addAll(Collection<? extends E> c) {
@@ -269,7 +276,45 @@ public class ArrayDeque<E> extends AbstractCollection<E> implements Deque<E>, Cl
             }
         for (int i = w; i < n; i++) ring[pos(i)] = null;
         size = w;
+        modCount++;
         return true;
+    }
+    Source source() {
+        return new Elements<E>(this);
+    }
+    private static class Elements<E> extends Source {
+        final ArrayDeque<E> deque;
+        Object[] vals;
+        int at, to, expected;
+        boolean started;
+
+        Elements(ArrayDeque<E> deque) {
+            this.deque = deque;
+            flags = Pipe.SIZED;
+        }
+        void snapshot() {
+            started = true;
+            expected = deque.modCount;
+            to = deque.size;
+            at = 0;
+            vals = new Object[to];
+            for (int i = 0; i < to; i++) vals[i] = deque.at(i);
+        }
+        long size() {
+            if (!started) snapshot();
+            return to - at;
+        }
+        boolean one(Sink s) {
+            if (!started) snapshot();
+            if (at >= to) return false;
+            s.accept(vals[at++]);
+            return true;
+        }
+        void all(Sink s) {
+            if (!started) snapshot();
+            if (deque.modCount != expected) Fail.changed();
+            while (at < to) s.accept(vals[at++]);
+        }
     }
     public boolean removeIf(Predicate<? super E> filter) {
         Objects.requireNonNull(filter); //@898

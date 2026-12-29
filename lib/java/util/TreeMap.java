@@ -284,6 +284,7 @@ public class TreeMap<K, V> extends AbstractMap<K, V> implements NavigableMap<K, 
             root = null;
         }
         if (black) missing(child, parent);
+        p.left = p.right = p.up = null;
     }
     void missing(Entry<K, V> x, Entry<K, V> above) {
         while (x != root && !red(x)) {
@@ -748,11 +749,64 @@ public class TreeMap<K, V> extends AbstractMap<K, V> implements NavigableMap<K, 
         return (Iterator) new EntryIterator<K, V>(map, start, end, down);
     }
 
+    Source streamSource(int kind) {
+        return new Elements((TreeMap<Object, Object>) (Object) this, kind);
+    }
+    private static class Elements extends Source {
+        final TreeMap<Object, Object> map;
+        final int kind;
+        Entry<Object, Object> next;
+        int expected, total;
+        boolean started;
+
+        Elements(TreeMap<Object, Object> map, int kind) {
+            this.map = map;
+            this.kind = kind;
+            flags = Pipe.SIZED;
+            if (kind != 1) flags |= Pipe.DISTINCT;
+            if (kind == 0 && map.comparator == null) flags |= Pipe.SORTED;
+        }
+        void snapshot() {
+            started = true;
+            expected = map.modCount;
+            total = map.size;
+            next = firstNode(map.root);
+        }
+        long size() {
+            if (!started) snapshot();
+            return total;
+        }
+        private void send(Sink s, Entry<Object, Object> e) {
+            s.accept(kind == 0 ? e.key : kind == 1 ? e.value : e);
+        }
+        boolean one(Sink s) {
+            if (!started) snapshot();
+            if (next == null) return false;
+            Entry<Object, Object> e = next;
+            next = successor(e);
+            send(s, e);
+            if (map.modCount != expected) Fail.changed();
+            return true;
+        }
+        void all(Sink s) {
+            if (!started) snapshot();
+            Entry<Object, Object> e = next;
+            while (e != null) {
+                send(s, e);
+                e = successor(e);
+            }
+            next = null;
+            if (map.modCount != expected) Fail.changed();
+        }
+    }
     static class KeySet<E> extends AbstractSet<E> implements NavigableSet<E> {
         final NavigableMap<E, ?> map;
 
         KeySet(NavigableMap<E, ?> m) {
             map = m;
+        }
+        Source source() {
+            return map instanceof TreeMap ? ((TreeMap<E, ?>) map).streamSource(0) : new Source.Walk(this);
         }
         public int size() {
             return map.size();
@@ -834,6 +888,9 @@ public class TreeMap<K, V> extends AbstractMap<K, V> implements NavigableMap<K, 
         Values(NavigableMap<?, V> m) {
             map = m;
         }
+        Source source() {
+            return map instanceof TreeMap ? ((TreeMap<?, V>) map).streamSource(1) : new Source.Walk(this);
+        }
         public int size() {
             return map.size();
         }
@@ -867,6 +924,9 @@ public class TreeMap<K, V> extends AbstractMap<K, V> implements NavigableMap<K, 
 
         EntrySet(NavigableMap<K, V> m) {
             map = m;
+        }
+        Source source() {
+            return map instanceof TreeMap ? ((TreeMap<K, V>) map).streamSource(2) : new Source.Walk(this);
         }
         public int size() {
             return map.size();

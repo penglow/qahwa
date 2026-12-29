@@ -19,7 +19,7 @@ abstract class Pipe<T, S extends BaseStream<T, S>> implements BaseStream<T, S> {
     }
     // The stream after one more step, with these flags lost and those won. A step that is null does nothing.
     Pipe(Pipe<?, ?> before, Sink step, int lost, int won) {
-        before.use();
+        before.take();
         source = before.source;
         first = before.first;
         last = before.last;
@@ -30,9 +30,18 @@ abstract class Pipe<T, S extends BaseStream<T, S>> implements BaseStream<T, S> {
         }
         flags = before.flags & ~lost | won;
     }
-    void use() {
+    void check() {
         if (used) throw new IllegalStateException("stream has already been operated upon or closed");
+    }
+    // A step takes the stream over; the source is not read yet.
+    void take() {
+        check();
         used = true;
+    }
+    // A terminal operation starts.
+    void use() {
+        take();
+        source.snapshot();
     }
     // Gives a number from its box, or an object, to a step.
     void send(Object x, Sink to) {
@@ -132,8 +141,7 @@ abstract class Pipe<T, S extends BaseStream<T, S>> implements BaseStream<T, S> {
         return (S) this;
     }
     public S onClose(Runnable closeHandler) {
-        use();
-        used = false;
+        check();
         Objects.requireNonNull(closeHandler);
         Runnable before = source.closer;
         source.closer = before == null ? closeHandler : both(before, closeHandler);

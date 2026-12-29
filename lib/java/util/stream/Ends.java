@@ -197,10 +197,15 @@ class Ends {
             this.maker = maker;
             this.known = (int) known;
             a = known < 0 ? new Object[16] : (Object[]) maker.apply(this.known);
-            if (known >= 0 && a.length != known) throw new IllegalStateException("Begin size " + known + " is not equal to fixed size " + a.length);
+        }
+        void begin(long n) {
+            if (known >= 0 && n != a.length) throw new IllegalStateException("Begin size " + n + " is not equal to fixed size " + a.length);
         }
         public void accept(Object x) {
-            if (known < 0 && size == a.length) a = Copy.part(a, 0, size, size * 2);
+            if (size == a.length) {
+                if (known >= 0) throw new IllegalStateException("Accept exceeded fixed size of " + a.length);
+                a = Copy.part(a, 0, size, size * 2);
+            }
             a[size++] = x;
         }
         Object[] all() {

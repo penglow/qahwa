@@ -53,6 +53,50 @@ public class LinkedList<E> extends AbstractSequentialList<E> implements List<E>,
         return x;
     }
 
+    Source source() {
+        return new Elements<E>(this);
+    }
+    private static class Elements<E> extends Source {
+        final LinkedList<E> list;
+        Node<E> next;
+        int expected, total, remaining;
+        boolean started;
+
+        Elements(LinkedList<E> list) {
+            this.list = list;
+            flags = Pipe.SIZED;
+        }
+        void snapshot() {
+            started = true;
+            expected = list.modCount;
+            next = list.first;
+            total = remaining = list.size;
+        }
+        long size() {
+            if (!started) snapshot();
+            return total;
+        }
+        boolean one(Sink s) {
+            if (!started) snapshot();
+            if (remaining <= 0 || next == null) return false;
+            Node<E> x = next;
+            next = x.next;
+            remaining--;
+            s.accept(x.item);
+            if (list.modCount != expected) Fail.changed();
+            return true;
+        }
+        void all(Sink s) {
+            if (!started) snapshot();
+            while (remaining > 0 && next != null) {
+                Node<E> x = next;
+                next = x.next;
+                remaining--;
+                s.accept(x.item);
+            }
+            if (list.modCount != expected) Fail.changed();
+        }
+    }
     public boolean add(E e) {
         link(e, null);
         return true;

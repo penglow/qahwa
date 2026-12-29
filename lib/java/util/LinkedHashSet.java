@@ -14,6 +14,9 @@ public class LinkedHashSet<E> extends HashSet<E> implements SequencedSet<E>, Clo
         super(new LinkedHashMap<E, Object>(Math.max(HashMap.roomFor(c.size()), 16))); //@182
         addAll(c);
     }
+    Source source() {
+        return new Source.Fresh((Collection<Object>) (Object) this);
+    }
     private SequencedSet<E> keys() {
         return (SequencedSet<E>) (Object) ((LinkedHashMap<E, Object>) map).keySet();
     }

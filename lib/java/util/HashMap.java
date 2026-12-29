@@ -540,11 +540,50 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
         }
     }
 
+    static class ViewSource extends Source.Whole {
+        final Collection<Object> view;
+        final HashMap<Object, Object> map;
+        boolean started;
+        long n;
+        int expected;
+        Iterator<Object> it;
+
+        ViewSource(Collection<Object> view, HashMap<?, ?> map) {
+            super(view);
+            this.view = view;
+            this.map = (HashMap<Object, Object>) map;
+        }
+        void snapshot() {
+            started = true;
+            expected = map.modCount;
+            n = map.size;
+            it = view.iterator();
+        }
+        long size() {
+            if (!started) snapshot();
+            return map.modCount == expected ? n : -1;
+        }
+        boolean one(Sink s) {
+            if (!started) snapshot();
+            if (!it.hasNext()) return false;
+            s.accept(it.next());
+            if (map.modCount != expected) Fail.changed();
+            return true;
+        }
+        void all(Sink s) {
+            if (!started) snapshot();
+            view.forEach(s);
+            if (map.modCount != expected) Fail.changed();
+        }
+    }
     static final class KeySet<K> extends AbstractSet<K> {
         private final HashMap<K, Object> map;
 
         KeySet(HashMap<K, ?> m) {
             map = (HashMap<K, Object>) m;
+        }
+        Source source() {
+            return new ViewSource((Collection<Object>) (Object) this, map);
         }
         public int size() {
             return map.size;
@@ -582,6 +621,9 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
         Values(HashMap<?, V> m) {
             map = (HashMap<Object, V>) m;
         }
+        Source source() {
+            return new ViewSource((Collection<Object>) (Object) this, map);
+        }
         public int size() {
             return map.size;
         }
@@ -614,6 +656,9 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
 
         EntrySet(HashMap<K, V> m) {
             map = m;
+        }
+        Source source() {
+            return new ViewSource((Collection<Object>) (Object) this, map);
         }
         public int size() {
             return map.size;

@@ -248,37 +248,23 @@ public class ArrayList<E> extends AbstractList<E> implements List<E>, RandomAcce
         return new Elements(this);
     }
     // Looks for changes of the list only at the end, or after each element that is sent alone.
-    private static class Elements extends Source {
+    private static class Elements extends Source.Indexed {
         final ArrayList<?> list;
-        int at, to = -1, expected;
 
         Elements(ArrayList<?> list) {
             this.list = list;
-            flags = Pipe.SIZED;
         }
-        private void start() {
-            if (to >= 0) return;
-            to = list.size;
-            expected = list.modCount;
+        Object[] array() {
+            return list.elementData;
         }
-        long size() {
-            return to < 0 ? list.size : to - at;
+        int start() {
+            return 0;
         }
-        boolean one(Sink s) {
-            start();
-            if (at >= to) return false;
-            s.accept(list.elementData[at++]);
-            if (list.modCount != expected) Fail.changed();
-            return true;
+        int end() {
+            return list.size;
         }
-        void all(Sink s) {
-            start();
-            Object[] a = list.elementData;
-            int i = at;
-            int n = to;
-            at = n;
-            while (i < n) s.accept(a[i++]);
-            if (list.modCount != expected) Fail.changed();
+        int changes() {
+            return list.modCount;
         }
     }
     public void forEach(Consumer<? super E> action) {
@@ -596,6 +582,28 @@ public class ArrayList<E> extends AbstractList<E> implements List<E>, RandomAcce
                 s.modCount = root.modCount;
                 s = s.parent;
             } while (s != null);
+        }
+        Source source() {
+            return new SubElements<E>(this);
+        }
+        private static class SubElements<E> extends Source.Indexed {
+            final ArrayList.SubList<E> list;
+
+            SubElements(ArrayList.SubList<E> list) {
+                this.list = list;
+            }
+            Object[] array() {
+                return list.root.elementData;
+            }
+            int start() {
+                return list.offset;
+            }
+            int end() {
+                return list.offset + list.size;
+            }
+            int changes() {
+                return list.root.modCount;
+            }
         }
         public void sort(Comparator<? super E> c) {
             checkForComodification(); //@1588

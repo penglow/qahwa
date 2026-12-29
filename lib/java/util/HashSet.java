@@ -23,6 +23,9 @@ public class HashSet<E> extends AbstractSet<E> implements Set<E>, Cloneable, jav
     HashSet(int initialCapacity, float loadFactor, boolean linked) {
         map = new LinkedHashMap<E, Object>(initialCapacity, loadFactor); //@172
     }
+    Source source() {
+        return new HashMap.ViewSource((Collection<Object>) (Object) map.keySet(), map);
+    }
     public Iterator<E> iterator() {
         return map.keySet().iterator();
     }

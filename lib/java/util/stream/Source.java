@@ -7,6 +7,8 @@ abstract class Source {
     boolean parallel;
     Runnable closer;
 
+    // Called when a terminal operation starts, before any function of it runs.
+    void snapshot() { }
     // Only asked if the flags have SIZED.
     long size() {
         return -1;
@@ -54,6 +56,92 @@ abstract class Source {
         void all(Sink to) {
             if (it == null) ((Collection<Object>) c).forEach(to);
             else super.all(to);
+        }
+    }
+    // The one element of an immutable list.
+    static class Single extends Source {
+        final Object x;
+        boolean done;
+
+        Single(Object x) {
+            this.x = x;
+            flags = Pipe.SIZED | Pipe.DISTINCT;
+        }
+        void snapshot() {
+            done = false;
+        }
+        long size() {
+            return 1;
+        }
+        boolean one(Sink s) {
+            if (done) return false;
+            done = true;
+            s.accept(x);
+            return true;
+        }
+        void all(Sink s) {
+            if (done) return;
+            done = true;
+            s.accept(x);
+        }
+    }
+    // A collection whose iterator is made when the terminal operation starts.
+    static class Fresh extends Walk {
+        boolean started;
+        long n;
+
+        Fresh(Collection<?> c) {
+            super(c);
+        }
+        void snapshot() {
+            started = true;
+            n = c.size();
+            it = c.iterator();
+        }
+        long size() {
+            if (!started) snapshot();
+            return n;
+        }
+        boolean one(Sink to) {
+            if (!started) snapshot();
+            return super.one(to);
+        }
+    }
+    // A list kept in an array: reads all positions up to the first size, and looks for changes after each.
+    static abstract class Indexed extends Source {
+        Object[] data;
+        int at, to, expected;
+        boolean started;
+
+        Indexed() {
+            flags = Pipe.SIZED;
+        }
+        abstract Object[] array();
+        abstract int start();
+        abstract int end();
+        abstract int changes();
+        void snapshot() {
+            started = true;
+            data = array();
+            at = start();
+            to = end();
+            expected = changes();
+        }
+        long size() {
+            if (!started) snapshot();
+            return to - at;
+        }
+        boolean one(Sink s) {
+            if (!started) snapshot();
+            if (at >= to) return false;
+            s.accept(data[at++]);
+            if (changes() != expected) Fail.changed();
+            return true;
+        }
+        void all(Sink s) {
+            if (!started) snapshot();
+            while (at < to) s.accept(data[at++]);
+            if (changes() != expected) Fail.changed();
         }
     }
     // A list that is fast at any place.
@@ -377,11 +465,15 @@ abstract class Source {
         Both(Object x, Object y) {
             a = (Pipe<?, ?>) Objects.requireNonNull(x);
             b = (Pipe<?, ?>) Objects.requireNonNull(y);
-            a.use();
-            b.use();
+            a.take();
+            b.take();
             flags = a.flags & b.flags & Pipe.SIZED;
             parallel = a.source.parallel || b.source.parallel;
             closer = Pipe.both(() -> a.close(), () -> b.close());
+        }
+        void snapshot() {
+            a.source.snapshot();
+            b.source.snapshot();
         }
         long size() {
             return a.size() + b.size();

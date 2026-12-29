@@ -217,6 +217,28 @@ public class Vector<E> extends AbstractList<E> implements List<E>, RandomAccess,
         v.capacityIncrement = capacityIncrement;
         return v;
     }
+    Source source() {
+        return new ListElements<E>(this);
+    }
+    private static class ListElements<E> extends Source.Indexed {
+        final Vector<E> list;
+
+        ListElements(Vector<E> list) {
+            this.list = list;
+        }
+        Object[] array() {
+            return list.elementData;
+        }
+        int start() {
+            return 0;
+        }
+        int end() {
+            return list.elementCount;
+        }
+        int changes() {
+            return list.modCount;
+        }
+    }
     public Iterator<E> iterator() {
         return new Vector.Itr<E>(this, 0);
     }

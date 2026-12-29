@@ -238,6 +238,9 @@ class ImmutableCollections {
             e0 = Objects.requireNonNull(a); //@590
             e1 = Objects.requireNonNull(b); //@591
         }
+        Source source() {
+            return e1 == EMPTY ? new Source.Single(e0) : new Source.Places(this);
+        }
         public int size() {
             return e1 != EMPTY ? 2 : 1;
         }
