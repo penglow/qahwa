@@ -6,17 +6,37 @@ public final class Collectors {
     static final class Opt { Object value; boolean some; } // A value that may be absent.
     static final class Pair { Object a, b; Pair(Object a, Object b) { this.a = a; this.b = b; } } // Two containers, for teeing.
     // partitioningBy's result: always both keys, and no changes.
-    static final class Partition<D> extends AbstractMap<Boolean, D> {
+    static final class Halves<D> extends AbstractMap<Boolean, D> {
         final Object yes, no;
-        Partition(Object yes, Object no) { this.yes = yes; this.no = no; }
-        public int size() { return 2; } public boolean isEmpty() { return false; }
-        public boolean containsKey(Object k) { return k == Boolean.TRUE || k == Boolean.FALSE; }
-        public D get(Object k) { return (D) (k == Boolean.TRUE ? yes : k == Boolean.FALSE ? no : null); }
+
+        Halves(Object yes, Object no) {
+            this.yes = yes;
+            this.no = no;
+        }
+        public boolean containsKey(Object k) {
+            return k instanceof Boolean;
+        }
+        public D get(Object k) {
+            return (D) (Boolean.TRUE.equals(k) ? yes : Boolean.FALSE.equals(k) ? no : null);
+        }
         public Set<Map.Entry<Boolean, D>> entrySet() {
-            LinkedHashSet<Map.Entry<Boolean, D>> s = new LinkedHashSet<Map.Entry<Boolean, D>>();
-            s.add(new AbstractMap.SimpleImmutableEntry<Boolean, D>(Boolean.FALSE, (D) no));
-            s.add(new AbstractMap.SimpleImmutableEntry<Boolean, D>(Boolean.TRUE, (D) yes));
-            return Collections.unmodifiableSet(s); }
+            return new Both<D>(this);
+        }
+    }
+    static final class Both<D> extends AbstractSet<Map.Entry<Boolean, D>> {
+        final Halves<D> map;
+
+        Both(Halves<D> map) {
+            this.map = map;
+        }
+        public int size() {
+            return 2;
+        }
+        public Iterator<Map.Entry<Boolean, D>> iterator() {
+            Map.Entry<Boolean, D> no = new AbstractMap.SimpleImmutableEntry<Boolean, D>(Boolean.FALSE, (D) map.no);
+            Map.Entry<Boolean, D> yes = new AbstractMap.SimpleImmutableEntry<Boolean, D>(Boolean.TRUE, (D) map.yes);
+            return List.of(no, yes).iterator();
+        }
     }
     static Collector.Characteristics[] chars(Set<Collector.Characteristics> s) { return s.toArray(new Collector.Characteristics[0]); }
     static Object duplicate(Object k, Object a, Object b) { throw new IllegalStateException("Duplicate key " + k + " (attempted merging values " + a + " and " + b + ")"); }
@@ -126,12 +146,10 @@ public final class Collectors {
         boolean same = ch.contains(Collector.Characteristics.IDENTITY_FINISH);
         Function<Object, Object> mapper = fn(f);
         return (Collector<T, ?, R>) (Collector) collect(ds, (a, t) -> {
-            Object inner = mapper.apply(t);
-            if (inner == null) return;
-            Stream s = (Stream) inner;
+            Stream s = (Stream) mapper.apply(t);
+            if (s == null) return;
             try {
-                Iterator it = s.iterator();
-                while (it.hasNext()) da.accept(a, it.next());
+                ((Stream) s.sequential()).forEach(x -> da.accept(a, x));
             } catch (Throwable e) {
                 try {
                     s.close();
@@ -334,18 +352,18 @@ public final class Collectors {
         BinaryOperator<Object> dc = op(down.combiner());
         Set<Collector.Characteristics> ch = down.characteristics();
         boolean same = ch.contains(Collector.Characteristics.IDENTITY_FINISH);
-        Supplier<Object> s = () -> new Partition<Object>(down.supplier().get(), down.supplier().get());
+        Supplier<Object> s = () -> new Halves<Object>(down.supplier().get(), down.supplier().get());
         BiConsumer<Object, Object> acc = (p, t) -> {
-            Partition<Object> part = (Partition<Object>) p;
+            Halves<Object> part = (Halves<Object>) p;
             da.accept(predicate.test(t) ? part.yes : part.no, t);
         };
         BinaryOperator<Object> comb = (a, b) -> {
-            Partition<Object> x = (Partition<Object>) a, y = (Partition<Object>) b;
-            return new Partition<Object>(dc.apply(x.yes, y.yes), dc.apply(x.no, y.no));
+            Halves<Object> x = (Halves<Object>) a, y = (Halves<Object>) b;
+            return new Halves<Object>(dc.apply(x.yes, y.yes), dc.apply(x.no, y.no));
         };
         Function<Object, Object> fin = same ? null : p -> {
-            Partition<Object> part = (Partition<Object>) p;
-            return new Partition<Object>(down.finisher().apply(part.yes), down.finisher().apply(part.no));
+            Halves<Object> part = (Halves<Object>) p;
+            return new Halves<Object>(down.finisher().apply(part.yes), down.finisher().apply(part.no));
         };
         return (Collector<T, ?, Map<Boolean, D>>) (Collector) collect(s, acc, comb, fin);
     }

@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 209 classes, 2301 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 210 classes, 2341 members.
 
 ## java.io
 
@@ -9,6 +9,7 @@ Written by `tools/api`, which also checks that every class and member here has e
 ```java
 BufferedReader(Reader)
 BufferedReader(Reader, int)
+Stream<String> lines()
 String readLine()
 boolean ready()
 int read()
@@ -17,7 +18,7 @@ long skip(long)
 void close()
 ```
 
-Not there yet: `lines`, `mark`, `markSupported`, `reset`
+Not there yet: `mark`, `markSupported`, `reset`
 
 ### ByteArrayInputStream
 
@@ -2336,6 +2337,7 @@ static long checkIndex(long, long)
 <X extends Throwable> T orElseThrow(Supplier<? extends X>)
 Optional<T> filter(Predicate<? super T>)
 Optional<T> or(Supplier<? extends Optional<? extends T>>)
+Stream<T> stream()
 String toString()
 T get()
 T orElse(T)
@@ -2351,8 +2353,6 @@ static <T> Optional<T> ofNullable(T)
 void ifPresent(Consumer<? super T>)
 void ifPresentOrElse(Consumer<? super T>, Runnable)
 ```
-
-Not there yet: `stream`
 
 ### OptionalDouble
 
@@ -3205,6 +3205,51 @@ static final Collector$Characteristics UNORDERED
 ```
 
 Not there yet: `valueOf`, `values`
+
+### Collectors
+
+```java
+static <T, A, R, RR> Collector<T, A, RR> collectingAndThen(Collector<T, A, R>, Function<R, RR>)
+static <T, A, R> Collector<T, ?, R> filtering(Predicate<? super T>, Collector<? super T, A, R>)
+static <T, C extends Collection<T>> Collector<T, ?, C> toCollection(Supplier<C>)
+static <T, D, A> Collector<T, ?, Map<Boolean, D>> partitioningBy(Predicate<? super T>, Collector<? super T, A, D>)
+static <T, K, A, D> Collector<T, ?, Map<K, D>> groupingBy(Function<? super T, ? extends K>, Collector<? super T, A, D>)
+static <T, K, D, A, M extends Map<K, D>> Collector<T, ?, M> groupingBy(Function<? super T, ? extends K>, Supplier<M>, Collector<? super T, A, D>)
+static <T, K, U, M extends Map<K, U>> Collector<T, ?, M> toMap(Function<? super T, ? extends K>, Function<? super T, ? extends U>, BinaryOperator<U>, Supplier<M>)
+static <T, K, U> Collector<T, ?, Map<K, U>> toMap(Function<? super T, ? extends K>, Function<? super T, ? extends U>)
+static <T, K, U> Collector<T, ?, Map<K, U>> toMap(Function<? super T, ? extends K>, Function<? super T, ? extends U>, BinaryOperator<U>)
+static <T, K, U> Collector<T, ?, Map<K, U>> toUnmodifiableMap(Function<? super T, ? extends K>, Function<? super T, ? extends U>)
+static <T, K, U> Collector<T, ?, Map<K, U>> toUnmodifiableMap(Function<? super T, ? extends K>, Function<? super T, ? extends U>, BinaryOperator<U>)
+static <T, K> Collector<T, ?, Map<K, List<T>>> groupingBy(Function<? super T, ? extends K>)
+static <T, R1, R2, R> Collector<T, ?, R> teeing(Collector<? super T, ?, R1>, Collector<? super T, ?, R2>, BiFunction<? super R1, ? super R2, R>)
+static <T, U, A, R> Collector<T, ?, R> flatMapping(Function<? super T, ? extends Stream<? extends U>>, Collector<? super U, A, R>)
+static <T, U, A, R> Collector<T, ?, R> mapping(Function<? super T, ? extends U>, Collector<? super U, A, R>)
+static <T, U> Collector<T, ?, U> reducing(U, Function<? super T, ? extends U>, BinaryOperator<U>)
+static <T> Collector<T, ?, Double> averagingDouble(ToDoubleFunction<? super T>)
+static <T> Collector<T, ?, Double> averagingInt(ToIntFunction<? super T>)
+static <T> Collector<T, ?, Double> averagingLong(ToLongFunction<? super T>)
+static <T> Collector<T, ?, Double> summingDouble(ToDoubleFunction<? super T>)
+static <T> Collector<T, ?, DoubleSummaryStatistics> summarizingDouble(ToDoubleFunction<? super T>)
+static <T> Collector<T, ?, IntSummaryStatistics> summarizingInt(ToIntFunction<? super T>)
+static <T> Collector<T, ?, Integer> summingInt(ToIntFunction<? super T>)
+static <T> Collector<T, ?, List<T>> toList()
+static <T> Collector<T, ?, List<T>> toUnmodifiableList()
+static <T> Collector<T, ?, Long> counting()
+static <T> Collector<T, ?, Long> summingLong(ToLongFunction<? super T>)
+static <T> Collector<T, ?, LongSummaryStatistics> summarizingLong(ToLongFunction<? super T>)
+static <T> Collector<T, ?, Map<Boolean, List<T>>> partitioningBy(Predicate<? super T>)
+static <T> Collector<T, ?, Optional<T>> maxBy(Comparator<? super T>)
+static <T> Collector<T, ?, Optional<T>> minBy(Comparator<? super T>)
+static <T> Collector<T, ?, Optional<T>> reducing(BinaryOperator<T>)
+static <T> Collector<T, ?, Set<T>> toSet()
+static <T> Collector<T, ?, Set<T>> toUnmodifiableSet()
+static <T> Collector<T, ?, T> reducing(T, BinaryOperator<T>)
+static Collector<CharSequence, ?, String> joining()
+static Collector<CharSequence, ?, String> joining(CharSequence)
+static Collector<CharSequence, ?, String> joining(CharSequence, CharSequence, CharSequence)
+```
+
+Not there yet: `groupingByConcurrent` (3), `toConcurrentMap` (3)
 
 ### DoubleStream
 
