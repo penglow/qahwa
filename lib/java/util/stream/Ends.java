@@ -1,0 +1,189 @@
+package java.util.stream;
+
+// What takes the elements at the end of a stream.
+class Ends {
+    abstract static class End extends Sink {
+        void begin(long n) { }
+        void end() { }
+        boolean cancelled() {
+            return false;
+        }
+    }
+    static class Each extends End {
+        Consumer<Object> o;
+        IntConsumer i;
+        LongConsumer l;
+        DoubleConsumer d;
+
+        public void accept(Object x) {
+            o.accept(x);
+        }
+        public void accept(int x) {
+            i.accept(x);
+        }
+        public void accept(long x) {
+            l.accept(x);
+        }
+        public void accept(double x) {
+            d.accept(x);
+        }
+    }
+    // The number of elements, and the sum of whole numbers.
+    static class Total extends End {
+        long count, sum;
+
+        public void accept(Object x) {
+            count++;
+        }
+        public void accept(int x) {
+            count++;
+            sum += x;
+        }
+        public void accept(long x) {
+            count++;
+            sum += x;
+        }
+        public void accept(double x) {
+            count++;
+        }
+    }
+    static class Reduce extends End {
+        final BiFunction<Object, Object, Object> f;
+        boolean some;
+        Object x;
+
+        Reduce(BiFunction<Object, Object, Object> f) {
+            this.f = Objects.requireNonNull(f);
+        }
+        public void accept(Object y) {
+            x = some ? f.apply(x, y) : y;
+            some = true;
+        }
+    }
+    static class ReduceInt extends End {
+        final IntBinaryOperator f;
+        boolean some;
+        int x;
+
+        ReduceInt(IntBinaryOperator f) {
+            this.f = Objects.requireNonNull(f);
+        }
+        public void accept(int y) {
+            x = some ? f.applyAsInt(x, y) : y;
+            some = true;
+        }
+    }
+    // collect: puts every element into the same container.
+    static class Collect extends End {
+        final Object box;
+        BiConsumer<Object, Object> o;
+        ObjIntConsumer<Object> i;
+        ObjLongConsumer<Object> l;
+        ObjDoubleConsumer<Object> d;
+
+        Collect(Object box) {
+            this.box = box;
+        }
+        public void accept(Object x) {
+            o.accept(box, x);
+        }
+        public void accept(int x) {
+            i.accept(box, x);
+        }
+        public void accept(long x) {
+            l.accept(box, x);
+        }
+        public void accept(double x) {
+            d.accept(box, x);
+        }
+    }
+    // Looks for an element for which the test says `what`.
+    static class Match extends End {
+        final boolean what;
+        boolean found;
+        Predicate<Object> o;
+        IntPredicate i;
+        LongPredicate l;
+        DoublePredicate d;
+
+        Match(boolean what) {
+            this.what = what;
+        }
+        boolean cancelled() {
+            return found;
+        }
+        public void accept(Object x) {
+            if (!found && o.test(x) == what) found = true;
+        }
+        public void accept(int x) {
+            if (!found && i.test(x) == what) found = true;
+        }
+        public void accept(long x) {
+            if (!found && l.test(x) == what) found = true;
+        }
+        public void accept(double x) {
+            if (!found && d.test(x) == what) found = true;
+        }
+    }
+    // The first element. A number is kept in a box.
+    static class Find extends End {
+        boolean found;
+        Object x;
+
+        boolean cancelled() {
+            return found;
+        }
+        public void accept(Object x) {
+            if (!found) this.x = x;
+            found = true;
+        }
+        public void accept(int x) {
+            if (!found) accept(Integer.valueOf(x));
+        }
+        public void accept(long x) {
+            if (!found) accept(Long.valueOf(x));
+        }
+        public void accept(double x) {
+            if (!found) accept(Double.valueOf(x));
+        }
+    }
+    // An array of the right size from the start if the size is known.
+    static class ToArray extends End {
+        final IntFunction<?> maker;
+        final int known;
+        Object[] a;
+        int size;
+
+        ToArray(IntFunction<?> maker, long known) {
+            this.maker = maker;
+            this.known = (int) known;
+            a = known < 0 ? new Object[16] : (Object[]) maker.apply(this.known);
+            if (known >= 0 && a.length != known) throw new IllegalStateException("Begin size " + known + " is not equal to fixed size " + a.length);
+        }
+        public void accept(Object x) {
+            if (known < 0 && size == a.length) a = Copy.part(a, 0, size, size * 2);
+            a[size++] = x;
+        }
+        Object[] all() {
+            if (known >= 0) return a;
+            Object[] b = (Object[]) maker.apply(size);
+            System.arraycopy(a, 0, b, 0, size);
+            return b;
+        }
+    }
+    static class ToInts extends End {
+        int[] a;
+        int size;
+
+        ToInts(long known) {
+            a = new int[known < 0 ? 16 : (int) known];
+        }
+        public void accept(int x) {
+            if (size == a.length) a = Arrays.copyOf(a, size * 2);
+            a[size++] = x;
+        }
+        int[] all() {
+            return size == a.length ? a : Arrays.copyOf(a, size);
+        }
+    }
+}

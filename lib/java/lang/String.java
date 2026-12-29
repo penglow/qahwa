@@ -584,4 +584,10 @@ public final class String implements java.io.Serializable, Comparable<String>, C
     public String formatted(Object... args) {
         return format(this, args);
     }
+    public IntStream chars() {
+        return CharSequence.super.chars();
+    }
+    public Stream<String> lines() {
+        return new Ref<String>(new Source.Lines(this));
+    }
 }

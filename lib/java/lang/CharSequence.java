@@ -8,4 +8,7 @@ public interface CharSequence {
     int length();
     CharSequence subSequence(int a, int b);
     String toString();
+    default IntStream chars() {
+        return new Ints(new Source.Chars(this));
+    }
 }

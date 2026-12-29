@@ -52,6 +52,7 @@ java/util/RandomAccess.java
 java/util/List.java
 java/util/ListIterator.java
 java/util/Comparator.java
+java/util/stream/Source.java
 java/util/AbstractCollection.java
 java/util/AbstractList.java
 java/util/AbstractSequentialList.java
@@ -231,3 +232,17 @@ java/io/BufferedReader.java
 java/util/ScannerDelimiter.java
 java/util/ScannerRegex.java
 java/util/Scanner.java
+java/util/stream/BaseStream.java
+java/util/stream/Stream.java
+java/util/stream/IntStream.java
+java/util/stream/Sink.java
+java/util/stream/Ends.java
+java/util/stream/Steps.java
+java/util/stream/Pull.java
+java/util/stream/Pipe.java
+java/util/stream/Ref.java
+java/util/stream/Ints.java
+java/util/stream/Building.java
+java/util/stream/BuildingInts.java
+java/util/stream/Collector.java
+java/util/stream/CollectorImpl.java

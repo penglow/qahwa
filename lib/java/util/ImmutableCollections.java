@@ -12,13 +12,19 @@ class ImmutableCollections {
         for (int i = 0; i < a.length; i++) Objects.requireNonNull(a[i]); //@232
         return new ListN<E>((E[]) a);
     }
+    // For Stream.toList: the elements can be null.
+    static List<Object> listOfAny(Object[] a) {
+        ListN<Object> l = new ListN<Object>(a);
+        l.nulls = true;
+        return l;
+    }
     static <E> List<E> listFromArray(E[] a) {
         E[] b = (E[]) new Object[a.length];
         for (int i = 0; i < a.length; i++) b[i] = Objects.requireNonNull(a[i]); //@209
         return new ListN<E>(b);
     }
     static <E> List<E> listCopy(Collection<? extends E> coll) {
-        if (coll instanceof List12 || coll instanceof ListN) return (List<E>) coll;
+        if (coll instanceof List12 || coll instanceof ListN && !((ListN<?>) coll).nulls) return (List<E>) coll;
         if (coll.isEmpty()) return List.of(); //@188
         return (List<E>) List.of(coll.toArray()); //@191
     }
@@ -196,13 +202,13 @@ class ImmutableCollections {
             if (i < 0 || i > size) outOfBounds(i); //@512
         }
         public int indexOf(Object o) {
-            if (o == null) Fail.nothing(null); //@523
+            if (o == null && !(root instanceof ListN && ((ListN<?>) root).nulls)) Fail.nothing(null); //@523
             for (int i = 0; i < size; i++)
                 if (Objects.equals(o, get(i))) return i; //@526
             return -1;
         }
         public int lastIndexOf(Object o) {
-            if (o == null) Fail.nothing(null); //@536
+            if (o == null && !(root instanceof ListN && ((ListN<?>) root).nulls)) Fail.nothing(null); //@536
             for (int i = size - 1; i >= 0; i--)
                 if (Objects.equals(o, get(i))) return i; //@539
             return -1;
@@ -274,6 +280,8 @@ class ImmutableCollections {
 
     static final class ListN<E> extends AbstractImmutableList<E> {
         private final E[] elements;
+        // Are null elements allowed?
+        boolean nulls;
 
         ListN(E[] a) {
             elements = a;
@@ -296,13 +304,13 @@ class ImmutableCollections {
             return a;
         }
         public int indexOf(Object o) {
-            if (o == null) Fail.nothing(null); //@761
+            if (o == null && !nulls) Fail.nothing(null); //@761
             for (int i = 0; i < elements.length; i++)
                 if (Objects.equals(o, elements[i])) return i; //@765
             return -1;
         }
         public int lastIndexOf(Object o) {
-            if (o == null) Fail.nothing(null); //@775
+            if (o == null && !nulls) Fail.nothing(null); //@775
             for (int i = elements.length - 1; i >= 0; i--)
                 if (Objects.equals(o, elements[i])) return i; //@779
             return -1;

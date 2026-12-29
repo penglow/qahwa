@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 195 classes, 2046 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 203 classes, 2162 members.
 
 ## java.io
 
@@ -299,13 +299,14 @@ Not there yet: `TYPE`, `decode`, `describeConstable`
 
 ```java
 CharSequence subSequence(int, int)
+IntStream chars()
 String toString()
 boolean isEmpty()
 char charAt(int)
 int length()
 ```
 
-Not there yet: `chars`, `codePoints`, `compare`, `getChars`
+Not there yet: `codePoints`, `compare`, `getChars`
 
 ### Character
 
@@ -995,6 +996,8 @@ int hashCode()
 
 ```java
 CharSequence subSequence(int, int)
+IntStream chars()
+Stream<String> lines()
 String concat(String)
 String formatted(Object...)
 String intern()
@@ -1077,7 +1080,7 @@ static final Comparator<String> CASE_INSENSITIVE_ORDER
 void getChars(int, int, char[], int)
 ```
 
-Not there yet: `chars`, `codePointBefore`, `codePoints`, `constructors`, `contentEquals`, `describeConstable`, `getBytes`, `indent`, `lines`, `matches`, `offsetByCodePoints`, `replaceAll`, `replaceFirst`, `resolveConstantDesc`, `splitWithDelimiters`, `stripIndent`, `toLowerCase`, `toUpperCase`, `transform`, `translateEscapes`
+Not there yet: `codePointBefore`, `codePoints`, `constructors`, `contentEquals`, `describeConstable`, `getBytes`, `indent`, `matches`, `offsetByCodePoints`, `replaceAll`, `replaceFirst`, `resolveConstantDesc`, `splitWithDelimiters`, `stripIndent`, `toLowerCase`, `toUpperCase`, `transform`, `translateEscapes`
 
 ### StringBuilder
 
@@ -1511,6 +1514,8 @@ Not there yet: `spliterator`
 static <T, U> T[] copyOf(U[], int, Class<? extends T[]>)
 static <T, U> T[] copyOfRange(U[], int, int, Class<? extends T[]>)
 static <T> List<T> asList(T...)
+static <T> Stream<T> stream(T[])
+static <T> Stream<T> stream(T[], int, int)
 static <T> T[] copyOf(T[], int)
 static <T> T[] copyOfRange(T[], int, int)
 static <T> int binarySearch(T[], T, Comparator<? super T>)
@@ -1520,6 +1525,8 @@ static <T> void parallelPrefix(T[], int, int, BinaryOperator<T>)
 static <T> void setAll(T[], IntFunction<? extends T>)
 static <T> void sort(T[], Comparator<? super T>)
 static <T> void sort(T[], int, int, Comparator<? super T>)
+static IntStream stream(int[])
+static IntStream stream(int[], int, int)
 static String deepToString(Object[])
 static String toString(Object[])
 static String toString(boolean[])
@@ -1627,7 +1634,7 @@ static void sort(short[])
 static void sort(short[], int, int)
 ```
 
-Not there yet: `compare` (20), `compareUnsigned` (8), `equals` (11), `mismatch` (20), `parallelSetAll` (4), `parallelSort` (18), `spliterator` (8), `stream` (8)
+Not there yet: `compare` (20), `compareUnsigned` (8), `equals` (11), `mismatch` (20), `parallelSetAll` (4), `parallelSort` (18), `spliterator` (8), `stream` (4)
 
 ### Collection
 
@@ -1636,6 +1643,8 @@ Not there yet: `compare` (20), `compareUnsigned` (8), `equals` (11), `mismatch` 
 <T> T[] toArray(T[])
 Iterator<E> iterator()
 Object[] toArray()
+Stream<E> parallelStream()
+Stream<E> stream()
 boolean add(E)
 boolean addAll(Collection<? extends E>)
 boolean contains(Object)
@@ -1651,7 +1660,7 @@ int size()
 void clear()
 ```
 
-Not there yet: `parallelStream`, `spliterator`, `stream`
+Not there yet: `spliterator`
 
 ### Collections
 
@@ -3128,3 +3137,160 @@ void nextBytes(byte[])
 ```
 
 Not there yet: `doubles` (4), `equiDoubles`, `getDefault`, `ints` (4), `isDeprecated`, `longs` (4), `nextExponential`, `nextGaussian`, `of`
+
+## java.util.stream
+
+### BaseStream
+
+```java
+Iterator<T> iterator()
+S onClose(Runnable)
+S parallel()
+S sequential()
+S unordered()
+boolean isParallel()
+void close()
+```
+
+Not there yet: `spliterator`
+
+### Collector
+
+```java
+BiConsumer<A, T> accumulator()
+BinaryOperator<A> combiner()
+Function<A, R> finisher()
+Set<Collector$Characteristics> characteristics()
+Supplier<A> supplier()
+static <T, A, R> Collector<T, A, R> of(Supplier<A>, BiConsumer<A, T>, BinaryOperator<A>, Function<A, R>, Collector$Characteristics...)
+static <T, R> Collector<T, R, R> of(Supplier<R>, BiConsumer<R, T>, BinaryOperator<R>, Collector$Characteristics...)
+```
+
+### Collector.Characteristics
+
+```java
+static final Collector$Characteristics CONCURRENT
+static final Collector$Characteristics IDENTITY_FINISH
+static final Collector$Characteristics UNORDERED
+```
+
+Not there yet: `valueOf`, `values`
+
+### IntStream
+
+```java
+<R> R collect(Supplier<R>, ObjIntConsumer<R>, BiConsumer<R, R>)
+<U> Stream<U> mapToObj(IntFunction<? extends U>)
+IntStream distinct()
+IntStream dropWhile(IntPredicate)
+IntStream filter(IntPredicate)
+IntStream flatMap(IntFunction<? extends IntStream>)
+IntStream limit(long)
+IntStream map(IntUnaryOperator)
+IntStream mapMulti(IntStream$IntMapMultiConsumer)
+IntStream peek(IntConsumer)
+IntStream skip(long)
+IntStream sorted()
+IntStream takeWhile(IntPredicate)
+IntSummaryStatistics summaryStatistics()
+OptionalDouble average()
+OptionalInt findAny()
+OptionalInt findFirst()
+OptionalInt max()
+OptionalInt min()
+OptionalInt reduce(IntBinaryOperator)
+PrimitiveIterator$OfInt iterator()
+Stream<Integer> boxed()
+boolean allMatch(IntPredicate)
+boolean anyMatch(IntPredicate)
+boolean noneMatch(IntPredicate)
+int reduce(int, IntBinaryOperator)
+int sum()
+int[] toArray()
+long count()
+static IntStream concat(IntStream, IntStream)
+static IntStream empty()
+static IntStream generate(IntSupplier)
+static IntStream iterate(int, IntPredicate, IntUnaryOperator)
+static IntStream iterate(int, IntUnaryOperator)
+static IntStream of(int)
+static IntStream of(int...)
+static IntStream range(int, int)
+static IntStream rangeClosed(int, int)
+static IntStream$Builder builder()
+void forEach(IntConsumer)
+void forEachOrdered(IntConsumer)
+```
+
+Not there yet: `asDoubleStream`, `asLongStream`, `mapToDouble`, `mapToLong`, `parallel`, `sequential`, `spliterator`
+
+### IntStream.Builder
+
+```java
+IntStream build()
+IntStream$Builder add(int)
+void accept(int)
+```
+
+### IntStream.IntMapMultiConsumer
+
+```java
+void accept(int, IntConsumer)
+```
+
+### Stream
+
+```java
+<A> A[] toArray(IntFunction<A[]>)
+<R, A> R collect(Collector<? super T, A, R>)
+<R> R collect(Supplier<R>, BiConsumer<R, ? super T>, BiConsumer<R, R>)
+<R> Stream<R> flatMap(Function<? super T, ? extends Stream<? extends R>>)
+<R> Stream<R> map(Function<? super T, ? extends R>)
+<R> Stream<R> mapMulti(BiConsumer<? super T, ? super Consumer<R>>)
+<U> U reduce(U, BiFunction<U, ? super T, U>, BinaryOperator<U>)
+IntStream flatMapToInt(Function<? super T, ? extends IntStream>)
+IntStream mapMultiToInt(BiConsumer<? super T, ? super IntConsumer>)
+IntStream mapToInt(ToIntFunction<? super T>)
+List<T> toList()
+Object[] toArray()
+Optional<T> findAny()
+Optional<T> findFirst()
+Optional<T> max(Comparator<? super T>)
+Optional<T> min(Comparator<? super T>)
+Optional<T> reduce(BinaryOperator<T>)
+Stream<T> distinct()
+Stream<T> dropWhile(Predicate<? super T>)
+Stream<T> filter(Predicate<? super T>)
+Stream<T> limit(long)
+Stream<T> peek(Consumer<? super T>)
+Stream<T> skip(long)
+Stream<T> sorted()
+Stream<T> sorted(Comparator<? super T>)
+Stream<T> takeWhile(Predicate<? super T>)
+T reduce(T, BinaryOperator<T>)
+boolean allMatch(Predicate<? super T>)
+boolean anyMatch(Predicate<? super T>)
+boolean noneMatch(Predicate<? super T>)
+long count()
+static <T> Stream$Builder<T> builder()
+static <T> Stream<T> concat(Stream<? extends T>, Stream<? extends T>)
+static <T> Stream<T> empty()
+static <T> Stream<T> generate(Supplier<? extends T>)
+static <T> Stream<T> iterate(T, Predicate<? super T>, UnaryOperator<T>)
+static <T> Stream<T> iterate(T, UnaryOperator<T>)
+static <T> Stream<T> of(T)
+static <T> Stream<T> of(T...)
+static <T> Stream<T> ofNullable(T)
+void forEach(Consumer<? super T>)
+void forEachOrdered(Consumer<? super T>)
+```
+
+Not there yet: `flatMapToDouble`, `flatMapToLong`, `gather`, `mapMultiToDouble`, `mapMultiToLong`, `mapToDouble`, `mapToLong`
+
+### Stream.Builder
+
+```java
+Stream$Builder<T> add(T)
+Stream<T> build()
+void accept(T)
+```

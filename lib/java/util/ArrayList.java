@@ -244,6 +244,43 @@ public class ArrayList<E> extends AbstractList<E> implements List<E>, RandomAcce
     private void shiftTailOverGap(Object[] a, int from, int to) {
         System.arraycopy(a, to, a, from, size - to); //@829
     }
+    Source source() {
+        return new Elements(this);
+    }
+    // Looks for changes of the list only at the end, or after each element that is sent alone.
+    private static class Elements extends Source {
+        final ArrayList<?> list;
+        int at, to = -1, expected;
+
+        Elements(ArrayList<?> list) {
+            this.list = list;
+            flags = Pipe.SIZED;
+        }
+        private void start() {
+            if (to >= 0) return;
+            to = list.size;
+            expected = list.modCount;
+        }
+        long size() {
+            return to < 0 ? list.size : to - at;
+        }
+        boolean one(Sink s) {
+            start();
+            if (at >= to) return false;
+            s.accept(list.elementData[at++]);
+            if (list.modCount != expected) Fail.changed();
+            return true;
+        }
+        void all(Sink s) {
+            start();
+            Object[] a = list.elementData;
+            int i = at;
+            int n = to;
+            at = n;
+            while (i < n) s.accept(a[i++]);
+            if (list.modCount != expected) Fail.changed();
+        }
+    }
     public void forEach(Consumer<? super E> action) {
         Objects.requireNonNull(action); //@1599
         int expected = modCount;

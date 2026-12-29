@@ -829,6 +829,9 @@ public final class Arrays {
         ArrayList(E[] array) {
             a = Objects.requireNonNull(array); //@4197
         }
+        Source source() {
+            return new Source.Array(a, 0, a.length);
+        }
         public int size() {
             return a.length;
         }
@@ -890,5 +893,17 @@ public final class Arrays {
             if (cursor >= a.length) Fail.element(); //@4305
             return a[cursor++];
         }
+    }
+    public static <T> Stream<T> stream(T[] array) {
+        return stream(array, 0, array.length);
+    }
+    public static <T> Stream<T> stream(T[] array, int startInclusive, int endExclusive) {
+        return new Ref<T>(new Source.Array(array, startInclusive, endExclusive));
+    }
+    public static IntStream stream(int[] array) {
+        return stream(array, 0, array.length);
+    }
+    public static IntStream stream(int[] array, int startInclusive, int endExclusive) {
+        return new Ints(new Source.IntArray(array, startInclusive, endExclusive));
     }
 }

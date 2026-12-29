@@ -134,6 +134,10 @@ class Api {
                     continue;
                 }
                 Member real2 = left.remove(m);
+                // The streams' code is in their interfaces, so that no class has to declare every method again.
+                if (real2 == null && c.isInterface() && c.getPackageName().equals("java.util.stream")) real2 = left.remove("abstract " + m);
+                // An enum in the JDK, which gets this method from Enum.
+                if (real2 == null && c.isEnum() && m.equals("toString() : java.lang.String")) continue;
                 if (real2 == null) {
                     differs(c.getName(), "not in the JDK: " + m);
                     continue;

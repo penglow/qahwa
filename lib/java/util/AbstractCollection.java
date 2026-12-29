@@ -2,6 +2,10 @@ package java.util;
 
 public abstract class AbstractCollection<E> implements Collection<E> {
     protected AbstractCollection() { }
+    // For a stream of the elements.
+    Source source() {
+        return this instanceof RandomAccess ? new Source.Places((List<?>) this) : new Source.Walk(this);
+    }
     public boolean add(E e) {
         Fail.unsupported(null); //@253
         return false;
