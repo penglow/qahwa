@@ -115,14 +115,20 @@ public final class String implements java.io.Serializable, Comparable<String>, C
         this.length = s.length;
     }
 
+    static String decoded(byte[] bytes, int offset, int length, Charset charset) {
+        int n = bytes.length;
+        if ((offset | length | offset + length | n - offset - length) < 0) Fail.count(offset, length, n);
+        return Utf8.decode(bytes, offset, offset + length, charset.kind());
+    }
     public String(byte[] bytes, Charset charset) {
-        this(bytes, 0, bytes.length, charset);
+        if (charset == null) Fail.nothing(null);
+        String s = decoded(bytes, 0, bytes.length, charset);
+        this.value = s.value;
+        this.length = s.length;
     }
     public String(byte[] bytes, int offset, int length, Charset charset) {
-        int n = bytes.length;
         if (charset == null) Fail.nothing(null);
-        if ((offset | length | offset + length | n - offset - length) < 0) Fail.count(offset, length, n);
-        String s = Utf8.decode(bytes, offset, offset + length, charset.kind());
+        String s = decoded(bytes, offset, length, charset);
         this.value = s.value;
         this.length = s.length;
     }
@@ -135,10 +141,16 @@ public final class String implements java.io.Serializable, Comparable<String>, C
         }
     }
     public String(byte[] bytes, String charsetName) throws UnsupportedEncodingException {
-        this(bytes, 0, bytes.length, charsetName);
+        Charset cs = charset(charsetName);
+        String s = decoded(bytes, 0, bytes.length, cs);
+        this.value = s.value;
+        this.length = s.length;
     }
     public String(byte[] bytes, int offset, int length, String charsetName) throws UnsupportedEncodingException {
-        this(bytes, offset, length, charset(charsetName));
+        Charset cs = charset(charsetName);
+        String s = decoded(bytes, offset, length, cs);
+        this.value = s.value;
+        this.length = s.length;
     }
     public byte[] getBytes() {
         return getBytes(StandardCharsets.UTF_8);
