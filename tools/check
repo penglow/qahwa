@@ -11,8 +11,11 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LONG = sys.argv[1:] == ["long"]
-SIZE_LIMIT = 555_000
-AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists tests/exceptions tests/lambdas tests/maps tests/launch"
+SIZE_LIMIT = 570_000
+AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists tests/exceptions tests/lambdas tests/maps tests/collections tests/format tests/patterns tests/launch"
+# The programs of tests/student that need something not built yet.
+WAITING = "EnumDays EnumStateMachine GenericPair RecordPoints SealedExpr ShoppingCart Simulation StreamBasics StreamGrouping StudentGrades TaskQueue".split()
+AREAS += "".join(f" tests/student/{p.name}" for p in sorted((ROOT / "tests/student").glob("*.java")) if p.stem not in WAITING)
 
 # Checks in one group run at the same time, a few at once. A search uses all processors, so it is alone.
 GROUPS = [
@@ -33,7 +36,7 @@ GROUPS = [
         "counted stack": "mise x node@24 -- node tests/host/stack.mjs",
         "unused code": "python3 tests/host/unused.py",
         "stored library": "tools/compare/stored",
-        **{f"library, {name} {seed}": f"tools/compare/methods {name} {seed} {n}" for name, seed, n in (("Strings", 1, 40000), *(("Library", seed, 5000) for seed in (1, 2, 3, 4)), ("Lists", 1, 200000), ("Functions", 1, 200000), ("Maps", 1, 1000000), ("Everyday", 1, 100000), ("Values", 1, 100000), ("Overrides", 1, 1))},
+        **{f"library, {name} {seed}": f"tools/compare/methods {name} {seed} {n}" for name, seed, n in (("Strings", 1, 40000), *(("Library", seed, 5000) for seed in (1, 2, 3, 4)), ("Lists", 1, 200000), ("Functions", 1, 200000), ("Maps", 1, 1000000), ("Linked", 1, 300000), ("Sorted", 1, 300000), ("Everyday", 1, 100000), ("Values", 1, 100000), ("Overrides", 1, 1))},
         "both builds": "tools/both-builds",
         **{f"tests, Node {v}": f"QAHWA_NODE={v} tools/tests check --compiler tools/qahwac {AREAS}" for v in (22, 24, 26)},
         "format": f"tools/compare/run tools/compare/Formats.java {20 if LONG else 1}",
