@@ -26,13 +26,13 @@ impl Checker<'_, '_> {
                 self.incompatible(n)
             }
             if parts && !(before == first && self.holds_lambda(n)) {
-                self.sort_errors(first, before, u32::MAX)
+                self.sort_errors(n, first, before, u32::MAX)
             }
         } else if to != ERR && matches!(self.kind(n), Cond | SwitchExpr) {
             // One part is wrong. `javac` has compared those in front of it by then.
             let before = self.p.errors.len();
             self.fit_parts(n, to);
-            self.sort_errors(first, before, u32::MAX);
+            self.sort_errors(n, first, before, u32::MAX);
         }
         self.give_up(n, mark);
         self.bodies()
@@ -49,11 +49,32 @@ impl Checker<'_, '_> {
             _ => {}
         }
     }
-    /// Moves the errors from `before` on in front of those since `first` that stand behind them, up to `end`.
-    fn sort_errors(&mut self, first: usize, before: usize, end: u32) {
+    /// Where the value inside of `n` ends in which `at` is, if `n` ends at `end`.
+    fn part_end(&self, n: usize, at: u32, end: u32) -> u32 {
+        let places = |n: usize| (self.p.tree.before(n) + 1..=n).map(|i| self.pos(self.tok(i)));
+        match self.kind(n) {
+            Cond => {
+                let (_, a, b) = self.arms(n);
+                let start = places(b).min().unwrap_or(end);
+                if at < start { self.part_end(a, at, start) } else { self.part_end(b, at, end) }
+            }
+            SwitchExpr => {
+                let all = self.results(n);
+                match all.into_iter().rfind(|p| places(*p).any(|x| x <= at)) {
+                    Some(p) => self.part_end(p, at, places(p).max().unwrap_or(at) + 1),
+                    None => at + 1,
+                }
+            }
+            _ => end,
+        }
+    }
+    /// Moves the errors from `before` on in front of those since `first` that stand behind their part of `n`, up to
+    /// `end`.
+    fn sort_errors(&mut self, n: usize, first: usize, before: usize, end: u32) {
         for i in before..self.p.errors.len() {
             let at = self.p.errors[i].1;
-            let place = self.p.errors[first..i].iter().position(|e| e.1 > at && e.1 < end).map_or(i, |x| first + x);
+            let behind = self.part_end(n, at, u32::MAX);
+            let place = self.p.errors[first..i].iter().position(|e| e.1 >= behind && e.1 < end).map_or(i, |x| first + x);
             self.p.errors[place..=i].rotate_right(1)
         }
     }
@@ -77,7 +98,7 @@ impl Checker<'_, '_> {
     /// expression, and a conditional that is not about numbers, hand the question to their parts.
     pub fn fit(&mut self, n: usize, to: Ty) -> bool {
         let t = self.ty[n];
-        if t == ERR || to == ERR {
+        if t == ERR || to == ERR || t == T_VOID && self.kind(n) == Call && self.is_constructor_call(n) && !self.env.ctor {
             return true;
         }
         match self.kind(n) {
@@ -91,7 +112,7 @@ impl Checker<'_, '_> {
                 }
                 // `javac` compares each result when it comes to it, before it looks at the code after it.
                 let end = self.pos(self.p.toks.val(self.tok(self.p.tree.before_all(n) + 1)) as usize);
-                self.sort_errors(0, before, end);
+                self.sort_errors(n, 0, before, end);
                 self.ty[n] = to;
                 return ok;
             }
@@ -678,7 +699,7 @@ impl Checker<'_, '_> {
         let types = self.given(given);
         self.validate_given(given);
         self.order = Order::Same;
-        let mut held = held;
+        let (mut held, class) = (held, t);
         let mut t = self.create_class(n, t, &args, wrong, Given { diamond, ..types });
         let order = if body.is_none() { self.order } else { Order::Same };
         if let Some(b) = body
@@ -703,6 +724,11 @@ impl Checker<'_, '_> {
         }
         self.report(held, order);
         self.report_misfits();
+        if body.is_some() && t == ERR && class != ERR && !diamond {
+            // The body has its own errors, also if there is no such constructor.
+            self.sym[n] = NONE;
+            self.anonymous(n, class);
+        }
         t
     }
     /// Reports `new C<>` for a class without type parameters.
@@ -903,7 +929,7 @@ impl Checker<'_, '_> {
         self.p.tree.children(b, &mut body);
         let interface = self.has(above, FACE);
         if self.has(above, FIN) {
-            return self.error(E::FinalClass, self.type_place(self.p.tree.before(self.args_of(n))));
+            self.error(E::FinalClass, self.type_place(self.p.tree.before(self.args_of(n))));
         }
         if self.diamond(n) != NOWHERE
             && self
@@ -960,7 +986,11 @@ impl Checker<'_, '_> {
             c.inner_headers(id);
             // Its constructor passes everything on.
             let last = c.classes[id as usize].members.1 - 1;
-            if let Member::Method(m) = c.members[last] {
+            if let Member::Method(m) = c.members[last]
+                && made == NONE
+            {
+                c.methods[m as usize].checked = true
+            } else if let Member::Method(m) = c.members[last] {
                 let x = &c.methods[made as usize];
                 let (params, full, variable) = (x.params, x.full, x.flags & VARIABLE);
                 let x = &mut c.methods[m as usize];
