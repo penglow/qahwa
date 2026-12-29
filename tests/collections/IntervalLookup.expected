@@ -1,0 +1,28 @@
+javac: ok
+exit: 0
+stdout: 874 bytes
+booked lecture 9..11
+booked lab 13..15
+booked meeting 15..16
+refuse lunch overlaps lab [13,15)
+booked seminar 16..18
+calendar {9=lecture [9,11), 13=lab [13,15), 15=meeting [15,16), 16=seminar [16,18)}
+8 before calendar
+9 in lecture
+10 in lecture
+11 free after lecture
+12 free after lecture
+14 in lab
+15 in meeting
+16 in seminar
+17 in seminar
+18 free after seminar
+20 free after seminar
+first 9=lecture [9,11) last 16=seminar [16,18)
+before 16 15=meeting [15,16) cover 16 16=seminar [16,18)
+from 13 {13=lab [13,15), 15=meeting [15,16), 16=seminar [16,18)} until 16 {9=lecture [9,11), 13=lab [13,15), 15=meeting [15,16)}
+booked early 7..8
+final {7=early [7,8), 9=lecture [9,11), 13=lab [13,15), 15=meeting [15,16), 16=seminar [16,18)} size 5
+after cancel {7=early [7,8), 13=lab [13,15), 15=meeting [15,16), 16=seminar [16,18)} at 10 free after early
+bad interval bad interval
+stderr: 0 bytes

@@ -1,0 +1,26 @@
+javac: ok
+exit: 0
+stdout: 739 bytes
+[a, b, d, e] first a last e
+middle [a, b, d, e, c]
+addFirst existing [c, a, b, d, e]
+addLast existing [c, a, d, e, b]
+removeFirst c [a, d, e, b]
+removeLast b [a, d, e]
+first a last e
+[four, three, two, one] first four last one
+numbers after reversed ends [five, one, two, three, four, zero]
+reversed now [zero, four, three, two, one, five]
+reversed removeFirst zero [five, one, two, three, four]
+reversed removeLast five [one, two, three, four]
+reversed add true [one, two, three, four, middle]
+alias p r [r, q, p]
+[r, q, p]
+after reversed remove q [p, r]
+after reversed add q [p, r, q]
+[1, 2, 4, 5, 3] [3, 5, 4, 2, 1] 1 3
+single single true
+getFirst NoSuchElementException
+getLast NoSuchElementException
+removeLast NoSuchElementException
+stderr: 0 bytes

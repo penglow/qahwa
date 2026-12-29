@@ -1,0 +1,24 @@
+javac: ok
+exit: 0
+stdout: 787 bytes
+map {10=v10, 20=v20, 30=v30, 40=v40, 50=v50}
+first 10=v10 10 v10
+last 50=v50 50 v50
+first setValue refused {10=v10, 20=v20, 30=v30, 40=v40, 50=v50}
+last setValue refused {10=v10, 20=v20, 30=v30, 40=v40, 50=v50}
+floor 30=v30 ceiling 40=v40 higher 40=v40 lower 20=v20
+nulls null null null null
+floor setValue refused
+ceiling setValue refused
+set entry 10=v10 v10 {10=edited, 20=v20, 30=v30, 40=v40, 50=v50}
+after second set {10=edited again, 20=v20, 30=v30, 40=v40, 50=v50}
+equals true true true false
+pollFirst 10=edited again map {20=v20, 30=v30, 40=v40, 50=v50}
+polled setValue refused 10=edited again
+pollLast 50=v50 map {20=v20, 30=v30, 40=v40}
+polled last setValue refused 50=v50
+single first 1=one last 1=one
+after polls 1=one null null
+empty entries null null
+poll empty null null
+stderr: 0 bytes

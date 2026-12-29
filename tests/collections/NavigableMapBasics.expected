@@ -1,0 +1,35 @@
+javac: ok
+exit: 0
+stdout: 1284 bytes
+{10=v10, 20=v20, 30=v30, 40=v40, 50=v50, 60=v60} 6 natural
+first 10 last 60 10=v10 60=v60
+lower 30 20 20=v20
+floor 30 30 30=v30
+floor 35 30 30=v30
+ceiling 30 30 30=v30
+ceiling 35 40 40=v40
+higher 30 40 40=v40
+missing null null null null
+old views {10=v10, 20=v20, 30=v30} {40=v40, 50=v50, 60=v60} {20=v20, 30=v30, 40=v40}
+closed open {20=v20, 30=v30, 40=v40}
+open closed {30=v30, 40=v40, 50=v50}
+open open {30=v30, 40=v40}
+closed closed {20=v20, 30=v30, 40=v40, 50=v50}
+head true {10=v10, 20=v20, 30=v30} head false {10=v10, 20=v20}
+tail true {30=v30, 40=v40, 50=v50, 60=v60} tail false {40=v40, 50=v50, 60=v60}
+contains endpoints false true
+descending {60=v60, 50=v50, 40=v40, 30=v30, 20=v20, 10=v10} first 60 last 10
+40 30 30 20
+{60=v60, 50=v50, 40=v40} {30=v30, 20=v20, 10=v10} {50=v50, 40=v40, 30=v30}
+descKeys [60, 50, 40, 30, 20, 10] 60 10
+navKeys [10, 20, 30, 40, 50, 60] 10 60 {20=v20, 30=v30, 40=v40, 50=v50}
+reversed {50=v50, 40=v40, 30=v30, 20=v20} 50=v50 20=v20
+seq views [20, 30, 40, 50] [v20, v30, v40, v50] [20=v20, 30=v30, 40=v40, 50=v50]
+putFirst refused
+putLast refused
+put via reversed null {20=v20, 30=v30, 40=v40, 50=v50, 70=v70}
+poll via reversed 70=v70 20=v20 {30=v30, 40=v40, 50=v50}
+empty null null null null
+empty nav null null null null
+entry 30=v30 30 v30
+stderr: 0 bytes

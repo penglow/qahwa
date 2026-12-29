@@ -1,0 +1,18 @@
+javac: ok
+exit: 0
+stdout: 439 bytes
+(a + b) * [c - d] ok search ( -1 empty true
+{[()]} ok search ( -1 empty true
+([)] bad at 2 char ) stack [(, []
+((hello) unclosed [(] top ( size 1
+no brackets here ok search ( -1 empty true
+] bad at 0 char ] stack []
+ ok search ( -1 empty true
+a(b[c]{d}e)f ok search ( -1 empty true
+open [(, [, {]
+closed { left [(, [] more? true
+closed [ left [(] more? true
+closed ( left [] more? false
+search after empty -1
+pop empty EmptyStackException
+stderr: 0 bytes

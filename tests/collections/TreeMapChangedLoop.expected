@@ -1,0 +1,20 @@
+javac: ok
+exit: 1
+stdout: 375 bytes
+start {10=v10, 20=v20, 30=v30, 40=v40, 50=v50, 60=v60} size 6
+first 10=v10 last 60=v60
+sub {20=v20, 30=v30, 40=v40}
+keys [10, 20, 30, 40, 50, 60]
+descending {60=v60, 50=v50, 40=v40, 30=v30, 20=v20, 10=v10}
+values [v10, v20, v30, v40, v50, v60]
+entries [10=v10, 20=v20, 30=v30, 40=v40, 50=v50, 60=v60]
+floor 35 30 ceiling 35 40
+visit 10=v10
+visit 20=v20
+removing 40 gives v40
+stderr: 347 bytes
+Exception in thread "main" java.util.ConcurrentModificationException
+	at java.base/java.util.TreeMap$PrivateEntryIterator.nextEntry(TreeMap.java:1522)
+	at java.base/java.util.TreeMap$EntryIterator.next(TreeMap.java:1558)
+	at java.base/java.util.TreeMap$EntryIterator.next(TreeMap.java:1553)
+	at TreeMapChangedLoop.main(TreeMapChangedLoop.java:21)

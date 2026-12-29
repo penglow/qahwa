@@ -1,0 +1,41 @@
+javac: ok
+exit: 0
+stdout: 1344 bytes
+start [a, b, a, c, a, b]
+removeFirstOccurrence a true [b, a, c, a, b]
+removeLastOccurrence b true [b, a, c, a]
+removeFirstOccurrence missing false [b, a, c, a]
+removeLastOccurrence missing false [b, a, c, a]
+removeFirstOccurrence null false [b, a, c, a]
+removeLastOccurrence null false [b, a, c, a]
+more b [b, b, a, c, a, b] true [b, a, c, a, b] true [b, a, c, a]
+removeFirst empty NoSuchElementException
+removeLast empty NoSuchElementException
+getFirst empty NoSuchElementException
+getLast empty NoSuchElementException
+remove empty NoSuchElementException
+element empty NoSuchElementException
+pop empty NoSuchElementException
+empty peek null null null null null null
+add null NullPointerException
+offer null NullPointerException
+addFirst null NullPointerException
+offerFirst null NullPointerException
+addLast null NullPointerException
+push null NullPointerException
+still empty []
+addAll true [1, 2, 3, 4, 5, 6, 2]
+containsAll true false
+retainAll true [2, 4, 6, 2]
+removeAll true [2, 6, 2]
+removeIf true [2, 2]
+reversed [40, 30, 20, 10] 40 10
+after reversed adds [50, 10, 20, 30, 40, 0] [0, 40, 30, 20, 10, 50]
+reversed remove 0 50 [10, 20, 30, 40]
+after reversed remove 20 [10, 30, 40] [40, 30, 10]
+after reversed add 25 [25, 10, 30, 40] [40, 30, 10, 25]
+loop 40 30 10 25 
+removeIf all true []
+single one true
+from collection [p, q] true [q]
+stderr: 0 bytes

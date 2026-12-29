@@ -1,0 +1,46 @@
+javac: ok
+exit: 0
+stdout: 1436 bytes
+true 0 [] []
+add true true [b, d]
+added [a, b, c, d, e] size 5
+get a e elementAt c
+first a last e
+indexOf c 2 indexOf z -1 indexOf c from 3 -1
+contains a true contains z false isEmpty false
+set c [a, b, C, d, e]
+after sets and insert [a, b, bb, C, D, e]
+remove index a [b, bb, C, D, e]
+remove object false true [b, C, D, e]
+after removeElementAt [b, D, e]
+iterator b D e now [b, e]
+foreach b,e,
+equals true true true [b, e]
+after add [b, e, extra] equals false
+numbers [10, 20, 30] get 20 30 size 3
+numbers changed [5, 10, 25, 35] indexOf 25 2
+after addElement [5, 10, 25, 35, 40] last 40
+after removes [25, 35] first 25
+removed all [] true 0
+first empty NoSuchElementException
+last empty NoSuchElementException
+get empty ArrayIndexOutOfBoundsException
+elementAt empty ArrayIndexOutOfBoundsException
+remove index empty ArrayIndexOutOfBoundsException
+removeElementAt empty ArrayIndexOutOfBoundsException
+set empty ArrayIndexOutOfBoundsException
+setElementAt empty ArrayIndexOutOfBoundsException
+insert empty ArrayIndexOutOfBoundsException
+-1 false
+indexOf null ok
+removeElementAt bad ArrayIndexOutOfBoundsException
+insertElementAt bad ArrayIndexOutOfBoundsException
+setElementAt bad ArrayIndexOutOfBoundsException
+set bad ArrayIndexOutOfBoundsException
+remove bad ArrayIndexOutOfBoundsException
+full still [x, y]
+clear 2 [x, y]
+after clear [] true 0
+empty last after clear NoSuchElementException
+first after clear NoSuchElementException
+stderr: 0 bytes

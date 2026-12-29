@@ -1,0 +1,27 @@
+javac: ok
+exit: 0
+stdout: 646 bytes
+true 0 []
+add true true true [a, b, c]
+element a a queue [a, b, c]
+remove a [b, c] poll b [c]
+contains true false remove object true false []
+addAll true [d, e, f, g]
+addAll empty false [d, e, f, g]
+containsAll true false
+removeAll true [d, f]
+retainAll false [d, f]
+removeIf true [d, f]
+[d, f] [d, f] 5 [d, f]
+forEach d f iterator d
+queue 2 d
+toString [d, f] equals self true stable hash true
+clear [] true 0
+empty remove NoSuchElementException
+empty element NoSuchElementException
+empty poll peek null null
+refused add IllegalStateException [held]
+refused addAll IllegalStateException
+refused remove NoSuchElementException
+refusing size 1 null
+stderr: 0 bytes

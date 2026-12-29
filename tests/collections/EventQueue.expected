@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 339 bytes
+initial queue [1:open door, 3:phone rings, 3:guest arrives, 5:close door, 7:lights off] size 5
+at 1 do open door
+at 3 do guest arrives
+at 3 do phone rings
+at 4 do greet guest
+at 5 do call back
+at 5 do close door
+at 7 do guest leaves
+at 7 do lights off
+at 7 do lock door
+served 9 remaining 0 peek null
+peek 1:c contains? false
+1:c 2:a 2:b 
+stderr: 0 bytes

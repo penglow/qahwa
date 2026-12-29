@@ -1,0 +1,32 @@
+javac: ok
+exit: 0
+stdout: 1283 bytes
+putFirst refused {10=ten, 20=twenty, 30=thirty}
+putLast refused {10=ten, 20=twenty, 30=thirty}
+first 10=ten last 30=thirty
+seq keys [10, 20, 30] values [ten, twenty, thirty] entries [10=ten, 20=twenty, 30=thirty]
+[10, 20, 30] [ten, twenty, thirty] [10=ten, 20=twenty, 30=thirty]
+reversed {30=thirty, 20=twenty, 10=ten} first 30=thirty last 10=ten
+reversed keys [30, 20, 10] values [thirty, twenty, ten] entries [30=thirty, 20=twenty, 10=ten]
+reversed poll 30=thirty 10=ten {20=twenty}
+after reversed puts {20=twenty, 25=twenty five, 35=thirty five} reversed {35=thirty five, 25=twenty five, 20=twenty}
+reversed remove twenty five {20=twenty, 35=thirty five}
+reversed get thirty five 35 20
+reversed head {35=thirty five} tail {20=twenty}
+reversed sub {35=thirty five, 20=twenty}
+reversed again {20=twenty, 35=thirty five} 20=twenty
+descendingMap {35=thirty five, 20=twenty} true
+descendingKeySet [35, 20] [20, 35]
+first entry is immutable
+last entry is immutable
+entry set edit twenty {20=edited, 35=thirty five}
+reversed entry 35=thirty five thirty five {20=edited, 35=back}
+values addFirst refused
+values addLast refused
+values reversed [back, edited]
+after values ends {}
+keySet addFirst refused
+after sequenced entry edit {40=start}
+single 5=five null null
+empty reversed {} null
+stderr: 0 bytes

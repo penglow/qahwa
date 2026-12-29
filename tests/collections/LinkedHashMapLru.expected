@@ -1,0 +1,35 @@
+javac: ok
+exit: 0
+stdout: 835 bytes
+check eldest a=1 size 1
+check eldest a=1 size 2
+check eldest a=1 size 3
+cache {a=1, b=2, c=3}
+touched a {b=2, c=3, a=1}
+check eldest b=2 size 4
+after d {c=3, a=1, d=4}
+after c {a=1, d=4, c=30}
+check eldest a=1 size 4
+after e {d=4, c=30, e=5}
+size 3 keys [d, c, e]
+evict x=1
+evict y=2
+rec {z=3, w=4} evicted 2
+evict z=3
+rec after touch {w=4, v=5} evicted 3
+check eldest only=1 size 1
+zero {} 0 true
+check eldest next=2 size 1
+zero next {} 0
+check eldest k1=1 size 1
+check eldest k1=1 size 2
+check eldest k1=1 size 3
+check eldest k1=1 size 4
+check eldest k1=1 size 5
+big {k1=1, k2=2, k3=3, k4=4, k5=5}
+check eldest k1=1 size 5
+big after remove {k1=1, k3=3, k4=4, k5=5, k6=6}
+copy {k1=1, k3=3, k4=4, k5=5, k6=6, extra=99} big {k1=1, k3=3, k4=4, k5=5, k6=6}
+not access ordered {p=1, q=2, r=3}
+not access ordered again {p=1, q=2, r=3, s=4}
+stderr: 0 bytes

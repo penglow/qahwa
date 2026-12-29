@@ -1,0 +1,34 @@
+javac: ok
+exit: 0
+stdout: 965 bytes
+lifo [b, c] 2 false b b
+lifo add true [a, b, c] deque [a, b, c]
+lifo offer true [z, a, b, c]
+lifo poll z [a, b, c] peek a
+lifo remove a [b, c]
+lifo order b c  [b, c]
+lifo remove object true [c]
+empty lifo [] null null
+empty lifo remove NoSuchElementException
+empty lifo element NoSuchElementException
+lifo addAll true [x, y, x, c] deque [x, y, x, c]
+lifo clear [] true 0
+from map [] backing {} true
+add true true false [one, two] {one=true, two=true}
+contains true false 2 false
+next one
+after iterator remove [two] {two=true}
+remove true false [] {}
+array 2 a true
+equals true 195
+cleared [] true
+nonempty map IllegalArgumentException
+null map NullPointerException
+seq set [a, b, c] backing {a=true, b=true, c=true} a c
+seq reversed [c, b, a] c
+after reversed addFirst [a, b, c, z] backing {a=true, b=true, c=true, z=true}
+removeFirst a removeLast z [b, c]
+remove true false [c] {c=true}
+nonempty seq map IllegalArgumentException
+null seq map NullPointerException
+stderr: 0 bytes

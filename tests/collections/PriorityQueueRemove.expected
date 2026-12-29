@@ -1,0 +1,32 @@
+javac: ok
+exit: 0
+stdout: 986 bytes
+start [1, 1, 4, 2, 3, 5, 5, 5] peek 1
+remove 5 true [1, 1, 4, 2, 3, 5, 5]
+remove 5 again true [1, 1, 4, 2, 3, 5]
+remove 5 third true [1, 1, 4, 2, 3]
+remove 5 absent false [1, 1, 4, 2, 3]
+remove 99 absent false [1, 1, 4, 2, 3]
+remove null false [1, 1, 4, 2, 3]
+contains 5 false contains 4 true contains null false
+drained [1, 1, 2, 3, 4, 5, 5, 5]
+1 1 2 3 4 5 5 5 size 0
+single remove 7 true null null
+empty remove NoSuchElementException
+empty element NoSuchElementException
+offer null NullPointerException
+add null NullPointerException
+empty poll peek null null
+after iterator removes [2, 3, 4, 5, 5, 5] 6
+after one iterator remove [1, 2, 4, 5, 3, 5, 5] 7
+removeIf even true [1, 1, 3, 5, 5, 5]
+removeAll true [3]
+retainAll true [1, 1, 2, 3]
+clear 4 [1, 1, 2, 3]
+after clear true false false
+strings [a, a, b, c, b] remove b true [a, a, b, c]
+strings remove b true [a, a, c] false [a, a, c]
+strings remove z false [a, a, c]
+peek poll 2 2 null null
+element on empty NoSuchElementException
+stderr: 0 bytes

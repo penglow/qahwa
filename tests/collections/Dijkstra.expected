@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 305 bytes
+graph {A={B=4, C=2}, B={C=1, D=5}, C={D=8, E=10}, D={E=2, F=6}, E={F=3}, F={}}
+best {A=0, B=4, C=2, D=9, E=11, F=14}
+from {B=A, C=A, D=B, E=D, F=E}
+A cost 0 path A
+B cost 4 path A->B
+C cost 2 path A->C
+D cost 9 path A->B->D
+E cost 11 path A->B->D->E
+F cost 14 path A->B->D->E->F
+unreachable -1 queue true
+stderr: 0 bytes

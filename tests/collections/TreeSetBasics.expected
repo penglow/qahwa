@@ -1,0 +1,28 @@
+javac: ok
+exit: 0
+stdout: 711 bytes
+[apple, banana, fig, pear] 4 false
+true false true false
+first apple last fig comparator natural
+head [apple, banana] tail [fig] sub [banana]
+[apple, banana, fig] true false
+true [apple, banana, date, fig, kiwi]
+true [apple, fig, kiwi]
+true [apple, kiwi]
+true [apple, kiwi]
+after iterator [apple]
+[apple] [apple] [apple, null, null, null, null] [apple]
+true true 96567364 96567364 [apple, fig, pear]
+false false
+custom [c, b, a] custom c a
+from sorted [z, y, x] custom
+copied [apple, fig, pear] clone [apple, extra, fig, pear] 3 4
+cleared [] true [apple, fig, pear]
+apple,fig,pear,
+[apple, fig, pear] 3
+from collection [a, m, z] [a, m, z]
+ends x z [z, y, x]
+remove ends x z [y]
+addFirst refused
+addLast refused
+stderr: 0 bytes

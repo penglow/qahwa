@@ -1,0 +1,44 @@
+javac: ok
+exit: 0
+stdout: 2683 bytes
+get null NullPointerException null
+put null NullPointerException null
+containsKey null NullPointerException null
+remove null NullPointerException null
+floorKey null NullPointerException Cannot invoke "java.lang.Comparable.compareTo(Object)" because "k1" is null
+headMap null NullPointerException Cannot invoke "java.lang.Comparable.compareTo(Object)" because "k1" is null
+tailMap null NullPointerException Cannot invoke "java.lang.Comparable.compareTo(Object)" because "k1" is null
+subMap null NullPointerException Cannot invoke "java.lang.Comparable.compareTo(Object)" because "k1" is null
+getOrDefault null NullPointerException null
+putIfAbsent null NullPointerException null
+compute null NullPointerException null
+merge null NullPointerException null
+put object ClassCastException class java.lang.Object cannot be cast to class java.lang.Comparable (java.lang.Object and java.lang.Comparable are in module java.base of loader 'bootstrap')
+put mixture ClassCastException class java.lang.String cannot be cast to class java.lang.Integer (java.lang.String and java.lang.Integer are in module java.base of loader 'bootstrap')
+get object empty ClassCastException class java.lang.Object cannot be cast to class java.lang.Comparable (java.lang.Object and java.lang.Comparable are in module java.base of loader 'bootstrap')
+get string ClassCastException class java.lang.Integer cannot be cast to class java.lang.String (java.lang.Integer and java.lang.String are in module java.base of loader 'bootstrap')
+containsKey string ClassCastException class java.lang.Integer cannot be cast to class java.lang.String (java.lang.Integer and java.lang.String are in module java.base of loader 'bootstrap')
+remove string ClassCastException class java.lang.Integer cannot be cast to class java.lang.String (java.lang.Integer and java.lang.String are in module java.base of loader 'bootstrap')
+subMap reversed IllegalArgumentException fromKey > toKey
+subMap same exclusive ok
+subMap same half ok
+{10=ten}
+subMap same inclusive ok
+range sub outside IllegalArgumentException fromKey out of range
+range head outside IllegalArgumentException toKey out of range
+range tail outside IllegalArgumentException fromKey out of range
+range put outside IllegalArgumentException key out of range
+10=ten {20=twenty}
+range poll ok
+empty firstKey NoSuchElementException null
+empty lastKey NoSuchElementException null
+empty entries null null null null
+empty lookups null null null null
+empty entries lookups null null null null
+empty firstEntry null null
+nullsFirst {null=null, 1=one, 2=two} null null=null 1 null
+null get null true null {1=one, 2=two}
+byLength {a=1, cc=2, bbb=3} custom
+2 22
+byLength equal compare ok
+stderr: 0 bytes

@@ -1,0 +1,31 @@
+javac: ok
+exit: 0
+stdout: 1629 bytes
+head {10=v10, 20=v20, 30=v30} in {10=v10, 20=v20, 30=v30, 40=v40}
+tail {40=v40, 50=v50, 60=v60, 70=v70} out {50=v50, 60=v60, 70=v70}
+sub {20=v20, 30=v30, 40=v40, 50=v50} open {30=v30, 40=v40, 50=v50, 60=v60} both {20=v20, 30=v30, 40=v40, 50=v50, 60=v60}
+endpoint contains false true true false
+sub endpoints true false false true
+sub first last 20 50 30 60
+views of views {30=v30, 40=v40, 50=v50} {20=v20, 30=v30, 40=v40, 50=v50} {30=v30, 40=v40}
+desc head {70=v70, 60=v60, 50=v50} {30=v30, 20=v20, 10=v10}
+desc sub {60=v60, 50=v50, 40=v40, 30=v30}
+sub desc {50=v50, 40=v40, 30=v30, 20=v20} {50=v50, 40=v40}
+empty view {} true {}
+descendingMap {70=v70, 60=v60, 50=v50, 40=v40, 30=v30, 20=v20, 10=v10} [70, 60, 50, 40, 30, 20, 10]
+keys [10, 20, 30, 40, 50, 60, 70] navKeys [10, 20, 30, 40, 50, 60, 70] values [v10, v20, v30, v40, v50, v60, v70]
+entrySet [10=v10, 20=v20, 30=v30, 40=v40, 50=v50, 60=v60, 70=v70]
+after sub puts {10=v10, 20=v20, 30=changed, 40=v40, 50=added, 60=v60, 70=v70} sub {20=v20, 30=changed, 40=v40, 50=added}
+entry setValue v20 {10=v10, 20=edited, 30=changed, 40=v40, 50=added, 60=v60, 70=v70}
+keys remove true {10=v10, 20=edited, 30=changed, 50=added, 60=v60, 70=v70}
+sub remove edited {10=v10, 30=changed, 50=added, 60=v60, 70=v70} head {10=v10, 30=changed}
+after sub clear {10=v10, 60=v60, 70=v70} sub {} head {10=v10} tail {60=v60, 70=v70}
+sub put outside IllegalArgumentException
+head put outside IllegalArgumentException
+get outside null null
+floor outside null null
+descending set [10, 60, 70]
+navigable view [10, 60] [10] [60, 70]
+after navKeys removeIf {10=v10}
+after clear views {} {} {} {} [] []
+stderr: 0 bytes

@@ -1,0 +1,30 @@
+javac: ok
+exit: 0
+stdout: 589 bytes
+{a=1, b=2, c=3, d=4} 4 false
+1 9 true true
+a=1 d=4
+updated {a=15, b=20, d=5, e=10, f=6}
+a=15 b=20 d=5 e=10 f=6 
+[a, b, d, e, f] [15, 20, 5, 10, 6] [a=15, b=20, d=5, e=10, f=6]
+reversed {f=6, e=10, d=5, b=20, a=15} f=6 a=15
+poll first f=6 last a=15 {b=20, d=5, e=10}
+removed g 7 {b=21, d=6, e=11}
+before clear {b=21, d=6, e=11} [b, d, e] [21, 6, 11] [b=21, d=6, e=11]
+true 327 327
+true 0 {} null
+[a, b, c] 3 false true
+a c [c, b, a]
+a c [b]
+true true [b, d, a]
+[d, a] true [a]
+[a] [a] [a]
+a false
+true [a, g]
+[g, a] g a
+a,g,
+true 200 [a, g]
+[a, g]
+2 true
+empty first NoSuchElementException
+stderr: 0 bytes

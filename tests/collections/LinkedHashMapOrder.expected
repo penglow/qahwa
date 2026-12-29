@@ -1,0 +1,35 @@
+javac: ok
+exit: 0
+stdout: 1003 bytes
+{a=1, b=2, c=3}
+after get a {b=2, c=3, a=1}
+after put b {c=3, a=1, b=20}
+after get missing {c=3, a=1, b=20}
+after put a {c=3, b=20, a=10}
+after putIfAbsent c {b=20, a=10, c=3}
+after computeIfPresent b {a=10, c=3, b=21}
+after compute c {a=10, b=21, c=4}
+first a=10 last c=4
+putFirst a {a=5, b=21, c=4}
+putLast c {a=5, b=21, c=7}
+putFirst new {new=0, a=5, b=21, c=7}
+putLast end {new=0, a=5, b=21, c=7, end=9}
+p=1 {q=2, r=3}
+r=3 {q=2}
+q=2 null null {}
+null null
+one=1 three=3
+[one, two, three] [1, 2, 3] [one=1, two=2, three=3]
+{three=3, two=2, one=1}
+plain after reversed put {one=1, two=2, three=3, zero=0}
+plain after reversed remove {one=1, two=2, zero=0}
+rev {zero=0, two=2, one=1} first zero=0 last one=1
+zero=0 {one=1, two=2}
+after reversed ends {back=99, one=1, two=2, front=-1}
+[back, one, two, front] [99, 1, 2, -1] [back=99, one=1, two=2, front=-1]
+values addFirst refused
+values addLast refused
+reversed values [-1, 2, 1, 99]
+after value ends {one=1, two=2}
+insertion order {x=1, y=2} x=1 y=2
+stderr: 0 bytes

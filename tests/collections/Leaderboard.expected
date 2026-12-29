@@ -1,0 +1,23 @@
+javac: ok
+exit: 0
+stdout: 596 bytes
+scores {anna=40, ben=70, cara=55, dan=70, eve=25, fay=55}
+1. ben 70
+2. dan 70
+3. cara 55
+4. fay 55
+5. anna 40
+6. eve 25
+top 70=[ben, dan] floor 55 55=[cara, fay] ceiling 55 55=[cara, fay]
+after changes {anna=65, ben=55, cara=55, dan=70, fay=55} {55=[ben, cara, fay], 65=[anna], 70=[dan]}
+1. dan 70
+2. anna 65
+3. ben 55
+4. cara 55
+5. fay 55
+top 70=[dan] floor 55 55=[ben, cara, fay] ceiling 55 55=[ben, cara, fay]
+players [anna, ben, cara, dan, fay] 5
+top score 70 lowest 55
+has 65? true contains cara? true
+after clearing below 60 {65=[anna], 70=[dan]} {anna=65, ben=55, cara=55, dan=70, fay=55}
+stderr: 0 bytes

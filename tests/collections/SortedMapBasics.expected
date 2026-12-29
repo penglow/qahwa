@@ -1,0 +1,30 @@
+javac: ok
+exit: 0
+stdout: 1101 bytes
+{apple=10, fig=2, kiwi=4, pear=3} 4 false
+2 null 9 true true
+apple pear natural
+{apple=10, fig=2} {apple=10} {fig=2, kiwi=4, pear=3}
+[apple, fig, kiwi, pear] [10, 2, 4, 3] [apple=10, fig=2, kiwi=4, pear=3]
+2 null {apple=10, fig=2, kiwi=4, lime=5, pear=3}
+2 null true false {apple=11, fig=20, kiwi=4, lime=5, pear=3}
+true 4 {apple=11, lime=5, pear=3}
+5 11 {apple=11, lime=5, melon=5, pear=3}
+15 null {apple=11, lime=5, melon=15, pear=3}
+16 null {lime=5, melon=16, pear=3}
+21 7 {lime=5, melon=21, new=7, pear=3}
+lime=5;melon=21;new=7;pear=3;
+doubled {lime=10, melon=42, new=14, pear=6}
+descending {c=3, b=2, a=1} custom c a
+{c=3} {b=2, a=1} {c=3, b=2}
+copy {lime=10, melon=42, new=14, pear=6} true 110647558 110647558
+sorted copy {lime=10, melon=42, new=14, pear=6} 4
+seq lime=10 pear=6 {pear=6, new=14, melon=42, lime=10} [lime, melon, new, pear] [10, 42, 14, 6] [lime=10, melon=42, new=14, pear=6]
+poll lime=10 pear=6 {melon=42, new=14}
+putFirst refused
+putLast refused
+true 0 {} {} {} {}
+putAll {lime=10, melon=42, new=14, one=1, pear=6, two=2} [10, 42, 14, 1, 6, 2]
+cleared {} true [] []
+true false
+stderr: 0 bytes

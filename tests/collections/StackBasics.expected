@@ -1,0 +1,24 @@
+javac: ok
+exit: 0
+stdout: 586 bytes
+true [] 0 true
+push one two three
+stack [one, two, three] empty false size 3
+peek three [one, two, three]
+pop three [one, two] peek two
+search three -1 search one 2 search missing -1
+duplicate [one, two, one] search one 1 2
+popped 5 4 3 2 1  empty true
+iterator 10:3 20:2 30:1  [10, 20, 30]
+forEach 10,20,30,
+equals true true 4066 4066
+equals other true false
+contains true false first a last b
+empty pop EmptyStackException
+empty peek EmptyStackException
+empty search -1 true
+nulls [null, top] peek top search null 2
+pop top top pop null null []
+search null empty -1
+cleared [] true 0
+stderr: 0 bytes

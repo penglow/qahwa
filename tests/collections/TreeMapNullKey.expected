@@ -1,0 +1,24 @@
+javac: ok
+exit: 1
+stdout: 663 bytes
+map {20=twenty, 40=forty, 50=fifty, 60=sixty, 80=eighty} size 5
+get 40 forty get 30 null
+floor 45 40=forty ceiling 45 50=fifty
+lower 50 40 higher 50 60
+first 20=twenty last 80=eighty
+head {20=twenty, 40=forty, 50=fifty} tail {40=forty, 50=fifty, 60=sixty, 80=eighty}
+sub {20=twenty, 40=forty, 50=fifty}
+descending {80=eighty, 60=sixty, 50=fifty, 40=forty, 20=twenty}
+removed eighty now {20=twenty, 40=forty, 50=fifty, 60=sixty}
+after putIfAbsent {20=twenty, 30=thirty, 40=forty, 50=fifty, 60=sixty}
+containsKey 30 true
+values [twenty, thirty, forty, fifty, sixty] keys [20, 30, 40, 50, 60]
+replace 30 thirty THIRTY
+computeIfPresent forty!
+about to put a null key
+stderr: 279 bytes
+Exception in thread "main" java.lang.NullPointerException
+	at java.base/java.util.Objects.requireNonNull(Objects.java:220)
+	at java.base/java.util.TreeMap.put(TreeMap.java:843)
+	at java.base/java.util.TreeMap.put(TreeMap.java:568)
+	at TreeMapNullKey.main(TreeMapNullKey.java:28)

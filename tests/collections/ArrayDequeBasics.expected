@@ -1,0 +1,28 @@
+javac: ok
+exit: 0
+stdout: 702 bytes
+true 0 []
+true true [a, d, b, c]
+true true [front, a, d, b, c, back]
+peek front front back front front back
+remove front a d back
+after removes [b, c] size 2
+poll ends b c []
+pushed [z, x, y]
+pop z [x, y] peek x
+contains true false remove true false [y]
+after iterator []
+descending 5 4 3 2 1 
+[1, 2, 3, 4, 5] [1, 2, 3, 4, 5] 8 [1, 2, 3, 4, 5]
+copy [1, 2, 3, 4, 5] sized [1, 2, 3, 4, 5]
+equals self true copy false stable hash true
+toString [1, 2, 3, 4, 5] size 5
+clone [1, 2, 3, 4, 5, 99] original [1, 2, 3, 4, 5] 6 5
+first last 1 5 1 5
+one:3 two:3 three:5 
+removeIf true [three]
+cleared [] true 0 null null
+false false false
+empty contains false false false
+copy constructor order [a, b, c] a [b, c]
+stderr: 0 bytes

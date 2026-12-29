@@ -1,0 +1,56 @@
+javac: ok
+exit: 0
+stdout: 1890 bytes
+reverse map {3=three, 2=two, 1=one} custom
+reverse set [3, 2, 1] custom
+reverse queue [5, 4, 2, 1, 3] 5
+reverse drained 5 4 3 2 1 
+reverse of reverse [a, cc, bbb] custom
+unmodifiable sorted map {a=1, b=2, c=3, d=4} 4 false
+2 null 9 true true
+a d natural
+{a=1, b=2} {c=3, d=4} {b=2, c=3}
+[a, b, c, d] [1, 2, 3, 4] [a=1, b=2, c=3, d=4]
+backed {a=1, b=2, c=3, d=4, e=5} {d=4, e=5}
+sorted put UnsupportedOperationException
+sorted remove UnsupportedOperationException
+sorted clear UnsupportedOperationException
+sorted entry set UnsupportedOperationException
+sorted head put UnsupportedOperationException
+sorted head clear UnsupportedOperationException
+sorted unchanged {a=1, b=2, c=3, d=4, e=5}
+unmodifiable navigable map {a=1, b=2, c=3, d=4, e=5} natural
+a=1 e=5 b=2 c=3
+b c c d
+{e=5, d=4, c=3, b=2, a=1} [e, d, c, b, a] [a, b, c, d, e]
+{b=2, c=3} {a=1, b=2, c=3} {c=3, d=4, e=5}
+{e=5, d=4, c=3, b=2, a=1} [a, b, c, d, e] [1, 2, 3, 4, 5] [a=1, b=2, c=3, d=4, e=5]
+nav put UnsupportedOperationException
+nav putFirst UnsupportedOperationException
+nav remove UnsupportedOperationException
+nav clear UnsupportedOperationException
+nav poll UnsupportedOperationException
+nav reversed put UnsupportedOperationException
+nav sub put UnsupportedOperationException
+nav entry set UnsupportedOperationException
+empty sorted {} 0 true natural
+null false {} {} {}
+[] [] []
+empty sorted put UnsupportedOperationException
+empty sorted first NoSuchElementException
+empty sorted last NoSuchElementException
+empty equals true 0
+empty nav {} 0 true natural
+empty nav entries null null
+empty nav poll UnsupportedOperationException
+empty nav poll last UnsupportedOperationException
+null null null null
+{} [] [] {}
+{} {} {}
+empty nav put UnsupportedOperationException
+empty nav putFirst UnsupportedOperationException
+empty nav first NoSuchElementException
+empty nav equals true 0
+empty views equal true 0 0
+lists 5 {}
+stderr: 0 bytes

@@ -1,0 +1,20 @@
+javac: ok
+exit: 1
+stdout: 336 bytes
+empty true size 0 []
+stack [first, second, third] peek third
+search first 3 second 2 third 1
+search missing -1
+pop third left [first, second]
+pop second left [first]
+contains first true isEmpty false
+first element first last first
+foreach first 
+refilled [first, again, more] peek more
+drained [] empty true
+about to pop an empty stack
+stderr: 203 bytes
+Exception in thread "main" java.util.EmptyStackException
+	at java.base/java.util.Stack.peek(Stack.java:103)
+	at java.base/java.util.Stack.pop(Stack.java:85)
+	at StackPopEmpty.main(StackPopEmpty.java:27)

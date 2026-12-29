@@ -1,0 +1,29 @@
+javac: ok
+exit: 0
+stdout: 1011 bytes
+head [10, 20, 30] in [10, 20, 30, 40]
+tail [40, 50, 60, 70] out [50, 60, 70]
+sub [20, 30, 40, 50] open [30, 40, 50, 60] both [20, 30, 40, 50, 60]
+endpoints false true true false
+sub endpoints true false false true
+sub first last 20 50
+nested [30, 40, 50] [20, 30, 40, 50] [30, 40]
+descending [70, 60, 50, 40, 30, 20, 10] [50, 40, 30, 20]
+desc nested [70, 60, 50, 40] [30, 20]
+empty range [] [] [30]
+descendingIterator 70 60 50 40 30 20 10 
+after sub add [10, 20, 30, 40, 50, 60, 70] sub [20, 30, 40, 50]
+view remove true [10, 20, 30, 50, 60, 70]
+head remove true [10, 30, 50, 60, 70]
+tail add true [10, 30, 50, 60, 70, 90]
+after sub clear [10, 60, 70, 90] [] head [10] tail [60, 70, 90]
+sub add outside IllegalArgumentException
+head add outside IllegalArgumentException
+tail add outside IllegalArgumentException
+queries outside false false null null
+after desc changes [10, 45, 60, 90] desc [90, 60, 45, 10]
+desc lower 60 60 45 45
+desc poll 90 10 [45, 60]
+desc sub [60, 45] [60] [45]
+after clear [] [] [] [] []
+stderr: 0 bytes

@@ -1,0 +1,26 @@
+javac: ok
+exit: 0
+stdout: 1046 bytes
+offer 15: 15/20 15/10 => [10, 30, 15, 50, 40, 20]
+offer 60: 60/15 => [10, 30, 15, 50, 40, 20, 60]
+offer 5: 5/50 5/30 5/10 => [5, 10, 15, 30, 40, 20, 60, 50]
+poll: 5 10/15 50/10 30/40 50/30 => [10, 30, 15, 50, 40, 20, 60]
+poll: 10 30/15 60/15 60/20 => [15, 30, 20, 50, 40, 60]
+remove: true 60/30 => [15, 30, 20, 50, 60]
+offer 25: 25/20 => true | [10, 30, 20, 50, 40, 25]
+offer 1: 1/20 1/10 => true | [1, 30, 10, 50, 40, 20]
+poll: 30/20 40/20 => 10 | [20, 30, 40, 50]
+remove 50: 40/30 => true | [10, 30, 20, 40]
+remove 10: 30/20 40/20 => true | [20, 30, 40, 50]
+remove 35 absent: => false | [10, 30, 20, 50, 40]
+remove null: => false | [10, 30, 20, 50, 40]
+collection ctor keys: 40/60 10/30 20/10 10/40 50/10 20/30 50/20 => [K10, K20, K40, K50, K30, K60]
+keys poll: K10 20/40 60/20 50/30 60/30 => [K20, K30, K40, K50, K60]
+keys remove 40: true 60/20 => [K20, K30, K60, K50]
+sorted ctor: => [10, 20, 30, 40, 50]
+queue ctor: => [10, 30, 20, 50, 40]
+string offer: => [ccc]
+string offer: a/ccc => [a, ccc]
+string poll: => [ccc]
+string remove: => [ccc]
+stderr: 0 bytes

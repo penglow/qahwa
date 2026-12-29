@@ -1,0 +1,34 @@
+javac: ok
+exit: 0
+stdout: 921 bytes
+true 0 [] natural
+true true true true [10, 30, 20, 40]
+peek 10 size 4 contains true false
+remove 10 poll 20 peek 30 [30, 40]
+iteration 30 40 toString [30, 40]
+seen [30, 40]
+remove object true false [30]
+sized [1, 3, 7, 9, 5] peek 1
+max [9, 5, 7, 1, 3] comparator custom peek 9
+manual [8, 6, 4, 2] 8
+drained 9 7 5 3 1  empty true
+strings [apple, banana, fig, pear] apple 4
+natural comparator natural
+from collection [1, 2, 3, 4, 7, 9]
+from queue [1, 2, 3, 4, 7, 9] false
+from empty queue [] custom
+max copy empty []
+from sorted [8, 6, 4, 2] custom 8
+[1, 2, 3, 4, 7, 9] [1, 2, 3, 4, 7, 9]
+wide 10 [1, 2, 3, 4, 7, 9, null, null, null, null]
+made [1, 2, 3, 4, 7, 9]
+containsAll true false
+addAll true [a, bb, aa, dd, e, dddd, ccc]
+removeAll true [a, ccc, e, dddd, dd]
+retainAll true [a, ccc, e, dddd]
+removeIf true [a, e]
+a|e|
+peek a poll a [e]
+cleared [] true 0 null null
+self equals true copy equals false stable hash true
+stderr: 0 bytes

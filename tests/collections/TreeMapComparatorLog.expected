@@ -1,0 +1,40 @@
+javac: ok
+exit: 0
+stdout: 1347 bytes
+get 40: 40/50 40/30 40/40 => 40
+get 45: 45/50 45/30 45/40 => null
+get 10: 10/50 10/30 10/20 => null
+containsKey 60: 60/50 60/70 60/60 => true
+containsValue 60: => true
+firstKey: => 20
+floorKey 45: 45/50 45/30 45/40 => 40
+floorEntry 45: 45/50 45/30 45/40 => 40=40
+ceilingKey 45: 45/50 45/30 45/40 => 50
+ceilingEntry 45: 45/50 45/30 45/40 => 50=50
+lowerKey 40: 40/50 40/30 40/40 => 30
+lowerEntry 40: 40/50 40/30 40/40 => 30=30
+higherKey 40: 40/50 40/30 40/40 => 50
+higherEntry 40: 40/50 40/30 40/40 => 50=50
+headMap 50: 50/50 => {20=20, 30=30, 40=40}
+tailMap 50: 50/50 => {50=50, 60=60, 70=70, 80=80}
+subMap 30 70: 30/70 => {30=30, 40=40, 50=50, 60=60}
+descending head: 50/50 => {80=80, 70=70, 60=60}
+put 35: 35/50 35/30 35/40 => null
+put 40: 40/50 40/30 40/40 => 40
+put new into empty: 1/1 => null
+putIfAbsent 35: 35/50 35/30 35/40 => null
+putIfAbsent 40: 40/50 40/30 40/40 => 40
+remove 40: 40/50 40/30 40/40 => 40
+remove 45: 45/50 45/30 45/40 => null
+remove 50: 50/50 => 50
+replace 40: 40/50 40/30 40/40 => 40
+replace 45: 45/50 45/30 45/40 => null
+computeIfAbsent 40: 40/50 40/30 40/40 => 40
+computeIfAbsent 35: 35/50 35/30 35/40 => 35
+compute 45: 45/50 45/30 45/40 => 1
+merge 40: 40/50 40/30 40/40 => 41
+merge 45: 45/50 45/30 45/40 => 1
+getOrDefault 45: 45/50 45/30 45/40 45/50 45/30 45/40 => 7
+putAll: => 7
+putAll natural: 1/1 2/1 => {1=1, 2=2}
+stderr: 0 bytes

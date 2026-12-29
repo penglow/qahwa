@@ -1,0 +1,30 @@
+javac: ok
+exit: 0
+stdout: 855 bytes
+[10, 20, 30, 40] first 10 last 40
+addFirst refused [10, 20, 30, 40]
+addLast refused [10, 20, 30, 40]
+removeFirst 10 [20, 30, 40]
+removeLast 40 [20, 30]
+now first last 20 30
+reversed [dan, cara, ben, anna] dan anna
+names after reversed changes [ben, cara, dan, zoe]
+reversed again [zoe, dan, cara, ben]
+reversed removeFirst zoe [ben, cara, dan]
+reversed removeLast ben [cara, dan]
+reversed addFirst refused
+reversed poll dan cara []
+desc [200, 100] rev [200, 100] true
+desc first last 200 100
+rev removeFirst 200 [100]
+after rev add [100, 150] [150, 100]
+loop over reversed [150, 100]
+numbers [50, 100, 150, 250] reversed [250, 150, 100, 50]
+after ends [100, 150]
+one 7 7 7 true
+empty getFirst NoSuchElementException
+empty getLast NoSuchElementException
+empty removeFirst NoSuchElementException
+empty removeLast NoSuchElementException
+empty reversed [] []
+stderr: 0 bytes

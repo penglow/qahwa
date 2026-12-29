@@ -1,0 +1,28 @@
+javac: ok
+exit: 0
+stdout: 840 bytes
+[10, 20, 30, 40, 50, 60] 6 false natural
+first last 10 60
+lower 30 20 floor 30 30 floor 35 30
+ceiling 30 30 ceiling 35 40 higher 30 40
+missing null null null null
+contains true false true [10, 20, 25, 30, 40, 50, 60]
+range views [10, 20, 25] [30, 40, 50, 60] [20, 25, 30, 40]
+inclusive [10, 20, 25, 30] [40, 50, 60] [25, 30, 40, 50]
+descending [60, 50, 40, 30, 25, 20, 10]
+descendingIterator first 60
+poll 10 60 [20, 25, 30, 40, 50]
+lower 25 20 higher 25 30 floor 25 25 ceiling 25 25
+desc first last 50 20
+desc nav 50 40 40 30
+desc poll 50 20 [25, 30, 40]
+desc set [25, 30, 40] 25
+byLength [a, cc, bbb] custom a cc
+byLength ceiling cc higher bbb a bbb
+byLength equals add false [a, cc, bbb] 3
+empty polls null null
+empty nav null null null null
+empty first NoSuchElementException
+empty last NoSuchElementException
+descending empty [] false
+stderr: 0 bytes

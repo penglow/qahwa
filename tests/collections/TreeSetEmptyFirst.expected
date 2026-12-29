@@ -1,0 +1,26 @@
+javac: ok
+exit: 1
+stdout: 417 bytes
+set [10, 20, 30] size 3 empty false
+comparator natural
+first 10 last 30
+floor 25 20 ceiling 25 30
+head [10] tail [20, 30] sub [10, 20]
+descending [30, 20, 10]
+poll first 10
+poll last 30
+poll last again 20
+now [] empty true empty poll null
+lower null higher null
+floor null ceiling null
+head [] tail [] sub []
+contains false add true
+after add [5] remove true []
+descending [] reversed []
+about to call first on empty
+stderr: 284 bytes
+Exception in thread "main" java.util.NoSuchElementException
+	at java.base/java.util.TreeMap.key(TreeMap.java:1638)
+	at java.base/java.util.TreeMap.firstKey(TreeMap.java:303)
+	at java.base/java.util.TreeSet.first(TreeSet.java:397)
+	at TreeSetEmptyFirst.main(TreeSetEmptyFirst.java:28)

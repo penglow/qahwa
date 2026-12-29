@@ -1,0 +1,28 @@
+javac: ok
+exit: 0
+stdout: 668 bytes
+true 0 {}
+{b=20, a=1, c=3, d=null} 4 20 null 9 null
+true false true true false
+3 null true false true {d=null}
+{d=null, x=7, y=8} [d, x, y] [null, 7, 8] [d=null, x=7, y=8]
+7 null {d=null, x=7, y=8, z=9}
+7 null true false {d=null, x=11, y=12, z=9}
+1 11 {d=null, x=11, y=12, z=9, k=1}
+11 null {d=null, x=11, y=12, z=9, k=11}
+22 null {d=null, x=11, y=12, k=22}
+25 4 {d=null, x=11, y=12, k=25, new=4}
+d:null x:11 y:12 k:25 new:4 
+{d=0, x=111, y=112, k=125, new=104}
+{d=0, x=111, y=112, k=125, new=104} true 109154 109154
+1 1
+{s=1} {t=2}
+{n=1, m=2} {n=1, m=2}
+true false 6 5
+true 0 {} false
+d=0 0 -1
+{x=111, y=112, k=125, new=104}
+true true 109054
+false 109054 109151
+true
+stderr: 0 bytes

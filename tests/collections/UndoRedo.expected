@@ -1,0 +1,25 @@
+javac: ok
+exit: 0
+stdout: 581 bytes
+nothing to undo
+nothing to redo
+type hello -> hello
+type  world -> hello world
+type ! -> hello world!
+undo stack [hello world, hello, ] redo stack []
+undo -> hello world
+undo -> hello
+after two undos text=hello undo=[] redo=[hello world, hello world!]
+redo -> hello world
+type  there -> hello world there
+after new typing text=hello world there undo=[hello world, hello, ] redo=[]
+undo -> hello world
+undo -> hello
+undo -> 
+at start text= undo empty=true
+redo -> hello
+redo -> hello world
+redo -> hello world there
+final hello world there sizes 3 0
+cleared [] [] hello world there
+stderr: 0 bytes

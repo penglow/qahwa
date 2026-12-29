@@ -1,0 +1,25 @@
+javac: ok
+exit: 0
+stdout: 473 bytes
+true 0 []
+true true true false
+[pear, apple, fig] 3 true false
+after iterator remove [pear, apple] 2
+true false [apple]
+3 [apple, kiwi, lime]
+3 [apple, kiwi, lime]
+5 [apple, kiwi, lime, null, null] null
+3 [apple, kiwi, lime]
+false true
+true [apple, kiwi, lime, melon]
+true [apple, kiwi, melon]
+true [apple, kiwi]
+true [apple]
+true true -1303326017 -1303326017
+false true [apple, banana]
+[s] [l] [z, a, m] [n, m]
+[z, a, m, extra] [z, a, m] 4 3
+true [] false
+z|a|m|
+true 328
+stderr: 0 bytes
