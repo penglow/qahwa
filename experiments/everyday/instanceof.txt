@@ -1,0 +1,112 @@
+if (o instanceof String t) t.length();
+if (o instanceof String t && t.length() > 0) { }
+if (o instanceof String t || t.length() > 0) { }
+if (!(o instanceof String t)) return; t.length();
+if (!(o instanceof String t)) { } t.length();
+if (!(o instanceof String t)) t.length();
+if (o instanceof String t) { } else t.length();
+if (!(o instanceof String t)) { } else t.length();
+if (!(o instanceof String t) || t.length() > 0) return; t.length();
+if (o instanceof String t && o instanceof Integer t) { }
+if (o instanceof String t || o instanceof Integer t) { }
+if (o instanceof String s) { }
+if (o instanceof String t) { } String t = "";
+if (!(o instanceof String t)) return; String t = "";
+while (!(o instanceof String t)) { o = "a"; } t.length();
+while (!(o instanceof String t)) { if (i > 3) break; } t.length();
+while (!(o instanceof String t)) { for (;;) break; } t.length();
+while (o instanceof String t) { t.length(); break; }
+do { o = "a"; } while (!(o instanceof String t)); t.length();
+do { if (i > 3) break; } while (!(o instanceof String t)); t.length();
+for (; !(o instanceof String t); ) { } t.length();
+for (; o instanceof String t; t.length()) { break; }
+for (boolean b = o instanceof String t; b; ) { t.length(); }
+int k = o instanceof String t ? t.length() : 0;
+int k = o instanceof String t ? 0 : t.length();
+int k = !(o instanceof String t) ? 0 : t.length();
+boolean b = o instanceof String t; t.length();
+boolean b = !(!(o instanceof String t)) && t.isEmpty();
+boolean b = (o instanceof String t) == true && t.isEmpty();
+boolean b = o instanceof String t & t.isEmpty();
+if (o instanceof final String t) t = "";
+if (o instanceof String t) t = "";
+if (o instanceof String t) { Runnable r = () -> t.length(); }
+if (o instanceof String t) { t = ""; Runnable r = () -> t.length(); }
+if (o instanceof String t) { Runnable r = () -> { int t = 1; }; }
+if (s instanceof String t) { }
+if (s instanceof Object t) { }
+if (s instanceof Integer t) { }
+if (n instanceof String t) { }
+if (n instanceof Number t) { }
+if (i instanceof Integer t) { }
+if (i instanceof int t) { }
+if (o instanceof int t) { }
+if (n instanceof int t) { }
+if (null instanceof String t) { }
+if (o instanceof java.util.List<String> t) { }
+if (o instanceof java.util.List<?> t) { t.size(); }
+if (o instanceof java.util.List t) { t.size(); }
+if (ls instanceof java.util.ArrayList<String> t) { t.add(""); }
+if (ls instanceof java.util.ArrayList<Integer> t) { }
+if (lw instanceof java.util.ArrayList<String> t) { }
+if (ls instanceof java.util.ArrayList t) { }
+if (ls instanceof java.util.ArrayList<String>) { }
+if (o instanceof String[] t) { t[0].length(); }
+if (o instanceof int[] t) { int q = t[0]; }
+if (o instanceof var t) { }
+if (o instanceof String _) { }
+if (o instanceof String t[]) { }
+if (o instanceof Nope t) { t.foo(); }
+if (o instanceof Nope t && t.x > 0) { }
+if (nope instanceof String t) { t.foo(); }
+if (o instanceof String t) t.foo();
+if (cs instanceof String t) { }
+if (cs instanceof Integer t) { }
+if (o instanceof String t && !t.isEmpty() && o instanceof Integer u && u > t.length()) { u.foo(); }
+String r = switch (i) { case 1 -> o instanceof String t ? t : ""; default -> "x"; };
+if (o instanceof (String t)) { }
+if (o instanceof @Deprecated String t) { }
+if (o instanceof final @Deprecated String t) { }
+if (o instanceof String t) { class L { int f() { return t.length(); } } }
+if (!(o instanceof String t)) throw new RuntimeException(); else { } t.length();
+if (o instanceof String t) { } else return; t.length();
+if (o instanceof String t) { return; } t.length();
+if (!(o instanceof String t)) { while (true) { } } t.length();
+if (!(o instanceof String t)) { while (true) { break; } } t.length();
+{ if (!(o instanceof String t)) return; } t.length();
+L: if (!(o instanceof String t)) return; t.length();
+L: { if (!(o instanceof String t)) break L; t.length(); }
+if (i > 2) if (!(o instanceof String t)) return; t.length();
+switch (i) { case 1: if (!(o instanceof String t)) break; t.length(); case 2: t.length(); }
+switch (i) { case 1: if (!(o instanceof String t)) return; t.length(); case 2: String t = ""; }
+if (!(o instanceof String t && t.length() > 1 && i > 3)) return; t.length();
+if (!(o instanceof String t) && i > 3) return; t.length();
+if (o instanceof String t && (o = null) == null) t.length();
+if ((o instanceof String t ? t.length() : 1) > 1) t.length();
+if (o instanceof String t ? true : false) t.length();
+if (true && o instanceof String t) t.length();
+if (o instanceof String t == true) t.length();
+Object z = (Object) o instanceof String t && t != null;
+final int q; if (o instanceof String t) q = t.length(); else q = 1; q++;
+int q; if (o instanceof String t && (q = 1) > 0) { q++; } q++;
+if (args instanceof Object[] t) { t[0] = 1; }
+if (o instanceof String t && t instanceof String u) { u.length(); }
+if (o instanceof void t) { }
+if (o instanceof String t; true) { }
+if (o instanceof String) { } else if (o instanceof Integer t && t > 3) { t++; }
+if (!(o instanceof Integer t)) { return; } t++; t += 2; int[] a = {t};
+assert o instanceof String t : t; 
+assert o instanceof String t; t.length();
+for (Object e : args) if (e instanceof String t && !t.isEmpty()) System.out.println(t); 
+java.util.function.Predicate<Object> p = e -> e instanceof String t && t.isEmpty();
+return; if (o instanceof String t) { }
+o instanceof String t;
+if (o instanceof String t = null) { }
+var v = o instanceof String t ? t : o; v.length();
+if (o instanceof String args) { }
+if (o instanceof CharSequence t) { t.length(); } if (o instanceof Integer t) { }
+if (o instanceof String t || true) t.length();
+if (!(o instanceof String t || i > 3)) t.length(); 
+if (!(!(o instanceof String t) || i > 3)) t.length(); 
+if (o instanceof String t && i > 3 || i < 2) t.length();
+if ((o instanceof String t) ^ true) t.length();

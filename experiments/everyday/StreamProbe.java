@@ -1,0 +1,136 @@
+import java.util.*;
+import java.util.stream.*;
+
+class StreamProbe {
+    static <T> T say(String s, T t) { System.out.print(s + t + " "); return t; }
+    static void run(String name, Runnable r) {
+        System.out.print(name + ": ");
+        try { r.run(); } catch (Throwable t) { System.out.print(" !" + t); }
+        System.out.println();
+    }
+    static Stream<Integer> s(Integer... x) { return Stream.of(x).peek(i -> say("s", i)); }
+    static void end(Object o) { System.out.print("=> " + o); }
+
+    public static void main(String[] args) {
+        run("peek count of", () -> end(Stream.of(1, 2, 3).peek(i -> say("p", i)).count()));
+        run("map count list", () -> end(List.of(1, 2, 3).stream().map(i -> say("m", i)).count()));
+        run("filter count", () -> end(List.of(1, 2, 3).stream().peek(i -> say("p", i)).filter(i -> i > 1).count()));
+        run("sorted count", () -> end(List.of(3, 1, 2).stream().peek(i -> say("p", i)).sorted().count()));
+        run("limit count", () -> end(List.of(3, 1, 2).stream().peek(i -> say("p", i)).limit(2).count()));
+        run("skip count", () -> end(List.of(3, 1, 2).stream().peek(i -> say("p", i)).skip(1).count()));
+        run("distinct count", () -> end(List.of(3, 1, 3).stream().peek(i -> say("p", i)).distinct().count()));
+        run("flatMap count", () -> end(List.of(3, 1, 3).stream().peek(i -> say("p", i)).flatMap(i -> Stream.of(i, i)).count()));
+        run("boxed range count", () -> end(IntStream.range(0, 4).peek(i -> say("p", i)).boxed().count()));
+        run("iterate count", () -> end(Stream.iterate(1, i -> i < 5, i -> say("n", i + 1)).peek(i -> say("p", i)).count()));
+        run("concat count", () -> end(Stream.concat(List.of(1, 2).stream(), List.of(3).stream()).peek(i -> say("p", i)).count()));
+        run("hashset count", () -> end(new HashSet<>(List.of(1, 2, 3)).stream().peek(i -> say("p", i)).count()));
+        run("chars count", () -> end("abc".chars().peek(i -> say("p", i)).count()));
+        run("treemap count", () -> end(new TreeMap<>(Map.of(1, 2)).entrySet().stream().peek(i -> say("p", i)).count()));
+        run("unsized sorted count", () -> end(s(3, 1, 2).filter(i -> true).sorted().count()));
+        run("sorted limit", () -> end(s(3, 1, 2).sorted().peek(i -> say("a", i)).limit(1).toList()));
+        run("sorted findFirst", () -> end(s(3, 1, 2).sorted((a, b) -> { say("c", a + "/" + b); return a - b; }).peek(i -> say("a", i)).findFirst()));
+        run("limit order", () -> end(s(3, 1, 2, 4).limit(2).peek(i -> say("a", i)).toList()));
+        run("limit filter", () -> end(s(3, 1, 2, 4).filter(i -> i < 3).limit(2).peek(i -> say("a", i)).toList()));
+        run("skip limit", () -> end(s(3, 1, 2, 4, 5).skip(1).limit(2).peek(i -> say("a", i)).toList()));
+        run("skip", () -> end(s(3, 1, 2).skip(1).toList()));
+        run("skip unsized", () -> end(s(3, 1, 2).filter(i -> true).skip(1).toList()));
+        run("limit0", () -> end(s(3, 1, 2).limit(0).toList()));
+        run("limit0 filter", () -> end(s(3, 1, 2).filter(i -> true).limit(0).toList()));
+        run("flatMap find", () -> end(s(1, 2, 3).flatMap(i -> s(i * 10, i * 10 + 1, i * 10 + 2)).filter(i -> i > 10).findFirst()));
+        run("flatMap limit", () -> end(s(1, 2, 3).flatMap(i -> s(i * 10, i * 10 + 1, i * 10 + 2).onClose(() -> say("close", i))).limit(4).toList()));
+        run("flatMap sorted in", () -> end(s(1, 2).flatMap(i -> s(i * 10 + 2, i * 10 + 1).sorted()).findFirst()));
+        run("flatMap infinite", () -> end(s(1, 2).flatMap(i -> Stream.iterate(i, x -> say("n", x + 1))).limit(3).toList()));
+        run("flatMap null", () -> end(s(1, 2).flatMap(i -> null).toList()));
+        run("mapMulti", () -> end(s(1, 2, 3).<Integer>mapMulti((i, c) -> { c.accept(i); say("b", i); c.accept(-i); }).limit(3).toList()));
+        run("takeWhile", () -> end(s(1, 2, 3, 1).takeWhile(i -> say("t", i) < 3).toList()));
+        run("dropWhile", () -> end(s(1, 2, 3, 1).dropWhile(i -> say("t", i) < 3).toList()));
+        run("takeWhile sorted", () -> end(s(2, 1, 3, 1).sorted().takeWhile(i -> say("t", i) < 2).toList()));
+        run("distinct", () -> end(s(1, 2, 1, 3).distinct().peek(i -> say("d", i)).toList()));
+        run("sorted distinct", () -> end(s(2, 1, 2, 3).sorted().distinct().peek(i -> say("d", i)).toList()));
+        run("distinct sorted sorted", () -> end(s(2, 1, 2, 3).sorted().sorted().distinct().sorted(Comparator.reverseOrder()).peek(i -> say("d", i)).toList()));
+        run("iterate limit", () -> end(Stream.iterate(1, i -> say("n", i + 1)).peek(i -> say("p", i)).limit(3).toList()));
+        run("iterate3 limit", () -> end(Stream.iterate(1, i -> say("h", i) < 9, i -> say("n", i + 1)).peek(i -> say("p", i)).limit(3).toList()));
+        run("generate limit", () -> { int[] n = {0}; end(Stream.generate(() -> say("g", n[0]++)).limit(3).toList()); });
+        run("generate limit filter", () -> { int[] n = {0}; end(Stream.generate(() -> say("g", n[0]++)).filter(i -> i % 2 == 1).limit(2).toList()); });
+        run("generate skip limit", () -> { int[] n = {0}; end(Stream.generate(() -> say("g", n[0]++)).skip(2).limit(2).toList()); });
+        run("concat", () -> end(Stream.concat(s(1, 2), s(3, 4)).limit(3).toList()));
+        run("concat find", () -> end(Stream.concat(s(1, 2), s(3, 4)).filter(i -> i > 1).findFirst()));
+        run("concat sorted", () -> end(Stream.concat(s(2, 1).sorted(), s(4, 3).sorted()).toList()));
+        run("concat sorted find", () -> end(Stream.concat(s(2, 1).sorted(), s(4, 3).sorted()).findFirst()));
+        run("iterator", () -> { Iterator<Integer> it = s(1, 2, 3).map(i -> say("m", i)).iterator(); System.out.print("| "); it.next(); System.out.print("| "); it.hasNext(); System.out.print("| "); it.hasNext(); it.next(); });
+        run("iterator flatMap", () -> { Iterator<Integer> it = s(1, 2, 3).flatMap(i -> s(i, i)).iterator(); System.out.print("| "); it.next(); System.out.print("| "); it.next(); System.out.print("| "); it.next(); });
+        run("iterator sorted", () -> { Iterator<Integer> it = s(2, 1).sorted().iterator(); System.out.print("| "); it.next(); System.out.print("| "); it.next(); System.out.print(it.hasNext()); it.next(); });
+        run("anyMatch", () -> end(s(1, 2, 3).anyMatch(i -> say("a", i) > 1)));
+        run("allMatch", () -> end(s(1, 2, 3).allMatch(i -> say("a", i) < 2)));
+        run("noneMatch", () -> end(s(1, 2, 3).noneMatch(i -> say("a", i) == 2)));
+        run("used twice", () -> { var x = Stream.of(1); x.map(i -> i); x.map(i -> i); });
+        run("used after end", () -> { var x = Stream.of(1); x.count(); x.toList(); });
+        run("onClose used", () -> { var x = Stream.of(1); x.count(); x.onClose(() -> { }); });
+        run("onClose returns this", () -> { var x = Stream.of(1); end(x.onClose(() -> { }) == x); x.count(); });
+        run("sequential same", () -> { var x = Stream.of(1); end(x.sequential() == x); x.parallel(); x.unordered().count(); x.close(); x.close(); });
+        run("unordered same", () -> { var x = Stream.of(1); end(x.unordered() == x); });
+        run("unordered used", () -> { var x = Stream.of(1); x.count(); x.unordered(); });
+        run("sequential used", () -> { var x = Stream.of(1); x.count(); x.sequential(); x.parallel(); end(x.isParallel()); });
+        run("close then use", () -> { var x = Stream.of(1); x.close(); x.count(); });
+        run("close order", () -> { var x = Stream.of(1).onClose(() -> say("c", 1)).map(i -> i).onClose(() -> say("c", 2)); x.close(); x.close(); });
+        run("close throws", () -> { var x = Stream.of(1).onClose(() -> { throw new RuntimeException("a"); }).onClose(() -> { throw new RuntimeException("b"); }); try { x.close(); } catch (RuntimeException e) { end(e + Arrays.toString(e.getSuppressed())); } });
+        run("iterator used", () -> { var x = Stream.of(1); x.iterator(); x.iterator(); });
+        run("concat used", () -> { var x = Stream.of(1); Stream.concat(x, x); });
+        run("findFirst null", () -> Stream.of(null, 1).findFirst());
+        run("findAny null", () -> Stream.of(null, 1).findAny());
+        run("max null", () -> Stream.of((Integer) null).max(Comparator.naturalOrder()));
+        run("max null2", () -> Stream.of(null, 1).max((a, b) -> -1));
+        run("reduce null", () -> Stream.of(1, 2).reduce((a, b) -> null));
+        run("reduce", () -> end(Stream.of(1, 2, 3).reduce((a, b) -> say("r", a + b))));
+        run("limit neg", () -> Stream.of(1).limit(-1));
+        run("skip neg", () -> Stream.of(1).skip(-1));
+        run("map null", () -> Stream.of(1).map(null));
+        run("null stays used", () -> { var x = Stream.of(1); try { x.map(null); } catch (NullPointerException e) { } end(x.count()); });
+        run("limit neg stays", () -> { var x = Stream.of(1); try { x.limit(-1); } catch (IllegalArgumentException e) { } end(x.count()); });
+        run("skip 0 same", () -> { var x = Stream.of(1); end(x.skip(0) == x); });
+        run("toString", () -> end(Stream.of(1).getClass().getName() + " " + Stream.of(1).map(i -> i).getClass().getName() + " " + IntStream.of(1).getClass().getName()));
+        run("toList null", () -> end(Stream.of(1, null).toList()));
+        run("toList contains null", () -> end(Stream.of(1).toList().contains(null)));
+        run("toList add", () -> Stream.of(1).toList().add(2));
+        run("toList class", () -> end(Stream.of(1).toList().getClass().getName() + Stream.of().toList().getClass()));
+        run("list late", () -> { var l = new ArrayList<>(List.of(1, 2)); var x = l.stream(); l.add(3); end(x.toList()); });
+        run("list change", () -> { var l = new ArrayList<>(List.of(1, 2)); l.stream().forEach(i -> { say("f", i); l.add(3); }); });
+        run("list change find", () -> { var l = new ArrayList<>(List.of(1, 2)); end(l.stream().peek(i -> { say("f", i); l.add(3); }).anyMatch(i -> i == 9)); });
+        run("list change map", () -> { var l = new ArrayList<>(List.of(1, 2)); end(l.stream().map(i -> { say("f", i); l.remove(0); return i; }).toList()); });
+        run("hashmap change", () -> { var l = new HashMap<>(Map.of(1, 2, 3, 4)); l.keySet().stream().forEach(i -> { say("f", i); l.put(i + 10, 3); }); });
+        run("linkedlist change", () -> { var l = new LinkedList<>(List.of(1, 2)); l.stream().forEach(i -> { say("f", i); l.add(3); }); });
+        run("sorted not comparable", () -> Stream.of(new Object(), 1).sorted().toList());
+        run("sorted one", () -> end(Stream.of(new int[1]).sorted().count()));
+        run("sorted lazy", () -> Stream.of(new Object(), 1).sorted());
+        run("collect", () -> end(s(1, 2).collect(() -> say("new", new ArrayList<Integer>()), (l, x) -> l.add(say("add", x)), (a, b) -> say("comb", a))));
+        run("reduce3", () -> end(s(1, 2).reduce("", (a, b) -> say("acc", a + b), (a, b) -> say("comb", a))));
+        run("forEach", () -> s(1, 2).forEach(i -> say("e", i)));
+        run("max calls", () -> end(Stream.of(1, 3, 2, 3).max((a, b) -> { say("c", a + "/" + b); return a - b; })));
+        run("min calls", () -> end(Stream.of(1, 3, 2, 3).min((a, b) -> { say("c", a + "/" + b); return a - b; })));
+        run("toArray gen", () -> end(s(1, 2).toArray(n -> say("n", n) > 5 ? null : new Integer[n]).length));
+        run("toArray gen filter", () -> end(s(1, 2).filter(i -> i > 1).toArray(n -> { say("n", n); return new Integer[n]; }).length));
+        run("toArray bad", () -> end(Stream.of(1, 2).toArray(String[]::new)));
+        run("toArray wrong size", () -> end(Stream.of(1, 2).toArray(n -> new Integer[1])));
+        run("toArray wrong size filter", () -> end(Stream.of(1, 2).filter(x -> true).toArray(n -> new Integer[5]).length));
+        run("ints average", () -> end(IntStream.of().average() + " " + IntStream.of(1, 2).average() + " " + IntStream.of(1, 2).summaryStatistics()));
+        run("dbl stat", () -> end(DoubleStream.of(0.1, 0.2, 0.3).sum() + " " + DoubleStream.of(0.1, 0.2, 0.3).summaryStatistics() + DoubleStream.of().max()));
+        run("range big", () -> end(IntStream.rangeClosed(Integer.MAX_VALUE - 1, Integer.MAX_VALUE).count() + " " + IntStream.range(5, 1).count()));
+        run("range skip", () -> end(IntStream.range(0, 1000000000).skip(999999999).sum()));
+        run("ints sorted", () -> end(Arrays.toString(IntStream.of(3, 1, 2).peek(i -> say("p", i)).sorted().peek(i -> say("q", i)).toArray())));
+        run("ints distinct", () -> end(Arrays.toString(IntStream.of(3, 1, 3).peek(i -> say("p", i)).distinct().toArray())));
+        run("builder", () -> { var b = Stream.builder(); b.add(1).add(2); b.build(); b.add(3); });
+        run("builder2", () -> { var b = Stream.builder(); b.build(); b.build(); });
+        run("ofNullable", () -> end(Stream.ofNullable(null).count() + " " + Stream.ofNullable(1).count()));
+        run("skip big", () -> end(s(1, 2).skip(5).toList()));
+        run("iterate null hasnext", () -> end(Stream.iterate(null, x -> null).limit(2).toList()));
+        run("sum maplimit", () -> end(IntStream.iterate(1, i -> say("n", i * 2)).limit(4).sum()));
+        run("range limit peek", () -> end(IntStream.range(0, 10).peek(i -> say("p", i)).limit(3).sum()));
+        run("range skip peek", () -> end(IntStream.range(0, 5).peek(i -> say("p", i)).skip(3).sum()));
+        run("asLong count", () -> end(IntStream.range(0, 5).peek(i -> say("p", i)).asLongStream().asDoubleStream().mapToObj(x -> x).count()));
+        run("list skip peek", () -> end(List.of(1, 2, 3, 4).stream().skip(2).peek(i -> say("p", i)).toList()));
+        run("list peek skip", () -> end(List.of(1, 2, 3, 4).stream().peek(i -> say("p", i)).skip(2).toList()));
+        run("hash distinct", () -> end(new HashSet<>(List.of(1, 2)).stream().distinct().count()));
+        run("treeset sorted", () -> end(new TreeSet<>(List.of(1, 2)).stream().peek(i -> say("p", i)).sorted().findFirst()));
+        run("sorted cmp sorted", () -> end(new TreeSet<>(List.of(1, 2)).stream().peek(i -> say("p", i)).sorted(Comparator.naturalOrder()).findFirst()));
+    }
+}

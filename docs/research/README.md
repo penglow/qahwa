@@ -17,6 +17,7 @@ One file per topic. The questions come from the research list at the start of th
 | `f10-lists-and-inner-classes.md` | F10, added for milestone 3 | `experiments/library/lists/` |
 | `f11-lambda-trial.md` | F11, step 7 of milestone 3 | `experiments/inference/lambdas/` |
 | `f12-exceptions-lambdas-maps.md` | F12, step 1 of milestone 4 | `experiments/lambdas/`, `experiments/algorithms/`, `experiments/failures/` |
+| `f13-streams-format-input.md` | F13, step 1 of milestone 5 | `experiments/everyday/` |
 | `f3-liftoff.md`, `f3-locals.md`, `f7-new-wasm-features.md` | F3, F7 | `experiments/liftoff/`, `experiments/locals/` |
 | `g1-testing-java-compilers.md`, `g2-test-programs-and-licenses.md`, `g3-spec-coverage.md` | G1 to G3 | `experiments/testing/` |
 | `h1-j2cl.md`, `h2-other-java-to-wasm.md`, `h3-agent-built-compilers.md` | H1 to H3 | `experiments/prior-art/` |
@@ -32,6 +33,7 @@ These questions were added to the original research list:
 - **F8, F9:** printing `double` and `float` exactly as Java does, and more behaviour of the collections and `Random`.
 - **F10:** what lists and inner classes do that a program can notice, before milestone 3.
 - **F11:** whether the inference of milestone 3 can carry lambdas.
+- **F13:** how streams run, `format`, sorted maps, input and the variables of `instanceof`, before milestone 5.
 - **F12:** crowded maps, the order of errors with lambdas, names of lambdas, and how deep programs can go.
 
 ## Format of a note
