@@ -1,6 +1,6 @@
 # Status
 
-**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestones 2 and 3 are built and reviewed too. The hour of random programs that was left in both is done once, at the end of the project ([decision 20](decisions.md)). Milestone 4, exceptions, lambdas and hash maps, is built and reviewed ([its plan](milestone-4.md)). **Next: milestone 5**, streams, formatting, input and the rest of the everyday library; [its plan](milestone-5.md) is written and nothing of it is built yet. This page is updated after every step.
+**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestones 2 and 3 are built and reviewed too. The hour of random programs that was left in both is done once, at the end of the project ([decision 20](decisions.md)). Milestone 4, exceptions, lambdas and hash maps, is built and reviewed ([its plan](milestone-4.md)). **Now: milestone 5**, streams, formatting, input and the rest of the everyday library ([its plan](milestone-5.md)). This page is updated after every step.
 
 ## Milestone 1
 
@@ -86,6 +86,14 @@ The [plan](milestone-4.md) has the steps; [F12](research/f12-exceptions-lambdas-
 | 15 API list, docs | done: [api.md](api.md) has 138 classes and 1,397 members, all the same as the JDK's by `tools/api`. The design, the README, the plan and the speed are up to date. All of `tools/check` passes. Its random programs found one last kind of wrong program that was accepted (a lambda or an array in plain braces inside a `switch` that a `var` starts with; 74 more small programs), and a class file of `javac` that the JDK refuses, which now ends as "nothing to compare" and not as a failure |
 | Size after step 12 | **560 KB**, 118 more than before this milestone. Maps and sets took 19 KB |
 | Size at the end | **567 KB**, 125 more than before this milestone; the plan had 70. **The finished compiler will probably have 700 to 730 KB.** That is a rough estimate: about 1,500 more members of the library at the 75 bytes they take now are about 110 KB, and enums, records and patterns about 40. The savings known today are 20 to 60 KB, so 500 KB cannot be reached by savings alone. **Abdullah raised the limit to 650 KB** on 2026-12-29 ([decision 18](decisions.md)), and the library is planned smaller |
+
+## Milestone 5
+
+The [plan](milestone-5.md) has the steps; [F13](research/f13-streams-format-input.md) has the measurements. The library classes are written by several agents at once from blueprints, each in its own copy of the repository, and reviewed before they come in.
+
+| Step | State |
+|---|---|
+| 1 Research and tests | done: programs in `tests/collections` (48), `tests/streams` (65), `tests/format` (30) and `tests/patterns` (26), each folder with a table of rules and gaps; 900 small programs about variables of `instanceof` in `tests/new-patterns.txt`, which join `tests/snippets.txt` in step 4. New: a program can ask its host for the time, a random number and input |
 
 ## Done before
 
