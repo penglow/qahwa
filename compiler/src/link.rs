@@ -1153,10 +1153,10 @@ impl Linker<'_, '_, '_> {
     fn reach(&mut self) {
         let mut rows: Vec<Vec<(u32, u32)>> = alloc::vec![Vec::new(); self.calls.len()];
         for (i, t, to) in &self.met {
-            rows[*i as usize].push((self.l.number[*t as usize], *to))
+            let (row, number) = (&mut rows[*i as usize], self.l.number[*t as usize]);
+            row.insert(row.partition_point(|x| x.0 < number), (number, *to))
         }
         for row in &mut rows {
-            row.sort_unstable();
             let mut groups: Vec<(u32, u32)> = Vec::new();
             let mut distinct: Vec<u32> = Vec::new();
             for &(number, to) in row.iter() {
