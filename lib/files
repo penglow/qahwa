@@ -32,6 +32,7 @@ qahwa/Fail.java
 qahwa/Start.java
 qahwa/Text.java
 qahwa/Format.java
+qahwa/Fixed.java
 qahwa/Pool.java
 qahwa/Parse.java
 qahwa/Pattern.java
@@ -41,6 +42,7 @@ qahwa/Utf8.java
 qahwa/Real.java
 qahwa/Sun.java
 qahwa/Angle.java
+qahwa/Kahan.java
 qahwa/Copy.java
 java/util/Collection.java
 java/util/SequencedCollection.java
@@ -204,3 +206,6 @@ java/util/Random.java
 qahwa/Zig.java
 java/util/Locale.java
 java/util/StringJoiner.java
+java/util/IntSummaryStatistics.java
+java/util/LongSummaryStatistics.java
+java/util/DoubleSummaryStatistics.java
