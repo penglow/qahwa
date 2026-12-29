@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 138 classes, 1399 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 178 classes, 1775 members.
 
 ## java.io
 
@@ -36,6 +36,10 @@ IOException(Throwable)
 ### PrintStream
 
 ```java
+PrintStream format(Locale, String, Object...)
+PrintStream format(String, Object...)
+PrintStream printf(Locale, String, Object...)
+PrintStream printf(String, Object...)
 void flush()
 void print(Object)
 void print(String)
@@ -58,7 +62,7 @@ void println(int)
 void println(long)
 ```
 
-Not there yet: `append` (3), `charset`, `checkError`, `clearError`, `close`, `constructors` (10), `format` (2), `printf` (2), `setError`, `write` (3), `writeBytes`
+Not there yet: `append` (3), `charset`, `checkError`, `clearError`, `close`, `constructors` (10), `setError`, `write` (3), `writeBytes`
 
 ### Serializable
 
@@ -68,6 +72,13 @@ Not there yet: `append` (3), `charset`, `checkError`, `clearError`, `close`, `co
 IOException getCause()
 UncheckedIOException(IOException)
 UncheckedIOException(String, IOException)
+```
+
+### UnsupportedEncodingException
+
+```java
+UnsupportedEncodingException()
+UnsupportedEncodingException(String)
 ```
 
 ## java.lang
@@ -641,6 +652,7 @@ static double min(double, double)
 static double nextDown(double)
 static double nextUp(double)
 static double pow(double, double)
+static double random()
 static double rint(double)
 static double scalb(double, int)
 static double signum(double)
@@ -712,7 +724,7 @@ static long round(double)
 static long subtractExact(long, long)
 ```
 
-Not there yet: `IEEEremainder`, `ceilDivExact` (2), `floorDivExact` (2), `nextAfter` (2), `powExact` (2), `random`, `unsignedMultiplyExact` (3), `unsignedMultiplyHigh`, `unsignedPowExact` (2)
+Not there yet: `IEEEremainder`, `ceilDivExact` (2), `floorDivExact` (2), `nextAfter` (2), `powExact` (2), `unsignedMultiplyExact` (3), `unsignedMultiplyHigh`, `unsignedPowExact` (2)
 
 ### NegativeArraySizeException
 
@@ -874,6 +886,7 @@ int hashCode()
 ```java
 CharSequence subSequence(int, int)
 String concat(String)
+String formatted(Object...)
 String intern()
 String repeat(int)
 String replace(CharSequence, CharSequence)
@@ -891,8 +904,12 @@ String()
 String(String)
 String(StringBuilder)
 String(byte[])
+String(byte[], Charset)
+String(byte[], String)
 String(byte[], int)
 String(byte[], int, int)
+String(byte[], int, int, Charset)
+String(byte[], int, int, String)
 String(byte[], int, int, int)
 String(char[])
 String(char[], int, int)
@@ -910,9 +927,13 @@ boolean regionMatches(boolean, int, String, int, int)
 boolean regionMatches(int, String, int, int)
 boolean startsWith(String)
 boolean startsWith(String, int)
+byte[] getBytes()
+byte[] getBytes(Charset)
+byte[] getBytes(String)
 char charAt(int)
 char[] toCharArray()
 int codePointAt(int)
+int codePointCount(int, int)
 int compareTo(String)
 int compareToIgnoreCase(String)
 int hashCode()
@@ -929,6 +950,8 @@ int lastIndexOf(int, int)
 int length()
 static String copyValueOf(char[])
 static String copyValueOf(char[], int, int)
+static String format(Locale, String, Object...)
+static String format(String, Object...)
 static String join(CharSequence, CharSequence...)
 static String join(CharSequence, Iterable<? extends CharSequence>)
 static String valueOf(Object)
@@ -944,7 +967,7 @@ static final Comparator<String> CASE_INSENSITIVE_ORDER
 void getChars(int, int, char[], int)
 ```
 
-Not there yet: `chars`, `codePointBefore`, `codePointCount`, `codePoints`, `constructors` (5), `contentEquals`, `describeConstable`, `format` (2), `formatted`, `getBytes` (4), `indent`, `lines`, `matches`, `offsetByCodePoints`, `replaceAll`, `replaceFirst`, `resolveConstantDesc`, `splitWithDelimiters`, `stripIndent`, `toLowerCase`, `toUpperCase`, `transform`, `translateEscapes`
+Not there yet: `chars`, `codePointBefore`, `codePoints`, `constructors`, `contentEquals`, `describeConstable`, `getBytes`, `indent`, `lines`, `matches`, `offsetByCodePoints`, `replaceAll`, `replaceFirst`, `resolveConstantDesc`, `splitWithDelimiters`, `stripIndent`, `toLowerCase`, `toUpperCase`, `transform`, `translateEscapes`
 
 ### StringBuilder
 
@@ -1080,6 +1103,50 @@ Not there yet: `describeConstable`
 
 Not there yet: `resolveConstantDesc`
 
+## java.nio.charset
+
+### Charset
+
+```java
+String displayName()
+final String name()
+final String toString()
+final boolean equals(Object)
+final int compareTo(Charset)
+final int hashCode()
+static Charset defaultCharset()
+static Charset forName(String)
+```
+
+Not there yet: `aliases`, `availableCharsets`, `canEncode`, `constructors`, `contains`, `decode`, `displayName`, `encode` (2), `forName`, `isRegistered`, `isSupported`, `newDecoder`, `newEncoder`
+
+### IllegalCharsetNameException
+
+```java
+IllegalCharsetNameException(String)
+String getCharsetName()
+```
+
+### StandardCharsets
+
+```java
+static final Charset ISO_8859_1
+static final Charset US_ASCII
+static final Charset UTF_16
+static final Charset UTF_16BE
+static final Charset UTF_16LE
+static final Charset UTF_8
+```
+
+Not there yet: `UTF_32`, `UTF_32BE`, `UTF_32LE`
+
+### UnsupportedCharsetException
+
+```java
+String getCharsetName()
+UnsupportedCharsetException(String)
+```
+
 ## java.util
 
 ### AbstractCollection
@@ -1173,6 +1240,17 @@ boolean equals(Object)
 int hashCode()
 ```
 
+### AbstractQueue
+
+```java
+E element()
+E remove()
+boolean add(E)
+boolean addAll(Collection<? extends E>)
+protected AbstractQueue()
+void clear()
+```
+
 ### AbstractSequentialList
 
 ```java
@@ -1194,6 +1272,52 @@ boolean removeAll(Collection<?>)
 int hashCode()
 protected AbstractSet()
 ```
+
+### ArrayDeque
+
+```java
+<T> T[] toArray(T[])
+ArrayDeque()
+ArrayDeque(Collection<? extends E>)
+ArrayDeque(int)
+ArrayDeque<E> clone()
+E element()
+E getFirst()
+E getLast()
+E peek()
+E peekFirst()
+E peekLast()
+E poll()
+E pollFirst()
+E pollLast()
+E pop()
+E remove()
+E removeFirst()
+E removeLast()
+Iterator<E> descendingIterator()
+Iterator<E> iterator()
+Object[] toArray()
+boolean add(E)
+boolean addAll(Collection<? extends E>)
+boolean contains(Object)
+boolean offer(E)
+boolean offerFirst(E)
+boolean offerLast(E)
+boolean remove(Object)
+boolean removeAll(Collection<?>)
+boolean removeFirstOccurrence(Object)
+boolean removeIf(Predicate<? super E>)
+boolean removeLastOccurrence(Object)
+boolean retainAll(Collection<?>)
+int size()
+void addFirst(E)
+void addLast(E)
+void clear()
+void forEach(Consumer<? super E>)
+void push(E)
+```
+
+Not there yet: `isEmpty`, `spliterator`
 
 ### ArrayList
 
@@ -1394,6 +1518,7 @@ Not there yet: `parallelStream`, `spliterator`, `stream`
 ### Collections
 
 ```java
+static <E> Set<E> newSetFromMap(Map<E, Boolean>)
 static <K, V> Map<K, V> singletonMap(K, V)
 static <K, V> Map<K, V> unmodifiableMap(Map<? extends K, ? extends V>)
 static <T extends Comparable<? super T>> void sort(List<T>)
@@ -1407,6 +1532,7 @@ static <T> List<T> nCopies(int, T)
 static <T> List<T> singletonList(T)
 static <T> List<T> unmodifiableList(List<? extends T>)
 static <T> ListIterator<T> emptyListIterator()
+static <T> Queue<T> asLifoQueue(Deque<T>)
 static <T> Set<T> singleton(T)
 static <T> Set<T> unmodifiableSet(Set<? extends T>)
 static <T> T max(Collection<? extends T>, Comparator<? super T>)
@@ -1430,10 +1556,13 @@ static int indexOfSubList(List<?>, List<?>)
 static int lastIndexOfSubList(List<?>, List<?>)
 static void reverse(List<?>)
 static void rotate(List<?>, int)
+static void shuffle(List<?>)
+static void shuffle(List<?>, Random)
+static void shuffle(List<?>, RandomGenerator)
 static void swap(List<?>, int, int)
 ```
 
-Not there yet: `asLifoQueue`, `checkedCollection`, `checkedList`, `checkedMap`, `checkedNavigableMap`, `checkedNavigableSet`, `checkedQueue`, `checkedSet`, `checkedSortedMap`, `checkedSortedSet`, `emptyEnumeration`, `emptyNavigableMap`, `emptyNavigableSet`, `emptySortedMap`, `emptySortedSet`, `enumeration`, `list`, `newSequencedSetFromMap`, `newSetFromMap`, `shuffle` (3), `synchronizedCollection`, `synchronizedList`, `synchronizedMap`, `synchronizedNavigableMap`, `synchronizedNavigableSet`, `synchronizedSet`, `synchronizedSortedMap`, `synchronizedSortedSet`, `unmodifiableNavigableMap`, `unmodifiableNavigableSet`, `unmodifiableSequencedCollection`, `unmodifiableSequencedMap`, `unmodifiableSequencedSet`, `unmodifiableSortedMap`, `unmodifiableSortedSet`
+Not there yet: `checkedCollection`, `checkedList`, `checkedMap`, `checkedNavigableMap`, `checkedNavigableSet`, `checkedQueue`, `checkedSet`, `checkedSortedMap`, `checkedSortedSet`, `emptyEnumeration`, `emptyNavigableMap`, `emptyNavigableSet`, `emptySortedMap`, `emptySortedSet`, `enumeration`, `list`, `newSequencedSetFromMap`, `synchronizedCollection`, `synchronizedList`, `synchronizedMap`, `synchronizedNavigableMap`, `synchronizedNavigableSet`, `synchronizedSet`, `synchronizedSortedMap`, `synchronizedSortedSet`, `unmodifiableNavigableMap`, `unmodifiableNavigableSet`, `unmodifiableSequencedCollection`, `unmodifiableSequencedMap`, `unmodifiableSequencedSet`, `unmodifiableSortedMap`, `unmodifiableSortedSet`
 
 ### Comparator
 
@@ -1501,10 +1630,42 @@ void addLast(E)
 void push(E)
 ```
 
+### DoubleSummaryStatistics
+
+```java
+DoubleSummaryStatistics()
+DoubleSummaryStatistics(long, double, double, double)
+String toString()
+final double getAverage()
+final double getMax()
+final double getMin()
+final double getSum()
+final long getCount()
+void accept(double)
+void combine(DoubleSummaryStatistics)
+```
+
+### DuplicateFormatFlagsException
+
+```java
+DuplicateFormatFlagsException(String)
+String getFlags()
+String getMessage()
+```
+
 ### EmptyStackException
 
 ```java
 EmptyStackException()
+```
+
+### FormatFlagsConversionMismatchException
+
+```java
+FormatFlagsConversionMismatchException(String, char)
+String getFlags()
+String getMessage()
+char getConversion()
 ```
 
 ### HashMap
@@ -1563,11 +1724,69 @@ void clear()
 
 Not there yet: `spliterator`
 
+### IllegalFormatCodePointException
+
+```java
+IllegalFormatCodePointException(int)
+String getMessage()
+int getCodePoint()
+```
+
+### IllegalFormatConversionException
+
+```java
+Class<?> getArgumentClass()
+IllegalFormatConversionException(char, Class<?>)
+String getMessage()
+char getConversion()
+```
+
+### IllegalFormatException
+
+### IllegalFormatFlagsException
+
+```java
+IllegalFormatFlagsException(String)
+String getFlags()
+String getMessage()
+```
+
+### IllegalFormatPrecisionException
+
+```java
+IllegalFormatPrecisionException(int)
+String getMessage()
+int getPrecision()
+```
+
+### IllegalFormatWidthException
+
+```java
+IllegalFormatWidthException(int)
+String getMessage()
+int getWidth()
+```
+
 ### InputMismatchException
 
 ```java
 InputMismatchException()
 InputMismatchException(String)
+```
+
+### IntSummaryStatistics
+
+```java
+IntSummaryStatistics()
+IntSummaryStatistics(long, int, int, long)
+String toString()
+final double getAverage()
+final int getMax()
+final int getMin()
+final long getCount()
+final long getSum()
+void accept(int)
+void combine(IntSummaryStatistics)
 ```
 
 ### Iterator
@@ -1578,6 +1797,52 @@ boolean hasNext()
 void forEachRemaining(Consumer<? super E>)
 void remove()
 ```
+
+### LinkedHashMap
+
+```java
+Collection<V> values()
+LinkedHashMap()
+LinkedHashMap(Map<? extends K, ? extends V>)
+LinkedHashMap(int)
+LinkedHashMap(int, float)
+LinkedHashMap(int, float, boolean)
+SequencedCollection<V> sequencedValues()
+SequencedMap<K, V> reversed()
+SequencedSet<K> sequencedKeySet()
+SequencedSet<Map$Entry<K, V>> sequencedEntrySet()
+Set<K> keySet()
+Set<Map$Entry<K, V>> entrySet()
+V get(Object)
+V getOrDefault(Object, V)
+V putFirst(K, V)
+V putLast(K, V)
+boolean containsValue(Object)
+protected boolean removeEldestEntry(Map$Entry<K, V>)
+static <K, V> LinkedHashMap<K, V> newLinkedHashMap(int)
+void clear()
+void forEach(BiConsumer<? super K, ? super V>)
+void replaceAll(BiFunction<? super K, ? super V, ? extends V>)
+```
+
+### LinkedHashSet
+
+```java
+E getFirst()
+E getLast()
+E removeFirst()
+E removeLast()
+LinkedHashSet()
+LinkedHashSet(Collection<? extends E>)
+LinkedHashSet(int)
+LinkedHashSet(int, float)
+SequencedSet<E> reversed()
+static <T> LinkedHashSet<T> newLinkedHashSet(int)
+void addFirst(E)
+void addLast(E)
+```
+
+Not there yet: `spliterator`
 
 ### LinkedList
 
@@ -1696,6 +1961,37 @@ void remove()
 void set(E)
 ```
 
+### Locale
+
+```java
+String getCountry()
+String getLanguage()
+final String toString()
+static Locale getDefault()
+static final Locale ENGLISH
+static final Locale ROOT
+static final Locale UK
+static final Locale US
+```
+
+Not there yet: `CANADA`, `CANADA_FRENCH`, `CHINA`, `CHINESE`, `FRANCE`, `FRENCH`, `GERMAN`, `GERMANY`, `ITALIAN`, `ITALY`, `JAPAN`, `JAPANESE`, `KOREA`, `KOREAN`, `PRC`, `PRIVATE_USE_EXTENSION`, `SIMPLIFIED_CHINESE`, `TAIWAN`, `TRADITIONAL_CHINESE`, `UNICODE_LOCALE_EXTENSION`, `availableLocales`, `caseFoldLanguageTag`, `clone`, `constructors` (3), `equals`, `filter` (2), `filterTags` (2), `forLanguageTag`, `getAvailableLocales`, `getDefault`, `getDisplayCountry` (2), `getDisplayLanguage` (2), `getDisplayName` (2), `getDisplayScript` (2), `getDisplayVariant` (2), `getExtension`, `getExtensionKeys`, `getISO3Country`, `getISO3Language`, `getISOCountries` (2), `getISOLanguages`, `getScript`, `getUnicodeLocaleAttributes`, `getUnicodeLocaleKeys`, `getUnicodeLocaleType`, `getVariant`, `hasExtensions`, `hashCode`, `lookup`, `lookupTag`, `of` (3), `setDefault` (2), `stripExtensions`, `toLanguageTag`
+
+### LongSummaryStatistics
+
+```java
+LongSummaryStatistics()
+LongSummaryStatistics(long, long, long, long)
+String toString()
+final double getAverage()
+final long getCount()
+final long getMax()
+final long getMin()
+final long getSum()
+void accept(int)
+void accept(long)
+void combine(LongSummaryStatistics)
+```
+
 ### Map
 
 ```java
@@ -1755,6 +2051,22 @@ static <K, V> Comparator<Map$Entry<K, V>> comparingByValue(Comparator<? super V>
 static <K, V> Map$Entry<K, V> copyOf(Map$Entry<? extends K, ? extends V>)
 ```
 
+### MissingFormatArgumentException
+
+```java
+MissingFormatArgumentException(String)
+String getFormatSpecifier()
+String getMessage()
+```
+
+### MissingFormatWidthException
+
+```java
+MissingFormatWidthException(String)
+String getFormatSpecifier()
+String getMessage()
+```
+
 ### NoSuchElementException
 
 ```java
@@ -1790,6 +2102,156 @@ static long checkFromToIndex(long, long, long)
 static long checkIndex(long, long)
 ```
 
+### Optional
+
+```java
+<U> Optional<U> flatMap(Function<? super T, ? extends Optional<? extends U>>)
+<U> Optional<U> map(Function<? super T, ? extends U>)
+<X extends Throwable> T orElseThrow(Supplier<? extends X>)
+Optional<T> filter(Predicate<? super T>)
+Optional<T> or(Supplier<? extends Optional<? extends T>>)
+String toString()
+T get()
+T orElse(T)
+T orElseGet(Supplier<? extends T>)
+T orElseThrow()
+boolean equals(Object)
+boolean isEmpty()
+boolean isPresent()
+int hashCode()
+static <T> Optional<T> empty()
+static <T> Optional<T> of(T)
+static <T> Optional<T> ofNullable(T)
+void ifPresent(Consumer<? super T>)
+void ifPresentOrElse(Consumer<? super T>, Runnable)
+```
+
+Not there yet: `stream`
+
+### OptionalDouble
+
+```java
+<X extends Throwable> double orElseThrow(Supplier<? extends X>)
+String toString()
+boolean equals(Object)
+boolean isEmpty()
+boolean isPresent()
+double getAsDouble()
+double orElse(double)
+double orElseGet(DoubleSupplier)
+double orElseThrow()
+int hashCode()
+static OptionalDouble empty()
+static OptionalDouble of(double)
+void ifPresent(DoubleConsumer)
+void ifPresentOrElse(DoubleConsumer, Runnable)
+```
+
+Not there yet: `stream`
+
+### OptionalInt
+
+```java
+<X extends Throwable> int orElseThrow(Supplier<? extends X>)
+String toString()
+boolean equals(Object)
+boolean isEmpty()
+boolean isPresent()
+int getAsInt()
+int hashCode()
+int orElse(int)
+int orElseGet(IntSupplier)
+int orElseThrow()
+static OptionalInt empty()
+static OptionalInt of(int)
+void ifPresent(IntConsumer)
+void ifPresentOrElse(IntConsumer, Runnable)
+```
+
+Not there yet: `stream`
+
+### OptionalLong
+
+```java
+<X extends Throwable> long orElseThrow(Supplier<? extends X>)
+String toString()
+boolean equals(Object)
+boolean isEmpty()
+boolean isPresent()
+int hashCode()
+long getAsLong()
+long orElse(long)
+long orElseGet(LongSupplier)
+long orElseThrow()
+static OptionalLong empty()
+static OptionalLong of(long)
+void ifPresent(LongConsumer)
+void ifPresentOrElse(LongConsumer, Runnable)
+```
+
+Not there yet: `stream`
+
+### PrimitiveIterator
+
+```java
+void forEachRemaining(T_CONS)
+```
+
+### PrimitiveIterator.OfDouble
+
+```java
+Double next()
+double nextDouble()
+void forEachRemaining(Consumer<? super Double>)
+void forEachRemaining(DoubleConsumer)
+```
+
+### PrimitiveIterator.OfInt
+
+```java
+Integer next()
+int nextInt()
+void forEachRemaining(Consumer<? super Integer>)
+void forEachRemaining(IntConsumer)
+```
+
+### PrimitiveIterator.OfLong
+
+```java
+Long next()
+long nextLong()
+void forEachRemaining(Consumer<? super Long>)
+void forEachRemaining(LongConsumer)
+```
+
+### PriorityQueue
+
+```java
+Comparator<? super E> comparator()
+E peek()
+E poll()
+Iterator<E> iterator()
+PriorityQueue()
+PriorityQueue(Collection<? extends E>)
+PriorityQueue(Comparator<? super E>)
+PriorityQueue(PriorityQueue<? extends E>)
+PriorityQueue(SortedSet<? extends E>)
+PriorityQueue(int)
+PriorityQueue(int, Comparator<? super E>)
+boolean add(E)
+boolean contains(Object)
+boolean offer(E)
+boolean remove(Object)
+boolean removeAll(Collection<?>)
+boolean removeIf(Predicate<? super E>)
+boolean retainAll(Collection<?>)
+int size()
+void clear()
+void forEach(Consumer<? super E>)
+```
+
+Not there yet: `spliterator`, `toArray` (2)
+
 ### Queue
 
 ```java
@@ -1800,6 +2262,25 @@ E remove()
 boolean add(E)
 boolean offer(E)
 ```
+
+### Random
+
+```java
+Random()
+Random(long)
+boolean nextBoolean()
+double nextDouble()
+double nextGaussian()
+float nextFloat()
+int nextInt()
+int nextInt(int)
+long nextLong()
+protected int next(int)
+void nextBytes(byte[])
+void setSeed(long)
+```
+
+Not there yet: `doubles` (4), `from`, `ints` (4), `longs` (4)
 
 ### RandomAccess
 
@@ -1813,6 +2294,27 @@ E removeLast()
 SequencedCollection<E> reversed()
 void addFirst(E)
 void addLast(E)
+```
+
+### SequencedMap
+
+```java
+Map$Entry<K, V> firstEntry()
+Map$Entry<K, V> lastEntry()
+Map$Entry<K, V> pollFirstEntry()
+Map$Entry<K, V> pollLastEntry()
+SequencedCollection<V> sequencedValues()
+SequencedMap<K, V> reversed()
+SequencedSet<K> sequencedKeySet()
+SequencedSet<Map$Entry<K, V>> sequencedEntrySet()
+V putFirst(K, V)
+V putLast(K, V)
+```
+
+### SequencedSet
+
+```java
+SequencedSet<E> reversed()
 ```
 
 ### Set
@@ -1849,6 +2351,83 @@ void clear()
 ```
 
 Not there yet: `spliterator`
+
+### Stack
+
+```java
+E peek()
+E pop()
+E push(E)
+Stack()
+boolean empty()
+int search(Object)
+```
+
+### StringJoiner
+
+```java
+String toString()
+StringJoiner add(CharSequence)
+StringJoiner merge(StringJoiner)
+StringJoiner setEmptyValue(CharSequence)
+StringJoiner(CharSequence)
+StringJoiner(CharSequence, CharSequence, CharSequence)
+int length()
+```
+
+### UnknownFormatConversionException
+
+```java
+String getConversion()
+String getMessage()
+UnknownFormatConversionException(String)
+```
+
+### Vector
+
+```java
+<T> T[] toArray(T[])
+E elementAt(int)
+E firstElement()
+E get(int)
+E lastElement()
+E remove(int)
+E set(int, E)
+Iterator<E> iterator()
+ListIterator<E> listIterator()
+ListIterator<E> listIterator(int)
+Object clone()
+Object[] toArray()
+Vector()
+Vector(Collection<? extends E>)
+Vector(int)
+Vector(int, int)
+boolean add(E)
+boolean contains(Object)
+boolean isEmpty()
+boolean remove(Object)
+boolean removeElement(Object)
+int capacity()
+int indexOf(Object)
+int indexOf(Object, int)
+int lastIndexOf(Object)
+int lastIndexOf(Object, int)
+int size()
+protected Object[] elementData
+protected int capacityIncrement
+protected int elementCount
+void add(int, E)
+void addElement(E)
+void clear()
+void forEach(Consumer<? super E>)
+void insertElementAt(E, int)
+void removeAllElements()
+void removeElementAt(int)
+void setElementAt(E, int)
+void sort(Comparator<? super E>)
+```
+
+Not there yet: `addAll` (2), `containsAll`, `copyInto`, `elements`, `ensureCapacity`, `equals`, `hashCode`, `removeAll`, `removeIf`, `removeRange`, `replaceAll`, `retainAll`, `setSize`, `spliterator`, `subList`, `toString`, `trimToSize`
 
 ## java.util.function
 
@@ -2145,3 +2724,27 @@ long applyAsLong(T)
 ```java
 static <T> UnaryOperator<T> identity()
 ```
+
+## java.util.random
+
+### RandomGenerator
+
+```java
+boolean nextBoolean()
+double nextDouble()
+double nextDouble(double)
+double nextDouble(double, double)
+double nextGaussian()
+float nextFloat()
+float nextFloat(float)
+float nextFloat(float, float)
+int nextInt()
+int nextInt(int)
+int nextInt(int, int)
+long nextLong()
+long nextLong(long)
+long nextLong(long, long)
+void nextBytes(byte[])
+```
+
+Not there yet: `doubles` (4), `equiDoubles`, `getDefault`, `ints` (4), `isDeprecated`, `longs` (4), `nextExponential`, `nextGaussian`, `of`
