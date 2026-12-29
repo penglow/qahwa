@@ -120,6 +120,13 @@ public class LinkedList<E> extends AbstractSequentialList<E> implements List<E>,
         link(e, null);
     }
     public void clear() {
+        // An iterator can still be at one of the places.
+        for (Node<E> x = first; x != null; ) {
+            Node<E> n = x.next;
+            x.next = x.prev = null;
+            x.item = null;
+            x = n;
+        }
         first = last = null;
         size = 0;
         modCount++;
@@ -286,6 +293,9 @@ public class LinkedList<E> extends AbstractSequentialList<E> implements List<E>,
             list = l;
             rlist = new ReverseOrderListView<E>(l, true);
             rdeque = new ReverseOrderDequeView<E>(l);
+        }
+        Source source() {
+            return new Source.Walk(rlist);
         }
         public String toString() {
             return rlist.toString(); //@1305
