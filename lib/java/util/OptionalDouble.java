@@ -29,6 +29,7 @@ public final class OptionalDouble {
     public double orElseGet(DoubleSupplier supplier) { return isPresent ? value : supplier.getAsDouble(); } //@235
     public double orElseThrow() { if (!isPresent) throw new NoSuchElementException("No value present"); return value; } //@248
     public <X extends Throwable> double orElseThrow(Supplier<? extends X> exceptionSupplier) throws X { if (isPresent) return value; throw exceptionSupplier.get(); } //@274
+    public DoubleStream stream() { return isPresent ? DoubleStream.of(value) : DoubleStream.empty(); }
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof OptionalDouble)) return false;

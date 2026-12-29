@@ -29,6 +29,7 @@ public final class OptionalLong {
     public long orElseGet(LongSupplier supplier) { return isPresent ? value : supplier.getAsLong(); } //@234
     public long orElseThrow() { if (!isPresent) throw new NoSuchElementException("No value present"); return value; } //@247
     public <X extends Throwable> long orElseThrow(Supplier<? extends X> exceptionSupplier) throws X { if (isPresent) return value; throw exceptionSupplier.get(); } //@273
+    public LongStream stream() { return isPresent ? LongStream.of(value) : LongStream.empty(); }
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof OptionalLong)) return false;

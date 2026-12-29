@@ -29,6 +29,7 @@ public final class OptionalInt {
     public int orElseGet(IntSupplier supplier) { return isPresent ? value : supplier.getAsInt(); } //@234
     public int orElseThrow() { if (!isPresent) throw new NoSuchElementException("No value present"); return value; } //@247
     public <X extends Throwable> int orElseThrow(Supplier<? extends X> exceptionSupplier) throws X { if (isPresent) return value; throw exceptionSupplier.get(); } //@273
+    public IntStream stream() { return isPresent ? IntStream.of(value) : IntStream.empty(); }
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof OptionalInt)) return false;
