@@ -103,17 +103,51 @@ public class Vector<E> extends AbstractList<E> implements List<E>, RandomAccess,
         return cut(index);
     }
     public boolean remove(Object o) {
-        for (int i = 0; i < elementCount; i++) {
-            if (o == null ? elementData[i] == null : o.equals(elementData[i])) {
-                cut(i);
-                return true;
-            }
-        }
-        modCount++; // also the JDK
-        return false;
+        return removeElement(o);
     }
     public boolean removeElement(Object obj) {
-        return remove(obj);
+        modCount++; // also the JDK, for something that is not there
+        int i = indexOf(obj);
+        if (i < 0) return false;
+        removeElementAt(i);
+        return true;
+    }
+    protected void removeRange(int from, int to) {
+        if (from > to) return;
+        modCount++;
+        for (; to < elementCount; to++) elementData[from++] = elementData[to];
+        shrink(from);
+    }
+    private void shrink(int count) {
+        while (elementCount > count) elementData[--elementCount] = null;
+    }
+    // Asks for all elements before it removes the first one.
+    public boolean removeIf(Predicate<? super E> filter) {
+        Objects.requireNonNull(filter);
+        return bulk(filter);
+    }
+    private boolean bulk(Predicate<? super E> filter) {
+        int expected = modCount, n = elementCount, count = 0;
+        boolean[] gone = new boolean[n];
+        for (int i = 0; i < n; i++)
+            if (filter.test((E) elementData[i])) gone[i] = true;
+            else count++;
+        if (modCount != expected) Fail.changed();
+        if (count == n) return false;
+        modCount++;
+        int w = 0;
+        for (int i = 0; i < n; i++)
+            if (!gone[i]) elementData[w++] = elementData[i];
+        shrink(count);
+        return true;
+    }
+    public boolean removeAll(Collection<?> c) {
+        Objects.requireNonNull(c);
+        return bulk(e -> c.contains(e));
+    }
+    public boolean retainAll(Collection<?> c) {
+        Objects.requireNonNull(c);
+        return bulk(e -> !c.contains(e));
     }
     public void removeElementAt(int index) {
         if (index >= elementCount)
@@ -171,7 +205,7 @@ public class Vector<E> extends AbstractList<E> implements List<E>, RandomAccess,
         return -1;
     }
     public boolean contains(Object o) {
-        return indexOf(o) >= 0;
+        return indexOf(o, 0) >= 0;
     }
     public void clear() {
         removeAllElements();

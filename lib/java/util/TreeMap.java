@@ -391,7 +391,7 @@ public class TreeMap<K, V> extends AbstractMap<K, V> implements NavigableMap<K, 
             return;
         }
         for (Map.Entry<? extends K, ? extends V> e : m.entrySet())
-            put(e.getKey(), e.getValue(), true);
+            put(e.getKey(), e.getValue());
     }
     public void forEach(BiConsumer<? super K, ? super V> action) {
         if (action == null) Fail.nothing(null);

@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 214 classes, 2375 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 214 classes, 2380 members.
 
 ## java.io
 
@@ -1447,6 +1447,7 @@ Object[] toArray()
 boolean add(E)
 boolean addAll(Collection<? extends E>)
 boolean contains(Object)
+boolean isEmpty()
 boolean offer(E)
 boolean offerFirst(E)
 boolean offerLast(E)
@@ -1464,7 +1465,7 @@ void forEach(Consumer<? super E>)
 void push(E)
 ```
 
-Not there yet: `isEmpty`, `spliterator`
+Not there yet: `spliterator`
 
 ### ArrayList
 
@@ -2853,7 +2854,10 @@ boolean addAll(int, Collection<? extends E>)
 boolean contains(Object)
 boolean isEmpty()
 boolean remove(Object)
+boolean removeAll(Collection<?>)
 boolean removeElement(Object)
+boolean removeIf(Predicate<? super E>)
+boolean retainAll(Collection<?>)
 int capacity()
 int indexOf(Object)
 int indexOf(Object, int)
@@ -2863,6 +2867,7 @@ int size()
 protected Object[] elementData
 protected int capacityIncrement
 protected int elementCount
+protected void removeRange(int, int)
 void add(int, E)
 void addElement(E)
 void clear()
@@ -2878,7 +2883,7 @@ void sort(Comparator<? super E>)
 void trimToSize()
 ```
 
-Not there yet: `containsAll`, `equals`, `hashCode`, `removeAll`, `removeIf`, `removeRange`, `replaceAll`, `retainAll`, `spliterator`, `subList`, `toString`
+Not there yet: `containsAll`, `equals`, `hashCode`, `replaceAll`, `spliterator`, `subList`, `toString`
 
 ## java.util.function
 

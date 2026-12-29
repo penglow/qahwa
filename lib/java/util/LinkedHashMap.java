@@ -349,7 +349,7 @@ public class LinkedHashMap<K, V> extends HashMap<K, V> implements SequencedMap<K
             return (Iterator<V>) (Iterator<?>) new LinkedHashIterator(map, 1, back);
         }
         public boolean contains(Object o) {
-            return map.containsValue(o, back); //@811
+            return back ? map.containsValue(o, true) : map.containsValue(o); //@811
         }
         public Object[] toArray() {
             return (back ? map.last : map.first) == null ? new Object[0] : map.array(1, back, new Object[map.size]);

@@ -158,12 +158,14 @@ public class ArrayDeque<E> extends AbstractCollection<E> implements Deque<E>, Cl
         addFirst(e); //@577
     }
     public E removeFirst() {
-        if (size == 0) Fail.element(); //@360
-        return takeFront();
+        E e = pollFirst();
+        if (e == null) Fail.element(); //@360
+        return e;
     }
     public E removeLast() {
-        if (size == 0) Fail.element(); //@370
-        return takeBack();
+        E e = pollLast();
+        if (e == null) Fail.element(); //@370
+        return e;
     }
     public E remove() {
         return removeFirst(); //@521
@@ -178,7 +180,7 @@ public class ArrayDeque<E> extends AbstractCollection<E> implements Deque<E>, Cl
         return takeBack();
     }
     public E poll() {
-        return takeFront();
+        return pollFirst();
     }
     public E getFirst() {
         if (size == 0) Fail.element(); //@400
@@ -198,7 +200,7 @@ public class ArrayDeque<E> extends AbstractCollection<E> implements Deque<E>, Cl
         return lookBack();
     }
     public E peek() {
-        return lookFront();
+        return peekFirst();
     }
     public boolean contains(Object o) {
         if (o == null) return false;
@@ -229,6 +231,9 @@ public class ArrayDeque<E> extends AbstractCollection<E> implements Deque<E>, Cl
     }
     public int size() {
         return size;
+    }
+    public boolean isEmpty() {
+        return size == 0;
     }
     public void clear() {
         for (int i = 0; i < size; i++) ring[pos(i)] = null;
@@ -336,12 +341,15 @@ public class ArrayDeque<E> extends AbstractCollection<E> implements Deque<E>, Cl
         if (p != (ring.length == 0 ? 0 : pos(size))) Fail.changed(); //@888
     }
     public Object[] toArray() {
+        return all();
+    }
+    private Object[] all() {
         Object[] a = new Object[size];
         for (int i = 0; i < size; i++) a[i] = at(i);
         return a;
     }
     public <T> T[] toArray(T[] a) {
-        Object[] all = toArray();
+        Object[] all = all();
         if (a.length < size) return (T[]) Arrays.copyOf(all, size, a.getClass());
         System.arraycopy(all, 0, a, 0, size);
         if (a.length > size) a[size] = null;
@@ -362,7 +370,7 @@ public class ArrayDeque<E> extends AbstractCollection<E> implements Deque<E>, Cl
         Itr(ArrayDeque<E> d, boolean desc) {
             this.d = d;
             this.desc = desc;
-            remaining = d.size;
+            remaining = d.size();
             int len = d.ring.length;
             if (desc) cursor = (d.head + d.size - 1 + len) % len;
             else cursor = d.head;
