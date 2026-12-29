@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 430 bytes
+java.util.ConcurrentModificationException
+java.util.ConcurrentModificationException
+java.util.ConcurrentModificationException
+java.util.ConcurrentModificationException
+java.util.ConcurrentModificationException
+[99]
+java.util.ConcurrentModificationException
+java.util.ConcurrentModificationException
+java.util.ConcurrentModificationException
+java.util.ConcurrentModificationException
+java.util.ConcurrentModificationException
+[99]
+stderr: 0 bytes
