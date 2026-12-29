@@ -28,7 +28,7 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
     }
     public HashMap(Map<? extends K, ? extends V> m) {
         load = 0.75f;
-        putMapEntries(m); //@493
+        putMapEntries(m, false); //@493
     }
     public static <K, V> HashMap<K, V> newHashMap(int numMappings) {
         if (numMappings < 0) Fail.argument("Negative number of mappings: " + numMappings); //@2583
@@ -50,6 +50,14 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
         int h = key.hashCode(); //@338
         return h ^ h >>> 16;
     }
+
+    Node<K, V> make(int h, K k, V v, Node<K, V> n) {
+        return new Node<K, V>(h, k, v, n);
+    }
+    void placed(Node<K, V> old, Node<K, V> x) { }
+    void gone(Node<K, V> x) { }
+    void used(Node<K, V> x) { }
+    void grown() { }
 
     // Makes the first table, or one that is twice as large.
     private Node<K, V>[] resize() {
@@ -101,16 +109,17 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
         return t;
     }
     // What was one tree is now two buckets. This one has `n` of the keys, and the other one the `others`.
-    private static <K, V> void settle(Node<K, V>[] t, int i, int n, int others) {
+    private void settle(Node<K, V>[] t, int i, int n, int others) {
         if (n == 0) return;
         if (n <= 6) t[i] = plain(t[i]);
         else if (others > 0) treeify(t, i);
     }
     // The nodes of a tree as ones of a list.
-    private static <K, V> Node<K, V> plain(Node<K, V> x) {
+    private Node<K, V> plain(Node<K, V> x) {
         Node<K, V> first = null, last = null;
         for (; x != null; x = x.next) {
-            Node<K, V> y = new Node<K, V>(x.hash, x.key, x.value, null);
+            Node<K, V> y = make(x.hash, x.key, x.value, null);
+            placed(x, y);
             if (last == null) first = y;
             else last.next = y;
             last = y;
@@ -127,6 +136,7 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
         TreeNode<K, V> last = null;
         for (Node<K, V> x = t[i]; x != null; x = x.next) {
             TreeNode<K, V> y = new TreeNode<K, V>(x.hash, x.key, x.value);
+            placed(x, y);
             y.prev = last;
             if (last == null) t[i] = y;
             else last.next = y;
@@ -163,17 +173,19 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
         while (x != null && !(x.hash == h && (x.key == key || key != null && key.equals(x.key)))) x = x.next;
         return x;
     }
-    final V putVal(int h, K key, V value, boolean replace) {
+    final V putVal(int h, K key, V value, boolean replace, boolean grow) {
         Node<K, V>[] t = table;
         if (t == null) t = resize();
         int i = h & t.length - 1, n = 1;
         Node<K, V> x = t[i];
         if (x == null) {
-            t[i] = new Node<K, V>(h, key, value, null);
+            Node<K, V> y = make(h, key, value, null);
+            t[i] = y;
+            placed(null, y);
         } else {
             if (x.hash != h || x.key != key && (key == null || !key.equals(x.key))) { //@642
                 if (x instanceof TreeNode) {
-                    x = ((TreeNode<K, V>) x).putTreeVal(t, i, h, key, value); //@645
+                    x = ((TreeNode<K, V>) x).putTreeVal(this, t, i, h, key, value); //@645
                 } else {
                     Node<K, V> last = x;
                     while ((x = last.next) != null) {
@@ -182,7 +194,9 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
                         n++;
                     }
                     if (x == null) {
-                        last.next = new Node<K, V>(h, key, value, null);
+                        Node<K, V> y = make(h, key, value, null);
+                        last.next = y;
+                        placed(null, y);
                         if (n >= 8) crowd(i);
                     }
                 }
@@ -190,11 +204,13 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
             if (x != null) {
                 V old = x.value;
                 if (replace || old == null) x.value = value;
+                used(x);
                 return old;
             }
         }
         modCount++;
         if (++size > limit) resize();
+        if (grow) grown();
         return null;
     }
     // `compute` and what is like it make room before they look, and add at the front.
@@ -206,21 +222,24 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
         int i = h & t.length - 1, n = 1;
         Node<K, V> x = t[i];
         if (x instanceof TreeNode) {
-            ((TreeNode<K, V>) x).putTreeVal(t, i, h, key, value);
+            ((TreeNode<K, V>) x).putTreeVal(this, t, i, h, key, value);
         } else {
-            t[i] = new Node<K, V>(h, key, value, x);
+            Node<K, V> y = make(h, key, value, x);
+            t[i] = y;
+            placed(null, y);
             for (; x != null; x = x.next) n++;
             if (n >= 8) crowd(i);
         }
         modCount++;
         size++;
+        grown();
     }
     // An iterator does not change the order of what is left.
     private void unlink(Node<K, V> x, boolean iterator) {
         Node<K, V>[] t = table;
         int i = x.hash & t.length - 1;
         if (x instanceof TreeNode) {
-            ((TreeNode<K, V>) x).removeTreeNode(t, i, iterator);
+            ((TreeNode<K, V>) x).removeTreeNode(this, t, i, iterator);
         } else {
             Node<K, V> y = t[i];
             if (y == x) {
@@ -230,6 +249,7 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
                 y.next = x.next;
             }
         }
+        gone(x);
         modCount++;
         size--;
     }
@@ -281,15 +301,15 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
         return false;
     }
     public V put(K key, V value) {
-        return putVal(hash(key), key, value, true); //@619
+        return putVal(hash(key), key, value, true, true); //@619
     }
     public V putIfAbsent(K key, V value) {
-        return putVal(hash(key), key, value, false); //@1153
+        return putVal(hash(key), key, value, false, true); //@1153
     }
     public void putAll(Map<? extends K, ? extends V> m) {
-        putMapEntries(m); //@792
+        putMapEntries(m, true); //@792
     }
-    private void putMapEntries(Map<? extends K, ? extends V> m) {
+    final void putMapEntries(Map<? extends K, ? extends V> m, boolean grow) {
         if (m == null) Fail.nothing("Cannot invoke \"java.util.Map.size()\" because \"m\" is null"); //@504
         int n = m.size(); //@504
         if (n == 0) return;
@@ -302,7 +322,7 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
         for (Map.Entry<? extends K, ? extends V> e : m.entrySet()) { //@520
             K key = e.getKey(); //@521
             V value = e.getValue(); //@522
-            putVal(hash(key), key, value, true); //@523
+            putVal(hash(key), key, value, true, grow); //@523
         }
     }
     public V remove(Object key) {
@@ -323,24 +343,34 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
         Node<K, V> x = getNode(key); //@1164
         if (x == null || x.value != oldValue && (x.value == null || !x.value.equals(oldValue))) return false; //@1165
         x.value = newValue;
+        used(x);
         return true;
     }
     public V replace(K key, V value) {
         Node<K, V> x = getNode(key); //@1176
-        return x == null ? null : x.setValue(value);
+        if (x == null) return null;
+        V old = x.setValue(value);
+        used(x);
+        return old;
     }
     public V computeIfAbsent(K key, Function<? super K, ? extends V> mappingFunction) {
         if (mappingFunction == null) Fail.nothing(null); //@1199
         int h = hash(key); //@1200
         room();
         Node<K, V> x = look(table[h & table.length - 1], h, key); //@1215
-        if (x != null && x.value != null) return x.value;
+        if (x != null && x.value != null) {
+            used(x);
+            return x.value;
+        }
         int count = modCount;
         V v = mappingFunction.apply(key); //@1229
         if (count != modCount) Fail.changed(); //@1230
         if (v == null) return null;
         if (x == null) add(h, key, v);
-        else x.value = v;
+        else {
+            x.value = v;
+            used(x);
+        }
         return v;
     }
     public V computeIfPresent(K key, BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
@@ -387,6 +417,7 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
             add(h, key, v);
         } else {
             x.value = v;
+            used(x);
         }
     }
     public void forEach(BiConsumer<? super K, ? super V> action) {
@@ -421,7 +452,7 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
         if (Mem.number(this) != Mem.number(new HashMap<Object, Object>())) Fail.later("clone() of a class below HashMap");
         HashMap<K, V> m = new HashMap<K, V>(1, load);
         m.limit = 0;
-        m.putMapEntries(this);
+        m.putMapEntries(this, false);
         return m;
     }
 
@@ -644,8 +675,16 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
         }
     }
 
+    static class Linked<K, V> extends Node<K, V> {
+        Linked<K, V> before, after;
+
+        Linked(int h, K k, V v, Node<K, V> n) {
+            super(h, k, v, n);
+        }
+    }
+
     // In a tree smaller hashes are to the left, and of equal ones the smaller keys.
-    static final class TreeNode<K, V> extends Node<K, V> {
+    static final class TreeNode<K, V> extends Linked<K, V> {
         TreeNode<K, V> up, left, right, prev;
         boolean red;
 
@@ -686,7 +725,7 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
             return null;
         }
         // Finds the key, or adds it and returns null.
-        TreeNode<K, V> putTreeVal(Node<K, V>[] t, int i, int h, K k, V v) {
+        TreeNode<K, V> putTreeVal(HashMap<K, V> owner, Node<K, V>[] t, int i, int h, K k, V v) {
             TreeNode<K, V> x = root(), y = x;
             int side = 0;
             boolean searched = false;
@@ -715,6 +754,7 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
             x.next = after;
             if (after != null) after.prev = x;
             x.added().front(t, i);
+            owner.placed(null, x);
             return null;
         }
         // Hangs this node below the last one on its way down from `x`.
@@ -795,7 +835,7 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
             first.prev = this;
             t[i] = this;
         }
-        void removeTreeNode(Node<K, V>[] t, int i, boolean iterator) {
+        void removeTreeNode(HashMap<K, V> owner, Node<K, V>[] t, int i, boolean iterator) {
             TreeNode<K, V> after = (TreeNode<K, V>) next, root = root();
             if (prev == null) t[i] = after;
             else prev.next = after;
@@ -803,7 +843,7 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
             if (t[i] == null) return;
             // Its shape says whether the tree is small.
             if (!iterator && (root.left == null || root.right == null || root.left.left == null)) {
-                t[i] = plain(t[i]);
+                t[i] = owner.plain(t[i]);
                 return;
             }
             // `x` takes the place that becomes free. It can be null, so `above` is its parent.
