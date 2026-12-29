@@ -347,7 +347,7 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 
 | # | Risk | Earliest test |
 |---|---|---|
-| 1 | The finished compiler does not fit in 650 KB. After milestone 4 it has 567, the estimate for the end is about 660, and every part took more than planned | The size check, after every step |
+| 1 | The finished compiler does not fit in 650 KB. After milestone 4 it has 567, the estimate for the end is about 665, and every part took more than planned | The size check, after every step |
 | 2 | The checker is wrong in rare mixes of overloads, generics and lambdas | Milestone 3: the traces of A1 and A2 as tests, then generated programs against `javac` |
 | 3 | Writing library methods from trees is too slow in a cold run | Measured for 100 methods: 0.27 ms cold ([E10](research/e10-emitting-from-trees.md)). Again in milestone 2, with real classes, inlining and numbering |
 | 4 | Checking is slow under Liftoff | Milestone 1: time every pass in both builds from the first working program |

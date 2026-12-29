@@ -1,6 +1,6 @@
 # Status
 
-**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestones 2 and 3 are built and reviewed too. The hour of random programs that was left in both is done once, at the end of the project ([decision 20](decisions.md)). Milestone 4, exceptions, lambdas and hash maps, is built and reviewed ([its plan](milestone-4.md)). **Next: milestone 5**, streams and the rest of the everyday library, until all of Leet70's reference answers pass; [its plan](milestone-5.md) is written and nothing of it is built yet. This page is updated after every step.
+**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestones 2 and 3 are built and reviewed too. The hour of random programs that was left in both is done once, at the end of the project ([decision 20](decisions.md)). Milestone 4, exceptions, lambdas and hash maps, is built and reviewed ([its plan](milestone-4.md)). **Next: milestone 5**, streams, formatting, input and the rest of the everyday library; [its plan](milestone-5.md) is written and nothing of it is built yet. This page is updated after every step.
 
 ## Milestone 1
 

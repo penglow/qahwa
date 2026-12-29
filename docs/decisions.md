@@ -126,7 +126,7 @@ One entry per decision, newest last. An entry is never rewritten; a later entry 
 
 ## 18. The finished compiler may have 650 KB (2026-12-29)
 
-- **Changed:** Abdullah raised it from 500 to 650 KB on 2026-12-29, after milestone 4 ended with 567 KB and an estimate of 700 to 730 for the finished compiler. The library is therefore planned with about 700 more members instead of 1,500; see [milestone-5.md](milestone-5.md).
+- **Changed:** Abdullah raised it from 500 to 650 KB on 2026-12-29, after milestone 4 ended with 567 KB and an estimate of 700 to 730 for the finished compiler. The library is therefore planned with about 760 more members instead of 1,500; see [milestone-5.md](milestone-5.md).
 - **Before:** Abdullah raised it from 400 to 500 KB on 2026-12-25, after step 10 of milestone 3 showed that the finished compiler will have about 465 KB even with every saving found so far. The savings that are left are made at the end. The rest of this entry is the decision of 2026-12-24.
 - **Choice:** 400 KB for the WebAssembly build, uncompressed, with the library and every planned feature. It replaces the 300 KB of the design.
 - **Alternatives:** 300 KB with fewer features or with library parts in separate files; 550 KB, which fits the plain estimate of about 515 KB.
@@ -143,3 +143,9 @@ One entry per decision, newest last. An entry is never rewritten; a later entry 
 - **Choice:** the runs of an hour planned for the end of each milestone are done once, at the end. This includes step 11 of milestone 2 and step 14 of milestone 3. Every step still uses runs of a minute or less, and `tools/check` runs the random programs each time.
 - **Alternatives:** an hour after each milestone. It was put off twice already, and later changes make it worthless.
 - **Reason:** Abdullah's decision.
+
+## 21. Qahwa stands on its own; Leet70 is one of its users (2026-12-29)
+
+- **Choice:** the milestones are planned for Java programs in general. Milestone 5 is about the everyday library instead of "Leet70's questions", and also brings input (`System.in`, `Scanner`), which Leet70 does not use. Leet70's programs have to work, and a check outside `tools/check` shows it.
+- **Alternatives:** the original order, where Leet70's questions decide what comes next.
+- **Reason:** Abdullah's decision: the compiler is meant to be used by many things. 22 of Leet70's 25 reference answers work already, and what the others need is everyday Java.
