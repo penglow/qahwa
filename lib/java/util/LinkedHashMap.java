@@ -84,7 +84,7 @@ public class LinkedHashMap<K, V> extends HashMap<K, V> implements SequencedMap<K
     void grown() {
         Linked<K, V> e = first;
         if (e != null && removeEldestEntry(e))
-            removeNode(e.hash, e.key, null, true, false);
+            removeNode(HashMap.hash(e.key), e.key, null, true, false);
     }
     protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {
         return false;
@@ -106,7 +106,7 @@ public class LinkedHashMap<K, V> extends HashMap<K, V> implements SequencedMap<K
         return containsValue(value, false);
     }
     boolean containsValue(Object value, boolean back) {
-        for (Linked<K, V> x = back ? last : first; x != null; x = back ? x.before : x.after)
+        for (Linked<K, V> x = first; x != null; x = x.after)
             if (x.value == value || value != null && value.equals(x.value)) return true; //@514
         return false;
     }
@@ -184,6 +184,12 @@ public class LinkedHashMap<K, V> extends HashMap<K, V> implements SequencedMap<K
     static <T> T nsee() {
         Fail.element(); //@656
         return null;
+    }
+    final Object[] keysToArray(Object[] a) {
+        return array(0, false, a); //@674
+    }
+    final Object[] valuesToArray(Object[] a) {
+        return array(1, false, a); //@689
     }
     Object[] array(int kind, boolean back, Object[] a) {
         int i = 0;
@@ -266,10 +272,10 @@ public class LinkedHashMap<K, V> extends HashMap<K, V> implements SequencedMap<K
             return map.removeNode(HashMap.hash(o), o, null, true, false) != null; //@705
         }
         public Object[] toArray() {
-            return map.array(0, back, new Object[map.size]);
+            return (back ? map.last : map.first) == null ? new Object[0] : map.array(0, back, new Object[map.size]);
         }
         public <T> T[] toArray(T[] a) {
-            return (T[]) map.array(0, back, map.prepareArray(a));
+            return (T[]) (back ? map.array(0, back, map.prepareArray(a)) : map.keysToArray(map.prepareArray(a))); //@718
         }
         public void forEach(Consumer<? super K> action) {
             if (action == null) Fail.nothing(null); //@723
@@ -340,10 +346,10 @@ public class LinkedHashMap<K, V> extends HashMap<K, V> implements SequencedMap<K
             return map.containsValue(o, back); //@811
         }
         public Object[] toArray() {
-            return map.array(1, back, new Object[map.size]);
+            return (back ? map.last : map.first) == null ? new Object[0] : map.array(1, back, new Object[map.size]);
         }
         public <T> T[] toArray(T[] a) {
-            return (T[]) map.array(1, back, map.prepareArray(a));
+            return (T[]) (back ? map.array(1, back, map.prepareArray(a)) : map.valuesToArray(map.prepareArray(a))); //@822
         }
         public void forEach(Consumer<? super V> action) {
             if (action == null) Fail.nothing(null); //@827

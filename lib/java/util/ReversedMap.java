@@ -17,7 +17,7 @@ class ReversedMap<K, V> extends AbstractMap<K, V> implements SequencedMap<K, V> 
         return map.containsKey(key);
     }
     public boolean containsValue(Object value) {
-        return map.containsValue(value, true);
+        return map.containsValue(value);
     }
     public V get(Object key) {
         return map.get(key);
@@ -62,9 +62,13 @@ class ReversedMap<K, V> extends AbstractMap<K, V> implements SequencedMap<K, V> 
         return map.merge(key, value, remappingFunction);
     }
     public void forEach(BiConsumer<? super K, ? super V> action) {
+        if (action == null) Fail.raise(new NullPointerException(),
+            "java.util.LinkedHashMap$ReversedLinkedHashMapView.forEach(LinkedHashMap.java:1173)");
         map.forEach(true, action);
     }
     public void replaceAll(BiFunction<? super K, ? super V, ? extends V> function) {
+        if (function == null) Fail.raise(new NullPointerException(),
+            "java.util.LinkedHashMap$ReversedLinkedHashMapView.replaceAll(LinkedHashMap.java:1183)");
         map.replaceAll(true, function);
     }
     public Set<K> keySet() {
@@ -96,5 +100,11 @@ class ReversedMap<K, V> extends AbstractMap<K, V> implements SequencedMap<K, V> 
     }
     public SequencedMap<K, V> reversed() {
         return map;
+    }
+    public boolean equals(Object o) {
+        return map.equals(o);
+    }
+    public int hashCode() {
+        return map.hashCode();
     }
 }

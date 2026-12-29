@@ -450,9 +450,13 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
     }
     public Object clone() {
         HashMap<K, V> m;
-        if (Mem.number(this) == Mem.number(new LinkedHashMap<Object, Object>()))
+        if (this instanceof LinkedHashMap) {
+            if (Mem.number(this) != Mem.number(new LinkedHashMap<Object, Object>())) {
+                Fail.later("clone() of a class below LinkedHashMap");
+                return null;
+            }
             m = (HashMap<K, V>) new LinkedHashMap<K, V>(1, load, ((LinkedHashMap<Object, Object>) this).byAccess);
-        else if (Mem.number(this) == Mem.number(new HashMap<Object, Object>())) m = new HashMap<K, V>(1, load);
+        } else if (Mem.number(this) == Mem.number(new HashMap<Object, Object>())) m = new HashMap<K, V>(1, load);
         else {
             Fail.later("clone() of a class below HashMap");
             return null;
@@ -465,10 +469,10 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
     final Object[] prepareArray(Object[] a) {
         return a.length < size ? (Object[]) Mem.array(Mem.number(a), size) : a; //@933
     }
-    final Object[] keysToArray(Object[] a) {
+    Object[] keysToArray(Object[] a) {
         return fill(a, true); //@959
     }
-    final Object[] valuesToArray(Object[] a) {
+    Object[] valuesToArray(Object[] a) {
         return fill(a, false); //@982
     }
     private Object[] fill(Object[] a, boolean keys) {

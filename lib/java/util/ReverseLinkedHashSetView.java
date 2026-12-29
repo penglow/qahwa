@@ -16,20 +16,8 @@ class ReverseLinkedHashSetView<E> extends AbstractSet<E> implements SequencedSet
     public int size() {
         return set.size();
     }
-    public boolean isEmpty() {
-        return set.isEmpty();
-    }
-    public boolean contains(Object o) {
-        return set.contains(o);
-    }
     public boolean add(E e) {
         return set.add(e);
-    }
-    public boolean remove(Object o) {
-        return set.remove(o);
-    }
-    public void clear() {
-        set.clear();
     }
     public void addFirst(E e) {
         set.addLast(e);
