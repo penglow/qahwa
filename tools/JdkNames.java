@@ -70,7 +70,12 @@ class JdkNames {
         }
         for (int i = 1; i < args.length; i++) {
             var name = args[i].replace(".java", "").replace('/', '.');
-            var c = Class.forName(name);
+            Class<?> c;
+            try {
+                c = Class.forName(name);
+            } catch (ClassNotFoundException e) {
+                continue; // a helper of our library
+            }
             var names = new TreeSet<String>();
             for (var m : c.getDeclaredMethods()) if (!m.isSynthetic() && (m.getModifiers() & (Modifier.PUBLIC | Modifier.PROTECTED)) != 0) names.add(m.getName());
             for (var m : c.getMethods()) if (!m.isSynthetic()) names.add(m.getName());
