@@ -757,7 +757,6 @@ public class TreeMap<K, V> extends AbstractMap<K, V> implements NavigableMap<K, 
         final int kind;
         Entry<Object, Object> next;
         int expected, total;
-        boolean started;
 
         Elements(TreeMap<Object, Object> map, int kind) {
             this.map = map;
@@ -767,20 +766,17 @@ public class TreeMap<K, V> extends AbstractMap<K, V> implements NavigableMap<K, 
             if (kind == 0 && map.comparator == null) flags |= Pipe.SORTED;
         }
         void snapshot() {
-            started = true;
             expected = map.modCount;
             total = map.size;
             next = firstNode(map.root);
         }
         long size() {
-            if (!started) snapshot();
             return total;
         }
         private void send(Sink s, Entry<Object, Object> e) {
             s.accept(kind == 0 ? e.key : kind == 1 ? e.value : e);
         }
         boolean one(Sink s) {
-            if (!started) snapshot();
             if (next == null) return false;
             Entry<Object, Object> e = next;
             next = successor(e);
@@ -789,8 +785,8 @@ public class TreeMap<K, V> extends AbstractMap<K, V> implements NavigableMap<K, 
             return true;
         }
         void all(Sink s) {
-            if (!started) snapshot();
             Entry<Object, Object> e = next;
+            if (e == null) return;
             while (e != null) {
                 send(s, e);
                 e = successor(e);

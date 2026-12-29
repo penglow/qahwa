@@ -228,31 +228,26 @@ public class PriorityQueue<E> extends AbstractQueue<E> {
     private static class Elements<E> extends Source {
         final PriorityQueue<E> queue;
         int at, to, expected;
-        boolean started;
 
         Elements(PriorityQueue<E> queue) {
             this.queue = queue;
             flags = Pipe.SIZED;
         }
         void snapshot() {
-            started = true;
             expected = queue.modCount;
             to = queue.size;
             at = 0;
         }
         long size() {
-            if (!started) snapshot();
             return to - at;
         }
         boolean one(Sink s) {
-            if (!started) snapshot();
             if (at >= to) return false;
             if (queue.modCount != expected) Fail.changed();
             s.accept(queue.heap[at++]);
             return true;
         }
         void all(Sink s) {
-            if (!started) snapshot();
             while (at < to) {
                 Object x = queue.heap[at++];
                 if (x != null) s.accept(x);

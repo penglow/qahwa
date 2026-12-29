@@ -543,7 +543,6 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
     static class ViewSource extends Source.Whole {
         final Collection<Object> view;
         final HashMap<Object, Object> map;
-        boolean started;
         long n;
         int expected;
         Iterator<Object> it;
@@ -554,24 +553,20 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
             this.map = (HashMap<Object, Object>) map;
         }
         void snapshot() {
-            started = true;
             expected = map.modCount;
             n = map.size;
             it = view.iterator();
         }
         long size() {
-            if (!started) snapshot();
             return map.modCount == expected ? n : -1;
         }
         boolean one(Sink s) {
-            if (!started) snapshot();
             if (!it.hasNext()) return false;
             s.accept(it.next());
             if (map.modCount != expected) Fail.changed();
             return true;
         }
         void all(Sink s) {
-            if (!started) snapshot();
             view.forEach(s);
             if (map.modCount != expected) Fail.changed();
         }
