@@ -113,6 +113,8 @@ The [plan](milestone-5.md) has the steps; [F13](research/f13-streams-format-inpu
 ## Known problems
 
 - Lines of the JDK's own code in a stack trace are printed for the lists, maps and sets, `Arrays`, `Collections`, `Objects`, comparators, the boxes' and `String`'s `compareTo`, `String.valueOf` and `join`, printing an object, `charAt`, `substring`, `subSequence`, `StringBuilder`'s `charAt`, `setCharAt` and `deleteCharAt`, `parseInt`, `parseLong`, `parseDouble` and the same for the other boxes, `valueOf` of a text, and `arraycopy`. In the other methods they are missing; the exception, its message and the program's own lines are right.
+- The JDK's own lines inside a stream (`java.util.stream`, and the classes that split a collection) are not in a stack trace. The exception, its message and the lines of the program are.
+- `Collector.Characteristics` is a plain class with three constants until there are enums.
 - An exception that a comparison throws while two sorted parts are merged (32 elements or more) lacks the lines of the JDK's merge methods.
 - `clone()` of a class of the program below `ArrayList`, `LinkedList`, `HashMap`, `HashSet` or one of their relatives stops with an error that says it is not supported yet.
 - `reversed()` of a sorted map or set that the program wrote itself stops with an error that says it is not supported yet. `reversed()` and `lastEntry()` of `Collections.unmodifiableSortedMap` ask the comparator less often than in the JDK.

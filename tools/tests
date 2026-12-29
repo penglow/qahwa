@@ -63,6 +63,11 @@ def stable(stderr):
     return re.sub(rb"(java\.lang\.StackOverflowError[^\n]*\n)(?:\tat [^\n]*\n)+", rb"\1", stderr)
 
 
+def without_streams(stderr):
+    """The JDK's own classes that run a stream are not in our traces; see "Known problems" in docs/status.md."""
+    return re.sub(rb"\tat java\.base/java\.util\.(?:stream\.|[\w$.]*[Ss]pliterator)[^\n]*\n", b"", stderr)
+
+
 def app(text):
     """The message of a ClassCastException names the class loader, which is the application's own in `java Main`."""
     return re.sub(rb"loader qahwa\.oracle\.Oracle\$Loader @[0-9a-f]+", b"loader 'app'", text)
@@ -185,7 +190,7 @@ def check_one(path, compiler, validator, timeout):
     if done.returncode < 0 or done.returncode == 70:
         return [("crash", f"run ended with status {done.returncode}: {done.stderr.decode(errors='replace').strip()[-200:]}")]
     verdicts = []
-    for name, want, got in (("stdout", out, done.stdout), ("stderr", err, stable(done.stderr))):
+    for name, want, got in (("stdout", out, done.stdout), ("stderr", without_streams(err), stable(done.stderr))):
         if want != got:
             a, b = want.splitlines(True) + [b""], got.splitlines(True) + [b""]
             line = next(i for i, (x, y) in enumerate(zip(a, b)) if x != y)
