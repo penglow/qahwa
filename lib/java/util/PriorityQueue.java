@@ -124,9 +124,9 @@ public class PriorityQueue<E> extends AbstractQueue<E> {
         modCount++;
         int i = size;
         if (i >= heap.length) grow(i + 1);
-        size = i + 1;
         if (i == 0) heap[0] = e;
         else siftUp(i, e); //@330
+        size = i + 1;
         return true;
     }
     public E peek() {
