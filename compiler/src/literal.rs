@@ -172,6 +172,20 @@ fn unescape(s: &[u8], mut p: usize, end: usize, out: &mut Vec<u8>) {
     }
 }
 
+/// How many bytes and characters of white space `l` starts with, or where the white space at its end starts.
+fn blank(l: &[u8], end: bool) -> (usize, usize) {
+    let (mut kept, mut count) = (0, 0);
+    let text = core::str::from_utf8(l).unwrap_or_default();
+    for (i, c) in text.char_indices() {
+        let blank = matches!(c, '\t'..='\r' | '\x1c'..=' ' | '\u{1680}' | '\u{2000}'..='\u{200a}' | '\u{2028}' | '\u{2029}' | '\u{205f}' | '\u{3000}') && c != '\u{2007}';
+        match (blank, end) {
+            (true, _) => count += 1,
+            (false, false) => return (i, count),
+            (false, true) => kept = i + c.len_utf8(),
+        }
+    }
+    (if end { kept } else { l.len() }, count)
+}
 /// JLS 3.10.6: line ends become `\n`, the common indentation and trailing blanks go, then escapes.
 fn text_block(s: &[u8]) -> Vec<u8> {
     let mut body = &s[3..s.len() - 3];
@@ -186,22 +200,21 @@ fn text_block(s: &[u8]) -> Vec<u8> {
             _ => text.push(*b),
         }
     }
-    let blank = |b: &u8| matches!(*b, b' ' | b'\t' | 12);
     let lines: Vec<&[u8]> = text.split(|b| *b == b'\n').collect();
-    let indent = |l: &[u8]| l.iter().take_while(|b| blank(b)).count();
+    let indent = |l: &[u8]| blank(l, false);
     let last = lines.len() - 1;
     let common = lines
         .iter()
         .enumerate()
-        .filter(|(i, l)| *i == last || indent(l) < l.len())
-        .map(|(_, l)| indent(l))
+        .filter(|(i, l)| *i == last || indent(l).0 < l.len())
+        .map(|(_, l)| indent(l).1)
         .min()
         .unwrap_or(0);
     let mut out = Vec::with_capacity(text.len());
     for (i, l) in lines.iter().enumerate() {
-        let l = &l[common.min(l.len())..];
-        let end = l.iter().rposition(|b| !blank(b)).map_or(0, |e| e + 1);
-        out.extend_from_slice(&l[..end]);
+        // A character of the indentation can take several bytes.
+        let l = l.iter().enumerate().filter(|(_, b)| **b & 0xc0 != 0x80).nth(common).map_or(&[][..], |(i, _)| &l[i..]);
+        out.extend_from_slice(&l[..blank(l, true).0]);
         if i < last {
             out.push(b'\n')
         }
