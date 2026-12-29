@@ -57,7 +57,7 @@ def main():
             command = [f"{java}/bin/javac", "-XDrawDiagnostics", "-d", "out", *files] if record else [ROOT / "compiler/target/release/qahwac", "compile", *files, "out.wasm"]
             out = subprocess.run(command, cwd=d, capture_output=True, text=True).stderr
         found = re.search(r"\.java:(\d+:\d+): compiler\.err\.([\w.]+)", out)
-        return f"{found[1]}: {found[2]}" if found else "ok" if not out or "without a main" in out else out.strip()
+        return f"{found[1]}: {found[2]}" if found else "ok" if not out or "Main method not found" in out else out.strip()
 
     with ThreadPoolExecutor(6) as pool:
         answers = list(pool.map(answer, programs))

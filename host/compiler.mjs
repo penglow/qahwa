@@ -233,22 +233,28 @@ const MESSAGES = {
 
 /**
  * Takes the bytes of the compiler and returns a function that compiles a program. Its argument is a list of
- * files, each with a `name` such as "Main.java" and a `text` (a string or bytes). The result has either
- * `module`, the bytes of the program, or `errors`, a list with `file`, `line`, `column`, `key` and
- * `message`. With `unsupported: true`, the program may be correct, but Qahwa cannot compile it yet.
+ * files, each with a `name` such as "Main.java" and a `text` (a string or bytes), and options. The option
+ * `main` names the class to start, as for the command `java`; without it, the first class with a `main` method
+ * starts. The result has one of these:
+ * - `module`, the bytes of the program.
+ * - `errors`, a list with `file`, `line`, `column`, `key` and `message`. With `unsupported: true`, the program
+ *   may be correct, but Qahwa cannot compile it yet.
+ * - `cannotStart`: the program is correct, but it has no such class or no `main` method that can run. This is
+ *   the text that `java` prints then, before it ends with status 1.
  */
 export function load(bytes, imports = {}) {
   const module = new WebAssembly.Module(bytes);
   let exports = new WebAssembly.Instance(module, imports).exports;
   const encoder = new TextEncoder();
-  return (files) => {
+  return (files, { main = "" } = {}) => {
     try {
-      const parts = files.flatMap(({ name, text }) => {
-        const strings = [encoder.encode(name), typeof text === "string" ? encoder.encode(text) : text];
-        const sizes = new DataView(new ArrayBuffer(8));
+      const pack = (...texts) => {
+        const strings = texts.map((text) => (typeof text === "string" ? encoder.encode(text) : text));
+        const sizes = new DataView(new ArrayBuffer(4 * strings.length));
         strings.forEach((s, i) => sizes.setUint32(4 * i, s.length, true));
         return [new Uint8Array(sizes.buffer), ...strings];
-      });
+      };
+      const parts = [...pack(main), ...files.flatMap(({ name, text }) => pack(name, text))];
       const size = parts.reduce((sum, part) => sum + part.length, 0);
       const input = exports.alloc(size);
       const memory = new Uint8Array(exports.memory.buffer);
@@ -263,6 +269,7 @@ export function load(bytes, imports = {}) {
       // A copy, because the next compilation overwrites it.
       const out = new Uint8Array(exports.memory.buffer, result + 8, head.getUint32(4, true)).slice();
       if (status === 0) return { module: out };
+      if (status === 3) return { cannotStart: new TextDecoder().decode(out) };
       const errors = new TextDecoder().decode(out).split("\n").slice(0, -1).map((text) => {
         const [file, line, column, key, message] = text.split("\t");
         return { file: files[file]?.name, line: +line, column: +column, key, message: MESSAGES[key] ?? message };

@@ -32,6 +32,7 @@ mod resolve;
 #[cfg(not(target_arch = "wasm32"))]
 mod show;
 mod source;
+mod start;
 mod stored;
 mod thrown;
 mod tok;
@@ -66,13 +67,16 @@ pub enum Outcome {
     Wrong(Vec<Diagnostic>),
     /// What is not supported yet, and where: file, line, column.
     Unsupported(&'static str, usize, u32, u32),
+    /// The program is right, but `java` could not start it and would print this.
+    CannotStart(Vec<u8>),
 }
-/// Compiles a program of one or more files. `done` is called with the name of each pass at its end.
-pub fn compile(files: &[File], check_only: bool, done: impl FnMut(&'static str)) -> Outcome {
-    compile_with(files, files.len(), LIBRARY, check_only, done)
+/// Compiles a program of one or more files. It starts in the class `main`, named as for `java`, or if that is empty
+/// in the first class with a `main` method. `done` is called with the name of each pass at its end.
+pub fn compile(files: &[File], main: &[u8], check_only: bool, done: impl FnMut(&'static str)) -> Outcome {
+    compile_with(files, main, files.len(), LIBRARY, check_only, done)
 }
 /// The same for a library in Java, which is all files from the number `library` on, if there are any.
-pub fn compile_with(files: &[File], library: usize, stored: &'static [u8], check_only: bool, mut done: impl FnMut(&'static str)) -> Outcome {
+pub fn compile_with(files: &[File], main: &[u8], library: usize, stored: &'static [u8], check_only: bool, mut done: impl FnMut(&'static str)) -> Outcome {
     let mut p = Program::read(files, stored);
     done("lex and parse");
     if !p.errors.is_empty() {
@@ -86,21 +90,21 @@ pub fn compile_with(files: &[File], library: usize, stored: &'static [u8], check
             c.all_code()
         }
         c.erase();
-        if let Some(entry) = c.entry() {
-            let mut links = link::link(&mut c, entry);
-            done("link");
-            // Only a mistake in our own library can add an error here.
-            if c.p.errors.is_empty() && c.unsupported.is_none() {
-                let module = emit::emit(&mut c, &mut links);
-                done("emit");
-                if c.unsupported.is_none() {
-                    return Outcome::Module(module);
-                }
+        let entry = match c.start(main) {
+            Ok(entry) => entry,
+            Err(text) => return Outcome::CannotStart(text),
+        };
+        let mut links = link::link(&mut c, entry);
+        done("link");
+        // Only a mistake in our own library can add an error here.
+        if c.p.errors.is_empty() && c.unsupported.is_none() {
+            let module = emit::emit(&mut c, &mut links);
+            done("emit");
+            if c.unsupported.is_none() {
+                return Outcome::Module(module);
             }
-            todo = c.unsupported;
-        } else {
-            todo = Some(("a program without a main method", 0));
         }
+        todo = c.unsupported;
     }
     if let Some((what, at)) = todo {
         let (file, line, column) = p.locate(at);

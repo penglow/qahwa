@@ -1,4 +1,4 @@
-//! `qahwac compile FILE.java OUT.wasm`, and for tests `qahwac parse|check FILE.java...`, which print one
+//! `qahwac compile [--main CLASS] FILE.java... OUT.wasm`, and for tests `qahwac parse|check FILE.java...`, which print one
 //! line per file, and `qahwac time FILE.java`, which prints how long each pass takes.
 use qahwa::{File, Outcome, Program, compile, compile_with};
 use std::process::exit;
@@ -16,7 +16,7 @@ fn time(text: &[u8]) {
     for round in 0..201 {
         let mut last = Instant::now();
         let mut i = 0;
-        compile(&[File { name: b"Main.java", text }], false, |pass| {
+        compile(&[File { name: b"Main.java", text }], b"", false, |pass| {
             let took = last.elapsed().as_secs_f64() * 1e6;
             if round == 0 {
                 first.push((pass, took, took))
@@ -46,13 +46,17 @@ fn main() {
                 text: &main,
             }];
             files.extend(list.lines().zip(&texts).map(|(name, text)| File { name: name.as_bytes(), text }));
-            match compile_with(&files, 1, &[], false, |_| {}) {
+            match compile_with(&files, b"", 1, &[], false, |_| {}) {
                 Outcome::Module(m) => std::fs::write(out, m).unwrap_or_else(|_| exit(3)),
                 _ => exit(1),
             }
             return;
         }
-        ["compile", ref paths @ .., out] if !paths.is_empty() => {
+        ["compile", ref rest @ .., out] if !matches!(rest, [] | ["--main"] | ["--main", _]) => {
+            let (main, paths) = match rest {
+                ["--main", main, paths @ ..] => (*main, paths),
+                _ => ("", rest),
+            };
             let texts: Vec<Vec<u8>> = paths.iter().map(|p| read(p)).collect();
             let name = |p: &'_ str| p.rsplit('/').next().unwrap_or(p).to_string();
             let names: Vec<String> = paths.iter().map(|p| name(p)).collect();
@@ -63,7 +67,7 @@ fn main() {
                 Some(f) => format!("{}:", String::from_utf8_lossy(f.name)),
                 None => "library:".to_string(),
             };
-            match compile(&files, false, |_| {}) {
+            match compile(&files, main.as_bytes(), false, |_| {}) {
                 Outcome::Module(m) => {
                     if let Err(e) = std::fs::write(out, m) {
                         eprintln!("qahwac: {out}: {e}");
@@ -81,6 +85,11 @@ fn main() {
                     eprintln!("{}{line}:{column}: not supported yet: {what}", place(file));
                     exit(2)
                 }
+                // The status for a program that `java` could not start.
+                Outcome::CannotStart(text) => {
+                    eprint!("{}", String::from_utf8_lossy(&text));
+                    exit(4)
+                }
             }
         }
         ["types", ref paths @ ..] => {
@@ -94,7 +103,7 @@ fn main() {
         ["time", path] => return time(&read(path)),
         ["parse" | "check", ..] => (args[0], &args[1..]),
         _ => {
-            eprintln!("usage: qahwac compile FILE.java... OUT.wasm");
+            eprintln!("usage: qahwac compile [--main CLASS] FILE.java... OUT.wasm");
             exit(3)
         }
     };
@@ -108,8 +117,8 @@ fn main() {
         let errors = if mode == "parse" {
             Program::read(&files, &[]).diagnostics()
         } else {
-            match compile(&files, true, |_| {}) {
-                Outcome::Module(_) => Vec::new(),
+            match compile(&files, b"", true, |_| {}) {
+                Outcome::Module(_) | Outcome::CannotStart(_) => Vec::new(),
                 Outcome::Wrong(e) => e,
                 Outcome::Unsupported(what, ..) => {
                     println!("{path} not supported yet: {what}");

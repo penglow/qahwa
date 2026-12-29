@@ -1,11 +1,13 @@
 //! The compiler as a WebAssembly module. It imports nothing and has two exports:
 //!
-//! - `alloc(len)` forgets the compilation before and returns the address for `len` bytes of input: for each
+//! - `alloc(len)` forgets the compilation before and returns the address for `len` bytes of input: the
+//!   length of the name of the class to start and that name, empty for the first with a `main`, and then for each
 //!   file the length of its name, the length of its text, the name and the text.
 //! - `compile(address, len)` returns the address of the result: a status, a length, and that many bytes.
 //!   With status 0 they are the module. Otherwise they are lines of text, one for each error: file index,
 //!   line, column, key and message, with a tab between them. Status 1 means that the program is wrong, and 2
-//!   that Qahwa cannot compile it yet.
+//!   that Qahwa cannot compile it yet. With status 3 the program is right, but `java` could not start it and would
+//!   print these bytes.
 //!
 //! Numbers are 32 bits, little-endian. The file `host/compiler.mjs` is the other side of this.
 //!
@@ -111,6 +113,10 @@ extern "C" fn alloc(len: usize) -> *mut u8 {
 #[unsafe(export_name = "compile")]
 extern "C" fn compile_files(input: *const u8, len: usize) -> *const u8 {
     let mut rest = unsafe { core::slice::from_raw_parts(input, len) };
+    let mut main: &[u8] = b"";
+    if let Some((size, tail)) = rest.split_first_chunk::<4>() {
+        (main, rest) = tail.split_at(u32::from_le_bytes(*size) as usize)
+    }
     let mut files = Vec::new();
     while let Some((head, tail)) = rest.split_first_chunk::<8>() {
         let [a, b, c, d, e, f, g, h] = *head;
@@ -120,7 +126,7 @@ extern "C" fn compile_files(input: *const u8, len: usize) -> *const u8 {
         rest = tail;
     }
     let mut out = Vec::new();
-    let status = match compile(&files, false, done) {
+    let status = match compile(&files, main, false, done) {
         Outcome::Module(module) => {
             out = module;
             0u32
@@ -134,6 +140,10 @@ extern "C" fn compile_files(input: *const u8, len: usize) -> *const u8 {
         Outcome::Unsupported(what, file, at, column) => {
             line(&mut out, file, at, column, ["qahwa.", "unsupported"], what);
             2
+        }
+        Outcome::CannotStart(text) => {
+            out = text;
+            3
         }
     };
     let mut result = Vec::with_capacity(8 + out.len());

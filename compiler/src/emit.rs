@@ -1062,10 +1062,6 @@ impl Emitter<'_, '_, '_> {
     }
     fn run(&mut self) {
         let entry = self.l.entry;
-        if self.l.refused != NONE {
-            self.call_method(self.l.refused);
-            return self.int(1);
-        }
         if self.l.throws {
             self.catch()
         }

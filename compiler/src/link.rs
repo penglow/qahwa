@@ -126,7 +126,6 @@ pub struct Links {
     pub report: u32,
     pub flush: u32,
     pub arguments: u32,
-    pub refused: u32,
     /// The library's method behind `intern`, if the program uses it.
     pub intern: u32,
 }
@@ -383,7 +382,6 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
         entry,
         host: 1,
         start: NONE,
-        refused: NONE,
         intern: NONE,
         report: NONE,
         arguments: NONE,
@@ -411,13 +409,12 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
     k.use_class(class);
     let x = &k.c.methods[entry as usize];
     if x.flags & STAT == 0 {
-        k.start(class);
+        k.l.start = k.c.create_with(class);
+        k.create_function(k.l.start);
     }
-    if k.l.refused == NONE {
-        k.method(entry);
-        if k.reads_arguments(entry) {
-            k.l.arguments = k.library("Start", "arguments");
-        }
+    k.method(entry);
+    if k.reads_arguments(entry) {
+        k.l.arguments = k.library("Start", "arguments");
     }
     k.l.flush = k.library("Out", "flush");
     k.run();
@@ -441,22 +438,6 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
     k.l
 }
 impl Linker<'_, '_, '_> {
-    /// The object for an instance `main`.
-    fn start(&mut self, class: u32) {
-        let init = self.c.words.init;
-        let found = (0..self.c.methods.len() as u32).find(|m| {
-            let x = &self.c.methods[*m as usize];
-            x.class == class && x.name == init && x.params.0 == x.params.1 && x.flags & PRIV == 0
-        });
-        if self.c.has(class, ABS) {
-            self.l.refused = self.library("Start", "refused");
-        } else if let Some(m) = found {
-            self.l.start = m;
-            self.create_function(m);
-        } else {
-            self.l.refused = self.library("Start", "constructor");
-        }
-    }
     /// Does `main` do anything with its parameter?
     fn reads_arguments(&self, m: u32) -> bool {
         let x = &self.c.methods[m as usize];

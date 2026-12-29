@@ -578,7 +578,6 @@ impl<'p, 'a> Checker<'p, 'a> {
             late.retain(|e| !dead.contains(&e.1));
             late.into_iter().for_each(|(e, at)| c.error_at_pos(e, at))
         }
-        c.start();
         c
     }
 
@@ -1100,32 +1099,6 @@ impl<'p, 'a> Checker<'p, 'a> {
     /// The constructor that `this(...)` calls.
     fn calls_this(&self, n: usize) -> Option<u32> {
         (self.p.toks.kind(self.tok(n)) == THIS && self.sym[n] != NONE).then(|| self.sym[n])
-    }
-    /// The method that starts the program in this class: the one with arguments goes first.
-    fn main_of(&self, class: u32) -> u32 {
-        let mut best = NONE;
-        let mut m = self.method_of[self.words.main as usize];
-        while m != NONE {
-            let x = &self.methods[m as usize];
-            let at = |m: u32| self.above[class as usize].iter().position(|c| *c == self.methods[m as usize].class);
-            let args = self.types_of(m);
-            let fits = x.ret == T_VOID && x.flags & (PRIV | ABS) == 0 && (args.is_empty() || args == [self.strings]);
-            if fits && at(m).is_some() && (best == NONE || args.len() > self.types_of(best).len() || args.len() == self.types_of(best).len() && at(m) < at(best)) {
-                best = m
-            }
-            m = x.next
-        }
-        best
-    }
-    /// Finds the class that `java` would start.
-    fn start(&mut self) {
-        self.main = (0..self.classes.len() as u32).find(|c| {
-            let x = &self.classes[*c as usize];
-            !x.library && x.outer == NONE && self.main_of(*c) != NONE
-        })
-    }
-    pub fn entry(&self) -> Option<u32> {
-        self.main.map(|c| self.main_of(c))
     }
     /// Checks the initializer of a field, once. It may be needed early, for the value of a constant.
     pub fn initializer(&mut self, f: u32) {

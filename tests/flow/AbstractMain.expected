@@ -1,5 +1,0 @@
-javac: ok
-exit: 1
-stdout: 0 bytes
-stderr: 60 bytes
-Exception in thread "main" java.lang.InstantiationException

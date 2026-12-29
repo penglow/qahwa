@@ -48,28 +48,6 @@ enum Act {
 }
 
 impl Checker<'_, '_> {
-    /// The name of a class as `getClass().getName()` gives it.
-    pub fn full_name(&self, class: u32) -> Vec<u8> {
-        let x = &self.classes[class as usize];
-        let mut full = Vec::new();
-        if x.outer != NONE {
-            full = self.full_name(x.outer);
-            full.push(b'$');
-            if x.number > 0 {
-                full.extend(crate::num::integer(x.number as i64))
-            }
-        } else if x.package != NONE {
-            full.extend_from_slice(self.p.names.get(x.package));
-            full.push(b'.');
-        }
-        if x.implicit {
-            let n = self.p.files[x.file].name;
-            full.extend_from_slice(n.strip_suffix(b".java").unwrap_or(n));
-        } else {
-            full.extend_from_slice(self.p.names.get(x.name))
-        }
-        full
-    }
     /// The name of a type as `getName` gives it: `[I`, `[Ljava.lang.String;`, or that of the class.
     pub fn runtime_name(&self, t: Ty) -> Vec<u8> {
         if let Some(c) = self.class_type(t) {

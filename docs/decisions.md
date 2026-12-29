@@ -149,3 +149,9 @@ One entry per decision, newest last. An entry is never rewritten; a later entry 
 - **Choice:** the milestones are planned for Java programs in general. Milestone 5 is about the everyday library instead of "Leet70's questions", and also brings input (`System.in`, `Scanner`), which Leet70 does not use. Leet70's programs have to work, and a check outside `tools/check` shows it.
 - **Alternatives:** the original order, where Leet70's questions decide what comes next.
 - **Reason:** Abdullah's decision: the compiler is meant to be used by many things. 22 of Leet70's 25 reference answers work already, and what the others need is everyday Java.
+
+## 22. A program that cannot start is not a wrong program (2026-12-29)
+
+- **Choice:** the compiler can be told which class to start, by the name that `java` takes (`p.C`, `A$In`). If that class does not exist, has no `main` that fits or cannot be created, the result is `cannotStart` with the text that `java` prints, and the caller treats it as a run with status 1. Without a name the first class with a `main` starts. This replaces two texts of the JDK's source launcher (`java Main.java`), which are different from those of `java Main`.
+- **Alternatives:** an error with a key like those of `javac`, which `javac` never gives; a module that only prints the text.
+- **Reason:** `javac` accepts such a program and only `java` refuses it, so neither "wrong" nor "not supported" is true.
