@@ -122,6 +122,7 @@ The [plan](milestone-5.md) has the steps; [F13](research/f13-streams-format-inpu
 - We accept some programs with `Function.identity()` or `Comparator.naturalOrder()` deep inside collectors that `javac` refuses, such as `.max(Comparator.comparing(Function.identity(), Comparator.reverseOrder()))`.
 - If an expression that goes over several lines declares a variable with `instanceof`, a failure in its first part that has no line of its own (a static initializer, an index) shows the line of the statement; `javac` notes that of the operator.
 - `characteristics()` of the spliterators of `ArrayDeque`, `PriorityQueue`, `Set.of`, empty lists and parts of a `TreeSet` differ in some bits from the JDK's, and a part of a `TreeSet` knows its exact size.
+- In a static class inside a local class, `outer.new Inner() { ... }` for an inner class of the local one that uses variables of the method is accepted; `javac` refuses it.
 - `trySplit()` of the spliterators that the library makes stops with "not supported yet". A parallel stream runs like any other, so `reduce` with a start value that is not neutral adds it once and not once per part.
 - `assert`, `synchronized`, `native` and a parameter called `this` say "not supported yet"; they come with milestone 6. A chain of more than 256 constants that each need the next one is a limit that stays.
 - About one unknown class name in 300 has the same hash as a class of the JDK and is reported as "not supported yet" instead of `cant.resolve`.
