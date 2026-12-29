@@ -6,6 +6,37 @@ public final class Collections {
     public static final Set EMPTY_SET = new EmptySet<Object>();
     public static final Map EMPTY_MAP = new EmptyMap<Object, Object>();
     static final Object REVERSE = new ReverseComparator();
+    private static Random sharedRandom;
+
+    static Random shared() {
+        if (sharedRandom == null) sharedRandom = new Random();
+        return sharedRandom;
+    }
+    public static void shuffle(List<?> list) {
+        shuffle(list, shared());
+    }
+    public static void shuffle(List<?> list, Random rnd) {
+        shuffle(list, (RandomGenerator) rnd);
+    }
+    public static void shuffle(List<?> list, RandomGenerator rnd) {
+        int size = list.size();
+        if (size < 5 || list instanceof RandomAccess) {
+            for (int i = size; i > 1; i--) swap(list, i - 1, rnd.nextInt(i));
+        } else {
+            Object[] a = list.toArray();
+            for (int i = size; i > 1; i--) {
+                int j = rnd.nextInt(i);
+                Object x = a[i - 1];
+                a[i - 1] = a[j];
+                a[j] = x;
+            }
+            ListIterator<?> it = list.listIterator();
+            for (int i = 0; i < a.length; i++) {
+                it.next();
+                ((ListIterator<Object>) it).set(a[i]);
+            }
+        }
+    }
 
     static boolean eq(Object a, Object b) {
         return a == null ? b == null : a.equals(b); //@5833

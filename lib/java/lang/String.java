@@ -110,13 +110,46 @@ public final class String implements java.io.Serializable, Comparable<String>, C
     public String(byte[] bytes, int offset, int length) {
         int n = bytes.length;
         if ((offset | length | offset + length | n - offset - length) < 0) Fail.count(offset, length, n);
-        Chars c = Mem.chars(length);
-        this.length = Utf8.decode(bytes, offset, offset + length, c);
-        this.value = c;
+        String s = Utf8.decode(bytes, offset, offset + length, 2);
+        this.value = s.value;
+        this.length = s.length;
     }
 
-    public native String(byte[] a, String b) { }
-    public native String(byte[] a, int b, int c, String d) { }
+    public String(byte[] bytes, Charset charset) {
+        this(bytes, 0, bytes.length, charset);
+    }
+    public String(byte[] bytes, int offset, int length, Charset charset) {
+        int n = bytes.length;
+        if (charset == null) Fail.nothing(null);
+        if ((offset | length | offset + length | n - offset - length) < 0) Fail.count(offset, length, n);
+        String s = Utf8.decode(bytes, offset, offset + length, charset.kind());
+        this.value = s.value;
+        this.length = s.length;
+    }
+    static Charset charset(String name) throws UnsupportedEncodingException {
+        if (name == null) Fail.nothing(null);
+        try {
+            return Charset.forName(name);
+        } catch (IllegalArgumentException e) {
+            throw new UnsupportedEncodingException(name);
+        }
+    }
+    public String(byte[] bytes, String charsetName) throws UnsupportedEncodingException {
+        this(bytes, 0, bytes.length, charsetName);
+    }
+    public String(byte[] bytes, int offset, int length, String charsetName) throws UnsupportedEncodingException {
+        this(bytes, offset, length, charset(charsetName));
+    }
+    public byte[] getBytes() {
+        return getBytes(StandardCharsets.UTF_8);
+    }
+    public byte[] getBytes(Charset charset) {
+        if (charset == null) Fail.nothing(null);
+        return Utf8.encode(this, charset.kind());
+    }
+    public byte[] getBytes(String charsetName) throws UnsupportedEncodingException {
+        return getBytes(charset(charsetName));
+    }
 
     public String(byte[] ascii, int hibyte) {
         this(ascii, hibyte, 0, ascii.length);
@@ -143,6 +176,21 @@ public final class String implements java.io.Serializable, Comparable<String>, C
     public int codePointAt(int index) {
         if (Mem.outside(index, length)) Fail.outside(index, length, null);
         return Text.codePoint(chars(), index, length);
+    }
+
+    public int codePointCount(int beginIndex, int endIndex) {
+        if (beginIndex < 0 || beginIndex > endIndex || endIndex > length) Fail.range(beginIndex, endIndex, length, null);
+        Chars c = chars();
+        int n = 0;
+        for (int i = beginIndex; i < endIndex; i++) {
+            n++;
+            if (cAt(c, i) >= 0xD800 && cAt(c, i) <= 0xDBFF && i + 1 < endIndex
+                && cAt(c, i + 1) >= 0xDC00 && cAt(c, i + 1) <= 0xDFFF) i++;
+        }
+        return n;
+    }
+    private static int cAt(Chars c, int i) {
+        return Mem.get(c, i);
     }
 
     public int compareTo(String anotherString) {

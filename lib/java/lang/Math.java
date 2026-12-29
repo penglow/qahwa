@@ -235,7 +235,9 @@ public final class Math {
     public static double pow(double a, double b) {
         return Sun.pow(a, b);
     }
-    public static native double random();
+    public static double random() {
+        return Collections.shared().nextDouble();
+    }
     public static double rint(double a) {
         return Mem.nearest(a);
     }
