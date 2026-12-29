@@ -46,33 +46,52 @@ public class BufferedReader extends Reader {
         }
     }
 
+    private int read1(char[] cbuf, int off, int len) throws IOException {
+        if (from < to) {
+            if (skipNewline) {
+                skipNewline = false;
+                if (buf[from] == '\n') from++;
+            }
+            if (from < to) {
+                int n = to - from;
+                if (n > len) n = len;
+                System.arraycopy(buf, from, cbuf, off, n);
+                from += n;
+                return n;
+            }
+        }
+        if (skipNewline) {
+            skipNewline = false;
+            if (!fill()) return -1;
+            if (buf[from] == '\n') from++;
+            if (from == to) {
+                if (!fill()) return -1;
+            }
+        } else if (from == to) {
+            if (len >= buf.length) return in.read(cbuf, off, len);
+            if (!fill()) return -1;
+        }
+        int n = to - from;
+        if (n > len) n = len;
+        System.arraycopy(buf, from, cbuf, off, n);
+        from += n;
+        return n;
+    }
+
     public int read(char[] cbuf, int off, int len) throws IOException {
         ensureOpen();
         if (cbuf == null) Fail.nothing("Cannot read the array length because \"cbuf\" is null");
         java.util.Objects.checkFromIndexSize(off, len, cbuf.length);
         if (len == 0) return 0;
-        if (skipNewline == false && from == to && len >= buf.length) {
-            return in.read(cbuf, off, len);
+        int n = 0;
+        while (n < len) {
+            int k = read1(cbuf, off + n, len - n);
+            if (k <= 0) return n == 0 ? k : n;
+            n += k;
+            if (n >= len) return n;
+            if (!in.ready()) return n;
         }
-        while (true) {
-            if (from < to) {
-                if (skipNewline) {
-                    skipNewline = false;
-                    if (buf[from] == '\n') {
-                        from++;
-                        if (from == to) continue;
-                    }
-                }
-                if (from < to) {
-                    int n = to - from;
-                    if (n > len) n = len;
-                    System.arraycopy(buf, from, cbuf, off, n);
-                    from += n;
-                    return n;
-                }
-            }
-            if (!fill()) return -1;
-        }
+        return n;
     }
 
     public String readLine() throws IOException {
@@ -98,7 +117,8 @@ public class BufferedReader extends Reader {
                 }
                 if (c == '\r') {
                     line.append(buf, start, from - 1 - start);
-                    skipNewline = true;
+                    if (from < to && buf[from] == '\n') from++;
+                    else skipNewline = true;
                     return line.toString();
                 }
             }
@@ -133,6 +153,16 @@ public class BufferedReader extends Reader {
     public boolean ready() throws IOException {
         ensureOpen();
         if (from < to) return true;
+        if (skipNewline) {
+            if (!in.ready()) return false;
+            if (!fill()) {
+                skipNewline = false;
+                return in.ready();
+            }
+            skipNewline = false;
+            if (buf[from] == '\n') from++;
+            return from < to || in.ready();
+        }
         return in.ready();
     }
 

@@ -37,16 +37,17 @@ public class StringReader extends Reader {
 
     public long skip(long n) throws IOException {
         ensureOpen();
-        if (n <= 0) return 0;
+        if (pos >= length) return 0;
         long k = length - pos;
         if (n > k) n = k;
+        if (n < -(long) pos) n = -(long) pos;
         pos += (int) n;
         return n;
     }
 
     public boolean ready() throws IOException {
         ensureOpen();
-        return pos < length;
+        return true;
     }
 
     public boolean markSupported() {

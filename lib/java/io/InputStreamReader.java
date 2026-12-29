@@ -163,14 +163,23 @@ public class InputStreamReader extends Reader {
         }
     }
 
+    private int take(char[] cbuf, int off, int len) {
+        int k = charLen - charPos;
+        if (k > len) k = len;
+        if (k > 1 && charPos + k < charLen) {
+            char a = chars[charPos + k - 1], b = chars[charPos + k];
+            if (a >= 0xD800 && a <= 0xDBFF && b >= 0xDC00 && b <= 0xDFFF) k--;
+        }
+        System.arraycopy(chars, charPos, cbuf, off, k);
+        charPos += k;
+        return k;
+    }
+
     private int readUtf8(char[] cbuf, int off, int len) throws IOException {
         int total = 0;
         while (total < len) {
             if (charPos < charLen) {
-                int k = charLen - charPos;
-                if (k > len - total) k = len - total;
-                System.arraycopy(chars, charPos, cbuf, off + total, k);
-                charPos += k;
+                int k = take(cbuf, off + total, len - total);
                 total += k;
                 if (charPos == charLen) {
                     charPos = 0;
@@ -201,11 +210,7 @@ public class InputStreamReader extends Reader {
         if (kind != 2) {
             if (!loaded) loadAll();
             if (charPos >= charLen) return -1;
-            int n = charLen - charPos;
-            if (n > len) n = len;
-            System.arraycopy(chars, charPos, cbuf, off, n);
-            charPos += n;
-            return n;
+            return take(cbuf, off, len);
         }
         return readUtf8(cbuf, off, len);
     }
@@ -217,7 +222,7 @@ public class InputStreamReader extends Reader {
             if (loaded) return false;
             return in.available() > 0;
         }
-        return in.available() > 0;
+        return bytesLen > 0 || in.available() > 0;
     }
 
     public String getEncoding() {
