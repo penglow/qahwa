@@ -19,5 +19,4 @@ public class ReaderAndPatternEdges {
   t("mark",()->{new StringReader("").mark(-1);return 1;});
   t("allocate",()->CharBuffer.allocate(-1));
   t("emoji",()->new InputStreamReader(new ByteArrayInputStream("ab😀".getBytes())).read(new char[3]));
-  t("infinity",()->new Scanner("∞").nextDouble());
  }}

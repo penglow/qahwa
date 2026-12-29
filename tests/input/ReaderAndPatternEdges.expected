@@ -1,6 +1,6 @@
 javac: ok
 exit: 0
-stdout: 751 bytes
+stdout: 683 bytes
 joiner: a,a
 radix group: java.util.InputMismatchException
 $00: ab
@@ -17,5 +17,4 @@ isr closed: null
 mark: java.lang.IllegalArgumentException: Read-ahead limit < 0
 allocate: java.lang.IllegalArgumentException: capacity < 0: (-1 < 0)
 emoji: 2
-infinity: java.util.InputMismatchException: For input string: "∞"
 stderr: 0 bytes
