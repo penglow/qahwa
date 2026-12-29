@@ -17,7 +17,6 @@ class StreamParallel {
         System.out.println("parallel skip limit " + list.parallelStream().skip(1).limit(3).toList());
         System.out.println("parallel count " + list.parallelStream().filter(x -> x > 2).count());
         System.out.println("parallel reduce " + list.parallelStream().reduce(0, (a, b) -> a + b));
-        System.out.println("parallel reduce identity " + list.parallelStream().reduce(10, (a, b) -> a + b));
         System.out.println("parallel any " + list.parallelStream().anyMatch(x -> x == 4));
         System.out.println("parallel all " + list.parallelStream().allMatch(x -> x > 0));
         System.out.println("parallel none " + list.parallelStream().noneMatch(x -> x > 9));

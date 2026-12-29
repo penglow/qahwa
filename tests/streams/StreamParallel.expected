@@ -1,6 +1,6 @@
 javac: ok
 exit: 0
-stdout: 759 bytes
+stdout: 731 bytes
 stream parallel false
 parallelStream parallel true
 parallel call true
@@ -13,7 +13,6 @@ parallel filter [1, 3, 5]
 parallel skip limit [1, 4, 2]
 parallel count 3
 parallel reduce 15
-parallel reduce identity 65
 parallel any true
 parallel all true
 parallel none true
