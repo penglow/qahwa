@@ -358,6 +358,8 @@ pub enum Order {
     Back,
     /// First the arguments without a value: if a method has as many parameters.
     VoidsFirst,
+    /// Same number of parameters, but no candidate accepts the arguments.
+    NoFit,
 }
 
 pub struct Checker<'p, 'a> {

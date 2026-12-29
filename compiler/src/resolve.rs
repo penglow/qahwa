@@ -831,7 +831,7 @@ impl Checker<'_, '_> {
             held.reverse()
         }
         // An error is only reported once, so the second round leaves out those of the first.
-        for all in [!matches!(order, Order::VoidsFirst), true] {
+        for all in [!matches!(order, Order::VoidsFirst | Order::NoFit), true] {
             for (e, at) in held.iter().filter(|h| all || h.nothing).flat_map(|h| &h.errors) {
                 self.error_at_pos(*e, *at)
             }
@@ -911,6 +911,9 @@ impl Checker<'_, '_> {
             NONE
         };
         let picked = self.pick(&all, args, site, on, given);
+        if matches!(picked, Pick::Wrong(_)) && matches!(self.order, Order::VoidsFirst) {
+            self.order = Order::NoFit;
+        }
         self.settle(picked, args, tok, n, given)
     }
     /// Reports a failed choice, or completes a good one.
@@ -1658,6 +1661,9 @@ impl Checker<'_, '_> {
                 m.is_some_and(|m| [false, true].iter().any(|s| self.applies(m, args, *s) != Fits::No))
             });
             self.report_neither(args);
+            if all.is_empty() && matches!(self.order, Order::VoidsFirst) {
+                self.order = Order::NoFit;
+            }
             if matches!(place, Place::Class(_)) && !all.is_empty() && all.iter().all(|m| self.methods[*m as usize].flags & STAT == 0) {
                 self.error(E::NonStatic, at);
             }

@@ -917,12 +917,13 @@ impl Checker<'_, '_> {
             let before = self.p.errors.len();
             let (a, from) = (h.arg, h.arg + 1 - self.p.tree.size(h.arg));
             let inside = |w: &Wait| (from..=a).contains(&w.node);
+            let early = wrong && matches!(self.order, Order::NoFit) && h.errors.is_empty() && self.g.waits.iter().any(|w| w.call == a);
             while let Some(i) = (0..self.g.waits.len()).find(|i| inside(&self.g.waits[*i])) {
                 let w = self.g.waits.remove(i);
                 self.in_env(w.env, |c| c.recover(w.node))
             }
             self.recover(a);
-            if !wrong || self.kind(a) != Call {
+            if !early {
                 h.errors.extend(self.p.errors.drain(before..))
             }
         }
