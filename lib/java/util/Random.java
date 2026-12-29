@@ -50,6 +50,42 @@ public class Random implements java.util.random.RandomGenerator, java.io.Seriali
     public double nextDouble() {
         return (((long) next(26) << 27) + next(27)) * 0x1.0p-53;
     }
+    public IntStream ints() {
+        return Source.ints(() -> nextInt(), -1);
+    }
+    public IntStream ints(long streamSize) {
+        return Source.ints(() -> nextInt(), Source.checkSize(streamSize));
+    }
+    public IntStream ints(int randomNumberOrigin, int randomNumberBound) {
+        return Source.ints(this, randomNumberOrigin, randomNumberBound, -1);
+    }
+    public IntStream ints(long streamSize, int randomNumberOrigin, int randomNumberBound) {
+        return Source.ints(this, randomNumberOrigin, randomNumberBound, Source.checkSize(streamSize));
+    }
+    public LongStream longs() {
+        return Source.longs(() -> nextLong(), -1);
+    }
+    public LongStream longs(long streamSize) {
+        return Source.longs(() -> nextLong(), Source.checkSize(streamSize));
+    }
+    public LongStream longs(long randomNumberOrigin, long randomNumberBound) {
+        return Source.longs(this, randomNumberOrigin, randomNumberBound, -1);
+    }
+    public LongStream longs(long streamSize, long randomNumberOrigin, long randomNumberBound) {
+        return Source.longs(this, randomNumberOrigin, randomNumberBound, Source.checkSize(streamSize));
+    }
+    public DoubleStream doubles() {
+        return Source.doubles(() -> nextDouble(), -1);
+    }
+    public DoubleStream doubles(long streamSize) {
+        return Source.doubles(() -> nextDouble(), Source.checkSize(streamSize));
+    }
+    public DoubleStream doubles(double randomNumberOrigin, double randomNumberBound) {
+        return Source.doubles(this, randomNumberOrigin, randomNumberBound, -1);
+    }
+    public DoubleStream doubles(long streamSize, double randomNumberOrigin, double randomNumberBound) {
+        return Source.doubles(this, randomNumberOrigin, randomNumberBound, Source.checkSize(streamSize));
+    }
     public double nextGaussian() {
         if (hasSpare) {
             hasSpare = false;

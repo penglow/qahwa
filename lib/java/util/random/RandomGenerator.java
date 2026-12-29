@@ -14,6 +14,42 @@ public interface RandomGenerator {
         if (i < len)
             for (long rnd = nextLong(); i < len; rnd >>>= 8) bytes[i++] = (byte) rnd;
     }
+    default IntStream ints() {
+        return Source.ints(() -> nextInt(), -1);
+    }
+    default IntStream ints(long streamSize) {
+        return Source.ints(() -> nextInt(), Source.checkSize(streamSize));
+    }
+    default IntStream ints(int randomNumberOrigin, int randomNumberBound) {
+        return Source.ints(this, randomNumberOrigin, randomNumberBound, -1);
+    }
+    default IntStream ints(long streamSize, int randomNumberOrigin, int randomNumberBound) {
+        return Source.ints(this, randomNumberOrigin, randomNumberBound, Source.checkSize(streamSize));
+    }
+    default LongStream longs() {
+        return Source.longs(() -> nextLong(), -1);
+    }
+    default LongStream longs(long streamSize) {
+        return Source.longs(() -> nextLong(), Source.checkSize(streamSize));
+    }
+    default LongStream longs(long randomNumberOrigin, long randomNumberBound) {
+        return Source.longs(this, randomNumberOrigin, randomNumberBound, -1);
+    }
+    default LongStream longs(long streamSize, long randomNumberOrigin, long randomNumberBound) {
+        return Source.longs(this, randomNumberOrigin, randomNumberBound, Source.checkSize(streamSize));
+    }
+    default DoubleStream doubles() {
+        return Source.doubles(() -> nextDouble(), -1);
+    }
+    default DoubleStream doubles(long streamSize) {
+        return Source.doubles(() -> nextDouble(), Source.checkSize(streamSize));
+    }
+    default DoubleStream doubles(double randomNumberOrigin, double randomNumberBound) {
+        return Source.doubles(this, randomNumberOrigin, randomNumberBound, -1);
+    }
+    default DoubleStream doubles(long streamSize, double randomNumberOrigin, double randomNumberBound) {
+        return Source.doubles(this, randomNumberOrigin, randomNumberBound, Source.checkSize(streamSize));
+    }
     default double nextDouble() {
         return (nextLong() >>> 11) * 0x1.0p-53;
     }
