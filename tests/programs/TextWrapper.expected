@@ -1,0 +1,33 @@
+javac: ok
+exit: 0
+stdout: 989 bytes
+paragraph 1 (5 lines, ragged right)
++------------------------------------+
+| The old harbor keeper counted      |
+| every boat that crossed the bay    |
+| before noon, and he wrote each     |
+| name in a small blue notebook with |
+| a pencil stub.                     |
++------------------------------------+
+justified:
+| The   old  harbor  keeper  counted |
+| every  boat  that  crossed the bay |
+| before  noon,  and  he  wrote each |
+| name in a small blue notebook with |
+| a pencil stub.                     |
++------------------------------------+
+
+paragraph 2 (3 lines, ragged right)
++------------------------------------+
+| When the fog rolled in, the        |
+| counting stopped and the lanterns  |
+| were lit along the pier.           |
++------------------------------------+
+justified:
+| When   the   fog  rolled  in,  the |
+| counting  stopped and the lanterns |
+| were lit along the pier.           |
++------------------------------------+
+
+wrapped 2 paragraph(s) at width 34
+stderr: 0 bytes

@@ -1,0 +1,35 @@
+javac: ok
+exit: 0
+stdout: 773 bytes
+Mini ledger
+start               500
+deposit 250         750
+withdraw 120        630
+withdraw 1000 (no)  630
+interest 4%         655
+final               655
+
+Deposit tests
+PASS  deposit(100, 50) -> 150
+PASS  deposit(0, 25) -> 25
+PASS  deposit(100, 0) -> 100
+PASS  deposit(100, -30) -> 100
+PASS  deposit(999, 1) -> 1000
+Withdraw tests
+PASS  withdraw(100, 40) -> 60
+PASS  withdraw(100, 100) -> 0
+PASS  withdraw(100, 101) -> 100
+PASS  withdraw(50, 0) -> 50
+PASS  withdraw(50, -5) -> 50
+PASS  withdraw(0, 1) -> 0
+Interest tests
+PASS  addInterest(1000, 5) -> 1050
+PASS  addInterest(200, 10) -> 220
+PASS  addInterest(630, 4) -> 655
+PASS  addInterest(50, 5) -> 53
+PASS  addInterest(0, 5) -> 0
+PASS  addInterest(100, 0) -> 100
+PASS  addInterest(100, -3) -> 100
+
+Passed 18, failed 0
+stderr: 0 bytes

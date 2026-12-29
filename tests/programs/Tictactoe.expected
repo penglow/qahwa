@@ -1,0 +1,56 @@
+javac: ok
+exit: 0
+stdout: 619 bytes
+
+ . | . | .
+---+---+---
+ . | . | .
+---+---+---
+ . | . | .
+Your move (row col): 
+You play at (0,0).
+
+ X | . | .
+---+---+---
+ . | . | .
+---+---+---
+ . | . | .
+Computer plays at (1,1).
+
+ X | . | .
+---+---+---
+ . | O | .
+---+---+---
+ . | . | .
+Your move (row col): 
+You play at (0,1).
+
+ X | X | .
+---+---+---
+ . | O | .
+---+---+---
+ . | . | .
+Computer plays at (0,2).
+
+ X | X | O
+---+---+---
+ . | O | .
+---+---+---
+ . | . | .
+Your move (row col): 
+You play at (2,2).
+
+ X | X | O
+---+---+---
+ . | O | .
+---+---+---
+ . | . | X
+Computer plays at (2,0).
+
+ X | X | O
+---+---+---
+ . | O | .
+---+---+---
+ O | . | X
+Computer wins.
+stderr: 0 bytes

@@ -1,0 +1,141 @@
+main: Main
+== Main.java
+import java.util.*;
+import java.util.stream.*;
+
+public class Main {
+
+    static final class LogEntry {
+        private final int id;
+        private final String level;
+        private final String service;
+        private final int latencyMs;
+        private final String message;
+
+        LogEntry(int id, String level, String service, int latencyMs, String message) {
+            this.id = id;
+            this.level = level;
+            this.service = service;
+            this.latencyMs = latencyMs;
+            this.message = message;
+        }
+
+        int id() { return id; }
+        String level() { return level; }
+        String service() { return service; }
+        int latencyMs() { return latencyMs; }
+        String message() { return message; }
+
+        boolean isSlow() {
+            return latencyMs >= SLOW_MS;
+        }
+    }
+
+    static final int SLOW_MS = 400;
+
+    static List<LogEntry> loadEntries() {
+        return List.of(
+                new LogEntry(1, "INFO", "auth", 120, "login ok"),
+                new LogEntry(2, "INFO", "catalog", 85, "listing loaded"),
+                new LogEntry(3, "WARN", "checkout", 540, "retrying payment"),
+                new LogEntry(4, "INFO", "auth", 132, "token refreshed"),
+                new LogEntry(5, "ERROR", "checkout", 910, "payment gateway timeout"),
+                new LogEntry(6, "INFO", "catalog", 64, "search completed"),
+                new LogEntry(7, "WARN", "search", 460, "index shard slow"),
+                new LogEntry(8, "INFO", "auth", 118, "logout ok"),
+                new LogEntry(9, "ERROR", "search", 780, "query parse failed"),
+                new LogEntry(10, "INFO", "checkout", 240, "order placed"),
+                new LogEntry(11, "WARN", "auth", 410, "rate limit nearing"),
+                new LogEntry(12, "INFO", "catalog", 73, "listing loaded"),
+                new LogEntry(13, "ERROR", "checkout", 1020, "inventory lock wait"),
+                new LogEntry(14, "INFO", "search", 195, "search completed"),
+                new LogEntry(15, "WARN", "catalog", 505, "cache miss burst"),
+                new LogEntry(16, "INFO", "checkout", 310, "order placed"),
+                new LogEntry(17, "ERROR", "auth", 450, "token signature invalid"),
+                new LogEntry(18, "INFO", "search", 160, "search completed"));
+    }
+
+    static int averageLatencyMs(List<LogEntry> entries) {
+        return entries.stream()
+                .mapToInt(LogEntry::latencyMs)
+                .average()
+                .orElse(0.0);
+    }
+
+    static String busiestServices(List<LogEntry> entries) {
+        return entries.stream()
+                .collect(Collectors.groupingBy(LogEntry::service, TreeMap::new, Collectors.counting()))
+                .entrySet().stream()
+                .sorted(Map.Entry.<String, Long>comparingByValue().reversed()
+                        .thenComparing(Map.Entry.comparingByKey()))
+                .map(e -> e.getKey() + "=" + e.getValue())
+                .collect(Collectors.joining(", "));
+    }
+
+    static String slowestThree(List<LogEntry> entries) {
+        return entries.stream()
+                .sorted(Comparator.comparingInt(LogEntry::latencyMs).reversed()
+                        .thenComparingInt(LogEntry::id))
+                .limit(3)
+                .map(e -> e.service() + " " + e.latencyMs() + "ms")
+                .collect(Collectors.joining("; "));
+    }
+
+    static List<String> formatTimeline(List<LogEntry> entries) {
+        return IntStream.range(0, entries.size())
+                .mapToObj(i -> {
+                    LogEntry e = entries.get(i);
+                    return String.format(Locale.US, "%02d  %-5s %-8s %4dms  %s",
+                            e.id(), e.level(), e.service(), e.latencyMs(), e.message());
+                })
+                .collect(Collectors.toList());
+    }
+
+    public static void main(String[] args) {
+        List<LogEntry> entries = loadEntries();
+
+        System.out.println("=== LOG ANALYTICS ===");
+        System.out.println("Entries: " + entries.size());
+
+        System.out.println("Timeline");
+        formatTimeline(entries).forEach(line -> System.out.println("  " + line));
+        System.out.println();
+
+        Map<String, Long> byLevel = entries.stream()
+                .collect(Collectors.groupingBy(LogEntry::level, TreeMap::new, Collectors.counting()));
+        System.out.println("Entries by level: " + byLevel);
+        System.out.println("Busiest services: " + busiestServices(entries));
+        System.out.println();
+
+        Map<Boolean, List<LogEntry>> split = entries.stream()
+                .collect(Collectors.partitioningBy(LogEntry::isSlow));
+        String slowIds = split.get(true).stream()
+                .map(e -> String.valueOf(e.id()))
+                .collect(Collectors.joining(", "));
+        System.out.println("Slow entries (>= " + SLOW_MS + "ms): " + split.get(true).size());
+        System.out.println("  ids: " + slowIds);
+        System.out.printf(Locale.US, "Average latency: %d ms%n", averageLatencyMs(entries));
+        System.out.println("Slowest three: " + slowestThree(entries));
+        System.out.println();
+
+        int maxLatency = entries.stream()
+                .mapToInt(LogEntry::latencyMs)
+                .max()
+                .orElse(0);
+        String errors = entries.stream()
+                .filter(e -> e.level().equals("ERROR"))
+                .sorted(Comparator.comparingInt(LogEntry::latencyMs).reversed()
+                        .thenComparingInt(LogEntry::id))
+                .map(e -> e.id() + ":" + e.service())
+                .collect(Collectors.joining(", "));
+        String allMessages = entries.stream()
+                .filter(LogEntry::isSlow)
+                .map(LogEntry::message)
+                .distinct()
+                .sorted()
+                .collect(Collectors.joining(" | "));
+        System.out.println("Max latency: " + maxLatency + " ms");
+        System.out.println("Errors by latency: " + errors);
+        System.out.println("Slow messages: " + allMessages);
+    }
+}

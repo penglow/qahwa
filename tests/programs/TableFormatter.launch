@@ -1,0 +1,112 @@
+main: TableFmt
+== TableFmt.java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.List;
+
+public class TableFmt {
+
+    public static void main(String[] args) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        List<String[]> rows = new ArrayList<>();
+        String line;
+        int columns = 0;
+        while ((line = reader.readLine()) != null) {
+            if (line.trim().isEmpty()) {
+                continue;
+            }
+            String[] cells = line.split("\t", -1);
+            rows.add(cells);
+            columns = Math.max(columns, cells.length);
+        }
+        reader.close();
+
+        if (rows.isEmpty()) {
+            System.out.println("(empty table)");
+            return;
+        }
+
+        var widths = new int[columns];
+        var numeric = new boolean[columns];
+        for (int c = 0; c < columns; c++) {
+            numeric[c] = true;
+        }
+
+        for (int r = 0; r < rows.size(); r++) {
+            String[] cells = rows.get(r);
+            for (int c = 0; c < columns; c++) {
+                String cell = c < cells.length ? cells[c] : "";
+                widths[c] = Math.max(widths[c], cell.length());
+                if (r > 0 && !cell.isEmpty() && !isNumber(cell)) {
+                    numeric[c] = false;
+                }
+            }
+        }
+        for (int c = 0; c < columns; c++) {
+            if (widths[c] == 0) {
+                widths[c] = 1;
+            }
+        }
+
+        String border = buildBorder(widths);
+        System.out.println(border);
+        printRow(rows.get(0), widths, numeric, true);
+        System.out.println(border);
+        for (int r = 1; r < rows.size(); r++) {
+            printRow(rows.get(r), widths, numeric, false);
+        }
+        System.out.println(border);
+
+        int numericColumns = 0;
+        for (boolean flag : numeric) {
+            if (flag) {
+                numericColumns++;
+            }
+        }
+        System.out.println((rows.size() - 1) + " data row(s), " + columns + " column(s)");
+        System.out.println("numeric columns: " + numericColumns);
+    }
+
+    static boolean isNumber(String text) {
+        try {
+            Double.parseDouble(text);
+            return true;
+        } catch (NumberFormatException ex) {
+            return false;
+        }
+    }
+
+    static String buildBorder(int[] widths) {
+        StringBuilder sb = new StringBuilder("+");
+        for (int width : widths) {
+            sb.append("-".repeat(width + 2)).append('+');
+        }
+        return sb.toString();
+    }
+
+    static void printRow(String[] cells, int[] widths, boolean[] numeric, boolean header) {
+        StringBuilder sb = new StringBuilder("|");
+        for (int c = 0; c < widths.length; c++) {
+            String cell = c < cells.length ? cells[c] : "";
+            boolean rightAlign = numeric[c] && !header;
+            sb.append(' ');
+            if (rightAlign) {
+                sb.append(" ".repeat(Math.max(0, widths[c] - cell.length())));
+                sb.append(cell);
+            } else {
+                sb.append(cell);
+                sb.append(" ".repeat(Math.max(0, widths[c] - cell.length())));
+            }
+            sb.append(" |");
+        }
+        System.out.println(sb);
+    }
+}
+== input
+Item	Qty	Unit Price	Notes
+Green tea	12	4.50	restocked
+Ceramic mug	3	12.00	gift box
+Filter papers	40	1.25	weekly
+Coffee beans	7	18.90	single origin

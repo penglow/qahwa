@@ -1,0 +1,162 @@
+main: HullMain
+== HullMain.java
+// needs enums/records
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Scanner;
+
+public class HullMain {
+
+    record Point(int x, int y) {
+        // Cross product of the vectors this->a and this->b.
+        long cross(Point a, Point b) {
+            return (long) (a.x - x) * (b.y - y) - (long) (a.y - y) * (b.x - x);
+        }
+
+        double distanceTo(Point other) {
+            long dx = (long) x - other.x;
+            long dy = (long) y - other.y;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+    }
+
+    enum Turn {
+        COUNTER_CLOCKWISE, CLOCKWISE, COLLINEAR;
+
+        static Turn of(long cross) {
+            if (cross > 0) {
+                return COUNTER_CLOCKWISE;
+            }
+            if (cross < 0) {
+                return CLOCKWISE;
+            }
+            return COLLINEAR;
+        }
+    }
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        if (!in.hasNextInt()) {
+            System.out.println("no points supplied");
+            return;
+        }
+        int count = in.nextInt();
+        List<Point> points = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            points.add(new Point(in.nextInt(), in.nextInt()));
+        }
+        Point query = in.hasNextInt() ? new Point(in.nextInt(), in.nextInt()) : null;
+        in.close();
+
+        List<Point> hull = convexHull(points);
+        System.out.println("input points: " + points.size());
+        System.out.println("hull vertices: " + hull.size());
+        for (int i = 0; i < hull.size(); i++) {
+            Point p = hull.get(i);
+            System.out.println("  " + i + ": (" + p.x() + ", " + p.y() + ")");
+        }
+        System.out.printf(Locale.US, "perimeter: %.4f%n", perimeter(hull));
+        System.out.printf(Locale.US, "area: %.2f%n", area(hull));
+
+        if (query != null) {
+            System.out.println("query (" + query.x() + ", " + query.y() + ") is "
+                    + (contains(hull, query) ? "inside or on the border" : "outside"));
+        }
+    }
+
+    static List<Point> convexHull(List<Point> input) {
+        List<Point> sorted = new ArrayList<>(input);
+        sorted.sort(Comparator.comparingInt(Point::x).thenComparingInt(Point::y));
+
+        List<Point> unique = new ArrayList<>();
+        for (Point p : sorted) {
+            if (unique.isEmpty() || !unique.get(unique.size() - 1).equals(p)) {
+                unique.add(p);
+            }
+        }
+        if (unique.size() <= 2) {
+            return unique;
+        }
+
+        List<Point> lower = new ArrayList<>();
+        for (Point p : unique) {
+            while (lower.size() >= 2) {
+                Point a = lower.get(lower.size() - 2);
+                Point b = lower.get(lower.size() - 1);
+                if (Turn.of(a.cross(b, p)) == Turn.COUNTER_CLOCKWISE) {
+                    break;
+                }
+                lower.remove(lower.size() - 1);
+            }
+            lower.add(p);
+        }
+
+        List<Point> upper = new ArrayList<>();
+        for (int i = unique.size() - 1; i >= 0; i--) {
+            Point p = unique.get(i);
+            while (upper.size() >= 2) {
+                Point a = upper.get(upper.size() - 2);
+                Point b = upper.get(upper.size() - 1);
+                if (Turn.of(a.cross(b, p)) == Turn.COUNTER_CLOCKWISE) {
+                    break;
+                }
+                upper.remove(upper.size() - 1);
+            }
+            upper.add(p);
+        }
+
+        lower.remove(lower.size() - 1);
+        upper.remove(upper.size() - 1);
+        lower.addAll(upper);
+        return lower;
+    }
+
+    static double perimeter(List<Point> hull) {
+        double total = 0.0;
+        for (int i = 0; i < hull.size(); i++) {
+            total += hull.get(i).distanceTo(hull.get((i + 1) % hull.size()));
+        }
+        return total;
+    }
+
+    static double area(List<Point> hull) {
+        if (hull.size() < 3) {
+            return 0.0;
+        }
+        long twice = 0;
+        for (int i = 0; i < hull.size(); i++) {
+            Point a = hull.get(i);
+            Point b = hull.get((i + 1) % hull.size());
+            twice += (long) a.x() * b.y() - (long) a.y() * b.x();
+        }
+        return Math.abs(twice) / 2.0;
+    }
+
+    static boolean contains(List<Point> hull, Point q) {
+        if (hull.size() < 3) {
+            return false;
+        }
+        for (int i = 0; i < hull.size(); i++) {
+            Point a = hull.get(i);
+            Point b = hull.get((i + 1) % hull.size());
+            if (a.cross(b, q) < 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+}
+== input
+9
+0 0
+4 0
+4 4
+0 4
+2 0
+4 2
+2 2
+1 3
+0 2
+2 2

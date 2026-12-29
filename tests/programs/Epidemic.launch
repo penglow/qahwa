@@ -1,0 +1,99 @@
+main: Main
+== Main.java
+/**
+ * Deterministic SIR epidemic on a small grid.
+ * No randomness: a susceptible cell needs at least two infected neighbours
+ * (out of eight) to catch the illness on the next day.
+ */
+public class Main {
+    static final int ROWS = 10;
+    static final int COLS = 16;
+    static final int HEALTHY = 0;
+    static final int SICK = 1;
+    static final int RECOVERED = 2;
+
+    public static void main(String[] args) {
+        int[][] state = new int[ROWS][COLS];
+        int[][] sickFor = new int[ROWS][COLS];
+        int[][] next = new int[ROWS][COLS];
+
+        // three unrelated seed cases
+        state[3][4] = SICK;
+        state[4][5] = SICK;
+        state[6][11] = SICK;
+
+        int days = 42;
+        for (int day = 1; day <= days; day++) {
+            int s = 0;
+            int i = 0;
+            int r = 0;
+            for (int row = 0; row < ROWS; row++) {
+                for (int col = 0; col < COLS; col++) {
+                    if (state[row][col] == HEALTHY) {
+                        s++;
+                    } else if (state[row][col] == SICK) {
+                        i++;
+                    } else {
+                        r++;
+                    }
+                }
+            }
+            System.out.println("day " + day + ": healthy=" + s + " sick=" + i + " recovered=" + r);
+
+            if (i == 0) {
+                System.out.println("outbreak over after " + (day - 1) + " days");
+                break;
+            }
+
+            for (int row = 0; row < ROWS; row++) {
+                for (int col = 0; col < COLS; col++) {
+                    int cell = state[row][col];
+                    if (cell == SICK) {
+                        sickFor[row][col]++;
+                        next[row][col] = (sickFor[row][col] >= 4) ? RECOVERED : SICK;
+                    } else if (cell == RECOVERED) {
+                        next[row][col] = RECOVERED;
+                    } else {
+                        int neighbours = 0;
+                        for (int dr = -1; dr <= 1; dr++) {
+                            for (int dc = -1; dc <= 1; dc++) {
+                                if (dr == 0 && dc == 0) {
+                                    continue;
+                                }
+                                int rr = row + dr;
+                                int cc = col + dc;
+                                if (rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS
+                                        && state[rr][cc] == SICK) {
+                                    neighbours++;
+                                }
+                            }
+                        }
+                        next[row][col] = (neighbours >= 2) ? SICK : HEALTHY;
+                    }
+                }
+            }
+
+            for (int row = 0; row < ROWS; row++) {
+                for (int col = 0; col < COLS; col++) {
+                    state[row][col] = next[row][col];
+                }
+            }
+        }
+
+        System.out.println();
+        System.out.println("final map (. healthy, i sick, R recovered):");
+        for (int row = 0; row < ROWS; row++) {
+            StringBuilder rowText = new StringBuilder();
+            for (int col = 0; col < COLS; col++) {
+                if (state[row][col] == HEALTHY) {
+                    rowText.append('.');
+                } else if (state[row][col] == SICK) {
+                    rowText.append('i');
+                } else {
+                    rowText.append('R');
+                }
+            }
+            System.out.println(rowText);
+        }
+    }
+}

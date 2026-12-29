@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 321 bytes
+primes up to 80 (22):
+2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79
+twin prime pairs: (3,5) (5,7) (11,13) (17,19) (29,31) (41,43) (59,61) (71,73)
+gcd(1071, 462) = 21
+lcm(1071, 462) = 23562
+1071 = 3^2 * 7 * 17
+462 = 2 * 3 * 7 * 11
+3^17 mod 100000 = 40163
+digital root of 1071 is 9
+digital root of 609 is 6
+stderr: 0 bytes

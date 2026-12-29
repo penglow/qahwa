@@ -1,0 +1,135 @@
+main: Main
+== Main.java
+// needs enums/records
+import java.util.ArrayList;
+import java.util.List;
+
+/** A snack machine driven by an explicit three-state machine. */
+public class Main {
+    static final int PRICE = 65;
+
+    enum State {
+        IDLE, CREDIT, SOLD_OUT
+    }
+
+    static class SnackMachine {
+        private State state = State.IDLE;
+        private int credit;
+        private int stock;
+        private final List<String> log = new ArrayList<>();
+        private int vends;
+        private int coinsReturned;
+
+        SnackMachine(int stock) {
+            this.stock = stock;
+        }
+
+        State state() { return state; }
+        int credit() { return credit; }
+        int stock() { return stock; }
+        int vends() { return vends; }
+        int coinsReturned() { return coinsReturned; }
+        List<String> log() { return log; }
+
+        private void move(State target, String cause) {
+            log.add(state + " --" + cause + "--> " + target);
+            state = target;
+        }
+
+        void insert(int cents) {
+            if (state == State.SOLD_OUT) {
+                log.add("SOLD_OUT: coin of " + cents + " pushed back out");
+                return;
+            }
+            credit += cents;
+            if (state == State.IDLE) {
+                move(State.CREDIT, "insert " + cents);
+            } else {
+                log.add("CREDIT: accepted " + cents + ", credit now " + credit);
+            }
+        }
+
+        int cancel() {
+            if (state != State.CREDIT) {
+                log.add(state + ": cancel does nothing");
+                return 0;
+            }
+            int refund = credit;
+            credit = 0;
+            coinsReturned += refund;
+            move(State.IDLE, "cancel, refund " + refund);
+            return refund;
+        }
+
+        String select() {
+            if (state == State.SOLD_OUT) {
+                return "sold out";
+            }
+            if (state == State.IDLE) {
+                log.add("IDLE: select ignored, no credit");
+                return "insert coins first";
+            }
+            if (credit < PRICE) {
+                return "insert " + (PRICE - credit) + " more cents";
+            }
+            int change = credit - PRICE;
+            credit = 0;
+            stock--;
+            vends++;
+            coinsReturned += change;
+            State next = (stock == 0) ? State.SOLD_OUT : State.IDLE;
+            move(next, "vend, change " + change);
+            return "vend snack + change " + change;
+        }
+
+        void restock(int units) {
+            stock += units;
+            log.add(state + ": restocked " + units + ", stock now " + stock);
+            if (state == State.SOLD_OUT && stock > 0) {
+                move(State.IDLE, "restock");
+            }
+        }
+    }
+
+    public static void main(String[] args) {
+        SnackMachine machine = new SnackMachine(2);
+
+        System.out.println("start: " + machine.state() + ", stock " + machine.stock());
+        System.out.println("select -> " + machine.select());
+        machine.insert(25);
+        machine.insert(25);
+        System.out.println("select -> " + machine.select());
+        machine.insert(25);
+        System.out.println("select -> " + machine.select());
+        System.out.println("state " + machine.state() + ", credit " + machine.credit()
+                + ", stock " + machine.stock());
+
+        machine.insert(10);
+        int refund = machine.cancel();
+        System.out.println("cancel refunded " + refund + ", state " + machine.state());
+
+        for (int i = 0; i < 3; i++) {
+            machine.insert(25);
+        }
+        System.out.println("select -> " + machine.select());
+        System.out.println("state " + machine.state() + ", stock " + machine.stock());
+
+        machine.insert(10);
+        System.out.println("select -> " + machine.select());
+        machine.restock(3);
+        System.out.println("after restock: " + machine.state() + ", stock " + machine.stock());
+        machine.insert(50);
+        machine.insert(20);
+        System.out.println("select -> " + machine.select());
+        System.out.println("final: " + machine.state() + ", credit " + machine.credit()
+                + ", stock " + machine.stock());
+
+        System.out.println();
+        System.out.println("transition log:");
+        for (int i = 0; i < machine.log().size(); i++) {
+            System.out.println("  " + (i + 1) + ". " + machine.log().get(i));
+        }
+        System.out.println("snacks vended: " + machine.vends());
+        System.out.println("coins returned (change + refunds): " + machine.coinsReturned());
+    }
+}

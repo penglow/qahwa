@@ -1,0 +1,118 @@
+javac: ok
+exit: 0
+stdout: 2286 bytes
+************************************************
+           RIVER TOWN TEXT REPORT
+************************************************
+
+Numbered lines
+ 1 | Morning mist drifts over the quiet river
+ 2 | Lanterns flicker along the old stone bridge
+ 3 | Bakers open shutters and the kettle sings
+ 4 | Small boats wake the water with a silver ripple
+ 5 | Market bells ring twice across the square
+ 6 | The river carries every story to the sea
+ 7 | Children race their paper boats beneath the willows
+ 8 | A fisherman folds his nets and hums a tired tune
+ 9 | Smoke rises slowly from the chimney on the hill
+10 | The river keeps on moving while the town begins to wake
+
+Total words: 83
+Peek at long words while filtering
+  peek: morning
+  peek: mist
+  peek: drifts
+  peek: over
+  peek: the
+  peek: quiet
+  peek: river
+  peek: lanterns
+  peek: flicker
+  peek: along
+  peek: the
+  peek: old
+  peek: stone
+  peek: bridge
+  peek: bakers
+  peek: open
+  peek: shutters
+  peek: and
+  peek: the
+  peek: kettle
+  peek: sings
+  peek: small
+  peek: boats
+  peek: wake
+  peek: the
+  peek: water
+  peek: with
+  peek: a
+  peek: silver
+  peek: ripple
+  peek: market
+  peek: bells
+  peek: ring
+  peek: twice
+  peek: across
+  peek: the
+  peek: square
+  peek: the
+  peek: river
+  peek: carries
+  peek: every
+  peek: story
+  peek: to
+  peek: the
+  peek: sea
+  peek: children
+  peek: race
+  peek: their
+  peek: paper
+  peek: boats
+  peek: beneath
+  peek: the
+  peek: willows
+  peek: a
+  peek: fisherman
+  peek: folds
+  peek: his
+  peek: nets
+  peek: and
+  peek: hums
+  peek: a
+  peek: tired
+  peek: tune
+  peek: smoke
+  peek: rises
+  peek: slowly
+  peek: from
+  peek: the
+  peek: chimney
+  peek: on
+  peek: the
+  peek: hill
+  peek: the
+  peek: river
+  peek: keeps
+  peek: on
+  peek: moving
+  peek: while
+  peek: the
+  peek: town
+  peek: begins
+  peek: to
+  peek: wake
+Long words (4): children, fisherman, lanterns, shutters
+
+Top five words: the(12), a(3), river(3), and(2), boats(2)
+Longest word: fisherman (9 letters)
+Shortest word: a
+Letters in total: 380, average word length: 4.58
+
+Lines mentioning the river: 3
+First six words by length: a on to and his old
+Words starting with r: race, ring, ripple, rises, river
+
+Title-case version of the last line
+  The River Keeps On Moving While The Town Begins To Wake
+stderr: 0 bytes

@@ -1,0 +1,173 @@
+main: Main
+== Main.java
+// needs enums/records
+import java.util.List;
+
+/**
+ * A tiny arithmetic expression tree with a generic visitor. The same tree is
+ * evaluated, printed back in fully parenthesised form, counted and measured.
+ */
+public class Main {
+
+    interface Expr {
+        <R> R accept(Visitor<R> visitor);
+    }
+
+    record Num(int value) implements Expr {
+        @Override
+        public <R> R accept(Visitor<R> visitor) {
+            return visitor.visitNum(this);
+        }
+    }
+
+    record Add(Expr left, Expr right) implements Expr {
+        @Override
+        public <R> R accept(Visitor<R> visitor) {
+            return visitor.visitAdd(this);
+        }
+    }
+
+    record Mul(Expr left, Expr right) implements Expr {
+        @Override
+        public <R> R accept(Visitor<R> visitor) {
+            return visitor.visitMul(this);
+        }
+    }
+
+    record Neg(Expr inner) implements Expr {
+        @Override
+        public <R> R accept(Visitor<R> visitor) {
+            return visitor.visitNeg(this);
+        }
+    }
+
+    interface Visitor<R> {
+        R visitNum(Num num);
+        R visitAdd(Add add);
+        R visitMul(Mul mul);
+        R visitNeg(Neg neg);
+    }
+
+    static class Evaluator implements Visitor<Integer> {
+        @Override
+        public Integer visitNum(Num num) {
+            return num.value();
+        }
+
+        @Override
+        public Integer visitAdd(Add add) {
+            return add.left().accept(this) + add.right().accept(this);
+        }
+
+        @Override
+        public Integer visitMul(Mul mul) {
+            return mul.left().accept(this) * mul.right().accept(this);
+        }
+
+        @Override
+        public Integer visitNeg(Neg neg) {
+            return -neg.inner().accept(this);
+        }
+    }
+
+    static class Printer implements Visitor<String> {
+        private final boolean compact;
+
+        Printer(boolean compact) {
+            this.compact = compact;
+        }
+
+        @Override
+        public String visitNum(Num num) {
+            return String.valueOf(num.value());
+        }
+
+        @Override
+        public String visitAdd(Add add) {
+            return wrap(add.left().accept(this) + (compact ? "+" : " + ")
+                    + add.right().accept(this));
+        }
+
+        @Override
+        public String visitMul(Mul mul) {
+            return wrap(mul.left().accept(this) + (compact ? "*" : " * ")
+                    + mul.right().accept(this));
+        }
+
+        @Override
+        public String visitNeg(Neg neg) {
+            return compact ? "-" + neg.inner().accept(this)
+                    : "(-" + neg.inner().accept(this) + ")";
+        }
+
+        private String wrap(String text) {
+            return compact ? "(" + text + ")" : "(" + text + ")";
+        }
+    }
+
+    static class Stats implements Visitor<int[]> {
+        // result: {nodes, leaves, maxDepth}
+        @Override
+        public int[] visitNum(Num num) {
+            return new int[] {1, 1, 1};
+        }
+
+        @Override
+        public int[] visitAdd(Add add) {
+            return combine(add.left().accept(this), add.right().accept(this));
+        }
+
+        @Override
+        public int[] visitMul(Mul mul) {
+            return combine(mul.left().accept(this), mul.right().accept(this));
+        }
+
+        @Override
+        public int[] visitNeg(Neg neg) {
+            int[] inner = neg.inner().accept(this);
+            return new int[] {inner[0] + 1, inner[1], inner[2] + 1};
+        }
+
+        private int[] combine(int[] a, int[] b) {
+            return new int[] {1 + a[0] + b[0], a[1] + b[1], 1 + Math.max(a[2], b[2])};
+        }
+    }
+
+    public static void main(String[] args) {
+        List<Expr> expressions = List.of(
+            new Add(new Num(2), new Num(3)),
+            new Mul(new Add(new Num(2), new Num(3)), new Neg(new Add(new Num(4), new Num(1)))),
+            new Add(new Mul(new Num(7), new Num(6)), new Neg(new Num(5))),
+            new Neg(new Mul(new Add(new Num(1), new Num(1)), new Add(new Num(2), new Num(2))))
+        );
+
+        Evaluator evaluator = new Evaluator();
+        Printer pretty = new Printer(false);
+        Printer tight = new Printer(true);
+        Stats stats = new Stats();
+
+        int index = 1;
+        for (Expr expr : expressions) {
+            int value = expr.accept(evaluator);
+            int[] info = expr.accept(stats);
+            System.out.println("expression " + index);
+            System.out.println("  pretty:  " + expr.accept(pretty));
+            System.out.println("  compact: " + expr.accept(tight));
+            System.out.println("  value:   " + value);
+            System.out.println("  nodes:   " + info[0] + " (leaves " + info[1]
+                    + ", depth " + info[2] + ")");
+            index++;
+        }
+
+        int grandTotal = 0;
+        for (Expr expr : expressions) {
+            grandTotal += expr.accept(evaluator);
+        }
+        System.out.println("sum of all expression values: " + grandTotal);
+        int maxDepth = expressions.stream()
+                .mapToInt(expr -> expr.accept(stats)[2])
+                .max()
+                .orElse(0);
+        System.out.println("deepest expression has depth " + maxDepth);
+    }
+}

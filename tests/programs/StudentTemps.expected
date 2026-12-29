@@ -1,0 +1,56 @@
+javac: ok
+exit: 0
+stdout: 1182 bytes
+Celsius to Fahrenheit
+   C      F       feeling
+ -20    -4.0    freezing
+ -10    14.0    freezing
+   0    32.0    freezing
+  10    50.0    cold
+  20    68.0    mild
+  30    86.0    warm
+  40   104.0    hot
+  50   122.0    hot
+  60   140.0    hot
+  70   158.0    hot
+  80   176.0    hot
+  90   194.0    hot
+ 100   212.0    hot
+
+Fahrenheit to Celsius
+   F      C
+   0   -17.8
+  25    -3.9
+  50    10.0
+  75    23.9
+ 100    37.8
+ 125    51.7
+ 150    65.6
+ 175    79.4
+ 200    93.3
+ 212   100.0
+
+Tests
+PASS  ctof(0)                  32.00
+PASS  ctof(100)                212.00
+PASS  ctof(-40)                -40.00
+PASS  ctof(37)                 98.60
+PASS  ctof(20)                 68.00
+PASS  ftoc(32)                 0.00
+PASS  ftoc(212)                100.00
+PASS  ftoc(-40)                -40.00
+PASS  ftoc(98.6)               37.00
+PASS  roundtrip 25C            25.00
+PASS  roundtrip 300F           300.00
+PASS  classify(-5) is freezing
+PASS  classify(0) is freezing
+PASS  classify(10) is cold
+PASS  classify(15) is mild
+PASS  classify(24.9) is mild
+PASS  classify(25) is warm
+PASS  classify(34.9) is warm
+PASS  classify(35) is hot
+PASS  classify(42) is hot
+
+Passed 20, failed 0
+stderr: 0 bytes

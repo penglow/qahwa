@@ -1,0 +1,183 @@
+main: Main
+== Main.java
+import java.util.*;
+import java.util.function.*;
+import java.util.stream.*;
+
+public class Main {
+
+    public static void main(String[] args) {
+        RoutePlanner planner = new RoutePlanner(List.of(
+                new Route("Alden", "Bram", 42, 3),
+                new Route("Alden", "Corva", 68, 6),
+                new Route("Alden", "Dunlin", 95, 4),
+                new Route("Bram", "Corva", 31, 2),
+                new Route("Bram", "Ester", 77, 7),
+                new Route("Corva", "Dunlin", 54, 5),
+                new Route("Corva", "Farrow", 88, 3),
+                new Route("Dunlin", "Ester", 61, 4),
+                new Route("Dunlin", "Galen", 112, 9),
+                new Route("Ester", "Farrow", 39, 2),
+                new Route("Ester", "Harlan", 83, 6),
+                new Route("Farrow", "Galen", 47, 3),
+                new Route("Farrow", "Harlan", 70, 5),
+                new Route("Galen", "Alden", 130, 8),
+                new Route("Harlan", "Bram", 58, 4),
+                new Route("Harlan", "Corva", 74, 3)));
+
+        System.out.println("=== ROUTE PLANNER ===");
+        System.out.println("Routes in network: " + planner.size());
+        System.out.println();
+
+        System.out.println("Shortest three routes");
+        System.out.println(planner.topThreeShortest());
+        System.out.println();
+
+        System.out.println("Cheapest departure from each city");
+        System.out.println(planner.cheapestByOrigin());
+        System.out.println();
+
+        System.out.println("Longest route: " + planner.longestRoute());
+        System.out.println("Total distance across all routes: " + planner.totalKm() + " km");
+        IntSummaryStatistics stats = planner.distanceStats();
+        System.out.printf(Locale.US, "Distance stats: count=%d sum=%d min=%d avg=%.2f max=%d%n%n",
+                stats.getCount(), stats.getSum(), stats.getMin(), stats.getAverage(), stats.getMax());
+
+        System.out.println("Departures from Dunlin under 10 toll units");
+        System.out.println(planner.optionsFrom("Dunlin", 10));
+        System.out.println();
+
+        System.out.println("Routes sorted by distance (page 2, 4 per page)");
+        System.out.println(planner.page(1, 4));
+        System.out.println();
+
+        System.out.println("Toll tiers: " + planner.tollTiers());
+        System.out.println("Any route 31 km or shorter? " + planner.hasRouteAtMost(31));
+        System.out.println("Any route 30 km or shorter? " + planner.hasRouteAtMost(30));
+        System.out.println();
+
+        System.out.println("Average toll by origin city");
+        planner.averageTollByOrigin().forEach((city, avg) ->
+                System.out.printf(Locale.US, "  %-7s %.2f%n", city, avg));
+    }
+}
+
+class Route {
+    private final String from;
+    private final String to;
+    private final int km;
+    private final int toll;
+
+    Route(String from, String to, int km, int toll) {
+        this.from = from;
+        this.to = to;
+        this.km = km;
+        this.toll = toll;
+    }
+
+    String from() { return from; }
+    String to() { return to; }
+    int km() { return km; }
+    int toll() { return toll; }
+
+    String describe() {
+        return String.format(Locale.US, "%s->%s %dkm toll %d", from, to, km, toll);
+    }
+}
+
+class RoutePlanner {
+    private final List<Route> routes;
+
+    RoutePlanner(List<Route> routes) {
+        this.routes = new ArrayList<>(routes);
+    }
+
+    int size() {
+        return routes.size();
+    }
+
+    Stream<Route> stream() {
+        return routes.stream();
+    }
+
+    Comparator<Route> byDistance() {
+        return Comparator.comparingInt(Route::km)
+                .thenComparing(Route::from)
+                .thenComparing(Route::to);
+    }
+
+    String topThreeShortest() {
+        return stream()
+                .sorted(byDistance())
+                .limit(3)
+                .map(Route::describe)
+                .collect(Collectors.joining(System.lineSeparator()));
+    }
+
+    String cheapestByOrigin() {
+        Map<String, Optional<Route>> best = stream()
+                .collect(Collectors.groupingBy(
+                        Route::from,
+                        TreeMap::new,
+                        Collectors.minBy(Comparator.comparingInt(Route::toll)
+                                .thenComparing(Route::to))));
+        return best.entrySet().stream()
+                .map(e -> "  " + e.getKey() + ": " + e.getValue().map(Route::describe).orElse("none"))
+                .collect(Collectors.joining(System.lineSeparator()));
+    }
+
+    String longestRoute() {
+        return stream()
+                .max(Comparator.comparingInt(Route::km).thenComparing(Route::from))
+                .map(Route::describe)
+                .orElse("none");
+    }
+
+    int totalKm() {
+        return stream()
+                .mapToInt(Route::km)
+                .reduce(0, Integer::sum);
+    }
+
+    IntSummaryStatistics distanceStats() {
+        return stream()
+                .mapToInt(Route::km)
+                .summaryStatistics();
+    }
+
+    String optionsFrom(String city, int maxToll) {
+        String lines = stream()
+                .filter(r -> r.from().equals(city) && r.toll() <= maxToll)
+                .sorted(Comparator.comparingInt(Route::toll).thenComparingInt(Route::km))
+                .map(r -> "  " + r.describe())
+                .collect(Collectors.joining(System.lineSeparator()));
+        return lines.isEmpty() ? "  no routes" : lines;
+    }
+
+    String page(int pageNumber, int pageSize) {
+        return stream()
+                .sorted(byDistance())
+                .skip((long) pageNumber * pageSize)
+                .limit(pageSize)
+                .map(r -> "  " + r.describe())
+                .collect(Collectors.joining(System.lineSeparator()));
+    }
+
+    Map<String, Long> tollTiers() {
+        Function<Route, String> tier = r -> r.toll() <= 3 ? "low" : (r.toll() <= 6 ? "medium" : "high");
+        return stream()
+                .collect(Collectors.groupingBy(tier, TreeMap::new, Collectors.counting()));
+    }
+
+    boolean hasRouteAtMost(int limit) {
+        return stream().anyMatch(r -> r.km() <= limit);
+    }
+
+    Map<String, Double> averageTollByOrigin() {
+        return stream()
+                .collect(Collectors.groupingBy(
+                        Route::from,
+                        TreeMap::new,
+                        Collectors.averagingInt(Route::toll)));
+    }
+}

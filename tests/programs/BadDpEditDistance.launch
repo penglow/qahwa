@@ -1,0 +1,128 @@
+main: Main
+== Main.java
+import java.util.Scanner;
+
+/*
+ * Edit distance between two words using a full dynamic programming table.
+ * The table is printed row by row so the numbers can be checked by hand.
+ */
+public class Main {
+
+    static int min3(int a, int b, int c) {
+        if (a <= b && a <= c) {
+            return a;
+        }
+        if (b <= a && b <= c) {
+            return b;
+        }
+        if (c <= a && c <= b) {
+            return c;
+        }
+    }
+
+    static int[][] buildTable(String left, String right) {
+        int n = left.length();
+        int m = right.length();
+        int[][] dp = new int[n + 1][m + 1];
+
+        for (int i = 0; i <= n; i++) {
+            dp[i][0] = i;
+        }
+        for (int j = 0; j <= m; j++) {
+            dp[0][j] = j;
+        }
+
+        for (int i = 1; i <= n; i++) {
+            char a = left.charAt(i - 1);
+            for (int j = 1; j <= m; j++) {
+                char b = right.charAt(j - 1);
+                if (a == b) {
+                    dp[i][j] = dp[i - 1][j - 1];
+                } else {
+                    int remove = dp[i - 1][j] + 1;
+                    int insert = dp[i][j - 1] + 1;
+                    int replace = dp[i - 1][j - 1] + 1;
+                    dp[i][j] = min3(remove, insert, replace);
+                }
+            }
+        }
+        return dp;
+    }
+
+    static void printTable(String left, String right, int[][] dp) {
+        int width = 4;
+        System.out.print("      ");
+        for (int j = 0; j < right.length(); j++) {
+            System.out.printf("%" + width + "c", right.charAt(j));
+        }
+        System.out.println();
+        for (int i = 0; i <= left.length(); i++) {
+            if (i == 0) {
+                System.out.print("    ");
+            } else {
+                System.out.print("  " + left.charAt(i - 1) + " ");
+            }
+            for (int j = 0; j <= right.length(); j++) {
+                System.out.printf("%" + width + "d", dp[i][j]);
+            }
+            System.out.println();
+        }
+    }
+
+    static String describeEdits(String left, String right, int[][] dp) {
+        StringBuilder script = new StringBuilder();
+        int i = left.length();
+        int j = right.length();
+        while (i > 0 || j > 0) {
+            if (i > 0 && j > 0 && left.charAt(i - 1) == right.charAt(j - 1)) {
+                // letters already match, nothing to record
+                i--;
+                j--;
+            } else if (i > 0 && j > 0 && dp[i][j] == dp[i - 1][j - 1] + 1) {
+                script.insert(0, "replace " + left.charAt(i - 1)
+                        + " with " + right.charAt(j - 1) + "\n");
+                i--;
+                j--;
+            } else if (i > 0 && (j == 0 || dp[i][j] == dp[i - 1][j] + 1)) {
+                script.insert(0, "remove " + left.charAt(i - 1) + "\n");
+                i--;
+            } else {
+                script.insert(0, "insert " + right.charAt(j - 1) + "\n");
+                j--;
+            }
+        }
+        return script.toString();
+    }
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        String first = scanner.hasNextLine() ? scanner.nextLine().trim() : "";
+        String second = scanner.hasNextLine() ? scanner.nextLine().trim() : "";
+        scanner.close();
+
+        if (first.isEmpty() && second.isEmpty()) {
+            System.out.println("nothing to compare");
+            return;
+        }
+
+        System.out.println("left : '" + first + "' (" + first.length() + ")");
+        System.out.println("right: '" + second + "' (" + second.length() + ")");
+
+        int[][] table = buildTable(first, second);
+        printTable(first, second, table);
+
+        int distance = table[first.length()][second.length()];
+        System.out.println("edit distance = " + distance);
+
+        String script = describeEdits(first, second, table);
+        if (script.isEmpty()) {
+            System.out.println("the words are identical");
+        } else {
+            System.out.println("one possible script:");
+            System.out.println(script);
+        }
+    }
+}
+== input
+kitten
+sitting

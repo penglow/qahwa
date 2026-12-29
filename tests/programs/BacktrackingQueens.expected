@@ -1,0 +1,30 @@
+javac: ok
+exit: 0
+stdout: 288 bytes
+board size: 6
+total solutions: 4
+solution 1:
+. Q . . . .
+. . . Q . .
+. . . . . Q
+Q . . . . .
+. . Q . . .
+. . . . Q .
+
+solution 2:
+. . Q . . .
+. . . . . Q
+. Q . . . .
+. . . . Q .
+Q . . . . .
+. . . Q . .
+
+solution 3:
+. . . Q . .
+Q . . . . .
+. . . . Q .
+. Q . . . .
+. . . . . Q
+. . Q . . .
+
+stderr: 0 bytes

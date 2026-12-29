@@ -1,0 +1,162 @@
+main: HeapDemo
+== HeapDemo.java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Scanner;
+
+public class HeapDemo {
+
+    static class MinHeap<T extends Comparable<? super T>> {
+        private final List<T> items = new ArrayList<>();
+
+        void push(T value) {
+            items.add(value);
+            int index = items.size() - 1;
+            while (index > 0) {
+                int parent = (index - 1) / 2;
+                if (items.get(index).compareTo(items.get(parent)) >= 0) {
+                    break;
+                }
+                swap(index, parent);
+                index = parent;
+            }
+        }
+
+        T peek() {
+            if (items.isEmpty()) {
+                throw new IllegalStateException("heap is empty");
+            }
+            return items.get(0);
+        }
+
+        T pop() {
+            T top = peek();
+            T last = items.remove(items.size() - 1);
+            if (!items.isEmpty()) {
+                items.set(0, last);
+                siftDown(0);
+            }
+            return top;
+        }
+
+        void siftDown(int index) {
+            int size = items.size();
+            while (true) {
+                int left = 2 * index + 1;
+                int right = left + 1;
+                int smallest = index;
+                if (left < size && items.get(left).compareTo(items.get(smallest)) < 0) {
+                    smallest = left;
+                }
+                if (right < size && items.get(right).compareTo(items.get(smallest)) < 0) {
+                    smallest = right;
+                }
+                if (smallest == index) {
+                    break;
+                }
+                swap(index, smallest);
+                index = smallest;
+            }
+        }
+
+        void swap(int i, int j) {
+            T tmp = items.get(i);
+            items.set(i, items.get(j));
+            items.set(j, tmp);
+        }
+
+        int size() {
+            return items.size();
+        }
+
+        boolean isEmpty() {
+            return items.isEmpty();
+        }
+
+        @Override
+        public String toString() {
+            return items.toString();
+        }
+    }
+
+    static class Task implements Comparable<Task> {
+        final String name;
+        final int priority;
+
+        Task(String name, int priority) {
+            this.name = name;
+            this.priority = priority;
+        }
+
+        @Override
+        public int compareTo(Task other) {
+            int byPriority = Integer.compare(this.priority, other.priority);
+            if (byPriority != 0) {
+                return byPriority;
+            }
+            return this.name.compareTo(other.name);
+        }
+
+        @Override
+        public String toString() {
+            return name + "(" + priority + ")";
+        }
+    }
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int count = sc.nextInt();
+        MinHeap<Integer> numbers = new MinHeap<>();
+        for (int i = 0; i < count; i++) {
+            numbers.push(sc.nextInt());
+        }
+        int wordCount = sc.nextInt();
+        MinHeap<String> dictionary = new MinHeap<>();
+        for (int i = 0; i < wordCount; i++) {
+            dictionary.push(sc.next());
+        }
+        sc.close();
+
+        System.out.println("number heap: " + numbers);
+        System.out.println("heap size: " + numbers.size());
+        System.out.println("smallest number: " + numbers.peek());
+
+        List<Integer> ordered = new ArrayList<>();
+        while (!numbers.isEmpty()) {
+            ordered.add(numbers.pop());
+        }
+        System.out.println("ascending numbers: " + ordered);
+        System.out.println("number heap now empty: " + numbers.isEmpty());
+
+        System.out.println("word heap: " + dictionary);
+        StringBuilder line = new StringBuilder("alphabetical words:");
+        while (!dictionary.isEmpty()) {
+            line.append(' ').append(dictionary.pop());
+        }
+        System.out.println(line);
+
+        MinHeap<Task> agenda = new MinHeap<>();
+        String[][] rows = {
+            {"write", "3"},
+            {"review", "1"},
+            {"plan", "2"},
+            {"test", "1"},
+            {"ship", "2"},
+            {"archive", "3"}
+        };
+        for (String[] row : rows) {
+            agenda.push(new Task(row[0], Integer.parseInt(row[1])));
+        }
+        System.out.println("agenda:");
+        int rank = 1;
+        while (!agenda.isEmpty()) {
+            System.out.println("  " + rank++ + ". " + agenda.pop());
+        }
+        System.out.println("heap tasks remaining: " + agenda.size());
+    }
+}
+== input
+7
+42 7 19 3 88 3 25
+5
+pear apple fig date cherry

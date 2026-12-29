@@ -1,0 +1,269 @@
+javac: ok
+exit: 0
+stdout: 8390 bytes
+tick 1
+  status: E1[f=0,idle,r=0,s=0] E2[f=5,idle,r=0,s=0]
+tick 2
+  status: E1[f=0,idle,r=0,s=0] E2[f=5,idle,r=0,s=0]
+tick 3
+  tick 3: call 1 0->4 assigned to E1
+  E1 opens at floor 0, boards 1
+  status: E1[f=0,open,r=1,s=1] E2[f=5,idle,r=0,s=0]
+tick 4
+  E1 closes doors at floor 0
+  status: E1[f=0,up,r=1,s=1] E2[f=5,idle,r=0,s=0]
+tick 5
+  tick 5: call 2 2->0 assigned to E2
+  tick 5: call 3 6->0 assigned to E2
+  status: E1[f=1,up,r=1,s=1] E2[f=6,up,r=0,s=2]
+tick 6
+  tick 6: call 4 4->2 assigned to E1
+  E2 opens at floor 6
+  status: E1[f=2,up,r=1,s=1] E2[f=6,open,r=0,s=1]
+tick 7
+  tick 7: call 5 5->1 assigned to E2
+  tick 7: call 6 5->7 assigned to E2
+  E2 closes doors at floor 6
+  status: E1[f=3,up,r=1,s=1] E2[f=6,up,r=0,s=2]
+tick 8
+  status: E1[f=4,up,r=1,s=1] E2[f=5,down,r=0,s=2]
+tick 9
+  tick 9: call 7 5->2 assigned to E1
+  tick 9: call 8 0->7 assigned to E2
+  E1 opens at floor 4, drops 1
+  E2 opens at floor 5, boards 2
+  status: E1[f=4,open,r=0,s=1] E2[f=5,open,r=2,s=3]
+tick 10
+  tick 10: call 9 5->1 assigned to E1
+  E1 closes doors at floor 4
+  E2 closes doors at floor 5
+  status: E1[f=4,up,r=0,s=1] E2[f=5,down,r=2,s=3]
+tick 11
+  status: E1[f=5,up,r=0,s=1] E2[f=4,down,r=2,s=3]
+tick 12
+  tick 12: call 10 4->5 assigned to E1
+  E1 opens at floor 5, boards 1
+  status: E1[f=5,open,r=1,s=2] E2[f=3,down,r=2,s=3]
+tick 13
+  tick 13: call 11 4->1 assigned to E1
+  tick 13: call 12 6->1 assigned to E1
+  E1 closes doors at floor 5
+  status: E1[f=5,up,r=1,s=3] E2[f=2,down,r=2,s=3]
+tick 14
+  tick 14: call 13 2->5 assigned to E2
+  tick 14: call 14 7->4 assigned to E1
+  E2 opens at floor 2, drops 1, boards 1
+  status: E1[f=6,up,r=1,s=3] E2[f=2,open,r=2,s=2]
+tick 15
+  E1 opens at floor 6
+  E2 closes doors at floor 2
+  status: E1[f=6,open,r=1,s=2] E2[f=2,down,r=2,s=2]
+tick 16
+  E1 closes doors at floor 6
+  status: E1[f=6,up,r=1,s=2] E2[f=1,down,r=2,s=2]
+tick 17
+  tick 17: call 15 3->4 assigned to E1
+  tick 17: call 16 4->7 assigned to E1
+  E2 opens at floor 1, drops 1
+  status: E1[f=7,up,r=1,s=3] E2[f=1,open,r=1,s=1]
+tick 18
+  tick 18: call 17 0->7 assigned to E2
+  E1 opens at floor 7, drops 1
+  E2 closes doors at floor 1
+  status: E1[f=7,open,r=0,s=2] E2[f=1,down,r=1,s=1]
+tick 19
+  tick 19: call 18 2->0 assigned to E2
+  E1 closes doors at floor 7
+  status: E1[f=7,up,r=0,s=2] E2[f=0,down,r=1,s=2]
+tick 20
+  E2 opens at floor 0, drops 1
+  status: E1[f=6,down,r=0,s=2] E2[f=0,open,r=0,s=1]
+tick 21
+  tick 21: call 19 1->6 assigned to E2
+  tick 21: call 20 5->0 assigned to E1
+  E2 closes doors at floor 0
+  status: E1[f=5,down,r=0,s=3] E2[f=0,down,r=0,s=2]
+tick 22
+  tick 22: call 21 1->5 assigned to E1
+  E1 opens at floor 5, boards 2
+  status: E1[f=5,open,r=2,s=4] E2[f=1,up,r=0,s=2]
+tick 23
+  tick 23: call 22 2->5 assigned to E2
+  tick 23: call 23 2->3 assigned to E2
+  E1 closes doors at floor 5
+  E2 opens at floor 1, boards 2
+  status: E1[f=5,down,r=2,s=4] E2[f=1,open,r=2,s=3]
+tick 24
+  tick 24: call 24 4->3 assigned to E1
+  E2 closes doors at floor 1
+  status: E1[f=4,down,r=2,s=4] E2[f=1,up,r=2,s=3]
+tick 25
+  E1 opens at floor 4, boards 2
+  status: E1[f=4,open,r=4,s=4] E2[f=2,up,r=2,s=3]
+tick 26
+  tick 26: call 25 0->5 assigned to E2
+  tick 26: call 26 1->4 assigned to E2
+  E1 closes doors at floor 4
+  E2 opens at floor 2, boards 1
+  status: E1[f=4,down,r=4,s=4] E2[f=2,open,r=3,s=4]
+tick 27
+  tick 27: call 27 2->5 assigned to E2
+  tick 27: call 28 0->1 assigned to E2
+  E2 closes doors at floor 2
+  status: E1[f=3,down,r=4,s=4] E2[f=2,up,r=3,s=5]
+tick 28
+  tick 28: call 29 0->6 assigned to E1
+  tick 28: call 30 6->1 assigned to E2
+  E1 opens at floor 3
+  E2 opens at floor 2
+  status: E1[f=3,open,r=4,s=3] E2[f=2,open,r=3,s=4]
+tick 29
+  tick 29: call 31 6->3 assigned to E2
+  E1 closes doors at floor 3
+  E2 closes doors at floor 2
+  status: E1[f=3,down,r=4,s=3] E2[f=2,up,r=3,s=4]
+tick 30
+  status: E1[f=2,down,r=4,s=3] E2[f=3,up,r=3,s=4]
+tick 31
+  E1 opens at floor 2, drops 1, boards 1
+  status: E1[f=2,open,r=4,s=2] E2[f=4,up,r=3,s=4]
+tick 32
+  E1 closes doors at floor 2
+  status: E1[f=2,down,r=4,s=2] E2[f=5,up,r=3,s=4]
+tick 33
+  tick 33: call 32 2->6 assigned to E1
+  E1 opens at floor 2
+  E2 opens at floor 5, drops 2
+  status: E1[f=2,open,r=4,s=2] E2[f=5,open,r=1,s=3]
+tick 34
+  E1 closes doors at floor 2
+  E2 closes doors at floor 5
+  status: E1[f=2,down,r=4,s=2] E2[f=5,up,r=1,s=3]
+tick 35
+  tick 35: call 33 7->1 assigned to E2
+  tick 35: call 34 2->4 assigned to E2
+  status: E1[f=1,down,r=4,s=2] E2[f=6,up,r=1,s=5]
+tick 36
+  tick 36: call 35 0->4 assigned to E1
+  tick 36: call 36 3->1 assigned to E2
+  E1 opens at floor 1, drops 2
+  E2 opens at floor 6, drops 1
+  status: E1[f=1,open,r=2,s=1] E2[f=6,open,r=0,s=5]
+tick 37
+  tick 37: call 37 4->1 assigned to E2
+  E1 closes doors at floor 1
+  E2 closes doors at floor 6
+  status: E1[f=1,down,r=2,s=1] E2[f=6,up,r=0,s=6]
+tick 38
+  tick 38: call 38 5->7 assigned to E2
+  status: E1[f=0,down,r=2,s=1] E2[f=7,up,r=0,s=7]
+tick 39
+  tick 39: call 39 4->3 assigned to E2
+  tick 39: call 40 4->7 assigned to E2
+  E1 opens at floor 0, drops 2
+  E2 opens at floor 7
+  status: E1[f=0,open,r=0,s=0] E2[f=7,open,r=0,s=6]
+tick 40
+  tick 40: call 41 4->2 assigned to E2
+  tick 40: call 42 5->4 assigned to E2
+  E1 closes doors at floor 0
+  E2 closes doors at floor 7
+  status: E1[f=0,down,r=0,s=0] E2[f=7,up,r=0,s=6]
+tick 41
+  tick 41: call 43 5->4 assigned to E2
+  tick 41: call 44 0->2 assigned to E1
+  E1 opens at floor 0
+  status: E1[f=0,open,r=0,s=0] E2[f=6,down,r=0,s=6]
+tick 42
+  tick 42: call 45 4->0 assigned to E2
+  E1 closes doors at floor 0
+  status: E1[f=0,down,r=0,s=0] E2[f=5,down,r=0,s=6]
+tick 43
+  tick 43: call 46 2->5 assigned to E2
+  E2 opens at floor 5, boards 2
+  status: E1[f=0,idle,r=0,s=0] E2[f=5,open,r=2,s=5]
+tick 44
+  tick 44: call 47 1->0 assigned to E1
+  E2 closes doors at floor 5
+  status: E1[f=1,up,r=0,s=1] E2[f=5,down,r=2,s=5]
+tick 45
+  tick 45: call 48 3->1 assigned to E1
+  E1 opens at floor 1, boards 1
+  status: E1[f=1,open,r=1,s=2] E2[f=4,down,r=2,s=5]
+tick 46
+  tick 46: call 49 1->7 assigned to E1
+  E1 closes doors at floor 1
+  E2 opens at floor 4, drops 2, boards 3
+  status: E1[f=1,up,r=1,s=3] E2[f=4,open,r=3,s=4]
+tick 47
+  tick 47: call 50 6->7 assigned to E1
+  tick 47: call 51 0->5 rejected (queue full)
+  E1 opens at floor 1, boards 1
+  E2 closes doors at floor 4
+  status: E1[f=1,open,r=2,s=4] E2[f=4,down,r=3,s=4]
+tick 48
+  E1 closes doors at floor 1
+  status: E1[f=1,up,r=2,s=4] E2[f=3,down,r=3,s=4]
+tick 49
+  E2 opens at floor 3, drops 2, boards 2
+  status: E1[f=2,up,r=2,s=4] E2[f=3,open,r=3,s=3]
+tick 50
+  E2 closes doors at floor 3
+  status: E1[f=3,up,r=2,s=4] E2[f=3,down,r=3,s=3]
+tick 51
+  tick 51: call 52 6->2 assigned to E1
+  tick 51: call 53 2->4 assigned to E2
+  E1 opens at floor 3, boards 1
+  status: E1[f=3,open,r=3,s=3] E2[f=2,down,r=3,s=3]
+tick 52
+  tick 52: call 54 0->6 rejected (queue full)
+  E1 closes doors at floor 3
+  E2 opens at floor 2
+  status: E1[f=3,up,r=3,s=3] E2[f=2,open,r=3,s=2]
+tick 53
+  tick 53: call 55 6->4 assigned to E1
+  E2 closes doors at floor 2
+  status: E1[f=4,up,r=3,s=3] E2[f=2,down,r=3,s=2]
+tick 54
+  tick 54: call 56 2->3 rejected (queue full)
+  E1 opens at floor 4, drops 2, boards 3
+  status: E1[f=4,open,r=4,s=3] E2[f=1,down,r=3,s=2]
+tick 55
+  E1 closes doors at floor 4
+  E2 opens at floor 1, drops 3, boards 1
+  status: E1[f=4,up,r=4,s=3] E2[f=1,open,r=1,s=1]
+tick 56
+  tick 56: call 57 5->7 assigned to E1
+  E2 closes doors at floor 1
+  status: E1[f=5,up,r=4,s=3] E2[f=1,down,r=1,s=1]
+tick 57
+  tick 57: call 58 6->4 assigned to E1
+  E1 opens at floor 5, drops 1, boards 1
+  status: E1[f=5,open,r=4,s=2] E2[f=0,down,r=1,s=1]
+tick 58
+  E1 closes doors at floor 5
+  E2 opens at floor 0, drops 1
+  status: E1[f=5,up,r=4,s=2] E2[f=0,open,r=0,s=0]
+tick 59
+  tick 59: call 59 2->3 rejected (queue full)
+  E2 closes doors at floor 0
+  status: E1[f=6,up,r=4,s=2] E2[f=0,down,r=0,s=0]
+tick 60
+  E1 opens at floor 6
+  status: E1[f=6,open,r=4,s=1] E2[f=0,idle,r=0,s=0]
+tick 61
+  tick 61: call 60 7->0 assigned to E2
+  tick 61: call 61 0->6 rejected (queue full)
+  E1 closes doors at floor 6
+  status: E1[f=6,up,r=4,s=1] E2[f=1,up,r=0,s=1]
+tick 62
+  tick 62: call 62 4->7 assigned to E2
+  status: E1[f=7,up,r=4,s=1] E2[f=2,up,r=0,s=2]
+
+=== end of shift ===
+delivered passengers: 24
+still waiting: 29
+rejected calls: 5
+E1 finished at floor 7 after 10 drop-offs
+E2 finished at floor 2 after 14 drop-offs
+stderr: 0 bytes

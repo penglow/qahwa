@@ -1,0 +1,4 @@
+82:17: compiler.err.var.might.not.have.been.initialized
+84:17: compiler.err.var.might.not.have.been.initialized
+87:16: compiler.err.var.might.not.have.been.initialized
+87:37: compiler.err.var.might.not.have.been.initialized

@@ -1,0 +1,21 @@
+javac: ok
+exit: 1
+stdout: 206 bytes
+loaded 10 words into the trie
+prefix 'app' matches 3 word(s)
+  apple
+  application
+  apply
+prefix 'ban' matches 3 word(s)
+  banana
+  band
+  bandana
+prefix 'cat' matches 3 word(s)
+  cat
+  catalog
+  category
+stderr: 214 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "TrieNode.child(char)" because "node" is null
+	at Trie.walk(Trie.java:26)
+	at Trie.wordsWithPrefix(Trie.java:32)
+	at Main.main(Main.java:21)

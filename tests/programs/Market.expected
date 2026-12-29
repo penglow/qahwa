@@ -1,0 +1,72 @@
+javac: ok
+exit: 0
+stdout: 3262 bytes
+round 01: Cira buys 1 from Boro at 102
+round 01: Cira buys 2 from Fenn at 102
+  round 01 summary: volume=3 last=102 | bids 103x1,100x3 | asks 
+round 02: Ansa buys 2 from Daro at 96
+  round 02 summary: volume=2 last=96 | bids  | asks 96x1,100x4
+round 03: Daro buys 2 from Ansa at 97
+  round 03 summary: volume=2 last=97 | bids  | asks 99x3,100x2,102x1
+round 04: Daro buys 3 from Ansa at 95
+round 04: Elin buys 1 from Ansa at 95
+  round 04 summary: volume=4 last=95 | bids  | asks 98x1
+  round 05 summary: volume=0 last=95 | bids  | asks 95x1,96x3,96x1,101x4
+round 06: Daro buys 2 from Cira at 95
+  round 06 summary: volume=2 last=95 | bids  | asks 95x2,101x1
+  round 07 summary: volume=0 last=95 | bids 99x1,99x2,99x2 | asks 100x1
+  round 08 summary: volume=0 last=95 | bids 98x3,97x3 | asks 101x2
+round 09: Elin buys 2 from Cira at 96
+round 09: Elin buys 1 from Fenn at 97
+round 09: Ansa buys 1 from Fenn at 97
+  round 09 summary: volume=4 last=97 | bids 99x3 | asks 102x4
+round 10: Daro buys 2 from Ansa at 97
+  round 10 summary: volume=2 last=97 | bids  | asks 97x1,98x4
+round 11: Elin buys 1 from Daro at 96
+round 11: Elin buys 2 from Cira at 97
+  round 11 summary: volume=3 last=97 | bids 104x1,100x2,99x4 | asks 
+round 12: Cira buys 2 from Boro at 98
+round 12: Ansa buys 1 from Elin at 100
+  round 12 summary: volume=3 last=100 | bids 100x2 | asks 101x4,101x2
+round 13: Daro buys 1 from Boro at 98
+  round 13 summary: volume=1 last=98 | bids 97x1 | asks 98x2,98x3
+  round 14 summary: volume=0 last=98 | bids  | asks 95x3,99x1,100x4,101x4
+round 15: Daro buys 1 from Cira at 96
+round 15: Boro buys 2 from Cira at 96
+  round 15 summary: volume=3 last=96 | bids 99x2,97x1 | asks 
+  round 16 summary: volume=0 last=96 | bids  | asks 95x2,100x2,101x4,102x3,102x2
+  round 17 summary: volume=0 last=96 | bids 102x3,101x3,99x2,98x3 | asks 
+round 18: Elin buys 2 from Cira at 98
+round 18: Elin buys 2 from Fenn at 99
+  round 18 summary: volume=4 last=99 | bids  | asks 101x2
+round 19: Elin buys 1 from Daro at 96
+round 19: Elin buys 3 from Cira at 98
+  round 19 summary: volume=4 last=98 | bids 97x1 | asks 98x1,101x4
+  round 20 summary: volume=0 last=98 | bids 103x4 | asks 
+round 21: Fenn buys 2 from Daro at 97
+  round 21 summary: volume=2 last=97 | bids  | asks 97x1,101x4
+round 22: Boro buys 3 from Ansa at 97
+  round 22 summary: volume=3 last=97 | bids 97x4 | asks 100x2
+round 23: Fenn buys 3 from Daro at 97
+  round 23 summary: volume=3 last=97 | bids 101x3,99x3 | asks 
+round 24: Ansa buys 2 from Daro at 95
+round 24: Ansa buys 1 from Boro at 97
+round 24: Cira buys 1 from Fenn at 98
+  round 24 summary: volume=4 last=98 | bids 102x2 | asks 
+round 25: Fenn buys 1 from Boro at 102
+  round 25 summary: volume=1 last=102 | bids 100x3,98x2 | asks 
+round 26: Ansa buys 2 from Daro at 96
+round 26: Boro buys 2 from Daro at 96
+round 26: Elin buys 2 from Fenn at 100
+  round 26 summary: volume=6 last=100 | bids 101x1 | asks 
+
+total volume: 56 shares, final price: 100
+name     shares     cash     wealth
+Ansa         18     2191       3991
+Boro         21     1920       4020
+Cira         12     2754       3954
+Daro         16     2386       3986
+Elin         36      442       4042
+Fenn         17     2307       4007
+cash in system: 12000, shares in system: 120
+stderr: 0 bytes

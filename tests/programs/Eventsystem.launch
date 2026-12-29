@@ -1,0 +1,150 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.function.Consumer;
+
+/**
+ * A small typed publish/subscribe bus plus a few domain events and services
+ * wired together with lambdas.
+ */
+public class Main {
+
+    static class UserRegistered {
+        final String user;
+        final String region;
+
+        UserRegistered(String user, String region) {
+            this.user = user;
+            this.region = region;
+        }
+
+        @Override
+        public String toString() {
+            return "UserRegistered(" + user + ", " + region + ")";
+        }
+    }
+
+    static class OrderPlaced {
+        final int orderId;
+        final String user;
+        final String item;
+        final int quantity;
+        final int cents;
+
+        OrderPlaced(int orderId, String user, String item, int quantity, int cents) {
+            this.orderId = orderId;
+            this.user = user;
+            this.item = item;
+            this.quantity = quantity;
+            this.cents = cents;
+        }
+
+        @Override
+        public String toString() {
+            return "OrderPlaced(#" + orderId + ", " + user + ", " + quantity + " x " + item + ")";
+        }
+    }
+
+    static class OrderShipped {
+        final int orderId;
+        final String carrier;
+
+        OrderShipped(int orderId, String carrier) {
+            this.orderId = orderId;
+            this.carrier = carrier;
+        }
+
+        @Override
+        public String toString() {
+            return "OrderShipped(#" + orderId + ", " + carrier + ")";
+        }
+    }
+
+    static class EventBus {
+        private final Map<Class<?>, List<Consumer<Object>>> handlers = new LinkedHashMap<>();
+
+        @SuppressWarnings("unchecked")
+        <E> void subscribe(Class<E> type, Consumer<? super E> handler) {
+            handlers.computeIfAbsent(type, key -> new ArrayList<>())
+                    .add(event -> handler.accept((E) event));
+        }
+
+        <E> void publish(E event) {
+            List<Consumer<Object>> list = handlers.get(event.getClass());
+            int delivered = 0;
+            if (list != null) {
+                for (Consumer<Object> handler : new ArrayList<>(list)) {
+                    handler.accept(event);
+                    delivered++;
+                }
+            }
+            System.out.println("  [bus] " + event + " -> " + delivered + " handler(s)");
+        }
+    }
+
+    public static void main(String[] args) {
+        EventBus bus = new EventBus();
+        List<String> audit = new ArrayList<>();
+        Map<String, Integer> points = new TreeMap<>();
+        int[] stats = new int[3]; // orders placed, orders shipped, revenue in cents
+
+        bus.subscribe(UserRegistered.class, event -> {
+            audit.add("new user " + event.user + " in " + event.region);
+            System.out.println("  [welcome] hello " + event.user + ", enjoy your stay!");
+        });
+
+        bus.subscribe(OrderPlaced.class, event -> {
+            audit.add("order #" + event.orderId + " by " + event.user);
+            System.out.println("  [warehouse] pick " + event.quantity + " x " + event.item
+                    + " for " + event.user);
+        });
+
+        bus.subscribe(OrderPlaced.class, event -> {
+            stats[0]++;
+            stats[2] += event.cents;
+            points.merge(event.user, event.cents / 100, Integer::sum);
+        });
+
+        bus.subscribe(OrderShipped.class, event -> {
+            audit.add("order #" + event.orderId + " left via " + event.carrier);
+            stats[1]++;
+            System.out.println("  [customer] order #" + event.orderId + " is on its way");
+        });
+
+        bus.subscribe(OrderShipped.class, event -> {
+            if (stats[1] == 2) {
+                System.out.println("  [carrier] two parcels handed over so far");
+            }
+        });
+
+        bus.subscribe(UserRegistered.class, event -> {
+            if (event.region.equals("south")) {
+                System.out.println("  [sales] southern region gets a welcome coupon");
+            }
+        });
+
+        bus.publish(new UserRegistered("mira", "north"));
+        bus.publish(new UserRegistered("tavi", "south"));
+        bus.publish(new OrderPlaced(1, "mira", "kettle", 2, 4500));
+        bus.publish(new OrderPlaced(2, "tavi", "mug", 4, 3200));
+        bus.publish(new OrderShipped(1, "north-post"));
+        bus.publish(new OrderShipped(2, "south-rail"));
+        bus.publish(new OrderPlaced(3, "mira", "filter", 1, 1200));
+
+        System.out.println();
+        System.out.println("audit trail:");
+        for (int i = 0; i < audit.size(); i++) {
+            System.out.println("  " + (i + 1) + ". " + audit.get(i));
+        }
+        System.out.println("orders placed: " + stats[0]);
+        System.out.println("orders shipped: " + stats[1]);
+        System.out.printf("revenue: %.2f%n", stats[2] / 100.0);
+        System.out.println("loyalty points: " + points);
+        System.out.println("handlers for OrderPlaced: "
+                + bus.handlers.get(OrderPlaced.class).size());
+    }
+}

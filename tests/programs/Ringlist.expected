@@ -1,0 +1,24 @@
+javac: ok
+exit: 0
+stdout: 668 bytes
+add invoice: queued
+add report: queued
+add letter: queued
+add poster: queued
+add memo: queued
+add ledger: rejected, buffer full
+add cards: rejected, buffer full
+queue: RingBuffer[invoice, report, letter, poster, memo] (size 5/5)
+printing invoice
+printing report
+after refill: RingBuffer[letter, poster, memo, ledger, cards]
+walk with iterator: LETTER > POSTER > MEMO > LEDGER > CARDS
+walk with forEach: <letter> <poster> <memo> <ledger> <cards> 
+jobs with 6+ letters: 3
+first job now: letter
+squares buffer: RingBuffer[1, 4, 9], full=true
+sum of samples: 14
+cleared: RingBuffer[], empty=true
+expected trouble: ring buffer is empty
+expected trouble: index 0 for size 0
+stderr: 0 bytes

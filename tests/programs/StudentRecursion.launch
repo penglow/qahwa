@@ -1,0 +1,120 @@
+main: Main
+== Main.java
+public class Main {
+
+    static long factorial(int n) {
+        if (n <= 1) {
+            return 1L;
+        }
+        return n * factorial(n - 1);
+    }
+
+    static int fib(int n) {
+        if (n < 2) {
+            return n;
+        }
+        return fib(n - 1) + fib(n - 2);
+    }
+
+    static long power(int base, int exp) {
+        if (exp == 0) {
+            return 1L;
+        }
+        if (exp < 0) {
+            throw new IllegalArgumentException("negative exponent");
+        }
+        return base * power(base, exp - 1);
+    }
+
+    static int digitSum(int n) {
+        if (n < 10) {
+            return n;
+        }
+        return n % 10 + digitSum(n / 10);
+    }
+
+    static String reverse(String text) {
+        if (text.length() <= 1) {
+            return text;
+        }
+        return reverse(text.substring(1)) + text.charAt(0);
+    }
+
+    static int passed = 0;
+    static int failed = 0;
+
+    static void expect(String label, long actual, long expected) {
+        if (actual == expected) {
+            passed++;
+            System.out.println("PASS  " + label + " = " + actual);
+        } else {
+            failed++;
+            System.out.println("FAIL  " + label + " expected " + expected + " but got " + actual);
+        }
+    }
+
+    static void expect(String label, String actual, String expected) {
+        if (actual.equals(expected)) {
+            passed++;
+            System.out.println("PASS  " + label + " = \"" + actual + "\"");
+        } else {
+            failed++;
+            System.out.println("FAIL  " + label + " expected \"" + expected + "\" but got \"" + actual + "\"");
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println("Factorials");
+        for (int n = 0; n <= 8; n++) {
+            System.out.println("  " + n + "! = " + factorial(n));
+        }
+        System.out.println();
+
+        System.out.println("Fibonacci");
+        StringBuilder fibLine = new StringBuilder();
+        for (int n = 0; n <= 12; n++) {
+            fibLine.append(fib(n)).append(n < 12 ? " " : "");
+        }
+        System.out.println("  " + fibLine);
+        System.out.println();
+
+        System.out.println("Powers of 2");
+        for (int e = 0; e <= 12; e += 2) {
+            System.out.println("  2^" + e + " = " + power(2, e));
+        }
+        System.out.println();
+
+        System.out.println("Checks");
+        expect("factorial(0)", factorial(0), 1);
+        expect("factorial(1)", factorial(1), 1);
+        expect("factorial(5)", factorial(5), 120);
+        expect("factorial(10)", factorial(10), 3628800);
+        expect("factorial(12)", factorial(12), 479001600);
+
+        expect("fib(0)", fib(0), 0);
+        expect("fib(1)", fib(1), 1);
+        expect("fib(2)", fib(2), 1);
+        expect("fib(7)", fib(7), 13);
+        expect("fib(10)", fib(10), 55);
+        expect("fib(15)", fib(15), 610);
+
+        expect("power(2, 0)", power(2, 0), 1);
+        expect("power(2, 10)", power(2, 10), 1024);
+        expect("power(3, 4)", power(3, 4), 81);
+        expect("power(5, 3)", power(5, 3), 125);
+        expect("power(1, 100)", power(1, 100), 1);
+
+        expect("digitSum(0)", digitSum(0), 0);
+        expect("digitSum(7)", digitSum(7), 7);
+        expect("digitSum(1234)", digitSum(1234), 10);
+        expect("digitSum(99999)", digitSum(99999), 45);
+
+        expect("reverse(\"stream\")", reverse("stream"), "maerts");
+        expect("reverse(\"a\")", reverse("a"), "a");
+        expect("reverse(\"\")", reverse(""), "");
+        expect("reverse(\"ab cd\")", reverse("ab cd"), "dc ba");
+
+        System.out.println();
+        System.out.println("Passed " + passed + " of " + (passed + failed));
+    }
+}

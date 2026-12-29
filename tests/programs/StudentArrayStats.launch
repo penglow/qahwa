@@ -1,0 +1,114 @@
+main: Main
+== Main.java
+import java.util.*;
+
+public class Main {
+
+    static int min(int[] nums) {
+        int smallest = nums[0];
+        for (int i = 1; i < nums.length; i++) {
+            if (nums[i] < smallest) {
+                smallest = nums[i];
+            }
+        }
+        return smallest;
+    }
+
+    static int max(int[] nums) {
+        int largest = nums[0];
+        for (int i = 1; i < nums.length; i++) {
+            if (nums[i] > largest) {
+                largest = nums[i];
+            }
+        }
+        return largest;
+    }
+
+    static double average(int[] nums) {
+        if (nums.length == 0) {
+            return 0.0;
+        }
+        int sum = 0;
+        for (int i = 0; i < nums.length; i++) {
+            sum += nums[i];
+        }
+        return sum / nums.length;
+    }
+
+    static int countAbove(int[] nums, int limit) {
+        int count = 0;
+        for (int n : nums) {
+            if (n > limit) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    static int span(int[] nums) {
+        return max(nums) - min(nums);
+    }
+
+    static int passed = 0;
+    static int failed = 0;
+
+    static void check(String label, boolean ok) {
+        if (ok) {
+            passed++;
+            System.out.println("PASS  " + label);
+        } else {
+            failed++;
+            System.out.println("FAIL  " + label);
+        }
+    }
+
+    static void checkClose(String label, double actual, double expected) {
+        if (Math.abs(actual - expected) < 0.001) {
+            passed++;
+            System.out.printf("PASS  %s (%.3f)%n", label, actual);
+        } else {
+            failed++;
+            System.out.printf("FAIL  %s expected %.3f but got %.3f%n", label, expected, actual);
+        }
+    }
+
+    public static void main(String[] args) {
+        int[][] samples = {
+            {4, 7, 9},
+            {10, 20, 30},
+            {1, 2},
+            {-5, 0, 5, 12},
+            {8}
+        };
+
+        System.out.println("Array report");
+        System.out.println("values            min  max   avg  span  above 6");
+        for (int[] nums : samples) {
+            System.out.printf(Locale.US, "%-16s %4d %4d %5.2f %5d %5d%n",
+                    Arrays.toString(nums), min(nums), max(nums), average(nums),
+                    span(nums), countAbove(nums, 6));
+        }
+        System.out.println();
+
+        check("min({3,-1,7}) == -1", min(new int[]{3, -1, 7}) == -1);
+        check("min({5,5,5}) == 5", min(new int[]{5, 5, 5}) == 5);
+        check("max({3,-1,7}) == 7", max(new int[]{3, -1, 7}) == 7);
+        check("max({-4,-2,-9}) == -2", max(new int[]{-4, -2, -9}) == -2);
+
+        checkClose("average({4,7,9})", average(new int[]{4, 7, 9}), 20.0 / 3.0);
+        checkClose("average({1,2})", average(new int[]{1, 2}), 1.5);
+        checkClose("average({10,20,30})", average(new int[]{10, 20, 30}), 20.0);
+        checkClose("average({5})", average(new int[]{5}), 5.0);
+        checkClose("average({})", average(new int[]{}), 0.0);
+        checkClose("average({2,3,4,5})", average(new int[]{2, 3, 4, 5}), 3.5);
+
+        check("countAbove({1,7,9,3}, 6) == 2", countAbove(new int[]{1, 7, 9, 3}, 6) == 2);
+        check("countAbove({1,2,3}, 6) == 0", countAbove(new int[]{1, 2, 3}, 6) == 0);
+        check("countAbove({7,7,7}, 6) == 3", countAbove(new int[]{7, 7, 7}, 6) == 3);
+        check("span({4,7,9}) == 5", span(new int[]{4, 7, 9}) == 5);
+        check("span({3,3,3}) == 0", span(new int[]{3, 3, 3}) == 0);
+
+        System.out.println();
+        System.out.println("Passed " + passed + ", failed " + failed);
+    }
+}

@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 565 bytes
+quantum = 3
+timeline: 0-3:compile | 3-6:index | 6-9:render | 9-12:sync | 12-15:gc | 15-18:compile | 18-19:index | 19-22:render | 22-24:sync | 24-26:compile | 26-29:render
+
+job       burst  waiting turnaround   completion
+compile       8       18         26           26
+index         4       15         19           19
+render        9       20         29           29
+sync          5       19         24           24
+gc            3       12         15           15
+
+average waiting time: 16.00 ticks
+average turnaround time: 22.60 ticks
+last completion at tick 29
+stderr: 0 bytes

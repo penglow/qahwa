@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 152 bytes
+input points: 9
+hull vertices: 4
+  0: (0, 0)
+  1: (4, 0)
+  2: (4, 4)
+  3: (0, 4)
+perimeter: 16.0000
+area: 16.00
+query (2, 2) is inside or on the border
+stderr: 0 bytes

@@ -1,0 +1,132 @@
+main: NumberLab
+== NumberLab.java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Scanner;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+public class NumberLab {
+    public static void main(String[] args) {
+        var scanner = new Scanner(System.in);
+        int limit = scanner.nextInt();
+        int a = scanner.nextInt();
+        int b = scanner.nextInt();
+        long base = scanner.nextLong();
+        long exponent = scanner.nextLong();
+        long modulus = scanner.nextLong();
+        scanner.close();
+
+        var primes = primesUpTo(limit);
+        System.out.println("primes up to " + limit + " (" + primes.size() + "):");
+        System.out.println(primes.stream()
+                .map(String::valueOf)
+                .collect(Collectors.joining(" ")));
+
+        var twins = IntStream.range(0, primes.size() - 1)
+                .filter(i -> primes.get(i + 1) - primes.get(i) == 2)
+                .mapToObj(i -> "(" + primes.get(i) + "," + primes.get(i + 1) + ")")
+                .collect(Collectors.toList());
+        System.out.println("twin prime pairs: " + String.join(" ", twins));
+
+        int g = gcd(a, b);
+        System.out.printf(Locale.ROOT, "gcd(%d, %d) = %d%n", a, b, g);
+        System.out.printf(Locale.ROOT, "lcm(%d, %d) = %d%n", a, b, (long) a / g * b);
+        System.out.println(a + " = " + factorize(a, primes));
+        System.out.println(b + " = " + factorize(b, primes));
+
+        Optional<Long> answer = modPow(base, exponent, modulus);
+        System.out.println(answer
+                .map(v -> base + "^" + exponent + " mod " + modulus + " = " + v)
+                .orElse("modulus must be positive"));
+
+        System.out.println("digital root of " + a + " is " + digitalRoot(a));
+        System.out.println("digital root of " + Math.abs(a - b) + " is "
+                + digitalRoot(a - b));
+    }
+
+    static List<Integer> primesUpTo(int limit) {
+        List<Integer> result = new ArrayList<>();
+        if (limit < 2) {
+            return result;
+        }
+        boolean[] composite = new boolean[limit + 1];
+        for (int p = 2; (long) p * p <= limit; p++) {
+            if (!composite[p]) {
+                for (int multiple = p * p; multiple <= limit; multiple += p) {
+                    composite[multiple] = true;
+                }
+            }
+        }
+        for (int i = 2; i <= limit; i++) {
+            if (!composite[i]) {
+                result.add(i);
+            }
+        }
+        return result;
+    }
+
+    static int gcd(int x, int y) {
+        x = Math.abs(x);
+        y = Math.abs(y);
+        while (y != 0) {
+            int t = x % y;
+            x = y;
+            y = t;
+        }
+        return x;
+    }
+
+    static String factorize(int n, List<Integer> primes) {
+        if (n < 2) {
+            return String.valueOf(n);
+        }
+        int rest = n;
+        var parts = new ArrayList<String>();
+        for (int p : primes) {
+            if ((long) p * p > rest) {
+                break;
+            }
+            int count = 0;
+            while (rest % p == 0) {
+                rest /= p;
+                count++;
+            }
+            if (count > 0) {
+                parts.add(count == 1 ? String.valueOf(p) : p + "^" + count);
+            }
+        }
+        if (rest > 1) {
+            parts.add(String.valueOf(rest));
+        }
+        return String.join(" * ", parts);
+    }
+
+    static Optional<Long> modPow(long base, long exponent, long modulus) {
+        if (modulus <= 0) {
+            return Optional.empty();
+        }
+        long result = 1 % modulus;
+        long b = ((base % modulus) + modulus) % modulus;
+        long e = exponent;
+        while (e > 0) {
+            if ((e & 1L) == 1L) {
+                result = (result * b) % modulus;
+            }
+            b = (b * b) % modulus;
+            e >>= 1;
+        }
+        return Optional.of(result);
+    }
+
+    static int digitalRoot(int n) {
+        int v = Math.abs(n);
+        return v == 0 ? 0 : 1 + (v - 1) % 9;
+    }
+}
+== input
+80
+1071 462
+3 17 100000

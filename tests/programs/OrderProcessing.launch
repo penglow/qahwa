@@ -1,0 +1,162 @@
+main: Main
+== Main.java
+import java.io.*;
+import java.util.*;
+import java.util.stream.*;
+
+public class Main {
+
+    static final class Order {
+        private final String id;
+        private final String customer;
+        private final String status;
+        private final int units;
+        private final double unitPrice;
+
+        Order(String id, String customer, String status, int units, double unitPrice) {
+            this.id = id;
+            this.customer = customer;
+            this.status = status;
+            this.units = units;
+            this.unitPrice = unitPrice;
+        }
+
+        String id() {
+            return id;
+        }
+
+        String customer() {
+            return customer;
+        }
+
+        String status() {
+            return status;
+        }
+
+        int units() {
+            return units;
+        }
+
+        double unitPrice() {
+            return unitPrice;
+        }
+
+        boolean isPaid() {
+            return status.equals("paid");
+        }
+
+        double total() {
+            return units * unitPrice;
+        }
+    }
+
+    static final double FREE_SHIPPING_LIMIT = 150.0;
+
+    public static void main(String[] args) throws IOException {
+        List<Order> orders = readOrders();
+
+        System.out.println("=== ORDER PROCESSING ===");
+        System.out.println("Loaded orders: " + orders.size());
+
+        long parsed = orders.stream()
+                .peek(o -> System.out.printf(Locale.US, "  parsed %s  %-6s %-9s %7.2f%n",
+                        o.id(), o.customer(), o.status(), o.total()))
+                .count();
+        System.out.println("Parsed " + parsed + " records");
+        System.out.println();
+
+        long paidCount = orders.stream().filter(Order::isPaid).count();
+        double paidRevenue = orders.stream()
+                .filter(Order::isPaid)
+                .mapToDouble(Order::total)
+                .sum();
+        System.out.printf(Locale.US, "Paid orders: %d of %d, paid revenue: %.2f%n",
+                paidCount, orders.size(), paidRevenue);
+
+        Map<String, Long> byStatus = orders.stream()
+                .collect(Collectors.groupingBy(Order::status, TreeMap::new, Collectors.counting()));
+        System.out.println("Orders by status: " + byStatus);
+
+        int paidUnits = orders.stream()
+                .filter(Order::isPaid)
+                .mapToInt(Order::units)
+                .reduce(0, Integer::sum);
+        System.out.println("Units in paid orders: " + paidUnits);
+        System.out.println();
+
+        // Total amount each customer has actually paid.
+        Map<String, Double> spendByCustomer = orders.stream()
+                .filter(Order::isPaid)
+                .collect(Collectors.toMap(Order::customer, Order::total));
+
+        System.out.println("Spend by customer");
+        spendByCustomer.entrySet().stream()
+                .sorted(Map.Entry.<String, Double>comparingByValue().reversed()
+                        .thenComparing(Map.Entry.comparingByKey()))
+                .forEach(e -> System.out.printf(Locale.US, "  %-6s %8.2f%n", e.getKey(), e.getValue()));
+        System.out.println();
+
+        String freeShipping = spendByCustomer.entrySet().stream()
+                .filter(e -> e.getValue() >= FREE_SHIPPING_LIMIT)
+                .map(Map.Entry::getKey)
+                .sorted()
+                .collect(Collectors.joining(", "));
+        System.out.println("Customers over free-shipping limit (" + FREE_SHIPPING_LIMIT + "): " + freeShipping);
+
+        double bestSpend = spendByCustomer.values().stream()
+                .mapToDouble(Double::doubleValue)
+                .max()
+                .orElse(0.0);
+        String topCustomers = spendByCustomer.entrySet().stream()
+                .filter(e -> Math.abs(e.getValue() - bestSpend) < 0.0001)
+                .map(Map.Entry::getKey)
+                .sorted()
+                .collect(Collectors.joining(", "));
+        System.out.printf(Locale.US, "Top spend: %.2f (%s)%n", bestSpend, topCustomers);
+
+        Map<String, DoubleSummaryStatistics> statusStats = orders.stream()
+                .collect(Collectors.groupingBy(
+                        Order::status,
+                        TreeMap::new,
+                        Collectors.summarizingDouble(Order::total)));
+        System.out.println("Average order value by status");
+        statusStats.forEach((status, s) ->
+                System.out.printf(Locale.US, "  %-9s avg=%.2f max=%.2f%n",
+                        status, s.getAverage(), s.getMax()));
+    }
+
+    static List<Order> readOrders() throws IOException {
+        List<Order> orders = new ArrayList<>();
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        String line;
+        while ((line = reader.readLine()) != null) {
+            line = line.trim();
+            if (line.isEmpty()) {
+                continue;
+            }
+            String[] parts = line.split(" ");
+            orders.add(new Order(
+                    parts[0],
+                    parts[1],
+                    parts[2],
+                    Integer.parseInt(parts[3]),
+                    Double.parseDouble(parts[4])));
+        }
+        return orders;
+    }
+}
+== input
+ORD-1001 mira paid 3 24.50
+ORD-1002 tomas paid 1 89.90
+ORD-1003 lena pending 4 12.25
+ORD-1004 arjun paid 2 45.00
+ORD-1005 mira paid 1 130.00
+ORD-1006 sofia cancelled 5 19.00
+ORD-1007 kofi paid 3 31.40
+ORD-1008 tomas pending 2 15.75
+ORD-1009 lena paid 6 8.50
+ORD-1010 arjun cancelled 1 60.00
+ORD-1011 sofia paid 2 72.30
+ORD-1012 kofi paid 1 110.00
+ORD-1013 noor paid 2 64.00
+ORD-1014 elias paid 1 35.00

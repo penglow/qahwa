@@ -1,0 +1,250 @@
+main: Main
+== Main.java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+
+public class Main {
+    public static void main(String[] args) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        Shell shell = new Shell();
+        shell.run(reader);
+    }
+}
+== Command.java
+public interface Command {
+    void execute(String[] arguments, Shell shell);
+}
+== Shell.java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+public class Shell {
+    private final Map<String, Long> variables = new TreeMap<>();
+    private final Deque<Long> stack = new ArrayDeque<>();
+    private final Map<String, Command> commands = new LinkedHashMap<>();
+    private boolean running = true;
+
+    public Shell() {
+        commands.put("set", (args, sh) -> {
+            if (!sh.require(args, 2, "set NAME VALUE")) {
+                return;
+            }
+            Long value = sh.number(args[1]);
+            if (value == null) {
+                return;
+            }
+            sh.variables.put(args[0], value);
+            System.out.println(args[0] + " = " + value);
+        });
+
+        commands.put("get", (args, sh) -> {
+            if (!sh.require(args, 1, "get NAME")) {
+                return;
+            }
+            Long value = sh.variables.get(args[0]);
+            if (value == null) {
+                System.out.println("undefined: " + args[0]);
+            } else {
+                System.out.println(args[0] + " = " + value);
+            }
+        });
+
+        commands.put("inc", (args, sh) -> {
+            if (!sh.require(args, 2, "inc NAME DELTA")) {
+                return;
+            }
+            Long delta = sh.number(args[1]);
+            if (delta == null) {
+                return;
+            }
+            long updated = sh.variables.getOrDefault(args[0], 0L) + delta;
+            sh.variables.put(args[0], updated);
+            System.out.println(args[0] + " = " + updated);
+        });
+
+        commands.put("push", (args, sh) -> {
+            if (!sh.requireAtLeast(args, 1, "push VALUE...")) {
+                return;
+            }
+            Long[] values = new Long[args.length];
+            for (int i = 0; i < args.length; i++) {
+                values[i] = sh.number(args[i]);
+                if (values[i] == null) {
+                    return;
+                }
+            }
+            for (Long value : values) {
+                sh.stack.addLast(value);
+            }
+            System.out.println("stack: " + sh.stack);
+        });
+
+        commands.put("pop", (args, sh) -> {
+            if (!sh.require(args, 0, "pop")) {
+                return;
+            }
+            if (sh.stack.isEmpty()) {
+                System.out.println("stack is empty");
+                return;
+            }
+            long value = sh.stack.removeLast();
+            System.out.println("popped " + value + ", stack: " + sh.stack);
+        });
+
+        commands.put("sum", (args, sh) -> {
+            if (!sh.require(args, 0, "sum")) {
+                return;
+            }
+            if (sh.stack.size() < 2) {
+                System.out.println("need at least two values on the stack");
+                return;
+            }
+            long a = sh.stack.removeLast();
+            long b = sh.stack.removeLast();
+            sh.stack.addLast(a + b);
+            System.out.println("sum = " + (a + b) + ", stack: " + sh.stack);
+        });
+
+        commands.put("mul", (args, sh) -> {
+            if (!sh.require(args, 0, "mul")) {
+                return;
+            }
+            if (sh.stack.size() < 2) {
+                System.out.println("need at least two values on the stack");
+                return;
+            }
+            long a = sh.stack.removeLast();
+            long b = sh.stack.removeLast();
+            sh.stack.addLast(a * b);
+            System.out.println("product = " + (a * b) + ", stack: " + sh.stack);
+        });
+
+        commands.put("print", (args, sh) -> {
+            if (!sh.require(args, 0, "print")) {
+                return;
+            }
+            System.out.println("stack (bottom to top): " + sh.stack);
+        });
+
+        commands.put("vars", (args, sh) -> {
+            if (!sh.require(args, 0, "vars")) {
+                return;
+            }
+            if (sh.variables.isEmpty()) {
+                System.out.println("(no variables)");
+            } else {
+                sh.variables.forEach((name, value) ->
+                        System.out.println("  " + name + " = " + value));
+            }
+        });
+
+        commands.put("help", (args, sh) -> {
+            if (!sh.require(args, 0, "help")) {
+                return;
+            }
+            String names = sh.commands.keySet().stream()
+                    .sorted()
+                    .collect(Collectors.joining(", "));
+            System.out.println("commands: " + names);
+        });
+
+        commands.put("quit", (args, sh) -> {
+            if (!sh.require(args, 0, "quit")) {
+                return;
+            }
+            sh.running = false;
+            System.out.println("bye");
+        });
+    }
+
+    public void run(BufferedReader reader) throws IOException {
+        System.out.println("mini shell ready, type help for commands");
+        String line;
+        while (running && (line = reader.readLine()) != null) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty() || trimmed.startsWith("#")) {
+                continue;
+            }
+            String[] parts = split(trimmed);
+            String name = parts[0];
+            Command command = commands.get(name);
+            if (command == null) {
+                System.out.println("unknown command: " + name);
+                continue;
+            }
+            String[] arguments = new String[parts.length - 1];
+            System.arraycopy(parts, 1, arguments, 0, arguments.length);
+            command.execute(arguments, this);
+        }
+    }
+
+    static String[] split(String line) {
+        List<String> tokens = new ArrayList<>();
+        StringBuilder token = new StringBuilder();
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (Character.isWhitespace(c)) {
+                if (token.length() > 0) {
+                    tokens.add(token.toString());
+                    token.setLength(0);
+                }
+            } else {
+                token.append(c);
+            }
+        }
+        if (token.length() > 0) {
+            tokens.add(token.toString());
+        }
+        return tokens.toArray(new String[0]);
+    }
+
+    boolean require(String[] args, int expected, String usage) {
+        if (args.length != expected) {
+            System.out.println("usage: " + usage);
+            return false;
+        }
+        return true;
+    }
+
+    boolean requireAtLeast(String[] args, int minimum, String usage) {
+        if (args.length < minimum) {
+            System.out.println("usage: " + usage);
+            return false;
+        }
+        return true;
+    }
+
+    Long number(String text) {
+        try {
+            return Long.parseLong(text);
+        } catch (NumberFormatException ex) {
+            System.out.println("not a number: " + text);
+            return null;
+        }
+    }
+}
+== input
+# build a small total
+set tea 4
+set mug 12
+inc tea 3
+push 5 7 9
+pop
+sum
+print
+vars
+mul
+help
+add 1 2
+push 4 bad 6
+get missing
+quit

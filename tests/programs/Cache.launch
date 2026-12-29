@@ -1,0 +1,93 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
+import java.util.TreeMap;
+
+/** Simulates an LRU object cache serving a random request stream. */
+public class Main {
+
+    static class LruCache {
+        private final int capacity;
+        private final LinkedHashMap<String, String> entries;
+        private final List<String> evicted = new ArrayList<>();
+
+        LruCache(int capacity) {
+            this.capacity = capacity;
+            this.entries = new LinkedHashMap<>(capacity + 1, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+                    boolean remove = size() > LruCache.this.capacity;
+                    if (remove) {
+                        evicted.add(eldest.getKey());
+                    }
+                    return remove;
+                }
+            };
+        }
+
+        Optional<String> lookup(String key) {
+            return Optional.ofNullable(entries.get(key));
+        }
+
+        void store(String key, String value) {
+            entries.put(key, value);
+        }
+
+        String dump() {
+            return entries.toString();
+        }
+
+        List<String> evictedKeys() {
+            return evicted;
+        }
+    }
+
+    public static void main(String[] args) {
+        String[] keys = {"alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta"};
+        LruCache cache = new LruCache(3);
+        Random random = new Random(5L);
+        Map<String, Integer> accesses = new TreeMap<>();
+        int hits = 0;
+        int misses = 0;
+        int computes = 0;
+
+        for (int step = 1; step <= 36; step++) {
+            String key = keys[random.nextInt(keys.length)];
+            accesses.merge(key, 1, Integer::sum);
+            Optional<String> found = cache.lookup(key);
+            if (found.isPresent()) {
+                hits++;
+                System.out.printf("step %02d  %-8s HIT   %s%n", step, key, found.get());
+            } else {
+                misses++;
+                computes++;
+                String value = key.substring(0, 2).toUpperCase() + "#" + computes;
+                cache.store(key, value);
+                System.out.printf("step %02d  %-8s MISS  computed %s%n", step, key, value);
+            }
+        }
+
+        System.out.println();
+        System.out.println("access counts: " + accesses);
+        System.out.println("hits=" + hits + " misses=" + misses + " computes=" + computes);
+        System.out.println("evictions in order: " + cache.evictedKeys());
+        System.out.println("cache now: " + cache.dump());
+
+        String hottest = null;
+        int best = -1;
+        for (Map.Entry<String, Integer> entry : accesses.entrySet()) {
+            if (entry.getValue() > best) {
+                best = entry.getValue();
+                hottest = entry.getKey();
+            }
+        }
+        System.out.println("most requested key: " + hottest + " (" + best + " requests)");
+        Optional<String> hottestValue = cache.lookup(hottest);
+        System.out.println("its cached value is " + hottestValue.get().toUpperCase());
+    }
+}

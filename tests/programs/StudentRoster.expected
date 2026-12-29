@@ -1,0 +1,33 @@
+javac: ok
+exit: 0
+stdout: 940 bytes
+Roster: [amira, ben, chen, amira, dara, ben, eli, fiona]
+Unique roster: [amira, ben, chen, dara, eli, fiona]
+Names starting with A: [amira, amira]
+Names starting with B: [ben, ben]
+Names starting with Z: []
+Average name length: 4.000
+Index of chen: 2
+Index of zoe: -1
+
+PASS  unique keeps first occurrences
+PASS  unique on already unique list is unchanged
+PASS  unique on empty list is empty
+PASS  unique works with integers
+PASS  unique trims nothing, case matters
+PASS  findIndex finds first match
+PASS  findIndex finds later match
+PASS  findIndex returns -1 when missing
+PASS  findIndex on empty list
+PASS  namesStartingWith 'a'
+PASS  namesStartingWith 'A' same as 'a'
+PASS  namesStartingWith 'e'
+PASS  namesStartingWith 'z' is empty
+PASS  namesStartingWith empty list is empty
+PASS  averageLength of unique roster
+PASS  averageLength of single name
+PASS  averageLength of empty list
+PASS  averageLength of two names
+
+Passed 18, failed 0
+stderr: 0 bytes

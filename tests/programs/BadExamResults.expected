@@ -1,0 +1,2 @@
+51:27: compiler.err.lambda.body.neither.value.nor.void.compatible
+51:17: compiler.err.cant.apply.symbol

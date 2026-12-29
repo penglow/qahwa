@@ -1,0 +1,34 @@
+javac: ok
+exit: 0
+stdout: 1057 bytes
+  [welcome] hello mira, enjoy your stay!
+  [bus] UserRegistered(mira, north) -> 2 handler(s)
+  [welcome] hello tavi, enjoy your stay!
+  [sales] southern region gets a welcome coupon
+  [bus] UserRegistered(tavi, south) -> 2 handler(s)
+  [warehouse] pick 2 x kettle for mira
+  [bus] OrderPlaced(#1, mira, 2 x kettle) -> 2 handler(s)
+  [warehouse] pick 4 x mug for tavi
+  [bus] OrderPlaced(#2, tavi, 4 x mug) -> 2 handler(s)
+  [customer] order #1 is on its way
+  [bus] OrderShipped(#1, north-post) -> 2 handler(s)
+  [customer] order #2 is on its way
+  [carrier] two parcels handed over so far
+  [bus] OrderShipped(#2, south-rail) -> 2 handler(s)
+  [warehouse] pick 1 x filter for mira
+  [bus] OrderPlaced(#3, mira, 1 x filter) -> 2 handler(s)
+
+audit trail:
+  1. new user mira in north
+  2. new user tavi in south
+  3. order #1 by mira
+  4. order #2 by tavi
+  5. order #1 left via north-post
+  6. order #2 left via south-rail
+  7. order #3 by mira
+orders placed: 3
+orders shipped: 2
+revenue: 89.00
+loyalty points: {mira=57, tavi=32}
+handlers for OrderPlaced: 2
+stderr: 0 bytes

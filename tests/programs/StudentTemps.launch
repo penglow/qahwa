@@ -1,0 +1,96 @@
+main: Main
+== Main.java
+import java.util.*;
+
+public class Main {
+
+    // Convert Celsius to Fahrenheit
+    static double ctof(double c) {
+        return c * 9.0 / 5.0 + 32.0;
+    }
+
+    // Convert Fahrenheit to Celsius
+    static double ftoc(double f) {
+        return (f - 32.0) * 5.0 / 9.0;
+    }
+
+    static String classify(double celsius) {
+        if (celsius <= 0.0) {
+            return "freezing";
+        } else if (celsius < 15.0) {
+            return "cold";
+        } else if (celsius < 25.0) {
+            return "mild";
+        } else if (celsius < 35.0) {
+            return "warm";
+        } else {
+            return "hot";
+        }
+    }
+
+    static int passed = 0;
+    static int failed = 0;
+
+    static void checkClose(String name, double actual, double expected) {
+        if (Math.abs(actual - expected) < 0.01) {
+            passed++;
+            System.out.printf(Locale.US, "PASS  %-24s %.2f%n", name, actual);
+        } else {
+            failed++;
+            System.out.printf(Locale.US, "FAIL  %-24s expected %.2f, got %.2f%n", name, expected, actual);
+        }
+    }
+
+    static void checkText(String name, boolean ok) {
+        if (ok) {
+            passed++;
+            System.out.println("PASS  " + name);
+        } else {
+            failed++;
+            System.out.println("FAIL  " + name);
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println("Celsius to Fahrenheit");
+        System.out.println("   C      F       feeling");
+        for (int c = -20; c <= 100; c += 10) {
+            System.out.printf(Locale.US, "%4d  %6.1f    %s%n", c, ctof(c), classify(c));
+        }
+        System.out.println();
+
+        System.out.println("Fahrenheit to Celsius");
+        System.out.println("   F      C");
+        for (int f = 0; f <= 200; f += 25) {
+            System.out.printf(Locale.US, "%4d  %6.1f%n", f, ftoc(f));
+        }
+        System.out.printf(Locale.US, "%4d  %6.1f%n", 212, ftoc(212));
+        System.out.println();
+
+        System.out.println("Tests");
+        checkClose("ctof(0)", ctof(0), 32.0);
+        checkClose("ctof(100)", ctof(100), 212.0);
+        checkClose("ctof(-40)", ctof(-40), -40.0);
+        checkClose("ctof(37)", ctof(37), 98.6);
+        checkClose("ctof(20)", ctof(20), 68.0);
+        checkClose("ftoc(32)", ftoc(32), 0.0);
+        checkClose("ftoc(212)", ftoc(212), 100.0);
+        checkClose("ftoc(-40)", ftoc(-40), -40.0);
+        checkClose("ftoc(98.6)", ftoc(98.6), 37.0);
+        checkClose("roundtrip 25C", ftoc(ctof(25)), 25.0);
+        checkClose("roundtrip 300F", ctof(ftoc(300)), 300.0);
+
+        checkText("classify(-5) is freezing", classify(-5).equals("freezing"));
+        checkText("classify(0) is freezing", classify(0).equals("freezing"));
+        checkText("classify(10) is cold", classify(10).equals("cold"));
+        checkText("classify(15) is mild", classify(15).equals("mild"));
+        checkText("classify(24.9) is mild", classify(24.9).equals("mild"));
+        checkText("classify(25) is warm", classify(25).equals("warm"));
+        checkText("classify(34.9) is warm", classify(34.9).equals("warm"));
+        checkText("classify(35) is hot", classify(35).equals("hot"));
+        checkText("classify(42) is hot", classify(42).equals("hot"));
+
+        System.out.println();
+        System.out.println("Passed " + passed + ", failed " + failed);
+    }
+}

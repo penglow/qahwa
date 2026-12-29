@@ -1,0 +1,24 @@
+javac: ok
+exit: 0
+stdout: 857 bytes
+skipping malformed line 9 (3 field(s))
+header: region,product,units,unit_price
+valid rows: 7, skipped: 1
+
+revenue by region:
+  region        units      revenue    share
+  East             49       $90.50      25%
+  North            14       $84.50      24%
+  South            10       $80.80      23%
+  West              5       $94.50      26%
+  TOTAL            78      $350.30     100%
+
+product lines by revenue:
+  1. coffee beans           West      5 x  $18.90 =     $94.50
+  2. green tea              North    12 x   $4.50 =     $54.00
+  3. filter papers          East     40 x   $1.25 =     $50.00
+  4. sampler "deluxe"       South     7 x   $6.40 =     $44.80
+  5. green tea              East      9 x   $4.50 =     $40.50
+  6. ceramic mug            South     3 x  $12.00 =     $36.00
+  7. mug, large             North     2 x  $15.25 =     $30.50
+stderr: 0 bytes

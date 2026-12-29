@@ -1,0 +1,84 @@
+main: Main
+== Main.java
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Round-robin CPU scheduler for a handful of jobs that are all ready at time zero. */
+public class Main {
+    static final int QUANTUM = 3;
+
+    static class Job {
+        final String name;
+        final int burst;
+        int remaining;
+        int waiting;
+        int completion;
+
+        Job(String name, int burst) {
+            this.name = name;
+            this.burst = burst;
+            this.remaining = burst;
+        }
+    }
+
+    public static void main(String[] args) {
+        List<Job> jobs = new ArrayList<>();
+        jobs.add(new Job("compile", 8));
+        jobs.add(new Job("index", 4));
+        jobs.add(new Job("render", 9));
+        jobs.add(new Job("sync", 5));
+        jobs.add(new Job("gc", 3));
+
+        ArrayDeque<Job> ready = new ArrayDeque<>(jobs);
+        int clock = 0;
+        List<String> timeline = new ArrayList<>();
+
+        while (!ready.isEmpty()) {
+            Job current = ready.pollFirst();
+            int slice = Math.min(QUANTUM, current.remaining);
+            timeline.add(clock + "-" + (clock + slice) + ":" + current.name);
+            clock += slice;
+            current.remaining -= slice;
+            for (Job other : ready) {
+                other.waiting += slice;
+            }
+            if (current.remaining == 0) {
+                current.completion = clock;
+            } else {
+                ready.addLast(current);
+            }
+        }
+
+        System.out.println("quantum = " + QUANTUM);
+        System.out.println("timeline: " + String.join(" | ", timeline));
+        System.out.println();
+        System.out.printf("%-8s %6s %8s %10s %12s%n",
+                "job", "burst", "waiting", "turnaround", "completion");
+        for (Job j : jobs) {
+            int turnaround = j.completion;
+            System.out.printf("%-8s %6d %8d %10d %12d%n",
+                    j.name, j.burst, j.waiting, turnaround, j.completion);
+        }
+        System.out.println();
+        System.out.printf("average waiting time: %.2f ticks%n", averageWaiting(jobs));
+        System.out.printf("average turnaround time: %.2f ticks%n", averageTurnaround(jobs));
+        System.out.println("last completion at tick " + clock);
+    }
+
+    static double averageWaiting(List<Job> jobs) {
+        int total = 0;
+        for (Job j : jobs) {
+            total += j.waiting;
+        }
+        return total / jobs.size();
+    }
+
+    static double averageTurnaround(List<Job> jobs) {
+        int total = 0;
+        for (Job j : jobs) {
+            total += j.completion;
+        }
+        return (double) total / jobs.size();
+    }
+}

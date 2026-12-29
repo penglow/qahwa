@@ -1,0 +1,49 @@
+javac: ok
+exit: 0
+stdout: 1111 bytes
+=== ROUTE PLANNER ===
+Routes in network: 16
+
+Shortest three routes
+Bram->Corva 31km toll 2
+Ester->Farrow 39km toll 2
+Alden->Bram 42km toll 3
+
+Cheapest departure from each city
+  Alden: Alden->Bram 42km toll 3
+  Bram: Bram->Corva 31km toll 2
+  Corva: Corva->Farrow 88km toll 3
+  Dunlin: Dunlin->Ester 61km toll 4
+  Ester: Ester->Farrow 39km toll 2
+  Farrow: Farrow->Galen 47km toll 3
+  Galen: Galen->Alden 130km toll 8
+  Harlan: Harlan->Corva 74km toll 3
+
+Longest route: Galen->Alden 130km toll 8
+Total distance across all routes: 1129 km
+Distance stats: count=16 sum=1129 min=31 avg=70.56 max=130
+
+Departures from Dunlin under 10 toll units
+  Dunlin->Ester 61km toll 4
+  Dunlin->Galen 112km toll 9
+
+Routes sorted by distance (page 2, 4 per page)
+  Corva->Dunlin 54km toll 5
+  Harlan->Bram 58km toll 4
+  Dunlin->Ester 61km toll 4
+  Alden->Corva 68km toll 6
+
+Toll tiers: {high=3, low=6, medium=7}
+Any route 31 km or shorter? true
+Any route 30 km or shorter? false
+
+Average toll by origin city
+  Alden   4.33
+  Bram    4.50
+  Corva   4.00
+  Dunlin  6.50
+  Ester   4.00
+  Farrow  4.00
+  Galen   8.00
+  Harlan  3.50
+stderr: 0 bytes

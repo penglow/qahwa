@@ -1,0 +1,20 @@
+javac: ok
+exit: 0
+stdout: 348 bytes
+mini shell ready, type help for commands
+tea = 4
+mug = 12
+tea = 7
+stack: [5, 7, 9]
+popped 9, stack: [5, 7]
+sum = 12, stack: [12]
+stack (bottom to top): [12]
+  mug = 12
+  tea = 7
+need at least two values on the stack
+commands: get, help, inc, mul, pop, print, push, quit, set, sum, vars
+unknown command: add
+not a number: bad
+undefined: missing
+bye
+stderr: 0 bytes

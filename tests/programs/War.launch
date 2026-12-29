@@ -1,0 +1,101 @@
+main: Main
+== Main.java
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/**
+ * Two players play War against each other. Higher card takes both cards to
+ * the bottom of the winner's pile; equal ranks simply rotate back.
+ */
+public class Main {
+    static final int MAX_ROUNDS = 150;
+
+    public static void main(String[] args) {
+        List<Card> deck = new ArrayList<>();
+        for (int suit = 0; suit < 4; suit++) {
+            for (int rank = 2; rank <= 14; rank++) {
+                deck.add(new Card(rank, suit));
+            }
+        }
+        Random random = new Random(2025L);
+        for (int i = deck.size() - 1; i > 0; i--) {
+            int j = random.nextInt(i + 1);
+            Card tmp = deck.get(i);
+            deck.set(i, deck.get(j));
+            deck.set(j, tmp);
+        }
+
+        ArrayDeque<Card> mira = new ArrayDeque<>();
+        ArrayDeque<Card> tavi = new ArrayDeque<>();
+        for (int i = 0; i < deck.size(); i++) {
+            if (i % 2 == 0) {
+                mira.addLast(deck.get(i));
+            } else {
+                tavi.addLast(deck.get(i));
+            }
+        }
+        System.out.println("War: Mira vs Tavi, each starts with " + mira.size() + " cards.");
+
+        int rounds = 0;
+        int miraWins = 0;
+        int taviWins = 0;
+        int ties = 0;
+        while (rounds < MAX_ROUNDS && !mira.isEmpty() && !tavi.isEmpty()) {
+            rounds++;
+            Card a = mira.pollFirst();
+            Card b = tavi.pollFirst();
+            String outcome;
+            if (a.getRank() > b.getRank()) {
+                mira.addLast(a);
+                mira.addLast(b);
+                miraWins++;
+                outcome = "Mira takes both";
+            } else if (b.getRank() > a.getRank()) {
+                tavi.addLast(b);
+                tavi.addLast(a);
+                taviWins++;
+                outcome = "Tavi takes both";
+            } else {
+                mira.addLast(a);
+                tavi.addLast(b);
+                ties++;
+                outcome = "tie, cards go back";
+            }
+            System.out.printf("round %03d: Mira %-3s vs Tavi %-3s -> %-19s [%d|%d]%n",
+                    rounds, a.label(), b.label(), outcome, mira.size(), tavi.size());
+        }
+
+        System.out.println();
+        System.out.println("rounds played: " + rounds);
+        System.out.println("Mira wins: " + miraWins + ", Tavi wins: " + taviWins + ", ties: " + ties);
+        if (mira.isEmpty()) {
+            System.out.println("Tavi wins the whole deck!");
+        } else if (tavi.isEmpty()) {
+            System.out.println("Mira wins the whole deck!");
+        } else {
+            System.out.println("No winner within " + MAX_ROUNDS + " rounds.");
+        }
+    }
+}
+== Card.java
+public class Card {
+    private final int rank; // 2..14, where 14 is the ace
+    private final int suit; // 0 clubs, 1 diamonds, 2 hearts, 3 spades
+
+    public Card(int rank, int suit) {
+        this.rank = rank;
+        this.suit = suit;
+    }
+
+    public int getRank() {
+        return rank;
+    }
+
+    public String label() {
+        String[] ranks = {"2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"};
+        String[] suits = {"C", "D", "H", "S"};
+        return ranks[rank - 2] + suits[suit];
+    }
+}

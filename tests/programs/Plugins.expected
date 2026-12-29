@@ -1,0 +1,20 @@
+javac: ok
+exit: 0
+stdout: 655 bytes
+registered 7 plugins: upper, lower, brackets, reverse, exclaim, double, swapcase
+sample: "Java 25 and friends"
+  upper     -> "JAVA 25 AND FRIENDS"
+  lower     -> "java 25 and friends"
+  brackets  -> "[Java 25 and friends]"
+  reverse   -> "sdneirf dna 52 avaJ"
+  exclaim   -> "Java 25 and friends!"
+  swapcase  -> "jAVA 25 AND FRIENDS"
+pipeline(swapcase, brackets, exclaim): "[jAVA 25 AND FRIENDS]!"
+pipeline applied twice: "[[Java 25 and friends]!]!"
+manual chain: "REWARD?"
+compose(double): "tick / tick"
+caught: no such plugin: missing
+caught: plugin already registered: upper
+word list transformed: RED GREEN BLUE!
+characters used in plugin names: 58
+stderr: 0 bytes

@@ -1,0 +1,112 @@
+main: Main
+== Main.java
+public class Main {
+
+    static boolean isPrime(int n) {
+        if (n < 2) {
+            return false;
+        }
+        for (int d = 2; d * d <= n; d++) {
+            if (n % d == 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static int gcd(int a, int b) {
+        a = Math.abs(a);
+        b = Math.abs(b);
+        while (b != 0) {
+            int temp = a % b;
+            a = b;
+            b = temp;
+        }
+        return a;
+    }
+
+    static int lcm(int a, int b) {
+        if (a == 0 || b == 0) {
+            return 0;
+        }
+        return Math.abs(a / gcd(a, b) * b);
+    }
+
+    static int digitSum(int n) {
+        n = Math.abs(n);
+        int sum = 0;
+        while (n > 0) {
+            sum += n % 10;
+            n /= 10;
+        }
+        return sum;
+    }
+
+    static String check(boolean ok) {
+        return ok ? "PASS" : "FAIL";
+    }
+
+    public static void main(String[] args) {
+        System.out.println("Primes up to 40:");
+        StringBuilder line = new StringBuilder();
+        for (int n = 1; n <= 40; n++) {
+            if (isPrime(n)) {
+                line.append(n).append(" ");
+            }
+        }
+        System.out.println("  " + line.toString().trim());
+        System.out.println();
+
+        System.out.println("Greatest common divisor table");
+        int[] pairs = {12, 18, 7, 13, 48, 18, 100, 75, 17, 5, 270, 192, 81, 27, 0, 9};
+        for (int i = 0; i < pairs.length; i += 2) {
+            int a = pairs[i];
+            int b = pairs[i + 1];
+            System.out.printf("  gcd(%3d, %3d) = %3d   lcm = %5d%n", a, b, gcd(a, b), lcm(a, b));
+        }
+        System.out.println();
+
+        System.out.println("Primality checks");
+        int[] candidates = {1, 2, 3, 4, 9, 15, 29, 49, 97, 100, 121, 169};
+        for (int n : candidates) {
+            System.out.printf("  %-4d %s%n", n, check(isPrime(n) == expectedPrime(n)));
+        }
+        System.out.println();
+
+        System.out.println("Test results");
+        System.out.println(check(isPrime(1) == false) + "  isPrime(1) is false");
+        System.out.println(check(isPrime(2) == true) + "  isPrime(2) is true");
+        System.out.println(check(isPrime(3) == true) + "  isPrime(3) is true");
+        System.out.println(check(isPrime(4) == false) + "  isPrime(4) is false");
+        System.out.println(check(isPrime(97) == true) + "  isPrime(97) is true");
+        System.out.println(check(isPrime(100) == false) + "  isPrime(100) is false");
+        System.out.println(check(isPrime(-7) == false) + "  isPrime(-7) is false");
+
+        System.out.println(check(gcd(12, 18) == 6) + "  gcd(12, 18) == 6");
+        System.out.println(check(gcd(7, 13) == 1) + "  gcd(7, 13) == 1");
+        System.out.println(check(gcd(48, 18) == 6) + "  gcd(48, 18) == 6");
+        System.out.println(check(gcd(0, 5) == 5) + "  gcd(0, 5) == 5");
+        System.out.println(check(gcd(-12, 8) == 4) + "  gcd(-12, 8) == 4");
+        System.out.println(check(gcd(81, 27) == 27) + "  gcd(81, 27) == 27");
+
+        System.out.println(check(lcm(4, 6) == 12) + "  lcm(4, 6) == 12");
+        System.out.println(check(lcm(21, 6) == 42) + "  lcm(21, 6) == 42");
+        System.out.println(check(lcm(5, 7) == 35) + "  lcm(5, 7) == 35");
+        System.out.println(check(lcm(0, 7) == 0) + "  lcm(0, 7) == 0");
+
+        System.out.println(check(digitSum(1234) == 10) + "  digitSum(1234) == 10");
+        System.out.println(check(digitSum(0) == 0) + "  digitSum(0) == 0");
+        System.out.println(check(digitSum(9999) == 36) + "  digitSum(9999) == 36");
+        System.out.println(check(digitSum(-507) == 12) + "  digitSum(-507) == 12");
+    }
+
+    static boolean expectedPrime(int n) {
+        if (n < 2) return false;
+        if (n == 2) return true;
+        if (n % 2 == 0) return false;
+        for (int d = 3; d * d <= n; d += 2) {
+            if (n % d == 0) return false;
+        }
+        return true;
+    }
+}

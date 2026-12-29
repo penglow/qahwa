@@ -1,0 +1,124 @@
+main: Main
+== Main.java
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * A registry of text plugins. Every plugin is just a function; the registry
+ * can find plugins by name and chain several of them into one pipeline.
+ */
+public class Main {
+
+    @FunctionalInterface
+    interface Plugin {
+        String apply(String input);
+
+        default Plugin andThen(Plugin next) {
+            return input -> next.apply(apply(input));
+        }
+    }
+
+    static class PluginRegistry {
+        private final Map<String, Plugin> plugins = new LinkedHashMap<>();
+
+        PluginRegistry register(String name, Plugin plugin) {
+            if (plugins.containsKey(name)) {
+                throw new IllegalArgumentException("plugin already registered: " + name);
+            }
+            plugins.put(name, plugin);
+            return this;
+        }
+
+        Plugin get(String name) {
+            Plugin plugin = plugins.get(name);
+            if (plugin == null) {
+                throw new IllegalArgumentException("no such plugin: " + name);
+            }
+            return plugin;
+        }
+
+        Plugin compose(String... names) {
+            Plugin result = input -> input;
+            for (String name : names) {
+                result = result.andThen(get(name));
+            }
+            return result;
+        }
+
+        String names() {
+            return plugins.keySet().stream().collect(Collectors.joining(", "));
+        }
+
+        int size() {
+            return plugins.size();
+        }
+    }
+
+    static Plugin suffix(String ending) {
+        return text -> text + ending;
+    }
+
+    static Plugin surround(String left, String right) {
+        return text -> left + text + right;
+    }
+
+    public static void main(String[] args) {
+        PluginRegistry registry = new PluginRegistry();
+        registry.register("upper", String::toUpperCase)
+                .register("lower", String::toLowerCase)
+                .register("brackets", surround("[", "]"))
+                .register("reverse", text -> new StringBuilder(text).reverse().toString())
+                .register("exclaim", suffix("!"))
+                .register("double", text -> text + " / " + text)
+                .register("swapcase", new Plugin() {
+                    @Override
+                    public String apply(String input) {
+                        StringBuilder sb = new StringBuilder();
+                        for (char ch : input.toCharArray()) {
+                            if (Character.isUpperCase(ch)) {
+                                sb.append(Character.toLowerCase(ch));
+                            } else if (Character.isLowerCase(ch)) {
+                                sb.append(Character.toUpperCase(ch));
+                            } else {
+                                sb.append(ch);
+                            }
+                        }
+                        return sb.toString();
+                    }
+                });
+
+        System.out.println("registered " + registry.size() + " plugins: " + registry.names());
+
+        String sample = "Java 25 and friends";
+        System.out.println("sample: \"" + sample + "\"");
+        for (String name : new String[] {"upper", "lower", "brackets", "reverse", "exclaim", "swapcase"}) {
+            System.out.printf("  %-9s -> \"%s\"%n", name, registry.get(name).apply(sample));
+        }
+
+        Plugin pipeline = registry.compose("swapcase", "brackets", "exclaim");
+        String once = pipeline.apply(sample);
+        System.out.println("pipeline(swapcase, brackets, exclaim): \"" + once + "\"");
+        System.out.println("pipeline applied twice: \"" + pipeline.apply(once) + "\"");
+
+        Plugin mixed = registry.get("reverse").andThen(registry.get("upper")).andThen(suffix("?"));
+        System.out.println("manual chain: \"" + mixed.apply("drawer") + "\"");
+        System.out.println("compose(double): \"" + registry.compose("double").apply("tick") + "\"");
+
+        try {
+            registry.compose("upper", "missing", "exclaim");
+        } catch (IllegalArgumentException ex) {
+            System.out.println("caught: " + ex.getMessage());
+        }
+        try {
+            registry.register("upper", String::toUpperCase);
+        } catch (IllegalArgumentException ex) {
+            System.out.println("caught: " + ex.getMessage());
+        }
+
+        String words = "red green blue";
+        String transformed = registry.compose("upper", "exclaim").apply(words);
+        System.out.println("word list transformed: " + transformed);
+        System.out.println("characters used in plugin names: " + registry.names().chars().count());
+    }
+}

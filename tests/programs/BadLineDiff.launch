@@ -1,0 +1,103 @@
+main: LineDiff
+== LineDiff.java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.List;
+
+public class LineDiff {
+
+    public static void main(String[] args) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        List<String> left = new ArrayList<>();
+        List<String> right = new ArrayList<>();
+        List<String> current = left;
+        String line;
+        while ((line = reader.readLine()) != null) {
+            if (line.trim().equals("---") && current == left) {
+                current = right;
+                continue;
+            }
+            current.add(line);
+        }
+        reader.close();
+
+        System.out.println("left block: " + left.size() + " line(s)");
+        System.out.println("right block: " + right.size() + " line(s)");
+        System.out.println();
+
+        List<String> diffLines = buildDiff(left, right);
+        for (String diffLine : diffLines) {
+            System.out.println(diffLine);
+        }
+        System.out.println();
+        System.out.println(diffSummary(left, right, diffLines));
+    }
+
+    static List<String> buildDiff(List<String> left, List<String> right) {
+        int n = left.size();
+        int m = right.size();
+        int[][] lcs = new int[n + 1][m + 1];
+        for (int i = n - 1; i >= 0; i--) {
+            for (int j = m - 1; j >= 0; j--) {
+                if (left.get(i).equals(right.get(j))) {
+                    lcs[i][j] = lcs[i + 1][j + 1] + 1;
+                } else {
+                    lcs[i][j] = Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+                }
+            }
+        }
+
+        List<String> result = new ArrayList<>();
+        int i = 0;
+        int j = 0;
+        while (i < n && j < m) {
+            if (left.get(i).equals(right.get(j))) {
+                result.add("  " + left.get(i));
+                i++;
+                j++;
+            } else if (lcs[i + 1][j] >= lcs[i][j + 1]) {
+                result.add("- " + left.get(i));
+                i++;
+            } else {
+                result.add("+ " + right.get(j));
+                j++;
+            }
+        }
+        while (i < n) {
+            result.add("- " + left.get(i));
+            i++;
+        }
+        while (j < m) {
+            result.add("+ " + right.get(j));
+            j++;
+        }
+        return result;
+    }
+
+    static String diffSummary(List<String> left, List<String> right, List<String> diffLines) {
+        int added;
+        int removed;
+        for (String line : diffLines) {
+            if (line.startsWith("+ ")) {
+                added++;
+            } else if (line.startsWith("- ")) {
+                removed++;
+            }
+        }
+        return added + " added, " + removed + " removed, "
+                + (left.size() + right.size()) + " input line(s)";
+    }
+}
+== input
+the harbor was quiet
+the boats were tied
+the gulls were loud
+the lanterns were lit
+---
+the harbor was quiet
+the boats were gone
+the gulls were loud
+the lanterns were bright
+the pier was empty

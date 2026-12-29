@@ -1,0 +1,77 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/** Pig-style dice race to 50 points between two self-playing strategies. */
+public class Main {
+    static final int TARGET = 50;
+
+    static class Player {
+        final String name;
+        final int holdAt;
+        int score;
+
+        Player(String name, int holdAt) {
+            this.name = name;
+            this.holdAt = holdAt;
+        }
+    }
+
+    public static void main(String[] args) {
+        Random die = new Random(31415L);
+        Player[] players = {new Player("Mira", 15), new Player("Tavi", 10)};
+        int turnIndex = 0;
+        int turnCount = 0;
+
+        while (turnCount < 120) {
+            turnCount++;
+            Player p = players[turnIndex];
+            List<Integer> rolls = new ArrayList<>();
+            int subtotal = 0;
+            boolean busted = false;
+            boolean held = false;
+
+            while (true) {
+                int roll = 1 + die.nextInt(6);
+                rolls.add(roll);
+                if (roll == 1) {
+                    busted = true;
+                    break;
+                }
+                subtotal += roll;
+                if (p.score + subtotal >= TARGET || subtotal >= p.holdAt) {
+                    held = true;
+                    break;
+                }
+            }
+
+            StringBuilder line = new StringBuilder();
+            line.append(String.format("turn %02d  %-4s rolls ", turnCount, p.name));
+            for (int i = 0; i < rolls.size(); i++) {
+                if (i > 0) {
+                    line.append(", ");
+                }
+                line.append(rolls.get(i));
+            }
+            if (busted) {
+                line.append(String.format(" -> bust! still on %d", p.score));
+            } else if (held) {
+                p.score += subtotal;
+                line.append(String.format(" -> holds +%d, total %d", subtotal, p.score));
+            }
+            System.out.println(line);
+
+            if (p.score >= TARGET) {
+                System.out.println();
+                System.out.println(p.name + " reaches " + TARGET + " and wins the race!");
+                System.out.println("Mira: " + players[0].score + "  Tavi: " + players[1].score);
+                return;
+            }
+            turnIndex = 1 - turnIndex;
+        }
+        System.out.println("Race not finished after " + turnCount + " turns.");
+        System.out.println("Mira: " + players[0].score + "  Tavi: " + players[1].score);
+    }
+}

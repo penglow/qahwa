@@ -1,0 +1,95 @@
+main: Cipher
+== Cipher.java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.List;
+
+public class Cipher {
+
+    public static void main(String[] args) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        String modeLine = reader.readLine();
+        String keyLine = reader.readLine();
+        if (modeLine == null || keyLine == null) {
+            System.out.println("expected: MODE, KEY and then text lines");
+            return;
+        }
+
+        String mode = modeLine.trim().toLowerCase();
+        if (!mode.equals("encrypt") && !mode.equals("decrypt")) {
+            System.out.println("mode must be encrypt or decrypt");
+            return;
+        }
+
+        String key = keepLetters(keyLine);
+        if (key.isEmpty()) {
+            System.out.println("key must contain at least one letter");
+            return;
+        }
+
+        List<String> lines = new ArrayList<>();
+        String line;
+        while ((line = reader.readLine()) != null) {
+            lines.add(line);
+        }
+        reader.close();
+
+        boolean forward = mode.equals("encrypt");
+        System.out.println("mode: " + mode);
+        System.out.println("key: " + key);
+        System.out.println("---");
+        for (String text : lines) {
+            System.out.println(transform(text, key, forward));
+        }
+
+        boolean roundTripOk = true;
+        for (String text : lines) {
+            String scrambled = transform(text, key, true);
+            String restored = transform(scrambled, key, false);
+            if (!restored.equals(text)) {
+                roundTripOk = false;
+            }
+        }
+        System.out.println("---");
+        System.out.println("round trip restored all lines: " + roundTripOk);
+    }
+
+    static String keepLetters(String text) {
+        StringBuilder letters = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+                letters.append(Character.toUpperCase(c));
+            }
+        }
+        return letters.toString();
+    }
+
+    static String transform(String text, String key, boolean forward) {
+        StringBuilder out = new StringBuilder(text.length());
+        int keyIndex = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            int shift = key.charAt(keyIndex % key.length()) - 'A';
+            if (c >= 'A' && c <= 'Z') {
+                int moved = c - 'A' + (forward ? shift : -shift);
+                out.append((char) ('A' + (moved + 26) % 26));
+                keyIndex++;
+            } else if (c >= 'a' && c <= 'z') {
+                int moved = c - 'a' + (forward ? shift : -shift);
+                out.append((char) ('a' + (moved + 26) % 26));
+                keyIndex++;
+            } else {
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
+}
+== input
+encrypt
+lemon
+Attack at dawn!
+Meet me by the old bridge at 7.

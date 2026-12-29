@@ -1,0 +1,22 @@
+javac: ok
+exit: 0
+stdout: 390 bytes
+lines: 8
+words: 100
+characters (including line breaks): 578
+unique words: 76
+average word length: 4.61
+longest word: shopkeeper (10)
+
+most frequent words:
+ 1. the           11 ###########
+ 2. and            5 #####
+ 3. a              3 ###
+ 4. harbor         3 ###
+ 5. bread          2 ##
+ 6. its            2 ##
+ 7. of             2 ##
+ 8. out            2 ##
+
+words used exactly once: 66
+stderr: 0 bytes

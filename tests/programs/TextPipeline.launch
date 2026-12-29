@@ -1,0 +1,124 @@
+main: Main
+== Main.java
+import java.util.*;
+import java.util.stream.*;
+
+public class Main {
+
+    static final String[] LINES = {
+        "Morning mist drifts over the quiet river",
+        "Lanterns flicker along the old stone bridge",
+        "Bakers open shutters and the kettle sings",
+        "Small boats wake the water with a silver ripple",
+        "Market bells ring twice across the square",
+        "The river carries every story to the sea",
+        "Children race their paper boats beneath the willows",
+        "A fisherman folds his nets and hums a tired tune",
+        "Smoke rises slowly from the chimney on the hill",
+        "The river keeps on moving while the town begins to wake"
+    };
+
+    public static void main(String[] args) {
+        String banner = Stream.iterate(0, n -> n + 1)
+                .limit(48)
+                .map(n -> "*")
+                .collect(Collectors.joining());
+        System.out.println(banner);
+        System.out.println("           RIVER TOWN TEXT REPORT");
+        System.out.println(banner);
+        System.out.println();
+
+        System.out.println("Numbered lines");
+        Stream.iterate(1, n -> n <= LINES.length, n -> n + 1)
+                .map(n -> String.format(Locale.US, "%2d | %s", n, LINES[n - 1]))
+                .forEach(System.out::println);
+        System.out.println();
+
+        List<String> words = Arrays.stream(LINES)
+                .flatMap(line -> wordsOf(line).stream())
+                .collect(Collectors.toList());
+        System.out.println("Total words: " + words.size());
+
+        System.out.println("Peek at long words while filtering");
+        List<String> longWords = words.stream()
+                .peek(w -> System.out.println("  peek: " + w))
+                .filter(w -> w.length() >= 8)
+                .distinct()
+                .sorted()
+                .collect(Collectors.toList());
+        System.out.println("Long words (" + longWords.size() + "): " + String.join(", ", longWords));
+        System.out.println();
+
+        Map<String, Long> frequency = words.stream()
+                .collect(Collectors.groupingBy(w -> w, TreeMap::new, Collectors.counting()));
+
+        String topFive = frequency.entrySet().stream()
+                .sorted(Map.Entry.<String, Long>comparingByValue().reversed()
+                        .thenComparing(Map.Entry.comparingByKey()))
+                .limit(5)
+                .map(e -> e.getKey() + "(" + e.getValue() + ")")
+                .collect(Collectors.joining(", "));
+        System.out.println("Top five words: " + topFive);
+
+        String longest = words.stream()
+                .reduce("", (a, b) -> b.length() > a.length() ? b : a);
+        String shortest = words.stream()
+                .reduce((a, b) -> b.length() < a.length() ? b : a)
+                .orElse("-");
+        int totalLetters = words.stream()
+                .mapToInt(String::length)
+                .reduce(0, Integer::sum);
+        double averageLength = words.stream()
+                .mapToInt(String::length)
+                .average()
+                .orElse(0.0);
+        System.out.printf(Locale.US, "Longest word: %s (%d letters)%n", longest, longest.length());
+        System.out.println("Shortest word: " + shortest);
+        System.out.printf(Locale.US, "Letters in total: %d, average word length: %.2f%n",
+                totalLetters, averageLength);
+        System.out.println();
+
+        long riverLines = Arrays.stream(LINES)
+                .filter(line -> wordsOf(line).contains("river"))
+                .count();
+        String distinctSorted = frequency.keySet().stream()
+                .sorted(Comparator.comparingInt(String::length).thenComparing(Comparator.naturalOrder()))
+                .limit(6)
+                .collect(Collectors.joining(" "));
+        String rWords = words.stream()
+                .filter(w -> w.startsWith("r"))
+                .distinct()
+                .sorted()
+                .collect(Collectors.joining(", "));
+        System.out.println("Lines mentioning the river: " + riverLines);
+        System.out.println("First six words by length: " + distinctSorted);
+        System.out.println("Words starting with r: " + rWords);
+
+        List<String> titleCase = Arrays.stream(LINES)
+                .map(line -> wordsOf(line).stream()
+                        .map(w -> Character.toUpperCase(w.charAt(0)) + w.substring(1))
+                        .collect(Collectors.joining(" ")))
+                .collect(Collectors.toList());
+        System.out.println();
+        System.out.println("Title-case version of the last line");
+        System.out.println("  " + titleCase.get(titleCase.size() - 1));
+    }
+
+    static List<String> wordsOf(String line) {
+        List<String> words = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        for (int i = 0; i < line.length(); i++) {
+            char ch = Character.toLowerCase(line.charAt(i));
+            if (ch >= 'a' && ch <= 'z') {
+                current.append(ch);
+            } else if (current.length() > 0) {
+                words.add(current.toString());
+                current.setLength(0);
+            }
+        }
+        if (current.length() > 0) {
+            words.add(current.toString());
+        }
+        return words;
+    }
+}

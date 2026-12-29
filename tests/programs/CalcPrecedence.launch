@@ -1,0 +1,123 @@
+main: Calc
+== Calc.java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+public class Calc {
+    public static void main(String[] args) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        String line;
+        int evaluated = 0;
+        while ((line = reader.readLine()) != null) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            Parser parser = new Parser(trimmed);
+            double value = parser.parseExpression();
+            System.out.printf(Locale.US, "%s = %.4f%n", trimmed, value);
+            evaluated++;
+        }
+        System.out.println("evaluated " + evaluated + " expression(s)");
+    }
+}
+
+class Parser {
+    private final List<String> tokens = new ArrayList<>();
+    private int position = 0;
+
+    Parser(String source) {
+        tokenize(source);
+    }
+
+    private void tokenize(String source) {
+        int i = 0;
+        while (i < source.length()) {
+            char c = source.charAt(i);
+            if (Character.isWhitespace(c)) {
+                i++;
+            } else if (Character.isDigit(c) || c == '.') {
+                int start = i;
+                while (i < source.length()
+                        && (Character.isDigit(source.charAt(i)) || source.charAt(i) == '.')) {
+                    i++;
+                }
+                tokens.add(source.substring(start, i));
+            } else if ("+-*/()".indexOf(c) >= 0) {
+                tokens.add(String.valueOf(c));
+                i++;
+            } else {
+                throw new IllegalArgumentException("unexpected character: " + c);
+            }
+        }
+    }
+
+    double parseExpression() {
+        double value = parseTerm();
+        while (position < tokens.size()) {
+            String op = tokens.get(position);
+            if (op.equals("+")) {
+                position++;
+                value += parseTerm();
+            } else if (op.equals("-")) {
+                position++;
+                value -= parseTerm();
+            } else {
+                break;
+            }
+        }
+        return value;
+    }
+
+    double parseTerm() {
+        double value = parseFactor();
+        while (position < tokens.size()) {
+            String op = tokens.get(position);
+            if (op.equals("*")) {
+                position++;
+                value *= parseFactor();
+            } else if (op.equals("/")) {
+                position++;
+                value /= parseFactor();
+            } else {
+                break;
+            }
+        }
+        return value;
+    }
+
+    double parseFactor() {
+        String token = tokens.get(position);
+        if (token.equals("-")) {
+            position++;
+            return -parseFactor();
+        }
+        if (token.equals("+")) {
+            position++;
+            return parseFactor();
+        }
+        if (token.equals("(")) {
+            position++;
+            double inner = parseExpression();
+            if (position >= tokens.size() || !tokens.get(position).equals(")")) {
+                throw new IllegalArgumentException("missing closing parenthesis");
+            }
+            position++;
+            return inner;
+        }
+        position++;
+        return Double.parseDouble(token);
+    }
+}
+== input
+2 + 3 * 4
+(2 + 3) * 4
+10 - 4 / 2 + 7
+2 * (3 + (4 - 1) * 2)
+-5 + 8 / 3
+1.5 * 2 + 0.25
+12 +

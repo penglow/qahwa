@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 117 bytes
+mode: encrypt
+key: LEMON
+---
+Lxfopv ef rnhr!
+Xiqh zp fk hup sxr ocmpur lx 7.
+---
+round trip restored all lines: true
+stderr: 0 bytes

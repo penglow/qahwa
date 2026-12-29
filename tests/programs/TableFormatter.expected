@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 470 bytes
++---------------+-----+------------+---------------+
+| Item          | Qty | Unit Price | Notes         |
++---------------+-----+------------+---------------+
+| Green tea     |  12 |       4.50 | restocked     |
+| Ceramic mug   |   3 |      12.00 | gift box      |
+| Filter papers |  40 |       1.25 | weekly        |
+| Coffee beans  |   7 |      18.90 | single origin |
++---------------+-----+------------+---------------+
+4 data row(s), 4 column(s)
+numeric columns: 2
+stderr: 0 bytes

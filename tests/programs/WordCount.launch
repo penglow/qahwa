@@ -1,0 +1,87 @@
+main: WordCount
+== WordCount.java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+
+public class WordCount {
+    public static void main(String[] args) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        Map<String, Integer> frequencies = new TreeMap<>();
+        int lines = 0;
+        int words = 0;
+        int characters = 0;
+        int wordLetters = 0;
+        int longestLength = 0;
+        String longestWord = "";
+
+        String line;
+        while ((line = reader.readLine()) != null) {
+            lines++;
+            characters += line.length() + 1;
+            StringBuilder token = new StringBuilder();
+            for (int i = 0; i <= line.length(); i++) {
+                char c = i < line.length() ? line.charAt(i) : ' ';
+                if (Character.isLetterOrDigit(c)) {
+                    token.append(Character.toLowerCase(c));
+                } else if (token.length() > 0) {
+                    String word = token.toString();
+                    frequencies.merge(word, 1, Integer::sum);
+                    words++;
+                    wordLetters += word.length();
+                    if (word.length() > longestLength
+                            || (word.length() == longestLength && word.compareTo(longestWord) < 0)) {
+                        longestLength = word.length();
+                        longestWord = word;
+                    }
+                    token.setLength(0);
+                }
+            }
+        }
+        reader.close();
+
+        System.out.println("lines: " + lines);
+        System.out.println("words: " + words);
+        System.out.println("characters (including line breaks): " + characters);
+        System.out.println("unique words: " + frequencies.size());
+        if (words > 0) {
+            System.out.printf(Locale.US, "average word length: %.2f%n", wordLetters / (double) words);
+            System.out.println("longest word: " + longestWord + " (" + longestLength + ")");
+        }
+
+        List<Map.Entry<String, Integer>> ranked = new ArrayList<>(frequencies.entrySet());
+        ranked.sort(Comparator.<Map.Entry<String, Integer>>comparingInt(Map.Entry::getValue)
+                .reversed()
+                .thenComparing(Map.Entry::getKey));
+
+        System.out.println();
+        System.out.println("most frequent words:");
+        int limit = Math.min(8, ranked.size());
+        for (int i = 0; i < limit; i++) {
+            Map.Entry<String, Integer> entry = ranked.get(i);
+            String bar = "#".repeat(Math.min(entry.getValue(), 16));
+            System.out.printf(Locale.US, "%2d. %-12s %3d %s%n",
+                    i + 1, entry.getKey(), entry.getValue(), bar);
+        }
+
+        System.out.println();
+        System.out.println("words used exactly once: " + frequencies.values().stream()
+                .filter(count -> count == 1)
+                .count());
+    }
+}
+== input
+The harbor woke slowly under a grey sky. Fishermen checked their nets
+while gulls circled above the wooden pier, calling out to one another.
+A small bakery near the corner opened its shutters and the smell of warm
+bread drifted across the empty street. Someone swept the steps, someone
+hummed a quiet tune, and the first cart rolled toward the market square.
+By seven o'clock the harbor was loud again: ropes creaked, bells rang,
+and every shopkeeper called out the price of fish, apples, and fresh bread.
+The harbor never hurried. It simply woke, counted its boats, and began.

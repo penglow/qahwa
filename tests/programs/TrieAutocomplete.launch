@@ -1,0 +1,153 @@
+main: Main
+== Main.java
+import java.util.List;
+import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int wordCount = sc.nextInt();
+        Trie trie = new Trie();
+        for (int i = 0; i < wordCount; i++) {
+            trie.insert(sc.next());
+        }
+        int queryCount = sc.nextInt();
+        String[] queries = new String[queryCount];
+        for (int i = 0; i < queryCount; i++) {
+            queries[i] = sc.next();
+        }
+        sc.close();
+
+        System.out.println("loaded " + wordCount + " words into the trie");
+        for (String query : queries) {
+            List<String> matches = trie.wordsWithPrefix(query);
+            System.out.println("prefix '" + query + "' matches "
+                    + trie.countWithPrefix(query) + " word(s)");
+            if (matches.isEmpty()) {
+                System.out.println("  (no suggestions)");
+            } else {
+                for (String word : matches) {
+                    System.out.println("  " + word);
+                }
+            }
+        }
+
+        System.out.println("exact lookups:");
+        for (String query : queries) {
+            System.out.println("  " + query + " -> " + trie.contains(query));
+        }
+    }
+}
+== Trie.java
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+public class Trie {
+    private final TrieNode root = new TrieNode();
+
+    public void insert(String word) {
+        TrieNode node = root;
+        for (int i = 0; i < word.length(); i++) {
+            char letter = word.charAt(i);
+            TrieNode next = node.child(letter);
+            if (next == null) {
+                next = node.addChild(letter);
+            }
+            node = next;
+            node.incrementPassCount();
+        }
+        node.markTerminal();
+    }
+
+    private TrieNode walk(String prefix) {
+        TrieNode node = root;
+        for (int i = 0; i < prefix.length(); i++) {
+            node = node.child(prefix.charAt(i));
+        }
+        return node;
+    }
+
+    public List<String> wordsWithPrefix(String prefix) {
+        TrieNode start = walk(prefix);
+        List<String> words = new ArrayList<>();
+        collect(start, prefix, words);
+        Collections.sort(words);
+        return words;
+    }
+
+    private void collect(TrieNode node, String soFar, List<String> words) {
+        if (node.isTerminal()) {
+            words.add(soFar);
+        }
+        for (Map.Entry<Character, TrieNode> entry : node.children().entrySet()) {
+            collect(entry.getValue(), soFar + entry.getKey(), words);
+        }
+    }
+
+    public int countWithPrefix(String prefix) {
+        return walk(prefix).getPassCount();
+    }
+
+    public boolean contains(String word) {
+        TrieNode node = root;
+        for (int i = 0; i < word.length(); i++) {
+            node = node.child(word.charAt(i));
+            if (node == null) {
+                return false;
+            }
+        }
+        return node.isTerminal();
+    }
+}
+== TrieNode.java
+import java.util.HashMap;
+import java.util.Map;
+
+public class TrieNode {
+    private final Map<Character, TrieNode> children;
+    private boolean terminal;
+    private int passCount;
+
+    public TrieNode() {
+        this.children = new HashMap<>();
+        this.terminal = false;
+        this.passCount = 0;
+    }
+
+    public TrieNode child(char letter) {
+        return children.get(letter);
+    }
+
+    public TrieNode addChild(char letter) {
+        TrieNode node = new TrieNode();
+        children.put(letter, node);
+        return node;
+    }
+
+    public Map<Character, TrieNode> children() {
+        return children;
+    }
+
+    public boolean isTerminal() {
+        return terminal;
+    }
+
+    public void markTerminal() {
+        this.terminal = true;
+    }
+
+    public int getPassCount() {
+        return passCount;
+    }
+
+    public void incrementPassCount() {
+        passCount++;
+    }
+}
+== input
+10
+apple application apply banana band bandana cat catalog category dog
+4
+app ban cat ze

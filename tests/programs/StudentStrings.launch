@@ -1,0 +1,123 @@
+main: Main
+== Main.java
+import java.util.*;
+
+public class Main {
+
+    static String reverse(String text) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = text.length() - 1; i >= 0; i--) {
+            sb.append(text.charAt(i));
+        }
+        return sb.toString();
+    }
+
+    static boolean isPalindrome(String text) {
+        StringBuilder cleaned = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (Character.isLetter(c)) {
+                cleaned.append(Character.toLowerCase(c));
+            }
+        }
+        String s = cleaned.toString();
+        for (int i = 0; i < s.length() / 2; i++) {
+            if (s.charAt(i) != s.charAt(s.length() - 1 - i)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static int countVowels(String text) {
+        int count = 0;
+        String vowels = "aeiou";
+        for (int i = 0; i < text.length(); i++) {
+            char c = Character.toLowerCase(text.charAt(i));
+            if (vowels.indexOf(c) >= 0) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    static String capitalizeWords(String text) {
+        StringBuilder sb = new StringBuilder();
+        boolean startOfWord = true;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == ' ') {
+                sb.append(c);
+                startOfWord = true;
+            } else if (startOfWord) {
+                sb.append(Character.toUpperCase(c));
+                startOfWord = false;
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+
+    static String repeat(String text, int times) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < times; i++) {
+            sb.append(text);
+        }
+        return sb.toString();
+    }
+
+    static int pass = 0;
+    static int fail = 0;
+
+    static void check(String label, boolean condition) {
+        if (condition) {
+            pass++;
+            System.out.println("PASS  " + label);
+        } else {
+            fail++;
+            System.out.println("FAIL  " + label);
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println("reverse");
+        System.out.println("  stream      -> " + reverse("stream"));
+        System.out.println("  hello world -> " + reverse("hello world"));
+        System.out.println("  (empty)     -> [" + reverse("") + "]");
+        System.out.println();
+
+        check("reverse(\"stream\") == \"maerts\"", reverse("stream").equals("maerts"));
+        check("reverse(\"hello world\") == \"dlrow olleh\"", reverse("hello world").equals("dlrow olleh"));
+        check("reverse(\"\") == \"\"", reverse("").equals(""));
+        check("reverse(\"a\") == \"a\"", reverse("a").equals("a"));
+        check("reverse(\"ab\") == \"ba\"", reverse("ab").equals("ba"));
+
+        check("isPalindrome(\"racecar\")", isPalindrome("racecar"));
+        check("isPalindrome(\"Racecar\")", isPalindrome("Racecar"));
+        check("isPalindrome(\"never odd or even\")", isPalindrome("never odd or even"));
+        check("isPalindrome(\"hello\") == false", !isPalindrome("hello"));
+        check("isPalindrome(\"\")", isPalindrome(""));
+        check("isPalindrome(\"ab\") == false", !isPalindrome("ab"));
+
+        check("countVowels(\"banana\") == 3", countVowels("banana") == 3);
+        check("countVowels(\"AEIOU\") == 5", countVowels("AEIOU") == 5);
+        check("countVowels(\"rhythm\") == 0", countVowels("rhythm") == 0);
+        check("countVowels(\"\") == 0", countVowels("") == 0);
+
+        check("capitalizeWords(\"hello java world\")",
+                capitalizeWords("hello java world").equals("Hello Java World"));
+        check("capitalizeWords(\"a b c\")",
+                capitalizeWords("a b c").equals("A B C"));
+        check("capitalizeWords(\"\")",
+                capitalizeWords("").equals(""));
+
+        check("repeat(\"ab\", 3) == \"ababab\"", repeat("ab", 3).equals("ababab"));
+        check("repeat(\"x\", 0) == \"\"", repeat("x", 0).equals(""));
+        check("repeat(\"-\", 5) == \"-----\"", repeat("-", 5).equals("-----"));
+
+        System.out.println();
+        System.out.println("capitalizeWords: " + capitalizeWords("the quick brown fox jumps over the lazy dog"));
+        System.out.println("Passed " + pass + ", failed " + fail);
+    }
+}

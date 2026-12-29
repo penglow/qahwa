@@ -1,0 +1,138 @@
+main: Main
+== Main.java
+import java.util.*;
+import java.util.stream.*;
+
+public class Main {
+
+    static final class Student {
+        private final String name;
+        private final List<Integer> scores;
+        private final String[] badges;
+
+        Student(String name, List<Integer> scores, String... badges) {
+            this.name = name;
+            this.scores = scores;
+            this.badges = badges;
+        }
+
+        String name() {
+            return name;
+        }
+
+        List<Integer> scores() {
+            return scores;
+        }
+
+        String[] badges() {
+            return badges;
+        }
+    }
+
+    static final int PASS_MARK = 60;
+    static final int QUESTION_COUNT = 4;
+
+    static double average(Student student) {
+        return student.scores().stream()
+                .mapToInt(Integer::intValue)
+                .average()
+                .orElse(0.0);
+    }
+
+    static String band(double avg) {
+        if (avg >= 90) return "A";
+        if (avg >= 80) return "B";
+        if (avg >= 70) return "C";
+        if (avg >= 60) return "D";
+        return "F";
+    }
+
+    static List<String> passingNames(List<Student> roster, int cutoff) {
+        return roster.stream()
+                .filter(s -> average(s) >= cutoff)
+                .map(s -> {
+                    if (s.scores().size() >= 3) {
+                        return s.name();
+                    }
+                })
+                .collect(Collectors.toList());
+    }
+
+    public static void main(String[] args) {
+        List<Student> roster = List.of(
+                new Student("amira", List.of(92, 88, 95, 90), "algebra", "geometry"),
+                new Student("ben", List.of(58, 64, 71, 60), "algebra"),
+                new Student("chen", List.of(81, 79, 84, 77), "geometry"),
+                new Student("dara", List.of(45, 52, 39, 55), "algebra"),
+                new Student("eli", List.of(73, 68, 80, 71), "geometry", "algebra"),
+                new Student("fiona", List.of(88, 91, 86, 94), "algebra"),
+                new Student("gus", List.of(62, 57, 66, 70), "geometry"),
+                new Student("hana", List.of(97, 93, 99, 96), "algebra", "geometry"),
+                new Student("ivan", List.of(51, 48, 60, 44)));
+
+        System.out.println("=== EXAM RESULTS ===");
+        System.out.printf(Locale.US, "%-7s %-6s %7s %-5s %s%n",
+                "Name", "Scores", "Average", "Band", "Badges");
+        for (Student student : roster) {
+            double avg = average(student);
+            System.out.printf(Locale.US, "%-7s %-14s %7.2f %-5s %s%n",
+                    student.name(), student.scores().toString(), avg, band(avg),
+                    String.join(",", student.badges()));
+        }
+        System.out.println();
+
+        System.out.println("Pass list (cutoff " + PASS_MARK + ")");
+        System.out.println("  " + String.join(", ", passingNames(roster, PASS_MARK)));
+        System.out.println();
+
+        Map<Boolean, List<Student>> split = roster.stream()
+                .collect(Collectors.partitioningBy(s -> average(s) >= PASS_MARK));
+        String passed = split.get(true).stream().map(Student::name).sorted().collect(Collectors.joining(", "));
+        String failed = split.get(false).stream().map(Student::name).sorted().collect(Collectors.joining(", "));
+        System.out.println("Partition report");
+        System.out.println("  passed [" + split.get(true).size() + "]: " + passed);
+        System.out.println("  failed [" + split.get(false).size() + "]: " + failed);
+        System.out.println();
+
+        System.out.println("Question averages");
+        questionAverages(roster).forEach(line -> System.out.println("  " + line));
+        System.out.println();
+
+        Map<String, String> bands = roster.stream()
+                .collect(Collectors.groupingBy(
+                        s -> band(average(s)),
+                        TreeMap::new,
+                        Collectors.mapping(Student::name, Collectors.joining(", "))));
+        System.out.println("Grade bands");
+        bands.forEach((b, names) -> System.out.println("  " + b + ": " + names));
+        System.out.println();
+
+        Map<String, Long> badgeCounts = roster.stream()
+                .flatMap(s -> Arrays.stream(s.badges()))
+                .collect(Collectors.groupingBy(b -> b, TreeMap::new, Collectors.counting()));
+        System.out.println("Badge counts: " + badgeCounts);
+
+        double classAverage = roster.stream()
+                .mapToDouble(Main::average)
+                .average()
+                .orElse(0.0);
+        String topName = roster.stream()
+                .max(Comparator.comparingDouble(Main::average).thenComparing(Student::name))
+                .map(Student::name)
+                .orElse("nobody");
+        System.out.printf(Locale.US, "Class average: %.2f, top score: %s%n", classAverage, topName);
+    }
+
+    static List<String> questionAverages(List<Student> roster) {
+        return IntStream.range(0, QUESTION_COUNT)
+                .mapToObj(q -> {
+                    double avg = roster.stream()
+                            .filter(s -> q < s.scores().size())
+                            .mapToInt(s -> s.scores().get(q))
+                            .average()
+                            .orElse(0.0);
+                    return String.format(Locale.US, "Q%d: %.2f", q + 1, avg);
+                })
+                .collect(Collectors.toList());
+    }
+}

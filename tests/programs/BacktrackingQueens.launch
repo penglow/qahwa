@@ -1,0 +1,84 @@
+main: NQueens
+== NQueens.java
+import java.util.Scanner;
+
+public class NQueens {
+    static int size;
+    static int[] columnOfRow;
+    static boolean[] columns;
+    static boolean[] diagDown;
+    static boolean[] diagUp;
+    static int solutionCount;
+    static int shown;
+    static final int SHOW_LIMIT = 3;
+    static StringBuilder output = new StringBuilder();
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int n = sc.hasNextInt() ? sc.nextInt() : 8;
+        sc.close();
+
+        if (n < 1 || n > 12) {
+            System.out.println("board size out of range: " + n);
+            return;
+        }
+
+        size = n;
+        columnOfRow = new int[n];
+        columns = new boolean[n];
+        diagDown = new boolean[2 * n - 1];
+        diagUp = new boolean[2 * n - 1];
+
+        solve(0);
+
+        System.out.println("board size: " + n);
+        System.out.println("total solutions: " + solutionCount);
+        System.out.print(output);
+    }
+
+    static void solve(int row) {
+        if (row == size) {
+            solutionCount++;
+            if (shown < SHOW_LIMIT) {
+                shown++;
+                output.append("solution ").append(shown).append(":\n");
+                appendBoard(output);
+                output.append('\n');
+            }
+            return;
+        }
+
+        for (int col = 0; col < size; col++) {
+            int d1 = row - col + size - 1;
+            int d2 = row + col;
+            if (columns[col] || diagDown[d1] || diagUp[d2]) {
+                continue;
+            }
+
+            columns[col] = true;
+            diagDown[d1] = true;
+            diagUp[d2] = true;
+            columnOfRow[row] = col;
+
+            solve(row + 1);
+
+            columns[col] = false;
+            diagDown[d1] = false;
+            diagUp[d2] = false;
+        }
+    }
+
+    static void appendBoard(StringBuilder sb) {
+        for (int r = 0; r < size; r++) {
+            for (int c = 0; c < size; c++) {
+                sb.append(columnOfRow[r] == c ? 'Q' : '.');
+                if (c + 1 < size) {
+                    sb.append(' ');
+                }
+            }
+            sb.append('\n');
+        }
+    }
+}
+== input
+6

@@ -1,0 +1,12 @@
+javac: ok
+exit: 1
+stdout: 236 bytes
+opening shelf: BOLT-6=40, NUT-6=30, WASHER=15
+picked 12 x BOLT-6, left 28
+[caught] cannot take 2 x GEAR-9: only 0 available (short by 2)
+[caught] cannot take 16 x WASHER: only 15 available
+after delivery: BOLT-6=28, NUT-6=40, WASHER=27
+stderr: 152 bytes
+Exception in thread "main" StockException: cannot take 35 x BOLT-6: only 28 available
+	at Inventory.take(Inventory.java:50)
+	at Main.main(Main.java:36)

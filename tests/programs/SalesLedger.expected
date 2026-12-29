@@ -1,0 +1,28 @@
+javac: ok
+exit: 0
+stdout: 816 bytes
+=== SALES LEDGER ===
+Transactions: 13
+
+Revenue by region
+  East      508.00   products: Bolt, Gadget, Widget
+  North     188.48   products: Bolt, Gadget, Panel, Widget
+  South     162.47   products: Gadget, Panel, Widget
+  West      232.75   products: Bolt, Panel, Widget
+  TOTAL    1091.70
+
+Product summary
+  Product  Orders  Avg price      Revenue  Best sale
+  Bolt          3       0.31       173.00      84.00
+  Gadget        3      12.49       133.95      69.00
+  Panel         3      23.50       231.50     115.00
+  Widget        4       4.50       553.25     425.00
+
+Overall transaction statistics
+  count=13 sum=1091.70 avg=83.98 min=14.00 max=425.00
+
+Highlights
+  Top products: Widget (553.25), Panel (231.50), Bolt (173.00)
+  Biggest sale: East/Widget x100 = 425.00
+  Orders >= 100.00: 2, total units: 739
+stderr: 0 bytes

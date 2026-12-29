@@ -1,0 +1,49 @@
+javac: ok
+exit: 1
+stdout: 1630 bytes
+step 01  zeta     MISS  computed ZE#1
+step 02  beta     MISS  computed BE#2
+step 03  alpha    MISS  computed AL#3
+step 04  epsilon  MISS  computed EP#4
+step 05  delta    MISS  computed DE#5
+step 06  theta    MISS  computed TH#6
+step 07  delta    HIT   DE#5
+step 08  eta      MISS  computed ET#7
+step 09  delta    HIT   DE#5
+step 10  delta    HIT   DE#5
+step 11  zeta     MISS  computed ZE#8
+step 12  eta      HIT   ET#7
+step 13  gamma    MISS  computed GA#9
+step 14  gamma    HIT   GA#9
+step 15  eta      HIT   ET#7
+step 16  eta      HIT   ET#7
+step 17  beta     MISS  computed BE#10
+step 18  delta    MISS  computed DE#11
+step 19  theta    MISS  computed TH#12
+step 20  zeta     MISS  computed ZE#13
+step 21  theta    HIT   TH#12
+step 22  gamma    MISS  computed GA#14
+step 23  beta     MISS  computed BE#15
+step 24  gamma    HIT   GA#14
+step 25  theta    HIT   TH#12
+step 26  alpha    MISS  computed AL#16
+step 27  delta    MISS  computed DE#17
+step 28  gamma    MISS  computed GA#18
+step 29  delta    HIT   DE#17
+step 30  zeta     MISS  computed ZE#19
+step 31  theta    MISS  computed TH#20
+step 32  zeta     HIT   ZE#19
+step 33  theta    HIT   TH#20
+step 34  beta     MISS  computed BE#21
+step 35  gamma    MISS  computed GA#22
+step 36  zeta     MISS  computed ZE#23
+
+access counts: {alpha=2, beta=4, delta=7, epsilon=1, eta=4, gamma=6, theta=6, zeta=6}
+hits=13 misses=23 computes=23
+evictions in order: [zeta, beta, alpha, epsilon, theta, delta, zeta, gamma, eta, beta, delta, zeta, beta, gamma, theta, alpha, gamma, delta, zeta, theta]
+cache now: {beta=BE#21, gamma=GA#22, zeta=ZE#23}
+most requested key: delta (7 requests)
+stderr: 162 bytes
+Exception in thread "main" java.util.NoSuchElementException: No value present
+	at java.base/java.util.Optional.get(Optional.java:143)
+	at Main.main(Main.java:89)

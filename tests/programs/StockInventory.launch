@@ -1,0 +1,143 @@
+main: Main
+== Main.java
+import java.util.*;
+import java.util.stream.*;
+
+public class Main {
+
+    static final class Item {
+        private final String sku;
+        private final String name;
+        private final int quantity;
+        private final int priceCents;
+
+        Item(String sku, String name, int quantity, int priceCents) {
+            this.sku = sku;
+            this.name = name;
+            this.quantity = quantity;
+            this.priceCents = priceCents;
+        }
+
+        String sku() { return sku; }
+        String name() { return name; }
+        int quantity() { return quantity; }
+        int priceCents() { return priceCents; }
+        int valueCents() { return quantity * priceCents; }
+    }
+
+    static final class Bin {
+        private final String label;
+        private final List<Item> items;
+
+        Bin(String label, Item... items) {
+            this.label = label;
+            this.items = List.of(items);
+        }
+
+        String label() { return label; }
+        List<Item> items() { return items; }
+    }
+
+    static final int LOW_STOCK = 10;
+
+    public static void main(String[] args) {
+        List<Bin> bins = List.of(
+                new Bin("A-01",
+                        new Item("SKU-101", "Hex Bolt M6", 42, 18),
+                        new Item("SKU-102", "Washer M6", 6, 4),
+                        new Item("SKU-205", "Cable Tie 20cm", 150, 3)),
+                new Bin("A-02",
+                        new Item("SKU-103", "Hex Nut M6", 9, 6),
+                        new Item("SKU-101", "Hex Bolt M6", 55, 18),
+                        new Item("SKU-310", "Bracket Small", 4, 220)),
+                new Bin("B-01",
+                        new Item("SKU-102", "Washer M6", 200, 4),
+                        new Item("SKU-205", "Cable Tie 20cm", 35, 3),
+                        new Item("SKU-310", "Bracket Small", 12, 220)),
+                new Bin("B-02",
+                        new Item("SKU-401", "Shelf Runner", 3, 1450),
+                        new Item("SKU-103", "Hex Nut M6", 80, 6),
+                        new Item("SKU-402", "Magnet Catch", 8, 95)));
+
+        List<Item> items = bins.stream()
+                .flatMap(b -> b.items().stream())
+                .collect(Collectors.toList());
+
+        System.out.println("=== STOCK INVENTORY ===");
+        System.out.println("Bins: " + bins.size() + ", item stacks: " + items.size());
+        System.out.println();
+
+        System.out.println("Bin totals");
+        IntStream.range(0, bins.size())
+                .mapToObj(i -> {
+                    Bin bin = bins.get(i);
+                    return String.format(Locale.US, "  %-5s %2d stacks  %8d cents",
+                            bin.label(), bin.items().size(), binValue(bin));
+                })
+                .forEach(System.out::println);
+
+        int totalValue = items.stream()
+                .mapToInt(Item::valueCents)
+                .reduce(0, Integer::sum);
+        System.out.println("Total stock value: " + totalValue + " cents");
+        System.out.println();
+
+        String lowStock = items.stream()
+                .filter(i -> i.quantity() < LOW_STOCK)
+                .sorted(Comparator.comparingInt(Item::quantity).thenComparing(Item::sku))
+                .map(i -> String.format(Locale.US, "%s %s x%d", i.sku(), i.name(), i.quantity()))
+                .collect(Collectors.joining(", "));
+        System.out.println("Low stock (under " + LOW_STOCK + ")");
+        System.out.println("  " + lowStock);
+        System.out.println();
+
+        // Greedy pick: cheapest items first, while the next item fits the budget.
+        int budget = 250;
+        List<Item> picked = items.stream()
+                .sorted(Comparator.comparingInt(Item::priceCents).thenComparing(Item::sku))
+                .takeWhile(i -> i.priceCents() <= budget)
+                .collect(Collectors.toList());
+        int pickCost = picked.stream().mapToInt(Item::priceCents).reduce(0, Integer::sum);
+        System.out.println("Budget pick (budget " + budget + " cents)");
+        picked.forEach(i -> System.out.printf(Locale.US, "  %-8s %-15s %5d cents%n",
+                i.sku(), i.name(), i.priceCents()));
+        System.out.printf(Locale.US, "  picked %d items, total %d cents%n%n", picked.size(), pickCost);
+
+        Map<String, Integer> priceByName = items.stream()
+                .collect(Collectors.toMap(
+                        Item::name,
+                        Item::priceCents,
+                        (a, b) -> Math.min(a, b),
+                        TreeMap::new));
+        System.out.println("Unit price list");
+        priceByName.forEach((name, price) ->
+                System.out.printf(Locale.US, "  %-15s %5d cents%n", name, price));
+        System.out.println();
+
+        Map<String, Integer> unitsBySku = items.stream()
+                .collect(Collectors.groupingBy(
+                        Item::sku,
+                        TreeMap::new,
+                        Collectors.summingInt(Item::quantity)));
+        System.out.println("Units by SKU");
+        unitsBySku.forEach((sku, units) ->
+                System.out.printf(Locale.US, "  %-8s %4d%n", sku, units));
+        System.out.println();
+
+        Map<String, Integer> restockBySku = items.stream()
+                .filter(i -> i.quantity() < LOW_STOCK)
+                .collect(Collectors.groupingBy(
+                        Item::sku,
+                        TreeMap::new,
+                        Collectors.summingInt(i -> (LOW_STOCK - i.quantity()) * i.priceCents())));
+        System.out.println("Restock cost to reach " + LOW_STOCK + " units per stack");
+        restockBySku.forEach((sku, cents) ->
+                System.out.printf(Locale.US, "  %-8s %6d cents%n", sku, cents));
+    }
+
+    static int binValue(Bin bin) {
+        return bin.items().stream()
+                .mapToInt(Item::valueCents)
+                .reduce(0, Integer::sum);
+    }
+}

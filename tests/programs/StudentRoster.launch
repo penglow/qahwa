@@ -1,0 +1,111 @@
+main: Main
+== Main.java
+import java.util.*;
+
+public class Main {
+
+    static <T> List<T> unique(List<T> items) {
+        List<T> result = new ArrayList<>();
+        for (T item : items) {
+            if (!result.contains(item)) {
+                result.add(item);
+            }
+        }
+        return result;
+    }
+
+    static int findIndex(List<String> names, String target) {
+        for (int i = 0; i < names.size(); i++) {
+            if (names.get(i).equals(target)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    static List<String> namesStartingWith(List<String> names, char letter) {
+        List<String> result = new ArrayList<>();
+        char wanted = Character.toLowerCase(letter);
+        for (String name : names) {
+            if (!name.isEmpty() && Character.toLowerCase(name.charAt(0)) == wanted) {
+                result.add(name);
+            }
+        }
+        return result;
+    }
+
+    static double averageLength(List<String> names) {
+        if (names.isEmpty()) {
+            return 0.0;
+        }
+        int total = 0;
+        for (String name : names) {
+            total += name.length();
+        }
+        return (double) total / names.size();
+    }
+
+    static int passed = 0;
+    static int failed = 0;
+
+    static void check(String label, boolean ok) {
+        if (ok) {
+            passed++;
+            System.out.println("PASS  " + label);
+        } else {
+            failed++;
+            System.out.println("FAIL  " + label);
+        }
+    }
+
+    public static void main(String[] args) {
+        List<String> roster = new ArrayList<>(List.of(
+                "amira", "ben", "chen", "amira", "dara", "ben", "eli", "fiona"));
+
+        System.out.println("Roster: " + roster);
+        System.out.println("Unique roster: " + unique(roster));
+        System.out.println("Names starting with A: " + namesStartingWith(roster, 'a'));
+        System.out.println("Names starting with B: " + namesStartingWith(roster, 'b'));
+        System.out.println("Names starting with Z: " + namesStartingWith(roster, 'z'));
+        System.out.printf(Locale.US, "Average name length: %.3f%n", averageLength(unique(roster)));
+        System.out.println("Index of chen: " + findIndex(roster, "chen"));
+        System.out.println("Index of zoe: " + findIndex(roster, "zoe"));
+        System.out.println();
+
+        check("unique keeps first occurrences",
+                unique(roster).equals(List.of("amira", "ben", "chen", "dara", "eli", "fiona")));
+        check("unique on already unique list is unchanged",
+                unique(List.of("x", "y", "z")).equals(List.of("x", "y", "z")));
+        check("unique on empty list is empty",
+                unique(List.of()).isEmpty());
+        check("unique works with integers",
+                unique(List.of(3, 1, 3, 2, 1, 2)).equals(List.of(3, 1, 2)));
+        check("unique trims nothing, case matters",
+                unique(List.of("Ana", "ana", "Ana")).equals(List.of("Ana", "ana")));
+
+        check("findIndex finds first match", findIndex(roster, "amira") == 0);
+        check("findIndex finds later match", findIndex(roster, "chen") == 2);
+        check("findIndex returns -1 when missing", findIndex(roster, "zoe") == -1);
+        check("findIndex on empty list", findIndex(List.of(), "ben") == -1);
+
+        check("namesStartingWith 'a'",
+                namesStartingWith(roster, 'a').equals(List.of("amira", "amira")));
+        check("namesStartingWith 'A' same as 'a'",
+                namesStartingWith(roster, 'A').equals(List.of("amira", "amira")));
+        check("namesStartingWith 'e'",
+                namesStartingWith(roster, 'e').equals(List.of("eli")));
+        check("namesStartingWith 'z' is empty",
+                namesStartingWith(roster, 'z').isEmpty());
+        check("namesStartingWith empty list is empty",
+                namesStartingWith(List.of(), 'a').isEmpty());
+
+        boolean avgOk = Math.abs(averageLength(unique(roster)) - 24.0 / 6.0) < 0.0001;
+        check("averageLength of unique roster", avgOk);
+        check("averageLength of single name", averageLength(List.of("abcd")) == 4.0);
+        check("averageLength of empty list", averageLength(List.of()) == 0.0);
+        check("averageLength of two names", averageLength(List.of("ab", "abcd")) == 3.0);
+
+        System.out.println();
+        System.out.println("Passed " + passed + ", failed " + failed);
+    }
+}

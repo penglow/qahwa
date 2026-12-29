@@ -1,0 +1,171 @@
+main: Main
+== Main.java
+import java.io.*;
+import java.util.*;
+import java.util.stream.*;
+
+public class Main {
+
+    static final class Book {
+        private final String title;
+        private final String author;
+        private final String genre;
+        private final int year;
+
+        Book(String title, String author, String genre, int year) {
+            this.title = title;
+            this.author = author;
+            this.genre = genre;
+            this.year = year;
+        }
+
+        String title() { return title; }
+        String author() { return author; }
+        String genre() { return genre; }
+        int year() { return year; }
+    }
+
+    static final class Loan {
+        private final String title;
+        private final String borrower;
+        private final int daysLate;
+
+        Loan(String title, String borrower, int daysLate) {
+            this.title = title;
+            this.borrower = borrower;
+            this.daysLate = daysLate;
+        }
+
+        String title() { return title; }
+        String borrower() { return borrower; }
+        int daysLate() { return daysLate; }
+
+        double fee() {
+            return Math.min(daysLate, 10) * FEE_PER_DAY;
+        }
+    }
+
+    static final double FEE_PER_DAY = 0.40;
+
+    public static void main(String[] args) throws IOException {
+        List<Book> shelf = List.of(
+                new Book("The Quiet Harbour", "Nadia Brooks", "fiction", 2019),
+                new Book("Maps of Salt", "Elias Hart", "fiction", 2021),
+                new Book("Cogs and Currents", "Priya Raman", "science", 2018),
+                new Book("A Field of Lanterns", "Nadia Brooks", "fiction", 2023),
+                new Book("The Orbit Garden", "Tomas Weil", "science", 2020),
+                new Book("Paper Bridges", "Elena Costa", "history", 2017),
+                new Book("Numbers at Dawn", "Priya Raman", "science", 2022),
+                new Book("The Long Orchard", "Elias Hart", "fiction", 2016),
+                new Book("Rivers of Iron", "Elena Costa", "history", 2021),
+                new Book("Glasshouse Notes", "Tomas Weil", "science", 2024));
+
+        List<Loan> loans = readLoans();
+        System.out.println("=== LIBRARY INDEX ===");
+        System.out.println("Titles on shelf: " + shelf.size() + ", loans this week: " + loans.size());
+        System.out.println();
+
+        // Catalogue lookup. Titles are unique on the shelf.
+        Map<String, Book> catalogue = shelf.stream()
+                .collect(Collectors.toMap(Book::title, b -> b));
+        System.out.println("Catalogue entries: " + catalogue.size());
+        System.out.println();
+
+        // Shelf order: genre, then newest first, then title.
+        Comparator<Book> shelfOrder = Comparator
+                .comparing(Book::genre)
+                .thenComparing(Book::year, Comparator.reverseOrder())
+                .thenComparing(Book::title);
+        System.out.println("Shelf order");
+        shelf.stream()
+                .sorted(shelfOrder)
+                .forEach(b -> System.out.printf(Locale.US, "  %-22s %-14s %-8s %d%n",
+                        b.title(), b.author(), b.genre(), b.year()));
+
+        System.out.println();
+        Map<String, String> byGenre = shelf.stream()
+                .collect(Collectors.groupingBy(
+                        Book::genre,
+                        TreeMap::new,
+                        Collectors.mapping(Book::title, Collectors.joining(" | "))));
+        System.out.println("Titles grouped by genre");
+        byGenre.forEach((genre, titles) -> System.out.println("  " + genre + ": " + titles));
+
+        Map<String, Long> countByGenre = shelf.stream()
+                .collect(Collectors.groupingBy(Book::genre, TreeMap::new, Collectors.counting()));
+        System.out.println("Counts: " + countByGenre);
+        System.out.println();
+
+        // Late fees per borrower; several borrowers have more than one late loan.
+        Map<String, Double> feesByBorrower = loans.stream()
+                .filter(l -> l.daysLate() > 0)
+                .collect(Collectors.toMap(Loan::borrower, Loan::fee, Double::sum));
+        System.out.println("Late fees by borrower");
+        feesByBorrower.entrySet().stream()
+                .sorted(Map.Entry.<String, Double>comparingByValue().reversed()
+                        .thenComparing(Map.Entry.comparingByKey()))
+                .forEach(e -> System.out.printf(Locale.US, "  %-7s %5.2f%n", e.getKey(), e.getValue()));
+
+        double feeIncome = feesByBorrower.values().stream()
+                .mapToDouble(Double::doubleValue)
+                .reduce(0.0, Double::sum);
+        long onTime = loans.stream().filter(l -> l.daysLate() == 0).count();
+        System.out.printf(Locale.US, "Expected fee income: %.2f, returned on time: %d of %d%n%n",
+                feeIncome, onTime, loans.size());
+
+        // Only books that actually exist on the shelf and are currently overdue.
+        String overdueTitles = loans.stream()
+                .filter(l -> l.daysLate() > 0)
+                .map(Loan::title)
+                .filter(catalogue::containsKey)
+                .sorted(Comparator.comparing((String t) -> catalogue.get(t).year()).reversed()
+                        .thenComparing(Comparator.naturalOrder()))
+                .collect(Collectors.joining(", "));
+        System.out.println("Overdue titles (newest publication first)");
+        System.out.println("  " + overdueTitles);
+        System.out.println();
+
+        String modernFirst = shelf.stream()
+                .filter(b -> b.year() >= 2020)
+                .sorted(Comparator.comparingInt(Book::year).reversed().thenComparing(Book::title))
+                .limit(4)
+                .map(b -> b.title() + " (" + b.year() + ")")
+                .collect(Collectors.joining("; "));
+        System.out.println("Recent additions (4 newest)");
+        System.out.println("  " + modernFirst);
+    }
+
+    static List<Loan> readLoans() throws IOException {
+        List<Loan> loans = new ArrayList<>();
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        String line;
+        while ((line = reader.readLine()) != null) {
+            line = line.trim();
+            if (line.isEmpty()) {
+                continue;
+            }
+            int first = line.indexOf(';');
+            int second = line.indexOf(';', first + 1);
+            String title = line.substring(0, first).trim();
+            String borrower = line.substring(first + 1, second).trim();
+            int days = Integer.parseInt(line.substring(second + 1).trim());
+            loans.add(new Loan(title, borrower, days));
+        }
+        return loans;
+    }
+}
+== input
+The Quiet Harbour;mira;6
+Maps of Salt;tomas;0
+Cogs and Currents;arjun;3
+The Quiet Harbour;lena;2
+A Field of Lanterns;mira;9
+The Orbit Garden;kofi;0
+Paper Bridges;tomas;5
+Numbers at Dawn;lena;1
+The Quiet Harbour;arjun;4
+Glasshouse Notes;sofia;7
+Maps of Salt;mira;3
+The Long Orchard;kofi;0
+Cogs and Currents;lena;2
+Unknown Title;mira;8

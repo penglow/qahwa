@@ -1,0 +1,25 @@
+javac: ok
+exit: 1
+stdout: 801 bytes
+t=02  customer 1 joins line (now 1 waiting)
+t=02  teller 1 starts customer 1 (will take 4 ticks)
+t=03  customer 2 joins line (now 1 waiting)
+t=03  teller 2 starts customer 2 (will take 5 ticks)
+t=04  customer 3 joins line (now 1 waiting)
+t=05  customer 4 joins line (now 2 waiting)
+t=06  teller 1 finishes customer 1
+t=06  teller 1 starts customer 3 (will take 4 ticks)
+t=08  customer 5 joins line (now 2 waiting)
+t=08  teller 2 finishes customer 2
+t=08  teller 2 starts customer 4 (will take 2 ticks)
+t=10  teller 1 finishes customer 3
+t=10  teller 2 finishes customer 4
+t=10  teller 1 starts customer 5 (will take 4 ticks)
+t=12  customer 6 joins line (now 1 waiting)
+t=12  teller 2 starts customer 6 (will take 5 ticks)
+t=13  customer 7 joins line (now 1 waiting)
+t=14  teller 1 finishes customer 5
+stderr: 163 bytes
+Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 6 out of bounds for length 6
+	at Main.dequeue(Main.java:87)
+	at Main.main(Main.java:54)

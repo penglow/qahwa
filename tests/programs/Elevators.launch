@@ -1,0 +1,280 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.List;
+
+public class Main {
+    public static void main(String[] args) {
+        final int floors = 8;
+        final int ticks = 62;
+        List<Elevator> elevators = new ArrayList<>();
+        elevators.add(new Elevator(1, 0, 4));
+        elevators.add(new Elevator(2, 5, 3));
+        Building building = new Building(floors, elevators, 4242L);
+
+        for (int tick = 1; tick <= ticks; tick++) {
+            System.out.println("tick " + tick);
+            building.arrivals(tick);
+            for (Elevator e : elevators) {
+                String event = e.step(building);
+                if (event != null) {
+                    System.out.println("  " + event);
+                }
+            }
+            StringBuilder line = new StringBuilder("  status:");
+            for (Elevator e : elevators) {
+                line.append(' ').append(e.status());
+            }
+            System.out.println(line);
+        }
+
+        System.out.println();
+        System.out.println("=== end of shift ===");
+        System.out.println("delivered passengers: " + building.getDelivered());
+        System.out.println("still waiting: " + building.waitingCount());
+        System.out.println("rejected calls: " + building.getRejected());
+        for (Elevator e : elevators) {
+            System.out.println("E" + e.getId() + " finished at floor " + e.getFloor()
+                    + " after " + e.getTrips() + " drop-offs");
+        }
+    }
+}
+== Building.java
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/** Holds the waiting queues and hands out lift calls. */
+public class Building {
+    private final int floors;
+    private final List<Elevator> elevators;
+    private final List<ArrayDeque<Integer>> waitingUp;
+    private final List<ArrayDeque<Integer>> waitingDown;
+    private final Random random;
+    private int nextCallId = 1;
+    private int delivered;
+    private int rejected;
+
+    public Building(int floors, List<Elevator> elevators, long seed) {
+        this.floors = floors;
+        this.elevators = elevators;
+        this.random = new Random(seed);
+        this.waitingUp = new ArrayList<>();
+        this.waitingDown = new ArrayList<>();
+        for (int f = 0; f < floors; f++) {
+            waitingUp.add(new ArrayDeque<>());
+            waitingDown.add(new ArrayDeque<>());
+        }
+    }
+
+    public void recordDelivery() {
+        delivered++;
+    }
+
+    /** Randomly creates between zero and two new calls on this tick. */
+    public void arrivals(int tick) {
+        int count = 0;
+        double roll = random.nextDouble();
+        if (roll > 0.72) {
+            count = 2;
+        } else if (roll > 0.28) {
+            count = 1;
+        }
+        for (int i = 0; i < count; i++) {
+            createCall(tick);
+        }
+    }
+
+    private void createCall(int tick) {
+        int from = random.nextInt(floors);
+        int to = random.nextInt(floors - 1);
+        if (to >= from) {
+            to++;
+        }
+        Elevator chosen = chooseElevator(from);
+        ArrayDeque<Integer> queue = (to > from) ? waitingUp.get(from) : waitingDown.get(from);
+        if (queue.size() >= 7) {
+            rejected++;
+            System.out.println("  tick " + tick + ": call " + nextCallId + " " + from + "->" + to
+                    + " rejected (queue full)");
+            nextCallId++;
+            return;
+        }
+        queue.addLast(to);
+        chosen.addStop(from);
+        System.out.println("  tick " + tick + ": call " + nextCallId + " " + from + "->" + to
+                + " assigned to E" + chosen.getId());
+        nextCallId++;
+    }
+
+    private Elevator chooseElevator(int from) {
+        Elevator best = null;
+        int bestScore = Integer.MAX_VALUE;
+        for (Elevator e : elevators) {
+            int score = Math.abs(e.getFloor() - from) + e.getLoad() * 2;
+            if (e.getDirection() != 0 && e.getDirection() != Integer.signum(from - e.getFloor())) {
+                score += 3;
+            }
+            if (score < bestScore) {
+                bestScore = score;
+                best = e;
+            }
+        }
+        return best;
+    }
+
+    /** Called by an elevator with its doors open; returns number of riders picked up. */
+    public int board(Elevator e, int floor) {
+        int space = e.getCapacity() - e.getLoad();
+        if (space <= 0) {
+            return 0;
+        }
+        int dir = e.getDirection();
+        if (dir == 0) {
+            if (!waitingUp.get(floor).isEmpty()) {
+                dir = 1;
+            } else if (!waitingDown.get(floor).isEmpty()) {
+                dir = -1;
+            } else {
+                return 0;
+            }
+        }
+        ArrayDeque<Integer> queue = (dir > 0) ? waitingUp.get(floor) : waitingDown.get(floor);
+        int boarded = 0;
+        while (boarded < space && !queue.isEmpty()) {
+            int destination = queue.pollFirst();
+            e.boardRider(destination);
+            e.addStop(destination);
+            boarded++;
+        }
+        if (e.getDirection() == 0) {
+            e.setDirection(dir);
+        }
+        return boarded;
+    }
+
+    public int waitingCount() {
+        int total = 0;
+        for (int f = 0; f < floors; f++) {
+            total += waitingUp.get(f).size() + waitingDown.get(f).size();
+        }
+        return total;
+    }
+
+    public int getDelivered() { return delivered; }
+    public int getRejected() { return rejected; }
+}
+== Elevator.java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeSet;
+
+/** A single lift car that serves stop requests from the building. */
+public class Elevator {
+    private final int id;
+    private final int capacity;
+    private int floor;
+    private int direction; // -1 = down, 0 = idle, 1 = up
+    private boolean doorsOpen;
+    private final TreeSet<Integer> stops = new TreeSet<>();
+    private final List<Integer> riders = new ArrayList<>();
+    private int trips;
+
+    public Elevator(int id, int startFloor, int capacity) {
+        this.id = id;
+        this.floor = startFloor;
+        this.capacity = capacity;
+    }
+
+    public int getId() { return id; }
+    public int getFloor() { return floor; }
+    public int getDirection() { return direction; }
+    public int getLoad() { return riders.size(); }
+    public int getCapacity() { return capacity; }
+    public int getTrips() { return trips; }
+
+    public void setDirection(int direction) {
+        this.direction = direction;
+    }
+
+    public void addStop(int target) {
+        stops.add(target);
+    }
+
+    public void boardRider(int destination) {
+        riders.add(destination);
+    }
+
+    /**
+     * Advances the lift by one tick. Returns a short description of anything
+     * visible that happened, or null when the lift only moved or waited.
+     */
+    public String step(Building building) {
+        if (doorsOpen) {
+            doorsOpen = false;
+            return "E" + id + " closes doors at floor " + floor;
+        }
+        if (stops.contains(floor)) {
+            return openAndExchange(building);
+        }
+        if (stops.isEmpty()) {
+            direction = 0;
+            return null;
+        }
+        pickDirection();
+        floor += direction;
+        return null;
+    }
+
+    private String openAndExchange(Building building) {
+        doorsOpen = true;
+        stops.remove(floor);
+        StringBuilder log = new StringBuilder();
+        log.append("E").append(id).append(" opens at floor ").append(floor);
+        int dropped = 0;
+        for (int i = riders.size() - 1; i >= 0; i--) {
+            if (riders.get(i) == floor) {
+                riders.remove(i);
+                dropped++;
+                trips++;
+                building.recordDelivery();
+            }
+        }
+        if (dropped > 0) {
+            log.append(", drops ").append(dropped);
+        }
+        int boarded = building.board(this, floor);
+        if (boarded > 0) {
+            log.append(", boards ").append(boarded);
+        }
+        return log.toString();
+    }
+
+    private void pickDirection() {
+        if (direction == 0) {
+            int first = stops.first();
+            int last = stops.last();
+            int nearest = (Math.abs(first - floor) <= Math.abs(last - floor)) ? first : last;
+            direction = (nearest > floor) ? 1 : -1;
+        } else if (direction == 1 && stops.higher(floor) == null) {
+            direction = -1;
+        } else if (direction == -1 && stops.lower(floor) == null) {
+            direction = 1;
+        }
+    }
+
+    public String status() {
+        String dir;
+        if (doorsOpen) {
+            dir = "open";
+        } else if (direction > 0) {
+            dir = "up";
+        } else if (direction < 0) {
+            dir = "down";
+        } else {
+            dir = "idle";
+        }
+        return "E" + id + "[f=" + floor + "," + dir + ",r=" + riders.size() + ",s=" + stops.size() + "]";
+    }
+}

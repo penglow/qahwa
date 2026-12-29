@@ -1,0 +1,55 @@
+javac: ok
+exit: 0
+stdout: 1383 bytes
+=== STOCK INVENTORY ===
+Bins: 4, item stacks: 12
+
+Bin totals
+  A-01   3 stacks      1230 cents
+  A-02   3 stacks      1924 cents
+  B-01   3 stacks      3545 cents
+  B-02   3 stacks      5590 cents
+Total stock value: 12289 cents
+
+Low stock (under 10)
+  SKU-401 Shelf Runner x3, SKU-310 Bracket Small x4, SKU-102 Washer M6 x6, SKU-402 Magnet Catch x8, SKU-103 Hex Nut M6 x9
+
+Budget pick (budget 250 cents)
+  SKU-205  Cable Tie 20cm      3 cents
+  SKU-205  Cable Tie 20cm      3 cents
+  SKU-102  Washer M6           4 cents
+  SKU-102  Washer M6           4 cents
+  SKU-103  Hex Nut M6          6 cents
+  SKU-103  Hex Nut M6          6 cents
+  SKU-101  Hex Bolt M6        18 cents
+  SKU-101  Hex Bolt M6        18 cents
+  SKU-402  Magnet Catch       95 cents
+  SKU-310  Bracket Small     220 cents
+  SKU-310  Bracket Small     220 cents
+  picked 11 items, total 597 cents
+
+Unit price list
+  Bracket Small     220 cents
+  Cable Tie 20cm      3 cents
+  Hex Bolt M6        18 cents
+  Hex Nut M6          6 cents
+  Magnet Catch       95 cents
+  Shelf Runner     1450 cents
+  Washer M6           4 cents
+
+Units by SKU
+  SKU-101    97
+  SKU-102   206
+  SKU-103    89
+  SKU-205   185
+  SKU-310    16
+  SKU-401     3
+  SKU-402     8
+
+Restock cost to reach 10 units per stack
+  SKU-102      16 cents
+  SKU-103       6 cents
+  SKU-310    1320 cents
+  SKU-401   10150 cents
+  SKU-402     190 cents
+stderr: 0 bytes

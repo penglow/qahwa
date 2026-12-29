@@ -1,0 +1,187 @@
+main: Main
+== Main.java
+import java.util.*;
+import java.util.stream.*;
+
+public class Main {
+
+    static final class Sale {
+        private final String region;
+        private final String product;
+        private final int quantity;
+        private final double unitPrice;
+
+        Sale(String region, String product, int quantity, double unitPrice) {
+            this.region = region;
+            this.product = product;
+            this.quantity = quantity;
+            this.unitPrice = unitPrice;
+        }
+
+        String region() {
+            return region;
+        }
+
+        String product() {
+            return product;
+        }
+
+        int quantity() {
+            return quantity;
+        }
+
+        double unitPrice() {
+            return unitPrice;
+        }
+
+        double revenue() {
+            return quantity * unitPrice;
+        }
+    }
+
+    public static void main(String[] args) {
+        List<Sale> sales = readSales();
+        if (sales.isEmpty()) {
+            System.out.println("No sales data.");
+            return;
+        }
+
+        System.out.println("=== SALES LEDGER ===");
+        System.out.printf(Locale.US, "Transactions: %d%n%n", sales.size());
+
+        printRegionTotals(sales);
+        printProductTable(sales);
+        printOverallStats(sales);
+        printHighlights(sales);
+    }
+
+    static List<Sale> readSales() {
+        List<Sale> sales = new ArrayList<>();
+        Scanner scanner = new Scanner(System.in);
+        while (scanner.hasNext()) {
+            String region = scanner.next();
+            String product = scanner.next();
+            int qty = scanner.nextInt();
+            double price = scanner.nextDouble();
+            sales.add(new Sale(region, product, qty, price));
+        }
+        scanner.close();
+        return sales;
+    }
+
+    static void printRegionTotals(List<Sale> sales) {
+        Map<String, Double> byRegion = sales.stream()
+                .collect(Collectors.groupingBy(
+                        Sale::region,
+                        TreeMap::new,
+                        Collectors.summingDouble(Sale::revenue)));
+
+        Map<String, String> productsByRegion = sales.stream()
+                .collect(Collectors.groupingBy(
+                        Sale::region,
+                        TreeMap::new,
+                        Collectors.mapping(Sale::product,
+                                Collectors.collectingAndThen(
+                                        Collectors.toCollection(TreeSet::new),
+                                        set -> String.join(", ", set)))));
+
+        double grandTotal = byRegion.values().stream()
+                .mapToDouble(Double::doubleValue)
+                .sum();
+
+        System.out.println("Revenue by region");
+        for (Map.Entry<String, Double> entry : byRegion.entrySet()) {
+            System.out.printf(Locale.US, "  %-6s %9.2f   products: %s%n",
+                    entry.getKey(), entry.getValue(), productsByRegion.get(entry.getKey()));
+        }
+        System.out.printf(Locale.US, "  %-6s %9.2f%n%n", "TOTAL", grandTotal);
+    }
+
+    static void printProductTable(List<Sale> sales) {
+        Map<String, DoubleSummaryStatistics> byProduct = sales.stream()
+                .collect(Collectors.groupingBy(
+                        Sale::product,
+                        TreeMap::new,
+                        Collectors.summarizingDouble(Sale::revenue)));
+
+        Map<String, Double> avgPrice = sales.stream()
+                .collect(Collectors.groupingBy(
+                        Sale::product,
+                        TreeMap::new,
+                        Collectors.averagingDouble(Sale::unitPrice)));
+
+        Map<String, Long> orderCount = sales.stream()
+                .collect(Collectors.groupingBy(
+                        Sale::product,
+                        TreeMap::new,
+                        Collectors.counting()));
+
+        System.out.println("Product summary");
+        System.out.printf(Locale.US, "  %-8s %6s %10s %12s %10s%n",
+                "Product", "Orders", "Avg price", "Revenue", "Best sale");
+        for (String product : byProduct.keySet()) {
+            DoubleSummaryStatistics stats = byProduct.get(product);
+            System.out.printf(Locale.US, "  %-8s %6d %10.2f %12.2f %10.2f%n",
+                    product, orderCount.get(product), avgPrice.get(product),
+                    stats.getSum(), stats.getMax());
+        }
+        System.out.println();
+    }
+
+    static void printOverallStats(List<Sale> sales) {
+        DoubleSummaryStatistics stats = sales.stream()
+                .collect(Collectors.summarizingDouble(Sale::revenue));
+
+        System.out.println("Overall transaction statistics");
+        System.out.printf(Locale.US, "  count=%d sum=%.2f avg=%.2f min=%.2f max=%.2f%n%n",
+                stats.getCount(), stats.getSum(), stats.getAverage(),
+                stats.getMin(), stats.getMax());
+    }
+
+    static void printHighlights(List<Sale> sales) {
+        String topProducts = sales.stream()
+                .collect(Collectors.groupingBy(Sale::product, Collectors.summingDouble(Sale::revenue)))
+                .entrySet().stream()
+                .sorted(Map.Entry.<String, Double>comparingByValue().reversed()
+                        .thenComparing(Map.Entry.comparingByKey()))
+                .limit(3)
+                .map(e -> String.format(Locale.US, "%s (%.2f)", e.getKey(), e.getValue()))
+                .collect(Collectors.joining(", "));
+
+        Optional<Sale> biggest = sales.stream()
+                .max(Comparator.comparingDouble(Sale::revenue)
+                        .thenComparing(Sale::region, Comparator.reverseOrder()));
+
+        String best = biggest
+                .map(s -> String.format(Locale.US, "%s/%s x%d = %.2f",
+                        s.region(), s.product(), s.quantity(), s.revenue()))
+                .orElse("none");
+
+        long largeOrders = sales.stream()
+                .filter(s -> s.revenue() >= 100.0)
+                .count();
+        int totalUnits = sales.stream()
+                .mapToInt(Sale::quantity)
+                .sum();
+
+        System.out.println("Highlights");
+        System.out.println("  Top products: " + topProducts);
+        System.out.println("  Biggest sale: " + best);
+        System.out.printf(Locale.US, "  Orders >= 100.00: %d, total units: %d%n",
+                largeOrders, totalUnits);
+    }
+}
+== input
+North Widget 12 4.50
+South Gadget 3 12.99
+East Bolt 40 0.35
+West Panel 5 23.00
+North Gadget 2 12.99
+South Widget 7 4.50
+East Widget 100 4.25
+West Bolt 250 0.30
+North Panel 1 24.50
+South Panel 4 23.00
+East Gadget 6 11.50
+West Widget 9 4.75
+North Bolt 300 0.28

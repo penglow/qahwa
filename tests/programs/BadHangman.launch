@@ -1,0 +1,98 @@
+main: Main
+== Main.java
+import java.util.Scanner;
+
+public class Main {
+    static final int MAX_WRONG = 6;
+    static final String WORD = "lantern";
+
+    public static void main(String[] args) {
+        Scanner input = new Scanner(System.in);
+        boolean[] revealed = new boolean[WORD.length()];
+        StringBuilder wrongLetters = new StringBuilder();
+        int wrong = 0;
+
+        while (wrong < MAX_WRONG && !allRevealed(revealed)) {
+            System.out.println();
+            System.out.println(gallows(wrong));
+            System.out.println("Word: " + pattern(revealed));
+            System.out.println("Wrong letters (" + wrong + "/" + MAX_WRONG + "): " + wrongLetters);
+
+            char guess;
+            boolean accepted = false;
+            while (!accepted && input.hasNext()) {
+                String token = input.next();
+                if (token.length() == 1 && Character.isLetter(token.charAt(0))) {
+                    guess = Character.toLowerCase(token.charAt(0));
+                    accepted = true;
+                } else {
+                    System.out.println("Please type exactly one letter.");
+                }
+            }
+            if (!accepted) {
+                System.out.println("No more input, ending the game.");
+                return;
+            }
+
+            if (WORD.indexOf(guess) >= 0) {
+                System.out.println("Good guess: " + guess);
+                for (int i = 0; i < WORD.length(); i++) {
+                    if (WORD.charAt(i) == guess) {
+                        revealed[i] = true;
+                    }
+                }
+            } else {
+                System.out.println("Sorry, there is no " + guess + " in the word.");
+                wrong++;
+                if (wrongLetters.length() > 0) {
+                    wrongLetters.append(", ");
+                }
+                wrongLetters.append(guess);
+            }
+        }
+
+        System.out.println();
+        System.out.println(gallows(wrong));
+        if (allRevealed(revealed)) {
+            System.out.println("You found the word: " + WORD);
+            System.out.println("Mistakes made: " + wrong);
+        } else {
+            System.out.println("Out of tries! The word was: " + WORD);
+        }
+    }
+
+    static boolean allRevealed(boolean[] revealed) {
+        for (boolean b : revealed) {
+            if (!b) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static String pattern(boolean[] revealed) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < WORD.length(); i++) {
+            if (i > 0) {
+                sb.append(' ');
+            }
+            sb.append(revealed[i] ? WORD.charAt(i) : '_');
+        }
+        return sb.toString();
+    }
+
+    static String gallows(int wrong) {
+        String[] stages = {
+            "  +---+\n  |   |\n      |\n      |\n      |\n      |\n=========",
+            "  +---+\n  |   |\n  O   |\n      |\n      |\n      |\n=========",
+            "  +---+\n  |   |\n  O   |\n  |   |\n      |\n      |\n=========",
+            "  +---+\n  |   |\n  O   |\n /|   |\n      |\n      |\n=========",
+            "  +---+\n  |   |\n  O   |\n /|\\  |\n      |\n      |\n=========",
+            "  +---+\n  |   |\n  O   |\n /|\\  |\n /    |\n      |\n=========",
+            "  +---+\n  |   |\n  O   |\n /|\\  |\n / \\  |\n      |\n========="
+        };
+        return stages[Math.min(wrong, stages.length - 1)];
+    }
+}
+== input
+ab z l a n t e r n

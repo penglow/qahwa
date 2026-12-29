@@ -1,0 +1,44 @@
+javac: ok
+exit: 0
+stdout: 947 bytes
+Score table
+score  letter  points
+   95       A     4.0
+   84       B     3.0
+   73       C     2.0
+   61       D     1.0
+   48       F     0.0
+   90       A     4.0
+   80       B     3.0
+   70       C     2.0
+   60       D     1.0
+
+PASS  letterGrade(95) == A
+PASS  letterGrade(90) == A
+PASS  letterGrade(89) == B
+PASS  letterGrade(80) == B
+PASS  letterGrade(79) == C
+PASS  letterGrade(70) == C
+PASS  letterGrade(69) == D
+PASS  letterGrade(60) == D
+PASS  letterGrade(59) == F
+PASS  letterGrade(0) == F
+PASS  gradePoints(92) == 4.0
+PASS  gradePoints(85) == 3.0
+PASS  gradePoints(75) == 2.0
+PASS  gradePoints(65) == 1.0
+PASS  gradePoints(30) == 0.0
+PASS  average({90,80,70}) == 80.0
+PASS  average({100,95}) == 97.5
+PASS  average({50}) == 50.0
+PASS  average({}) == 0.0
+PASS  average({61,62,63,64}) == 62.5
+PASS  best({3,9,4}) == 9
+PASS  best({5,5,5}) == 5
+PASS  best({-2,-7,-1}) == -1
+
+Class average: 79.40
+Best score: 91
+
+Passed 23 checks, failed 0
+stderr: 0 bytes

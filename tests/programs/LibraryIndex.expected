@@ -1,0 +1,40 @@
+javac: ok
+exit: 0
+stdout: 1427 bytes
+=== LIBRARY INDEX ===
+Titles on shelf: 10, loans this week: 14
+
+Catalogue entries: 10
+
+Shelf order
+  A Field of Lanterns    Nadia Brooks   fiction  2023
+  Maps of Salt           Elias Hart     fiction  2021
+  The Quiet Harbour      Nadia Brooks   fiction  2019
+  The Long Orchard       Elias Hart     fiction  2016
+  Rivers of Iron         Elena Costa    history  2021
+  Paper Bridges          Elena Costa    history  2017
+  Glasshouse Notes       Tomas Weil     science  2024
+  Numbers at Dawn        Priya Raman    science  2022
+  The Orbit Garden       Tomas Weil     science  2020
+  Cogs and Currents      Priya Raman    science  2018
+
+Titles grouped by genre
+  fiction: The Quiet Harbour | Maps of Salt | A Field of Lanterns | The Long Orchard
+  history: Paper Bridges | Rivers of Iron
+  science: Cogs and Currents | The Orbit Garden | Numbers at Dawn | Glasshouse Notes
+Counts: {fiction=4, history=2, science=4}
+
+Late fees by borrower
+  mira    10.40
+  arjun    2.80
+  sofia    2.80
+  lena     2.00
+  tomas    2.00
+Expected fee income: 20.00, returned on time: 3 of 14
+
+Overdue titles (newest publication first)
+  Glasshouse Notes, A Field of Lanterns, Numbers at Dawn, Maps of Salt, The Quiet Harbour, The Quiet Harbour, The Quiet Harbour, Cogs and Currents, Cogs and Currents, Paper Bridges
+
+Recent additions (4 newest)
+  Glasshouse Notes (2024); A Field of Lanterns (2023); Numbers at Dawn (2022); Maps of Salt (2021)
+stderr: 0 bytes

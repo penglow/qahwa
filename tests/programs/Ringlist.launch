@@ -1,0 +1,190 @@
+main: Main
+== Main.java
+import java.util.Iterator;
+import java.util.NoSuchElementException;
+
+public class Main {
+    public static void main(String[] args) {
+        RingBuffer<String> jobs = new RingBuffer<>(5);
+        String[] docs = {"invoice", "report", "letter", "poster", "memo", "ledger", "cards"};
+        for (String doc : docs) {
+            boolean added = jobs.add(doc);
+            System.out.println("add " + doc + ": " + (added ? "queued" : "rejected, buffer full"));
+        }
+        System.out.println("queue: " + jobs + " (size " + jobs.size() + "/" + jobs.capacity() + ")");
+
+        System.out.println("printing " + jobs.removeFirst());
+        System.out.println("printing " + jobs.removeFirst());
+        jobs.add("ledger");
+        jobs.add("cards");
+        System.out.println("after refill: " + jobs);
+
+        System.out.print("walk with iterator: ");
+        Iterator<String> it = jobs.iterator();
+        while (it.hasNext()) {
+            System.out.print(it.next().toUpperCase());
+            if (it.hasNext()) {
+                System.out.print(" > ");
+            }
+        }
+        System.out.println();
+
+        System.out.print("walk with forEach: ");
+        jobs.forEach(job -> System.out.print("<" + job + "> "));
+        System.out.println();
+
+        long longNames = jobs.stream().filter(job -> job.length() >= 6).count();
+        System.out.println("jobs with 6+ letters: " + longNames);
+        System.out.println("first job now: " + jobs.get(0));
+
+        RingBuffer<Integer> samples = new RingBuffer<>(3);
+        for (int i = 1; i <= 4; i++) {
+            samples.add(i * i);
+        }
+        System.out.println("squares buffer: " + samples + ", full=" + samples.isFull());
+        int sum = 0;
+        for (int value : samples) {
+            sum += value;
+        }
+        System.out.println("sum of samples: " + sum);
+
+        samples.clear();
+        System.out.println("cleared: " + samples + ", empty=" + samples.isEmpty());
+        try {
+            samples.removeFirst();
+        } catch (NoSuchElementException ex) {
+            System.out.println("expected trouble: " + ex.getMessage());
+        }
+        try {
+            samples.get(0);
+        } catch (IndexOutOfBoundsException ex) {
+            System.out.println("expected trouble: " + ex.getMessage());
+        }
+    }
+}
+== RingBuffer.java
+import java.util.Iterator;
+import java.util.NoSuchElementException;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
+
+/**
+ * A fixed-capacity FIFO buffer backed by a circular array. Adding to a full
+ * buffer fails softly and returns false. Iteration runs oldest to newest.
+ */
+public class RingBuffer<E> implements Iterable<E> {
+    private final Object[] slots;
+    private int head;
+    private int size;
+
+    public RingBuffer(int capacity) {
+        if (capacity <= 0) {
+            throw new IllegalArgumentException("capacity must be positive");
+        }
+        this.slots = new Object[capacity];
+    }
+
+    public boolean add(E value) {
+        if (size == slots.length) {
+            return false;
+        }
+        slots[(head + size) % slots.length] = value;
+        size++;
+        return true;
+    }
+
+    public E removeFirst() {
+        if (size == 0) {
+            throw new NoSuchElementException("ring buffer is empty");
+        }
+        E value = elementAt(0);
+        slots[head] = null;
+        head = (head + 1) % slots.length;
+        size--;
+        return value;
+    }
+
+    public E get(int index) {
+        if (index < 0 || index >= size) {
+            throw new IndexOutOfBoundsException("index " + index + " for size " + size);
+        }
+        return elementAt(index);
+    }
+
+    private E elementAt(int logicalIndex) {
+        @SuppressWarnings("unchecked")
+        E value = (E) slots[(head + logicalIndex) % slots.length];
+        return value;
+    }
+
+    public int size() { return size; }
+    public int capacity() { return slots.length; }
+    public boolean isEmpty() { return size == 0; }
+    public boolean isFull() { return size == slots.length; }
+
+    public void clear() {
+        for (int i = 0; i < slots.length; i++) {
+            slots[i] = null;
+        }
+        head = 0;
+        size = 0;
+    }
+
+    public Object[] toArray() {
+        Object[] copy = new Object[size];
+        for (int i = 0; i < size; i++) {
+            copy[i] = elementAt(i);
+        }
+        return copy;
+    }
+
+    @Override
+    public Iterator<E> iterator() {
+        return new Iterator<E>() {
+            private int nextIndex = 0;
+
+            @Override
+            public boolean hasNext() {
+                return nextIndex < size;
+            }
+
+            @Override
+            public E next() {
+                if (!hasNext()) {
+                    throw new NoSuchElementException();
+                }
+                return elementAt(nextIndex++);
+            }
+
+            @Override
+            public void remove() {
+                throw new UnsupportedOperationException("remove through iterator");
+            }
+        };
+    }
+
+    @Override
+    public void forEach(Consumer<? super E> action) {
+        for (int i = 0; i < size; i++) {
+            action.accept(elementAt(i));
+        }
+    }
+
+    public Stream<E> stream() {
+        return StreamSupport.stream(spliterator(), false);
+    }
+
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder("RingBuffer[");
+        for (int i = 0; i < size; i++) {
+            if (i > 0) {
+                sb.append(", ");
+            }
+            sb.append(elementAt(i));
+        }
+        sb.append("]");
+        return sb.toString();
+    }
+}

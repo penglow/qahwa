@@ -1,0 +1,162 @@
+main: Main
+== Main.java
+public class Main {
+    public static void main(String[] args) {
+        Inventory shelf = new Inventory();
+        shelf.addItem("BOLT-6", "hex bolt", 40, 10);
+        shelf.addItem("NUT-6", "hex nut", 30, 12);
+        shelf.addItem("WASHER", "flat washer", 15, 20);
+
+        System.out.println("opening shelf: " + shelf.shelfLine());
+
+        try {
+            shelf.take("BOLT-6", 12);
+            System.out.println("picked 12 x BOLT-6, left " + shelf.quantity("BOLT-6"));
+        } catch (StockException ex) {
+            System.out.println("[caught] " + ex.getMessage());
+        }
+
+        try {
+            shelf.take("GEAR-9", 2);
+        } catch (StockException ex) {
+            System.out.println("[caught] " + ex.getMessage()
+                    + " (short by " + ex.getShortfall() + ")");
+        }
+
+        try {
+            shelf.take("WASHER", 16);
+        } catch (StockException ex) {
+            System.out.println("[caught] " + ex.getMessage());
+        }
+
+        shelf.receive("NUT-6", 10);
+        shelf.receive("WASHER", 12);
+        System.out.println("after delivery: " + shelf.shelfLine());
+
+        // rush order for the big assembly job
+        int boltsNeeded = 35;
+        shelf.take("BOLT-6", boltsNeeded);
+        System.out.println("rush order packed, BOLT-6 left " + shelf.quantity("BOLT-6"));
+
+        System.out.println("low stock: " + shelf.lowStock());
+        System.out.println("total units on shelf: " + shelf.totalUnits());
+    }
+}
+== Inventory.java
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Stock keeping for a small hardware shelf. Taking more than is on hand, or
+ * taking an item that was never stocked, raises StockException.
+ */
+public class Inventory {
+    private static class Item {
+        final String sku;
+        final String name;
+        int quantity;
+        final int reorderLevel;
+
+        Item(String sku, String name, int quantity, int reorderLevel) {
+            this.sku = sku;
+            this.name = name;
+            this.quantity = quantity;
+            this.reorderLevel = reorderLevel;
+        }
+    }
+
+    private final Map<String, Item> items = new LinkedHashMap<>();
+
+    public void addItem(String sku, String name, int quantity, int reorderLevel) {
+        if (items.containsKey(sku)) {
+            throw new IllegalArgumentException("duplicate sku " + sku);
+        }
+        items.put(sku, new Item(sku, name, quantity, reorderLevel));
+    }
+
+    public boolean receive(String sku, int quantity) {
+        Item item = items.get(sku);
+        if (item == null || quantity <= 0) {
+            return false;
+        }
+        item.quantity += quantity;
+        return true;
+    }
+
+    public void take(String sku, int quantity) {
+        Item item = items.get(sku);
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("quantity must be positive");
+        }
+        int available = (item == null) ? 0 : item.quantity;
+        if (item == null || quantity > available) {
+            throw new StockException(sku, quantity, available);
+        }
+        item.quantity -= quantity;
+    }
+
+    public int quantity(String sku) {
+        Item item = items.get(sku);
+        return (item == null) ? 0 : item.quantity;
+    }
+
+    public List<String> lowStock() {
+        List<String> result = new ArrayList<>();
+        for (Item item : items.values()) {
+            if (item.quantity <= item.reorderLevel) {
+                result.add(item.sku + " (" + item.quantity + " left, reorder at " + item.reorderLevel + ")");
+            }
+        }
+        return result;
+    }
+
+    public int totalUnits() {
+        int sum = 0;
+        for (Item item : items.values()) {
+            sum += item.quantity;
+        }
+        return sum;
+    }
+
+    public String shelfLine() {
+        StringBuilder sb = new StringBuilder();
+        for (Item item : items.values()) {
+            if (sb.length() > 0) {
+                sb.append(", ");
+            }
+            sb.append(item.sku).append('=').append(item.quantity);
+        }
+        return sb.toString();
+    }
+}
+== StockException.java
+public class StockException extends RuntimeException {
+    private final String sku;
+    private final int requested;
+    private final int available;
+
+    public StockException(String sku, int requested, int available) {
+        super("cannot take " + requested + " x " + sku + ": only " + available + " available");
+        this.sku = sku;
+        this.requested = requested;
+        this.available = available;
+    }
+
+    public String getSku() {
+        return sku;
+    }
+
+    public int getRequested() {
+        return requested;
+    }
+
+    public int getAvailable() {
+        return available;
+    }
+
+    public int getShortfall() {
+        return requested - available;
+    }
+}

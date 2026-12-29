@@ -1,0 +1,38 @@
+javac: ok
+exit: 0
+stdout: 1069 bytes
+day 1: healthy=157 sick=3 recovered=0
+day 2: healthy=155 sick=5 recovered=0
+day 3: healthy=147 sick=13 recovered=0
+day 4: healthy=135 sick=25 recovered=0
+day 5: healthy=119 sick=38 recovered=3
+day 6: healthy=101 sick=54 recovered=5
+day 7: healthy=83 sick=64 recovered=13
+day 8: healthy=67 sick=68 recovered=25
+day 9: healthy=53 sick=66 recovered=41
+day 10: healthy=42 sick=59 recovered=59
+day 11: healthy=31 sick=52 recovered=77
+day 12: healthy=21 sick=46 recovered=93
+day 13: healthy=13 sick=40 recovered=107
+day 14: healthy=7 sick=35 recovered=118
+day 15: healthy=3 sick=28 recovered=129
+day 16: healthy=1 sick=20 recovered=139
+day 17: healthy=0 sick=13 recovered=147
+day 18: healthy=0 sick=7 recovered=153
+day 19: healthy=0 sick=3 recovered=157
+day 20: healthy=0 sick=1 recovered=159
+day 21: healthy=0 sick=0 recovered=160
+outbreak over after 20 days
+
+final map (. healthy, i sick, R recovered):
+RRRRRRRRRRRRRRRR
+RRRRRRRRRRRRRRRR
+RRRRRRRRRRRRRRRR
+RRRRRRRRRRRRRRRR
+RRRRRRRRRRRRRRRR
+RRRRRRRRRRRRRRRR
+RRRRRRRRRRRRRRRR
+RRRRRRRRRRRRRRRR
+RRRRRRRRRRRRRRRR
+RRRRRRRRRRRRRRRR
+stderr: 0 bytes

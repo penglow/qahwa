@@ -1,0 +1,162 @@
+main: CsvReport
+== CsvReport.java
+// needs enums/records
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+public class CsvReport {
+
+    record Sale(String region, String product, int units, long unitCents) {
+        long revenueCents() {
+            return (long) units * unitCents;
+        }
+    }
+
+    public static void main(String[] args) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        List<Sale> sales = new ArrayList<>();
+        String header = null;
+        int skipped = 0;
+        int lineNumber = 0;
+        String line;
+        while ((line = reader.readLine()) != null) {
+            lineNumber++;
+            if (line.trim().isEmpty()) {
+                continue;
+            }
+            if (header == null) {
+                header = line.trim();
+                continue;
+            }
+            List<String> fields = parseCsvLine(line);
+            if (fields.size() != 4) {
+                skipped++;
+                System.out.println("skipping malformed line " + lineNumber
+                        + " (" + fields.size() + " field(s))");
+                continue;
+            }
+            try {
+                String region = fields.get(0).trim();
+                String product = fields.get(1).trim();
+                int units = Integer.parseInt(fields.get(2).trim());
+                long price = parseCents(fields.get(3).trim());
+                sales.add(new Sale(region, product, units, price));
+            } catch (NumberFormatException ex) {
+                skipped++;
+                System.out.println("skipping line " + lineNumber + ": " + ex.getMessage());
+            }
+        }
+        reader.close();
+
+        System.out.println("header: " + (header == null ? "(missing)" : header));
+        System.out.println("valid rows: " + sales.size() + ", skipped: " + skipped);
+        System.out.println();
+
+        Map<String, Long> revenueByRegion = sales.stream()
+                .collect(Collectors.groupingBy(Sale::region, TreeMap::new,
+                        Collectors.summingLong(Sale::revenueCents)));
+        Map<String, Long> unitsByRegion = sales.stream()
+                .collect(Collectors.groupingBy(Sale::region, TreeMap::new,
+                        Collectors.summingLong(Sale::units)));
+        long grandTotal = sales.stream().mapToLong(Sale::revenueCents).sum();
+        long grandUnits = sales.stream().mapToLong(Sale::units).sum();
+
+        System.out.println("revenue by region:");
+        System.out.printf(Locale.ROOT, "  %-10s %8s %12s %8s%n",
+                "region", "units", "revenue", "share");
+        for (Map.Entry<String, Long> entry : revenueByRegion.entrySet()) {
+            String region = entry.getKey();
+            long revenue = entry.getValue();
+            long share = grandTotal == 0 ? 0 : revenue * 100 / grandTotal;
+            System.out.printf(Locale.ROOT, "  %-10s %8d %12s %7d%%%n",
+                    region, unitsByRegion.get(region), money(revenue), share);
+        }
+        System.out.printf(Locale.ROOT, "  %-10s %8d %12s %7d%%%n",
+                "TOTAL", grandUnits, money(grandTotal), grandTotal == 0 ? 0 : 100);
+
+        System.out.println();
+        System.out.println("product lines by revenue:");
+        List<Sale> ranked = new ArrayList<>(sales);
+        ranked.sort((a, b) -> {
+            int byRevenue = Long.compare(b.revenueCents(), a.revenueCents());
+            if (byRevenue != 0) {
+                return byRevenue;
+            }
+            return a.product().compareTo(b.product());
+        });
+        int rank = 1;
+        for (Sale sale : ranked) {
+            System.out.printf(Locale.ROOT, "  %d. %-22s %-7s %3d x %7s = %10s%n",
+                    rank++, sale.product(), sale.region(), sale.units(),
+                    money(sale.unitCents()), money(sale.revenueCents()));
+        }
+    }
+
+    static List<String> parseCsvLine(String line) {
+        List<String> fields = new ArrayList<>();
+        StringBuilder field = new StringBuilder();
+        boolean inQuotes = false;
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (inQuotes) {
+                if (c == '"') {
+                    if (i + 1 < line.length() && line.charAt(i + 1) == '"') {
+                        field.append('"');
+                        i++;
+                    } else {
+                        inQuotes = false;
+                    }
+                } else {
+                    field.append(c);
+                }
+            } else if (c == '"') {
+                inQuotes = true;
+            } else if (c == ',') {
+                fields.add(field.toString());
+                field.setLength(0);
+            } else {
+                field.append(c);
+            }
+        }
+        fields.add(field.toString());
+        return fields;
+    }
+
+    static long parseCents(String text) {
+        int dot = text.indexOf('.');
+        if (dot < 0) {
+            return Long.parseLong(text) * 100;
+        }
+        String whole = text.substring(0, dot);
+        String fraction = text.substring(dot + 1);
+        if (fraction.length() == 1) {
+            fraction = fraction + "0";
+        } else if (fraction.length() > 2) {
+            fraction = fraction.substring(0, 2);
+        }
+        return Long.parseLong(whole) * 100 + Long.parseLong(fraction);
+    }
+
+    static String money(long cents) {
+        long whole = cents / 100;
+        long rest = Math.abs(cents % 100);
+        return "$" + whole + "." + String.format(Locale.ROOT, "%02d", rest);
+    }
+}
+== input
+region,product,units,unit_price
+North,"green tea",12,4.50
+South,ceramic mug,3,12.00
+North,"mug, large",2,15.25
+East,filter papers,40,1.25
+South,"sampler ""deluxe""",7,6.40
+West,coffee beans,5,18.90
+East,green tea,9,4.50
+Broken,row,only

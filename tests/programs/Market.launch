@@ -1,0 +1,148 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Random;
+import java.util.stream.Collectors;
+
+/**
+ * A toy continuous double auction. Every round each trader may send one
+ * limit order around a fair value of 100; best bid meets best ask.
+ */
+public class Main {
+    static final int FAIR = 100;
+    static final int ROUNDS = 26;
+
+    static class Order {
+        final Trader trader;
+        final boolean buy;
+        final int price;
+        int quantity;
+
+        Order(Trader trader, boolean buy, int price, int quantity) {
+            this.trader = trader;
+            this.buy = buy;
+            this.price = price;
+            this.quantity = quantity;
+        }
+    }
+
+    public static void main(String[] args) {
+        String[] names = {"Ansa", "Boro", "Cira", "Daro", "Elin", "Fenn"};
+        List<Trader> traders = new ArrayList<>();
+        for (String name : names) {
+            traders.add(new Trader(name, 20, 2000));
+        }
+
+        Random random = new Random(1107L);
+        int lastPrice = FAIR;
+        int totalVolume = 0;
+
+        for (int round = 1; round <= ROUNDS; round++) {
+            List<Order> buys = new ArrayList<>();
+            List<Order> sells = new ArrayList<>();
+
+            for (Trader t : traders) {
+                if (random.nextDouble() > 0.72) {
+                    continue;
+                }
+                boolean wantsToBuy = random.nextBoolean();
+                int quantity = 1 + random.nextInt(4);
+                if (wantsToBuy) {
+                    int limit = FAIR - 3 + random.nextInt(8);
+                    int affordable = t.getCash() / limit;
+                    quantity = Math.min(quantity, affordable);
+                    if (quantity > 0) {
+                        buys.add(new Order(t, true, limit, quantity));
+                    }
+                } else {
+                    int limit = FAIR - 5 + random.nextInt(8);
+                    quantity = Math.min(quantity, t.getShares());
+                    if (quantity > 0) {
+                        sells.add(new Order(t, false, limit, quantity));
+                    }
+                }
+            }
+
+            buys.sort(Comparator.comparingInt((Order o) -> o.price).reversed()
+                    .thenComparing(o -> o.trader.getName()));
+            sells.sort(Comparator.comparingInt((Order o) -> o.price)
+                    .thenComparing(o -> o.trader.getName()));
+
+            int roundVolume = 0;
+            int bi = 0;
+            int si = 0;
+            while (bi < buys.size() && si < sells.size()) {
+                Order bid = buys.get(bi);
+                Order ask = sells.get(si);
+                if (bid.price < ask.price) {
+                    break;
+                }
+                int traded = Math.min(bid.quantity, ask.quantity);
+                int tradePrice = ask.price;
+                bid.trader.buy(traded, tradePrice);
+                ask.trader.sell(traded, tradePrice);
+                bid.quantity -= traded;
+                ask.quantity -= traded;
+                roundVolume += traded;
+                lastPrice = tradePrice;
+                System.out.printf("round %02d: %s buys %d from %s at %d%n",
+                        round, bid.trader.getName(), traded, ask.trader.getName(), tradePrice);
+                if (bid.quantity == 0) {
+                    bi++;
+                }
+                if (ask.quantity == 0) {
+                    si++;
+                }
+            }
+
+            totalVolume += roundVolume;
+            String book = "bids " + buys.stream().filter(o -> o.quantity > 0)
+                    .map(o -> o.price + "x" + o.quantity).collect(Collectors.joining(","));
+            String offers = "asks " + sells.stream().filter(o -> o.quantity > 0)
+                    .map(o -> o.price + "x" + o.quantity).collect(Collectors.joining(","));
+            System.out.printf("  round %02d summary: volume=%d last=%d | %s | %s%n",
+                    round, roundVolume, lastPrice, book, offers);
+        }
+
+        System.out.println();
+        System.out.println("total volume: " + totalVolume + " shares, final price: " + lastPrice);
+        System.out.printf("%-6s %8s %8s %10s%n", "name", "shares", "cash", "wealth");
+        int finalMark = lastPrice;
+        for (Trader t : traders) {
+            System.out.printf("%-6s %8d %8d %10d%n",
+                    t.getName(), t.getShares(), t.getCash(), t.wealth(finalMark));
+        }
+        int totalCash = traders.stream().mapToInt(Trader::getCash).sum();
+        int totalShares = traders.stream().mapToInt(Trader::getShares).sum();
+        System.out.println("cash in system: " + totalCash + ", shares in system: " + totalShares);
+    }
+}
+== Trader.java
+public class Trader {
+    private final String name;
+    private int shares;
+    private int cash;
+
+    public Trader(String name, int shares, int cash) {
+        this.name = name;
+        this.shares = shares;
+        this.cash = cash;
+    }
+
+    public String getName() { return name; }
+    public int getShares() { return shares; }
+    public int getCash() { return cash; }
+    public int wealth(int markPrice) { return cash + shares * markPrice; }
+
+    public void buy(int quantity, int price) {
+        shares += quantity;
+        cash -= quantity * price;
+    }
+
+    public void sell(int quantity, int price) {
+        shares -= quantity;
+        cash += quantity * price;
+    }
+}

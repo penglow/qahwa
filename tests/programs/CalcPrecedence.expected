@@ -1,0 +1,20 @@
+javac: ok
+exit: 1
+stdout: 144 bytes
+2 + 3 * 4 = 14.0000
+(2 + 3) * 4 = 20.0000
+10 - 4 / 2 + 7 = 15.0000
+2 * (3 + (4 - 1) * 2) = 18.0000
+-5 + 8 / 3 = -2.3333
+1.5 * 2 + 0.25 = 3.2500
+stderr: 614 bytes
+Exception in thread "main" java.lang.IndexOutOfBoundsException: Index 2 out of bounds for length 2
+	at java.base/jdk.internal.util.Preconditions.outOfBounds(Preconditions.java:100)
+	at java.base/jdk.internal.util.Preconditions.outOfBoundsCheckIndex(Preconditions.java:106)
+	at java.base/jdk.internal.util.Preconditions.checkIndex(Preconditions.java:302)
+	at java.base/java.util.Objects.checkIndex(Objects.java:365)
+	at java.base/java.util.ArrayList.get(ArrayList.java:428)
+	at Parser.parseFactor(Calc.java:92)
+	at Parser.parseTerm(Calc.java:75)
+	at Parser.parseExpression(Calc.java:63)
+	at Calc.main(Calc.java:19)

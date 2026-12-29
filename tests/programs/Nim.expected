@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 325 bytes
+Nim with heaps 3, 5 and 7. Take the last stone to win.
+Heaps:  1=3  2=5  3=7  (total 15)
+Your move (heap 1-3, count): You take 3 from heap 1.
+Heaps:  1=0  2=5  3=7  (total 12)
+Computer takes 7 from heap 3.
+Heaps:  1=0  2=5  3=0  (total 5)
+Your move (heap 1-3, count): You take 5 from heap 2.
+You took the last stone and win!
+stderr: 0 bytes

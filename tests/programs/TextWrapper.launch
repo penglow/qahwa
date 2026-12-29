@@ -1,0 +1,149 @@
+main: WrapText
+== WrapText.java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.List;
+
+public class WrapText {
+    public static void main(String[] args) throws IOException {
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
+        String first = in.readLine();
+        if (first == null) {
+            return;
+        }
+        int width = Integer.parseInt(first.trim());
+        if (width < 12) {
+            System.out.println("width must be at least 12");
+            return;
+        }
+
+        List<String> paragraphs = new ArrayList<>();
+        StringBuilder block = new StringBuilder();
+        String line;
+        while ((line = in.readLine()) != null) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty()) {
+                if (block.length() > 0) {
+                    paragraphs.add(block.toString());
+                    block.setLength(0);
+                }
+            } else {
+                if (block.length() > 0) {
+                    block.append(' ');
+                }
+                block.append(trimmed);
+            }
+        }
+        if (block.length() > 0) {
+            paragraphs.add(block.toString());
+        }
+        in.close();
+
+        String rule = "+" + "-".repeat(width + 2) + "+";
+        int paragraphNumber = 1;
+        for (String paragraph : paragraphs) {
+            List<String> rows = wrap(splitWords(paragraph), width);
+            System.out.println("paragraph " + paragraphNumber++
+                    + " (" + rows.size() + " lines, ragged right)");
+            System.out.println(rule);
+            for (String row : rows) {
+                System.out.println("| " + padRight(row, width) + " |");
+            }
+            System.out.println(rule);
+
+            System.out.println("justified:");
+            for (int i = 0; i < rows.size(); i++) {
+                String shown = (i == rows.size() - 1)
+                        ? rows.get(i)
+                        : justify(rows.get(i), width);
+                System.out.println("| " + padRight(shown, width) + " |");
+            }
+            System.out.println(rule);
+            System.out.println();
+        }
+        System.out.println("wrapped " + paragraphs.size()
+                + " paragraph(s) at width " + width);
+    }
+
+    static List<String> splitWords(String text) {
+        List<String> words = new ArrayList<>();
+        StringBuilder token = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (Character.isWhitespace(c)) {
+                if (token.length() > 0) {
+                    words.add(token.toString());
+                    token.setLength(0);
+                }
+            } else {
+                token.append(c);
+            }
+        }
+        if (token.length() > 0) {
+            words.add(token.toString());
+        }
+        return words;
+    }
+
+    static List<String> wrap(List<String> words, int width) {
+        List<String> rows = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        for (String word : words) {
+            if (current.length() == 0) {
+                current.append(word);
+            } else if (current.length() + 1 + word.length() <= width) {
+                current.append(' ').append(word);
+            } else {
+                rows.add(current.toString());
+                current.setLength(0);
+                current.append(word);
+            }
+        }
+        if (current.length() > 0) {
+            rows.add(current.toString());
+        }
+        return rows;
+    }
+
+    static String justify(String row, int width) {
+        List<String> words = splitWords(row);
+        if (words.size() <= 1) {
+            return row;
+        }
+        int letters = 0;
+        for (String word : words) {
+            letters += word.length();
+        }
+        int gaps = words.size() - 1;
+        int spaces = width - letters;
+        int base = spaces / gaps;
+        int extra = spaces % gaps;
+
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < words.size(); i++) {
+            if (i > 0) {
+                int count = base + (i <= extra ? 1 : 0);
+                sb.append(" ".repeat(count));
+            }
+            sb.append(words.get(i));
+        }
+        return sb.toString();
+    }
+
+    static String padRight(String text, int width) {
+        if (text.length() >= width) {
+            return text;
+        }
+        return text + " ".repeat(width - text.length());
+    }
+}
+== input
+34
+The old harbor keeper counted every boat that crossed the
+bay before noon, and he wrote each name in a small blue
+notebook with a pencil stub.
+
+When the fog rolled in, the counting stopped and the
+lanterns were lit along the pier.

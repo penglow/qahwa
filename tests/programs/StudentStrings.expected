@@ -1,0 +1,33 @@
+javac: ok
+exit: 0
+stdout: 835 bytes
+reverse
+  stream      -> maerts
+  hello world -> dlrow olleh
+  (empty)     -> []
+
+PASS  reverse("stream") == "maerts"
+PASS  reverse("hello world") == "dlrow olleh"
+PASS  reverse("") == ""
+PASS  reverse("a") == "a"
+PASS  reverse("ab") == "ba"
+PASS  isPalindrome("racecar")
+PASS  isPalindrome("Racecar")
+PASS  isPalindrome("never odd or even")
+PASS  isPalindrome("hello") == false
+PASS  isPalindrome("")
+PASS  isPalindrome("ab") == false
+PASS  countVowels("banana") == 3
+PASS  countVowels("AEIOU") == 5
+PASS  countVowels("rhythm") == 0
+PASS  countVowels("") == 0
+PASS  capitalizeWords("hello java world")
+PASS  capitalizeWords("a b c")
+PASS  capitalizeWords("")
+PASS  repeat("ab", 3) == "ababab"
+PASS  repeat("x", 0) == ""
+PASS  repeat("-", 5) == "-----"
+
+capitalizeWords: The Quick Brown Fox Jumps Over The Lazy Dog
+Passed 21, failed 0
+stderr: 0 bytes

@@ -1,0 +1,169 @@
+main: LogSummary
+== LogSummary.java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+public class LogSummary {
+
+    public static void main(String[] args) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        List<String> lines = new ArrayList<>();
+        String line;
+        while ((line = reader.readLine()) != null) {
+            if (!line.trim().isEmpty()) {
+                lines.add(line.trim());
+            }
+        }
+        reader.close();
+
+        System.out.println("log lines read: " + lines.size());
+        System.out.println();
+        System.out.println("entries per level:");
+        printLevelCounts(lines);
+
+        System.out.println();
+        System.out.println("hourly activity:");
+        printHourlyActivity(lines);
+
+        System.out.println();
+        System.out.println("error messages:");
+        List<String> errors = collectMessages(lines, "ERROR");
+        if (errors.isEmpty()) {
+            System.out.println("  (none)");
+        } else {
+            for (String message : errors) {
+                System.out.println("  - " + message);
+            }
+        }
+
+        System.out.println();
+        String longest = lines.stream()
+                .max((a, b) -> Integer.compare(a.length(), b.length()))
+                .orElse("");
+        System.out.println("longest line length: " + longest.length());
+        System.out.println("lines mentioning 'timeout': " + lines.stream()
+                .filter(l -> l.toLowerCase(Locale.ROOT).contains("timeout"))
+                .count());
+    }
+
+    static String levelOf(String line) {
+        if (line.length() < 20 || line.charAt(4) != '-' || line.charAt(7) != '-') {
+            return null;
+        }
+        String[] parts = line.split(" ", 4);
+        if (parts.length < 3) {
+            return null;
+        }
+        String level = parts[2];
+        if (level.equals("INFO") || level.equals("WARN")
+                || level.equals("ERROR") || level.equals("DEBUG")) {
+            return level;
+        }
+        return "OTHER";
+    }
+
+    static String messageOf(String line) {
+        String[] parts = line.split(" ", 4);
+        return parts.length == 4 ? parts[3] : "";
+    }
+
+    static void printLevelCounts(List<String> lines) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (String level : List.of("INFO", "WARN", "ERROR", "DEBUG", "OTHER")) {
+            counts.put(level, 0);
+        }
+        for (String line : lines) {
+            String level = levelOf(line);
+            if (level != null) {
+                counts.merge(level, 1, Integer::sum);
+            }
+        }
+
+        int total = 0;
+        counts.forEach((level, count) -> {
+            if (count > 0) {
+                System.out.printf(Locale.ROOT, "  %-5s %4d%n", level, count);
+            }
+            total += count;
+        });
+        System.out.println("  classified: " + total);
+    }
+
+    static void printHourlyActivity(List<String> lines) {
+        int[] hours = new int[24];
+        int unreadable = 0;
+        for (String line : lines) {
+            String[] parts = line.split(" ", 4);
+            if (parts.length < 2 || parts[1].length() < 2) {
+                unreadable++;
+                continue;
+            }
+            try {
+                int hour = Integer.parseInt(parts[1].substring(0, 2));
+                if (hour >= 0 && hour < 24) {
+                    hours[hour]++;
+                } else {
+                    unreadable++;
+                }
+            } catch (NumberFormatException ex) {
+                unreadable++;
+            }
+        }
+
+        int busiest = 0;
+        for (int h = 1; h < 24; h++) {
+            if (hours[h] > hours[busiest]) {
+                busiest = h;
+            }
+        }
+        for (int h = 0; h < 24; h++) {
+            if (hours[h] > 0) {
+                System.out.printf(Locale.ROOT, "  %02d:00 %s (%d)%n",
+                        h, "#".repeat(hours[h]), hours[h]);
+            }
+        }
+        System.out.printf(Locale.ROOT, "  busiest hour: %02d:00%n", busiest);
+        System.out.println("  unreadable timestamps: " + unreadable);
+    }
+
+    static List<String> collectMessages(List<String> lines, String level) {
+        List<String> messages = new ArrayList<>();
+        for (String line : lines) {
+            if (level.equals(levelOf(line))) {
+                String message = messageOf(line);
+                if (!message.isEmpty()) {
+                    messages.add(message);
+                }
+            }
+        }
+        return messages;
+    }
+}
+== input
+2026-03-01 08:02:11 INFO auth login accepted for session 1042
+2026-03-01 08:05:47 INFO auth login accepted for session 1043
+2026-03-01 08:11:03 DEBUG cache lookup key=profile:1042
+2026-03-01 08:12:30 INFO orders order 55120 created
+2026-03-01 08:14:09 WARN orders slow query on orders took 840ms
+2026-03-01 09:01:22 INFO orders order 55121 created
+2026-03-01 09:03:16 ERROR orders payment timeout for order 55121
+2026-03-01 09:07:58 INFO auth login accepted for session 1044
+2026-03-01 09:15:42 DEBUG cache lookup key=profile:1044
+2026-03-01 09:21:05 INFO orders order 55122 created
+2026-03-01 09:44:51 WARN auth failed login attempt for user 8812
+2026-03-01 09:52:10 INFO orders order 55122 shipped
+2026-03-01 10:00:01 INFO auth login accepted for session 1045
+2026-03-01 10:04:33 INFO orders order 55123 created
+2026-03-01 10:06:27 ERROR orders payment timeout for order 55123
+2026-03-01 10:18:14 WARN orders slow query on orders took 910ms
+2026-03-01 10:20:00 INFO orders order 55123 retried
+2026-03-01 10:22:45 ERROR payments gateway rejected card for order 55123
+2026-03-01 10:31:09 DEBUG cache eviction key=profile:1040
+2026-03-01 10:41:37 INFO orders order 55124 created
+2026-03-01 10:55:12 INFO auth logout session 1042 closed

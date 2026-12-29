@@ -1,0 +1,37 @@
+javac: ok
+exit: 0
+stdout: 1059 bytes
+start: IDLE, stock 2
+select -> insert coins first
+select -> insert 15 more cents
+select -> vend snack + change 10
+state IDLE, credit 0, stock 1
+cancel refunded 10, state IDLE
+select -> vend snack + change 10
+state SOLD_OUT, stock 0
+select -> sold out
+after restock: IDLE, stock 3
+select -> vend snack + change 5
+final: IDLE, credit 0, stock 2
+
+transition log:
+  1. IDLE: select ignored, no credit
+  2. IDLE --insert 25--> CREDIT
+  3. CREDIT: accepted 25, credit now 50
+  4. CREDIT: accepted 25, credit now 75
+  5. CREDIT --vend, change 10--> IDLE
+  6. IDLE --insert 10--> CREDIT
+  7. CREDIT --cancel, refund 10--> IDLE
+  8. IDLE --insert 25--> CREDIT
+  9. CREDIT: accepted 25, credit now 50
+  10. CREDIT: accepted 25, credit now 75
+  11. CREDIT --vend, change 10--> SOLD_OUT
+  12. SOLD_OUT: coin of 10 pushed back out
+  13. SOLD_OUT: restocked 3, stock now 3
+  14. SOLD_OUT --restock--> IDLE
+  15. IDLE --insert 50--> CREDIT
+  16. CREDIT: accepted 20, credit now 70
+  17. CREDIT --vend, change 5--> IDLE
+snacks vended: 3
+coins returned (change + refunds): 35
+stderr: 0 bytes

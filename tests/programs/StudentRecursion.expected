@@ -1,0 +1,54 @@
+javac: ok
+exit: 0
+stdout: 843 bytes
+Factorials
+  0! = 1
+  1! = 1
+  2! = 2
+  3! = 6
+  4! = 24
+  5! = 120
+  6! = 720
+  7! = 5040
+  8! = 40320
+
+Fibonacci
+  0 1 1 2 3 5 8 13 21 34 55 89 144
+
+Powers of 2
+  2^0 = 1
+  2^2 = 4
+  2^4 = 16
+  2^6 = 64
+  2^8 = 256
+  2^10 = 1024
+  2^12 = 4096
+
+Checks
+PASS  factorial(0) = 1
+PASS  factorial(1) = 1
+PASS  factorial(5) = 120
+PASS  factorial(10) = 3628800
+PASS  factorial(12) = 479001600
+PASS  fib(0) = 0
+PASS  fib(1) = 1
+PASS  fib(2) = 1
+PASS  fib(7) = 13
+PASS  fib(10) = 55
+PASS  fib(15) = 610
+PASS  power(2, 0) = 1
+PASS  power(2, 10) = 1024
+PASS  power(3, 4) = 81
+PASS  power(5, 3) = 125
+PASS  power(1, 100) = 1
+PASS  digitSum(0) = 0
+PASS  digitSum(7) = 7
+PASS  digitSum(1234) = 10
+PASS  digitSum(99999) = 45
+PASS  reverse("stream") = "maerts"
+PASS  reverse("a") = "a"
+PASS  reverse("") = ""
+PASS  reverse("ab cd") = "dc ba"
+
+Passed 24 of 24
+stderr: 0 bytes
