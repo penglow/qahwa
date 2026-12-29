@@ -1857,6 +1857,9 @@ impl P<'_> {
         match self.k {
             IDENT => match self.peek(1) {
                 LPAREN => {
+                    if self.word(W_YIELD) {
+                        return self.fail(E::InvalidYield);
+                    }
                     self.bump();
                     self.args();
                     self.node(Call, t, m);
