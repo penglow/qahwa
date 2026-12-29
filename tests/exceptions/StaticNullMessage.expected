@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 1397 bytes
+java.lang.ExceptionInInitializerError / java.lang.NullPointerException: given
+java.lang.NoClassDefFoundError: Could not initialize class StaticNullMessage$Given / java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException: given [in thread "main"]
+java.lang.ExceptionInInitializerError / java.lang.NullPointerException: lazy
+java.lang.NoClassDefFoundError: Could not initialize class StaticNullMessage$Lazy / java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException: lazy [in thread "main"]
+java.lang.ExceptionInInitializerError / java.lang.NullPointerException
+java.lang.NoClassDefFoundError: Could not initialize class StaticNullMessage$Bare / java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "main"]
+java.lang.ExceptionInInitializerError / java.lang.NullPointerException: thrown
+java.lang.NoClassDefFoundError: Could not initialize class StaticNullMessage$Thrown / java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException: thrown [in thread "main"]
+java.lang.ExceptionInInitializerError / java.lang.NullPointerException: Cannot invoke "String.length()" because "StaticNullMessage$Written.s" is null
+java.lang.NoClassDefFoundError: Could not initialize class StaticNullMessage$Written / java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "main"]
+stderr: 0 bytes

@@ -1,0 +1,39 @@
+javac: ok
+exit: 0
+stdout: 2271 bytes
+both ! java.lang.IllegalArgumentException: in 2 [java.lang.IllegalStateException: close]
+ints ! java.lang.IllegalArgumentException: in 2 [java.lang.IllegalStateException: close]
+longs ! java.lang.IllegalArgumentException: in 2 [java.lang.IllegalStateException: close]
+doubles ! java.lang.IllegalArgumentException: in 2 [java.lang.IllegalStateException: close]
+only close ! java.lang.IllegalStateException: close 1 []
+closed 1
+closed 2
+only body ! java.lang.IllegalArgumentException: in 2 []
+two closes ! java.lang.IllegalArgumentException: in 2 [java.lang.IllegalStateException: a]
+same ! java.lang.IllegalArgumentException: Self-suppression not permitted []
+multi ! java.lang.IllegalArgumentException: in 2 []
+array ! java.lang.NullPointerException: Cannot read the array length because "this.array" is null []
+array filter ! java.lang.NullPointerException: Cannot read the array length because "array" is null []
+array empty ! java.lang.NullPointerException: Cannot read the array length because "this.array" is null []
+advance empty ! java.lang.NullPointerException []
+advance one ! java.lang.NullPointerException []
+advance steps ! java.lang.NullPointerException []
+each ! java.lang.NullPointerException []
+each one ! java.lang.NullPointerException []
+each list ! java.lang.NullPointerException []
+advance list ! java.lang.NullPointerException []
+clear ! java.lang.UnsupportedOperationException []
+clear set ! java.lang.UnsupportedOperationException []
+clear none 1
+remove ! java.lang.UnsupportedOperationException []
+add ! java.lang.UnsupportedOperationException []
+null bits ! java.lang.NullPointerException []
+null bit ! java.lang.NullPointerException: Cannot invoke "Object.getClass()" because "e" is null []
+no bits [IDENTITY_FINISH]
+null bits finish ! java.lang.NullPointerException []
+null bit finish ! java.lang.NullPointerException: Cannot invoke "Object.getClass()" because "e" is null []
+null box ! java.lang.NullPointerException []
+null map ! java.lang.NullPointerException: Cannot invoke "java.util.Map.merge(Object, Object, java.util.function.BiFunction)" because "map" is null []
+null group ! java.lang.NullPointerException: Cannot invoke "java.util.Map.computeIfAbsent(Object, java.util.function.Function)" because "m" is null []
+null box, empty null
+stderr: 0 bytes

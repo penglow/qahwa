@@ -60,7 +60,10 @@ public final class Collectors {
     }
     public static <T, C extends Collection<T>> Collector<T, ?, C> toCollection(Supplier<C> collectionFactory) {
         Supplier<Object> f = sup(collectionFactory);
-        return (Collector<T, ?, C>) (Collector) collect(() -> f.get(), (a, t) -> { ((Collection) a).add(t); }, (a, b) -> { ((Collection) a).addAll((Collection) b); return a; }, null);
+        return (Collector<T, ?, C>) (Collector) collect(() -> f.get(), (a, t) -> {
+            if (a == null) Fail.nothing(null);
+            ((Collection) a).add(t);
+        }, (a, b) -> { ((Collection) a).addAll((Collection) b); return a; }, null);
     }
     public static <T, K, U> Collector<T, ?, Map<K, U>> toMap(Function<? super T, ? extends K> km, Function<? super T, ? extends U> vm) {
         Function<Object, Object> keyMapper = fn(km), valueMapper = fn(vm);
@@ -86,7 +89,7 @@ public final class Collectors {
         Function<Object, Object> keyMapper = fn(km), valueMapper = fn(vm);
         Supplier<Object> maps = sup(mapFactory);
         BiFunction<Object, Object, Object> merge = (BiFunction<Object, Object, Object>) (Object) mergeFunction;
-        return (Collector<T, ?, M>) (Collector) collect(() -> maps.get(), (m, t) -> { ((Map) m).merge(keyMapper.apply(t), valueMapper.apply(t), merge); }, (a, b) -> {
+        return (Collector<T, ?, M>) (Collector) collect(() -> maps.get(), (map, t) -> { ((Map) map).merge(keyMapper.apply(t), valueMapper.apply(t), merge); }, (a, b) -> {
             for (Object o : ((Map) b).entrySet()) {
                 Map.Entry e = (Map.Entry) o;
                 ((Map) a).merge(e.getKey(), e.getValue(), merge);

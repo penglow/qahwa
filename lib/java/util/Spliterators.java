@@ -37,6 +37,7 @@ public final class Spliterators {
             }
         }
         public boolean tryAdvance(Consumer<? super T> action) {
+            if (action == null) Fail.nothing(null);
             ensure();
             if (!it.hasNext()) return false;
             action.accept((T) it.next());

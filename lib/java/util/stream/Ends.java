@@ -194,29 +194,30 @@ class Ends {
     static class ToArray extends End {
         final IntFunction<?> maker;
         final int known;
-        Object[] a;
+        Object[] array;
         int size;
 
         ToArray(IntFunction<?> maker, long known) {
             this.maker = maker;
             this.known = (int) known;
-            a = known < 0 ? new Object[16] : (Object[]) maker.apply(this.known);
+            array = known < 0 ? new Object[16] : (Object[]) maker.apply(this.known);
         }
         void begin(long n) {
-            if (known >= 0 && n != a.length) throw new IllegalStateException("Begin size " + n + " is not equal to fixed size " + a.length);
+            if (known >= 0 && n != array.length) throw new IllegalStateException("Begin size " + n + " is not equal to fixed size " + array.length);
         }
         public void accept(Object x) {
-            if (size == a.length) {
-                if (known >= 0) throw new IllegalStateException("Accept exceeded fixed size of " + a.length);
-                a = Copy.part(a, 0, size, size * 2);
+            if (size == array.length) {
+                if (known >= 0) throw new IllegalStateException("Accept exceeded fixed size of " + array.length);
+                array = Copy.part(array, 0, size, size * 2);
             }
-            a[size++] = x;
+            array[size++] = x;
         }
         Object[] all() {
-            if (known >= 0) return a;
-            Object[] b = (Object[]) maker.apply(size);
-            System.arraycopy(a, 0, b, 0, size);
-            return b;
+            if (known >= 0) return array;
+            Object[] all = (Object[]) maker.apply(size);
+            if (all == null) Fail.nothing("Cannot read the array length because \"array\" is null");
+            System.arraycopy(array, 0, all, 0, size);
+            return all;
         }
     }
     static class ToInts extends End {

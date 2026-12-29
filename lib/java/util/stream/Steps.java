@@ -178,9 +178,15 @@ class Steps {
             try {
                 p.use();
                 p.pass(down, shorts ? Pipe.SHORT : 0);
-            } finally {
-                p.close();
+            } catch (Throwable t) {
+                try {
+                    p.close();
+                } catch (Throwable u) {
+                    t.addSuppressed(u);
+                }
+                throw t;
             }
+            p.close();
         }
         public void accept(Object x) {
             send(o.apply(x));

@@ -14,7 +14,11 @@ final class CollectorImpl<T, A, R> implements Collector<T, A, R> {
         this.combiner = Objects.requireNonNull(combiner);
         this.finisher = finisher;
         int bits = finisher == null ? 4 : 0;
-        for (Characteristics c : more) bits |= c.bit;
+        if (more == null) Fail.nothing(null);
+        for (Characteristics c : more) {
+            if (c == null) Fail.nothing("Cannot invoke \"Object.getClass()\" because \"e\" is null");
+            bits |= c.bit;
+        }
         traits = new Traits(bits);
     }
     public Supplier<A> supplier() {
@@ -64,6 +68,13 @@ final class CollectorImpl<T, A, R> implements Collector<T, A, R> {
         }
         public boolean contains(Object o) {
             return o instanceof Characteristics && (((Characteristics) o).bit & bits) != 0;
+        }
+        public boolean remove(Object o) {
+            Fail.unsupported(null);
+            return false;
+        }
+        public void clear() {
+            if (bits != 0) Fail.unsupported(null);
         }
         public Iterator<Characteristics> iterator() {
             return Arrays.asList(all()).iterator();

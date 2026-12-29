@@ -60,11 +60,11 @@ public final class Objects {
         return o;
     }
     public static <T> T requireNonNull(T o, String m) {
-        if (o == null) Fail.nothing(m); //@246
+        if (o == null) throw new NullPointerException(m); //@246
         return o;
     }
     public static <T> T requireNonNull(T o, Supplier<String> m) {
-        if (o == null) Fail.nothing(m == null ? null : m.get()); //@340
+        if (o == null) throw new NullPointerException(m == null ? null : m.get()); //@340
         return o;
     }
     public static <T> T requireNonNullElse(T o, T defaultObj) {
