@@ -116,6 +116,14 @@ pub struct Emitter<'c, 'p, 'a> {
     pub creates: bool,
     /// How many places the JVM would use for the variables so far. Its messages name some by number.
     pub places: u32,
+    /// How many variables of patterns stay after the last statement.
+    stay: u32,
+    /// Is the next statement in the head of a loop?
+    head: bool,
+    /// Do the variables of the patterns here have their places already?
+    hosted: bool,
+    /// Has the program such variables at all?
+    patterned: bool,
     /// The ways out of the function by a failure, and the token whose line each reports.
     pub cold: Vec<(Cold, usize)>,
     pub regions: Regions,
@@ -184,6 +192,10 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         this: 0,
         creates: false,
         places: 0,
+        stay: 0,
+        head: false,
+        hosted: false,
+        patterned: false,
         cold: Vec::new(),
         regions: Regions::default(),
         left: NONE,
@@ -1123,6 +1135,13 @@ impl Emitter<'_, '_, '_> {
             self.stat(*n)
         }
     }
+    /// Statements in the head of a loop.
+    fn heads(&mut self, nodes: &[usize]) {
+        for n in nodes {
+            self.head = true;
+            self.stat(*n)
+        }
+    }
     pub fn children(&self, n: usize) -> Vec<usize> {
         let mut v = Vec::new();
         self.c.p.tree.children(n, &mut v);
@@ -1144,6 +1163,48 @@ impl Emitter<'_, '_, '_> {
             return;
         }
         self.mark = self.c.tok(n);
+        // `javac` declares the variables before such a statement, and else before the outermost operation with
+        // two or three parts.
+        let hosts = matches!(k, If | While | Do | For);
+        let head = core::mem::take(&mut self.head);
+        let own = if hosts { self.patterns(n) } else { (0, 0) };
+        let outer = core::mem::replace(&mut self.hosted, hosts || head);
+        let before = self.places;
+        self.places += own.0;
+        self.stay = 0;
+        self.one(n, k);
+        self.hosted = outer;
+        self.stay = if hosts || k == Label { self.stay + own.1 } else { 0 };
+        if k != LocalVar {
+            self.places = before + self.stay
+        }
+    }
+    /// How many variables the patterns of a statement or an expression have, without those in a statement in it,
+    /// and how many of them later statements can use. `javac` gives them their places before the statement.
+    fn patterns(&self, n: usize) -> (u32, u32) {
+        let (k, t) = (self.c.kind(n), &self.c.p.tree);
+        let (mut all, mut stay) = (0, 0);
+        if !self.patterned {
+            return (0, 0);
+        }
+        // The body of a loop with a head comes last.
+        let (mut x, end) = (if k == For { t.before(n - 1) + 1 } else { n + 1 }, n + 1 - t.size(n));
+        while x > end {
+            x -= 1;
+            match self.c.kind(x) {
+                TypePat if self.c.sym[x] != NONE => {
+                    all += 1;
+                    stay += (self.c.locals[self.c.sym[x] as usize].flags & KEPT != 0) as u32
+                }
+                LocalVar | ExprStmt | ForUpdate if k == For => {}
+                // The value of a `switch` is done with before the rest.
+                Lambda | Body | SwitchExpr | Block..=Yield if x != n => x = x + 1 - t.size(x),
+                _ => {}
+            }
+        }
+        (all, stay)
+    }
+    fn one(&mut self, n: usize, k: u8) {
         match k {
             Block => {
                 let depth = (self.scope.len(), self.places);
@@ -1198,7 +1259,7 @@ impl Emitter<'_, '_, '_> {
                 let kids = self.children(n);
                 let mark = kids.iter().position(|x| self.c.kind(*x) == LoopMark).unwrap_or(0);
                 if self.c.kind(kids[0]) != ForNone {
-                    self.stats(&kids[..mark])
+                    self.heads(&kids[..mark])
                 }
                 let end = self.open(BLOCK, EMPTY);
                 let top = self.open(LOOP, EMPTY);
@@ -1219,7 +1280,7 @@ impl Emitter<'_, '_, '_> {
                     self.end()
                 }
                 let update = self.children(kids[mark + 3]);
-                self.stats(&update);
+                self.heads(&update);
                 self.br(BR, top);
                 self.end();
                 self.end();
@@ -1325,9 +1386,12 @@ impl Emitter<'_, '_, '_> {
             }
         }
         // They have their places from the start: code that never runs may read one whose pattern is not written.
+        let before = self.places;
         for s in patterns {
+            self.patterned = true;
             self.new_local(s, self.c.locals[s].ty)
         }
+        self.places = before
     }
     /// The array variable whose length `n` is, or `NONE`.
     fn length_of(&self, n: usize) -> u32 {
@@ -1417,6 +1481,7 @@ impl Emitter<'_, '_, '_> {
     }
     fn if_stat(&mut self, n: usize) {
         let base = self.depth;
+        let mut stay = 0;
         let mut n = n;
         loop {
             self.mark = self.c.tok(n);
@@ -1451,13 +1516,19 @@ impl Emitter<'_, '_, '_> {
                     }
                 }
             }
+            stay += core::mem::take(&mut self.stay);
             let Some(other) = other else { break };
             if self.c.kind(other) != If {
                 self.stat(other);
+                stay += self.stay;
                 break;
             }
+            let own = self.patterns(other);
+            self.places += own.0;
+            stay += own.1;
             n = other;
         }
+        self.stay = stay;
         while self.depth > base {
             self.end()
         }
@@ -1819,9 +1890,21 @@ impl Emitter<'_, '_, '_> {
         }
         self.kept_value(n)
     }
+    /// Does `act`, which writes the expression `n`, while the variables of its patterns have their places.
+    fn host(&mut self, n: usize, act: impl FnOnce(&mut Self)) {
+        let before = self.places;
+        self.places += self.patterns(n).0;
+        self.hosted = true;
+        act(self);
+        self.hosted = false;
+        self.places = before
+    }
     /// The same before a cast to the type that its use needs.
     fn kept_value(&mut self, n: usize) {
         let k = self.c.kind(n);
+        if self.patterned && !self.hosted && matches!(k, Binary | BinShr | BinUshr | BinGe | And | Or | Cond | InstanceOf) {
+            return self.host(n, |e| e.kept_value(n));
+        }
         match k {
             LitNull => self.code.extend_from_slice(&[REF_NULL, NULLREF as u8]),
             This => self.own_or_outer(n, true),
@@ -1929,6 +2012,9 @@ impl Emitter<'_, '_, '_> {
         }
     }
     fn conditional(&mut self, n: usize, ty: Ty, marks: bool) {
+        if self.patterned && !self.hosted {
+            return self.host(n, |e| e.conditional(n, ty, marks));
+        }
         let (c, a, b) = self.c.arms(n);
         let part = |e: &mut Self, x: usize| {
             if marks {

@@ -1,0 +1,29 @@
+javac: ok
+exit: 0
+stdout: 1493 bytes
+1 Cannot load from object array because "<local2>" is null
+2 Cannot load from object array because "<local4>" is null
+5 Cannot load from object array because "<local2>" is null
+6 Cannot load from object array because "<local1>" is null
+7 Cannot load from object array because "<local1>" is null
+8 Cannot load from object array because "<local1>" is null
+9 Cannot load from object array because "<local3>" is null
+10 Cannot load from object array because "<local2>" is null
+11 Cannot load from object array because "<local5>" is null
+12 Cannot load from object array because "<local3>" is null
+13 Cannot load from object array because "<local4>" is null
+14 Cannot load from object array because "<local3>" is null
+15 Cannot load from object array because "<local5>" is null
+16 Cannot load from object array because "<local3>" is null
+17 Cannot load from object array because "<local2>" is null
+19 Cannot load from object array because "<local3>" is null
+20 Cannot load from object array because "<local1>" is null
+21 Cannot load from object array because "<local2>" is null
+22 Cannot load from object array because "<local3>" is null
+23 Cannot load from object array because "<local2>" is null
+24 Cannot load from object array because "<local3>" is null
+27 Cannot load from object array because "<local3>" is null
+28 Cannot load from object array because "<local4>" is null
+29 Cannot load from object array because "<local4>" is null
+30 Cannot load from object array because "<local3>" is null
+stderr: 0 bytes

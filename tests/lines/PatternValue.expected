@@ -1,0 +1,9 @@
+javac: ok
+exit: 0
+stdout: 194 bytes
+1 PatternValue.a(PatternValue.java:4)
+2 PatternValue.b(PatternValue.java:11)
+3 PatternValue.c(PatternValue.java:16)
+4 PatternValue.d(PatternValue.java:20)
+5 PatternValue.e(PatternValue.java:25)
+stderr: 0 bytes

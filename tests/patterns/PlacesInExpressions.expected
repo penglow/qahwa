@@ -1,0 +1,44 @@
+javac: ok
+exit: 0
+stdout: 2365 bytes
+1 Cannot load from object array because "<local2>" is null
+2 Cannot load from object array because "<local1>" is null
+3 Cannot load from object array because "<local2>" is null
+4 Cannot load from object array because "<local2>" is null
+5 Cannot load from object array because "<local2>" is null
+7 Cannot load from object array because "<local2>" is null
+8 ok
+9 Cannot load from object array because "<local2>" is null
+10 Cannot load from object array because "<local1>" is null
+11 Cannot load from object array because "<local3>" is null
+12 Cannot load from object array because "<local2>" is null
+13 Cannot load from object array because "<local2>" is null
+14 Cannot load from object array because "<local2>" is null
+15 Cannot load from object array because "<local3>" is null
+16 Cannot load from object array because "<local3>" is null
+17 Cannot load from object array because "<local3>" is null
+18 Cannot load from object array because "<local3>" is null
+19 Cannot load from object array because "<local2>" is null
+20 Cannot load from object array because "<local2>" is null
+21 Cannot load from object array because "<local2>" is null
+22 Cannot load from object array because "<local1>" is null
+23 Cannot load from object array because "<local2>" is null
+24 Cannot load from object array because "<local2>" is null
+25 Cannot load from object array because "<local2>" is null
+26 Cannot load from object array because "<local3>" is null
+27 Cannot load from object array because "<local2>" is null
+28 Cannot load from object array because "<local2>" is null
+29 Cannot load from object array because "<local3>" is null
+30 Cannot load from object array because "<local3>" is null
+31 Cannot load from object array because "<local2>" is null
+32 Cannot load from object array because "<local3>" is null
+33 Cannot load from object array because "<local2>" is null
+34 Cannot invoke "java.lang.Integer.intValue()" because "<local2>.a" is null
+35 Cannot load from object array because "<local2>" is null
+37 Cannot load from object array because "<local2>" is null
+38 Cannot load from object array because "<local2>" is null
+39 Cannot read the array length because "<local2>" is null
+40 Cannot read the array length because "<local1>" is null
+41 Cannot invoke "java.lang.Iterable.iterator()" because "null" is null
+36 Cannot load from object array because "<local2>" is null
+stderr: 0 bytes

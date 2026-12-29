@@ -1424,8 +1424,17 @@ impl Emitter<'_, '_, '_> {
     }
     pub fn instance_of(&mut self, n: usize) {
         let (q, t) = (self.c.p.tree.before(n - 1), self.c.ty[n - 1]);
-        self.value(q);
         let v = if self.c.kind(n - 1) == TypePat { self.c.sym[n - 1] } else { NONE };
+        // `javac` puts all but a local variable into a hidden one first.
+        let hidden = v != NONE && !(self.c.kind(q) == Name && self.c.sym[q] & FIELD == 0);
+        if hidden {
+            self.mark = self.c.tok(n);
+            self.places += 1
+        }
+        self.value(q);
+        if hidden {
+            self.places -= 1
+        }
         let from = self.wasm(self.c.ty[q]);
         let object = if v == NONE { NONE } else { self.take(from) };
         if v != NONE {
@@ -1864,7 +1873,10 @@ impl Emitter<'_, '_, '_> {
         let (r, i, end, top);
         let mark = self.box_mark(values);
         self.mark = mark;
+        // `javac` gives the hidden variable its place first.
+        self.places += 1;
         self.value(values);
+        self.places = depth.1;
         self.mark = mark;
         let v = self.c.sym[p] as usize;
         let ty = self.c.locals[v].ty;

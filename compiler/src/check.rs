@@ -58,6 +58,8 @@ pub const UNION: u16 = ABS;
 pub const RESOURCE: u16 = FACE;
 /// Of the variable of a pattern, until a statement gives it to those after it.
 pub const BOUND: u16 = PRIV;
+/// A variable of a pattern that the statements after its own can use.
+pub const KEPT: u16 = PROT;
 
 // Marks of nodes.
 /// The value goes into a box, or comes out of one, where it is used.
@@ -1524,6 +1526,9 @@ impl<'p, 'a> Checker<'p, 'a> {
         let k = self.kind(n);
         // Only what the statement itself leaves counts, not what one inside it does.
         let after = self.statement(n, k);
+        for v in &after {
+            self.locals[*v as usize].flags |= KEPT
+        }
         self.after = after
     }
     /// Checks a statement and returns the variables of patterns that those after it can use.
@@ -1546,8 +1551,8 @@ impl<'p, 'a> Checker<'p, 'a> {
             If => {
                 let mut n = n;
                 let (depth, floor) = (self.env.scope.len(), self.env.floor);
-                // The variables of the first condition, and the statements after it.
-                let mut first = None;
+                // The variables of each condition, and the statements after it.
+                let mut parts = Vec::new();
                 loop {
                     let (from, to) = self.open(n);
                     let (cond, then, other) = (self.kids[from], self.kids[from + 2], self.kids[to - 1]);
@@ -1557,7 +1562,7 @@ impl<'p, 'a> Checker<'p, 'a> {
                     self.env.floor = self.env.scope.len();
                     no.iter().for_each(|v| self.enter_scope(*v));
                     let more = to - from == 5;
-                    first.get_or_insert(([no, yes], then, more.then_some(other)));
+                    parts.push((no, yes, then, (more && self.kind(other) != If).then_some(other)));
                     if !more {
                         break;
                     }
@@ -1569,15 +1574,24 @@ impl<'p, 'a> Checker<'p, 'a> {
                 }
                 self.leave(depth);
                 self.env.floor = floor;
-                if let Some(([no, yes], then, other)) = first
-                    && !(no.is_empty() && yes.is_empty())
-                {
-                    let ends = (flow::completes(self, then), other.is_none_or(|n| flow::completes(self, n)));
-                    return match ends {
-                        (false, true) => no,
-                        (true, false) => yes,
-                        _ => Vec::new(),
-                    };
+                // Behind an `else` this only decides which places the JVM would use.
+                if parts.iter().any(|p| !(p.0.is_empty() && p.1.is_empty())) {
+                    let mut after = Vec::new();
+                    let mut other_ends = true;
+                    while let Some((no, yes, then, other)) = parts.pop() {
+                        let other = other.map_or(other_ends, |n| flow::completes(self, n));
+                        let ends = flow::completes(self, then);
+                        after = match (ends, other) {
+                            (false, true) => no,
+                            (true, false) => yes,
+                            _ => Vec::new(),
+                        };
+                        for v in &after {
+                            self.locals[*v as usize].flags |= KEPT
+                        }
+                        other_ends = ends || other
+                    }
+                    return after;
                 }
             }
             While | Do => {
