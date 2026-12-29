@@ -69,7 +69,7 @@ These programs must pass at the end, because they need nothing from milestone 6:
 | `format` | +5 KB | guess; [E9](research/e9-library-code-size.md) has 6 for it with the printing of `double`, which is there |
 | `instanceof` with a variable | +4 KB | guess |
 | What tests and reviews find in the checker | +6 KB | it was 7 in milestone 4 |
-| Packing the stored library, and reading it late | -14 KB | estimate of milestone 3 |
+| Packing the stored library, and reading it late | -14 KB, **got -40 KB** | estimate of milestone 3; counted after step 3: 528,735 bytes |
 | **After this milestone** | **about 630 KB** | |
 | Milestone 6: enums, records, patterns | +40 KB | guess |
 | Savings known besides packing | -5 to -8 KB | Rust's iterators in fewer forms |
@@ -82,6 +82,10 @@ So:
 - Count after steps 3, 6, 7 and 9, and write the numbers next to this table. New code also brings more of Rust's library (19 KB in milestone 4), so prefer writing things in the library's Java to writing them in the compiler.
 - Milestone 6 needs about 15 KB more of savings than we know today. Write down each one you see on the way.
 - Tell Abdullah at once if the finished compiler will not fit in 650 KB after all. Do not drop a feature of the language for it without asking.
+
+**Counted after step 3 (2026-12-29): 529 KB.** The library is packed as gzip does it, which saves 44 KB instead of about 10, and a new member costs about 50 bytes instead of 82. So the 760 members should take about 40 KB instead of 62, this milestone should end near 585 KB, and the finished compiler near 620. The limit in `tools/check` is 535 KB until the library grows.
+
+**The first compilation did not get faster**, so the goal of 8 ms from 9.0 is missed: it takes as long as before. Reading members late saves 0.35 ms in every compilation (2.4 ms instead of 2.7 for the 4.8 KB program), but the first one also unpacks the library, which takes 0.6 to 0.8. A test showed what the first one is made of: about 6 of its 9 ms are the engine translating our own code, 60% of which runs in every compilation. With fewer, larger functions (1,190 instead of 1,750) it took the same time. What a host can do: compile an empty class right after loading the compiler. Then the first real compilation has most of that behind it. Step 13 documents it.
 
 **Risks**
 

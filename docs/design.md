@@ -194,9 +194,9 @@ From [C1](research/c1-exception-handling.md) and [C2](research/c2-explicit-check
 
 ### How it is stored
 
-Two parts, both made when Qahwa is built, and read in place without a startup step ([E2](research/e2-snapshots.md)):
+Two parts, both made when Qahwa is built. Together they are packed with copies and code lengths, as gzip does (`compiler/pack.rs`, `src/packed.rs`): 70 KB instead of 114. Each instance of the compiler unpacks them once, at its first compilation, in 0.6 ms:
 
-1. **Signature tables** for the checker, in a dense variable-length form. All of them are entered at the start of a compilation, which takes about a fifth of the time in the native build with 138 classes. Decoding only the classes that are looked up was the plan. It is the next step if the library makes the start slow; until then only the types above a class wait until something asks for them. The sampled API (175 types, 2,865 members) takes 41 KB in a form that still leaves some details out.
+1. **Signature tables** for the checker, in a dense variable-length form. The names, the classes and the types above them are entered at the start of a compilation. The members of a class are read when something first looks into it (`Checker::read`); their numbers are fixed, so the order does not matter for the module. The sampled API (175 types, 2,865 members) takes 41 KB in a form that still leaves some details out.
 2. **Bodies as compact checked trees**, described in `compiler/src/stored.rs`. The build script of the compiler checks the sources in `lib/` with the compiler's own checker and writes them, so no generated file can be out of date. A body is unpacked when a program first reaches it. They hold what pass 4 produces, so nothing in the library is parsed or checked at run time. Pass 6 reads them like the student's own code.
 
 **Why trees and not ready WebAssembly.** The first version of this design stored ready code with holes for the numbers. Measuring 82 real methods changed that ([E9](research/e9-library-code-size.md)):
