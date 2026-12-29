@@ -81,6 +81,15 @@ pub enum Fits {
 impl Checker<'_, '_> {
     // ---- types ----
 
+    /// A bad argument leaves the call invalid. Only its result class may still
+    /// show that the target is impossible, without participating in inference.
+    pub fn result_conflicts(&mut self, n: usize, to: Ty) -> bool {
+        if self.marks[n] & RECOVERED == 0 {
+            return false;
+        }
+        let (from, to) = (self.need[n], self.erased(to));
+        !self.assignable(from, to) && !self.loose(from, to)
+    }
     /// Without boxes, and without narrowing a constant.
     pub fn assignable(&mut self, a: Ty, b: Ty) -> bool {
         widens(a, b) || self.subtype(a, b)
@@ -710,7 +719,7 @@ impl Checker<'_, '_> {
             }
             let late = calls || matches!(self.kind(a), Lambda | MethodRef | NewRef) || self.p.tree.open_paren(a).is_some();
             made[late as usize].extend((classes..self.classes.len()).filter(|c| self.classes[*c].outer == self.env.class));
-            if late && self.marks[a] & RECOVERED == 0 {
+            if late {
                 // `javac` reports an impossible cast at once.
                 let casts: Vec<u32> = (a + 1 - self.p.tree.size(a)..=a)
                     .filter(|n| !calls && self.kind(*n) == Cast)
@@ -1655,9 +1664,20 @@ impl Checker<'_, '_> {
             // A generic call can still rule out a target by the class of its result.
             if let [m] = all.as_slice() {
                 let method = &self.methods[*m as usize];
+                if self.types_of(*m).len() == args.len() && method.flags & VARIABLE == 0 {
+                    for (i, a) in args.iter().enumerate() {
+                        let to = self.types_of(*m)[i];
+                        if self.result_conflicts(*a, to) {
+                            let generic = !self.methods[*m as usize].vars.is_empty();
+                            self.misfits.push((if generic { E::Incompatible } else { E::CannotApply }, n));
+                            return ERR;
+                        }
+                    }
+                }
+                let method = &self.methods[*m as usize];
                 if !method.vars.is_empty() && matches!(self.types[method.ret as usize], Kind::Of(..)) {
                     self.marks[n] |= RECOVERED;
-                    return self.erased(method.ret);
+                    self.need[n] = self.erased(method.ret);
                 }
             }
             return ERR;
@@ -1692,11 +1712,6 @@ impl Checker<'_, '_> {
         };
         if matches!(picked, Pick::One(..)) && class != NONE && self.print_plain(n, class, name, args) {
             return T_VOID;
-        }
-        if matches!(picked, Pick::Wrong(_)) && args.iter().any(|a| self.marks[*a] & RECOVERED != 0) {
-            let generic = all.iter().any(|m| !self.methods[*m as usize].vars.is_empty());
-            self.error_at(if generic { E::Incompatible } else { E::CannotApply }, n);
-            return ERR;
         }
         let settled = self.settle(picked, args, at, n, &given);
         for &tok in &given.basic {

@@ -71,7 +71,7 @@ pub const SPREAD: u8 = 2;
 pub const EXACT: u8 = 4;
 /// A raw type was taken for one with arguments, so the result has none when they are known.
 pub const RAW: u8 = 32;
-/// Only the result class is known after a bad argument of a generic call.
+/// For an invalid generic call, `need` holds the result class for diagnostics only.
 pub const RECOVERED: u8 = 64;
 
 /// What a type is; its number is the place in the table.

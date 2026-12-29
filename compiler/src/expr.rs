@@ -28,6 +28,8 @@ impl Checker<'_, '_> {
             if parts && !(before == first && self.holds_lambda(n)) {
                 self.sort_errors(n, first, before, u32::MAX)
             }
+        } else if to != ERR && self.result_conflicts(n, to) {
+            self.incompatible(n)
         } else if to != ERR && matches!(self.kind(n), Cond | SwitchExpr) {
             // One part is wrong. `javac` has compared those in front of it by then.
             let before = self.p.errors.len();
@@ -138,7 +140,7 @@ impl Checker<'_, '_> {
             self.boxes(n, to);
             return true;
         }
-        if self.is_open(t) || self.marks[n] & RECOVERED != 0 {
+        if self.is_open(t) {
             self.incompatible(n)
         } else {
             self.error_at(E::Incompatible, n);
@@ -861,7 +863,8 @@ impl Checker<'_, '_> {
         self.p.errors.truncate(before);
         if wrong && given.diamond {
             self.marks[n] |= RECOVERED;
-            self.erased(t)
+            self.need[n] = self.erased(t);
+            ERR
         } else {
             found.unwrap_or(ERR)
         }
