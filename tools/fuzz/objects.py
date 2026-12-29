@@ -198,6 +198,8 @@ class Program:
         if self.chance(0.003) and want not in BASIC:
             return f"(({want}) null)"
         found = [n for n, t in scope.items() if t == want or want not in BASIC and self.below(t, want)]
+        if depth > 1 and self.chance(0.04):
+            return self.matched(scope, want, depth)
         if depth <= 0 or self.chance(0.15):
             if found and self.chance(0.85):
                 return self.r.choice(found)
@@ -409,6 +411,28 @@ class Program:
             lambda: f"{self.some(scope, depth)}.equals({e('Object')})",
         ])()
 
+    def tested(self, scope, depth):
+        """A test with a variable: its text, and what can be used where it is true."""
+        r = self.r
+        t = r.choice([r.choice(self.types).name, r.choice(self.types).name, "String", "int[]", "Integer", "Character", r.choice(self.types).name + "[]"])
+        n = self.fresh("q")
+        value = self.expr(scope, t if self.chance(0.6) else r.choice(["Object", r.choice(self.types).name, *BOXES]), depth - 1)
+        if self.chance(0.2):
+            self.fixed.append(n)
+            return f"(Object) {self.group(value)} instanceof final {t} {n}", {**scope, n: t}
+        return f"(Object) {self.group(value)} instanceof {t} {n}", {**scope, n: t}
+
+    def matched(self, scope, want, depth):
+        """A value that uses the variable of a test."""
+        r = self.r
+        test, inner = self.tested(scope, depth)
+        yes, no = self.expr(inner, want, depth - 1), self.expr(scope, want, depth - 1)
+        if want != "boolean" or self.chance(0.3):
+            if self.chance(0.3):
+                test = f"{test} && {self.expr(inner, 'boolean', depth - 1)}"
+            return f"({test} ? {yes} : {no})" if self.chance(0.7) else f"(!({test}) ? {no} : {yes})"
+        return r.choice([f"({test} && {yes})", f"(!({test}) || {yes})", f"!({test} && {yes})", f"({test} && {yes} || {no})"])
+
     def string(self, scope, want, depth):
         r = self.r
         e = lambda t: self.expr(scope, t, depth - 1)
@@ -579,6 +603,22 @@ class Program:
                     lines.append(self.call(scope, r.choice(found), 3) + ";")
             elif depth <= 0:
                 lines.append(self.show(scope, 2))
+            elif pick < 0.83 and self.chance(0.6):
+                test, inner = self.tested(scope, 2)
+                yes = ["    " + l for l in self.block(dict(inner), depth - 1, r.randint(1, 3))]
+                no = ["    " + l for l in self.block(dict(scope), depth - 1, r.randint(1, 2))]
+                kind = r.randrange(4)
+                if kind == 0:
+                    lines += [f"if ({test}) {{", *yes, "}"]
+                elif kind == 1:
+                    lines += [f"if (!({test})) {{", *no, "}", "else {", *yes, "}"]
+                elif kind == 2:
+                    # The variable can be used in the rest of the block.
+                    lines += [f"while (!({test})) {{", "    if (Main.fuel-- <= 0) throw new RuntimeException(\"empty\");", *no, "}"]
+                    scope.update(inner)
+                else:
+                    lines += [f"if (!({test})) {{", *no, "    throw new IllegalStateException();", "}"]
+                    scope.update(inner)
             elif pick < 0.86:
                 lines += [f"if ({self.expr(scope, 'boolean', 2)}) {{", *("    " + l for l in self.block(dict(scope), depth - 1, r.randint(1, 3))), "}"]
                 if self.chance(0.4):

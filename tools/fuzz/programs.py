@@ -336,13 +336,27 @@ class Program:
             return self.choice(scope, depth, self.boolean(scope, depth - 1), self.boolean(scope, depth - 1), "boolean")
         if pick < 0.90:
             return self.call(scope, depth, "boolean") or self.leaf(scope, "boolean")
-        if pick < 0.90:
+        if pick < 0.94:
+            test, inner = self.tested(scope, depth)
+            use = self.boolean(inner, depth - 1)
+            if self.chance(0.4):
+                return f"!({test}) || {self.wrap(use, LAND)}", LOR, "boolean"
+            return f"{test} && {self.wrap(use, OR)}", LAND, "boolean"
+        if pick < 0.95:
             return self.change(scope, depth, "boolean") or self.leaf(scope, "boolean")
         if depth > 1 and self.chance(0.5):
             return self.switch_value(scope, depth, "boolean")
         return self.leaf(scope, "boolean")
 
     # Switches
+
+    def tested(self, scope, depth):
+        """A test with a variable: its text, and what can be used where it is true."""
+        type, name = self.r.choice(TYPES), self.fresh("q")
+        e = self.expr(scope, depth - 1, type if self.chance(0.7) else None)
+        final = self.chance(0.2)
+        test = f"(Object) {self.wrap(e, UNARY)} instanceof {'final ' if final else ''}{written(Boxed(type))} {name}"
+        return test, {**scope, name: Var(name, Boxed(type), final)}
 
     def selector(self, scope, depth):
         """A selector that often hits one of its labels, and the labels."""
@@ -511,6 +525,12 @@ class Program:
         test = self.boolean(scope, 3)[0]
         body = self.block(dict(scope), depth - 1, self.r.randint(1, 3))
         jump = self.jump() if self.chance(0.4) else None
+        if jump and self.chance(0.3):
+            # The variable can be used in the rest of the block.
+            test, inner = self.tested(scope, 3)
+            lines = [f"if (!({test})) {{", *("    " + l for l in [*body, jump]), "}"]
+            scope.update(inner)
+            return lines
         lines = [f"if ({test}) {{", *("    " + l for l in body + ([jump] if jump else [])), "}"]
         if not jump and self.chance(0.5):
             if self.chance(0.4):
