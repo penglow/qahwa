@@ -962,7 +962,9 @@ impl Checker<'_, '_> {
             self.mentions(ret, &mut asked);
             self.mentions(self.ty[open], &mut given);
             let given = self.leads_to(&given);
-            if !self.leads_to(&asked).iter().any(|v| given.contains(v)) {
+            // `Object` says nothing.
+            let any = self.sym[n] != NONE && self.types_of(self.sym[n]).iter().all(|t| *t == T_OBJECT);
+            if any || !self.leads_to(&asked).iter().any(|v| given.contains(v)) {
                 self.misfits[first..].reverse()
             }
             return;

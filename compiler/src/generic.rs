@@ -501,6 +501,10 @@ impl Checker<'_, '_> {
         }
         let every = all.clone();
         all.retain(|p| !every.iter().any(|q| q != p && self.subtype(*q, *p)));
+        // No array is also an interface.
+        if all.len() > 1 && all.iter().any(|p| self.element(*p) != ERR) {
+            return ERR;
+        }
         if all
             .iter()
             .filter(|p| matches!(self.types[**p as usize], Kind::Var(_)) || !self.has(self.base(**p), FACE))
