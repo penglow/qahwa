@@ -1,0 +1,6 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 109 bytes
+Exception in thread "main" java.lang.ArithmeticException: / by zero
+	at FirstField.<init>(FirstField.java:3)

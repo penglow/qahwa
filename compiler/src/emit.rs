@@ -1032,7 +1032,7 @@ impl Emitter<'_, '_, '_> {
                 if !stat && !self.in_library() {
                     // The first token of the declaration, which may have several fields.
                     let t = &self.c.p.tree;
-                    let all = (node + 1..t.len()).find(|x| t.kind(*x) == Field && x - t.size(*x) < node);
+                    let all = (node + 1..t.len()).find(|x| t.kind(*x) == Field && x + 1 - t.size(*x) <= node);
                     let first = all.map_or(node, |x| x + 1 - t.size(x));
                     self.mark = (first..=node).map(|x| t.tok(x)).min().unwrap_or(self.mark)
                 }
