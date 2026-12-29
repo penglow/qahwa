@@ -9980,3 +9980,41 @@ try (java.io.StringReader r = null; java.io.StringReader s = null) { }  =>  ok
 !import java.util.*; import java.util.function.*; import java.util.stream.*; class Main { static <K, M extends Map<K, String>> M g(Supplier<M> s, Function<String, K> k) { return s.get(); } static <K, M extends Map<K, String>> M h(Supplier<M> s) { return s.get(); } static <K, M extends Map<K, String>> M i() { return null; } static void p(char[] c) { } static void r(char[] c) { } static void r(String c) { } static void r(Object c) { } static void z(char[] c) { } static void z(Object c) { } static void o(Object c) { } void k(Stream<String> s, String q) { System.out.println(s.collect(Collectors.reducing(0, a -> a.charAt(0), Integer::sum))); } }  =>  1:586: prob.found.req
 !import java.util.*; import java.util.function.*; import java.util.stream.*; class Main { static <K, M extends Map<K, String>> M g(Supplier<M> s, Function<String, K> k) { return s.get(); } static <K, M extends Map<K, String>> M h(Supplier<M> s) { return s.get(); } static <K, M extends Map<K, String>> M i() { return null; } static void p(char[] c) { } static void r(char[] c) { } static void r(String c) { } static void r(Object c) { } static void z(char[] c) { } static void z(Object c) { } static void o(Object c) { } void k(Stream<String> s, String q) { System.out.println(s.collect(Collectors.reducing(0, a -> "x", Integer::sum))); } }  =>  1:586: prob.found.req
 !import java.util.*; import java.util.function.*; import java.util.stream.*; class Main { static <K, M extends Map<K, String>> M g(Supplier<M> s, Function<String, K> k) { return s.get(); } static <K, M extends Map<K, String>> M h(Supplier<M> s) { return s.get(); } static <K, M extends Map<K, String>> M i() { return null; } static void p(char[] c) { } static void r(char[] c) { } static void r(String c) { } static void r(Object c) { } static void z(char[] c) { } static void z(Object c) { } static void o(Object c) { } void k(Stream<String> s, String q) { System.out.println(s.collect(Collectors.reducing(0, a -> a.length(), (a, b) -> "x"))); } }  =>  1:586: prob.found.req
+!import java.util.function.*; class Main { static <T> boolean h(Function<T, Boolean> f) { return true; } void g(Object o) { if (o instanceof String s && h(x -> o instanceof String t) && o instanceof String t) { String u = s + t; } } }  =>  ok
+!import java.util.function.*; class Main { static <T> boolean h(Function<T, Boolean> f) { return true; } static String t = ""; void g(Object o) { if (o instanceof String s && h(x -> o instanceof String t)) { String u = t; } } }  =>  ok
+!import java.util.function.*; class Main { static <T> boolean h(Function<T, Boolean> f) { return true; } void g(Object o) { if (o instanceof String s && h(x -> o instanceof String t)) { int t = 1; } } }  =>  ok
+!import java.util.function.*; class Main { static <T> boolean h(Function<T, Boolean> f) { return true; } void g(Object o) { if (o instanceof String s && h(x -> { return o instanceof String t; }) && t.isEmpty()) { } } }  =>  1:198: cant.resolve.location
+!import java.util.function.*; class Main { static boolean h(Supplier<Boolean> f) { return true; } void g(Object o) { if (!(o instanceof String s && h(() -> o instanceof String t && t.isEmpty()))) return; s.length(); } }  =>  ok
+!class Main { Main() { Runnable r = () -> super(); } }  =>  1:47: call.must.only.appear.in.ctor
+!class Main { Main() { Runnable r = () -> this(); } }  =>  1:46: call.must.only.appear.in.ctor
+!class Main { Main() { Runnable r = () -> { this(1); }; } Main(int x) { } }  =>  1:48: call.must.only.appear.in.ctor
+!class Main { Main() { this(1); Runnable r = () -> { super(); }; } Main(int x) { } }  =>  1:58: call.must.only.appear.in.ctor
+!class Main { void f() { Runnable r = () -> { super(); }; } }  =>  1:51: call.must.only.appear.in.ctor
+!import java.util.*; import java.util.function.*; class Main { Supplier<ArrayList<String>> s = ArrayList::<String>new; }  =>  1:95: invalid.mref
+!import java.util.*; import java.util.function.*; class Main { Supplier<ArrayList<String>> s = ArrayList<String>::<String>new; }  =>  ok
+!import java.util.function.*; class Main { static class G<T> { <X> G() { } } Supplier<G<String>> s = G::<Integer>new; }  =>  1:101: invalid.mref
+!import java.util.function.*; class Main { static class G<T> { <X> G() { } } Supplier<G<String>> s = G<String>::<Integer>new; }  =>  ok
+!import java.util.function.*; class Main { static class G { <X> G() { } } Supplier<G> s = G::<Integer>new; }  =>  ok
+!import java.util.function.*; class Main { static class G { <X> G(int a) { } } Supplier<G> s = G::<Integer>new; }  =>  1:95: prob.found.req
+!import java.util.function.*; class Main { static class G<T> { <X> G(int a) { } } Supplier<G<String>> s = G::<Integer>new; }  =>  1:106: invalid.mref
+!class Main<T extends Nope> { }  =>  1:22: cant.resolve
+!class Main<T extends java.util.List<Nope>> { }  =>  1:37: cant.resolve
+!class Main { <T extends Nope> void f() { } }  =>  1:25: cant.resolve.location
+!class Main { class B<T extends Nope> { } }  =>  1:32: cant.resolve.location
+!class Main { void f() { class B<T extends Nope> { } } }  =>  1:43: cant.resolve.location
+!class Main<T extends Object & Nope> { }  =>  1:31: cant.resolve
+!interface I<T extends Nope> { } class Main { }  =>  1:23: cant.resolve
+!class Main { static class N { } } class B<T extends N> { }  =>  1:53: cant.resolve
+!void main() { } public class B { }  =>  ok
+!void main() { } class B { } class B { }  =>  1:29: already.defined
+!void main() { } private class B { }  =>  ok
+!void main() { } protected static class B { }  =>  ok
+!void main() { } class B { } interface B { }  =>  1:29: already.defined
+!void main() { } class Main { }  =>  ok
+!void main() { } class A<T extends Nope> { }  =>  1:40: cant.resolve.location
+!void main() { } class A extends Nope { }  =>  1:38: cant.resolve.location
+!void main() { Nope n; }  =>  1:15: cant.resolve.location
+!void main() { } class A { A(int x) { } } class B extends A { }  =>  1:52: cant.apply.symbol
+!void main() { B b = new B(); } class B { }  =>  ok
+!static void main() { B b = new B(); } class B { }  =>  1:28: non-static.cant.be.ref
+!static void main() { B b = new B(); } static class B { }  =>  ok

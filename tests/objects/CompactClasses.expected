@@ -1,0 +1,6 @@
+javac: ok
+exit: 0
+stdout: 79 bytes
+CompactClasses$B CompactClasses$B$In CompactClasses$P CompactClasses$record_
+1
+stderr: 0 bytes

@@ -81,6 +81,10 @@ impl Checker<'_, '_> {
         }
         let array = matches!(self.types[on as usize], Kind::Array(_));
         let class = self.base(on);
+        // Either the class or its constructor can leave its type arguments open, not only one of them.
+        if new && !types.is_empty() && self.is_raw(on) {
+            return self.error_at(E::InvalidRef, n);
+        }
         if class == NONE {
             return self.error_at(if new { E::TypeNeeded } else { E::InvalidRef }, n);
         }

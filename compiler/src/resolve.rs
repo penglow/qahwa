@@ -833,7 +833,7 @@ impl Checker<'_, '_> {
     fn constructor_call_allowed(&mut self, n: usize) {
         let e = if self.env.call == Some(n) {
             return;
-        } else if !self.env.ctor {
+        } else if !self.env.ctor || self.env.lambda != 0 {
             E::CallInConstructor
         } else if self.env.top == n + 1 {
             E::SecondCall

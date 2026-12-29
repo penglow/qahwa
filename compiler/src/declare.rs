@@ -135,6 +135,9 @@ impl Checker<'_, '_> {
             let x = &self.classes[c as usize];
             let ours = x.library && x.package == self.words.qahwa;
             if x.outer == NONE && !x.implicit && if library { x.library } else { x.package == package && !ours } {
+                if x.flags & PUB == 0 && !x.library && x.package != self.imports[self.env.file].package {
+                    return Named::Wrong(E::NotPublic);
+                }
                 return Named::Class(c);
             }
             c = x.next
@@ -265,7 +268,9 @@ impl Checker<'_, '_> {
         }
         let i = &self.imports[file];
         for (p, others) in &i.stars {
-            found = found.and(self.top_class(*p, name, false));
+            // One that is hidden from this package is as good as not there.
+            let class = self.top_class(*p, name, false);
+            found = found.and(if matches!(class, Named::Wrong(_)) { Named::None } else { class });
             if others.is_some_and(|l| listed(l, self.p.names.get(name))) {
                 found = found.and(Named::Later)
             }
@@ -605,7 +610,7 @@ impl Checker<'_, '_> {
         let mut i = from;
         let mods = self.head(&mut i);
         let mut flags = Self::flags(mods);
-        let member = !local && outer != NONE && !self.classes[outer as usize].implicit;
+        let member = !local && outer != NONE;
         if !member && !local && mods >> PUBLIC & 1 != 0 && !library && self.p.files[file].name.strip_suffix(b".java") != Some(self.p.names.get(name)) {
             self.error(E::PublicFile, tok - 1);
         }
@@ -894,6 +899,10 @@ impl Checker<'_, '_> {
                 }
                 found = Named::Class(c)
             }
+            if let Named::Wrong(e) = found {
+                let inside = at + 2 < end;
+                self.error(if inside { E::ClassAccess } else { e }, if inside { at + 2 } else { at });
+            }
             if found != Named::None {
                 return found;
             }
@@ -978,7 +987,7 @@ impl Checker<'_, '_> {
             Place::Value(t) => return t,
             Place::Later => return self.todo("this class of the library", n),
             Place::Package(_) => {
-                let e = if self.env.header && self.env.class == NONE {
+                let e = if self.env.class == NONE {
                     E::ResolveType
                 } else {
                     self.unknown(self.env.class)
@@ -1247,6 +1256,10 @@ impl Checker<'_, '_> {
                 Named::Class(c) => Place::Class(c),
                 Named::Later => Place::Later,
                 Named::None if package => Place::Package(self.join(p, name)),
+                Named::Wrong(e) => {
+                    self.error(e, dot);
+                    Place::Wrong
+                }
                 _ => {
                     self.error(if self.package_exists(p) { E::CannotResolve } else { E::DoesNotExist }, dot);
                     Place::Wrong
@@ -1975,6 +1988,7 @@ impl Checker<'_, '_> {
                 && x.class != class
                 && !self.has(x.class, FACE)
                 && self.above[class as usize].contains(&x.class)
+                && self.inherits(class, o)
                 && self.same_signature(o, m, class)
             {
                 return true;
@@ -1993,7 +2007,7 @@ impl Checker<'_, '_> {
     fn own(&mut self, class: u32, m: u32, site: u32) -> u32 {
         self.read(class);
         let mut o = self.method_of[self.methods[m as usize].name as usize];
-        while o != NONE && !(self.methods[o as usize].class == class && self.replaces(o, m, site)) {
+        while o != NONE && !(self.methods[o as usize].class == class && (o == m || self.replaceable(m, class)) && self.replaces(o, m, site)) {
             o = self.methods[o as usize].next
         }
         o
@@ -2015,6 +2029,7 @@ impl Checker<'_, '_> {
             let (next, c) = (x.next, x.class);
             if x.flags & (STAT | PRIV) == 0
                 && self.above[class as usize].contains(&c)
+                && (runs || o == m || self.inherits(class, o))
                 && (o == m
                     || self.replaceable(m, c)
                         && (self.replaces(o, m, class) || runs && self.above[c as usize].contains(&self.methods[m as usize].class) && self.same_signature(o, m, c)))
@@ -2038,13 +2053,18 @@ impl Checker<'_, '_> {
         }
         best
     }
+    /// Does `class` have the method `m` of a class above it? Not one that only the package of that class sees.
+    fn inherits(&self, class: u32, m: u32) -> bool {
+        let x = &self.methods[m as usize];
+        x.flags & (PUB | PROT) != 0 || self.classes[x.class as usize].package == self.classes[class as usize].package
+    }
     /// Does `class` or a superclass have a method for the abstract `m`? One with another kind of result does not
     /// count. One that is private in `class`, or static, does: that is another error.
     fn answered(&mut self, class: u32, m: u32) -> bool {
         let mut c = class;
         while c != NONE {
             let o = self.own(c, m, class);
-            if o != NONE && (c == class || self.methods[o as usize].flags & PRIV == 0) {
+            if o != NONE && (c == class || self.methods[o as usize].flags & PRIV == 0 && self.inherits(class, o)) {
                 // In a superclass, the result only had to fit there. Whether it still does is checked later.
                 let there = c != class && self.same_signature(o, m, c);
                 let knows = self.above[c as usize].contains(&self.methods[m as usize].class);

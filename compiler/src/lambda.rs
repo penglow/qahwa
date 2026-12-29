@@ -629,6 +629,7 @@ impl Checker<'_, '_> {
             self.written,
             self.g.start,
             core::mem::take(&mut self.misfits),
+            core::mem::take(&mut self.binds),
         );
         let asking = core::mem::replace(&mut self.asking, NOWHERE);
         let deep = self.deep;
@@ -658,7 +659,7 @@ impl Checker<'_, '_> {
         self.leave(depth);
         self.env.jumps.pop();
         (self.env.lambda, self.env.ret, self.env.quiet, self.env.floor) = around;
-        (self.order, self.postponed, self.written, self.g.start, self.misfits) = kept;
+        (self.order, self.postponed, self.written, self.g.start, self.misfits, self.binds) = kept;
         (self.asking, self.deep) = (asking, deep)
     }
     /// `return` in a lambda, or the expression that is its body.
