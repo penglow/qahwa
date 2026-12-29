@@ -773,7 +773,7 @@ impl P<'_> {
             self.params(false)
         }
         if self.k == EXTENDS {
-            self.types(Extends, COMMA)
+            self.types(Extends, if kind == Interface { COMMA } else { EOF })
         }
         if self.k == IMPLEMENTS && kind != Interface {
             self.types(Implements, COMMA)
@@ -794,7 +794,7 @@ impl P<'_> {
         self.bump();
         loop {
             self.ty();
-            if !self.eat(sep) {
+            if sep == EOF || !self.eat(sep) {
                 break;
             }
         }
