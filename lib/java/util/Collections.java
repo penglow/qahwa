@@ -811,6 +811,9 @@ public final class Collections {
         public void forEach(Consumer<? super E> action) {
             c.forEach(action); //@1118
         }
+        public Stream<E> stream() {
+            return (Stream<E>) (Object) c.stream();
+        }
         public boolean removeIf(Predicate<? super E> filter) {
             Fail.unsupported(null); //@1122
             return false;
