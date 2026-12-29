@@ -20,15 +20,18 @@ public interface RandomGenerator {
     default double nextDouble(double bound) {
         if (!(bound > 0.0 && bound < Double.POSITIVE_INFINITY)) Fail.argument("bound must be finite and positive");
         double r = nextDouble() * bound;
-        return r >= bound ? Double.longBitsToDouble(Double.doubleToLongBits(bound) - 1) : r;
+        return r >= bound ? Math.nextDown(bound) : r;
     }
     default double nextDouble(double origin, double bound) {
         if (!(origin < bound) || origin == Double.NEGATIVE_INFINITY || origin == Double.POSITIVE_INFINITY
             || bound == Double.NEGATIVE_INFINITY || bound == Double.POSITIVE_INFINITY) {
             Fail.argument("bound must be greater than origin");
         }
-        double r = nextDouble() * (bound - origin) + origin;
-        return r >= bound ? Double.longBitsToDouble(Double.doubleToLongBits(bound) - 1) : r;
+        double r = nextDouble(), d = bound - origin;
+        double v = d == Double.POSITIVE_INFINITY ? (origin / 2 + r * (bound / 2 - origin / 2)) * 2 : origin + r * d;
+        if (v < origin) v = origin;
+        if (v >= bound) v = Math.nextDown(bound);
+        return v;
     }
     default float nextFloat() {
         return (nextInt() >>> 8) * 0x1.0p-24f;
@@ -36,15 +39,18 @@ public interface RandomGenerator {
     default float nextFloat(float bound) {
         if (!(bound > 0.0f && bound < Float.POSITIVE_INFINITY)) Fail.argument("bound must be finite and positive");
         float r = nextFloat() * bound;
-        return r >= bound ? Float.intBitsToFloat(Float.floatToRawIntBits(bound) - 1) : r;
+        return r >= bound ? Math.nextDown(bound) : r;
     }
     default float nextFloat(float origin, float bound) {
         if (!(origin < bound) || origin == Float.NEGATIVE_INFINITY || origin == Float.POSITIVE_INFINITY
             || bound == Float.NEGATIVE_INFINITY || bound == Float.POSITIVE_INFINITY) {
             Fail.argument("bound must be greater than origin");
         }
-        float r = nextFloat() * (bound - origin) + origin;
-        return r >= bound ? Float.intBitsToFloat(Float.floatToRawIntBits(bound) - 1) : r;
+        float r = nextFloat(), d = bound - origin;
+        float v = d == Float.POSITIVE_INFINITY ? (origin / 2 + r * (bound / 2 - origin / 2)) * 2 : origin + r * d;
+        if (v < origin) v = origin;
+        if (v >= bound) v = Math.nextDown(bound);
+        return v;
     }
     default int nextInt() {
         return (int) (nextLong() >>> 32);
@@ -59,7 +65,7 @@ public interface RandomGenerator {
     default int nextInt(int origin, int bound) {
         if (origin >= bound) Fail.argument("bound must be greater than origin");
         int n = bound - origin, m = n - 1, r = nextInt();
-        if (n > 0 && (n & m) == 0) r = (r & m) + origin;
+        if ((n & m) == 0) r = (r & m) + origin;
         else if (n > 0) {
             for (int u = r >>> 1; u + m - (r = u % n) < 0; u = nextInt() >>> 1) { }
             r += origin;
@@ -85,10 +91,10 @@ public interface RandomGenerator {
         return r;
     }
     default double nextGaussian() {
-        return Zig.z(this);
+        return Zig.normal(this);
     }
     default double nextGaussian(double mean, double stddev) {
         if (stddev < 0) Fail.argument("standard deviation must be non-negative");
-        return mean + stddev * Zig.z(this);
+        return mean + stddev * Zig.normal(this);
     }
 }
