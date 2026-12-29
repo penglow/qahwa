@@ -256,3 +256,4 @@ java/util/stream/BuildingDoubles.java
 java/util/stream/Collector.java
 java/util/stream/CollectorImpl.java
 java/util/stream/Collectors.java
+java/lang/Void.java

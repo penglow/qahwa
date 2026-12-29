@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 214 classes, 2380 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 215 classes, 2380 members.
 
 ## java.io
 
@@ -1212,6 +1212,10 @@ VirtualMachineError(String)
 VirtualMachineError(String, Throwable)
 VirtualMachineError(Throwable)
 ```
+
+### Void
+
+Not there yet: `TYPE`
 
 ## java.lang.constant
 
