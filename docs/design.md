@@ -294,7 +294,7 @@ The native build should be 2 to 3 times faster, as the parser is.
 
 For the WebAssembly build, uncompressed.
 
-The target was 300 KB until 2026-12-24, when Abdullah set 400 KB, and 500 KB since 2026-12-25 ([decision 18](decisions.md)). The parts are counted in [milestone-3.md](milestone-3.md) and [milestone-4.md](milestone-4.md).
+The target was 300 KB until 2026-12-24, when Abdullah set 400 KB, 500 KB on 2026-12-25, and 650 KB on 2026-12-29 ([decision 18](decisions.md)). The parts are counted in [milestone-3.md](milestone-3.md), [milestone-4.md](milestone-4.md) and [milestone-5.md](milestone-5.md).
 
 Rust settings: `opt-level = "z"` for the WebAssembly build and `"s"` for the native one ([decision 13](decisions.md)), one code unit, link-time optimization, stop on panic. Compiling the parser for three tree types made it 4.3 times bigger, so no large generic code ([E6](research/e6-small-fast-rust.md)).
 
@@ -347,7 +347,7 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 
 | # | Risk | Earliest test |
 |---|---|---|
-| 1 | The finished compiler does not fit in 500 KB. After milestone 4 it has 567, and every part took more than planned | The size check, after every step |
+| 1 | The finished compiler does not fit in 650 KB. After milestone 4 it has 567, the estimate for the end is about 660, and every part took more than planned | The size check, after every step |
 | 2 | The checker is wrong in rare mixes of overloads, generics and lambdas | Milestone 3: the traces of A1 and A2 as tests, then generated programs against `javac` |
 | 3 | Writing library methods from trees is too slow in a cold run | Measured for 100 methods: 0.27 ms cold ([E10](research/e10-emitting-from-trees.md)). Again in milestone 2, with real classes, inlining and numbering |
 | 4 | Checking is slow under Liftoff | Milestone 1: time every pass in both builds from the first working program |
