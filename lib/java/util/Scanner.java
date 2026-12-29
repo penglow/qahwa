@@ -1,0 +1,566 @@
+package java.util;
+
+public final class Scanner implements Iterator<String>, java.io.Closeable {
+    StringBuilder text = new StringBuilder();
+    int at;
+    Reader source;
+    boolean end;
+    boolean closed;
+    int from, to;
+    ScannerDelimiter delimiter;
+    private char[] input = new char[1024];
+
+    public Scanner(String source) {
+        if (source == null) Fail.nothing(null);
+        this.source = new StringReader(source);
+    }
+
+    public Scanner(java.io.InputStream source) {
+        this.source = new InputStreamReader(source);
+    }
+
+    private static Reader make(java.io.InputStream source, String charsetName) {
+        if (source == null) Fail.nothing("source");
+        if (charsetName == null) Fail.nothing("charsetName");
+        try {
+            return new InputStreamReader(source, java.nio.charset.Charset.forName(charsetName));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(e.toString());
+        }
+    }
+
+    public Scanner(java.io.InputStream source, String charsetName) {
+        this.source = make(source, charsetName);
+    }
+
+    public Scanner(java.io.InputStream source, java.nio.charset.Charset charset) {
+        if (source == null) Fail.nothing("source");
+        if (charset == null) Fail.nothing("charset");
+        this.source = new InputStreamReader(source, charset);
+    }
+
+    public Scanner(Readable source) {
+        if (source == null) Fail.nothing("source");
+        if (source instanceof Reader) {
+            this.source = (Reader) source;
+        } else {
+            this.source = new ReadableReader(source);
+        }
+    }
+
+    static class ReadableReader extends Reader {
+        private final Readable in;
+
+        ReadableReader(Readable in) {
+            this.in = in;
+        }
+
+        public int read(char[] cbuf, int off, int len) throws java.io.IOException {
+            if (len == 0) return 0;
+            java.nio.CharBuffer cb = java.nio.CharBuffer.allocate(len);
+            int n = in.read(cb);
+            if (n < 0) return -1;
+            cb.flip();
+            int k = cb.remaining();
+            if (k == 0) return 0;
+            cb.get(cbuf, off, k > len ? len : k);
+            return k > len ? len : k;
+        }
+
+        public void close() { }
+    }
+
+    private void ensureOpen() {
+        if (closed) throw new IllegalStateException("Scanner closed");
+    }
+
+    boolean more() {
+        if (end) return false;
+        int n;
+        try {
+            n = source.read(input, 0, input.length);
+        } catch (java.io.IOException e) {
+            end = true;
+            return false;
+        }
+        if (n < 0) {
+            end = true;
+            return false;
+        }
+        if (n == 0) return false;
+        text.append(input, 0, n);
+        return true;
+    }
+
+    private boolean token() {
+        if (delimiter != null) return delimiter.token(this);
+        int p = at;
+        while (true) {
+            while (p < text.length() && Character.isWhitespace(text.charAt(p))) p++;
+            if (p < text.length()) break;
+            if (!more()) {
+                from = to = -1;
+                return false;
+            }
+        }
+        int start = p;
+        while (true) {
+            while (p < text.length() && !Character.isWhitespace(text.charAt(p))) p++;
+            if (p < text.length()) break;
+            if (!more()) break;
+        }
+        from = start;
+        to = p;
+        return true;
+    }
+
+    private void drop() {
+        if (at > 512) {
+            text.delete(0, at);
+            at = 0;
+        }
+    }
+
+    private void throwFor(boolean missing) {
+        if (missing) throw new NoSuchElementException(); //@975
+        throw new InputMismatchException(); //@977
+    }
+
+    public boolean hasNext() {
+        ensureOpen();
+        return token();
+    }
+
+    public String next() {
+        ensureOpen();
+        if (!token()) throwFor(true); //@1516
+        String s = text.substring(from, to);
+        at = to;
+        drop();
+        return s;
+    }
+
+    public boolean hasNextLine() {
+        ensureOpen();
+        if (at < text.length()) return true;
+        return more();
+    }
+
+    public String nextLine() {
+        ensureOpen();
+        if (!hasNextLine()) throw new NoSuchElementException("No line found"); //@1690
+        int p = at;
+        while (true) {
+            if (p < text.length()) {
+                char c = text.charAt(p);
+                if (c == '\n' || c == '\u2028' || c == '\u2029' || c == '\u0085') {
+                    String s = text.substring(at, p);
+                    at = p + 1;
+                    drop();
+                    return s;
+                }
+                if (c == '\r') {
+                    if (p + 1 == text.length() && !end) {
+                        if (more()) continue;
+                    }
+                    boolean lf = p + 1 < text.length() && text.charAt(p + 1) == '\n';
+                    String s = text.substring(at, p);
+                    at = p + (lf ? 2 : 1);
+                    drop();
+                    return s;
+                }
+                p++;
+                continue;
+            }
+            if (!more()) {
+                String s = text.substring(at, p);
+                at = p;
+                drop();
+                return s;
+            }
+        }
+    }
+
+    private static boolean digit(char c, int radix) {
+        return Character.digit(c, 10) >= 0 || Character.digit(c, radix) >= 0;
+    }
+
+    private String integer(int radix) {
+        int i = from, n = to;
+        if (i >= n) return null;
+        char first = text.charAt(i);
+        if (first == '+' || first == '-') i++;
+        if (i >= n) return null;
+        boolean comma = false;
+        for (int j = i; j < n; j++) {
+            if (text.charAt(j) == ',') {
+                comma = true;
+                break;
+            }
+        }
+        if (!comma) {
+            for (int j = i; j < n; j++) if (!digit(text.charAt(j), radix)) return null;
+            return text.substring(from, to);
+        }
+        int start = i;
+        boolean firstGroup = true;
+        while (i < n) {
+            int len = 0;
+            while (i < n && text.charAt(i) != ',') {
+                if (!digit(text.charAt(i), radix)) return null;
+                len++;
+                i++;
+            }
+            if (firstGroup) {
+                if (len < 1 || len > 3) return null;
+                if (text.charAt(start) == '0') return null;
+                firstGroup = false;
+            } else if (len != 3) {
+                return null;
+            }
+            if (i < n) {
+                i++;
+                if (i >= n) return null;
+            }
+        }
+        StringBuilder b = new StringBuilder();
+        for (int j = from; j < to; j++) {
+            char c = text.charAt(j);
+            if (c != ',') b.append(c);
+        }
+        return b.toString();
+    }
+
+    private String decimal() {
+        int i = from, n = to;
+        if (i >= n) return null;
+        char first = text.charAt(i);
+        if (first == '+' || first == '-') i++;
+        int rest = n - i;
+        if (rest == 3 && text.charAt(i) == 'N' && text.charAt(i + 1) == 'a' && text.charAt(i + 2) == 'N') return text.substring(from, to);
+        if (rest == 8 && text.charAt(i) == 'I' && text.charAt(i + 1) == 'n' && text.charAt(i + 2) == 'f' && text.charAt(i + 3) == 'i'
+            && text.charAt(i + 4) == 'n' && text.charAt(i + 5) == 'i' && text.charAt(i + 6) == 't' && text.charAt(i + 7) == 'y') return text.substring(from, to);
+        boolean comma = false;
+        for (int j = i; j < n; j++) {
+            if (text.charAt(j) == ',') {
+                comma = true;
+                break;
+            }
+        }
+        int digits = 0;
+        if (comma) {
+            boolean firstGroup = true;
+            int pos = i;
+            while (pos < n) {
+                char c = text.charAt(pos);
+                if (c == '.' || c == 'e' || c == 'E') break;
+                int len = 0;
+                while (pos < n) {
+                    c = text.charAt(pos);
+                    if (c == ',' || c == '.' || c == 'e' || c == 'E') break;
+                    if (Character.digit(c, 10) < 0) return null;
+                    len++;
+                    pos++;
+                }
+                if (firstGroup) {
+                    if (len < 1 || len > 3) return null;
+                    if (text.charAt(pos - len) == '0') return null;
+                    firstGroup = false;
+                } else if (len != 3) {
+                    return null;
+                }
+                digits += len;
+                if (pos < n && text.charAt(pos) == ',') {
+                    pos++;
+                    if (pos >= n || text.charAt(pos) == '.' || text.charAt(pos) == 'e' || text.charAt(pos) == 'E') return null;
+                } else {
+                    break;
+                }
+            }
+            i = pos;
+        } else {
+            while (i < n) {
+                if (Character.digit(text.charAt(i), 10) < 0) break;
+                digits++;
+                i++;
+            }
+        }
+        int fraction = 0;
+        if (i < n && text.charAt(i) == '.') {
+            i++;
+            while (i < n) {
+                if (Character.digit(text.charAt(i), 10) < 0) break;
+                fraction++;
+                i++;
+            }
+        }
+        if (digits == 0 && fraction == 0) return null;
+        if (i < n && (text.charAt(i) == 'e' || text.charAt(i) == 'E')) {
+            i++;
+            if (i < n && (text.charAt(i) == '+' || text.charAt(i) == '-')) i++;
+            int exp = 0;
+            while (i < n) {
+                if (Character.digit(text.charAt(i), 10) < 0) return null;
+                exp++;
+                i++;
+            }
+            if (exp == 0) return null;
+        }
+        if (i != n) return null;
+        StringBuilder b = new StringBuilder();
+        for (int j = from; j < to; j++) {
+            char c = text.charAt(j);
+            if (c == ',') continue;
+            int d = Character.digit(c, 10);
+            if (d >= 0) b.append((char) ('0' + d));
+            else b.append(c);
+        }
+        return b.toString();
+    }
+
+    private String next(int radix) {
+        boolean found = token();
+        String s = found ? integer(radix) : null;
+        if (s == null) throwFor(!found); //@1632
+        return s;
+    }
+
+    public boolean hasNextInt() {
+        ensureOpen();
+        return hasInt(10);
+    }
+
+    public boolean hasNextInt(int radix) {
+        if (radix < 2 || radix > 36) Fail.argument("radix:" + radix);
+        ensureOpen();
+        return hasInt(radix);
+    }
+
+    private boolean hasInt(int radix) {
+        if (!token()) return false;
+        String s = integer(radix);
+        if (s == null) return false;
+        try {
+            Integer.parseInt(s, radix);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    public int nextInt() {
+        return nextInt(10); //@2251
+    }
+
+    public int nextInt(int radix) {
+        if (radix < 2 || radix > 36) Fail.argument("radix:" + radix);
+        ensureOpen();
+        String s = next(radix); //@2297
+        try {
+            int v = Integer.parseInt(s, radix);
+            at = to;
+            drop();
+            return v;
+        } catch (NumberFormatException e) {
+            throw new InputMismatchException(e.getMessage()); //@2303
+        }
+    }
+
+    public boolean hasNextLong() {
+        ensureOpen();
+        return hasLong();
+    }
+
+    private boolean hasLong() {
+        if (!token()) return false;
+        String s = integer(10);
+        if (s == null) return false;
+        try {
+            Long.parseLong(s, 10);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    public long nextLong() {
+        ensureOpen();
+        if (!token()) throw new NoSuchElementException();
+        String s = integer(10);
+        if (s == null) throw new InputMismatchException();
+        try {
+            long v = Long.parseLong(s, 10);
+            at = to;
+            drop();
+            return v;
+        } catch (NumberFormatException e) {
+            throw new InputMismatchException(e.getMessage());
+        }
+    }
+
+    public boolean hasNextShort() {
+        ensureOpen();
+        return hasShort();
+    }
+
+    private boolean hasShort() {
+        if (!token()) return false;
+        String s = integer(10);
+        if (s == null) return false;
+        try {
+            Short.parseShort(s, 10);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    public short nextShort() {
+        ensureOpen();
+        if (!token()) throw new NoSuchElementException();
+        String s = integer(10);
+        if (s == null) throw new InputMismatchException();
+        try {
+            short v = Short.parseShort(s, 10);
+            at = to;
+            drop();
+            return v;
+        } catch (NumberFormatException e) {
+            throw new InputMismatchException(e.getMessage());
+        }
+    }
+
+    public boolean hasNextByte() {
+        ensureOpen();
+        return hasByte();
+    }
+
+    private boolean hasByte() {
+        if (!token()) return false;
+        String s = integer(10);
+        if (s == null) return false;
+        try {
+            Byte.parseByte(s, 10);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    public byte nextByte() {
+        ensureOpen();
+        if (!token()) throw new NoSuchElementException();
+        String s = integer(10);
+        if (s == null) throw new InputMismatchException();
+        try {
+            byte v = Byte.parseByte(s, 10);
+            at = to;
+            drop();
+            return v;
+        } catch (NumberFormatException e) {
+            throw new InputMismatchException(e.getMessage());
+        }
+    }
+
+    public boolean hasNextDouble() {
+        ensureOpen();
+        if (!token()) return false;
+        return decimal() != null;
+    }
+
+    public double nextDouble() {
+        ensureOpen();
+        if (!token()) throw new NoSuchElementException();
+        String s = decimal();
+        if (s == null) throw new InputMismatchException();
+        try {
+            double v = Double.parseDouble(s);
+            at = to;
+            drop();
+            return v;
+        } catch (NumberFormatException e) {
+            throw new InputMismatchException(e.getMessage());
+        }
+    }
+
+    public boolean hasNextFloat() {
+        ensureOpen();
+        if (!token()) return false;
+        return decimal() != null;
+    }
+
+    public float nextFloat() {
+        ensureOpen();
+        if (!token()) throw new NoSuchElementException();
+        String s = decimal();
+        if (s == null) throw new InputMismatchException();
+        try {
+            float v = Float.parseFloat(s);
+            at = to;
+            drop();
+            return v;
+        } catch (NumberFormatException e) {
+            throw new InputMismatchException(e.getMessage());
+        }
+    }
+
+    public boolean hasNextBoolean() {
+        ensureOpen();
+        if (!token()) return false;
+        String s = text.substring(from, to);
+        return s.equalsIgnoreCase("true") || s.equalsIgnoreCase("false");
+    }
+
+    public boolean nextBoolean() {
+        ensureOpen();
+        if (!token()) throw new NoSuchElementException();
+        String s = text.substring(from, to);
+        boolean v;
+        if (s.equalsIgnoreCase("true")) v = true;
+        else if (s.equalsIgnoreCase("false")) v = false;
+        else throw new InputMismatchException();
+        at = to;
+        drop();
+        return v;
+    }
+
+    public Scanner useDelimiter(String pattern) {
+        if (pattern == null) Fail.nothing("Cannot invoke \"String.isEmpty()\" because \"this.pattern\" is null");
+        delimiter = new ScannerRegex(pattern);
+        return this;
+    }
+
+    public Scanner useLocale(Locale locale) {
+        if (locale == null) Fail.nothing("Cannot invoke \"java.util.Locale.equals(Object)\" because \"locale\" is null");
+        return this;
+    }
+
+    public void close() {
+        if (closed) return;
+        closed = true;
+        if (source != null) {
+            try {
+                source.close();
+            } catch (java.io.IOException e) {
+            }
+        }
+    }
+
+    public native boolean hasNextByte(int radix);
+    public native byte nextByte(int radix);
+    public native boolean hasNextShort(int radix);
+    public native short nextShort(int radix);
+    public native boolean hasNextLong(int radix);
+    public native long nextLong(int radix);
+    public native boolean hasNext(String pattern);
+    public native String next(String pattern);
+    public native Scanner skip(String pattern);
+    public native String findInLine(String pattern);
+    public native String findWithinHorizon(String pattern, int horizon);
+    public native Scanner useRadix(int radix);
+    public native int radix();
+    public native Locale locale();
+    public native Scanner reset();
+    public native java.io.IOException ioException();
+    public native void remove();
+}
