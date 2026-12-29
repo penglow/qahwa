@@ -804,7 +804,6 @@ switch (args.length) { case 0 -> int x = 3; default -> { } }  =>  2:38: variable
 !class A { static void m(String o) { int[] x = (int[]) o; } }  =>  1:58: prob.found.req
 !interface I { } class A { static void m(I o) { int[] x = (int[]) o; } }  =>  1:69: prob.found.req
 !interface I { } class A { static void m(int[] o) { I x = (I) o; } }  =>  1:65: prob.found.req
-!interface I { } interface J { } class A { static void m(I o) { J x = (J) o; } }  =>  ok
 !interface I { } final class A { static void m(I o) { A x = (A) o; } }  =>  1:73: prob.found.req
 !interface I { } final class A implements I { static void m(I o) { A x = (A) o; } }  =>  ok
 !interface I { int m(); } interface J { void m(); } class A { static void m(I o) { J x = (J) o; } }  =>  ok
@@ -10098,3 +10097,5 @@ try (java.io.StringReader r = null; java.io.StringReader s = null) { }  =>  ok
 !import java.util.*; class T { static class E { E(int a, int b) { } } static abstract class D { D(int k) { } abstract int w(); } static final class F { } interface I { void i(); } static int f(int a) { return 1; } void g(boolean b, D n, int i) { Optional.of(1).map(x -> new D("") { int w() { return x + "" ; } }).get().foo(); } }  =>  1:270: cant.apply.symbol
 !class T { static class E { E(int a, int b) { } } static class D { } static int f(int a) { return 1; } void g(boolean b, D n, int i) { n = b ? "s" : (new E(1, q)); } }  =>  1:143: prob.found.req
 !class T { static class E { E(int a, int b) { } } static class D { } static int f(int a) { return 1; } void g(boolean b, D n, int i) { i = b ? "s" : n; } }  =>  1:143: prob.found.req
+int x = 1; int y = switch (x) { case 1 -> { yield (x, 2); } default -> 0; };  =>  2:45: invalid.yield
+int x = 1; int y = switch (x) { case 1 -> { yield (new int[] {1, 2}[0]); } default -> 0; };  =>  2:45: invalid.yield

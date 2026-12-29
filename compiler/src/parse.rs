@@ -1224,6 +1224,27 @@ impl P<'_> {
                 k => FLAGS[k as usize] & OPERAND != 0 || matches!(k, PLUS | MINUS | UNDERSCORE),
             }
     }
+    /// Does `yield (` look like the call of a method? `javac` counts the parentheses only: a comma in other brackets
+    /// is for it one between arguments, unless a `<` came before it.
+    fn yield_call(&self) -> bool {
+        if self.peek(1) != LPAREN {
+            return false;
+        }
+        let (mut i, mut open, mut comma, mut types) = (2, 1, self.peek(2) == RPAREN, false);
+        while open > 0 {
+            match self.peek(i) {
+                LPAREN => open += 1,
+                RPAREN => open -= 1,
+                COMMA => comma |= open == 1 && !types,
+                LT => types = true,
+                GT => types = false,
+                EOF => return false,
+                _ => {}
+            }
+            i += 1
+        }
+        comma && self.peek(i) != ARROW
+    }
     fn stmt(&mut self) {
         if !self.enter() {
             return;
@@ -1341,7 +1362,7 @@ impl P<'_> {
                     self.bump();
                     self.inner();
                     self.node(Label, t, m);
-                } else if self.word(W_YIELD) && self.peek(1) == LPAREN && self.peek(2) == RPAREN && self.peek(3) != ARROW {
+                } else if self.word(W_YIELD) && self.yield_call() {
                     self.fail(E::InvalidYield)
                 } else if self.yield_ahead() {
                     self.bump();
