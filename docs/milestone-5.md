@@ -83,7 +83,9 @@ So:
 - Milestone 6 needs about 15 KB more of savings than we know today. Write down each one you see on the way.
 - Tell Abdullah at once if the finished compiler will not fit in 650 KB after all. Do not drop a feature of the language for it without asking.
 
-**Counted after step 3 (2026-12-29): 529 KB.** The library is packed as gzip does it, which saves 44 KB instead of about 10, and a new member costs about 50 bytes instead of 82. So the 760 members should take about 40 KB instead of 62, this milestone should end near 585 KB, and the finished compiler near 620. The limit in `tools/check` is 535 KB until the library grows.
+**Counted after step 3 (2026-12-29): 529 KB.** The library is packed as gzip does it, which saves 44 KB instead of about 10, and a new member costs about 50 bytes instead of 82. So the 760 members should take about 40 KB instead of 62, this milestone should end near 585 KB, and the finished compiler near 620. The limit in `tools/check` was 535 KB until the library grew.
+
+**Counted after steps 4 to 7 (2026-12-29): 565 KB.** About 540 new members and their classes took 30 KB, and `instanceof` with a variable 5.8 instead of 4. `TreeMap` and `TreeSet` with their views are 8 KB of it. The limit is 570 KB now.
 
 **The first compilation did not get faster**, so the goal of 8 ms from 9.0 is missed: it takes as long as before. Reading members late saves 0.35 ms in every compilation (2.4 ms instead of 2.7 for the 4.8 KB program), but the first one also unpacks the library, which takes 0.6 to 0.8. A test showed what the first one is made of: about 6 of its 9 ms are the engine translating our own code, 60% of which runs in every compilation. With fewer, larger functions (1,190 instead of 1,750) it took the same time. What a host can do: compile an empty class right after loading the compiler. Then the first real compilation has most of that behind it. Step 13 documents it.
 

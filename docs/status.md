@@ -68,8 +68,6 @@ The [plan](milestone-4.md) has the steps; [F12](research/f12-exceptions-lambdas-
 | Step | State |
 |---|---|
 | 1 Research and tests | done: programs in `tests/exceptions` (65), `tests/lambdas` (58) and `tests/maps` (30), each folder with a table of rules and gaps |
-| 2 The class to start | done: `compile(files, { main })` and `qahwac compile --main CLASS`, with the names that `java` takes (`p.C`, `p/C`, `A$In`). A program that `java` could not start gives the text that `java` prints. `tests/launch` has 46 programs of several files, recorded with the commands `javac` and `java -cp`: all pass. Such tests are one file, `.launch`, see [tests/README.md](../tests/README.md) |
-| 3 Room for the library | done, except the time of the first compilation, which stayed the same instead of falling by 1 ms; see [the plan](milestone-5.md). The compiler has **529 KB** instead of 569, because the stored library is packed as gzip does it. The members of a library class are read when a program first needs them, so more library no longer makes later compilations slower: the 4.8 KB program takes 2.4 ms instead of 2.7. All 509 modules of `tools/compare/stored` are the same byte for byte |
 | 2 Exceptions are objects | done: `Throwable` and its subclasses, `throw`, `getMessage`, `toString` and causes; the failures of the language itself are such objects too. The compiler has 449 KB |
 | 3 `try`, `catch`, `finally` | done: every way out of a block (falling out, `return`, `break`, `continue`, `yield`, an exception), failed static initializers with `NoClassDefFoundError` at the second use, and `System.exit`. A `finally` block is written once, not once for each way out. A module catches only Java's exceptions; an error of the host passes through. Programs whose `finally` replaces a `return` or an exception, and programs whose uncaught exception fails while it is printed, act as with the JDK. 2,850 random programs with `try` gave no difference |
 | 4 Checked exceptions | done: exceptions that nobody catches or declares, `catch` blocks that cannot be reached, `throws` in methods that replace others, exceptions rethrown from a `catch`, type variables in `throws`, and flow through `try`. `tools/snippets check` compares about 830 more small programs: no difference, 155 of all 7,229 use later features. The crash search found one crash (a resource whose type variable is its own bound), which is fixed with a test |
@@ -95,7 +93,14 @@ The [plan](milestone-5.md) has the steps; [F13](research/f13-streams-format-inpu
 
 | Step | State |
 |---|---|
-| 1 Research and tests | done: programs in `tests/collections` (48), `tests/streams` (65), `tests/format` (30) and `tests/patterns` (26), each folder with a table of rules and gaps; 900 small programs about variables of `instanceof` in `tests/new-patterns.txt`, which join `tests/snippets.txt` in step 4. New: a program can ask its host for the time, a random number and input |
+| 1 Research and tests | done: programs in `tests/collections` (48), `tests/streams` (65), `tests/format` (30) and `tests/patterns` (26), each folder with a table of rules and gaps; 900 small programs about variables of `instanceof` in `tests/snippets.txt`. New: a program can ask its host for the time, a random number and input |
+| 2 The class to start | done: `compile(files, { main })` and `qahwac compile --main CLASS`, with the names that `java` takes (`p.C`, `p/C`, `A$In`). A program that `java` could not start gives the text that `java` prints. `tests/launch` has 46 programs of several files, recorded with the commands `javac` and `java -cp`: all pass. Such tests are one file, `.launch`, see [tests/README.md](../tests/README.md) |
+| 3 Room for the library | done, except the time of the first compilation, which stayed the same instead of falling by 1 ms; see [the plan](milestone-5.md). The compiler has **529 KB** instead of 569, because the stored library is packed as gzip does it. The members of a library class are read when a program first needs them, so more library no longer makes later compilations slower: the 4.8 KB program takes 2.4 ms instead of 2.7. All 509 modules of `tools/compare/stored` are the same byte for byte |
+| 4 `instanceof` with a variable | done: where the variable is known, all errors, and `javac`'s habit of guessing the type of a conditional before it knows the variable. 991 more small programs: no difference |
+| 5 Linked maps, queues, stacks | done: `tools/compare/methods Linked` makes a million random operations through every method and agrees with the JDK, as do 192 failures with their lines. A list of what `Vector` has beyond that is in the API list |
+| 6 `TreeMap`, `TreeSet` | done, with all their views. `tools/compare/methods Sorted`: four seeds of a million operations agree, with every question to the comparator, also when the map changes during a loop. The tests found one mistake in the choice of type arguments (`new PriorityQueue<>(new PriorityQueue<>(Comparator.reverseOrder()))` was refused), which is fixed |
+| 7 `Random`, clocks, texts, `format` | done: 1.4 million random formats, wrong ones included, print the same as in the JDK; seeded `Random` gives the same numbers |
+| Size after step 7 | **565 KB**, 36 more than after step 3; the plan had about 40 for this |
 
 ## Done before
 
@@ -107,14 +112,15 @@ The [plan](milestone-5.md) has the steps; [F13](research/f13-streams-format-inpu
 
 - Lines of the JDK's own code in a stack trace are printed for the lists, maps and sets, `Arrays`, `Collections`, `Objects`, comparators, the boxes' and `String`'s `compareTo`, `String.valueOf` and `join`, printing an object, `charAt`, `substring`, `subSequence`, `StringBuilder`'s `charAt`, `setCharAt` and `deleteCharAt`, `parseInt`, `parseLong`, `parseDouble` and the same for the other boxes, `valueOf` of a text, and `arraycopy`. In the other methods they are missing; the exception, its message and the program's own lines are right.
 - An exception that a comparison throws while two sorted parts are merged (32 elements or more) lacks the lines of the JDK's merge methods.
-- `clone()` of a class of the program below `ArrayList`, `LinkedList`, `HashMap` or `HashSet` stops with an error that says it is not supported yet.
-- Not there yet: `Collections.shuffle` (it needs `Random`), the `synchronized` and `checked` wrappers of `Collections` and `newSetFromMap`, sorted and linked maps and sets, `Arrays.compare`, `mismatch`, `equals` for ranges and `parallelSort`.
+- `clone()` of a class of the program below `ArrayList`, `LinkedList`, `HashMap`, `HashSet` or one of their relatives stops with an error that says it is not supported yet.
+- `reversed()` of a sorted map or set that the program wrote itself stops with an error that says it is not supported yet. `reversed()` and `lastEntry()` of `Collections.unmodifiableSortedMap` ask the comparator less often than in the JDK.
+- `nextGaussian(mean, stddev)` of `Random` is "not supported yet", and so is `nextGaussian` of a generator other than `Random`.
+- Not there yet: the `synchronized` and `checked` wrappers of `Collections`, `Arrays.compare`, `mismatch`, `equals` for ranges and `parallelSort`.
 - `split` understands the common part of regular expressions. Back references, flags such as `(?i)`, `\p{..}`, possessive loops and `&&` in classes stop the program with an `UnsupportedOperationException` that says so, and so do patterns that are wrong, where Java has a `PatternSyntaxException`. `\b` does not know the marks that stand on top of a letter.
 - `toLowerCase` of a capital sigma decides about the end of a word by a simple rule. Next to Asian or rare scripts the JDK sometimes decides otherwise.
 - `StringBuilder.capacity()` differs once a character above 255 was added.
 - `Math.sin`, `cos` and the like give the results of `StrictMath`. The JDK's `Math` differs from it in the last bit for about 5% of all `sin` and `cos` on this Mac.
 - `System.arraycopy` between two unrelated types of objects has the message for one wrong element.
-- `getBytes`, `String.format`, `new String(bytes, charset)`, `System.nanoTime`, `currentTimeMillis` and `exit` are "not supported yet".
 
 - Class families that mix a raw type and the same type with arguments can give another first error than `javac`, about once in 5,000 random families.
 - `f((Long x) -> 5)` where `f` takes a `Function<? super Object, ..>`, or `? super T` with `Object` for `T`: both compilers refuse it, but `javac` points at the parenthesis of the call and we point at the name.
