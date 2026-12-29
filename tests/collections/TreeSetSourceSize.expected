@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 526 bytes
+java.lang.NullPointerException: Cannot invoke "java.util.Collection.size()" because "c" is null
+size
+true
+java.lang.NullPointerException: Cannot invoke "java.util.Collection.iterator()" because "c" is null
+true
+java.lang.NullPointerException: Cannot invoke "java.util.Collection.iterator()" because "c" is null
+true
+java.lang.NullPointerException: Cannot invoke "java.util.Collection.iterator()" because "c" is null
+true
+java.lang.NullPointerException: Cannot invoke "java.util.Collection.iterator()" because "c" is null
+true
+stderr: 0 bytes

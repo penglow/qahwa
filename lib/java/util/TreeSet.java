@@ -49,10 +49,10 @@ public class TreeSet<E> extends AbstractSet<E> implements NavigableSet<E>, Clone
         return m.remove(o) == PRESENT;
     }
     public boolean addAll(Collection<? extends E> c) {
-        if (m.size() == 0 && m instanceof TreeMap && c instanceof SortedSet) {
+        if (m.size() == 0 && m instanceof TreeMap) {
             TreeMap<E, Object> map = (TreeMap<E, Object>) m;
             int n = c.size();
-            if (n > 0 && Objects.equals(((SortedSet<?>) c).comparator(), comparator())) {
+            if (n > 0 && c instanceof SortedSet && Objects.equals(((SortedSet<?>) c).comparator(), comparator())) {
                 map.buildKeys(((SortedSet<E>) c).iterator(), n, PRESENT);
                 map.modCount++;
                 return true;
