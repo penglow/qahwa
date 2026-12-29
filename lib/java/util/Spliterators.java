@@ -21,6 +21,7 @@ public final class Spliterators {
     static class Steps<T> implements Spliterator<T> {
         final Collection<? extends T> c;
         Iterator<? extends T> it;
+        Source source;
         long size;
         final int characteristics;
         // Does the size go down? It does in the JDK's lists and queues.
@@ -34,14 +35,29 @@ public final class Spliterators {
             counts = c instanceof List && c instanceof RandomAccess || c instanceof LinkedList || c instanceof ArrayDeque || c instanceof PriorityQueue;
         }
         private void ensure() {
-            if (it == null) {
+            if (source != null) return;
+            if (c instanceof PriorityQueue || c instanceof ArrayDeque) {
+                source = AbstractCollection.sourceOf(c);
+                source.snapshot();
+                size = source.size();
+            } else if (it == null) {
                 it = c.iterator();
                 size = c.size();
             }
         }
+        private Ends.Each sink(Consumer<? super T> action) {
+            Ends.Each s = new Ends.Each();
+            s.o = (Consumer<Object>) action;
+            return s;
+        }
         public boolean tryAdvance(Consumer<? super T> action) {
             if (action == null) Fail.nothing(null);
             ensure();
+            if (source != null) {
+                if (size == 0) return false;
+                size--;
+                return source.one(sink(action));
+            }
             if (!it.hasNext()) return false;
             if (counts) size--;
             action.accept((T) it.next());
@@ -65,7 +81,8 @@ public final class Spliterators {
         public void forEachRemaining(Consumer<? super T> action) {
             ensure();
             if (counts) size = 0;
-            Source.each(it, action);
+            if (source != null) source.all(sink(Objects.requireNonNull(action)));
+            else Source.each(it, action);
         }
     }
 

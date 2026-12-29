@@ -217,8 +217,8 @@ public class PriorityQueue<E> extends AbstractQueue<E> {
         Objects.requireNonNull(action); //@965
         int expected = modCount;
         int n = size;
-        for (int i = 0; i < n && modCount == expected; i++)
-            action.accept((E) heap[i]);
+        Object[] a = heap;
+        for (int i = 0; i < n; i++) action.accept((E) a[i]);
         if (modCount != expected) Fail.changed(); //@971
     }
     Source source() {
