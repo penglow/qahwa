@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 214 bytes
+in=[stream line]
+sr=4:abc
+ ready=true
+mark=f,f ready=true
+closed=Stream closed
+decode=3:€😀
+enc=UTF8
+bad=65533:-1
+bai=3:bcd avail=1 skip=1 next=-1
+eof=-1 -1 0
+skip=109,101
+br=2:de 2:de ready=true
+readable=from
+stderr: 0 bytes

@@ -1,0 +1,31 @@
+javac: ok
+exit: 0
+stdout: 1585 bytes
+1,234 => int=1234 long=1234 dbl=1234.0 flt=1234.0 bool=- short=1234 byte=-
+-1,234 => int=-1234 long=-1234 dbl=-1234.0 flt=-1234.0 bool=- short=-1234 byte=-
++42 => int=42 long=42 dbl=42.0 flt=42.0 bool=- short=42 byte=42
+007 => int=7 long=7 dbl=7.0 flt=7.0 bool=- short=7 byte=7
+2147483648 => int=- long=2147483648 dbl=2.147483648E9 flt=2.1474836E9 bool=- short=- byte=-
+-2147483648 => int=-2147483648 long=-2147483648 dbl=-2.147483648E9 flt=-2.1474836E9 bool=- short=- byte=-
+32768 => int=32768 long=32768 dbl=32768.0 flt=32768.0 bool=- short=- byte=-
+128 => int=128 long=128 dbl=128.0 flt=128.0 bool=- short=128 byte=-
+1.5 => int=- long=- dbl=1.5 flt=1.5 bool=- short=- byte=-
+-1.5E-3 => int=- long=- dbl=-0.0015 flt=-0.0015 bool=- short=- byte=-
+.5 => int=- long=- dbl=0.5 flt=0.5 bool=- short=- byte=-
+5. => int=- long=- dbl=5.0 flt=5.0 bool=- short=- byte=-
+NaN => int=- long=- dbl=NaN flt=NaN bool=- short=- byte=-
+-Infinity => int=- long=- dbl=-Infinity flt=-Infinity bool=- short=- byte=-
+true => int=- long=- dbl=- flt=- bool=true short=- byte=-
+FALSE => int=- long=- dbl=- flt=- bool=false short=- byte=-
+٥ => int=5 long=5 dbl=5.0 flt=5.0 bool=- short=5 byte=5
+1e400 => int=- long=- dbl=Infinity flt=Infinity bool=- short=- byte=-
+1,2345 => int=- long=- dbl=- flt=- bool=- short=- byte=-
+0,123 => int=- long=- dbl=- flt=- bool=- short=- byte=-
+1e => int=- long=- dbl=- flt=- bool=- short=- byte=-
+radix=255
+radix2=5
+bad radix=For input string: "1234" under radix 2
+bool wrong=java.util.InputMismatchException
+byte big=Value out of range. Value:"128" Radix:10
+locale=1234 1.5
+stderr: 0 bytes

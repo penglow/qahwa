@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 198 bytes
+Exception in thread "main" java.util.NoSuchElementException: No line found
+	at java.base/java.util.Scanner.nextLine(Scanner.java:1690)
+	at UncaughtNextLineNoLine.main(UncaughtNextLineNoLine.java:5)

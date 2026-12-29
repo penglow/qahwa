@@ -1,0 +1,49 @@
+main: ScannerNumbers
+== ScannerNumbers.java
+import java.util.*;
+public class ScannerNumbers {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        while (in.hasNext()) {
+            String t = in.next();
+            StringBuilder b = new StringBuilder(t + " =>");
+            Scanner a = new Scanner(t);
+            if (a.hasNextInt()) b.append(" int=").append(a.nextInt()); else b.append(" int=-");
+            a = new Scanner(t);
+            if (a.hasNextLong()) b.append(" long=").append(a.nextLong()); else b.append(" long=-");
+            a = new Scanner(t);
+            if (a.hasNextDouble()) b.append(" dbl=").append(a.nextDouble()); else b.append(" dbl=-");
+            a = new Scanner(t);
+            if (a.hasNextFloat()) b.append(" flt=").append(a.nextFloat()); else b.append(" flt=-");
+            a = new Scanner(t);
+            if (a.hasNextBoolean()) b.append(" bool=").append(a.nextBoolean()); else b.append(" bool=-");
+            a = new Scanner(t);
+            if (a.hasNextShort()) b.append(" short=").append(a.nextShort()); else b.append(" short=-");
+            a = new Scanner(t);
+            if (a.hasNextByte()) b.append(" byte=").append(a.nextByte()); else b.append(" byte=-");
+            System.out.println(b.toString());
+        }
+        System.out.println("radix=" + new Scanner("ff").nextInt(16));
+        System.out.println("radix2=" + new Scanner("101").nextInt(2));
+        try {
+            new Scanner("1,234").nextInt(2);
+        } catch (InputMismatchException e) {
+            System.out.println("bad radix=" + e.getMessage());
+        }
+        try {
+            new Scanner("abc").nextBoolean();
+        } catch (InputMismatchException e) {
+            System.out.println("bool wrong=" + e);
+        }
+        try {
+            new Scanner("128").nextByte();
+        } catch (InputMismatchException e) {
+            System.out.println("byte big=" + e.getMessage());
+        }
+        Scanner loc = new Scanner("1,234 1.5");
+        loc.useLocale(Locale.US);
+        System.out.println("locale=" + loc.nextInt() + " " + loc.nextDouble());
+    }
+}
+== input
+1,234 -1,234 +42 007 2147483648 -2147483648 32768 128 1.5 -1.5E-3 .5 5. NaN -Infinity true FALSE ٥ 1e400 1,2345 0,123 1e

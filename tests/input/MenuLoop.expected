@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 89 bytes
+ok 5
+bad null
+unknown nope
+bad For input string: "2147483648"
+unknown 2147483648
+count 5
+stderr: 0 bytes

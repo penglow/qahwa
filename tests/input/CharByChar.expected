@@ -1,0 +1,6 @@
+javac: ok
+exit: 0
+stdout: 44 bytes
+bytes=25 vowels=7
+Hello, World!|Second line
+stderr: 0 bytes

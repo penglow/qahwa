@@ -1,0 +1,66 @@
+main: ReadersAndStreams
+== ReadersAndStreams.java
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+public class ReadersAndStreams {
+    static class Source implements Readable {
+        boolean done;
+        public int read(java.nio.CharBuffer cb) {
+            if (done) return -1;
+            done = true;
+            cb.put("from readable");
+            return 13;
+        }
+    }
+    public static void main(String[] args) throws Exception {
+        BufferedReader sys = new BufferedReader(new InputStreamReader(System.in));
+        String first = sys.readLine();
+        System.out.println("in=[" + first + "]");
+        StringReader sr = new StringReader("abc\ndef");
+        char[] buf = new char[4];
+        int n = sr.read(buf, 0, 4);
+        System.out.println("sr=" + n + ":" + new String(buf, 0, n) + " ready=" + sr.ready());
+        sr.skip(2);
+        sr.mark(0);
+        int c = sr.read();
+        sr.read();
+        sr.reset();
+        System.out.println("mark=" + (char) c + "," + (char) sr.read() + " ready=" + sr.ready());
+        sr.close();
+        try {
+            sr.read();
+        } catch (IOException e) {
+            System.out.println("closed=" + e.getMessage());
+        }
+        byte[] data = {(byte) 0xE2, (byte) 0x82, (byte) 0xAC, (byte) 0xF0, (byte) 0x9F, (byte) 0x98, (byte) 0x80};
+        InputStreamReader isr = new InputStreamReader(new ByteArrayInputStream(data), StandardCharsets.UTF_8);
+        StringBuilder b = new StringBuilder();
+        int x;
+        while ((x = isr.read()) != -1) b.append((char) x);
+        System.out.println("decode=" + b.length() + ":" + b);
+        System.out.println("enc=" + isr.getEncoding());
+        byte[] bad = {(byte) 0xE2, (byte) 0x82};
+        InputStreamReader broken = new InputStreamReader(new ByteArrayInputStream(bad), StandardCharsets.UTF_8);
+        System.out.println("bad=" + broken.read() + ":" + broken.read());
+        ByteArrayInputStream bs = new ByteArrayInputStream("abcdef".getBytes(), 1, 4);
+        byte[] bytes = new byte[3];
+        int k = bs.read(bytes, 0, 3);
+        System.out.println("bai=" + k + ":" + new String(bytes, 0, k) + " avail=" + bs.available() + " skip=" + bs.skip(1) + " next=" + bs.read());
+        bs.close();
+        InputStream eof = new ByteArrayInputStream(new byte[0]);
+        System.out.println("eof=" + eof.read() + " " + eof.read(new byte[0], 0, 0) + " " + eof.skip(5));
+        StringReader sr2 = new StringReader("skip me");
+        sr2.skip(5);
+        System.out.println("skip=" + sr2.read() + "," + sr2.read());
+        BufferedReader br = new BufferedReader(new StringReader("abcdef"), 2);
+        char[] two = new char[2];
+        int m = br.read(two, 0, 2);
+        br.skip(1);
+        int m2 = br.read(two, 0, 2);
+        System.out.println("br=" + m + ":" + new String(two, 0, m) + " " + m2 + ":" + new String(two, 0, m2) + " ready=" + br.ready());
+        System.out.println("readable=" + new Scanner(new Source()).next());
+    }
+}
+== input
+stream line

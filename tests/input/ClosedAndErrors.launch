@@ -1,0 +1,60 @@
+main: ClosedAndErrors
+== ClosedAndErrors.java
+import java.io.*;
+import java.util.*;
+public class ClosedAndErrors {
+    public static void main(String[] args) throws Exception {
+        Scanner s = new Scanner("abc");
+        String first = s.next();
+        s.close();
+        s.close();
+        System.out.println("first=" + first);
+        try {
+            s.next();
+        } catch (IllegalStateException e) {
+            System.out.println("scanner=" + e);
+        }
+        try {
+            s.nextInt(1);
+        } catch (IllegalArgumentException e) {
+            System.out.println("radix=" + e.getMessage());
+        }
+        try {
+            s.useLocale(null);
+        } catch (NullPointerException e) {
+            System.out.println("locale=" + e.getMessage());
+        }
+        try {
+            new Scanner("x").useDelimiter((String) null);
+        } catch (NullPointerException e) {
+            System.out.println("delim=" + e.getMessage());
+        }
+        try {
+            new Scanner((InputStream) null);
+        } catch (NullPointerException e) {
+            System.out.println("null=" + e);
+        }
+        StringReader r = new StringReader("abc");
+        r.close();
+        try {
+            r.ready();
+        } catch (IOException e) {
+            System.out.println("sr=" + e.getMessage());
+        }
+        BufferedReader b = new BufferedReader(new StringReader("abc"));
+        b.close();
+        try {
+            b.readLine();
+        } catch (IOException e) {
+            System.out.println("br=" + e.getMessage());
+        }
+        try {
+            b.skip(-1);
+        } catch (IllegalArgumentException e) {
+            System.out.println("skip=" + e.getMessage());
+        }
+        System.out.println("in=" + new Scanner(System.in, "UTF-8").next());
+    }
+}
+== input
+done

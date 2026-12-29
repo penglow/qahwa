@@ -1,0 +1,19 @@
+main: ScannerLineEnds
+== ScannerLineEnds.java
+import java.util.*;
+public class ScannerLineEnds {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        int n = 0;
+        while (in.hasNextLine()) {
+            n++;
+            System.out.println(n + ":[" + in.nextLine() + "]");
+        }
+    }
+}
+== input
+a
+b
+cd e fg
+
+h

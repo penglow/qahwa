@@ -1,0 +1,9 @@
+javac: ok
+exit: 0
+stdout: 70 bytes
+line1=[one]
+hasNext=true
+line2=[two]
+hasNext2=false
+hasNextLine=false
+stderr: 0 bytes

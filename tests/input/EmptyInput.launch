@@ -1,0 +1,23 @@
+main: EmptyInput
+== EmptyInput.java
+import java.io.*;
+import java.util.*;
+public class EmptyInput {
+    public static void main(String[] args) throws Exception {
+        Scanner in = new Scanner(System.in);
+        System.out.println(in.hasNext() + " " + in.hasNextLine() + " " + in.hasNextInt());
+        try {
+            in.nextLine();
+        } catch (NoSuchElementException e) {
+            System.out.println(e.toString());
+        }
+        Scanner second = new Scanner(System.in);
+        System.out.println(second.hasNext());
+        BufferedReader r = new BufferedReader(new InputStreamReader(System.in));
+        System.out.println("line=" + r.readLine() + " ready=" + r.ready());
+        System.out.println("read=" + System.in.read());
+        ByteArrayInputStream b = new ByteArrayInputStream(new byte[0]);
+        System.out.println(b.read() + " " + b.available());
+    }
+}
+== input

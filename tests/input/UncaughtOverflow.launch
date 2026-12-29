@@ -1,0 +1,11 @@
+main: UncaughtOverflow
+== UncaughtOverflow.java
+import java.util.*;
+public class UncaughtOverflow {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        System.out.println(in.nextInt());
+    }
+}
+== input
+2147483648

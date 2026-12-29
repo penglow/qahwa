@@ -1,0 +1,7 @@
+javac: ok
+exit: 0
+stdout: 56 bytes
+line=café 😀 naïve
+a=中文 b=€ n=42
+len=13 cp=12
+stderr: 0 bytes

@@ -1,0 +1,19 @@
+main: SumUntilEnd
+== SumUntilEnd.java
+import java.util.*;
+public class SumUntilEnd {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        long sum = 0;
+        int n = 0;
+        while (in.hasNextInt()) {
+            sum += in.nextInt();
+            n++;
+        }
+        System.out.println(n + " " + sum);
+    }
+}
+== input
+10 20 -5
+1,000 7
+ 42

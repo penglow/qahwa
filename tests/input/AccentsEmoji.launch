@@ -1,0 +1,18 @@
+main: AccentsEmoji
+== AccentsEmoji.java
+import java.util.*;
+public class AccentsEmoji {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        String line = in.nextLine();
+        String a = in.next();
+        String b = in.next();
+        int n = in.nextInt();
+        System.out.println("line=" + line);
+        System.out.println("a=" + a + " b=" + b + " n=" + n);
+        System.out.println("len=" + line.length() + " cp=" + line.codePointCount(0, line.length()));
+    }
+}
+== input
+café 😀 naïve
+中文 € 42

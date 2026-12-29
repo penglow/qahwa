@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 62 bytes
+a=42 rest=[ hello world]
+b=7 rest=[]
+next=[]
+c=9 rest=[ tail]
+stderr: 0 bytes

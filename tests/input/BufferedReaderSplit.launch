@@ -1,0 +1,23 @@
+main: BufferedReaderSplit
+== BufferedReaderSplit.java
+import java.io.*;
+public class BufferedReaderSplit {
+    public static void main(String[] args) throws Exception {
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
+        String line;
+        int lines = 0;
+        long sum = 0;
+        while ((line = in.readLine()) != null) {
+            lines++;
+            if (line.trim().isEmpty()) continue;
+            String[] parts = line.split(",");
+            for (String p : parts) sum += Integer.parseInt(p.trim());
+            System.out.println(parts.length + ":" + parts[0].trim());
+        }
+        System.out.println("lines=" + lines + " sum=" + sum);
+    }
+}
+== input
+1, 2, 3
+
+10,20

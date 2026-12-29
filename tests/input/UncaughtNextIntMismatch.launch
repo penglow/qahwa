@@ -1,0 +1,11 @@
+main: UncaughtNextIntMismatch
+== UncaughtNextIntMismatch.java
+import java.util.*;
+public class UncaughtNextIntMismatch {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        System.out.println(in.nextInt());
+    }
+}
+== input
+abc

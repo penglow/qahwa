@@ -1,0 +1,11 @@
+main: UncaughtNextAtEnd
+== UncaughtNextAtEnd.java
+import java.util.*;
+public class UncaughtNextAtEnd {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        System.out.println(in.next());
+    }
+}
+== input
+   

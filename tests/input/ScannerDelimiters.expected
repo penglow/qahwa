@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 55 bytes
+1= one
+2=two
+3=three 
+
+nums=<a><b><c>
+c=[x]
+c=[]
+c=[y]
+stderr: 0 bytes

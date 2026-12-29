@@ -1,0 +1,24 @@
+main: ScannerDelimiters
+== ScannerDelimiters.java
+import java.util.*;
+public class ScannerDelimiters {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        in.useDelimiter("\\s*,\\s*");
+        int n = 0;
+        while (in.hasNext()) {
+            n++;
+            System.out.println(n + "=" + in.next());
+        }
+        Scanner second = new Scanner("a12b345c");
+        second.useDelimiter("[0-9]+");
+        StringBuilder b = new StringBuilder();
+        while (second.hasNext()) b.append("<").append(second.next()).append(">");
+        System.out.println("nums=" + b);
+        Scanner third = new Scanner("x,,y,");
+        third.useDelimiter(",");
+        while (third.hasNext()) System.out.println("c=[" + third.next() + "]");
+    }
+}
+== input
+ one , two , three 

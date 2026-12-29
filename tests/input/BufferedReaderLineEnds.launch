@@ -1,0 +1,19 @@
+main: BufferedReaderLineEnds
+== BufferedReaderLineEnds.java
+import java.io.*;
+public class BufferedReaderLineEnds {
+    public static void main(String[] args) throws Exception {
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in), 1);
+        String line;
+        int n = 0;
+        while ((line = in.readLine()) != null) {
+            n++;
+            System.out.println(n + ":[" + line + "]");
+        }
+    }
+}
+== input
+one
+twothree
+
+five

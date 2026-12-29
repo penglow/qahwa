@@ -1,0 +1,10 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 358 bytes
+Exception in thread "main" java.util.InputMismatchException
+	at java.base/java.util.Scanner.throwFor(Scanner.java:977)
+	at java.base/java.util.Scanner.next(Scanner.java:1632)
+	at java.base/java.util.Scanner.nextInt(Scanner.java:2297)
+	at java.base/java.util.Scanner.nextInt(Scanner.java:2251)
+	at UncaughtNextIntMismatch.main(UncaughtNextIntMismatch.java:5)

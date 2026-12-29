@@ -1,0 +1,21 @@
+main: CharByChar
+== CharByChar.java
+import java.io.*;
+public class CharByChar {
+    public static void main(String[] args) throws Exception {
+        int n = 0, vowels = 0;
+        StringBuilder b = new StringBuilder();
+        int c;
+        while ((c = System.in.read()) != -1) {
+            n++;
+            if ("aeiouAEIOU".indexOf(c) >= 0) vowels++;
+            b.append((char) c);
+        }
+        System.out.println("bytes=" + n + " vowels=" + vowels);
+        System.out.print(b.toString().replace('\n', '|'));
+        System.out.println();
+    }
+}
+== input
+Hello, World!
+Second line

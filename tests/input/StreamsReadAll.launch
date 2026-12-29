@@ -1,0 +1,20 @@
+main: StreamsReadAll
+== StreamsReadAll.java
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+public class StreamsReadAll {
+    public static void main(String[] args) throws Exception {
+        byte[] all = System.in.readAllBytes();
+        System.out.println("bytes=" + all.length);
+        String text = new String(all, StandardCharsets.UTF_8);
+        String[] lines = text.split("\n");
+        System.out.println("lines=" + lines.length);
+        for (String line : lines) System.out.println("[" + line + "]");
+        ByteArrayInputStream b = new ByteArrayInputStream(all);
+        byte[] first = b.readNBytes(5);
+        System.out.println("first=" + new String(first, StandardCharsets.UTF_8) + " rest=" + b.available());
+    }
+}
+== input
+first line
+second café

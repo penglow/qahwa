@@ -1,0 +1,22 @@
+main: WordsCount
+== WordsCount.java
+import java.util.*;
+public class WordsCount {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        int words = 0, chars = 0;
+        String longest = "";
+        while (in.hasNext()) {
+            String w = in.next();
+            words++;
+            chars += w.length();
+            if (w.length() > longest.length()) longest = w;
+        }
+        System.out.println("words=" + words + " chars=" + chars + " longest=" + longest);
+    }
+}
+== input
+	 alpha
+beta  gamma
+
+	delta epsilon 

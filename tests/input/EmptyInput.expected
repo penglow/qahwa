@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 107 bytes
+false false false
+java.util.NoSuchElementException: No line found
+false
+line=null ready=false
+read=-1
+-1 0
+stderr: 0 bytes

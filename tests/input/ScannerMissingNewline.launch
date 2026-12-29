@@ -1,0 +1,16 @@
+main: ScannerMissingNewline
+== ScannerMissingNewline.java
+import java.util.*;
+public class ScannerMissingNewline {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        System.out.println("line1=[" + in.nextLine() + "]");
+        System.out.println("hasNext=" + in.hasNext());
+        System.out.println("line2=[" + in.nextLine() + "]");
+        System.out.println("hasNext2=" + in.hasNext());
+        System.out.println("hasNextLine=" + in.hasNextLine());
+    }
+}
+== input
+one
+two

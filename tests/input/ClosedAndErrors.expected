@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 336 bytes
+first=abc
+scanner=java.lang.IllegalStateException: Scanner closed
+radix=radix:1
+locale=Cannot invoke "java.util.Locale.equals(Object)" because "locale" is null
+delim=Cannot invoke "String.isEmpty()" because "this.pattern" is null
+null=java.lang.NullPointerException
+sr=Stream closed
+br=Stream closed
+skip=skip value is negative
+in=done
+stderr: 0 bytes

@@ -1,0 +1,21 @@
+main: BufferedReaderEmoji
+== BufferedReaderEmoji.java
+import java.io.*;
+public class BufferedReaderEmoji {
+    public static void main(String[] args) throws Exception {
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in, "UTF-8"), 2);
+        String line;
+        while ((line = in.readLine()) != null) {
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < line.length(); i++) {
+                if (i > 0) b.append(',');
+                b.append((int) line.charAt(i));
+            }
+            System.out.println(line + " : " + line.length() + " : " + b);
+        }
+    }
+}
+== input
+café 😀
+中文 €
+last line no newline

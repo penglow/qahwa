@@ -1,0 +1,9 @@
+javac: ok
+exit: 0
+stdout: 65 bytes
+bytes=24
+lines=2
+[first line]
+[second café]
+first=first rest=19
+stderr: 0 bytes

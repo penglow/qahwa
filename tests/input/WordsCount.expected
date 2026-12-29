@@ -1,0 +1,5 @@
+javac: ok
+exit: 0
+stdout: 33 bytes
+words=5 chars=26 longest=epsilon
+stderr: 0 bytes
