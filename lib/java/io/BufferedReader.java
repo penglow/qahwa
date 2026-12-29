@@ -6,6 +6,10 @@ public class BufferedReader extends Reader {
     private int from, to;
     private boolean skipNewline;
     private boolean closed;
+    /** The place of the mark in the buffer; -1 without a mark, -2 when more than `limit` was read after it. */
+    private int mark = -1;
+    private int limit;
+    private boolean markSkips;
 
     public BufferedReader(Reader in, int sz) {
         if (in == null) Fail.nothing(null);
@@ -23,11 +27,24 @@ public class BufferedReader extends Reader {
     }
 
     private boolean fill() throws IOException {
-        from = 0;
-        to = 0;
-        int n = in.read(buf, 0, buf.length);
+        int kept = 0;
+        if (mark >= 0) {
+            kept = to - mark;
+            if (kept >= limit) {
+                mark = -2;
+                kept = 0;
+            } else {
+                char[] old = buf;
+                if (limit > old.length) buf = new char[limit];
+                System.arraycopy(old, mark, buf, 0, kept);
+                mark = 0;
+            }
+        }
+        from = kept;
+        to = kept;
+        int n = in.read(buf, kept, buf.length - kept);
         if (n < 0) return false;
-        to = n;
+        to += n;
         return true;
     }
 
@@ -68,7 +85,7 @@ public class BufferedReader extends Reader {
                 if (!fill()) return -1;
             }
         } else if (from == to) {
-            if (len >= buf.length) return in.read(cbuf, off, len);
+            if (len >= buf.length && mark < 0) return in.read(cbuf, off, len);
             if (!fill()) return -1;
         }
         int n = to - from;
@@ -117,8 +134,7 @@ public class BufferedReader extends Reader {
                 }
                 if (c == '\r') {
                     line.append(buf, start, from - 1 - start);
-                    if (from < to && buf[from] == '\n') from++;
-                    else skipNewline = true;
+                    skipNewline = true;
                     return line.toString();
                 }
             }
@@ -172,18 +188,37 @@ public class BufferedReader extends Reader {
 
     public boolean ready() throws IOException {
         ensureOpen();
-        if (from < to) return true;
         if (skipNewline) {
-            if (!in.ready()) return false;
-            if (!fill()) {
-                skipNewline = false;
-                return in.ready();
+            if (from == to) {
+                if (!in.ready()) return false;
+                if (!fill()) {
+                    skipNewline = false;
+                    return in.ready();
+                }
             }
             skipNewline = false;
             if (buf[from] == '\n') from++;
-            return from < to || in.ready();
         }
-        return in.ready();
+        return from < to || in.ready();
+    }
+
+    public boolean markSupported() {
+        return true;
+    }
+
+    public void mark(int readAheadLimit) throws IOException {
+        if (readAheadLimit < 0) throw new IllegalArgumentException("Read-ahead limit < 0");
+        ensureOpen();
+        limit = readAheadLimit;
+        mark = from;
+        markSkips = skipNewline;
+    }
+
+    public void reset() throws IOException {
+        ensureOpen();
+        if (mark < 0) throw new IOException(mark == -2 ? "Mark invalid" : "Stream not marked");
+        from = mark;
+        skipNewline = markSkips;
     }
 
     public void close() throws IOException {

@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 214 classes, 2372 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 214 classes, 2375 members.
 
 ## java.io
 
@@ -11,14 +11,15 @@ BufferedReader(Reader)
 BufferedReader(Reader, int)
 Stream<String> lines()
 String readLine()
+boolean markSupported()
 boolean ready()
 int read()
 int read(char[], int, int)
 long skip(long)
 void close()
+void mark(int)
+void reset()
 ```
-
-Not there yet: `mark`, `markSupported`, `reset`
 
 ### ByteArrayInputStream
 
