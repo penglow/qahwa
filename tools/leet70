@@ -1,0 +1,7 @@
+#!/bin/sh
+# Checks the compiler with one of its users: LEET70=COPY tools/leet70
+# COPY is a copy of Leet70 (code-runner/, src/, question-bank/ and tests/fixtures/). It is only read, and only numbers
+# are printed, because its questions do not belong here. Not part of tools/check.
+cd "$(dirname "$0")/.." || exit
+: "${LEET70:?set it to the place of a copy of Leet70}"
+exec mise x node@22.24.0 java@temurin-25 -- node --liftoff-only --disable-warning=ExperimentalWarning tools/leet70.mjs

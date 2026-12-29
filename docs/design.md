@@ -220,17 +220,21 @@ Pass 5 starts at `main` and follows summaries. A virtual call adds the methods o
 
 | Import | Meaning |
 |---|---|
-| `write(fd, ptr, len)` | output, as UTF-8 |
-| `read(ptr, len) -> n` | input |
-| `millis()`, `nanos() -> i64` | clocks |
+| `write(stream, at, count)` | output, as UTF-8 |
+| `read(at, count) -> n` | input, 0 at the end |
+| `clock(kind) -> f64` | milliseconds since 1970, or nanoseconds from any start |
+| `random() -> f64` | from 0 to below 1; random numbers without a seed start with it |
 | `exit(status)` | does not return |
 | `trace() -> externref` | capture the stack for a new `Throwable` |
-| `frames(externref, ptr, cap) -> len` | write its Java frames as text into the buffer, using the module's position table |
+| `frames(trace, class, at, room) -> length` | write its Java lines as text into the memory, using the module's position table |
 
 | Export | Meaning |
 |---|---|
 | `memory` | the buffer |
-| `run(args_len, stack_limit) -> status` | runs `main` with the arguments found in the buffer; an uncaught exception is printed as Java prints it, and gives status 1 |
+| `run(at, length) -> status` | runs `main` with the arguments found in the memory; an uncaught exception is printed as Java prints it, and gives status 1 |
+| `probe`, `left` | only if the program could notice a full stack: it then counts what it uses |
+
+[embedding.md](embedding.md) says how another project uses all this.
 
 The module itself puts a trace together (causes, suppressed exceptions, `... n more`) and sends it to whichever stream the program chose. An uncaught exception goes through the object's own `printStackTrace`, as in Java, so an override is respected. Up to 1,024 frames are kept, Java's default.
 

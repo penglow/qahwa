@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Serve the root of the repository and open /examples/browser/ -->
+<meta charset="utf-8">
+<title>Java in the browser</title>
+<textarea id="source" rows="14" cols="80">
+import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        while (in.hasNextLine()) System.out.println("Hello, " + in.nextLine() + "!");
+    }
+}
+</textarea>
+<textarea id="input" rows="14" cols="30">Ada
+Lin</textarea>
+<p><button id="run" disabled>Run</button> <button id="stop">Stop</button></p>
+<pre id="output"></pre>
+<script type="module">
+  const [source, input, button, stop, output] = ["source", "input", "run", "stop", "output"].map((id) => document.getElementById(id));
+  let worker;
+  function start() {
+    button.disabled = true;
+    worker = new Worker("worker.js", { type: "module" });
+    worker.onmessage = ({ data }) => {
+      if (data.text) output.append(data.text);
+      if (data.status !== undefined) output.append(`\n(exit status ${data.status})`);
+      if (data.ready || data.status !== undefined) button.disabled = false;
+    };
+  }
+  button.onclick = () => {
+    button.disabled = true;
+    output.textContent = "";
+    worker.postMessage({ source: source.value, input: input.value });
+  };
+  stop.onclick = () => {
+    worker.terminate();
+    start();
+  };
+  start();
+</script>
