@@ -339,28 +339,32 @@ impl Checker<'_, '_> {
         }
         for &v in vars {
             while self.g.vars[v as usize].lower == T_NULL {
-                let group = self.group(v);
+                let mut group = self.group(v);
                 let mark = self.mark();
                 if self.solve_group(&group) {
-                    continue;
+                    group.retain(|v| self.g.vars[*v as usize].lower == T_NULL)
+                } else {
+                    self.forget(mark);
+                    group.iter().for_each(|v| self.g.vars[*v as usize].lower = T_NULL)
                 }
-                self.forget(mark);
-                if !self.solve_by_bounds(&group) {
+                if !group.is_empty() && !self.solve_by_bounds(&group) {
                     return false;
                 }
             }
         }
         true
     }
-    /// Gives these variables the types that their bounds name.
+    /// Gives these variables the types that their bounds name. Returns false if that contradicts other bounds. A
+    /// variable that is only below of types with variables in them can be left.
     fn solve_group(&mut self, group: &[u32]) -> bool {
         'again: loop {
             for rel in [Rel::Same, Rel::Below, Rel::Above] {
                 let mut found: Vec<(u32, Ty)> = Vec::new();
                 for &v in group.iter() {
                     let mut all = self.bounds_of(v, rel);
+                    let none = all.is_empty();
                     all.retain(|t| !self.is_open(*t));
-                    if self.g.vars[v as usize].lower != T_NULL || all.is_empty() && rel != Rel::Above {
+                    if self.g.vars[v as usize].lower != T_NULL || all.is_empty() && !(none && rel == Rel::Above) {
                         continue;
                     }
                     let t = match rel {
@@ -388,13 +392,12 @@ impl Checker<'_, '_> {
             return true;
         }
     }
-    /// The same if that led to a contradiction or in a circle: only what the variables are below of counts. If that
-    /// mentions a variable, the type is a new one that is only known by it.
+    /// The same for those that were left, or for all after a contradiction: only what the variables are below of
+    /// counts. If that mentions a variable, the type is a new one that is only known by it.
     fn solve_by_bounds(&mut self, group: &[u32]) -> bool {
         let mut types: Vec<Ty> = Vec::new();
         let mut new: Vec<(u32, u32, Vec<Ty>)> = Vec::new();
         for &v in group {
-            self.g.vars[v as usize].lower = T_NULL;
             let all = self.bounds_of(v, Rel::Above);
             types.push(if all.iter().any(|t| self.is_open(*t) && !self.outdated(*t)) {
                 let y = self.new_var(NONE);
@@ -426,7 +429,8 @@ impl Checker<'_, '_> {
         self.g.bounds.iter().find(|b| b.var == v && b.rel == Rel::Same && !self.is_open(b.ty)).map(|b| b.ty)
     }
     fn bounds_of(&self, v: u32, rel: Rel) -> Vec<Ty> {
-        self.g.bounds.iter().filter(|b| b.var == v && b.rel == rel).map(|b| b.ty).collect()
+        let known = |t: Ty| self.open_var(t).map(|w| self.g.vars[w as usize].lower).filter(|t| *t != T_NULL).unwrap_or(t);
+        self.g.bounds.iter().filter(|b| b.var == v && b.rel == rel).map(|b| known(b.ty)).collect()
     }
     /// What a variable is below of, as far as it is known.
     pub fn upper_of(&mut self, v: u32) -> Ty {
