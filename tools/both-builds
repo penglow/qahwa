@@ -1,36 +1,55 @@
 #!/usr/bin/env -S mise x node@22 -- node
 // Compiles programs with both builds of the compiler and compares the results byte for byte.
-// Usage: tools/both-builds [file or folder...]. Without arguments: all Java files in tests/ and lib/.
+// Usage: tools/both-builds [file or folder...]. Without arguments: all programs in tests/ and lib/.
 //
 // The WebAssembly build is loaded once and compiles everything twice, the second time in reverse order, so
 // this also shows that one compilation leaves nothing behind for the next.
 import { execFile } from "node:child_process";
-import { globSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { load } from "../host/compiler.mjs";
 
 const root = join(import.meta.dirname, "..");
 const paths = process.argv.length > 2 ? process.argv.slice(2) : [join(root, "tests"), join(root, "lib")];
-const files = paths.flatMap((p) => (statSync(p).isDirectory() ? globSync(join(p, "**/*.java")) : [p])).sort();
+const files = paths.flatMap((p) => (statSync(p).isDirectory() ? globSync(join(p, "**/*.{java,launch}")) : [p])).sort();
 const folder = mkdtempSync(join(tmpdir(), "qahwa-"));
 
+/** The class to start and the files of a program. A .launch file holds several, see tests/README.md. */
+function program(path) {
+  if (path.endsWith(".java")) return { files: [{ name: basename(path), text: readFileSync(path) }] };
+  const [head, ...parts] = readFileSync(path, "utf8").split(/^== (.+)\n/m);
+  const files = parts.flatMap((name, i) => (i % 2 || name === "input" ? [] : [{ name: basename(name), at: name, text: parts[i + 1] }]));
+  return { main: head.match(/^main: (.*)\n/)[1], files };
+}
 /** What the native build says: the module, or the first line of text for each kind of failure. */
 function native(path, i) {
   const out = join(folder, `${i}.wasm`);
+  const { main, files } = program(path);
+  const sources = main === undefined ? [path] : files.map(({ at }) => join(folder, `${i}`, at));
+  if (main !== undefined) {
+    sources.forEach((source, k) => {
+      mkdirSync(dirname(source), { recursive: true });
+      writeFileSync(source, files[k].text);
+    });
+    sources.unshift("--main", main);
+  }
   return new Promise((done) =>
-    execFile(join(root, "compiler/target/release/qahwac"), ["compile", path, out], (error, _, text) =>
+    execFile(join(root, "compiler/target/release/qahwac"), ["compile", ...sources, out], (error, _, text) =>
       done(error ? Buffer.from(`${error.code ?? error.signal}\n${text}`) : readFileSync(out)),
     ),
   );
 }
 const compile = load(readFileSync(join(root, "compiler/target/qahwa.wasm")));
 function web(path) {
-  const result = compile([{ name: basename(path), text: readFileSync(path) }]);
+  const { main, files } = program(path);
+  const result = compile(files, { main });
   if (result.module) return Buffer.from(result.module);
-  const lines = result.errors.map(({ line, column, key, message }) =>
-    result.unsupported ? `${line}:${column}: not supported yet: ${message}\n` : `${line}:${column}: ${key}\n`,
-  );
+  if (result.cannotStart) return Buffer.from(`4\n${result.cannotStart}`);
+  const lines = result.errors.map(({ file, line, column, key, message }) => {
+    const place = `${files.length > 1 ? `${file}:` : ""}${line}:${column}`;
+    return result.unsupported ? `${place}: not supported yet: ${message}\n` : `${place}: ${key}\n`;
+  });
   return Buffer.from(`${result.unsupported ? 2 : 1}\n${lines.join("")}`);
 }
 
