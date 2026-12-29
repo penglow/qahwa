@@ -80,6 +80,7 @@ class Mem {
     // Any number from 0 to below 1.
     static native double random();
     // Puts at most this many bytes of the input at `at`. Returns how many, and 0 at the end.
+    // With count 0, asks how much is ready. With -1, skips at bytes. Both give -1 if unknown.
     static native int read(int at, int count);
     // Ends the program. No `finally` runs.
     static native void exit(int status);

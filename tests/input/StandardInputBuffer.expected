@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 180 bytes
+true
+java.io.IOException: Resetting to invalid mark
+9001
+49
+8191
+51
+808
+49
+java.io.IOException: Stream closed
+java.io.IOException: Stream closed
+java.io.IOException: Stream closed
+stderr: 0 bytes

@@ -3,6 +3,7 @@
 //
 // The last argument, `more`, can replace what a program gets from its host:
 // - `read(bytes)` puts input into `bytes` and returns how many there are, 0 at the end. Without it there is no input.
+// - `available()` counts bytes ready to read and `skip(n)` skips bytes. Both can return -1 if unknown.
 // - `clock(kind)` gives the time in milliseconds since 1970 (kind 0), or in nanoseconds from any start (kind 1).
 // - `random()` gives a number from 0 to below 1, from which random numbers without a seed start.
 
@@ -36,7 +37,11 @@ export function prepare(module, write, args = [], more = {}) {
     },
     clock: more.clock ?? ((kind) => (kind ? performance.now() * 1e6 : Date.now())),
     random: more.random ?? Math.random,
-    read: (at, count) => more.read?.(new Uint8Array(memory.buffer, at, count)) ?? 0,
+    read: (at, count) => {
+      if (count === 0) return more.available?.() ?? -1;
+      if (count === -1) return more.skip?.(at) ?? -1;
+      return more.read?.(new Uint8Array(memory.buffer, at, count)) ?? 0;
+    },
   };
   // What the host's own functions and those that do not count get of the stack, in bytes.
   const reserve = 1 << 16;
