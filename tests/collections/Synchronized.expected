@@ -1,0 +1,46 @@
+javac: ok
+exit: 0
+stdout: 1776 bytes
+names SynchronizedCollection SynchronizedList SynchronizedRandomAccessList SynchronizedSet SynchronizedMap
+null collection NullPointerException null
+null list NullPointerException null
+null set NullPointerException null
+null map NullPointerException null
+collection [a, b, c] 3 false true
+collection equals self true backing false other false hashSelf true
+collection wrappers equal false
+collection after add remove [b, c, d] backing [b, c, d]
+forEach b c d 
+removeIf true [b, d]
+iterator b true class Itr
+after iterator remove [d]
+toArray [d] generator [d]
+stream [D] parallel true
+spliterator 64 16464
+list [x, y] y 1 0
+list equals true true hash true
+list changed [w, z, y] removed y [w, z]
+subList SynchronizedRandomAccessList [p] SynchronizedRandomAccessList
+subList changed [r, q] subSub SynchronizedRandomAccessList
+list reversed SynchronizedRandomAccessList [q, r]
+listIterator [s, t, q] class ListItr
+list ends A Z [A, w, z, Z]
+list ends removed [w, z]
+set [u, v] true equals true true hash true
+set changed [v, w]
+map {one=1, two=2} 2 false 1 true true
+map equals true true hash true
+map changed {one=1, two=2, three=3, four=4} removed 1 {two=2, three=3, four=4}
+getOrDefault 9 putIfAbsent 2 null
+replace 5 true removeKV true
+compute 6 7 14 merge 15
+map defaults {two=12, three=13, five=17, six=25} backing {two=12, three=13, five=17, six=25} seen two=12 three=13 five=17 six=25 
+views SynchronizedSet SynchronizedCollection SynchronizedSet cached true true true
+view contents [two, three, five, six] [12, 13, 17, 25] [two=12, three=13, five=17, six=25]
+view equality true false true true
+view remove key true remove value true
+map after views {five=17, six=25}
+entry setValue {five=99, six=25} five=99
+entry iterator remove {six=25}
+cleared {} true views [] [] []
+stderr: 0 bytes
