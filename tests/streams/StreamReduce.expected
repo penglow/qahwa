@@ -1,0 +1,25 @@
+javac: ok
+exit: 0
+stdout: 437 bytes
+reduce empty Optional.empty
+reduce one Optional[7]
+reduce many Optional[10]
+reduce max Optional[9]
+reduce strings Optional[a-b-c]
+reduce id empty 10
+reduce id one 15
+reduce id many 6
+reduce id string startxyz
+reduce three 123
+reduce three empty 
+reduce three int 6
+collect list [1, 2, 3]
+collect empty []
+collect builder abc
+collect array 10
+collect collector [1, 2, 3]
+forEach: a b c 
+forEachOrdered: 1 2 3 
+forEach empty: done
+count 4
+stderr: 0 bytes

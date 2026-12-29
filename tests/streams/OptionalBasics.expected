@@ -1,0 +1,28 @@
+javac: ok
+exit: 0
+stdout: 675 bytes
+values Optional.empty Optional[abc] Optional.empty Optional[x]
+get abc present true false
+isEmpty true false
+ifPresent yes abc 
+ifPresentOrElse then else 
+filter true Optional[abc]
+filter false Optional.empty
+filter empty Optional.empty
+map Optional[3] Optional.empty Optional.empty
+flatMap Optional[3] Optional.empty Optional.empty
+or present Optional[abc]
+or empty Optional[other]
+or empty result Optional.empty
+or not called 
+stream empty 0 []
+stream value [abc] [3]
+orElse abc fallback
+orElseGet present abc
+called orElseGet empty fallback
+orElseThrow present abc
+orElseThrow supplier abc
+equals true false true false
+hash 96354 0 3
+toString Optional[abc] Optional.empty
+stderr: 0 bytes

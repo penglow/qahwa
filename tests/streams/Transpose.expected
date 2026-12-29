@@ -1,0 +1,20 @@
+javac: ok
+exit: 0
+stdout: 374 bytes
+matrix [[1, 2, 3], [4, 5, 6]]
+transposed [[1, 4], [2, 5], [3, 6]]
+transpose twice [[1, 2, 3], [4, 5, 6]]
+rows 2 cols 3 transposed rows 3
+row sums [6, 15]
+col sums [5, 7, 9]
+flat [1, 2, 3, 4, 5, 6]
+flat sum 21
+first row [1, 2, 3] max OptionalInt[3]
+first col [1, 4]
+single [[7]]
+tall transpose [[1, 3, 5], [2, 4, 6]]
+empty []
+empty row []
+grid [0, 1, 2] [3, 4, 5]
+diagonal 6
+stderr: 0 bytes

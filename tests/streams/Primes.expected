@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 460 bytes
+primes [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]
+count 15 sum 328 largest OptionalInt[47]
+average OptionalDouble[21.866666666666667]
+stats IntSummaryStatistics{count=15, sum=328, min=2, average=21.866667, max=47}
+boxed [2, 3, 5, 7, 11, 13, 17, 19]
+below two [] count 0
+one [2]
+twins [3-5, 5-7, 11-13, 17-19, 29-31, 41-43]
+first ten [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]
+count with reduce 10
+none even prime true
+any even prime true
+even primes 1
+stderr: 0 bytes

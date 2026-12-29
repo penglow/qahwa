@@ -1,0 +1,18 @@
+javac: ok
+exit: 0
+stdout: 638 bytes
+groupingBy {1=[a], 2=[bb, dd], 3=[ccc], 5=[eeeee]}
+groupingBy empty {}
+groupingBy one {4=[solo]}
+groupingBy counting {1=1, 2=2, 3=1, 5=1}
+groupingBy mapping {1=[A], 2=[BB, DD], 3=[CCC], 5=[EEEEE]}
+groupingBy summing {1=2, 2=8, 3=6, 5=10}
+groupingBy averaging {1=97.0, 2=99.0, 3=99.0, 5=101.0}
+groupingBy tree {1=1, 2=2, 3=1, 5=1} isTree true
+groupingBy linked {2=[bb, dd], 1=[a], 3=[ccc]} isLinked true
+groupingBy tree empty {}
+groupingBy nested {1={a=[a]}, 2={b=[bb], d=[dd]}, 3={c=[ccc]}, 5={e=[eeeee]}}
+groupingBy first letter {a=[5, 7], b=[6, 9], c=[6]}
+groupingBy explicit type {1=[x!], 2=[yy!, zz!]}
+groupingBy filtering {0=1, 1=2}
+stderr: 0 bytes

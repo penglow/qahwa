@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 245 bytes
+counts {and=3, bat=1, cat=2, hat=1, the=4}
+size 5 the 4 missing 0
+by frequency [the=4, and=3, cat=2, bat=1, hat=1]
+top two [the, and]
+best the
+grouped {blue=2, green=1, red=3}
+grouped counting {a=2, b=1}
+empty {}
+one {solo=1}
+distinct 3 total 6
+stderr: 0 bytes

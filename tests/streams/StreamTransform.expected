@@ -1,0 +1,19 @@
+javac: ok
+exit: 0
+stdout: 381 bytes
+flatMap empty []
+flatMap one [1, 2]
+flatMap many [a, bb, c]
+flatMap inner empty 0
+flatMap null 0
+flatMap repeat [1, 10, 2, 20]
+flatMap limit [11, 12, 21]
+flatMap after filter [2, -2, 4, -4]
+flatMap to list [a, b, c]
+flatMap nested count 4
+mapMulti one each [1, 2, 3]
+mapMulti two each [1, -1, 2, -2, 3, -3]
+mapMulti some [2, 4]
+mapMulti none [] empty 0
+mapMulti limit [n1, m1, n2]
+stderr: 0 bytes

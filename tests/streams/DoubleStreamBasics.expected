@@ -1,0 +1,28 @@
+javac: ok
+exit: 0
+stdout: 865 bytes
+empty [] count 0
+of one [7.5]
+of many [1.0, 2.5, 3.0]
+of none 0
+of zero [-0.0, 0.0]
+iterate [1.0, 2.0, 4.0, 8.0, 16.0]
+iterate pred [1.0, 2.0, 4.0, 8.0, 16.0]
+iterate pred none 0
+generate [0.0, 0.5, 1.0, 1.5]
+generate empty 0
+concat [1.0, 2.0, 3.0]
+concat empty 9.0 0
+builder [3.5, 4.5]
+sum 6.5 empty 0.0
+count 3 one 1
+min max OptionalDouble[1.5] OptionalDouble[3.0]
+min max empty OptionalDouble.empty OptionalDouble.empty
+average empty OptionalDouble.empty
+average one OptionalDouble[4.0] many OptionalDouble[1.5]
+stats empty DoubleSummaryStatistics{count=0, sum=0.000000, min=Infinity, average=0.000000, max=-Infinity}
+stats one DoubleSummaryStatistics{count=1, sum=5.000000, min=5.000000, average=5.000000, max=5.000000}
+stats many DoubleSummaryStatistics{count=3, sum=6.500000, min=1.000000, average=2.166667, max=3.000000}
+boxed [1.0, 2.5]
+stats getters 3 9.0
+stderr: 0 bytes

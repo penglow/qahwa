@@ -1,0 +1,32 @@
+javac: ok
+exit: 0
+stdout: 816 bytes
+int values OptionalInt.empty OptionalInt[3] present true false
+int empty true false get 3
+int ifPresent 3 
+then 3 else 
+int orElse 3 9
+int orElseGet 3
+called int orElseGet empty 8
+int orElseThrow 3 3
+int stream 3 [3] empty 0 [3]
+int equals hash true true false 3 0
+long values OptionalLong.empty OptionalLong[4] present true false
+long empty true false get 4
+long ifPresent 4 
+then 4 else 
+long orElse 4 9
+long orElseGet 4 8
+long orElseThrow 4 4
+long stream 4 [4] empty 0 [4]
+long equals hash true true false 4 0
+double values OptionalDouble.empty OptionalDouble[1.5] present true false
+double empty true false get 1.5
+double ifPresent 1.5 
+then 1.5 else 
+double orElse 1.5 9.0
+double orElseGet 1.5 8.0
+double orElseThrow 1.5 1.5
+double stream 1.5 [1.5] empty 0 [1.5]
+double equals hash true true false 1073217536 0
+stderr: 0 bytes

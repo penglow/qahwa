@@ -1,0 +1,23 @@
+javac: ok
+exit: 1
+stdout: 112 bytes
+words [one, two, bad, four]
+size 4
+first one length 3
+loop total length 13
+total length 13
+longest four
+mapping
+stderr: 957 bytes
+Exception in thread "main" java.lang.IllegalStateException: cannot map bad
+	at UncaughtMap.lambda$main$0(UncaughtMap.java:30)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1716)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:570)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:560)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:635)
+	at java.base/java.util.stream.AbstractPipeline.evaluateToArrayNode(AbstractPipeline.java:291)
+	at java.base/java.util.stream.ReferencePipeline.toArray(ReferencePipeline.java:652)
+	at java.base/java.util.stream.ReferencePipeline.toArray(ReferencePipeline.java:658)
+	at java.base/java.util.stream.ReferencePipeline.toList(ReferencePipeline.java:663)
+	at UncaughtMap.main(UncaughtMap.java:33)

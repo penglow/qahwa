@@ -1,0 +1,34 @@
+javac: ok
+exit: 0
+stdout: 657 bytes
+any empty false
+any true true
+any false false
+all empty true
+all true true
+all false false
+none empty true
+none true true
+none false false
+findFirst empty Optional.empty
+findFirst one Optional[a]
+findFirst many Optional[a]
+findAny empty Optional.empty
+findAny one Optional[a]
+findAny many Optional[1]
+findFirst filtered Optional[3]
+min empty Optional.empty
+min one Optional[5]
+min many Optional[1]
+max empty Optional.empty
+max one Optional[5]
+max many Optional[3]
+min strings Optional[a]
+max strings Optional[ccc]
+min natural Optional[a]
+max natural Optional[c]
+any short true seen [1, 2, 3]
+all short false seen [2, 4, 5]
+toList [1, 2, 3]
+count filtered 3
+stderr: 0 bytes

@@ -1,0 +1,27 @@
+javac: ok
+exit: 0
+stdout: 884 bytes
+list [1, 2, 3] size 3 get 1 contains true index 2
+empty [] one [a]
+equals true false
+iteration 1 2 3 
+add: java.lang.UnsupportedOperationException
+add index: java.lang.UnsupportedOperationException
+addAll: java.lang.UnsupportedOperationException
+set: java.lang.UnsupportedOperationException
+remove object: java.lang.UnsupportedOperationException
+remove index: java.lang.UnsupportedOperationException
+removeIf: java.lang.UnsupportedOperationException
+clear: java.lang.UnsupportedOperationException
+sort: java.lang.UnsupportedOperationException
+replaceAll: java.lang.UnsupportedOperationException
+after changes [1, 2, 3]
+with null [a, null, b] size 3 get null
+contains null true index null 1
+no null contains null false
+stream null filter [a, b]
+null list add: java.lang.UnsupportedOperationException
+mapped [BB, A] toString [BB, A]
+sorted [1, 2, 3] distinct [1, 2]
+generated [x, x, x]
+stderr: 0 bytes

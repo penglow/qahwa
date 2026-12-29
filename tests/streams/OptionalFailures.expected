@@ -1,0 +1,35 @@
+javac: ok
+exit: 0
+stdout: 2756 bytes
+optional get: java.util.NoSuchElementException: No value present
+optional orElseThrow: java.util.NoSuchElementException: No value present
+optional orElseThrow supplier: java.lang.IllegalStateException: gone
+optional of null: java.lang.NullPointerException
+optional map null: java.lang.NullPointerException
+optional flatMap null: java.lang.NullPointerException
+optional filter null: java.lang.NullPointerException
+optional or null supplier: java.lang.NullPointerException
+optional or supplier null: java.lang.NullPointerException
+optional orElseGet null: java.lang.NullPointerException: Cannot invoke "java.util.function.Supplier.get()" because "supplier" is null
+optional orElseThrow null supplier: java.lang.NullPointerException: Cannot invoke "java.util.function.Supplier.get()" because "exceptionSupplier" is null
+optional ifPresent null: java.lang.NullPointerException: Cannot invoke "java.util.function.Consumer.accept(Object)" because "action" is null
+optional ifPresentOrElse null then: java.lang.NullPointerException: Cannot invoke "java.util.function.Consumer.accept(Object)" because "action" is null
+optional ifPresentOrElse empty null then: 
+optional ofNullable null: Optional.empty
+
+optionalInt get: java.util.NoSuchElementException: No value present
+optionalInt orElseThrow: java.util.NoSuchElementException: No value present
+optionalInt orElseThrow supplier: java.lang.IllegalStateException: no int
+optionalLong get: java.util.NoSuchElementException: No value present
+optionalLong orElseThrow: java.util.NoSuchElementException: No value present
+optionalLong orElseThrow supplier: java.lang.IllegalStateException: no long
+optionalDouble get: java.util.NoSuchElementException: No value present
+optionalDouble orElseThrow: java.util.NoSuchElementException: No value present
+optionalDouble orElseThrow supplier: java.lang.IllegalStateException: no double
+optionalInt orElseGet null: java.lang.NullPointerException: Cannot invoke "java.util.function.IntSupplier.getAsInt()" because "supplier" is null
+optionalLong orElseGet null: java.lang.NullPointerException: Cannot invoke "java.util.function.LongSupplier.getAsLong()" because "supplier" is null
+optionalDouble orElseGet null: java.lang.NullPointerException: Cannot invoke "java.util.function.DoubleSupplier.getAsDouble()" because "supplier" is null
+optionalInt ifPresent null: java.lang.NullPointerException: Cannot invoke "java.util.function.IntConsumer.accept(int)" because "action" is null
+optionalLong ifPresent null: java.lang.NullPointerException: Cannot invoke "java.util.function.LongConsumer.accept(long)" because "action" is null
+optionalDouble ifPresent null: java.lang.NullPointerException: Cannot invoke "java.util.function.DoubleConsumer.accept(double)" because "action" is null
+stderr: 0 bytes

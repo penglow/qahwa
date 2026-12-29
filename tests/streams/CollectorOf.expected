@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 219 bytes
+sum [10]
+empty [0]
+supplier accumulator [12]
+combiner [4, 2]
+finisher [9]
+parallel [5050]
+builder [a b c] empty []
+list [x, y] empty [] one [z]
+before 0
+first [3] calls 1
+second [0] calls 2
+finisher same content [4, 5]
+stderr: 0 bytes

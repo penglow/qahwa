@@ -1,0 +1,23 @@
+javac: ok
+exit: 0
+stdout: 335 bytes
+empty 0 []
+one [5] 1
+many [a, b, c]
+varargs zero 0 []
+filter all [1, 2, 3]
+filter some [2, 4]
+filter none []
+filter empty 0
+filter one [7]
+map [1, 2, 3]
+map empty []
+map one [16]
+map to null [null]
+mapToInt [1, 2, 3] sum 3
+mapToInt empty []
+mapToLong [10, 20, 30] sum 3
+mapToDouble [0.5, 1.0, 1.5] sum 3.0
+count mapped 2
+toList type 2
+stderr: 0 bytes

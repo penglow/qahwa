@@ -1,0 +1,36 @@
+javac: ok
+exit: 0
+stdout: 920 bytes
+empty [] count 0
+of one [7]
+of many [1, 2, 3]
+of none 0
+range [1, 2, 3, 4]
+rangeClosed [1, 2, 3, 4, 5]
+range empty 0 0
+range equal 0 1
+range max 2 0
+range min -2147483648
+range big skip 999999999
+iterate [1, 2, 4, 8, 16]
+iterate pred [1, 2, 4, 8, 16]
+iterate pred none 0
+generate [0, 1, 2, 3]
+generate empty 0
+concat [1, 2, 3, 4]
+concat empty 9 0
+builder [3, 4]
+sum 6 empty 0
+count 3 one 1
+min max OptionalInt[1] OptionalInt[3]
+min max empty OptionalInt.empty OptionalInt.empty
+average empty OptionalDouble.empty
+average one OptionalDouble[4.0] many OptionalDouble[1.5]
+stats empty IntSummaryStatistics{count=0, sum=0, min=2147483647, average=0.000000, max=-2147483648}
+stats one IntSummaryStatistics{count=1, sum=5, min=5, average=5.000000, max=5}
+stats many IntSummaryStatistics{count=4, sum=10, min=1, average=2.500000, max=4}
+boxed [1, 2]
+asLong 6 [1, 2]
+asDouble [1.0, 2.0, 3.0]
+overflow sum -2147483648 2147483647
+stderr: 0 bytes

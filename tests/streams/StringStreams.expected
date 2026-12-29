@@ -1,0 +1,26 @@
+javac: ok
+exit: 0
+stdout: 525 bytes
+chars empty 0 sum 0
+chars abc [97, 98, 99]
+chars boxed [97, 98, 99]
+chars sum 294 count 5
+chars letters [h, e, l, l, o]
+chars filter 3
+chars distinct sorted [97, 98, 110]
+chars collect abc
+chars limit skip [99, 100, 101]
+chars map upper ABC
+lines empty count 0 list []
+lines none 1 [one]
+lines trailing [a, b] count 2
+lines crlf [a, b]
+lines blank [a, , b]
+lines newline only 1 []
+lines lengths [3, 3, 5]
+lines filter [a, b, c]
+lines joining x|y|z
+lines skip limit [2, 3]
+lines map upper [FIRST, SECOND]
+lines empty stream 0
+stderr: 0 bytes

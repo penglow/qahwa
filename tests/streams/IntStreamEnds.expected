@@ -1,0 +1,29 @@
+javac: ok
+exit: 0
+stdout: 678 bytes
+forEach 1 2 3 
+forEachOrdered 3 1 2 
+any true false
+all true true
+none true false
+findFirst OptionalInt[5] empty OptionalInt.empty
+findAny OptionalInt[5] empty OptionalInt.empty
+findFirst filter OptionalInt[3]
+reduce empty OptionalInt.empty
+reduce one OptionalInt[7]
+reduce many OptionalInt[6]
+reduce id empty 10
+reduce id many 6
+collect array 15
+collect list [1, 2, 3]
+collect builder 123
+collect empty []
+sum min max count 8 OptionalInt[1] OptionalInt[4] 3
+average OptionalDouble[2.0] OptionalDouble.empty
+stats IntSummaryStatistics{count=3, sum=12, min=2, average=4.000000, max=6}
+iterator true 4 5
+parallel true sum 45
+sequential false
+unordered count 3
+onClose closed done
+stderr: 0 bytes

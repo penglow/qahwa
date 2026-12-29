@@ -1,0 +1,29 @@
+javac: ok
+exit: 0
+stdout: 2542 bytes
+int empty IntSummaryStatistics{count=0, sum=0, min=2147483647, average=0.000000, max=-2147483648} avg 0.0 count 0 sum 0 min 2147483647 max -2147483648
+int accepted IntSummaryStatistics{count=3, sum=9, min=1, average=3.000000, max=5} avg 3.0
+int combined IntSummaryStatistics{count=5, sum=19, min=1, average=3.800000, max=8}
+int constructed IntSummaryStatistics{count=2, sum=6, min=1, average=3.000000, max=5} avg 3.0 count 2
+int equals true false hash stable true
+int negative count: java.lang.IllegalArgumentException: Negative count value
+int min over max: java.lang.IllegalArgumentException: Minimum greater than maximum
+iafter 4 int andThen IntSummaryStatistics{count=1, sum=4, min=4, average=4.000000, max=4}
+long empty LongSummaryStatistics{count=0, sum=0, min=9223372036854775807, average=0.000000, max=-9223372036854775808} avg 0.0 count 0 sum 0 min 9223372036854775807 max -9223372036854775808
+long accepted LongSummaryStatistics{count=2, sum=6000000000, min=1000000000, average=3000000000.000000, max=5000000000} avg 3.0E9
+long combined LongSummaryStatistics{count=3, sum=9000000000, min=1000000000, average=3000000000.000000, max=5000000000}
+long constructed LongSummaryStatistics{count=2, sum=6, min=1, average=3.000000, max=5} avg 3.0 count 2
+long equals true false hash stable true
+long negative count: java.lang.IllegalArgumentException: Negative count value
+long min over max: java.lang.IllegalArgumentException: Minimum greater than maximum
+lafter 6 iafterLong 2 long andThen LongSummaryStatistics{count=2, sum=8, min=2, average=4.000000, max=6}
+double empty DoubleSummaryStatistics{count=0, sum=0.000000, min=Infinity, average=0.000000, max=-Infinity} avg 0.0 count 0 sum 0.0 min Infinity max -Infinity
+double accepted DoubleSummaryStatistics{count=3, sum=4.500000, min=0.500000, average=1.500000, max=2.500000} avg 1.5 sum 4.5
+double combined DoubleSummaryStatistics{count=4, sum=8.000000, min=0.500000, average=2.000000, max=3.500000} min 0.5 max 3.5
+double constructed DoubleSummaryStatistics{count=2, sum=6.000000, min=1.500000, average=3.000000, max=4.500000} avg 3.0 count 2
+double nan DoubleSummaryStatistics{count=2, sum=NaN, min=NaN, average=NaN, max=NaN} avg NaN min NaN max NaN sum NaN
+double equals true false hash stable true
+double negative count: java.lang.IllegalArgumentException: Negative count value
+double min over max: java.lang.IllegalArgumentException: Minimum greater than maximum
+dafter 2.5 double andThen DoubleSummaryStatistics{count=1, sum=2.500000, min=2.500000, average=2.500000, max=2.500000}
+stderr: 0 bytes

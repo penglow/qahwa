@@ -1,0 +1,19 @@
+javac: ok
+exit: 0
+stdout: 673 bytes
+total 19.5 collected 19.5
+items tea x2, coffee x3, cake x1, cups x2
+count 4 quantity 8
+prices [1.5, 2.5, 3.0, 4.0]
+average price OptionalDouble[2.75]
+price stats DoubleSummaryStatistics{count=4, sum=11.000000, min=1.500000, average=2.750000, max=4.000000}
+over two [cake, cups, tea]
+most expensive cake
+cheapest first [coffee, tea, cups, cake]
+by line total [cups=6.0, tea=5.0, coffee=4.5, cake=4.0]
+discounted 17.55
+cheap [tea, coffee] pricey [cake, cups]
+quantities {cake=1, coffee=3, cups=2, tea=2}
+empty total 0.0 average OptionalDouble.empty best Optional.empty
+empty stats DoubleSummaryStatistics{count=0, sum=0.000000, min=Infinity, average=0.000000, max=-Infinity}
+stderr: 0 bytes

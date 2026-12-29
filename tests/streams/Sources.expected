@@ -1,0 +1,30 @@
+javac: ok
+exit: 0
+stdout: 995 bytes
+list stream [1, 2, 3] count 3
+list parallelStream true [1, 2, 3]
+collection stream [1, 2]
+collection parallel true
+treeset stream [1, 2, 3]
+hashset stream sorted [1, 2, 3]
+array strings [a, bb, ccc]
+array strings range [bb, ccc]
+array strings empty range 0
+array strings empty 0
+array Integer range [4, 5]
+array int sum 10 range [2, 3]
+array int empty range 0 empty 0
+array long sum 60 range [10, 20]
+array double sum 7.5 range [2.5, 3.5]
+array range reversed: java.lang.ArrayIndexOutOfBoundsException: origin(2) > fence(1)
+array range past end: java.lang.ArrayIndexOutOfBoundsException: Array index out of range: 5
+array range negative: java.lang.ArrayIndexOutOfBoundsException: Array index out of range: -1
+array null: java.lang.NullPointerException: Cannot read the array length because "array" is null
+entrySet stream b=2, a=1, c=3
+entrySet keys [b, a, c]
+tree entrySet [a:1, b:2, c:3]
+number entrySet sorted [1->one, 2->two]
+empty entrySet 0
+keySet stream [a, b, c]
+values stream [1, 2, 3]
+stderr: 0 bytes

@@ -1,0 +1,25 @@
+javac: ok
+exit: 0
+stdout: 541 bytes
+no arg [a, b] length 2
+no arg empty 0
+no arg null [a, null]
+int no arg [1, 2]
+one no arg [9]
+typed [x, y, z] String[]
+typed int [1, 2]
+typed empty 0
+generator size 2
+sized result [a, b]
+filtered size 2
+filtered result [a, c]
+wrong component type: java.lang.ArrayStoreException: java.lang.Integer
+array too small: java.lang.IllegalStateException: Begin size 2 is not equal to fixed size 1
+unsized larger array: [1, 2, null, null, null]
+
+int toArray [1, 2, 3]
+int empty array []
+long toArray [1, 2]
+double toArray [1.5, 2.5]
+primitive one [7]
+stderr: 0 bytes

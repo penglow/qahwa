@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 329 bytes
+first [0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377]
+under 100 [0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89]
+even sum 3382
+count 13
+fib [0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55]
+limit one [0]
+skip five [5, 8, 13, 21, 34]
+stats LongSummaryStatistics{count=12, sum=232, min=0, average=19.333333, max=89}
+largest OptionalLong[89]
+stderr: 0 bytes

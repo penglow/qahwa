@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 385 bytes
+flatMapToInt [0, 0, 1, 0, 1, 2]
+flatMapToInt sum 66
+flatMapToInt empty 0
+flatMapToLong [1, 100, 2, 200] sum 6
+flatMapToLong empty 0
+flatMapToDouble [0.5, 1.5, 1.0, 3.0] sum 3.0
+flatMapToDouble empty 0
+mapMultiToInt [1, -1, 2, -2] sum 3
+mapMultiToInt none [] empty 0
+mapMultiToLong [2, 3, 4, 6] empty 0
+mapMultiToDouble [0.5, 0.5, 1.0, 1.0] empty 0.0
+mapMultiToInt boxed [1, 2] limit 3
+stderr: 0 bytes

@@ -1,0 +1,26 @@
+javac: ok
+exit: 0
+stdout: 947 bytes
+list [a, null, b] size 3 contains null true
+list nonull contains null false
+filter nonNull [a, b]
+map to null [null, null]
+single null 1 [null]
+null vararg: java.lang.NullPointerException: Cannot read the array length because "array" is null
+distinct nulls [null, a]
+toArray null [a, null, b]
+ofNullable null find Optional.empty
+findFirst with null second Optional[a]
+findFirst null: java.lang.NullPointerException
+findAny null: java.lang.NullPointerException
+max single null: java.lang.NullPointerException
+reduce null: java.lang.NullPointerException
+sorted null element: java.lang.NullPointerException: Cannot invoke "java.lang.Comparable.compareTo(Object)" because "c1" is null
+map element null: java.lang.NullPointerException
+map null function: java.lang.NullPointerException
+filter null predicate: java.lang.NullPointerException
+forEach null: java.lang.NullPointerException
+peek null: java.lang.NullPointerException
+flatMap null element: []
+
+stderr: 0 bytes

@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 343 bytes
+order: c1 c2 done
+onClose returns same true
+close unused: closed terminal: [1]
+after close throws: java.lang.RuntimeException: a [java.lang.RuntimeException: b]
+flatMap close: close1 close2 [10, 11, 12, 20]
+primitive close: int long double 
+onClose after close: java.lang.IllegalStateException: stream has already been operated upon or closed
+stderr: 0 bytes

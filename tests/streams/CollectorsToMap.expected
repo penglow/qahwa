@@ -1,0 +1,19 @@
+javac: ok
+exit: 0
+stdout: 555 bytes
+toMap {a=1, bb=2, ccc=3}
+toMap empty {}
+toMap one {x=1}
+toMap merge {0=v2+v4, 1=v1+v3}
+toMap merge sum {0=6, 1=4}
+toMap merge empty {}
+toMap supplier tree {a=1, bb=2, c=1} isTree true
+toMap supplier linked {z=25, a=0, m=12} isLinked true
+toMap four args {1=b, 2=aa, 3=ccc}
+toMap null key {null=1}
+toMap duplicate: java.lang.IllegalStateException: Duplicate key 1 (attempted merging values v1 and v3)
+toMap null value: java.lang.NullPointerException
+toMap null value merge: java.lang.NullPointerException
+toMap merge four {1=1}
+toMap parallel {0=60, 1=90}
+stderr: 0 bytes

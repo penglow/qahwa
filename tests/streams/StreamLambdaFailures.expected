@@ -1,0 +1,47 @@
+javac: ok
+exit: 0
+stdout: 2411 bytes
+generate supplier: java.lang.IllegalStateException: generate
+iterate next: java.lang.IllegalStateException: iterate
+iterate predicate: java.lang.IllegalStateException: hasNext
+filter: java.lang.IllegalStateException: filter
+map: java.lang.IllegalStateException: map
+mapToInt: java.lang.IllegalStateException: mapToInt
+flatMap: java.lang.IllegalStateException: flatMap
+mapMulti: java.lang.IllegalStateException: mapMulti
+peek: java.lang.IllegalStateException: peek
+sorted: java.lang.IllegalStateException: sorted
+takeWhile: java.lang.IllegalStateException: takeWhile
+dropWhile: java.lang.IllegalStateException: dropWhile
+forEach: java.lang.IllegalStateException: forEach
+forEachOrdered: java.lang.IllegalStateException: forEachOrdered
+anyMatch: java.lang.IllegalStateException: anyMatch
+allMatch: java.lang.IllegalStateException: allMatch
+noneMatch: java.lang.IllegalStateException: noneMatch
+reduce binary: java.lang.IllegalStateException: reduce
+reduce id: java.lang.IllegalStateException: reduceId
+reduce three: java.lang.IllegalStateException: reduceThree
+collect supplier: java.lang.IllegalStateException: supplier
+collect accumulator: java.lang.IllegalStateException: accumulator
+collector finisher: java.lang.IllegalStateException: finisher
+toMap key: java.lang.IllegalStateException: key
+toMap value: java.lang.IllegalStateException: value
+toMap merge: java.lang.IllegalStateException: merge
+groupingBy: java.lang.IllegalStateException: grouping
+mapping: java.lang.IllegalStateException: mapping
+filtering: java.lang.IllegalStateException: filtering
+flatMapping: java.lang.IllegalStateException: flatMapping
+optional map: java.lang.IllegalStateException: opt map
+optional filter: java.lang.IllegalStateException: opt filter
+optional flatMap: java.lang.IllegalStateException: opt flatMap
+optional or: java.lang.IllegalStateException: opt or
+optional orElseGet: java.lang.IllegalStateException: opt orElseGet
+optional ifPresent: java.lang.IllegalStateException: opt ifPresent
+optional ifPresentOrElse: java.lang.IllegalStateException: opt ifPresentOrElse
+optional orElseThrow: java.lang.IllegalStateException: opt orElseThrow
+int generate: java.lang.IllegalStateException: int generate
+int map: java.lang.IllegalStateException: int map
+int filter: java.lang.IllegalStateException: int filter
+int forEach: java.lang.IllegalStateException: int forEach
+int reduce: java.lang.IllegalStateException: int reduce
+stderr: 0 bytes

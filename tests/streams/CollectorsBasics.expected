@@ -1,0 +1,23 @@
+javac: ok
+exit: 0
+stdout: 498 bytes
+toList [] [a] [1, 2, 3]
+toList mutable [1, 2, 3]
+toSet [a, b] size 2
+toSet empty [] one [5]
+counting 0 1 3
+minBy maxBy Optional[a] Optional[ccc] 4
+minBy maxBy empty Optional.empty Optional.empty
+minBy one Optional[7]
+joining abc | a, b, c | <a-b-c>
+joining empty []
+joining one x
+joining mapped 1/2/3
+reducing Optional[10] empty Optional.empty
+reducing one Optional[5]
+reducing id 16 10
+reducing three :1:2:3
+reducing three empty 0
+toCollection tree [a, b, c] array [b, a, b]
+toCollection empty []
+stderr: 0 bytes

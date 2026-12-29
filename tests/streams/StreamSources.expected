@@ -1,0 +1,25 @@
+javac: ok
+exit: 0
+stdout: 487 bytes
+ofNullable null 0 []
+ofNullable value [x] [6]
+ofNullable empty map 0
+iterate [1, 2, 4, 8, 16, 32]
+iterate one [9]
+iterate string [a, ab, abb, abbb]
+iterate pred [1, 2, 4, 8, 16]
+iterate pred first false []
+iterate pred one [1]
+iterate null [null, null]
+generate [0, 1, 2, 3]
+generate filter [11, 13, 15]
+generate empty 0
+concat [1, 2, 3, 4]
+concat first empty [5]
+concat second empty [5]
+concat both empty 0
+concat one each [a, b]
+concat strings [X, Y, Z]
+builder [a, b]
+builder empty 0
+stderr: 0 bytes

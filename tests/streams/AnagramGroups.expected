@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 345 bytes
+groups {abt=[bat, tab], aet=[eat, tea, ate], ant=[tan, nat]}
+group count 3
+repeated [[bat, tab], [eat, tea, ate], [tan, nat]]
+words in repeated groups 7
+keys [abt, aet, ant]
+counts {abt=2, aet=3, ant=2}
+largest key aet
+sizes [abt:2, aet:3, ant:2]
+mixed case {eggloo=[google], eilnst=[Listen, Silent, enlist]}
+empty {}
+one {loos=[solo]}
+shared 0
+stderr: 0 bytes

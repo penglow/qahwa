@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 580 bytes
+late add [1, 2, 3]
+late remove [2, 3]
+late clear 0
+add in forEach: f1 f2 java.util.ConcurrentModificationException
+add in peek anyMatch: f1 java.util.ConcurrentModificationException
+add in map toList: f1 f2 java.util.ConcurrentModificationException
+linkedlist add in forEach: f1 f2 java.util.ConcurrentModificationException
+remove in map toList: f1 fnull java.util.ConcurrentModificationException
+map late put [1, 3, 5]
+map values stream [2, 4, 6]
+map put in forEach: f1 java.util.ConcurrentModificationException
+unmodifiable source [2, 4, 6]
+source later [3, 1, 2] result [1, 3]
+stderr: 0 bytes

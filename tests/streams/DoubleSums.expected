@@ -1,0 +1,35 @@
+javac: ok
+exit: 0
+stdout: 1340 bytes
+tenths loop 0.9999999999999999
+tenths stream 1.0
+tenths stats sum 1.0
+tenths stats DoubleSummaryStatistics{count=10, sum=1.000000, min=0.100000, average=0.100000, max=0.100000}
+tenths reduce 0.9999999999999999
+small loop 0.6000000000000001 stream 0.6
+small stats DoubleSummaryStatistics{count=3, sum=0.600000, min=0.100000, average=0.200000, max=0.300000}
+big loop 0.0 stream 2.0
+big stats sum 2.0
+big stats DoubleSummaryStatistics{count=4, sum=2.000000, min=-10000000000000000.000000, average=0.500000, max=10000000000000000.000000}
+big simple order 0.0
+big late one 1.0
+big three ones 4.0
+inf Infinity
+inf minus inf NaN
+inf neg -Infinity
+inf stats DoubleSummaryStatistics{count=2, sum=NaN, min=-Infinity, average=NaN, max=Infinity}
+inf avg OptionalDouble[Infinity]
+inf avg both OptionalDouble[NaN]
+nan sum NaN
+nan min OptionalDouble[NaN] max OptionalDouble[NaN]
+nan avg OptionalDouble[NaN]
+nan stats DoubleSummaryStatistics{count=3, sum=NaN, min=NaN, average=NaN, max=NaN}
+nan sorted [0.0, 1.0, NaN]
+neg zero sorted [-0.0, 0.0, 1.0]
+neg zero min max OptionalDouble[-0.0] OptionalDouble[0.0]
+huge loop Infinity stream Infinity
+huge avg OptionalDouble[Infinity]
+huge stats count=2 sum=Infinity min=1.0E308 max=1.0E308 avg=Infinity
+empty sum 0.0 avg OptionalDouble.empty
+average exact OptionalDouble[2.0] OptionalDouble[0.19999999999999998]
+stderr: 0 bytes

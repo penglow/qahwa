@@ -1,0 +1,20 @@
+javac: ok
+exit: 0
+stdout: 802 bytes
+counts {engineering=2, sales=3, support=1}
+totals {engineering=200000, sales=170000, support=61000}
+averages {engineering=100000.0, sales=56666.666666666664, support=61000.0}
+summary IntSummaryStatistics{count=6, sum=431000, min=48000, average=71833.333333, max=105000}
+top by dept {engineering=dan, sales=fay, support=eve}
+high [cat, dan, eve, fay] low [ann, ben]
+high count {false=2, true=4}
+best dan 105000
+ranked [dan:engineering:105000, cat:engineering:95000, fay:sales:70000]
+names ann, ben, cat, dan, eve, fay
+sales names ann / ben / fay
+salary stats IntSummaryStatistics{count=6, sum=431000, min=48000, average=71833.333333, max=105000}
+empty best Optional.empty
+empty totals {}
+empty stats IntSummaryStatistics{count=0, sum=0, min=2147483647, average=0.000000, max=-2147483648}
+empty count {}
+stderr: 0 bytes

@@ -1,0 +1,31 @@
+javac: ok
+exit: 0
+stdout: 1071 bytes
+int hasNext true
+int nextInt 2
+int next 4
+int remaining 6 8 hasNext false
+int nextInt exhausted: java.util.NoSuchElementException
+int next on exhausted: java.util.NoSuchElementException
+int remaining consumer 7 8 9 
+int remove: java.lang.UnsupportedOperationException: remove
+int empty false
+int empty next: java.util.NoSuchElementException
+int limited count 3
+long hasNext true nextLong 1 next 2
+long remaining 3 hasNext false
+long nextLong exhausted: java.util.NoSuchElementException
+long next on exhausted: java.util.NoSuchElementException
+long remaining consumer 10 20 
+long remove: java.lang.UnsupportedOperationException: remove
+long empty false
+long empty next: java.util.NoSuchElementException
+double hasNext true nextDouble 1.5 next 2.5
+double remaining 3.5 hasNext false
+double nextDouble exhausted: java.util.NoSuchElementException
+double next on exhausted: java.util.NoSuchElementException
+double remaining consumer 4.5 5.5 
+double remove: java.lang.UnsupportedOperationException: remove
+double empty false
+double empty next: java.util.NoSuchElementException
+stderr: 0 bytes

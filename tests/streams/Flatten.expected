@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 381 bytes
+all [red, blue, green, red, blue]
+distinct sorted [blue, green, red]
+count 5
+lengths [3, 4, 5, 3, 4]
+long names blue,blue,green
+empty outer 0
+flat ints [1, 2, 3, 4, 5, 6] sum 21
+flat boxed [1, 2, 3, 4, 5, 6]
+twice [1, 2, 3, 4, 5] sum 15
+mapMulti [1, 2, 3, 4, 5]
+mapMulti pairs [a1, b1, a2, a3, b3]
+grouped by first letter {a=[ant, ape], b=[bee, bat]}
+flatten map values [a=1, b=2]
+stderr: 0 bytes

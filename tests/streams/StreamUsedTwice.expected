@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 1014 bytes
+used twice intermediate: java.lang.IllegalStateException: stream has already been operated upon or closed
+terminal then terminal: 2 java.lang.IllegalStateException: stream has already been operated upon or closed
+terminal then intermediate: 2 java.lang.IllegalStateException: stream has already been operated upon or closed
+count then onClose: java.lang.IllegalStateException: stream has already been operated upon or closed
+count then unordered: allowed
+iterator twice: java.lang.IllegalStateException: stream has already been operated upon or closed
+concat used stream: java.lang.IllegalStateException: stream has already been operated upon or closed
+close then use: java.lang.IllegalStateException: stream has already been operated upon or closed
+sequential after terminal: 1 true
+isParallel after terminal: false
+map null stays usable: java.lang.NullPointerException 1
+limit negative stays usable: java.lang.IllegalArgumentException: -1 1
+skip negative stays usable: java.lang.IllegalArgumentException: -2 [1]
+stderr: 0 bytes

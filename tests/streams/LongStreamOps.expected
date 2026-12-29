@@ -1,0 +1,37 @@
+javac: ok
+exit: 0
+stdout: 655 bytes
+filter [2, 4]
+map [1, 4, 9]
+map empty 0
+mapToObj [L1, L2]
+mapToInt 12
+mapToDouble [0.5, 1.0]
+flatMap [1, 10, 2, 20]
+flatMap empty 0
+mapMulti [1, -1, 2, -2]
+mapMulti none 0
+distinct [3, 1, 2]
+sorted [1, 2, 3]
+sorted empty 0
+peek [11, 12] seen [1, 2]
+limit [1, 2]
+limit zero 0
+skip [2, 3]
+skip more 0
+takeWhile [1, 2]
+dropWhile [3, 1]
+forEach 1 2 3 
+forEachOrdered 3 1 2 
+matches true true true false
+find OptionalLong[5] OptionalLong[5] OptionalLong.empty OptionalLong.empty
+reduce OptionalLong[6] OptionalLong.empty
+reduce id 16 10
+collect [1, 2]
+collect builder 12
+iterator true 4 5
+parallel true sum 45
+sequential false
+unordered count 2
+onClose closed
+stderr: 0 bytes

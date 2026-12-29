@@ -1,0 +1,23 @@
+javac: ok
+exit: 0
+stdout: 623 bytes
+stream add returns same true
+stream built [a, b, c, d]
+stream empty 0
+int built [1, 2, 3]
+int empty 0
+long built [10, 20]
+long empty 0
+double built [0.5, 1.5]
+double empty OptionalDouble.empty
+after x stream andThen [x]
+iafter 4 int andThen 4
+lafter 5 long andThen 5
+dafter 2.5 double andThen 2.5
+stream add after build: java.lang.IllegalStateException
+stream build twice: java.lang.IllegalStateException
+stream accept after build: java.lang.IllegalStateException
+int add after build: java.lang.IllegalStateException
+long add after build: java.lang.IllegalStateException
+double build twice: java.lang.IllegalStateException
+stderr: 0 bytes

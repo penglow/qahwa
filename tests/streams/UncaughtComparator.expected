@@ -1,0 +1,25 @@
+javac: ok
+exit: 1
+stdout: 99 bytes
+names [a, bb, cc, ddd]
+count 4
+first a
+loop shortest 1
+shortest 1
+natural [a, bb, cc, ddd]
+sorting
+stderr: 1068 bytes
+Exception in thread "main" java.lang.IllegalStateException: tie cc/bb
+	at UncaughtComparator.lambda$main$0(UncaughtComparator.java:29)
+	at java.base/java.util.TimSort.countRunAndMakeAscending(TimSort.java:360)
+	at java.base/java.util.TimSort.sort(TimSort.java:220)
+	at java.base/java.util.Arrays.sort(Arrays.java:1304)
+	at java.base/java.util.stream.SortedOps$SizedRefSortingSink.end(SortedOps.java:353)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:571)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:560)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:635)
+	at java.base/java.util.stream.AbstractPipeline.evaluateToArrayNode(AbstractPipeline.java:291)
+	at java.base/java.util.stream.ReferencePipeline.toArray(ReferencePipeline.java:652)
+	at java.base/java.util.stream.ReferencePipeline.toArray(ReferencePipeline.java:658)
+	at java.base/java.util.stream.ReferencePipeline.toList(ReferencePipeline.java:663)
+	at UncaughtComparator.main(UncaughtComparator.java:33)

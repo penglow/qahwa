@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 479 bytes
+iterator: | s1 m1 | s2 m2 | 
+iterator flatMap: | s1 s1 s1 | | s2 s2 s2 
+iterator sorted: | s2 s1 | false java.util.NoSuchElementException
+list skip peek: p3 p4 [3, 4]
+list peek skip: p1 p2 p3 p4 [3, 4]
+hash distinct: 2
+treeset sorted: p1 Optional[1]
+sorted cmp sorted: p1 p2 Optional[1]
+sorted lazy: made true
+sorted one: 1
+sorted reversed comparator: s3 s1 s2 c1/3 c2/1 c2/1 c2/3 [3, 2, 1]
+peek after sorted: s2 s3 s1 p1 p2 p3 [1, 2, 3]
+skip after sorted: s3 s1 s2 p2 p3 [2, 3]
+stderr: 0 bytes

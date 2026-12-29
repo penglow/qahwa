@@ -1,0 +1,24 @@
+javac: ok
+exit: 0
+stdout: 541 bytes
+peek count: => 3
+map count: => 3
+filter count: p1 p2 p3 => 2
+sorted count: => 3
+limit count: => 2
+skip count: => 2
+distinct count: p3 p1 p3 => 2
+flatMap count: p3 p1 p3 => 6
+boxed range count: => 4
+iterate count: p1 n2 p2 n3 p3 n4 p4 n5 => 4
+concat count: => 3
+hashset count: => 3
+chars count: => 3
+treemap count: => 1
+unsized sorted count: s3 s1 s2 => 3
+forEach peek: s1 e1 s2 e2 
+limit then peek: s3 a3 s1 a1 => [3, 1]
+peek then filter toList: s1 a1 s2 s3 a3 => [1, 3]
+empty peek count: => 0
+peek then map sorted: sbb mbb sa ma => [a, bb]
+stderr: 0 bytes

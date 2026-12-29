@@ -1,0 +1,21 @@
+javac: ok
+exit: 1
+stdout: 70 bytes
+prices [4, 7, -1, 9]
+count 4
+limit 10
+cheap before stream 3
+filtering
+stderr: 975 bytes
+Exception in thread "main" java.lang.IllegalArgumentException: negative price -1
+	at UncaughtFilter.lambda$main$0(UncaughtFilter.java:29)
+	at java.base/java.util.stream.ReferencePipeline$2$1.accept(ReferencePipeline.java:196)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1716)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:570)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:560)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:635)
+	at java.base/java.util.stream.AbstractPipeline.evaluateToArrayNode(AbstractPipeline.java:291)
+	at java.base/java.util.stream.ReferencePipeline.toArray(ReferencePipeline.java:652)
+	at java.base/java.util.stream.ReferencePipeline.toArray(ReferencePipeline.java:658)
+	at java.base/java.util.stream.ReferencePipeline.toList(ReferencePipeline.java:663)
+	at UncaughtFilter.main(UncaughtFilter.java:32)

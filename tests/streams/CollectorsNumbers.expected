@@ -1,0 +1,20 @@
+javac: ok
+exit: 0
+stdout: 1191 bytes
+summingInt 6 empty 0 one 4
+summingLong 2000000001 empty 0 one 14
+summingDouble 7.0 empty 0.0 one 2.0
+averagingInt 2.5 empty 0.0 one 9.0
+averagingLong 3.0 empty 0.0
+averagingDouble 0.19999999999999998 empty 0.0 one 2.5
+summarizingInt IntSummaryStatistics{count=3, sum=6, min=1, average=2.000000, max=3}
+summarizingInt empty IntSummaryStatistics{count=0, sum=0, min=2147483647, average=0.000000, max=-2147483648}
+summarizingInt one IntSummaryStatistics{count=1, sum=2, min=2, average=2.000000, max=2}
+summarizingLong LongSummaryStatistics{count=3, sum=9, min=1, average=3.000000, max=6}
+summarizingLong empty LongSummaryStatistics{count=0, sum=0, min=9223372036854775807, average=0.000000, max=-9223372036854775808}
+summarizingLong one LongSummaryStatistics{count=1, sum=5, min=5, average=5.000000, max=5}
+summarizingDouble DoubleSummaryStatistics{count=3, sum=10.000000, min=1.500000, average=3.333333, max=6.000000}
+summarizingDouble empty DoubleSummaryStatistics{count=0, sum=0.000000, min=Infinity, average=0.000000, max=-Infinity}
+summarizingDouble one DoubleSummaryStatistics{count=1, sum=4.500000, min=4.500000, average=4.500000, max=4.500000}
+getters 3 10.0 1.5 6.0 3.3333333333333335
+stderr: 0 bytes

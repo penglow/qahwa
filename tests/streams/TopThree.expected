@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 317 bytes
+top [ann (90), cat (90), eve (80)]
+two [a (5), b (4)]
+empty []
+one [solo (10)]
+ties [amy (50), bob (50), cal (50)]
+winner ann
+total 460 average 76.66666666666667
+over75 [ann, cat, eve]
+by score {60=[dan], 70=[ben, fay], 80=[eve], 90=[ann, cat]}
+names ann / ben / cat / dan / eve / fay
+any perfect false all pass true
+stderr: 0 bytes

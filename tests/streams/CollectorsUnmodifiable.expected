@@ -1,0 +1,33 @@
+javac: ok
+exit: 0
+stdout: 1407 bytes
+list [a, b, c] empty [] one [x]
+list equals true contains true get b
+list add: java.lang.UnsupportedOperationException
+list set: java.lang.UnsupportedOperationException
+list remove: java.lang.UnsupportedOperationException
+list clear: java.lang.UnsupportedOperationException
+list addAll: java.lang.UnsupportedOperationException
+list removeIf: java.lang.UnsupportedOperationException
+list replaceAll: java.lang.UnsupportedOperationException
+list null element: java.lang.NullPointerException
+list after changes [a, b, c]
+set [1, 2, 3] size 3 empty [] one [5]
+set contains true false
+set add: java.lang.UnsupportedOperationException
+set remove: java.lang.UnsupportedOperationException
+set clear: java.lang.UnsupportedOperationException
+set addAll: java.lang.UnsupportedOperationException
+set null element: java.lang.NullPointerException: Cannot invoke "Object.equals(Object)" because "e0" is null
+map {1=v1, 2=v2} empty {} one {7=v}
+map get v1 contains true size 2
+map put: java.lang.UnsupportedOperationException
+map remove: java.lang.UnsupportedOperationException
+map clear: java.lang.UnsupportedOperationException
+map null key: java.lang.NullPointerException
+map null value: java.lang.NullPointerException
+map duplicate: java.lang.IllegalStateException: Duplicate key 1 (attempted merging values v1 and v3)
+map merge {1=b, 2=aa, 3=ccc}
+map merge null value: java.lang.NullPointerException
+map merge empty {}
+stderr: 0 bytes

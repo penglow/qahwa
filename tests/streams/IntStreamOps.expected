@@ -1,0 +1,33 @@
+javac: ok
+exit: 0
+stdout: 536 bytes
+filter [2, 4]
+filter empty 0
+filter none 0
+map [1, 4, 9]
+map empty 0
+mapToObj [n1, n2, n3]
+mapToObj empty 0
+mapToLong 60000000000
+mapToLong array [2, 3]
+mapToDouble [0.5, 1.0, 1.5]
+flatMap [1, 10, 2, 20, 3, 30]
+flatMap empty 0
+mapMulti [1, -1, 2, -2, 3, -3]
+mapMulti none 0
+mapMulti empty 0
+distinct [3, 1, 2]
+distinct empty 0
+sorted [1, 2, 3]
+sorted empty 0
+sorted distinct [1, 2, 3]
+peek [11, 12, 13] seen [1, 2, 3]
+limit [1, 2]
+limit zero 0
+skip [3, 4]
+skip more 0
+takeWhile [1, 2]
+dropWhile [3, 1]
+takeWhile empty 0
+dropWhile all 0
+stderr: 0 bytes

@@ -1,0 +1,19 @@
+javac: ok
+exit: 0
+stdout: 507 bytes
+mapping [1, 2, 3] empty []
+mapping group {a=[3, 3], b=[3]}
+filtering [2, 4] none []
+filtering empty []
+filtering group {1=[], 2=[bb, dd], 3=[ccc]}
+flatMapping [a, b, c] empty []
+flatMapping group {a=[a, b], c=[c, d]}
+collectingAndThen 3 [a,b] empty []
+collectingAndThen group {1=2, 2=2}
+teeing avg 2.5 extremes 1..4 empty 0:
+teeing group {a=2=ant+ape, b=1=bear}
+toCollection group {1=[c], 2=[aa, ab, bb]}
+deep 3 true=[ANT, APE] false=[BEE, CAT]
+deep 4 true=[] false=[BEAR]
+deep var {0=[20, 40], 1=[10, 30]}
+stderr: 0 bytes

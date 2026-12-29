@@ -1,0 +1,19 @@
+javac: ok
+exit: 0
+stdout: 586 bytes
+names {A=[ann, cat, eve], B=[ben, dan], C=[fay]}
+counts {A=3, B=2, C=1}
+averages {A=74.0, B=67.5, C=100.0}
+stats A IntSummaryStatistics{count=3, sum=222, min=60, average=74.000000, max=90}
+stats B IntSummaryStatistics{count=2, sum=135, min=55, average=67.500000, max=80}
+stats C IntSummaryStatistics{count=1, sum=100, min=100, average=100.000000, max=100}
+totals {A=222, B=135, C=100}
+passing [ann, cat, dan, eve, fay]
+failing [ben]
+high scores {false=3, true=3}
+best fay 100
+ranked [fay:100, ann:90, dan:80]
+all ann, ben, cat, dan, eve, fay
+empty best Optional.empty
+empty averages {}
+stderr: 0 bytes

@@ -1,0 +1,17 @@
+javac: ok
+exit: 1
+stdout: 72 bytes
+limit 6
+square 25
+plain sum 21
+stream sum 21
+start
+item 1
+item 2
+item 3
+stderr: 351 bytes
+Exception in thread "main" java.lang.IllegalStateException: stop at 4
+	at UncaughtForEach.lambda$main$0(UncaughtForEach.java:27)
+	at java.base/java.util.stream.Streams$RangeIntSpliterator.forEachRemaining(Streams.java:104)
+	at java.base/java.util.stream.IntPipeline$Head.forEach(IntPipeline.java:619)
+	at UncaughtForEach.main(UncaughtForEach.java:26)

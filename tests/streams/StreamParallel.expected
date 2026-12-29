@@ -1,0 +1,32 @@
+javac: ok
+exit: 0
+stdout: 759 bytes
+stream parallel false
+parallelStream parallel true
+parallel call true
+sequential call false
+parallel then sequential false
+unordered keeps parallel true
+collect parallel [1, 2, 3, 4, 5]
+parallel map toList [25, 1, 16, 4, 9]
+parallel filter [1, 3, 5]
+parallel skip limit [1, 4, 2]
+parallel count 3
+parallel reduce 15
+parallel reduce identity 65
+parallel any true
+parallel all true
+parallel none true
+parallel findFirst Optional[5]
+parallel min Optional[1]
+parallel max Optional[5]
+parallel forEachOrdered 5 1 4 2 3 
+parallel int sum 5050
+parallel long count 7
+parallel double avg OptionalDouble[2.5]
+parallel boxed [0, 1, 2, 3, 4]
+parallel close [2, 3, 4] before []
+parallel closed [1]
+parallel flatMap [1, -1, 2, -2, 3, -3]
+parallel distinct sorted [1, 2, 3]
+stderr: 0 bytes
