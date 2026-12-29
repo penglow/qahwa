@@ -18,9 +18,9 @@ behaviour is checked by `tests/host/input.mjs`.
 | `InputStream` | `read(byte[], int, int)` | ReadersAndStreams | |
 | `InputStream` | `readAllBytes()` | StreamsReadAll | |
 | `InputStream` | `readNBytes(int)` | StreamsReadAll | |
-| `InputStream` | `readNBytes(byte[], int, int)` | | gap: not called in `tests/input`; `tools/compare/Input.java` covers it |
+| `InputStream` | `readNBytes(byte[], int, int)` | | gap: not supported yet |
 | `InputStream` | `skip(long)` | ReadersAndStreams, EmptyInput | |
-| `InputStream` | `skipNBytes(long)` | | gap: not called in `tests/input` |
+| `InputStream` | `skipNBytes(long)` | | gap: not supported yet |
 | `InputStream` | `available()` | EmptyInput | |
 | `InputStream` | `close()` | ReadersAndStreams | |
 | `InputStream` | `markSupported()`, `mark(int)`, `reset()` | | gap: not called in `tests/input` |
@@ -70,7 +70,7 @@ is flushed, so a question written with `print` is on the screen first (`tests/ho
 | `BufferedReader` | closed reader: `IOException: Stream closed` | ClosedAndErrors | |
 | `Readable` | `read(CharBuffer)` | ReadersAndStreams (custom source to Scanner) | |
 | `Closeable`, `AutoCloseable` | `close()` | ClosedAndErrors, ReadersAndStreams | |
-| `Buffer`, `CharBuffer` | `allocate`, `put`, `get`, `remaining`, `position`, `flip`, `wrap` | ReadersAndStreams (`put`) | gap: only the small part that custom `Readable` sources use is implemented; most `Buffer`/`CharBuffer` methods are not there yet |
+| `Buffer`, `CharBuffer` | `allocate`, `put`, `get`, `remaining`, `hasRemaining`, `position` | ReadersAndStreams (`put`) | gap: only the small part that custom `Readable` sources use is implemented; most `Buffer`/`CharBuffer` methods are not there yet |
 
 A reader does not ask the host for more input when it already has enough to answer: one
 line is one host read for `System.in`, Scanner and BufferedReader (`tests/host/input.mjs`).
