@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 237 bytes
+Directory:
+  front-desk: Amina x101, Chandra x4821
+  library: Dalia x7310, Farah x5502
+  workshop: Bilal x2145, Eren x3310, Gideon x6408
+Lookups:
+  101 -> Amina (front-desk)
+  4821 -> no contact
+  2145 -> no contact
+  7310 -> no contact
+stderr: 0 bytes

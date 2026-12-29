@@ -1,0 +1,136 @@
+main: Main
+== Main.java
+import java.util.Collections;
+import java.util.Map;
+import java.util.TreeMap;
+
+public class Main {
+    // Sparse polynomials: exponent -> coefficient, zero coefficients are dropped.
+    static Map<Integer, Integer> clean(Map<Integer, Integer> p) {
+        Map<Integer, Integer> out = new TreeMap<>(Collections.reverseOrder());
+        for (Map.Entry<Integer, Integer> e : p.entrySet()) {
+            if (e.getValue() != 0) {
+                out.put(e.getKey(), e.getValue());
+            }
+        }
+        return out;
+    }
+
+    static Map<Integer, Integer> add(Map<Integer, Integer> a, Map<Integer, Integer> b) {
+        Map<Integer, Integer> out = new TreeMap<>(a);
+        for (Map.Entry<Integer, Integer> e : b.entrySet()) {
+            out.merge(e.getKey(), e.getValue(), Integer::sum);
+        }
+        return clean(out);
+    }
+
+    static Map<Integer, Integer> subtract(Map<Integer, Integer> a, Map<Integer, Integer> b) {
+        Map<Integer, Integer> out = new TreeMap<>(a);
+        for (Map.Entry<Integer, Integer> e : b.entrySet()) {
+            out.merge(e.getKey(), -e.getValue(), Integer::sum);
+        }
+        return clean(out);
+    }
+
+    static Map<Integer, Integer> multiply(Map<Integer, Integer> a, Map<Integer, Integer> b) {
+        Map<Integer, Integer> out = new TreeMap<>();
+        for (Map.Entry<Integer, Integer> x : a.entrySet()) {
+            for (Map.Entry<Integer, Integer> y : b.entrySet()) {
+                out.merge(x.getKey() + y.getKey(), x.getValue() * y.getValue(), Integer::sum);
+            }
+        }
+        return clean(out);
+    }
+
+    static Map<Integer, Integer> derivative(Map<Integer, Integer> p) {
+        Map<Integer, Integer> out = new TreeMap<>();
+        for (Map.Entry<Integer, Integer> e : p.entrySet()) {
+            if (e.getKey() > 0) {
+                out.put(e.getKey() - 1, e.getValue() * e.getKey());
+            }
+        }
+        return clean(out);
+    }
+
+    static long evaluateLong(Map<Integer, Integer> p, long x) {
+        int degree = Collections.max(p.keySet())
+        long result = 0;
+        long power = 1;
+        for (int k = 0; k <= degree; k++) {
+            Integer coef = p.get(k);
+            if (coef != null) {
+                result += coef * power;
+            }
+            power *= x;
+        }
+        return result;
+    }
+
+    static double evaluateDouble(Map<Integer, Integer> p, double x) {
+        double result = 0.0;
+        for (Map.Entry<Integer, Integer> e : p.entrySet()) {
+            result += e.getValue() * Math.pow(x, e.getKey());
+        }
+        return result;
+    }
+
+    static String format(Map<Integer, Integer> p, String variable) {
+        if (p.isEmpty()) {
+            return "0";
+        }
+        StringBuilder sb = new StringBuilder();
+        boolean firstTerm = true;
+        for (Map.Entry<Integer, Integer> e : p.entrySet()) {
+            int exp = e.getKey();
+            int coef = e.getValue();
+            if (firstTerm) {
+                if (coef < 0) {
+                    sb.append("-");
+                }
+            } else {
+                sb.append(coef < 0 ? " - " : " + ");
+            }
+            int mag = Math.abs(coef);
+            if (mag != 1 || exp == 0) {
+                sb.append(mag);
+            }
+            if (exp > 0) {
+                sb.append(variable);
+                if (exp > 1) {
+                    sb.append('^').append(exp);
+                }
+            }
+            firstTerm = false;
+        }
+        return sb.toString();
+    }
+
+    static Map<Integer, Integer> of(int... pairs) {
+        Map<Integer, Integer> p = new TreeMap<>();
+        for (int i = 0; i + 1 < pairs.length; i += 2) {
+            p.merge(pairs[i], pairs[i + 1], Integer::sum);
+        }
+        return clean(p);
+    }
+
+    public static void main(String[] args) {
+        Map<Integer, Integer> f = of(3, 1, 2, -3, 1, 2, 0, -5);   // x^3 - 3x^2 + 2x - 5
+        Map<Integer, Integer> g = of(2, 4, 1, -1, 0, 7);          // 4x^2 - x + 7
+        System.out.println("f(x)  = " + format(f, "x"));
+        System.out.println("g(x)  = " + format(g, "x"));
+        System.out.println("f + g = " + format(add(f, g), "x"));
+        System.out.println("f - g = " + format(subtract(f, g), "x"));
+        System.out.println("f * g = " + format(multiply(f, g), "x"));
+        System.out.println("f'    = " + format(derivative(f), "x"));
+        System.out.println();
+        System.out.println("  x      f(x)      g(x)     (f*g)(x)");
+        for (int x = -3; x <= 4; x++) {
+            System.out.printf("%3d %9d %9d %12d%n", x,
+                    evaluateLong(f, x), evaluateLong(g, x), evaluateLong(multiply(f, g), x));
+        }
+        System.out.printf("f(1.5) = %.4f, g(-0.5) = %.4f%n",
+                evaluateDouble(f, 1.5), evaluateDouble(g, -0.5));
+        System.out.println("f(1000) = " + evaluateLong(f, 1000L));
+        System.out.println("degree(f) = " + Collections.max(f.keySet()) + ", terms = " + f.size());
+    }
+}

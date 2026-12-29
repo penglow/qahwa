@@ -1,0 +1,3 @@
+78:25: compiler.err.cant.ref.non.effectively.final.var
+79:13: compiler.err.cant.ref.non.effectively.final.var
+81:28: compiler.err.cant.ref.non.effectively.final.var

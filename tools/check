@@ -12,10 +12,16 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LONG = sys.argv[1:] == ["long"]
 SIZE_LIMIT = 605_000
-AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists tests/exceptions tests/lambdas tests/maps tests/collections tests/format tests/patterns tests/input tests/launch"
-# The programs of tests/student that need something not built yet.
-WAITING = "EnumDays EnumStateMachine GenericPair RecordPoints SealedExpr ShoppingCart Simulation StreamBasics StreamGrouping StudentGrades TaskQueue".split()
-AREAS += "".join(f" tests/student/{p.name}" for p in sorted((ROOT / "tests/student").glob("*.java")) if p.stem not in WAITING)
+AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists tests/exceptions tests/lambdas tests/maps tests/collections tests/format tests/patterns tests/input tests/launch tests/streams"
+# The programs that need something not built yet: enums, records, sealed classes or class literals, except the last line.
+WAITING = {
+    "student": "EnumDays EnumStateMachine GenericPair RecordPoints SealedExpr ShoppingCart Simulation StreamGrouping TaskQueue",
+    "programs": "BadScheduler BadSpreadsheet BankInterfaceHierarchy BusTimetable ChessMoveChecker CsvReport Eventsystem Exprvisitor "
+    "GeometryHull Shapes Statemachine "
+    "BankQueue2 Ringlist Treeiter",
+}
+PROGRAMS = sorted([*(ROOT / "tests/student").glob("*.java"), *(ROOT / "tests/programs").glob("*.launch")])
+AREAS += "".join(f" tests/{p.parent.name}/{p.name}" for p in PROGRAMS if p.stem not in WAITING[p.parent.name].split())
 
 # Checks in one group run at the same time, a few at once. A search uses all processors, so it is alone.
 GROUPS = [

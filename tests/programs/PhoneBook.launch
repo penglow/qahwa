@@ -1,0 +1,66 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+public class Main {
+
+    static class Contact {
+        final String name;
+        final String team;
+        final Integer extension;
+
+        Contact(String name, String team, int extension) {
+            this.name = name;
+            this.team = team;
+            this.extension = extension;
+        }
+    }
+
+    public static void main(String[] args) {
+        String[] names = {"Amina", "Bilal", "Chandra", "Dalia", "Eren", "Farah", "Gideon"};
+        String[] teams = {"front-desk", "workshop", "front-desk", "library", "workshop", "library", "workshop"};
+        String[] rawExtensions = {"101", "2145", "4821", "7310", "3310", "5502", "6408"};
+
+        List<Contact> book = new ArrayList<>();
+        for (int i = 0; i < names.length; i++) {
+            book.add(new Contact(names[i], teams[i], Integer.parseInt(rawExtensions[i])));
+        }
+
+        Map<String, List<Contact>> byTeam = book.stream()
+                .collect(Collectors.groupingBy(
+                        c -> c.team,
+                        TreeMap::new,
+                        Collectors.toList()));
+        System.out.println("Directory:");
+        for (Map.Entry<String, List<Contact>> entry : byTeam.entrySet()) {
+            String line = entry.getValue().stream()
+                    .map(c -> c.name + " x" + c.extension)
+                    .collect(Collectors.joining(", "));
+            System.out.println("  " + entry.getKey() + ": " + line);
+        }
+
+        Integer[] queries = {101, 4821, 2145, 7310};
+        System.out.println("Lookups:");
+        for (Integer wanted : queries) {
+            Contact found = findByExtension(book, wanted);
+            if (found != null) {
+                System.out.println("  " + wanted + " -> " + found.name + " (" + found.team + ")");
+            } else {
+                System.out.println("  " + wanted + " -> no contact");
+            }
+        }
+    }
+
+    static Contact findByExtension(List<Contact> book, Integer extension) {
+        for (Contact contact : book) {
+            if (contact.extension == extension) {
+                return contact;
+            }
+        }
+        return null;
+    }
+}

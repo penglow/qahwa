@@ -1,0 +1,64 @@
+javac: ok
+exit: 0
+stdout: 3307 bytes
+all outputs sorted: true
+
+algorithm  shape         n  comparisons    swaps      moves
+bubble     random       16          110       81        162
+bubble     random       64         2001     1077       2154
+bubble     random      256        32387    16038      32076
+bubble     sorted       16           15        0          0
+bubble     sorted       64           63        0          0
+bubble     sorted      256          255        0          0
+bubble     reversed     16          120      120        240
+bubble     reversed     64         2016     2016       4032
+bubble     reversed    256        32640    32640      65280
+insertion  random       16           67        0         70
+insertion  random       64         1004        0       1008
+insertion  random      256        16944        0      16949
+insertion  sorted       16           15        0         15
+insertion  sorted       64           63        0         63
+insertion  sorted      256          255        0        255
+insertion  reversed     16          120        0        135
+insertion  reversed     64         2016        0       2079
+insertion  reversed    256        32640        0      32895
+selection  random       16          120       11         22
+selection  random       64         2016       60        120
+selection  random      256        32640      250        500
+selection  sorted       16          120        0          0
+selection  sorted       64         2016        0          0
+selection  sorted      256        32640        0          0
+selection  reversed     16          120        8         16
+selection  reversed     64         2016       32         64
+selection  reversed    256        32640      128        256
+merge      random       16           47        0         64
+merge      random       64          307        0        384
+merge      random      256         1717        0       2048
+merge      sorted       16           32        0         64
+merge      sorted       64          192        0        384
+merge      sorted      256         1024        0       2048
+merge      reversed     16           32        0         64
+merge      reversed     64          192        0        384
+merge      reversed    256         1024        0       2048
+quick      random       16          117       16         32
+quick      random       64          685       98        196
+quick      random      256         3197      499        998
+quick      sorted       16           78        0          0
+quick      sorted       64          424        0          0
+quick      sorted      256         2186        0          0
+quick      reversed     16           85        8         16
+quick      reversed     64          433       32         64
+quick      reversed    256         2197      128        256
+
+total comparisons per algorithm:
+  bubble          69607  avg moves 11549.3
+  insertion       53124  avg moves 5941.0
+  merge            4567  avg moves 832.0
+  quick            9402  avg moves 173.6
+  selection      104328  avg moves 108.7
+
+comparisons on random 256: bubble=32387, insertion=16944, selection=32640, merge=1717, quick=3197
+fewest comparisons on sorted input: 15
+words by length then name: [fig, date, kiwi, plum, apple, peach, banana]
+uppercase descending: [PLUM, PEACH, KIWI, FIG, DATE, BANANA, APPLE]
+stderr: 0 bytes

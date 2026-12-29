@@ -1,0 +1,121 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+public class Main {
+    static List<Integer> factorize(int n) {
+        List<Integer> factors = new ArrayList<>();
+        int limit = Math.sqrt(n);
+        for (int p = 2; p <= limit; p++) {
+            while (n % p == 0) {
+                factors.add(p);
+                n /= p;
+            }
+        }
+        if (n > 1) {
+            factors.add(n);
+        }
+        return factors;
+    }
+
+    static String pretty(List<Integer> factors) {
+        Map<Integer, Long> grouped = factors.stream()
+                .collect(Collectors.groupingBy(p -> p, TreeMap::new, Collectors.counting()));
+        return grouped.entrySet().stream()
+                .map(e -> e.getValue() == 1 ? String.valueOf(e.getKey()) : e.getKey() + "^" + e.getValue())
+                .collect(Collectors.joining(" * "));
+    }
+
+    static int distinctCount(List<Integer> factors) {
+        return (int) factors.stream().distinct().count();
+    }
+
+    static long radical(List<Integer> factors) {
+        long product = 1;
+        for (int p : factors.stream().distinct().collect(Collectors.toList())) {
+            product *= p;
+        }
+        return product;
+    }
+
+    static int mobius(List<Integer> factors) {
+        if (distinctCount(factors) != factors.size()) {
+            return 0;
+        }
+        return factors.size() % 2 == 0 ? 1 : -1;
+    }
+
+    static String factorTable(int from, int to) {
+        StringBuilder sb = new StringBuilder();
+        for (int n = from; n <= to; n++) {
+            sb.append(String.format("%4d = %s%n", n, pretty(factorize(n))));
+        }
+        return sb.toString();
+    }
+
+    public static void main(String[] args) {
+        int limit = 60;
+        System.out.println("  n  factorization              distinct  radical  mu");
+        for (int n = 2; n <= limit; n++) {
+            List<Integer> factors = factorize(n);
+            System.out.printf("%3d  %-26s %5d %9d %3d%n",
+                    n, pretty(factors), distinctCount(factors), radical(factors), mobius(factors));
+        }
+        System.out.println();
+
+        List<Integer> numbers = IntStream.rangeClosed(2, limit).boxed().collect(Collectors.toList());
+        Map<Integer, List<Integer>> byDistinct = numbers.stream()
+                .collect(Collectors.groupingBy(n -> distinctCount(factorize(n)),
+                        TreeMap::new, Collectors.toList()));
+        for (Map.Entry<Integer, List<Integer>> e : byDistinct.entrySet()) {
+            String sample = e.getValue().stream()
+                    .limit(12)
+                    .map(String::valueOf)
+                    .collect(Collectors.joining(" "));
+            System.out.printf("%d distinct prime(s): %2d numbers, e.g. %s%n",
+                    e.getKey(), e.getValue().size(), sample);
+        }
+        System.out.println();
+
+        Map<Integer, Long> bySmallest = numbers.stream()
+                .collect(Collectors.groupingBy(n -> factorize(n).get(0),
+                        TreeMap::new, Collectors.counting()));
+        System.out.println("smallest prime factor counts: " + bySmallest);
+        System.out.println("most common smallest prime: " + bySmallest.entrySet().stream()
+                .max(Map.Entry.comparingByValue())
+                .map(e -> e.getKey() + " (" + e.getValue() + " numbers)")
+                .orElse("none"));
+
+        int[] primes = IntStream.rangeClosed(2, limit)
+                .filter(n -> factorize(n).size() == 1)
+                .toArray();
+        System.out.println("primes up to " + limit + ": " + Arrays.toString(primes));
+        long radicalSum = numbers.stream().mapToLong(n -> radical(factorize(n))).sum();
+        double radicalAvg = numbers.stream().mapToLong(n -> radical(factorize(n))).average().orElse(0.0);
+        System.out.printf("radical sum %d, average %.2f%n", radicalSum, radicalAvg);
+        long squareFree = numbers.stream().filter(n -> mobius(factorize(n)) != 0).count();
+        System.out.println("square-free numbers: " + squareFree + " of " + numbers.size());
+        System.out.println();
+
+        int[] special = {97, 100, 128, 360, 729, 1024, 2310, 5040, 9999};
+        System.out.println("selected factorizations:");
+        System.out.print(factorTable(special[0], special[0]));
+        for (int i = 1; i < special.length; i++) {
+            List<Integer> f = factorize(special[i]);
+            System.out.printf("%5d = %-32s radical=%d mu=%d%n",
+                    special[i], pretty(f), radical(f), mobius(f));
+        }
+        long bigProduct = 1;
+        for (int p : primes) {
+            bigProduct *= p;
+        }
+        System.out.println("product of all primes up to " + limit + " = " + bigProduct);
+        System.out.printf("as double: %.6e%n", (double) bigProduct);
+    }
+}

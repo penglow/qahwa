@@ -1,0 +1,111 @@
+main: Main
+== Main.java
+// needs enums/records
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+public class Main {
+    enum Priority {
+        LOW, NORMAL, HIGH, URGENT
+    }
+
+    record Task(String name, Priority priority, int duration, int arrival) {
+        boolean urgent() {
+            return priority == Priority.URGENT || priority == Priority.HIGH;
+        }
+    }
+
+    static int rank(Priority p) {
+        return switch (p) {
+            case LOW -> 0;
+            case NORMAL -> 1;
+            case HIGH -> 2;
+            case URGENT -> 3;
+        };
+    }
+
+    static final Comparator<Task> BY_PRIORITY = new Comparator<Task>() {
+        @Override
+        public int compare(Task a, Task b) {
+            int c = Integer.compare(rank(b.priority()), rank(a.priority()));
+            if (c != 0) {
+                return c;
+            }
+            c = Integer.compare(a.arrival(), b.arrival());
+            return c != 0 ? c : a.name().compareTo(b.name());
+        }
+    };
+
+    static String bar(int duration) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < duration; i++) {
+            sb.append('#');
+        }
+        return sb.toString();
+    }
+
+    public static void main(String[] args) {
+        List<Task> tasks = new ArrayList<>(List.of(
+                new Task("backup", Priority.LOW, 4, 0),
+                new Task("alerts", Priority.HIGH, 2, 0),
+                new Task("report", Priority.NORMAL, 3, 1),
+                new Task("incident", Priority.URGENT, 5, 2),
+                new Task("cleanup", Priority.LOW, 1, 3),
+                new Task("emails", Priority.NORMAL, 2, 4),
+                new Task("patches", Priority.HIGH, 3, 5),
+                new Task("metrics", Priority.LOW, 2, 6)
+        ));
+
+        List<Task> ordered = tasks.stream()
+                .sorted(BY_PRIORITY)
+                .collect(Collectors.toList());
+
+        Comparator<Task> priorityThenLength = Comparator
+                .comparingInt((Task t) -> rank(t.priority())).reversed()
+                .thenComparingInt(Task::duration)
+                .thenComparing(Task::name);
+        System.out.println("shortest-first variant: " + tasks.stream()
+                .sorted(priorityThenLength)
+                .map(Task::name)
+                .collect(Collectors.joining(" -> ")));
+
+        System.out.println();
+        System.out.println("start  end  priority  task");
+        int elapsed = 0;
+        ordered.forEach(t -> {
+            int start = elapsed;
+            elapsed += t.duration();
+            System.out.printf("%5d %4d  %-8s  %-9s %s%n",
+                    start, elapsed, t.priority(), t.name(), bar(t.duration()));
+        });
+        System.out.printf("total busy time: %d minutes%n", elapsed);
+
+        Map<Priority, Long> counts = tasks.stream()
+                .collect(Collectors.groupingBy(Task::priority,
+                        () -> new EnumMap<Priority, Long>(Priority.class), Collectors.counting()));
+        Map<Priority, Integer> minutes = tasks.stream()
+                .collect(Collectors.groupingBy(Task::priority,
+                        () -> new EnumMap<Priority, Integer>(Priority.class), Collectors.summingInt(Task::duration)));
+        for (Priority p : Priority.values()) {
+            System.out.printf("%-6s jobs=%d minutes=%d%n",
+                    p, counts.getOrDefault(p, 0L), minutes.getOrDefault(p, 0));
+        }
+        double avgDuration = tasks.stream().collect(Collectors.averagingInt(Task::duration));
+        System.out.printf("average duration: %.2f%n", avgDuration);
+        String urgentNames = tasks.stream()
+                .filter(Task::urgent)
+                .sorted(Comparator.comparing(Task::name))
+                .map(t -> t.name() + "(" + t.duration() + "m)")
+                .collect(Collectors.joining(", "));
+        System.out.println("urgent set: " + urgentNames);
+        int[] loadByHour = new int[3];
+        for (Task t : tasks) {
+            loadByHour[Math.min(2, t.arrival() / 3)] += t.duration();
+        }
+        System.out.printf("load buckets: %d / %d / %d%n", loadByHour[0], loadByHour[1], loadByHour[2]);
+    }
+}

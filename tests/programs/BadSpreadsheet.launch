@@ -1,0 +1,202 @@
+main: Main
+== Main.java
+// needs enums/records
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+public class Main {
+    record Cell(String name, String raw) {}
+
+    static final Map<String, Cell> SHEET = new LinkedHashMap<>();
+    static final Map<String, Integer> CACHE = new HashMap<>();
+    static final Set<String> VISITING = new HashSet<>();
+
+    public static void main(String[] args) {
+        put("A1", "10");
+        put("A2", "4");
+        put("A3", "=A1*A2-A2");
+        put("B1", "3");
+        put("B2", "=A3+B1*2");
+        put("C1", "=(A1+A2)*B1");
+        put("C2", "=B2-C1+A2");
+        put("D1", "=C2+C2");
+        put("D2", "=D1+B2");
+
+        System.out.println("Cell | Formula          | Value");
+        System.out.println("-----+------------------+------");
+        String rows = SHEET.values().stream()
+                .map(cell -> String.format(Locale.US, "%-4s | %-16s | %d",
+                        cell.name(), cell.raw(), evaluate(cell.name())))
+                .collect(Collectors.joining("\n"));
+        System.out.println(rows);
+
+        Map<String, Integer> columnTotals = SHEET.values().stream()
+                .collect(Collectors.groupingBy(
+                        cell -> columnOf(cell.name()),
+                        TreeMap::new,
+                        Collectors.summingInt(cell -> evaluate(cell.name()))));
+        Map<String, Integer> rowTotals = SHEET.values().stream()
+                .collect(Collectors.groupingBy(
+                        cell -> rowOf(cell.name()),
+                        TreeMap::new,
+                        Collectors.summingInt(cell -> evaluate(cell.name()))));
+
+        System.out.println("Column totals: " + formatTotals(columnTotals));
+        System.out.println("Row totals: " + formatTotals(rowTotals));
+    }
+
+    static void put(String name, String raw) {
+        SHEET.put(name, new Cell(name, raw));
+    }
+
+    static String columnOf(String name) {
+        int i = 0;
+        while (i < name.length() && Character.isLetter(name.charAt(i))) {
+            i++;
+        }
+        return name.substring(0, i);
+    }
+
+    static String rowOf(String name) {
+        int i = 0;
+        while (i < name.length() && Character.isLetter(name.charAt(i))) {
+            i++;
+        }
+        return name.substring(i);
+    }
+
+    static String formatTotals(Map<String, Integer> totals) {
+        return totals.entrySet().stream()
+                .map(entry -> entry.getKey() + "=" + entry.getValue())
+                .collect(Collectors.joining(", "));
+    }
+
+    static int evaluate(String name) {
+        if (CACHE.containsKey(name)) {
+            return CACHE.get(name);
+        }
+        Cell cell = SHEET.get(name);
+        if (cell == null) {
+            throw new IllegalArgumentException("unknown cell: " + name);
+        }
+        return evaluateCell(cell);
+    }
+
+    static int evaluateCell(Cell cell) {
+        if (CACHE.containsKey(cell.name())) {
+            return CACHE.get(cell.name());
+        }
+        String raw = cell.raw().trim();
+        if (raw.startsWith("=")) {
+            return evaluateFormula(cell.name(), raw.substring(1));
+        } else {
+            return Integer.parseInt(raw);
+        }
+        return 0;
+    }
+
+    static int evaluateFormula(String name, String expression) {
+        if (!VISITING.add(name)) {
+            throw new IllegalStateException("circular formula at " + name);
+        }
+        Parser parser = new Parser(expression);
+        int value = parser.parseExpression();
+        parser.skipSpaces();
+        if (!parser.atEnd()) {
+            throw new IllegalArgumentException("unexpected input in " + name + ": " + expression);
+        }
+        VISITING.remove(name);
+        CACHE.put(name, value);
+        return value;
+    }
+
+    static class Parser {
+        private final String text;
+        private int pos;
+
+        Parser(String text) {
+            this.text = text;
+        }
+
+        int parseExpression() {
+            int value = parseTerm();
+            while (true) {
+                skipSpaces();
+                if (match('+')) {
+                    value += parseTerm();
+                } else if (match('-')) {
+                    value -= parseTerm();
+                } else {
+                    return value;
+                }
+            }
+        }
+
+        int parseTerm() {
+            int value = parseFactor();
+            while (true) {
+                skipSpaces();
+                if (match('*')) {
+                    value *= parseFactor();
+                } else {
+                    return value;
+                }
+            }
+        }
+
+        int parseFactor() {
+            skipSpaces();
+            if (match('(')) {
+                int value = parseExpression();
+                skipSpaces();
+                if (!match(')')) {
+                    throw new IllegalArgumentException("missing ')' in " + text);
+                }
+                return value;
+            }
+            if (pos < text.length() && Character.isLetter(text.charAt(pos))) {
+                int start = pos;
+                while (pos < text.length() && Character.isLetter(text.charAt(pos))) {
+                    pos++;
+                }
+                while (pos < text.length() && Character.isDigit(text.charAt(pos))) {
+                    pos++;
+                }
+                return evaluate(text.substring(start, pos));
+            }
+            int start = pos;
+            while (pos < text.length() && Character.isDigit(text.charAt(pos))) {
+                pos++;
+            }
+            if (start == pos) {
+                throw new IllegalArgumentException("expected number or cell in " + text);
+            }
+            return Integer.parseInt(text.substring(start, pos));
+        }
+
+        boolean match(char expected) {
+            if (pos < text.length() && text.charAt(pos) == expected) {
+                pos++;
+                return true;
+            }
+            return false;
+        }
+
+        void skipSpaces() {
+            while (pos < text.length() && Character.isWhitespace(text.charAt(pos))) {
+                pos++;
+            }
+        }
+
+        boolean atEnd() {
+            skipSpaces();
+            return pos == text.length();
+        }
+    }
+}

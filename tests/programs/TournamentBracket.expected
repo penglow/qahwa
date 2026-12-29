@@ -1,0 +1,11 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 321 bytes
+Exception in thread "main" java.lang.ExceptionInInitializerError
+Caused by: java.lang.ArrayIndexOutOfBoundsException: Index 8 out of bounds for length 8
+	at Main.writeSlot(Main.java:93)
+	at Main.placeSeed(Main.java:85)
+	at Main.arrangeSeeds(Main.java:79)
+	at Main.buildSlots(Main.java:73)
+	at Main.<clinit>(Main.java:21)

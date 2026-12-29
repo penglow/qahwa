@@ -1,0 +1,79 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Scanner;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+public class Main {
+
+    static class Customer {
+        final String ticket;
+        final int arrival;
+        final int service;
+
+        Customer(String ticket, int arrival, int service) {
+            this.ticket = ticket;
+            this.arrival = arrival;
+            this.service = service;
+        }
+    }
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        int count = in.nextInt();
+        List<Customer> queue = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            int arrival = in.nextInt();
+            int service = in.nextInt();
+            queue.add(new Customer("T" + (i + 1), arrival, service));
+        }
+
+        Map<Integer, Long> byHour = queue.stream()
+                .collect(Collectors.groupingBy(
+                        c -> c.arrival / 60,
+                        TreeMap::new,
+                        Collectors.counting()));
+        System.out.println("Arrivals by hour:");
+        byHour.forEach((hour, n) -> System.out.println("  hour " + hour + ": " + n));
+
+        int clock = 0;
+        int totalWait = 0;
+        int served = 0;
+        List<String> log = new ArrayList<>();
+
+        System.out.println("Service log:");
+        for (Customer c : queue) {
+            int start = Math.max(clock, c.arrival);
+            int wait = start - c.arrival;
+            int finish = start + c.service;
+            totalWait += wait;
+            served++;
+            clock = finish;
+
+            log.add(c.ticket + " start=" + start + " wait=" + wait + " finish=" + finish);
+            System.out.println("  " + log.get(log.size() - 1));
+
+            if (wait >= 3) {
+                // Long waiters are marked as handled so the teller does not
+                // call the same ticket twice during the busy period.
+                queue.remove(c);
+            }
+        }
+
+        System.out.println("Served: " + served);
+        double average = served == 0 ? 0.0 : (double) totalWait / served;
+        System.out.printf(Locale.US, "Average wait: %.2f minutes%n", average);
+        System.out.println("Last ticket: " + log.get(log.size() - 1).substring(0, 2));
+    }
+}
+== input
+5
+0 4
+1 3
+2 2
+9 5
+10 1

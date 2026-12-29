@@ -1,0 +1,151 @@
+main: Main
+== Main.java
+import java.util.Locale;
+
+/**
+ * Solves small square linear systems using Gaussian elimination with
+ * partial pivoting. The systems are hard-coded; a singular one is included.
+ */
+public class Main {
+
+    public static void main(String[] args) {
+        double[][] first = {
+            {1.0, 2.0, 3.0},
+            {4.0, 5.0, 6.0}
+        };
+
+        double[][] second = {
+            {3.0, 2.0, -1.0, 1.0},
+            {2.0, -2.0, 4.0, -2.0},
+            {-1.0, 0.5, -1.0, 0.0}
+        };
+
+        double[][] singular = {
+            {1.0, 1.0, 2.0},
+            {2.0, 2.0, 4.0}
+        };
+
+        double[][] dependent = {
+            {2.0, -1.0, 1.0, 8.0},
+            {-4.0, 2.0, -2.0, -16.0},
+            {1.0, 1.0, 1.0, 6.0}
+        };
+
+        runCase("Two by two", first);
+        runCase("Three by three", second);
+        runCase("Singular", singular);
+        runCase("Dependent rows", dependent);
+    }
+
+    static void runCase(String name, double[][] augmented) {
+        System.out.println("== " + name + " ==");
+        printMatrix(augmented);
+        double[] solution = solve(augmented);
+        if (solution == null) {
+            System.out.println("No unique solution (singular or inconsistent).");
+        } else {
+            System.out.print("Solution:");
+            for (int i = 0; i < solution.length; i++) {
+                System.out.print(" x" + (i + 1) + "=");
+                System.out.printf(Locale.US, "%.4f", solution[i]);
+            }
+            System.out.println();
+        }
+        System.out.println();
+    }
+
+    static double[] solve(double[][] augmented) {
+        int n = augmented.length;
+        double[][] a = new double[n][n + 1];
+        for (int r = 0; r < n; r++) {
+            for (int c = 0; c <= n; c++) {
+                a[r][c] = augmented[r][c];
+            }
+        }
+
+        int row = 0;
+        int[] pivotColumn = new int[n];
+        for (int i = 0; i < n; i++) {
+            pivotColumn[i] = -1;
+        }
+
+        for (int col = 0; col < n && row < n; col++) {
+            int best = row;
+            double bestAbs = Math.abs(a[row][col]);
+            for (int r = row + 1; r < n; r++) {
+                double candidate = Math.abs(a[r][col]);
+                if (candidate > bestAbs) {
+                    bestAbs = candidate;
+                    best = r;
+                }
+            }
+            if (bestAbs < 1e-12) {
+                continue;
+            }
+            swapRows(a, row, best);
+            double pivot = a[row][col];
+            for (int c = col; c <= n; c++) {
+                a[row][c] /= pivot;
+            }
+            for (int r = 0; r < n; r++) {
+                if (r == row) {
+                    continue;
+                }
+                double factor = a[r][col];
+                if (factor == 0.0) {
+                    continue;
+                }
+                for (int c = col; c <= n; c++) {
+                    a[r][c] -= factor * a[row][c];
+                }
+            }
+            pivotColumn[row] = col;
+            row++;
+        }
+
+        for (int r = row; r < n; r++) {
+            boolean allZero = true;
+            for (int c = 0; c < n; c++) {
+                if (Math.abs(a[r][c]) > 1e-12) {
+                    allZero = false;
+                    break;
+                }
+            }
+            if (allZero && Math.abs(a[r][n]) > 1e-12) {
+                return null;
+            }
+        }
+
+        if (row < n) {
+            return null;
+        }
+
+        double[] x = new double[n];
+        for (int r = 0; r < n; r++) {
+            x[pivotColumn[r]] = a[r][n];
+        }
+        return x;
+    }
+
+    static void swapRows(double[][] a, int first, int second) {
+        if (first == second) {
+            return;
+        }
+        double[] temp = a[first];
+        a[first] = a[second];
+        a[second] = temp;
+    }
+
+    static void printMatrix(double[][] m) {
+        for (double[] row : m) {
+            System.out.print("  [");
+            for (int c = 0; c < row.length; c++) {
+                if (c > 0) {
+                    System.out.print("  ");
+                }
+                System.out.printf(Locale.US, "%7.2f", row[c]);
+            }
+            System.out.println(" ]");
+        }
+    }
+}

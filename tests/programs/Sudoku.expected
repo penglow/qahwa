@@ -1,0 +1,43 @@
+javac: ok
+exit: 0
+stdout: 978 bytes
+=== puzzle ===
+. . . | 3 6 5 | 8 2 . 
+. . . | 8 4 . | 9 . 1 
+2 . . | . . 7 | . . . 
+------+-------+------
+6 9 . | . 3 . | . 1 8 
+4 3 . | 2 8 . | . 6 . 
+1 . . | . . 6 | . . 3 
+------+-------+------
+. . . | . . . | . 8 . 
+3 7 6 | . . . | 1 . 2 
+. 5 4 | . 2 . | . 3 7 
+rows ok  : 1:ok 2:ok 3:ok 4:ok 5:ok 6:ok 7:ok 8:ok 9:ok
+cols ok  : 1:ok 2:ok 3:ok 4:ok 5:ok 6:ok 7:ok 8:ok 9:ok
+boxes ok : 1:ok 2:ok 3:ok 4:ok 5:ok 6:ok 7:ok 8:ok 9:ok
+valid overall: true
+clue count: 35, empty cells: 46
+digit counts: {1=4, 2=5, 3=6, 4=3, 5=2, 6=5, 7=3, 8=5, 9=2}
+rows without blanks: 0
+clue density: 43.2%
+
+=== copy with top-left cell set to 3 ===
+3 . . | 3 6 5 | 8 2 . 
+. . . | 8 4 . | 9 . 1 
+2 . . | . . 7 | . . . 
+------+-------+------
+6 9 . | . 3 . | . 1 8 
+4 3 . | 2 8 . | . 6 . 
+1 . . | . . 6 | . . 3 
+------+-------+------
+. . . | . . . | . 8 . 
+3 7 6 | . . . | 1 . 2 
+. 5 4 | . 2 . | . 3 7 
+valid overall: false
+bad rows : R1
+bad cols : C1
+bad boxes: 
+
+transposed copy still valid: true
+stderr: 0 bytes

@@ -1,0 +1,199 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.List;
+
+public class Main {
+
+    public static void main(String[] args) {
+        List<MatrixEntry> aEntries = new ArrayList<>();
+        aEntries.add(new MatrixEntry(0, 0, 2.0));
+        aEntries.add(new MatrixEntry(0, 3, -1.0));
+        aEntries.add(new MatrixEntry(1, 1, 4.5));
+        aEntries.add(new MatrixEntry(2, 0, 1.0));
+        aEntries.add(new MatrixEntry(2, 2, -3.0));
+        aEntries.add(new MatrixEntry(2, 3, 2.0));
+        SparseMatrix a = new SparseMatrix(3, 4, aEntries);
+
+        List<MatrixEntry> bEntries = new ArrayList<>();
+        bEntries.add(new MatrixEntry(0, 3, 1.0));
+        bEntries.add(new MatrixEntry(1, 1, -4.5));
+        bEntries.add(new MatrixEntry(2, 0, 2.0));
+        bEntries.add(new MatrixEntry(2, 2, 1.5));
+        SparseMatrix b = new SparseMatrix(3, 4, bEntries);
+
+        List<MatrixEntry> cEntries = new ArrayList<>();
+        cEntries.add(new MatrixEntry(0, 0, 1.0));
+        cEntries.add(new MatrixEntry(1, 1, 2.0));
+        cEntries.add(new MatrixEntry(2, 0, -1.0));
+        cEntries.add(new MatrixEntry(3, 1, 3.0));
+        cEntries.add(new MatrixEntry(3, 0, 1.0));
+        cEntries.add(new MatrixEntry(0, 1, 0.5));
+        SparseMatrix c = new SparseMatrix(4, 2, cEntries);
+
+        System.out.println("A (" + a.nonZeroCount() + " stored, after merging duplicates):");
+        System.out.print(a.toDenseString());
+
+        System.out.println("B (" + b.nonZeroCount() + " stored):");
+        System.out.print(b.toDenseString());
+
+        SparseMatrix sum = a.add(b);
+        System.out.println("A + B (" + sum.nonZeroCount() + " stored):");
+        System.out.print(sum.toDenseString());
+
+        SparseMatrix transposed = a.transpose();
+        System.out.println("A^T (" + transposed.nonZeroCount() + " stored):");
+        System.out.print(transposed.toDenseString());
+
+        SparseMatrix product = a.multiply(c);
+        System.out.println("A * C (" + product.nonZeroCount() + " stored):");
+        System.out.print(product.toDenseString());
+
+        System.out.println("Row sums of A * C: " + product.rowSums());
+        System.out.println("Row sums of A: " + a.rowSums());
+    }
+}
+== MatrixEntry.java
+public class MatrixEntry {
+    private final int row;
+    private final int col;
+    private final double value;
+
+    public MatrixEntry(int row, int col, double value) {
+        this.row = row;
+        this.col = col;
+        this.value = value;
+    }
+
+    public int getRow() {
+        return row;
+    }
+
+    public int getCol() {
+        return col;
+    }
+
+    public double getValue() {
+        return value;
+    }
+
+    public MatrixEntry transposed() {
+        return new MatrixEntry(col, row, value);
+    }
+
+    @Override
+    public String toString() {
+        return "(" + row + "," + col + ")=" + value;
+    }
+}
+== SparseMatrix.java
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+public class SparseMatrix {
+
+    private final int rows;
+    private final int cols;
+    private final List<MatrixEntry> entries;
+
+    public SparseMatrix(int rows, int cols, List<MatrixEntry> rawEntries) {
+        this.rows = rows;
+        this.cols = cols;
+
+        TreeMap<Integer, Double> merged = new TreeMap<>();
+        for (MatrixEntry entry : rawEntries) {
+            if (entry.getRow() < 0 || entry.getRow() >= rows
+                    || entry.getCol() < 0 || entry.getCol() >= cols) {
+                throw new IndexOutOfBoundsException(
+                        "entry outside " + rows + "x" + cols + ": " + entry);
+            }
+            int key = entry.getRow() * cols + entry.getCol();
+            merged.merge(key, entry.getValue(), Double::sum);
+        }
+
+        List<MatrixEntry> cleaned = new ArrayList<>();
+        for (Map.Entry<Integer, Double> e : merged.entrySet()) {
+            if (Math.abs(e.getValue()) > 1e-12) {
+                cleaned.add(new MatrixEntry(e.getKey() / cols, e.getKey() % cols, e.getValue()));
+            }
+        }
+        this.entries = cleaned;
+    }
+
+    public SparseMatrix add(SparseMatrix other) {
+        checkSameShape(other);
+        List<MatrixEntry> combined = new ArrayList<>(entries);
+        combined.addAll(other.entries);
+        return new SparseMatrix(rows, cols, combined);
+    }
+
+    public SparseMatrix transpose() {
+        List<MatrixEntry> flipped = entries.stream()
+                .map(MatrixEntry::transposed)
+                .sorted(Comparator.comparingInt(MatrixEntry::getRow)
+                        .thenComparingInt(MatrixEntry::getCol))
+                .collect(Collectors.toList());
+        return new SparseMatrix(cols, rows, flipped);
+    }
+
+    public SparseMatrix multiply(SparseMatrix other) {
+        if (cols != other.rows) {
+            throw new IllegalArgumentException(
+                    "cannot multiply " + rows + "x" + cols + " by " + other.rows + "x" + other.cols);
+        }
+        List<MatrixEntry> partial = entries.stream()
+                .flatMap(a -> other.entries.stream()
+                        .filter(b -> b.getRow() == a.getCol())
+                        .map(b -> new MatrixEntry(a.getRow(), b.getCol(),
+                                a.getValue() * b.getValue())))
+                .collect(Collectors.toList());
+        return new SparseMatrix(rows, other.cols, partial);
+    }
+
+    public Map<Integer, Double> rowSums() {
+        return entries.stream()
+                .collect(Collectors.groupingBy(
+                        MatrixEntry::getRow,
+                        TreeMap::new,
+                        Collectors.summingDouble(MatrixEntry::getValue)));
+    }
+
+    private void checkSameShape(SparseMatrix other) {
+        if (rows != other.rows || cols != other.cols) {
+            throw new IllegalArgumentException("shape mismatch");
+        }
+    }
+
+    public String toDenseString() {
+        StringBuilder out = new StringBuilder();
+        for (int r = 0; r < rows; r++) {
+            out.append("[");
+            for (int c = 0; c < cols; c++) {
+                if (c > 0) {
+                    out.append(" ");
+                }
+                out.append(String.format(Locale.US, "%6.1f", valueAt(r, c)));
+            }
+            out.append(" ]\n");
+        }
+        return out.toString();
+    }
+
+    private double valueAt(int row, int col) {
+        for (MatrixEntry entry : entries) {
+            if (entry.getRow() == row && entry.getCol() == col) {
+                return entry.getValue();
+            }
+        }
+        return 0.0;
+    }
+
+    public int nonZeroCount() {
+        return entries.size();
+    }
+}

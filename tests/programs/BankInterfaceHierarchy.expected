@@ -1,0 +1,27 @@
+javac: ok
+exit: 0
+stdout: 785 bytes
+Transactions:
+  C-100  deposit     250.00 -> accepted balance   370.00
+  C-100  withdraw    400.00 -> declined balance   370.00
+  S-200  deposit     150.00 -> accepted balance   650.00
+  S-200  withdraw     60.00 -> accepted balance   590.00
+  S-200  withdraw     40.00 -> accepted balance   550.00
+  S-200  withdraw     25.00 -> declined balance   550.00
+  S-201  deposit     220.00 -> accepted balance   300.00
+  S-201  withdraw    500.00 -> declined balance   300.00
+
+After interest:
+  C-100  CHECKING   370.00
+  S-200  SAVINGS    566.50
+  S-201  SAVINGS    312.00
+
+Balances by account kind:
+  CHECKING    370.00
+  SAVINGS     878.50
+Net movement from recorded transactions:
+  C-100    -150.00
+  S-200      25.00
+  S-201    -280.00
+Summary: C-100:370.00, S-200:566.50, S-201:312.00
+stderr: 0 bytes

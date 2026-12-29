@@ -1,0 +1,191 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.stream.Collectors;
+
+public class Main {
+    static class BitSet implements Iterable<Integer> {
+        private final long[] words;
+        private final int size;
+
+        BitSet(int size) {
+            this.size = size;
+            this.words = new long[(size + 63) / 64];
+        }
+
+        private void check(int bit) {
+            if (bit < 0 || bit >= size) {
+                throw new IndexOutOfBoundsException("bit out of range: " + bit);
+            }
+        }
+
+        void set(int bit) {
+            check(bit);
+            words[bit >> 6] |= 1L << bit & 63;
+        }
+
+        void setAll(int... bits) {
+            for (int bit : bits) {
+                set(bit);
+            }
+        }
+
+        void clear(int bit) {
+            check(bit);
+            words[bit >> 6] &= ~(1L << (bit & 63));
+        }
+
+        void flip(int bit) {
+            check(bit);
+            words[bit >> 6] ^= 1L << (bit & 63);
+        }
+
+        boolean get(int bit) {
+            check(bit);
+            return ((words[bit >> 6] >>> (bit & 63)) & 1L) == 1L;
+        }
+
+        int cardinality() {
+            int total = 0;
+            for (long word : words) {
+                total += Long.bitCount(word);
+            }
+            return total;
+        }
+
+        void and(BitSet other) {
+            for (int i = 0; i < words.length; i++) {
+                words[i] &= other.words[i];
+            }
+        }
+
+        void or(BitSet other) {
+            for (int i = 0; i < words.length; i++) {
+                words[i] |= other.words[i];
+            }
+        }
+
+        void xor(BitSet other) {
+            for (int i = 0; i < words.length; i++) {
+                words[i] ^= other.words[i];
+            }
+        }
+
+        void andNot(BitSet other) {
+            for (int i = 0; i < words.length; i++) {
+                words[i] &= ~other.words[i];
+            }
+        }
+
+        BitSet copy() {
+            BitSet clone = new BitSet(size);
+            System.arraycopy(words, 0, clone.words, 0, words.length);
+            return clone;
+        }
+
+        String dumpWord(int index) {
+            String raw = Long.toBinaryString(words[index]);
+            return "0".repeat(64 - raw.length()) + raw;
+        }
+
+        List<Integer> toList() {
+            List<Integer> out = new ArrayList<>();
+            for (int i = 0; i < size; i++) {
+                if (get(i)) {
+                    out.add(i);
+                }
+            }
+            return out;
+        }
+
+        @Override
+        public Iterator<Integer> iterator() {
+            return toList().iterator();
+        }
+    }
+
+    static BitSet sieve(int limit) {
+        BitSet composite = new BitSet(limit + 1);
+        composite.set(0);
+        composite.set(1);
+        for (int p = 2; (long) p * p <= limit; p++) {
+            if (!composite.get(p)) {
+                for (int multiple = p * p; multiple <= limit; multiple += p) {
+                    composite.set(multiple);
+                }
+            }
+        }
+        BitSet primes = new BitSet(limit + 1);
+        for (int i = 2; i <= limit; i++) {
+            if (!composite.get(i)) {
+                primes.set(i);
+            }
+        }
+        return primes;
+    }
+
+    static String braces(List<Integer> values) {
+        return values.stream().map(String::valueOf).collect(Collectors.joining(", ", "{", "}"));
+    }
+
+    public static void main(String[] args) {
+        BitSet primes = sieve(60);
+        System.out.println("primes up to 60: " + primes.toList());
+        System.out.println("count          : " + primes.cardinality());
+        System.out.println("word 0 bits    : " + primes.dumpWord(0));
+        System.out.println("first word     : " + when(primes, 0));
+        System.out.println();
+
+        BitSet a = new BitSet(80);
+        a.setAll(1, 5, 6, 7, 31, 32, 63, 64, 79);
+        BitSet b = new BitSet(80);
+        b.setAll(5, 7, 32, 70, 79);
+        System.out.println("a        = " + a.toList() + "  |a| = " + a.cardinality());
+        System.out.println("b        = " + b.toList() + "  |b| = " + b.cardinality());
+
+        BitSet both = a.copy();
+        both.and(b);
+        System.out.println("a & b    = " + both.toList());
+
+        BitSet either = a.copy();
+        either.or(b);
+        System.out.println("a | b    = " + braces(either.toList()));
+
+        BitSet onlyA = a.copy();
+        onlyA.andNot(b);
+        System.out.println("a \\ b    = " + onlyA.toList());
+
+        BitSet diff = a.copy();
+        diff.xor(b);
+        System.out.println("a ^ b    = " + braces(diff.toList()));
+
+        a.flip(2);
+        a.flip(6);
+        a.clear(1);
+        System.out.println("after flip/clear, a = " + a.toList());
+        System.out.println("check bits 0..8: "
+                + java.util.stream.IntStream.rangeClosed(0, 8)
+                        .mapToObj(i -> i + ":" + (a.get(i) ? "1" : "0"))
+                        .collect(Collectors.joining(" ")));
+
+        int sum = 0;
+        for (int bit : a) {
+            sum += bit;
+        }
+        System.out.println("sum of indices in a = " + sum);
+
+        BitSet shifted = new BitSet(80);
+        for (int bit : b) {
+            if (bit + 3 < 80) {
+                shifted.set(bit + 3);
+            }
+        }
+        System.out.println("b shifted left by 3 = " + shifted.toList());
+    }
+
+    static String when(BitSet set, int index) {
+        return "word " + index + " = " + set.dumpWord(index);
+    }
+}

@@ -1,0 +1,15 @@
+javac: ok
+exit: 1
+stdout: 128 bytes
+Seat reservation desk open (3 members)
+Reserved: M1 (AMINA) -> seat A1
+Seat A1 is already taken
+Reserved: M3 (CHLOE) -> seat B2
+stderr: 319 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "String.trim()" because "name" is null
+	at Reservation.normalizeName(Reservation.java:13)
+	at Reservation.<init>(Reservation.java:9)
+	at Main.book(Main.java:70)
+	at Main.accept(Main.java:59)
+	at Main.run(Main.java:39)
+	at Main.main(Main.java:18)

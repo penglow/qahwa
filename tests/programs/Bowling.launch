@@ -1,0 +1,63 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+public class Main {
+    private static final int FRAMES = 10;
+
+    public static void main(String[] args) {
+        int[] rolls = {10, 10, 10, 10, 10, 10, 10, 10, 10, 10};
+        List<String> symbols = new ArrayList<>();
+        for (int pin : rolls) {
+            symbols.add(pin == 10 ? "X" : String.valueOf(pin));
+        }
+        System.out.println("Roll card: " + symbols.stream().collect(Collectors.joining(" ")));
+        int score = finalScore(rolls);
+        System.out.println("Total score: " + score);
+    }
+
+    static int finalScore(int[] rolls) {
+        return totalScore(rolls);
+    }
+
+    static int totalScore(int[] rolls) {
+        int score = 0;
+        int cursor = 0;
+        for (int frame = 1; frame <= FRAMES; frame++) {
+            int pins = frameScore(rolls, cursor, frame);
+            score += pins;
+            System.out.println("Frame " + frame + ": " + pins + " (running " + score + ")");
+            if (frame < FRAMES) {
+                cursor += firstRollIsStrike(rolls, cursor) ? 1 : 2;
+            }
+        }
+        return score;
+    }
+
+    static int frameScore(int[] rolls, int start, int frame) {
+        int first = rolls[start];
+        if (first == 10) {
+            return 10 + bonusPins(rolls, start + 1, 2);
+        }
+        int second = rolls[start + 1];
+        int sum = first + second;
+        if (sum == 10) {
+            return 10 + bonusPins(rolls, start + 2, 1);
+        }
+        return sum;
+    }
+
+    static int bonusPins(int[] rolls, int start, int count) {
+        int total = 0;
+        for (int i = 0; i < count; i++) {
+            total += rolls[start + i];
+        }
+        return total;
+    }
+
+    static boolean firstRollIsStrike(int[] rolls, int index) {
+        return rolls[index] == 10;
+    }
+}

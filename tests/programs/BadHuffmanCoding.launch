@@ -1,0 +1,174 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.PriorityQueue;
+import java.util.TreeMap;
+
+/**
+ * Builds a Huffman code for a fixed message, prints the resulting code
+ * table, then encodes and decodes the message again.
+ */
+public class Main {
+
+    static class CodecException extends Exception {
+        CodecException(String message) {
+            super(message);
+        }
+    }
+
+    static class Node implements Comparable<Node> {
+        final char symbol;
+        final int frequency;
+        final int order;
+        final Node left;
+        final Node right;
+
+        Node(char symbol, int frequency, int order, Node left, Node right) {
+            this.symbol = symbol;
+            this.frequency = frequency;
+            this.order = order;
+            this.left = left;
+            this.right = right;
+        }
+
+        boolean isLeaf() {
+            return left == null && right == null;
+        }
+
+        @Override
+        public int compareTo(Node other) {
+            if (frequency != other.frequency) {
+                return Integer.compare(frequency, other.frequency);
+            }
+            return Integer.compare(order, other.order);
+        }
+    }
+
+    public static void main(String[] args) {
+        String message = "huffman coding is a classic greedy algorithm";
+        System.out.println("Message: " + message);
+        System.out.println("Length: " + message.length());
+
+        Map<Character, Integer> frequencies = new TreeMap<>();
+        for (int i = 0; i < message.length(); i++) {
+            char ch = message.charAt(i);
+            frequencies.put(ch, frequencies.getOrDefault(ch, 0) + 1);
+        }
+
+        System.out.println();
+        System.out.println("Frequencies:");
+        for (Map.Entry<Character, Integer> entry : frequencies.entrySet()) {
+            char ch = entry.getKey();
+            String shown = ch == ' ' ? "' '" : String.valueOf(ch);
+            System.out.println("  " + shown + " -> " + entry.getValue());
+        }
+
+        Node root = buildTree(frequencies);
+        Map<Character, String> codes = new TreeMap<>();
+        buildCodes(root, "", codes);
+
+        System.out.println();
+        System.out.println("Code table:");
+        int longest = 0;
+        for (Map.Entry<Character, String> entry : codes.entrySet()) {
+            char ch = entry.getKey();
+            String shown = ch == ' ' ? "' '" : String.valueOf(ch);
+            String code = entry.getValue();
+            longest = Math.max(longest, code.length());
+            System.out.println("  " + shown + " -> " + code);
+        }
+
+        String bits = encode(message, codes);
+        System.out.println();
+        System.out.println("Longest code length: " + longest);
+        System.out.println("Encoded bits: " + bits.length());
+        System.out.println("First 64 bits: " + bits.substring(0, Math.min(64, bits.length())));
+
+        String decoded = decode(bits, root);
+        System.out.println("Decoded: " + decoded);
+        System.out.println("Round trip ok: " + decoded.equals(message));
+
+        double ratio = bits.length() * 1.0 / (message.length() * 8);
+        int fixedBits = message.length() * 8;
+        System.out.println("Fixed-width bits would be: " + fixedBits);
+        System.out.printf(java.util.Locale.US, "Compression ratio: %.3f%n", ratio);
+
+        List<String> shortest = new ArrayList<>();
+        for (Map.Entry<Character, String> entry : codes.entrySet()) {
+            if (entry.getValue().length() == longest) {
+                shortest.add(String.valueOf(entry.getKey()));
+            }
+        }
+        System.out.println("Symbols with " + longest + "-bit codes: " + shortest.size());
+    }
+
+    static Node buildTree(Map<Character, Integer> frequencies) {
+        PriorityQueue<Node> queue = new PriorityQueue<>();
+        int order = 0;
+        for (Map.Entry<Character, Integer> entry : frequencies.entrySet()) {
+            queue.add(new Node(entry.getKey(), entry.getValue(), order++, null, null));
+        }
+        if (queue.isEmpty()) {
+            return null;
+        }
+        while (queue.size() > 1) {
+            Node first = queue.poll();
+            Node second = queue.poll();
+            queue.add(new Node('\0', first.frequency + second.frequency, order++, first, second));
+        }
+        return queue.poll();
+    }
+
+    static void buildCodes(Node node, String prefix, Map<Character, String> codes) {
+        if (node == null) {
+            return;
+        }
+        if (node.isLeaf()) {
+            codes.put(node.symbol, prefix.isEmpty() ? "0" : prefix);
+            return;
+        }
+        buildCodes(node.left, prefix + "0", codes);
+        buildCodes(node.right, prefix + "1", codes);
+    }
+
+    static String encode(String text, Map<Character, String> codes) {
+        verifyInput(text);
+        StringBuilder bits = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            String code = codes.get(text.charAt(i));
+            if (code == null) {
+                throw new IllegalArgumentException("No code for character: " + text.charAt(i));
+            }
+            bits.append(code);
+        }
+        return bits.toString();
+    }
+
+    static String decode(String bits, Node root) {
+        StringBuilder result = new StringBuilder();
+        Node current = root;
+        for (int i = 0; i < bits.length(); i++) {
+            char bit = bits.charAt(i);
+            current = bit == '0' ? current.left : current.right;
+            if (current == null) {
+                throw new IllegalArgumentException("Invalid bit at position " + i);
+            }
+            if (current.isLeaf()) {
+                result.append(current.symbol);
+                current = root;
+            }
+        }
+        if (current != root) {
+            throw new IllegalArgumentException("Truncated bit sequence");
+        }
+        return result.toString();
+    }
+
+    static void verifyInput(String text) throws CodecException {
+        if (text == null || text.isEmpty()) {
+            throw new CodecException("text must not be empty");
+        }
+    }
+}

@@ -1,0 +1,206 @@
+main: Main
+== Main.java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+interface Translator {
+    String translate(String text, boolean encode);
+
+    default List<String> translateAll(List<String> lines, boolean encode) {
+        List<String> result = new ArrayList<>();
+        for (String line : lines) {
+            result.add(translate(line, encode));
+        }
+        return result;
+    }
+
+    default double changedRatio(String before, String after) {
+        if (before.isEmpty()) {
+            return 0.0;
+        }
+        int changed = 0;
+        int n = Math.min(before.length(), after.length());
+        for (int i = 0; i < n; i++) {
+            if (before.charAt(i) != after.charAt(i)) {
+                changed++;
+            }
+        }
+        return (double) changed / before.length();
+    }
+}
+
+class Caesar implements Translator {
+    private final int shift;
+
+    Caesar(int shift) {
+        this.shift = ((shift % 26) + 26) % 26;
+    }
+
+    @Override
+    public String translate(String text, boolean encode) {
+        int delta = encode ? shift : (26 - shift) % 26;
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c >= 'a' && c <= 'z') {
+                out.append((char) ('a' + (c - 'a' + delta) % 26));
+            } else if (c >= 'A' && c <= 'Z') {
+                out.append((char) ('A' + (c - 'A' + delta) % 26));
+            } else {
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
+}
+
+class Vigenere implements Translator {
+    private final String key;
+
+    Vigenere(String key) {
+        StringBuilder letters = new StringBuilder();
+        for (char c : key.toLowerCase().toCharArray()) {
+            if (c >= 'a' && c <= 'z') {
+                letters.append(c);
+            }
+        }
+        if (letters.length() == 0) {
+            throw new IllegalArgumentException("key needs a letter");
+        }
+        this.key = letters.toString();
+    }
+
+    @Override
+    public String translate(String text, boolean encode) {
+        StringBuilder out = new StringBuilder();
+        int k = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (Character.isLetter(c)) {
+                boolean lower = c >= 'a' && c <= 'z';
+                int base = lower ? 'a' : 'A';
+                int shift = key.charAt(k % key.length()) - 'a';
+                if (!encode) {
+                    shift = (26 - shift) % 26;
+                }
+                out.append((char) (base + (c - base + shift) % 26));
+                k++;
+            } else {
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
+}
+
+class Atbash implements Translator {
+    @Override
+    public String translate(String text, boolean encode) {
+        StringBuilder out = new StringBuilder();
+        for (char c : text.toCharArray()) {
+            if (c >= 'a' && c <= 'z') {
+                out.append((char) ('z' - (c - 'a')));
+            } else if (c >= 'A' && c <= 'Z') {
+                out.append((char) ('Z' - (c - 'A')));
+            } else {
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
+}
+
+public class Main {
+    static String histogram(String text) {
+        Map<Character, Long> counts = text.toLowerCase().chars()
+                .filter(c -> c >= 'a' && c <= 'z')
+                .mapToObj(c -> (char) c)
+                .collect(Collectors.groupingBy(c -> c, TreeMap::new, Collectors.counting()));
+        return counts.entrySet().stream()
+                .map(e -> e.getKey() + ":" + e.getValue())
+                .collect(Collectors.joining(" "));
+    }
+
+    static String bestCaesarShift(String cipherText) {
+        String bestShift = "";
+        long bestScore = -1;
+        for (int shift = 1; shift < 26; shift++) {
+            String candidate = new Caesar(shift).translate(cipherText, false);
+            long vowels = candidate.toLowerCase().chars()
+                    .filter(c -> "aeiou".indexOf(c) >= 0)
+                    .count();
+            if (vowels > bestScore) {
+                bestScore = vowels;
+                bestShift = "shift " + shift + " -> " + candidate;
+            }
+        }
+        return bestShift;
+    }
+
+    public static void main(String[] args) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        List<String> lines = new ArrayList<>();
+        String line;
+        while ((line = reader.readLine()) != null) {
+            if (!line.isBlank()) {
+                lines.add(line);
+            }
+        }
+        System.out.println("read " + lines.size() + " lines");
+        System.out.println();
+
+        Caesar caesar = new Caesar(3);
+        List<String> caesarEncoded = caesar.translateAll(lines, true);
+        List<String> caesarDecoded = caesar.translateAll(caesarEncoded, false);
+        System.out.println("=== Caesar +3 ===");
+        for (int i = 0; i < lines.size(); i++) {
+            System.out.println("plain  : " + lines.get(i));
+            System.out.println("cipher : " + caesarEncoded.get(i));
+            System.out.printf("check  : %s, %.1f%% of chars changed%n",
+                    caesarDecoded.get(i).equals(lines.get(i)) ? "ok" : "FAILED",
+                    100 * caesar.changedRatio(lines.get(i), caesarEncoded.get(i)));
+        }
+        System.out.println();
+        System.out.println("=== Vigenere, key = lemon ===");
+        Vigenere vigenere = new Vigenere("Lemon");
+        List<String> vigEncoded = vigenere.translateAll(lines, true);
+        for (int i = 0; i < lines.size(); i++) {
+            String back = vigenere.translate(vigEncoded.get(i), false);
+            System.out.println("cipher : " + vigEncoded.get(i));
+            System.out.printf("check  : %s%n", back.equals(lines.get(i)) ? "ok" : "FAILED");
+        }
+        System.out.println();
+        System.out.println("=== Atbash (its own inverse) ===");
+        Atbash atbash = new Atbash();
+        String atbashLine = atbash.translate(lines.get(0), true);
+        System.out.println("cipher : " + atbashLine);
+        System.out.println("back   : " + atbash.translate(atbashLine, false));
+        System.out.println();
+        System.out.println("letter histogram of first line:");
+        System.out.println(histogram(lines.get(0)));
+        System.out.println("Caesar break on first cipher line (most vowels):");
+        System.out.println(bestCaesarShift(caesarEncoded.get(0)));
+        System.out.println();
+        System.out.println("=== all shifts of 'ab' ===");
+        List<String> shifts = new ArrayList<>();
+        for (int s = 1; s <= 13; s++) {
+            shifts.add(s + ":" + new Caesar(s).translate("ab", true));
+        }
+        System.out.println(shifts.stream().collect(Collectors.joining(" ")));
+        double avgChange = lines.stream()
+                .mapToDouble(l -> caesar.changedRatio(l, caesar.translate(l, true)))
+                .average()
+                .orElse(0.0);
+        System.out.printf("average share of changed chars under Caesar: %.3f%n", avgChange);
+    }
+}
+== input
+the quick brown fox jumps over the lazy dog
+attack at dawn near the old bridge
+meet me by the river gate at noon

@@ -1,0 +1,78 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
+
+public class Main {
+
+    static class Item {
+        final String name;
+        final int weight;
+        final int value;
+
+        Item(String name, int weight, int value) {
+            this.name = name;
+            this.weight = weight;
+            this.value = value;
+        }
+    }
+
+    public static void main(String[] args) {
+        // Values are stored in cents to avoid rounding prices.
+        Item[] items = {
+            new Item("loom", 5, 1_500_000_000),
+            new Item("press", 4, 1_400_000_000),
+            new Item("kiln", 3, 600_000_000),
+            new Item("lathe", 2, 300_000_000),
+            new Item("bench", 2, 250_000_000),
+            new Item("saw", 1, 180_000_000)
+        };
+        int capacity = 10;
+
+        int[][] dp = fillTable(items, capacity);
+        int best = dp[items.length][capacity];
+        List<Item> chosen = recover(items, dp, capacity);
+
+        System.out.println("Capacity: " + capacity);
+        System.out.println("Best value: " + best + " cents");
+        System.out.println("Total weight: " + chosen.stream().mapToInt(item -> item.weight).sum());
+        String names = chosen.stream()
+                .map(item -> item.name)
+                .collect(Collectors.joining(", "));
+        System.out.println("Items: " + (names.isEmpty() ? "(none)" : names));
+    }
+
+    static int[][] fillTable(Item[] items, int capacity) {
+        int n = items.length;
+        int[][] dp = new int[n + 1][capacity + 1];
+        for (int i = 1; i <= n; i++) {
+            Item item = items[i - 1];
+            for (int w = 0; w <= capacity; w++) {
+                dp[i][w] = dp[i - 1][w];
+                if (item.weight <= w) {
+                    int candidate = dp[i - 1][w - item.weight] + item.value;
+                    if (candidate > dp[i][w]) {
+                        dp[i][w] = candidate;
+                    }
+                }
+            }
+        }
+        return dp;
+    }
+
+    static List<Item> recover(Item[] items, int[][] dp, int capacity) {
+        List<Item> chosen = new ArrayList<>();
+        int w = capacity;
+        for (int i = items.length; i > 0; i--) {
+            if (dp[i][w] != dp[i - 1][w]) {
+                Item item = items[i - 1];
+                chosen.add(item);
+                w -= item.weight;
+            }
+        }
+        Collections.reverse(chosen);
+        return chosen;
+    }
+}

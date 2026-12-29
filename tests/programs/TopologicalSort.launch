@@ -1,0 +1,82 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+
+public class Main {
+    public static void main(String[] args) {
+        Map<String, List<String>> dependents = new TreeMap<>();
+        Map<String, Integer> indegree = new TreeMap<>();
+
+        addCourse(indegree, "intro");
+        addCourse(indegree, "data-structures");
+        addCourse(indegree, "algorithms");
+        addCourse(indegree, "databases");
+        addCourse(indegree, "operating-systems");
+        addCourse(indegree, "compilers");
+        addCourse(indegree, "security");
+
+        addPrerequisite(indegree, dependents, "intro", "data-structures");
+        addPrerequisite(indegree, dependents, "data-structures", "algorithms");
+        addPrerequisite(indegree, dependents, "data-structures", "databases");
+        addPrerequisite(indegree, dependents, "algorithms", "operating-systems");
+        addPrerequisite(indegree, dependents, "databases", "operating-systems");
+        addPrerequisite(indegree, dependents, "operating-systems", "compilers");
+        addPrerequisite(indegree, dependents, "security", "compilers");
+        addPrerequisite(indegree, dependents, "compilers", "security");
+
+        System.out.println("Unlocks:");
+        for (Map.Entry<String, List<String>> entry : dependents.entrySet()) {
+            String unlocks = entry.getValue().stream().collect(Collectors.joining(", "));
+            System.out.println("  " + entry.getKey() + " -> " + unlocks);
+        }
+
+        TreeSet<String> ready = indegree.entrySet().stream()
+                .filter(entry -> entry.getValue() == 0)
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toCollection(TreeSet::new));
+        List<String> order = new ArrayList<>();
+        int taken = 0;
+        int total = indegree.size();
+
+        System.out.println("Study plan:");
+        while (taken < total) {
+            Optional<String> next = ready.stream().findFirst();
+            String course = next.get();
+
+            ready.remove(course);
+            order.add(course);
+            System.out.println("  " + (taken + 1) + ". " + course);
+            taken++;
+
+            for (String dependent : dependents.getOrDefault(course, List.of())) {
+                int remaining = indegree.merge(dependent, -1, Integer::sum);
+                if (remaining == 0) {
+                    ready.add(dependent);
+                }
+            }
+        }
+
+        String plan = order.stream().collect(Collectors.joining(" -> "));
+        System.out.println("Order: " + plan);
+    }
+
+    static void addCourse(Map<String, Integer> indegree, String course) {
+        indegree.putIfAbsent(course, 0);
+    }
+
+    static void addPrerequisite(Map<String, Integer> indegree,
+                                Map<String, List<String>> dependents,
+                                String before,
+                                String after) {
+        addCourse(indegree, before);
+        addCourse(indegree, after);
+        dependents.computeIfAbsent(before, key -> new ArrayList<>()).add(after);
+        indegree.merge(after, 1, Integer::sum);
+    }
+}

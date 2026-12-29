@@ -1,0 +1,19 @@
+javac: ok
+exit: 0
+stdout: 386 bytes
+after inserts: [gamma, beta, alpha]
+get alpha -> 1
+order: [alpha, gamma, beta]
+after delta evicts: [delta, alpha, gamma]
+get beta -> null
+after update: [alpha, delta, gamma]
+get alpha -> 10
+after epsilon: [epsilon, alpha, delta]
+probe delta -> 4
+probe gamma -> miss
+probe alpha -> 10
+probe beta -> miss
+probe epsilon -> 5
+final order: [eta, zeta, gamma]
+stats: size=3, hits=5, misses=3
+stderr: 0 bytes

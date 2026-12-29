@@ -1,0 +1,30 @@
+javac: ok
+exit: 0
+stdout: 914 bytes
+text -> encoded -> round trip
+aaabbbcccd      -> a3b3c3d      -> ok
+   runs: a x3 | b x3 | c x3 | d x1
+wwwwwwwwwww...  -> w12b3        -> ok
+   runs: w x12 | b x3
+abcdef          -> abcdef       -> ok
+   runs: a x1 | b x1 | c x1 | d x1 | e x1 | f x1
+zzzzzzzzzzz...  -> z50          -> ok
+   runs: z x50
+mississippi     -> mis2is2ip2i  -> ok
+   runs: m x1 | i x1 | s x2 | i x1 | s x2 | i x1 | p x2 | i x1
+aaaaaaaaaab...  -> a10b10c10    -> ok
+   runs: a x10 | b x10 | c x10
+
+longest run lengths:
+  aaabbbcccd     3
+  wwwwwwwwwww... 12
+  abcdef         1
+  zzzzzzzzzzz... 50
+  mississippi    2
+  aaaaaaaaaab... 10
+mississippi frequencies: {i=4, m=1, p=2, s=4}
+paragraph encoded: a4b4c2 / d4e4f4 / g4h4i4
+plain 34 chars, encoded 18 chars (52.9%)
+first sample with a run of 10+: wwwwwwwwwww... (12)
+ab repeated 40 times -> abababababababababababababababababababababababababababababababababababababababab -> back? true
+stderr: 0 bytes

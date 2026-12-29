@@ -1,0 +1,97 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+/**
+ * Simulates a single-elimination tournament for eight players.
+ * Seed slots are arranged once in a static initializer, then rounds are
+ * played with a seeded random number generator.
+ */
+public class Main {
+
+    static final String[] PLAYERS = {
+        "Amina", "Bilal", "Chloe", "Dario",
+        "Elena", "Farid", "Greta", "Hugo"
+    };
+
+    static final int[] SLOTS = buildSlots(PLAYERS.length);
+
+    public static void main(String[] args) {
+        System.out.println("Seed slots: " + Arrays.toString(SLOTS));
+        System.out.println("Players: " + PLAYERS.length);
+
+        List<String> alive = new ArrayList<>(Arrays.asList(PLAYERS));
+        Random random = new Random(4242L);
+        int round = 1;
+        while (alive.size() > 1) {
+            List<String> winners = new ArrayList<>();
+            List<String> results = new ArrayList<>();
+            for (int i = 0; i < alive.size(); i += 2) {
+                String first = alive.get(i);
+                String second = alive.get(i + 1);
+                String winner = random.nextBoolean() ? first : second;
+                results.add(first + " vs " + second + " -> " + winner);
+                winners.add(winner);
+            }
+            System.out.println("Round " + round + ":");
+            results.forEach(line -> System.out.println("  " + line));
+            alive = winners;
+            round++;
+        }
+        System.out.println("Champion: " + alive.get(0));
+
+        Map<Integer, List<String>> byNameLength = Arrays.stream(PLAYERS)
+                .collect(Collectors.groupingBy(
+                        name -> name.length(),
+                        TreeMap::new,
+                        Collectors.toList()));
+        System.out.println("Players grouped by name length:");
+        byNameLength.forEach((length, names) ->
+                System.out.println("  " + length + ": " + names));
+
+        String roster = Arrays.stream(PLAYERS)
+                .map(name -> name.substring(0, 1) + ".")
+                .collect(Collectors.joining(", "));
+        System.out.println("Initials: " + roster);
+
+        long evenLengthNames = Arrays.stream(PLAYERS)
+                .filter(name -> name.length() % 2 == 0)
+                .count();
+        System.out.println("Even-length names: " + evenLengthNames);
+
+        if (SLOTS.length != PLAYERS.length) {
+            System.out.println("Seed table incomplete");
+        }
+    }
+
+    static int[] buildSlots(int size) {
+        int[] slots = new int[size];
+        arrangeSeeds(slots);
+        return slots;
+    }
+
+    static void arrangeSeeds(int[] slots) {
+        for (int seed = 1; seed <= slots.length; seed++) {
+            placeSeed(slots, seed);
+        }
+    }
+
+    static void placeSeed(int[] slots, int seed) {
+        int position = seedPosition(slots.length, seed);
+        writeSlot(slots, position, seed);
+    }
+
+    static int seedPosition(int size, int seed) {
+        return size - seed + 1;
+    }
+
+    static void writeSlot(int[] slots, int position, int seed) {
+        slots[position] = seed;
+    }
+}

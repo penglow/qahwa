@@ -1,0 +1,20 @@
+javac: ok
+exit: 0
+stdout: 533 bytes
+=== integer tree ===
+Accepted 14 distinct values, size = 14
+in-order : [5, 10, 20, 30, 35, 40, 45, 50, 60, 65, 70, 80, 85, 95]
+reverse  : [95, 85, 80, 70, 65, 60, 50, 45, 40, 35, 30, 20, 10, 5]
+height   : 5
+first    : 5, last: 95
+sum 690, avg 49.286, min 5, max 95, count 14
+parity   : {even=[10, 20, 30, 40, 50, 60, 70, 80], odd=[5, 35, 45, 65, 85, 95]}
+even share: 57.1%
+contains 30? true
+contains 31? false
+contains 80? true
+
+=== string tree ===
+sorted words: basil, cumin, mint, rose, sage, thyme
+longest: thyme (basil .. thyme)
+stderr: 0 bytes

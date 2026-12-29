@@ -1,0 +1,25 @@
+javac: ok
+exit: 0
+stdout: 417 bytes
+Questions: 5 (B C A D B)
+
+Results:
+  Lena       correct=5 wrong=0 score=100.0%
+  Maya       correct=4 wrong=1 score=80.0%
+  Omar       correct=4 wrong=1 score=80.0%
+  Theo       correct=3 wrong=2 score=60.0%
+
+Leaderboard:
+  1. Lena (5/5)
+  2. Maya (4/5)
+  3. Omar (4/5)
+  4. Theo (3/5)
+
+Per-question correct counts:
+  Q1 (key B): 3
+  Q2 (key C): 3
+  Q3 (key A): 3
+  Q4 (key D): 4
+  Q5 (key B): 3
+Perfect scores: Lena
+stderr: 0 bytes

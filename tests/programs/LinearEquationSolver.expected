@@ -1,0 +1,26 @@
+javac: ok
+exit: 0
+stdout: 609 bytes
+== Two by two ==
+  [   1.00     2.00     3.00 ]
+  [   4.00     5.00     6.00 ]
+Solution: x1=-1.0000 x2=2.0000
+
+== Three by three ==
+  [   3.00     2.00    -1.00     1.00 ]
+  [   2.00    -2.00     4.00    -2.00 ]
+  [  -1.00     0.50    -1.00     0.00 ]
+Solution: x1=1.0000 x2=-2.0000 x3=-2.0000
+
+== Singular ==
+  [   1.00     1.00     2.00 ]
+  [   2.00     2.00     4.00 ]
+No unique solution (singular or inconsistent).
+
+== Dependent rows ==
+  [   2.00    -1.00     1.00     8.00 ]
+  [  -4.00     2.00    -2.00   -16.00 ]
+  [   1.00     1.00     1.00     6.00 ]
+No unique solution (singular or inconsistent).
+
+stderr: 0 bytes

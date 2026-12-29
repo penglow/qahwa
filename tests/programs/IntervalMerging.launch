@@ -1,0 +1,54 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+public class Main {
+
+    public static void main(String[] args) {
+        List<int[]> schedule = new ArrayList<>();
+        schedule.add(new int[]{9, 12});
+        schedule.add(new int[]{1, 4});
+        schedule.add(new int[]{3, 7});
+        schedule.add(new int[]{11, 15});
+        schedule.add(new int[]{18, 20});
+        schedule.add(new int[]{19, 21});
+        schedule.add(new int[]{22, 23});
+
+        System.out.println("Input:  " + format(schedule));
+        mergeInPlace(schedule);
+        System.out.println("Merged: " + format(schedule));
+
+        int booked = schedule.stream().mapToInt(slot -> slot[1] - slot[0]).sum();
+        System.out.println("Booked minutes: " + booked);
+
+        int earliest = schedule.stream().mapToInt(slot -> slot[0]).min().orElse(0);
+        int latest = schedule.stream().mapToInt(slot -> slot[1]).max().orElse(0);
+        System.out.println("Window: [" + earliest + "," + latest + ")");
+    }
+
+    static void mergeInPlace(List<int[]> intervals) {
+        List<int[]> copy = new ArrayList<>(intervals);
+        copy.sort((a, b) -> a[0] != b[0] ? Integer.compare(a[0], b[0]) : Integer.compare(a[1], b[1]));
+
+        List<int[]> cleaned = new ArrayList<>();
+        for (int[] slot : copy) {
+            if (cleaned.isEmpty() || cleaned.get(cleaned.size() - 1)[1] < slot[0]) {
+                cleaned.add(new int[]{slot[0], slot[1]});
+            } else {
+                int[] previous = cleaned.get(cleaned.size() - 1);
+                previous[1] = Math.max(previous[1], slot[1]);
+            }
+        }
+
+        // Hand the cleaned-up list back to the caller's list variable.
+        intervals = cleaned;
+    }
+
+    static String format(List<int[]> intervals) {
+        return intervals.stream()
+                .map(slot -> "[" + slot[0] + "," + slot[1] + ")")
+                .collect(Collectors.joining(", "));
+    }
+}

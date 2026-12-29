@@ -1,0 +1,164 @@
+main: Main
+== CacheNode.java
+public class CacheNode<K, V> {
+    final K key;
+    V value;
+    CacheNode<K, V> prev;
+    CacheNode<K, V> next;
+
+    CacheNode(K key, V value) {
+        this.key = key;
+        this.value = value;
+    }
+}
+== LruCache.java
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Least-recently-used cache built from hand-written doubly linked nodes.
+ */
+public class LruCache<K, V> {
+
+    private final int capacity;
+    private final Map<K, CacheNode<K, V>> index = new HashMap<>();
+    private CacheNode<K, V> head;
+    private CacheNode<K, V> tail;
+    private int hits;
+    private int misses;
+
+    public LruCache(int capacity) {
+        if (capacity <= 0) {
+            throw new IllegalArgumentException("capacity must be positive");
+        }
+        this.capacity = capacity;
+    }
+
+    public V get(K key) {
+        CacheNode<K, V> node = index.get(key);
+        if (node == null) {
+            misses++;
+            return null;
+        }
+        hits++;
+        moveToFront(node);
+        return node.value;
+    }
+
+    public void put(K key, V value) {
+        CacheNode<K, V> existing = index.get(key);
+        if (existing != null) {
+            existing.value = value;
+            moveToFront(existing);
+            return;
+        }
+        if (index.size() == capacity) {
+            evictLeastRecentlyUsed();
+        }
+        CacheNode<K, V> node = new CacheNode<>(key, value);
+        index.put(key, node);
+        addToFront(node);
+    }
+
+    private void addToFront(CacheNode<K, V> node) {
+        node.prev = null;
+        node.next = head;
+        if (head != null) {
+            head.prev = node;
+        }
+        head = node;
+        if (tail == null) {
+            tail = node;
+        }
+    }
+
+    private void unlink(CacheNode<K, V> node) {
+        if (node.prev != null) {
+            node.prev.next = node.next;
+        } else {
+            head = node.next;
+        }
+        if (node.next != null) {
+            node.next.prev = node.prev;
+        } else {
+            tail = node.prev;
+        }
+        node.prev = null;
+        node.next = null;
+    }
+
+    private void moveToFront(CacheNode<K, V> node) {
+        if (node == head) {
+            return;
+        }
+        unlink(node);
+        addToFront(node);
+    }
+
+    private void evictLeastRecentlyUsed() {
+        if (tail == null) {
+            return;
+        }
+        CacheNode<K, V> victim = tail;
+        unlink(victim);
+        index.remove(victim.key);
+    }
+
+    public List<K> keysInOrder() {
+        List<K> keys = new ArrayList<>();
+        CacheNode<K, V> current = head;
+        while (current != null) {
+            keys.add(current.key);
+            current = current.next;
+        }
+        return keys;
+    }
+
+    public int size() {
+        return index.size();
+    }
+
+    public String stats() {
+        return "size=" + size() + ", hits=" + hits + ", misses=" + misses;
+    }
+}
+== Main.java
+public class Main {
+
+    public static void main(String[] args) {
+        LruCache<String, Integer> cache = new LruCache<>(3);
+
+        cache.put("alpha", 1);
+        cache.put("beta", 2);
+        cache.put("gamma", 3);
+        System.out.println("after inserts: " + cache.keysInOrder());
+
+        System.out.println("get alpha -> " + cache.get("alpha"));
+        System.out.println("order: " + cache.keysInOrder());
+
+        cache.put("delta", 4);
+        System.out.println("after delta evicts: " + cache.keysInOrder());
+        System.out.println("get beta -> " + cache.get("beta"));
+
+        cache.put("alpha", 10);
+        System.out.println("after update: " + cache.keysInOrder());
+        System.out.println("get alpha -> " + cache.get("alpha"));
+
+        cache.put("epsilon", 5);
+        System.out.println("after epsilon: " + cache.keysInOrder());
+
+        String[] probes = {"delta", "gamma", "alpha", "beta", "epsilon"};
+        for (String key : probes) {
+            Integer value = cache.get(key);
+            System.out.println("probe " + key + " -> " + (value == null ? "miss" : value));
+        }
+
+        cache.put("gamma", 30);
+        cache.put("zeta", 6);
+        cache.put("eta", 7);
+        System.out.println("final order: " + cache.keysInOrder());
+        System.out.println("stats: " + cache.stats());
+    }
+}

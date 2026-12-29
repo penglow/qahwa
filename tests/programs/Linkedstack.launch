@@ -1,0 +1,270 @@
+main: Main
+== Main.java
+import java.util.Iterator;
+import java.util.NoSuchElementException;
+import java.util.function.Consumer;
+
+interface Sequence<T> extends Iterable<T> {
+    int size();
+
+    default boolean isEmpty() {
+        return size() == 0;
+    }
+
+    default String render(String separator) {
+        StringBuilder sb = new StringBuilder();
+        boolean first = true;
+        for (T item : this) {
+            if (!first) {
+                sb.append(separator);
+            }
+            sb.append(item);
+            first = false;
+        }
+        return sb.toString();
+    }
+
+    default void forEach(java.util.function.Consumer<? super T> action) {
+        for (T item : this) {
+            action.accept(item);
+        }
+    }
+}
+
+class LinkedStack<T> implements Sequence<T> {
+    private static class Node<E> {
+        final E value;
+        final Node<E> next;
+
+        Node(E value, Node<E> next) {
+            this.value = value;
+            this.next = next;
+        }
+    }
+
+    private Node<T> top;
+    private int count;
+
+    @SafeVarargs
+    final void pushAll(T... items) {
+        for (T item : items) {
+            push(item);
+        }
+    }
+
+    void push(T value) {
+        top = new Node<>(value, top);
+        count++;
+    }
+
+    T pop() {
+        if (top == null) {
+            throw new NoSuchElementException("pop from empty stack");
+        }
+        T value = top.value;
+        top = top.next;
+        count--;
+        return value;
+    }
+
+    T peek() {
+        if (top == null) {
+            throw new NoSuchElementException("peek on empty stack");
+        }
+        return top.value;
+    }
+
+    @Override
+    public int size() {
+        return count;
+    }
+
+    @Override
+    public Iterator<T> iterator() {
+        return new Iterator<T>() {
+            private Node<T> current = top;
+
+            @Override
+            public boolean hasNext() {
+                return current != null;
+            }
+
+            @Override
+            public T next() {
+                if (current == null) {
+                    throw new NoSuchElementException();
+                }
+                T value = current.value;
+                current = current.next;
+                return value;
+            }
+        };
+    }
+}
+
+class LinkedQueue<T> implements Sequence<T> {
+    private static class Node<E> {
+        E value;
+        Node<E> next;
+
+        Node(E value) {
+            this.value = value;
+        }
+    }
+
+    private Node<T> head;
+    private Node<T> tail;
+    private int count;
+
+    void enqueue(T value) {
+        Node<T> node = new Node<>(value);
+        if (tail == null) {
+            head = tail = node;
+        } else {
+            tail.next = node;
+            tail = node;
+        }
+        count++;
+    }
+
+    T dequeue() {
+        if (head == null) {
+            throw new NoSuchElementException("dequeue from empty queue");
+        }
+        T value = head.value;
+        head = head.next;
+        if (head == null) {
+            tail = null;
+        }
+        count--;
+        return value;
+    }
+
+    T front() {
+        if (head == null) {
+            throw new NoSuchElementException("front of empty queue");
+        }
+        return head.value;
+    }
+
+    @Override
+    public int size() {
+        return count;
+    }
+
+    @Override
+    public Iterator<T> iterator() {
+        return new Iterator<T>() {
+            private Node<T> current = head;
+
+            @Override
+            public boolean hasNext() {
+                return current != null;
+            }
+
+            @Override
+            public T next() {
+                if (current == null) {
+                    throw new NoSuchElementException();
+                }
+                T value = current.value;
+                current = current.next;
+                return value;
+            }
+        };
+    }
+}
+
+public class Main {
+    static boolean balanced(String text) {
+        LinkedStack<Character> stack = new LinkedStack<>();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            switch (c) {
+                case '(' -> stack.push(')');
+                case '[' -> stack.push(']');
+                case '{' -> stack.push('}');
+                case ')', ']', '}' -> {
+                    if (stack.isEmpty() || stack.pop() != c) {
+                        return false;
+                    }
+                }
+                default -> {
+                }
+            }
+        }
+        return stack.isEmpty();
+    }
+
+    public static void main(String[] args) {
+        LinkedStack<String> history = new LinkedStack<>();
+        history.pushAll("home", "docs", "api", "examples");
+        System.out.println("history: " + history.render(" <- "));
+        System.out.println("back: " + history.pop());
+        System.out.println("now at: " + history.peek() + " (size " + history.size() + ")");
+
+        LinkedStack<Integer> stack = new LinkedStack<>();
+        stack.pushAll(4, 9, 2, 7, 5);
+        LinkedStack<Integer> sorted = new LinkedStack<>();
+        while (!stack.isEmpty()) {
+            int value = stack.pop();
+            while (!sorted.isEmpty() && sorted.peek() < value) {
+                stack.push(sorted.pop());
+            }
+            sorted.push(value);
+        }
+        System.out.println("stack sorted ascending (top first): " + sorted.render(", "));
+        int[] sum = {0};
+        sorted.forEach(v -> sum[0] += v);
+        System.out.println("sum of stack elements: " + sum[0]);
+
+        LinkedQueue<String> jobs = new LinkedQueue<>();
+        for (String job : new String[]{"print", "scan", "email", "copy"}) {
+            jobs.enqueue(job);
+        }
+        System.out.println("queue: " + jobs.render(" | "));
+        System.out.println("serving: " + jobs.dequeue() + ", next up: " + jobs.front());
+        System.out.println("remaining: " + jobs.render(", "));
+
+        LinkedQueue<Integer> queue = new LinkedQueue<>();
+        for (int i = 1; i <= 6; i++) {
+            queue.enqueue(i * i);
+        }
+        int removed = 0;
+        while (!queue.isEmpty()) {
+            int value = queue.dequeue();
+            if (value % 2 == 0) {
+                queue.enqueue(value / 2);
+            }
+            removed++;
+            if (removed > 20) {
+                break;
+            }
+        }
+        System.out.println("processed " + removed + " queue items");
+
+        String[] brackets = {"a(b[c]{d})", "(a + b) * [c - d]", "([)]", "((()))", "x(y[z)"};
+        for (String sample : brackets) {
+            System.out.printf("%-18s balanced? %s%n", sample, balanced(sample) ? "yes" : "no");
+        }
+
+        String report = """
+                stack size after sorting : %d
+                queue drained            : %s
+                """.formatted(sorted.size(), queue.isEmpty());
+        System.out.print(report);
+
+        StringBuilder trace = new StringBuilder();
+        outer:
+        for (int i = 0; i < 5; i++) {
+            for (int j = 0; j < 5; j++) {
+                if (i * j > 6) {
+                    trace.append("stop@").append(i).append(',').append(j);
+                    break outer;
+                }
+                trace.append(i * j).append(' ');
+            }
+        }
+        System.out.println("trace: " + trace);
+    }
+}

@@ -1,0 +1,206 @@
+main: Main
+== Main.java
+import java.util.Locale;
+
+public class Main {
+
+    public static void main(String[] args) {
+        Polynomial p = new Polynomial(
+                new Term(3, 3),
+                new Term(-2, 1),
+                new Term(5, 0));
+        Polynomial q = new Polynomial(
+                new Term(1, 2),
+                new Term(2, 1),
+                new Term(-5, 0));
+        Polynomial r = new Polynomial(
+                new Term(2, 1),
+                new Term(-4, 0));
+
+        System.out.println("p(x) = " + p);
+        System.out.println("q(x) = " + q);
+        System.out.println("r(x) = " + r);
+        System.out.println("degree(p) = " + p.degree() + ", degree(q) = " + q.degree());
+        System.out.println();
+
+        Polynomial sum = p.add(q);
+        System.out.println("p + q = " + sum);
+        System.out.println("(p + q) + r = " + sum.add(r));
+        System.out.println();
+
+        Polynomial product = p.multiply(q);
+        System.out.println("p * q = " + product);
+        System.out.println("q * r = " + q.multiply(r));
+        System.out.println("r * r = " + r.multiply(r));
+        System.out.println();
+
+        Polynomial cancellation = new Polynomial(new Term(1, 2), new Term(-1, 2));
+        System.out.println("1x^2 + -1x^2 = " + cancellation + ", isZero=" + cancellation.isZero());
+
+        double[][] samples = {
+            {-2.0, 0.0, 2.0},
+            {0.5, 1.0, 1.5}
+        };
+        for (double[] row : samples) {
+            for (double x : row) {
+                System.out.printf(Locale.US, "x=%.1f: p=%.4f q=%.4f (p*q)=%.4f%n",
+                        x, p.evaluate(x), q.evaluate(x), product.evaluate(x));
+            }
+        }
+
+        System.out.println("Check product at 2: " + (p.evaluate(2.0) * q.evaluate(2.0))
+                + " vs " + product.evaluate(2.0));
+    }
+}
+== Polynomial.java
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+/**
+ * Sparse univariate polynomial with integer coefficients. Terms are kept
+ * in a TreeMap from exponent to coefficient with zero terms removed.
+ */
+public class Polynomial {
+
+    private final TreeMap<Integer, Integer> terms = new TreeMap<>();
+
+    public Polynomial() {
+    }
+
+    public Polynomial(Term... initialTerms) {
+        for (Term term : initialTerms) {
+            addToMap(term.getExponent(), term.getCoefficient());
+        }
+    }
+
+    private Polynomial(TreeMap<Integer, Integer> source) {
+        for (Map.Entry<Integer, Integer> entry : source.entrySet()) {
+            addToMap(entry.getKey(), entry.getValue());
+        }
+    }
+
+    private void addToMap(int exponent, int coefficient) {
+        if (coefficient == 0) {
+            return;
+        }
+        int updated = terms.getOrDefault(exponent, 0) + coefficient;
+        if (updated == 0) {
+            terms.remove(exponent);
+        } else {
+            terms.put(exponent, updated);
+        }
+    }
+
+    public Polynomial add(Polynomial other) {
+        TreeMap<Integer, Integer> merged = new TreeMap<>(this.terms);
+        for (Map.Entry<Integer, Integer> entry : other.terms.entrySet()) {
+            int updated = merged.getOrDefault(entry.getKey(), 0) + entry.getValue();
+            if (updated == 0) {
+                merged.remove(entry.getKey());
+            } else {
+                merged.put(entry.getKey(), updated);
+            }
+        }
+        return new Polynomial(merged);
+    }
+
+    public Polynomial multiply(Polynomial other) {
+        TreeMap<Integer, Integer> product = terms.entrySet().stream()
+                .flatMap(a -> other.terms.entrySet().stream()
+                        .map(b -> new Term(a.getValue() * b.getValue(), a.getKey() + b.getKey())))
+                .collect(Collectors.toMap(
+                        Term::getExponent,
+                        Term::getCoefficient,
+                        Integer::sum,
+                        TreeMap::new));
+        return new Polynomial(product);
+    }
+
+    public double evaluate(double x) {
+        double total = 0.0;
+        for (Map.Entry<Integer, Integer> entry : terms.entrySet()) {
+            double power = 1.0;
+            for (int i = 0; i < entry.getKey(); i++) {
+                power *= x;
+            }
+            total += entry.getValue() * power;
+        }
+        return total;
+    }
+
+    public int degree() {
+        return terms.isEmpty() ? 0 : terms.lastKey();
+    }
+
+    public boolean isZero() {
+        return terms.isEmpty();
+    }
+
+    @Override
+    public String toString() {
+        if (terms.isEmpty()) {
+            return "0";
+        }
+        List<Integer> exponents = new ArrayList<>(terms.keySet());
+        Collections.reverse(exponents);
+        StringBuilder out = new StringBuilder();
+        for (int e : exponents) {
+            int coefficient = terms.get(e);
+            boolean negative = coefficient < 0;
+            int magnitude = Math.abs(coefficient);
+            if (out.length() > 0) {
+                out.append(negative ? " - " : " + ");
+            } else if (negative) {
+                out.append('-');
+            }
+            out.append(magnitude);
+            if (e > 0) {
+                out.append('x');
+                if (e > 1) {
+                    out.append('^').append(e);
+                }
+            }
+        }
+        return out.toString();
+    }
+}
+== Term.java
+public class Term {
+    private final int coefficient;
+    private final int exponent;
+
+    public Term(int coefficient, int exponent) {
+        if (exponent < 0) {
+            throw new IllegalArgumentException("exponent must not be negative");
+        }
+        this.coefficient = coefficient;
+        this.exponent = exponent;
+    }
+
+    public int getCoefficient() {
+        return coefficient;
+    }
+
+    public int getExponent() {
+        return exponent;
+    }
+
+    public Term times(Term other) {
+        return new Term(coefficient * other.coefficient, exponent + other.exponent);
+    }
+
+    @Override
+    public String toString() {
+        if (exponent == 0) {
+            return Integer.toString(coefficient);
+        }
+        if (exponent == 1) {
+            return coefficient + "x";
+        }
+        return coefficient + "x^" + exponent;
+    }
+}

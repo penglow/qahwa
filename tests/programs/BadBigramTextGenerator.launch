@@ -1,0 +1,71 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.TreeMap;
+
+/**
+ * Builds a bigram word model from a tiny training text and generates a
+ * sentence with a seeded random number generator.
+ */
+public class Main {
+
+    public static void main(String[] args) {
+        String sample = "the quiet harbor sleeps while the quiet tide turns "
+                + "and the harbor wakes while the tide carries the boats home";
+
+        List<String> tokens = new ArrayList<>(Arrays.asList(sample.split(" ")));
+        Map<String, List<String>> model = new TreeMap<>();
+        for (int i = 0; i + 1 < tokens.size(); i++) {
+            String first = tokens.get(i);
+            String second = tokens.get(i + 1);
+            model.computeIfAbsent(first, key -> new ArrayList<>()).add(second);
+        }
+
+        System.out.println("Training tokens: " + tokens.size());
+        System.out.println("Model states: " + model.size());
+        for (Map.Entry<String, List<String>> entry : model.entrySet()) {
+            System.out.println("  " + entry.getKey() + " -> " + entry.getValue());
+        }
+        System.out.println();
+
+        Random random = new Random(20260317L);
+        List<String> generated = new ArrayList<>();
+        String current = "the";
+        for (int i = 0; i < 14; i++) {
+            generated.add(current);
+            current = nextToken(model, current, random);
+        }
+
+        System.out.println("Generated sentence:");
+        System.out.println("  " + String.join(" ", generated));
+        System.out.println();
+
+        long distinct = generated.stream().distinct().count();
+        long longestRun = 1;
+        long run = 1;
+        for (int i = 1; i < generated.size(); i++) {
+            if (generated.get(i).equals(generated.get(i - 1))) {
+                run++;
+            } else {
+                run = 1;
+            }
+            if (run > longestRun) {
+                longestRun = run;
+            }
+        }
+        System.out.println("Distinct words used: " + distinct);
+        System.out.println("Longest repeated run: " + longestRun);
+        System.out.println("Ended on: " + current);
+    }
+
+    static String nextToken(Map<String, List<String>> model, String current, Random rng) {
+        List<String> choices = model.get(current);
+        if (choices != null && !choices.isEmpty()) {
+            return choices.get(rng.nextInt(choices.size()));
+        }
+    }
+}

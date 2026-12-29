@@ -1,0 +1,19 @@
+javac: ok
+exit: 1
+stdout: 236 bytes
+Roll card: X X X X X X X X X X
+Frame 1: 30 (running 30)
+Frame 2: 30 (running 60)
+Frame 3: 30 (running 90)
+Frame 4: 30 (running 120)
+Frame 5: 30 (running 150)
+Frame 6: 30 (running 180)
+Frame 7: 30 (running 210)
+Frame 8: 30 (running 240)
+stderr: 269 bytes
+Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 10 out of bounds for length 10
+	at Main.bonusPins(Main.java:53)
+	at Main.frameScore(Main.java:40)
+	at Main.totalScore(Main.java:27)
+	at Main.finalScore(Main.java:20)
+	at Main.main(Main.java:15)

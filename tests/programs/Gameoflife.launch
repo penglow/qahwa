@@ -1,0 +1,118 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Scanner;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+public class Main {
+    static int[][] step(int[][] grid) {
+        int rows = grid.length;
+        int cols = grid[0].length;
+        int[][] next = new int[rows][cols];
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                int neighbors = 0;
+                for (int dr = -1; dr <= 1; dr++) {
+                    for (int dc = -1; dc <= 1; dc++) {
+                        if (dr == 0 && dc == 0) {
+                            continue;
+                        }
+                        int nr = r + dr;
+                        int nc = c + dc;
+                        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+                            neighbors += grid[nr][nc];
+                        }
+                    }
+                }
+                if (grid[r][c] == 1) {
+                    next[r][c] = (neighbors == 2 || neighbors == 3) ? 1 : 0;
+                } else {
+                    next[r][c] = neighbors == 3 ? 1 : 0;
+                }
+            }
+        }
+        return next;
+    }
+
+    static int population(int[][] grid) {
+        return Arrays.stream(grid).flatMapToInt(Arrays::stream).sum();
+    }
+
+    static String rowCounts(int[][] grid) {
+        return Arrays.stream(grid)
+                .map(row -> String.valueOf(IntStream.of(row).sum()))
+                .collect(Collectors.joining(" "));
+    }
+
+    static String render(int[][] grid) {
+        return Arrays.stream(grid)
+                .map(row -> IntStream.of(row)
+                        .mapToObj(v -> v == 1 ? "#" : ".")
+                        .collect(Collectors.joining()))
+                .collect(Collectors.joining("\n"));
+    }
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        int generations = in.hasNextInt() ? in.nextInt() : 0;
+        if (in.hasNextLine()) {
+            in.nextLine();
+        }
+        List<String> rows = new ArrayList<>();
+        while (in.hasNextLine()) {
+            String line = in.nextLine().trim();
+            if (!line.isEmpty()) {
+                rows.add(line);
+            }
+        }
+        int height = rows.size();
+        int width = height == 0 ? 0 : rows.get(0).length();
+        int[][] grid = new int[height][width];
+        for (int r = 0; r < height; r++) {
+            String row = rows.get(r);
+            for (int c = 0; c < width; c++) {
+                char ch = row.charAt(c);
+                grid[r][c] = (ch == '#' || ch == '1' || ch == 'O') ? 1 : 0;
+            }
+        }
+
+        System.out.printf("grid %dx%d, generations %d, rule B3/S23%n", height, width, generations);
+        List<Integer> history = new ArrayList<>();
+        for (int gen = 0; gen <= generations; gen++) {
+            int alive = population(grid);
+            history.add(alive);
+            System.out.printf("--- generation %d | alive %d | rows [%s] ---%n", gen, alive, rowCounts(grid));
+            System.out.println(render(grid));
+            if (gen < generations) {
+                grid = step(grid);
+            }
+        }
+        System.out.println();
+        System.out.println("population history: " + history.stream()
+                .map(String::valueOf)
+                .collect(Collectors.joining(" -> ")));
+        int peak = history.stream().mapToInt(Integer::intValue).max().orElse(0);
+        int trough = history.stream().mapToInt(Integer::intValue).min().orElse(0);
+        double mean = history.stream().mapToInt(Integer::intValue).average().orElse(0.0);
+        System.out.printf("peak %d, trough %d, average %.2f%n", peak, trough, mean);
+        long changing = IntStream.range(1, history.size())
+                .filter(i -> !history.get(i).equals(history.get(i - 1)))
+                .count();
+        System.out.println("generations where population changed: " + changing + " of " + generations);
+    }
+}
+== input
+12
+..........
+..#.......
+...#......
+.###......
+..........
+....###...
+..........
+..........
+..........
+..........

@@ -1,0 +1,73 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+/**
+ * Counts first-choice votes from a small set of ranked ballots and
+ * announces the candidate with the most first choices.
+ */
+public class Main {
+
+    public static void main(String[] args) {
+        List<List<String>> ballots = new ArrayList<>();
+        ballots.add(Arrays.asList("Amina", "Bilal", "Chloe", "Dario"));
+        ballots.add(Arrays.asList("Bilal", "Amina", "Dario", "Chloe"));
+        ballots.add(Arrays.asList("Amina", "Chloe", "Bilal", "Dario"));
+        ballots.add(Arrays.asList("Chloe", "Amina", "Bilal", "Dario"));
+        ballots.add(Arrays.asList("Bilal", "Chloe", "Amina", "Dario"));
+        ballots.add(Arrays.asList("Amina", "Bilal", "Dario", "Chloe"));
+        ballots.add(Arrays.asList("Dario", "Amina", "Bilal", "Chloe"));
+        ballots.add(Arrays.asList("Bilal", "Amina", "Chloe", "Dario"));
+        ballots.add(Arrays.asList("Amina", "Dario", "Chloe", "Bilal"));
+
+        System.out.println("Ballots received: " + ballots.size());
+        long exhausted = ballots.stream()
+                .filter(b -> b.isEmpty())
+                .count();
+        System.out.println("Empty ballots: " + exhausted);
+        System.out.println();
+
+        Map<String, Long> tally = ballots.stream()
+                .filter(b -> !b.isEmpty())
+                .map(b -> b.get(0))
+                .collect(Collectors.groupingBy(
+                        name -> name,
+                        TreeMap::new,
+                        Collectors.counting()));
+
+        System.out.println("First-choice tally:");
+        for (Map.Entry<String, Long> entry : tally.entrySet()) {
+            System.out.println("  " + entry.getKey() + ": " + entry.getValue());
+        }
+        System.out.println();
+
+        long totalVotes = tally.values().stream().mapToLong(Long::longValue).sum();
+        System.out.println("Total valid first choices: " + totalVotes);
+
+        String leader;
+        long best = 0;
+        for (Map.Entry<String, Long> entry : tally.entrySet()) {
+            long count = entry.getValue();
+            if (count > best) {
+                best = count;
+                leader = entry.getKey();
+            }
+        }
+
+        System.out.println("Leader: " + leader + " with " + best + " first-choice votes");
+
+        double share = totalVotes == 0 ? 0.0 : best * 1.0 / totalVotes;
+        System.out.printf(java.util.Locale.US, "Share of first choices: %.1f%%%n", share * 100.0);
+
+        List<String> secondChoices = ballots.stream()
+                .filter(b -> b.size() > 1)
+                .map(b -> b.get(1))
+                .collect(Collectors.toList());
+        System.out.println("Second choices recorded: " + secondChoices.size());
+    }
+}

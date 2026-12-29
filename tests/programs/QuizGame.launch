@@ -1,0 +1,149 @@
+main: Main
+== Main.java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+/**
+ * Grades a small multiple-choice quiz. The first line of input holds the
+ * answer key ("key: B,C,A,D,B") and each following line is "name: ...".
+ */
+public class Main {
+
+    static class PlayerResult {
+        final String name;
+        final long correct;
+        final long wrong;
+        final double percent;
+
+        PlayerResult(String name, long correct, long wrong) {
+            this.name = name;
+            this.correct = correct;
+            this.wrong = wrong;
+            int total = (int) (correct + wrong);
+            this.percent = total == 0 ? 0.0 : correct * 100.0 / total;
+        }
+
+        String line() {
+            return String.format(Locale.US, "%-10s correct=%d wrong=%d score=%.1f%%",
+                    name, correct, wrong, percent);
+        }
+    }
+
+    public static void main(String[] args) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        List<String> lines = new ArrayList<>();
+        String line;
+        while ((line = reader.readLine()) != null) {
+            line = line.trim();
+            if (!line.isEmpty()) {
+                lines.add(line);
+            }
+        }
+
+        if (lines.isEmpty()) {
+            System.out.println("No quiz data supplied.");
+            return;
+        }
+
+        String[] key = parseAnswers(lines.get(0));
+        System.out.println("Questions: " + key.length + " (" + String.join(" ", key) + ")");
+        System.out.println();
+
+        Map<String, PlayerResult> results = new TreeMap<>();
+        for (int i = 1; i < lines.size(); i++) {
+            int colon = lines.get(i).indexOf(':');
+            if (colon < 0) {
+                System.out.println("Ignoring line without colon: " + lines.get(i));
+                continue;
+            }
+            String name = lines.get(i).substring(0, colon).trim();
+            String[] answers = parseAnswers(lines.get(i));
+            results.put(name, grade(name, key, answers));
+        }
+
+        System.out.println("Results:");
+        for (PlayerResult result : results.values()) {
+            System.out.println("  " + result.line());
+        }
+        System.out.println();
+
+        List<PlayerResult> ranking = results.values().stream()
+                .sorted(Comparator.comparingDouble((PlayerResult r) -> r.percent).reversed()
+                        .thenComparing(r -> r.name))
+                .collect(Collectors.toList());
+
+        System.out.println("Leaderboard:");
+        int place = 1;
+        for (PlayerResult result : ranking) {
+            System.out.println("  " + place + ". " + result.name + " (" + result.correct + "/"
+                    + (result.correct + result.wrong) + ")");
+            place++;
+        }
+
+        System.out.println();
+        System.out.println("Per-question correct counts:");
+        for (int q = 0; q < key.length; q++) {
+            final int question = q;
+            long gotRight = results.keySet().stream()
+                    .filter(name -> {
+                        String[] answers = parseAnswers(findLine(lines, name));
+                        return question < answers.length && answers[question].equals(key[question]);
+                    })
+                    .count();
+            System.out.println("  Q" + (q + 1) + " (key " + key[q] + "): " + gotRight);
+        }
+
+        String perfect = ranking.stream()
+                .filter(r -> r.wrong == 0)
+                .map(r -> r.name)
+                .collect(Collectors.joining(", "));
+        System.out.println("Perfect scores: " + (perfect.isEmpty() ? "none" : perfect));
+    }
+
+    static String findLine(List<String> lines, String name) {
+        for (int i = 1; i < lines.size(); i++) {
+            if (lines.get(i).startsWith(name + ":")) {
+                return lines.get(i);
+            }
+        }
+        return "";
+    }
+
+    static String[] parseAnswers(String line) {
+        int colon = line.indexOf(':');
+        String body = colon >= 0 ? line.substring(colon + 1) : line;
+        String[] raw = body.split(",");
+        String[] cleaned = new String[raw.length];
+        for (int i = 0; i < raw.length; i++) {
+            cleaned[i] = raw[i].trim();
+        }
+        return cleaned;
+    }
+
+    static PlayerResult grade(String name, String[] key, String[] answers) {
+        int length = Math.min(key.length, answers.length);
+        Map<Boolean, Long> split = IntStream.range(0, length)
+                .boxed()
+                .collect(Collectors.partitioningBy(
+                        i -> key[i].equals(answers[i]),
+                        Collectors.counting()));
+        long correct = split.get(true);
+        long wrong = key.length - correct;
+        return new PlayerResult(name, correct, wrong);
+    }
+}
+== input
+key: B, C, A, D, B
+Maya: B, C, A, D, A
+Omar: B, A, A, D, B
+Lena: B, C, A, D, B
+Theo: C, C, B, D, B

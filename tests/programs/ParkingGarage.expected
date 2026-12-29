@@ -1,0 +1,15 @@
+javac: ok
+exit: 1
+stdout: 119 bytes
+Garage opened with 2 levels
+Total spaces: 3
+CAR-101 -> level A (1/2)
+CAR-102 -> level A (2/2)
+CAR-103 -> level B (1/1)
+stderr: 247 bytes
+Exception in thread "main" java.util.NoSuchElementException
+	at java.base/java.util.ArrayList$Itr.next(ArrayList.java:1053)
+	at Main.findFreeLevel(Main.java:84)
+	at Main.parkCar(Main.java:75)
+	at Main.run(Main.java:58)
+	at Main.main(Main.java:34)

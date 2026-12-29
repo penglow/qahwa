@@ -1,0 +1,187 @@
+main: Main
+== Main.java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+
+public class Main {
+    static class Room {
+        final String name;
+        final String description;
+        final Map<String, String> exits = new TreeMap<>();
+        final List<String> items = new ArrayList<>();
+
+        Room(String name, String description) {
+            this.name = name;
+            this.description = description;
+        }
+
+        void exit(String direction, String target) {
+            exits.put(direction, target);
+        }
+    }
+
+    static final Map<String, Room> ROOMS = new LinkedHashMap<>();
+    static final List<String> INVENTORY = new ArrayList<>();
+    static Room current;
+    static boolean finished;
+
+    public static void main(String[] args) throws IOException {
+        buildWorld();
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        current = ROOMS.get("courtyard");
+        System.out.println("=== The Beacon Tower ===");
+        System.out.println(current.description);
+        System.out.println("Type 'help' for commands.");
+
+        String line;
+        while ((line = reader.readLine()) != null) {
+            String command = line.trim().toLowerCase(Locale.ROOT);
+            if (command.isEmpty()) {
+                continue;
+            }
+            if (finished) {
+                System.out.println("The beacon is already lit. You have finished this adventure.");
+                break;
+            }
+            int space = command.indexOf(' ');
+            String verb = space < 0 ? command : command.substring(0, space);
+            String rest = space < 0 ? "" : command.substring(space + 1).trim();
+            switch (verb) {
+                case "look" -> look();
+                case "go" -> go(rest);
+                case "take" -> take(rest);
+                case "inventory", "inv" -> showInventory();
+                case "help" -> showHelp();
+                case "quit" -> {
+                    System.out.println("You leave the tower for another day.");
+                    finished = true;
+                }
+                default -> System.out.println("I do not know how to '" + verb + "'.");
+            }
+        }
+    }
+
+    static void buildWorld() {
+        Room courtyard = new Room("courtyard",
+                "Weeds push through the flagstones of a quiet courtyard. A narrow door leads north into a stone hall.");
+        courtyard.exit("north", "hall");
+
+        Room hall = new Room("hall",
+                "The hall smells of old wood. A stairway climbs north, and an open arch leads east to a library.");
+        hall.exit("south", "courtyard");
+        hall.exit("north", "gallery");
+        hall.exit("east", "library");
+
+        Room library = new Room("library",
+                "Dusty shelves line the walls. The way back to the hall is west.");
+        library.exit("west", "hall");
+        library.items.add("key");
+
+        Room gallery = new Room("gallery",
+                "At the top of the stairs stands an iron door with a heavy lock. The stairs go back down to the south.");
+        gallery.exit("south", "hall");
+
+        Room tower = new Room("tower",
+                "You step into the beacon room. A wide glass lantern waits above the rooftops, ready for the evening signal.");
+        tower.exit("south", "gallery");
+
+        ROOMS.put(courtyard.name, courtyard);
+        ROOMS.put(hall.name, hall);
+        ROOMS.put(library.name, library);
+        ROOMS.put(gallery.name, gallery);
+        ROOMS.put(tower.name, tower);
+    }
+
+    static void look() {
+        System.out.println("[" + current.name + "]");
+        System.out.println(current.description);
+        if (!current.items.isEmpty()) {
+            System.out.println("You notice: " + String.join(", ", current.items));
+        }
+        String exitsText = String.join(", ", current.exits.keySet());
+        if (current.name.equals("gallery")) {
+            exitsText += ", north (iron door)";
+        }
+        System.out.println("Exits: " + exitsText);
+    }
+
+    static void go(String direction) {
+        if (direction.isEmpty()) {
+            System.out.println("Go where? (north, south, east, west)");
+            return;
+        }
+        if (current.name.equals("gallery") && direction.equals("north")) {
+            if (!INVENTORY.contains("key")) {
+                System.out.println("The iron door is locked. A small keyhole waits beneath the handle.");
+                return;
+            }
+            System.out.println("The brass key turns smoothly. The iron door swings open.");
+            current = ROOMS.get("tower");
+            describeArrival();
+            return;
+        }
+        String target = current.exits.get(direction);
+        if (target == null) {
+            System.out.println("You cannot go " + direction + " from here.");
+            return;
+        }
+        current = ROOMS.get(target);
+        describeArrival();
+    }
+
+    static void describeArrival() {
+        System.out.println();
+        System.out.println("[" + current.name + "]");
+        System.out.println(current.description);
+        if (!current.items.isEmpty()) {
+            System.out.println("You notice: " + String.join(", ", current.items));
+        }
+        if (current.name.equals("tower")) {
+            System.out.println("*** You have reached the beacon. Adventure complete! ***");
+            finished = true;
+        }
+    }
+
+    static void take(String item) {
+        if (item.isEmpty()) {
+            System.out.println("Take what?");
+            return;
+        }
+        if (current.items.remove(item)) {
+            INVENTORY.add(item);
+            System.out.println("Taken: " + item);
+        } else {
+            System.out.println("There is no " + item + " here.");
+        }
+    }
+
+    static void showInventory() {
+        if (INVENTORY.isEmpty()) {
+            System.out.println("You are carrying nothing.");
+        } else {
+            System.out.println("You carry: " + String.join(", ", INVENTORY));
+        }
+    }
+
+    static void showHelp() {
+        System.out.println("Commands: look, go <direction>, take <item>, inventory, help, quit");
+    }
+}
+== input
+look
+go north
+help
+go east
+look
+take key
+inventory
+go west
+go north
+go north

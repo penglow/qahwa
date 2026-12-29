@@ -1,0 +1,74 @@
+main: Main
+== Main.java
+import java.util.Locale;
+
+/**
+ * Small hotel quote helper: rooms, stay length and a rough price estimate.
+ */
+public class Main {
+
+    public static void main(String[] args) {
+        HotelRoom room = new HotelRoom(204, "double", 89.0);
+        BookingDesk desk = new BookingDesk();
+
+        System.out.println(desk.describeRoom(room));
+
+        int nights = desk.stayLength(3, 7);
+        System.out.println("Nights: " + nights);
+
+        double cost = desk.estimateCost(nights, room.getNightlyRate());
+        System.out.printf(Locale.US, "Estimated cost: %.2f%n", cost);
+
+        System.out.println(desk.summary(room, nights));
+    }
+}
+
+class HotelRoom {
+    private final int roomNumber;
+    private final String bedType;
+    private final double nightlyRate;
+
+    HotelRoom(int roomNumber, String bedType, double nightlyRate) {
+        this.roomNumber = roomNumber;
+        this.bedType = bedType;
+        this.nightlyRate = nightlyRate;
+    }
+
+    public int getRoomNumber() {
+        return roomNumber;
+    }
+
+    public String getBedType() {
+        return bedType;
+    }
+
+    public double getNightlyRate() {
+        return nightlyRate;
+    }
+}
+
+class BookingDesk {
+
+    String describeRoom(HotelRoom room) {
+        return "Room " + room.roomNumber + " (" + room.getBedType() + ")";
+    }
+
+    int stayLength(int checkInDay, int checkOutDay) {
+        if (checkOutDay > checkInDay) {
+            return checkOutDay - checkInDay;
+        }
+    }
+
+    double estimateCost(int nights, double nightlyRate) {
+        double total;
+        if (nights >= 3) {
+            total = nights * nightlyRate * 0.9;
+        }
+        return total + 15.0;
+    }
+
+    String summary(HotelRoom room, int nights) {
+        return "Booking for room " + room.getRoomNumber()
+                + " for " + nights + " night(s)";
+    }
+}

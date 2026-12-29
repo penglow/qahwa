@@ -1,0 +1,102 @@
+main: Main
+== Fraction.java
+class Fraction {
+    private final int numerator;
+    private final int denominator;
+
+    Fraction(int numerator, int denominator) {
+        if (denominator == 0) {
+            throw new IllegalArgumentException("denominator cannot be zero");
+        }
+        if (denominator < 0) {
+            numerator = -numerator;
+            denominator = -denominator;
+        }
+        int divisor = gcd(Math.abs(numerator), denominator);
+        this.numerator = numerator / divisor;
+        this.denominator = denominator / divisor;
+    }
+
+    int numerator() {
+        return numerator;
+    }
+
+    int denominator() {
+        return denominator;
+    }
+
+    Fraction add(Fraction other) {
+        return new Fraction(
+                numerator * other.denominator + other.numerator * denominator,
+                denominator * other.denominator);
+    }
+
+    Fraction multiply(Fraction other) {
+        return new Fraction(numerator * other.numerator, denominator * other.denominator);
+    }
+
+    double value() {
+        return (double) numerator / denominator;
+    }
+
+    private static int gcd(int a, int b) {
+        while (b != 0) {
+            int t = a % b;
+            a = b;
+            b = t;
+        }
+        return a == 0 ? 1 : a;
+    }
+
+    @Override
+    public String toString() {
+        return denominator == 1 ? Integer.toString(numerator) : numerator + "/" + denominator;
+    }
+}
+
+class MixedFraction extends Fraction {
+    private final int whole;
+
+    MixedFraction(int whole, int numerator, int denominator) {
+        super(numerator, denominator);
+        this.whole = whole;
+    }
+
+    @Override
+    String toString() {
+        String tail = numerator() == 0 ? "" : " " + numerator() + "/" + denominator();
+        return whole + tail;
+    }
+}
+== Main.java
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+
+public class Main {
+    public static void main(String[] args) {
+        Fraction a = new Fraction(3, 4);
+        Fraction b = new Fraction(5, 6);
+        Fraction c = new Fraction(10, -4);
+        List<Fraction> list = Arrays.asList(a, b, c, new Fraction(7, 7));
+
+        String joined = list.stream()
+                .map(Fraction::toString)
+                .collect(Collectors.joining(" , "));
+        System.out.println("fractions: " + joined);
+
+        double total = list.stream().mapToDouble(Fraction::value).sum();
+        System.out.printf(Locale.US, "sum as decimal: %.4f%n", total);
+
+        Fraction sum = a.add(b);
+        Fraction product = a.multiply(b);
+        System.out.println(a + " + " + b + " = " + sum);
+        System.out.println(a + " * " + b + " = " + product);
+
+        MixedFraction mixed = new MixedFraction(2, 5, 8);
+        System.out.println("mixed: " + mixed);
+        Fraction plus = mixed.add(new Fraction(1, 8));
+        System.out.println("mixed + 1/8 = " + plus + " (" + plus.value() + ")");
+    }
+}

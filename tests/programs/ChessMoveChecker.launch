@@ -1,0 +1,108 @@
+main: Main
+== Main.java
+// needs enums/records
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+public class Main {
+
+    enum PieceKind { KING, QUEEN, ROOK, BISHOP, KNIGHT, PAWN }
+
+    record Square(int file, int rank) {
+        boolean onBoard() {
+            return file >= 0 && file < 8 && rank >= 0 && rank < 8;
+        }
+
+        @Override
+        public String toString() {
+            return "" + (char) ('a' + file) + (rank + 1);
+        }
+    }
+
+    record Move(PieceKind piece, Square from, Square to) {}
+
+    public static void main(String[] args) {
+        List<Move> moves = List.of(
+                new Move(PieceKind.KNIGHT, new Square(1, 0), new Square(2, 2)),
+                new Move(PieceKind.KNIGHT, new Square(1, 0), new Square(1, 2)),
+                new Move(PieceKind.ROOK, new Square(0, 0), new Square(0, 7)),
+                new Move(PieceKind.ROOK, new Square(0, 0), new Square(1, 5)),
+                new Move(PieceKind.BISHOP, new Square(2, 0), new Square(5, 3)),
+                new Move(PieceKind.BISHOP, new Square(2, 0), new Square(5, 4)),
+                new Move(PieceKind.QUEEN, new Square(3, 3), new Square(3, 0)),
+                new Move(PieceKind.QUEEN, new Square(3, 3), new Square(4, 5)),
+                new Move(PieceKind.KING, new Square(4, 0), new Square(4, 1)),
+                new Move(PieceKind.KING, new Square(4, 0), new Square(6, 0)),
+                new Move(PieceKind.PAWN, new Square(4, 1), new Square(4, 2)),
+                new Move(PieceKind.PAWN, new Square(4, 1), new Square(4, 3)),
+                new Move(PieceKind.PAWN, new Square(4, 1), new Square(5, 2)),
+                new Move(PieceKind.PAWN, new Square(4, 1), new Square(6, 3)),
+                new Move(PieceKind.KNIGHT, new Square(7, 7), new Square(8, 5)));
+
+        for (Move move : moves) {
+            System.out.printf("%-6s %s -> %s : %s%n",
+                    move.piece(), move.from(), move.to(),
+                    legal(move) ? "legal" : "illegal");
+        }
+
+        Map<PieceKind, Long> legalByPiece = moves.stream()
+                .filter(Main::legal)
+                .collect(Collectors.groupingBy(
+                        Move::piece, TreeMap::new, Collectors.counting()));
+
+        System.out.println();
+        System.out.println("Legal moves per piece:");
+        legalByPiece.forEach((piece, count) ->
+                System.out.println("  " + piece + ": " + count));
+
+        String summary = legalByPiece.entrySet().stream()
+                .map(e -> e.getKey() + "=" + e.getValue())
+                .collect(Collectors.joining(", "));
+        System.out.println("Summary: " + summary);
+
+        List<String> destinations = moves.stream()
+                .filter(Main::legal)
+                .map(m -> m.to().toString())
+                .sorted(Comparator.naturalOrder())
+                .collect(Collectors.toList());
+        System.out.println("Destination squares: " + destinations);
+
+        long firstRankTargets = moves.stream()
+                .filter(Main::legal)
+                .map(Move::to)
+                .filter(s -> s.rank() == 0)
+                .count();
+        System.out.println("Moves landing on rank 1: " + firstRankTargets);
+    }
+
+    static boolean legal(Move move) {
+        Square from = move.from();
+        Square to = move.to();
+        if (!from.onBoard() || !to.onBoard() || from.equals(to)) {
+            return false;
+        }
+        int df = to.file() - from.file();
+        int dr = to.rank() - from.rank();
+        int adf = Math.abs(df);
+        int adr = Math.abs(dr);
+        switch (move.piece()) {
+            case KING:
+                return Math.max(adf, adr) == 1;
+            case QUEEN:
+                return df == 0 || dr == 0 || adf == adr;
+            case ROOK:
+                return df == 0 || dr == 0;
+            case BISHOP:
+                return adf == adr;
+            case KNIGHT:
+                return (adf == 2 && adr == 1) || (adf == 1 && adr == 2);
+            case PAWN:
+                return df == 0 && dr == 1;
+            default:
+                return false;
+        }
+    }
+}

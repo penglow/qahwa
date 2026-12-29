@@ -1,0 +1,80 @@
+main: Main
+== Main.java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Scales a recipe by a factor. The first input line is the factor; each
+ * following line is "ingredient amount unit" with whole-number amounts.
+ */
+public class Main {
+
+    static class ScaledItem {
+        final String name;
+        final double amount;
+        final String unit;
+
+        ScaledItem(String name, double amount, String unit) {
+            this.name = name;
+            this.amount = amount;
+            this.unit = unit;
+        }
+
+        String describe() {
+            return String.format(Locale.US, "  %-10s %8.2f %s", name, amount, unit);
+        }
+    }
+
+    public static void main(String[] args) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+
+        String factorLine = reader.readLine();
+        if (factorLine == null) {
+            System.out.println("No recipe supplied.");
+            return;
+        }
+        double factor = Double.parseDouble(factorLine.trim());
+
+        List<String> ingredientLines = new ArrayList<>();
+        String line;
+        while ((line = reader.readLine()) != null) {
+            String trimmed = line.trim();
+            if (!trimmed.isEmpty()) {
+                ingredientLines.add(trimmed);
+            }
+        }
+
+        System.out.println("Scaling " + ingredientLines.size() + " ingredients by " + factor + "x:");
+        scaleAll(ingredientLines, factor);
+        System.out.println("Recipe scaled.");
+    }
+
+    static void scaleAll(List<String> lines, double factor) {
+        lines.stream()
+                .map(line -> scaleLine(line, factor))
+                .forEach(item -> System.out.println(item.describe()));
+    }
+
+    static ScaledItem scaleLine(String line, double factor) {
+        String[] parts = line.split(" ");
+        if (parts.length != 3) {
+            throw new IllegalArgumentException("Bad ingredient line: " + line);
+        }
+        int baseAmount = parseAmount(parts[1]);
+        return new ScaledItem(parts[0], baseAmount * factor, parts[2]);
+    }
+
+    static int parseAmount(String raw) {
+        return Integer.parseInt(raw);
+    }
+}
+== input
+2.5
+flour 200 g
+sugar 150 g
+salt 1,5 tsp
+milk 300 ml

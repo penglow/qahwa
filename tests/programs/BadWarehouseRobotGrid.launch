@@ -1,0 +1,117 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Simulates a warehouse robot moving on a small grid and dropping crates
+ * at the coordinates named in a list of commands.
+ */
+public class Main {
+
+    static final int SIZE = 6;
+    static char[][] grid;
+    static int robotRow;
+    static int robotCol;
+
+    public static void main(String[] args) {
+        grid = new char[SIZE][SIZE];
+        for (int r = 0; r < SIZE; r++) {
+            for (int c = 0; c < SIZE; c++) {
+                grid[r][c] = '.';
+            }
+        }
+        robotRow = 0;
+        robotCol = 0;
+        grid[robotRow][robotCol] = 'R';
+
+        List<String> commands = new ArrayList<>();
+        commands.add("R");
+        commands.add("R");
+        commands.add("D");
+        commands.add("C 1 3");
+        commands.add("L");
+        commands.add("D");
+        commands.add("U");
+        commands.add("R");
+        commands.add("C 4 5");
+        commands.add("D");
+
+        List<String> executed = new ArrayList<>();
+        for (String command : commands) {
+            if (command.equals("R") || command.equals("L")
+                    || command.equals("U") || command.equals("D")) {
+                stepRobot(command.charAt(0));
+                executed.add(command);
+            } else if (command.startsWith("C ")) {
+                String[] parts = command.split(" ");
+                markCrate(Integer.parseInt(parts[1]), parts[2]);
+                executed.add(command);
+            } else {
+                System.out.println("Ignoring unknown command: " + command);
+            }
+        }
+
+        grid[robotRow][robotCol] = 'R';
+
+        System.out.println("Executed " + executed.size() + " of " + commands.size() + " commands");
+        System.out.println("Robot finished at (" + robotRow + ", " + robotCol + ")");
+        System.out.println("Warehouse map:");
+        for (int r = 0; r < SIZE; r++) {
+            StringBuilder row = new StringBuilder();
+            for (int c = 0; c < SIZE; c++) {
+                if (c > 0) {
+                    row.append(' ');
+                }
+                row.append(grid[r][c]);
+            }
+            System.out.println("  " + row);
+        }
+
+        int crates = 0;
+        for (int r = 0; r < SIZE; r++) {
+            for (int c = 0; c < SIZE; c++) {
+                if (grid[r][c] == 'C') {
+                    crates++;
+                }
+            }
+        }
+        System.out.println("Crates placed: " + crates);
+    }
+
+    static void stepRobot(char direction) {
+        int nextRow = robotRow;
+        int nextCol = robotCol;
+        if (direction == 'R') {
+            nextCol++;
+        } else if (direction == 'L') {
+            nextCol--;
+        } else if (direction == 'D') {
+            nextRow++;
+        } else if (direction == 'U') {
+            nextRow--;
+        }
+        if (inBounds(nextRow, nextCol) && grid[nextRow][nextCol] != 'C') {
+            grid[robotRow][robotCol] = '.';
+            robotRow = nextRow;
+            robotCol = nextCol;
+        }
+    }
+
+    static boolean inBounds(int row, int col) {
+        return row >= 0 && row < SIZE && col >= 0 && col < SIZE;
+    }
+
+    static void markCrate(int row, int col) {
+        if (!inBounds(row, col)) {
+            System.out.println("Crate target off grid: (" + row + ", " + col + ")");
+            return;
+        }
+        if (row == robotRow && col == robotCol) {
+            System.out.println("Robot is standing there, skipping crate at (" + row + ", " + col + ")");
+            return;
+        }
+        grid[row][col] = 'C';
+        System.out.println("Crate placed at (" + row + ", " + col + ")");
+    }
+}

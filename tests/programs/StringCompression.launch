@@ -1,0 +1,88 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+public class Main {
+    public static void main(String[] args) {
+        String[] samples = {"aaabbc", "wwwwwwwwwwwwbbb", "abc", "", "zz"};
+        for (String sample : samples) {
+            String packed = compress(sample);
+            System.out.println("input=\"" + visible(sample) + "\" compressed=\"" + visible(packed) + "\"");
+            System.out.println("  decoded ok: " + decompress(packed).equals(sample));
+            System.out.println("  " + summarize(sample));
+        }
+        System.out.println("All samples checked.");
+    }
+
+    static String visible(String s) {
+        return s.isEmpty() ? "<empty>" : s;
+    }
+
+    static String compress(String text) {
+        if (text.isEmpty()) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder();
+        int run = 1;
+        for (int i = 1; i < text.length(); i++) {
+            if (text.charAt(i) == text.charAt(i - 1)) {
+                run++;
+            } else {
+                out.append(text.charAt(i - 1)).append(run);
+                run = 1;
+            }
+        }
+        out.append(text.charAt(text.length() - 1)).append(run);
+        return out.toString();
+    }
+
+    static String decompress(String packed) {
+        StringBuilder out = new StringBuilder();
+        int i = 0;
+        while (i < packed.length()) {
+            char ch = packed.charAt(i++);
+            int count = 0;
+            while (i < packed.length() && Character.isDigit(packed.charAt(i))) {
+                count = count * 10 + (packed.charAt(i) - '0');
+                i++;
+            }
+            for (int k = 0; k < count; k++) {
+                out.append(ch);
+            }
+        }
+        return out.toString();
+    }
+
+    static List<Integer> runLengths(String text) {
+        List<Integer> lengths = new ArrayList<>();
+        int i = 0;
+        while (i < text.length()) {
+            int j = i + 1;
+            while (j < text.length() && text.charAt(j) == text.charAt(i)) {
+                j++;
+            }
+            lengths.add(j - i);
+            i = j;
+        }
+        return lengths;
+    }
+
+    static String summarize(String text) {
+        List<Integer> lengths = runLengths(text);
+        int runCount = lengths.size();
+        int total = lengths.stream().mapToInt(Integer::intValue).sum();
+        int averageRun = total / runCount;
+        Map<Integer, Long> histogram = lengths.stream()
+                .collect(Collectors.groupingBy(n -> n, TreeMap::new, Collectors.counting()));
+        String histogramText = histogram.entrySet().stream()
+                .map(e -> e.getValue() + " runs of " + e.getKey())
+                .collect(Collectors.joining(", "));
+        int saved = text.isEmpty() ? 0 : 100 - (compress(text).length() * 100 / text.length());
+        return "runs=" + runCount + " avgRun=" + averageRun
+                + " saved=" + saved + "% histogram=[" + histogramText + "]";
+    }
+}

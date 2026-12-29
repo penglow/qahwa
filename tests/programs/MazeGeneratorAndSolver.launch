@@ -1,0 +1,147 @@
+main: Main
+== Main.java
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Queue;
+import java.util.Random;
+
+public class Main {
+
+    static final int ROWS = 15;
+    static final int COLS = 15;
+    static final int WALL = 1;
+    static final int OPEN = 0;
+    static final int PATH = 2;
+
+    static final int[][] STEPS = {
+        {-2, 0}, {2, 0}, {0, -2}, {0, 2}
+    };
+
+    static int[][] grid;
+    static Random random;
+
+    public static void main(String[] args) {
+        random = new Random(20260401L);
+        grid = new int[ROWS][COLS];
+        for (int r = 0; r < ROWS; r++) {
+            Arrays.fill(grid[r], WALL);
+        }
+
+        carve(1, 1);
+        System.out.println("Generated maze (" + ROWS + "x" + COLS + "):");
+        printGrid();
+
+        boolean found = solve(1, 1, ROWS - 2, COLS - 2);
+        System.out.println();
+        System.out.println(found ? "Solved maze:" : "No path found:");
+        printGrid();
+
+        int openCells = 0;
+        int pathCells = 0;
+        for (int r = 0; r < ROWS; r++) {
+            for (int c = 0; c < COLS; c++) {
+                if (grid[r][c] == OPEN) {
+                    openCells++;
+                } else if (grid[r][c] == PATH) {
+                    pathCells++;
+                }
+            }
+        }
+        System.out.println("Open cells left: " + openCells + ", path cells: " + pathCells);
+    }
+
+    static void carve(int row, int col) {
+        grid[row][col] = OPEN;
+        int[] order = {0, 1, 2, 3};
+        for (int i = order.length - 1; i > 0; i--) {
+            int j = random.nextInt(i + 1);
+            int tmp = order[i];
+            order[i] = order[j];
+            order[j] = tmp;
+        }
+        for (int k = 0; k < order.length; k++) {
+            int[] step = STEPS[order[k]];
+            int nr = row + step[0];
+            int nc = col + step[1];
+            if (nr > 0 && nr < ROWS - 1 && nc > 0 && nc < COLS - 1 && grid[nr][nc] == WALL) {
+                grid[row + step[0] / 2][col + step[1] / 2] = OPEN;
+                carve(nr, nc);
+            }
+        }
+    }
+
+    static boolean solve(int startRow, int startCol, int goalRow, int goalCol) {
+        boolean[][] seen = new boolean[ROWS][COLS];
+        int[][] parentRow = new int[ROWS][COLS];
+        int[][] parentCol = new int[ROWS][COLS];
+        for (int r = 0; r < ROWS; r++) {
+            Arrays.fill(parentRow[r], -1);
+            Arrays.fill(parentCol[r], -1);
+        }
+
+        Queue<int[]> queue = new ArrayDeque<>();
+        queue.add(new int[] {startRow, startCol});
+        seen[startRow][startCol] = true;
+
+        int[] dr = {-1, 1, 0, 0};
+        int[] dc = {0, 0, -1, 1};
+
+        while (!queue.isEmpty()) {
+            int[] current = queue.poll();
+            int r = current[0];
+            int c = current[1];
+            if (r == goalRow && c == goalCol) {
+                break;
+            }
+            for (int d = 0; d < 4; d++) {
+                int nr = r + dr[d];
+                int nc = c + dc[d];
+                if (nr <= 0 || nr >= ROWS - 1 || nc < 0 || nc >= COLS - 1) {
+                    continue;
+                }
+                if (grid[nr][nc] != WALL && !seen[nr][nc]) {
+                    seen[nr][nc] = true;
+                    parentRow[nr][nc] = r;
+                    parentCol[nr][nc] = c;
+                    queue.add(new int[] {nr, nc});
+                }
+            }
+        }
+
+        if (!seen[goalRow][goalCol]) {
+            return false;
+        }
+
+        int r = goalRow;
+        int c = goalCol;
+        while (r != -1 && c != -1) {
+            grid[r][c] = PATH;
+            if (r == startRow && c == startCol) {
+                break;
+            }
+            int pr = parentRow[r][c];
+            int pc = parentCol[r][c];
+            r = pr;
+            c = pc;
+        }
+        return true;
+    }
+
+    static void printGrid() {
+        StringBuilder line = new StringBuilder();
+        for (int r = 0; r < ROWS; r++) {
+            line.setLength(0);
+            for (int c = 0; c < COLS; c++) {
+                int cell = grid[r][c];
+                if (cell == WALL) {
+                    line.append('#');
+                } else if (cell == PATH) {
+                    line.append('*');
+                } else {
+                    line.append(' ');
+                }
+            }
+            System.out.println(line.toString());
+        }
+    }
+}

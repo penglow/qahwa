@@ -1,0 +1,21 @@
+javac: ok
+exit: 1
+stdout: 325 bytes
+Unlocks:
+  algorithms -> operating-systems
+  compilers -> security
+  data-structures -> algorithms, databases
+  databases -> operating-systems
+  intro -> data-structures
+  operating-systems -> compilers
+  security -> compilers
+Study plan:
+  1. intro
+  2. data-structures
+  3. algorithms
+  4. databases
+  5. operating-systems
+stderr: 162 bytes
+Exception in thread "main" java.util.NoSuchElementException: No value present
+	at java.base/java.util.Optional.get(Optional.java:143)
+	at Main.main(Main.java:48)

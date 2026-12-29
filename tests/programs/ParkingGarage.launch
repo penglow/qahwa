@@ -1,0 +1,97 @@
+main: Main
+== Main.java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
+/**
+ * Assigns incoming cars to the first parking level that still has space.
+ * One licence plate per input line.
+ */
+public class Main {
+
+    static class Level {
+        final String name;
+        final int capacity;
+        final List<String> parked = new ArrayList<>();
+
+        Level(String name, int capacity) {
+            this.name = name;
+            this.capacity = capacity;
+        }
+
+        boolean hasSpace() {
+            return parked.size() < capacity;
+        }
+
+        int freeSpots() {
+            return capacity - parked.size();
+        }
+    }
+
+    public static void main(String[] args) throws IOException {
+        run();
+    }
+
+    static void run() throws IOException {
+        List<Level> levels = new ArrayList<>();
+        levels.add(new Level("A", 2));
+        levels.add(new Level("B", 1));
+
+        System.out.println("Garage opened with " + levels.size() + " levels");
+        int totalSpaces = 0;
+        for (Level level : levels) {
+            totalSpaces += level.capacity;
+        }
+        System.out.println("Total spaces: " + totalSpaces);
+
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        String plate;
+        int arrivals = 0;
+        while ((plate = reader.readLine()) != null) {
+            plate = plate.trim();
+            if (plate.isEmpty()) {
+                continue;
+            }
+            arrivals++;
+            parkCar(plate, levels);
+        }
+
+        System.out.println("Cars processed: " + arrivals);
+        for (Level level : levels) {
+            System.out.println("Level " + level.name + ": " + level.parked
+                    + " (" + level.freeSpots() + " free)");
+        }
+    }
+
+    static void parkCar(String plate, List<Level> levels) {
+        for (Level level : levels) {
+            if (level.parked.contains(plate)) {
+                System.out.println(plate + " is already parked on level " + level.name);
+                return;
+            }
+        }
+        Level chosen = findFreeLevel(levels);
+        chosen.parked.add(plate);
+        System.out.println(plate + " -> level " + chosen.name
+                + " (" + chosen.parked.size() + "/" + chosen.capacity + ")");
+    }
+
+    static Level findFreeLevel(List<Level> levels) {
+        Iterator<Level> iterator = levels.iterator();
+        while (true) {
+            Level level = iterator.next();
+            if (level.hasSpace()) {
+                return level;
+            }
+        }
+    }
+}
+== input
+CAR-101
+CAR-102
+CAR-103
+CAR-104

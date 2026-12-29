@@ -1,0 +1,95 @@
+main: Main
+== Main.java
+import java.util.Arrays;
+import java.util.DoubleSummaryStatistics;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+/**
+ * Computes marginal tax for a handful of incomes and groups the results
+ * by the highest bracket each income reaches.
+ */
+public class Main {
+
+    static final double[] LOWER_BOUNDS = {0, 11600, 47150, 100525, 191950, 243725, 609350};
+    static final double[] RATES = {0.10, 0.12, 0.22, 0.24, 0.32, 0.35, 0.37};
+
+    public static void main(String[] args) {
+        List<Double> incomes = Arrays.asList(
+                8500.0, 23400.0, 47500.0, 62000.0, 98750.0,
+                125000.0, 185000.0, 260000.0, 410000.0, 720000.0);
+
+        System.out.println("Marginal tax by income:");
+        for (int i = 0; i < incomes.size(); i++) {
+            double income = incomes.get(i);
+            double tax = taxFor(income);
+            double effective = income == 0.0 ? 0.0 : tax / income * 100.0;
+            System.out.printf(Locale.US, "  $%9.2f -> tax $%10.2f (%.2f%% effective, bracket %d)%n",
+                    income, tax, effective, bracketIndex(income) + 1);
+        }
+
+        System.out.println();
+        Map<Integer, List<Double>> grouped = incomes.stream()
+                .collect(Collectors.groupingBy(Main::bracketIndex, TreeMap::new, Collectors.toList()));
+
+        System.out.println("Bracket summaries:");
+        for (Map.Entry<Integer, List<Double>> entry : grouped.entrySet()) {
+            int bracket = entry.getKey();
+            List<Double> group = entry.getValue();
+            DoubleSummaryStatistics taxStats = group.stream()
+                    .collect(Collectors.summarizingDouble(Main::taxFor));
+            DoubleSummaryStatistics incomeStats = group.stream()
+                    .collect(Collectors.summarizingDouble(d -> d));
+            System.out.printf(Locale.US,
+                    "  bracket %d (%2.0f%%): %d filer(s), income avg $%.2f, tax avg $%.2f, max tax $%.2f%n",
+                    bracket + 1, RATES[bracket] * 100.0, taxStats.getCount(),
+                    incomeStats.getAverage(), taxStats.getAverage(), taxStats.getMax());
+        }
+
+        double totalTax = incomes.stream().collect(Collectors.summingDouble(Main::taxFor));
+        double totalIncome = incomes.stream().collect(Collectors.summingDouble(d -> d));
+        double averageTax = incomes.stream().collect(Collectors.averagingDouble(Main::taxFor));
+
+        System.out.println();
+        System.out.printf(Locale.US, "Total income: $%.2f%n", totalIncome);
+        System.out.printf(Locale.US, "Total tax collected: $%.2f%n", totalTax);
+        System.out.printf(Locale.US, "Average tax: $%.2f%n", averageTax);
+        System.out.printf(Locale.US, "Overall effective rate: %.3f%%%n",
+                totalTax / totalIncome * 100.0);
+
+        String labels = grouped.keySet().stream()
+                .map(b -> "B" + (b + 1))
+                .collect(Collectors.joining(" > "));
+        System.out.println("Brackets represented: " + labels);
+    }
+
+    static double taxFor(double income) {
+        double remaining = income;
+        double tax = 0.0;
+        for (int i = 0; i < LOWER_BOUNDS.length; i++) {
+            if (remaining <= 0.0) {
+                break;
+            }
+            double upper = (i + 1 < LOWER_BOUNDS.length)
+                    ? LOWER_BOUNDS[i + 1]
+                    : Double.MAX_VALUE;
+            double slice = Math.min(remaining, upper - LOWER_BOUNDS[i]);
+            tax += slice * RATES[i];
+            remaining -= slice;
+        }
+        return tax;
+    }
+
+    static int bracketIndex(double income) {
+        int index = 0;
+        for (int i = 0; i < LOWER_BOUNDS.length; i++) {
+            if (income >= LOWER_BOUNDS[i]) {
+                index = i;
+            }
+        }
+        return index;
+    }
+}

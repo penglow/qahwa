@@ -1,0 +1,337 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+public class Main {
+    static class Counters {
+        long comparisons;
+        long swaps;
+        long moves;
+    }
+
+    interface SortingAlgorithm {
+        String name();
+
+        void sort(int[] data, Counters counters);
+    }
+
+    static void swap(int[] a, int i, int j, Counters c) {
+        int t = a[i];
+        a[i] = a[j];
+        a[j] = t;
+        c.swaps++;
+        c.moves += 2;
+    }
+
+    static void bubbleSort(int[] a, Counters c) {
+        int n = a.length;
+        for (int pass = 0; pass < n - 1; pass++) {
+            boolean swapped = false;
+            for (int i = 0; i < n - 1 - pass; i++) {
+                c.comparisons++;
+                if (a[i] > a[i + 1]) {
+                    swap(a, i, i + 1, c);
+                    swapped = true;
+                }
+            }
+            if (!swapped) {
+                break;
+            }
+        }
+    }
+
+    static void insertionSort(int[] a, Counters c) {
+        for (int i = 1; i < a.length; i++) {
+            int key = a[i];
+            int j = i - 1;
+            while (j >= 0) {
+                c.comparisons++;
+                if (a[j] <= key) {
+                    break;
+                }
+                a[j + 1] = a[j];
+                c.moves++;
+                j--;
+            }
+            a[j + 1] = key;
+            c.moves++;
+        }
+    }
+
+    static void selectionSort(int[] a, Counters c) {
+        for (int i = 0; i < a.length - 1; i++) {
+            int min = i;
+            for (int j = i + 1; j < a.length; j++) {
+                c.comparisons++;
+                if (a[j] < a[min]) {
+                    min = j;
+                }
+            }
+            if (min != i) {
+                swap(a, i, min, c);
+            }
+        }
+    }
+
+    static void mergeSort(int[] a, Counters c) {
+        if (a.length < 2) {
+            return;
+        }
+        int[] buffer = new int[a.length];
+        mergeSort(a, buffer, 0, a.length - 1, c);
+    }
+
+    private static void mergeSort(int[] a, int[] buf, int lo, int hi, Counters c) {
+        if (lo >= hi) {
+            return;
+        }
+        int mid = lo + (hi - lo) / 2;
+        mergeSort(a, buf, lo, mid, c);
+        mergeSort(a, buf, mid + 1, hi, c);
+        int i = lo;
+        int j = mid + 1;
+        int k = lo;
+        while (i <= mid && j <= hi) {
+            c.comparisons++;
+            if (a[i] <= a[j]) {
+                buf[k++] = a[i++];
+            } else {
+                buf[k++] = a[j++];
+            }
+            c.moves++;
+        }
+        while (i <= mid) {
+            buf[k++] = a[i++];
+            c.moves++;
+        }
+        while (j <= hi) {
+            buf[k++] = a[j++];
+            c.moves++;
+        }
+        for (int t = lo; t <= hi; t++) {
+            a[t] = buf[t];
+        }
+    }
+
+    static void quickSort(int[] a, Counters c) {
+        quickSort(a, 0, a.length - 1, c);
+    }
+
+    private static void quickSort(int[] a, int lo, int hi, Counters c) {
+        if (lo >= hi) {
+            return;
+        }
+        int mid = lo + (hi - lo) / 2;
+        int pivot = medianOfThree(a, lo, mid, hi, c);
+        int i = lo;
+        int j = hi;
+        while (i <= j) {
+            while (a[i] < pivot) {
+                c.comparisons++;
+                i++;
+            }
+            c.comparisons++;
+            while (a[j] > pivot) {
+                c.comparisons++;
+                j--;
+            }
+            c.comparisons++;
+            if (i <= j) {
+                if (i != j) {
+                    swap(a, i, j, c);
+                }
+                i++;
+                j--;
+            }
+        }
+        if (lo < j) {
+            quickSort(a, lo, j, c);
+        }
+        if (i < hi) {
+            quickSort(a, i, hi, c);
+        }
+    }
+
+    private static int medianOfThree(int[] a, int i, int j, int k, Counters c) {
+        c.comparisons += 3;
+        if (a[i] > a[j]) {
+            if (a[j] > a[k]) {
+                return a[j];
+            }
+            return a[i] > a[k] ? a[k] : a[i];
+        } else {
+            if (a[i] > a[k]) {
+                return a[i];
+            }
+            return a[j] > a[k] ? a[k] : a[j];
+        }
+    }
+
+    static final SortingAlgorithm[] ALGORITHMS = {
+        new SortingAlgorithm() {
+            @Override
+            public String name() {
+                return "bubble";
+            }
+
+            @Override
+            public void sort(int[] data, Counters c) {
+                bubbleSort(data, c);
+            }
+        },
+        new SortingAlgorithm() {
+            @Override
+            public String name() {
+                return "insertion";
+            }
+
+            @Override
+            public void sort(int[] data, Counters c) {
+                insertionSort(data, c);
+            }
+        },
+        new SortingAlgorithm() {
+            @Override
+            public String name() {
+                return "selection";
+            }
+
+            @Override
+            public void sort(int[] data, Counters c) {
+                selectionSort(data, c);
+            }
+        },
+        new SortingAlgorithm() {
+            @Override
+            public String name() {
+                return "merge";
+            }
+
+            @Override
+            public void sort(int[] data, Counters c) {
+                mergeSort(data, c);
+            }
+        },
+        new SortingAlgorithm() {
+            @Override
+            public String name() {
+                return "quick";
+            }
+
+            @Override
+            public void sort(int[] data, Counters c) {
+                quickSort(data, c);
+            }
+        }
+    };
+
+    static int[] makeData(String shape, int n, long seed) {
+        int[] data = new int[n];
+        if (shape.equals("sorted")) {
+            for (int i = 0; i < n; i++) {
+                data[i] = i * 3;
+            }
+        } else if (shape.equals("reversed")) {
+            for (int i = 0; i < n; i++) {
+                data[i] = (n - i) * 3;
+            }
+        } else {
+            Random rnd = new Random(seed);
+            for (int i = 0; i < n; i++) {
+                data[i] = rnd.nextInt(1000);
+            }
+        }
+        return data;
+    }
+
+    static class Row {
+        final String algorithm;
+        final String shape;
+        final int size;
+        final long comparisons;
+        final long swaps;
+        final long moves;
+
+        Row(String algorithm, String shape, int size, long comparisons, long swaps, long moves) {
+            this.algorithm = algorithm;
+            this.shape = shape;
+            this.size = size;
+            this.comparisons = comparisons;
+            this.swaps = swaps;
+            this.moves = moves;
+        }
+    }
+
+    public static void main(String[] args) {
+        String[] shapes = {"random", "sorted", "reversed"};
+        int[] sizes = {16, 64, 256};
+        List<Row> rows = new ArrayList<>();
+        boolean allSorted = true;
+        int seed = 20240;
+        for (SortingAlgorithm algo : ALGORITHMS) {
+            for (String shape : shapes) {
+                for (int n : sizes) {
+                    seed += 7;
+                    int[] original = makeData(shape, n, seed);
+                    int[] expected = original.clone();
+                    Arrays.sort(expected);
+                    int[] work = original.clone();
+                    Counters counters = new Counters();
+                    algo.sort(work, counters);
+                    if (!Arrays.equals(work, expected)) {
+                        allSorted = false;
+                        System.out.println("FAILED: " + algo.name() + " on " + shape + " " + n);
+                    }
+                    rows.add(new Row(algo.name(), shape, n, counters.comparisons, counters.swaps, counters.moves));
+                }
+            }
+        }
+        System.out.println("all outputs sorted: " + allSorted);
+        System.out.println();
+        System.out.printf("%-10s %-9s %5s %12s %8s %10s%n", "algorithm", "shape", "n", "comparisons", "swaps", "moves");
+        for (Row r : rows) {
+            System.out.printf("%-10s %-9s %5d %12d %8d %10d%n",
+                    r.algorithm, r.shape, r.size, r.comparisons, r.swaps, r.moves);
+        }
+        System.out.println();
+        Map<String, Long> totalComparisons = rows.stream()
+                .collect(Collectors.groupingBy(r -> r.algorithm, TreeMap::new,
+                        Collectors.summingLong(r -> r.comparisons)));
+        Map<String, Double> avgMoves = rows.stream()
+                .collect(Collectors.groupingBy(r -> r.algorithm, TreeMap::new,
+                        Collectors.averagingLong(r -> r.moves)));
+        System.out.println("total comparisons per algorithm:");
+        totalComparisons.forEach((name, total) ->
+                System.out.printf("  %-10s %10d  avg moves %.1f%n", name, total, avgMoves.get(name)));
+        System.out.println();
+        String summary = rows.stream()
+                .filter(r -> r.shape.equals("random") && r.size == 256)
+                .map(r -> r.algorithm + "=" + r.comparisons)
+                .collect(Collectors.joining(", "));
+        System.out.println("comparisons on random 256: " + summary);
+        long sortedBest = rows.stream()
+                .filter(r -> r.shape.equals("sorted"))
+                .mapToLong(r -> r.comparisons)
+                .min()
+                .orElse(0);
+        System.out.println("fewest comparisons on sorted input: " + sortedBest);
+
+        String[] words = {"peach", "fig", "banana", "kiwi", "apple", "date", "plum"};
+        List<String> byLength = Arrays.stream(words)
+                .sorted(Comparator.comparingInt(String::length).thenComparing(Comparator.naturalOrder()))
+                .collect(Collectors.toList());
+        System.out.println("words by length then name: " + byLength);
+        List<String> upper = Arrays.stream(words)
+                .map(String::toUpperCase)
+                .sorted(Comparator.reverseOrder())
+                .collect(Collectors.toList());
+        System.out.println("uppercase descending: " + upper);
+    }
+}

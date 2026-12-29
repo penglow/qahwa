@@ -1,0 +1,35 @@
+javac: ok
+exit: 0
+stdout: 1116 bytes
+=== The Beacon Tower ===
+Weeds push through the flagstones of a quiet courtyard. A narrow door leads north into a stone hall.
+Type 'help' for commands.
+[courtyard]
+Weeds push through the flagstones of a quiet courtyard. A narrow door leads north into a stone hall.
+Exits: north
+
+[hall]
+The hall smells of old wood. A stairway climbs north, and an open arch leads east to a library.
+Commands: look, go <direction>, take <item>, inventory, help, quit
+
+[library]
+Dusty shelves line the walls. The way back to the hall is west.
+You notice: key
+[library]
+Dusty shelves line the walls. The way back to the hall is west.
+You notice: key
+Exits: west
+Taken: key
+You carry: key
+
+[hall]
+The hall smells of old wood. A stairway climbs north, and an open arch leads east to a library.
+
+[gallery]
+At the top of the stairs stands an iron door with a heavy lock. The stairs go back down to the south.
+The brass key turns smoothly. The iron door swings open.
+
+[tower]
+You step into the beacon room. A wide glass lantern waits above the rooftops, ready for the evening signal.
+*** You have reached the beacon. Adventure complete! ***
+stderr: 0 bytes

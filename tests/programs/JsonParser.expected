@@ -1,0 +1,42 @@
+javac: ok
+exit: 1
+stdout: 287 bytes
+Input length: 48
+Tokens (19):
+  0: {({)
+  1: STRING(name)
+  2: :(:)
+  3: STRING(qahwa)
+  4: ,(,)
+  5: STRING(sizes)
+  6: :(:)
+  7: [([)
+  8: NUMBER(3)
+  9: ,(,)
+  10: NUMBER(12x)
+  11: ,(,)
+  12: NUMBER(7)
+  13: ](])
+  14: ,(,)
+  15: STRING(open)
+  16: :(:)
+  17: WORD(true)
+  18: }(})
+
+stderr: 770 bytes
+Exception in thread "main" Main$JsonFormatException: Invalid number literal '12x'
+	at Main$Parser.parseNumber(Main.java:202)
+	at Main$Parser.parseValue(Main.java:141)
+	at Main$Parser.parseArray(Main.java:183)
+	at Main$Parser.parseValue(Main.java:134)
+	at Main$Parser.parseObject(Main.java:160)
+	at Main$Parser.parseValue(Main.java:131)
+	at Main$Parser.parseDocument(Main.java:121)
+	at Main.run(Main.java:257)
+	at Main.main(Main.java:241)
+Caused by: java.lang.NumberFormatException: For input string: "12x"
+	at java.base/java.lang.NumberFormatException.forInputString(NumberFormatException.java:67)
+	at java.base/java.lang.Integer.parseInt(Integer.java:565)
+	at java.base/java.lang.Integer.valueOf(Integer.java:912)
+	at Main$Parser.parseNumber(Main.java:200)
+	... 8 more

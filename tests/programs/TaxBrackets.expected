@@ -1,0 +1,29 @@
+javac: ok
+exit: 0
+stdout: 1367 bytes
+Marginal tax by income:
+  $  8500.00 -> tax $    850.00 (10.00% effective, bracket 1)
+  $ 23400.00 -> tax $   2576.00 (11.01% effective, bracket 2)
+  $ 47500.00 -> tax $   5503.00 (11.59% effective, bracket 3)
+  $ 62000.00 -> tax $   8693.00 (14.02% effective, bracket 3)
+  $ 98750.00 -> tax $  16778.00 (16.99% effective, bracket 3)
+  $125000.00 -> tax $  23042.50 (18.43% effective, bracket 4)
+  $185000.00 -> tax $  37442.50 (20.24% effective, bracket 4)
+  $260000.00 -> tax $  61374.75 (23.61% effective, bracket 6)
+  $410000.00 -> tax $ 113874.75 (27.77% effective, bracket 6)
+  $720000.00 -> tax $ 224587.75 (31.19% effective, bracket 7)
+
+Bracket summaries:
+  bracket 1 (10%): 1 filer(s), income avg $8500.00, tax avg $850.00, max tax $850.00
+  bracket 2 (12%): 1 filer(s), income avg $23400.00, tax avg $2576.00, max tax $2576.00
+  bracket 3 (22%): 3 filer(s), income avg $69416.67, tax avg $10324.67, max tax $16778.00
+  bracket 4 (24%): 2 filer(s), income avg $155000.00, tax avg $30242.50, max tax $37442.50
+  bracket 6 (35%): 2 filer(s), income avg $335000.00, tax avg $87624.75, max tax $113874.75
+  bracket 7 (37%): 1 filer(s), income avg $720000.00, tax avg $224587.75, max tax $224587.75
+
+Total income: $1940150.00
+Total tax collected: $494722.25
+Average tax: $49472.23
+Overall effective rate: 25.499%
+Brackets represented: B1 > B2 > B3 > B4 > B6 > B7
+stderr: 0 bytes

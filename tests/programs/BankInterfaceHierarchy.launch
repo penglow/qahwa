@@ -1,0 +1,188 @@
+main: Main
+== Main.java
+// needs enums/records
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+public class Main {
+
+    enum AccountKind { CHECKING, SAVINGS }
+
+    record Entry(String accountId, String action, double amount) {}
+
+    interface Account {
+        String id();
+
+        AccountKind kind();
+
+        void deposit(double amount);
+
+        boolean withdraw(double amount);
+
+        double balance();
+    }
+
+    static abstract class BaseAccount implements Account {
+        private final String id;
+        private final AccountKind kind;
+        private double balance;
+
+        protected BaseAccount(String id, AccountKind kind, double opening) {
+            this.id = id;
+            this.kind = kind;
+            this.balance = opening;
+        }
+
+        @Override
+        public String id() {
+            return id;
+        }
+
+        @Override
+        public AccountKind kind() {
+            return kind;
+        }
+
+        @Override
+        public double balance() {
+            return balance;
+        }
+
+        @Override
+        public void deposit(double amount) {
+            if (amount <= 0.0) {
+                throw new IllegalArgumentException("deposit must be positive");
+            }
+            balance += amount;
+        }
+
+        protected boolean debit(double amount) {
+            if (amount <= 0.0 || amount > balance) {
+                return false;
+            }
+            balance -= amount;
+            return true;
+        }
+
+        protected void credit(double amount) {
+            balance += amount;
+        }
+    }
+
+    static class CheckingAccount extends BaseAccount {
+        private final double overdraftLimit;
+
+        CheckingAccount(String id, double opening, double overdraftLimit) {
+            super(id, AccountKind.CHECKING, opening);
+            this.overdraftLimit = overdraftLimit;
+        }
+
+        @Override
+        public boolean withdraw(double amount) {
+            if (amount <= 0.0 || amount > balance() + overdraftLimit) {
+                return false;
+            }
+            return debit(amount);
+        }
+    }
+
+    static class SavingsAccount extends BaseAccount {
+        private final double annualRate;
+        private int withdrawalsMade;
+
+        SavingsAccount(String id, double opening, double annualRate) {
+            super(id, AccountKind.SAVINGS, opening);
+            this.annualRate = annualRate;
+        }
+
+        @Override
+        public boolean withdraw(double amount) {
+            if (withdrawalsMade >= 2) {
+                return false;
+            }
+            if (!debit(amount)) {
+                return false;
+            }
+            withdrawalsMade++;
+            return true;
+        }
+
+        void applyInterest() {
+            credit(balance() * annualRate);
+        }
+    }
+
+    public static void main(String[] args) {
+        Map<String, Account> accounts = new LinkedHashMap<>();
+        CheckingAccount checking = new CheckingAccount("C-100", 120.0, 100.0);
+        SavingsAccount savingsA = new SavingsAccount("S-200", 500.0, 0.03);
+        SavingsAccount savingsB = new SavingsAccount("S-201", 80.0, 0.04);
+        accounts.put(checking.id(), checking);
+        accounts.put(savingsA.id(), savingsA);
+        accounts.put(savingsB.id(), savingsB);
+
+        List<Entry> entries = List.of(
+                new Entry("C-100", "deposit", 250.0),
+                new Entry("C-100", "withdraw", 400.0),
+                new Entry("S-200", "deposit", 150.0),
+                new Entry("S-200", "withdraw", 60.0),
+                new Entry("S-200", "withdraw", 40.0),
+                new Entry("S-200", "withdraw", 25.0),
+                new Entry("S-201", "deposit", 220.0),
+                new Entry("S-201", "withdraw", 500.0));
+
+        System.out.println("Transactions:");
+        for (Entry entry : entries) {
+            Account account = accounts.get(entry.accountId());
+            boolean accepted;
+            if (entry.action().equals("deposit")) {
+                account.deposit(entry.amount());
+                accepted = true;
+            } else if (entry.action().equals("withdraw")) {
+                accepted = account.withdraw(entry.amount());
+            } else {
+                accepted = false;
+            }
+            System.out.printf(Locale.US, "  %-6s %-9s %8.2f -> %-8s balance %8.2f%n",
+                    entry.accountId(), entry.action(), entry.amount(),
+                    accepted ? "accepted" : "declined", account.balance());
+        }
+
+        System.out.println();
+        savingsA.applyInterest();
+        savingsB.applyInterest();
+        System.out.println("After interest:");
+        for (Account account : accounts.values()) {
+            System.out.printf(Locale.US, "  %-6s %-8s %8.2f%n",
+                    account.id(), account.kind(), account.balance());
+        }
+
+        System.out.println();
+        Map<AccountKind, Double> totalsByKind = accounts.values().stream()
+                .collect(Collectors.groupingBy(
+                        Account::kind, TreeMap::new, Collectors.summingDouble(Account::balance)));
+        System.out.println("Balances by account kind:");
+        totalsByKind.forEach((kind, total) ->
+                System.out.printf(Locale.US, "  %-8s %9.2f%n", kind, total));
+
+        Map<String, Double> netByAccount = entries.stream()
+                .collect(Collectors.groupingBy(
+                        Entry::accountId,
+                        TreeMap::new,
+                        Collectors.summingDouble(e -> e.action().equals("withdraw")
+                                ? -e.amount()
+                                : e.amount())));
+        System.out.println("Net movement from recorded transactions:");
+        netByAccount.forEach((id, net) ->
+                System.out.printf(Locale.US, "  %-6s %9.2f%n", id, net));
+
+        String summary = accounts.values().stream()
+                .map(a -> a.id() + ":" + String.format(Locale.US, "%.2f", a.balance()))
+                .collect(Collectors.joining(", "));
+        System.out.println("Summary: " + summary);
+    }
+}

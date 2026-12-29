@@ -1,0 +1,21 @@
+javac: ok
+exit: 0
+stdout: 540 bytes
+history: examples <- api <- docs <- home
+back: examples
+now at: api (size 3)
+stack sorted ascending (top first): 2, 4, 5, 7, 9
+sum of stack elements: 27
+queue: print | scan | email | copy
+serving: print, next up: scan
+remaining: scan, email, copy
+processed 14 queue items
+a(b[c]{d})         balanced? yes
+(a + b) * [c - d]  balanced? yes
+([)]               balanced? no
+((()))             balanced? yes
+x(y[z)             balanced? no
+stack size after sorting : 5
+queue drained            : true
+trace: 0 0 0 0 0 0 1 2 3 4 0 2 4 6 stop@2,4
+stderr: 0 bytes

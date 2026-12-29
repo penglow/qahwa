@@ -1,0 +1,165 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A tiny event calendar that does its own day-number arithmetic instead
+ * of using a date library.
+ */
+public class Main {
+
+    static class CalDate {
+        final int year;
+        final int month;
+        final int day;
+
+        CalDate(int year, int month, int day) {
+            this.year = year;
+            this.month = month;
+            this.day = day;
+        }
+
+        @Override
+        public String toString() {
+            return String.format("%04d-%02d-%02d", year, month, day);
+        }
+    }
+
+    interface Schedulable {
+        String name();
+
+        CalDate nextAfter(CalDate from);
+    }
+
+    static class Event implements Schedulable {
+        private final String name;
+        private final CalDate date;
+        private final int repeatDays;
+
+        Event(String name, CalDate date, int repeatDays) {
+            this.name = name;
+            this.date = date;
+            this.repeatDays = repeatDays;
+        }
+
+        @Override
+        public String name() {
+            return name;
+        }
+
+        CalDate date() {
+            return date;
+        }
+
+        int repeatDays() {
+            return repeatDays;
+        }
+
+        String describe() {
+            String rule = repeatDays > 0 ? "every " + repeatDays + " day(s)" : "one-off";
+            return name + " on " + date + " (" + rule + ")";
+        }
+    }
+
+    public static void main(String[] args) {
+        List<Event> events = new ArrayList<>();
+        events.add(new Event("Harbor clean-up", new CalDate(2026, 3, 14), 14));
+        events.add(new Event("Book club", new CalDate(2026, 12, 28), 30));
+        events.add(new Event("Leap day walk", new CalDate(2028, 2, 28), 1));
+        events.add(new Event("Budget review", new CalDate(2026, 1, 31), 0));
+
+        CalDate today = new CalDate(2026, 12, 29);
+        System.out.println("Today is " + today + " (day number " + toDayNumber(today) + ")");
+
+        System.out.println();
+        System.out.println("Events:");
+        for (Event event : events) {
+            int offset = daysBetween(today, event.date());
+            System.out.println("  " + event.describe() + " -> " + offset + " day(s) from today");
+        }
+
+        System.out.println();
+        System.out.println("Date arithmetic samples:");
+        CalDate[] starts = {
+            new CalDate(2026, 2, 26),
+            new CalDate(2026, 12, 30),
+            new CalDate(2027, 1, 1)
+        };
+        int[] shifts = {3, 5, -1};
+        for (int i = 0; i < starts.length; i++) {
+            CalDate shifted = addDays(starts[i], shifts[i]);
+            System.out.println("  " + starts[i] + " + " + shifts[i] + " day(s) = " + shifted);
+        }
+
+        System.out.println();
+        int[] lengths = {2024, 2025, 2026, 2028};
+        for (int year : lengths) {
+            System.out.println("  " + year + " is leap: " + isLeap(year)
+                    + ", days in year: " + (isLeap(year) ? 366 : 365));
+        }
+
+        Event first = events.get(0);
+        System.out.println();
+        System.out.println("First event: " + first.name() + " repeats every "
+                + first.repeatDays() + " day(s), starting " + first.date());
+    }
+
+    static boolean isLeap(int year) {
+        return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+    }
+
+    static int daysInMonth(int year, int month) {
+        if (month == 2) {
+            return isLeap(year) ? 29 : 28;
+        }
+        if (month == 4 || month == 6 || month == 9 || month == 11) {
+            return 30;
+        }
+        return 31;
+    }
+
+    // Days since 0001-01-01, which is day number 0.
+    static long toDayNumber(CalDate date) {
+        long days = 0;
+        for (int y = 1; y < date.year; y++) {
+            days += isLeap(y) ? 366 : 365;
+        }
+        for (int m = 1; m < date.month; m++) {
+            days += daysInMonth(date.year, m);
+        }
+        days += date.day - 1;
+        return days;
+    }
+
+    static CalDate fromDayNumber(long dayNumber) {
+        int year = 1;
+        while (true) {
+            int yearLength = isLeap(year) ? 366 : 365;
+            if (dayNumber < yearLength) {
+                break;
+            }
+            dayNumber -= yearLength;
+            year++;
+        }
+        int month = 1;
+        while (true) {
+            int monthLength = daysInMonth(year, month);
+            if (dayNumber < monthLength) {
+                break;
+            }
+            dayNumber -= monthLength;
+            month++;
+        }
+        return new CalDate(year, month, (int) dayNumber + 1);
+    }
+
+    static CalDate addDays(CalDate date, int days) {
+        return fromDayNumber(toDayNumber(date) + days);
+    }
+
+    static int daysBetween(CalDate from, CalDate to) {
+        long diff = toDayNumber(to) - toDayNumber(from);
+        return (int) diff;
+    }
+}

@@ -1,0 +1,26 @@
+javac: ok
+exit: 0
+stdout: 508 bytes
+Timetable entries: 10
+
+Routes:
+  12B: 4 services, 07:30 to 18:45
+  7A: 5 services, 06:10 to 09:05
+  C4: 1 services, 11:50 to 11:50
+
+Next departures:
+  7A on WEEKDAY after 07:50
+    08:00 -> arrives 08:40
+    09:20 -> arrives 09:56
+  12B on WEEKDAY after 08:30
+    18:45 -> arrives 19:13
+  7A on WEEKEND after 08:00
+    09:05 -> arrives 09:49
+  C4 on WEEKEND after 12:00
+    no more buses today
+  12B on WEEKDAY after 19:00
+    no more buses today
+
+Average ride time: 35.5 minutes
+Weekend routes: 12B, 7A, C4
+stderr: 0 bytes

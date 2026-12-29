@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 453 bytes
+Shapes by area:
+  door       POLYGON area=    1.89 perimeter=   6.00
+  tile       POLYGON area=    4.00 perimeter=   8.00
+  coin       ROUND   area=    4.52 perimeter=   7.54
+  wheel      ROUND   area=   38.48 perimeter=  21.99
+  card       POLYGON area=   45.90 perimeter=  27.80
+Families:
+  ROUND   count=2 avgArea=21.50 totalPerimeter=29.53
+  POLYGON count=3 avgArea=17.26 totalPerimeter=41.80
+Total area: 94.80
+Labels: wheel, door, coin, card, tile
+stderr: 0 bytes

@@ -1,0 +1,129 @@
+main: Main
+== Main.java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.IntSummaryStatistics;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+/**
+ * Summarises a music playlist read from standard input.
+ * Every non-comment line has the form: title|artist|seconds|plays
+ */
+public class Main {
+
+    static class Track {
+        final String title;
+        final String artist;
+        final int seconds;
+        final int plays;
+
+        Track(String title, String artist, int seconds, int plays) {
+            this.title = title;
+            this.artist = artist;
+            this.seconds = seconds;
+            this.plays = plays;
+        }
+    }
+
+    public static void main(String[] args) throws IOException {
+        List<Track> playlist = readPlaylist();
+
+        System.out.println("Tracks loaded: " + playlist.size());
+        System.out.println();
+
+        Map<String, IntSummaryStatistics> byArtist = playlist.stream()
+                .collect(Collectors.groupingBy(
+                        t -> t.artist,
+                        TreeMap::new,
+                        Collectors.summarizingInt(t -> t.seconds)));
+
+        System.out.println("Artist breakdown:");
+        for (Map.Entry<String, IntSummaryStatistics> entry : byArtist.entrySet()) {
+            IntSummaryStatistics stats = entry.getValue();
+            int total = (int) stats.getSum();
+            System.out.printf(Locale.US, "  %-15s %d track(s), %d:%02d total%n",
+                    entry.getKey(), stats.getCount(), total / 60, total % 60);
+        }
+        System.out.println();
+
+        List<Track> longTracks = playlist.stream()
+                .filter(t -> t.seconds >= 240)
+                .sorted(Comparator.comparingInt((Track t) -> t.plays).reversed()
+                        .thenComparing(t -> t.title))
+                .collect(Collectors.toList());
+
+        System.out.println("Long tracks, most played first:");
+        for (Track t : longTracks) {
+            System.out.println("  " + t.title + " - " + t.artist + " (" + t.plays + " plays)");
+        }
+        System.out.println();
+
+        Map<Boolean, List<String>> popular = playlist.stream()
+                .collect(Collectors.partitioningBy(
+                        t -> t.plays >= 500,
+                        Collectors.mapping(t -> t.title, Collectors.toList())));
+        System.out.println("Popular (500+ plays): " + String.join(", ", popular.get(true)));
+        System.out.println("Other: " + String.join(", ", popular.get(false)));
+        System.out.println();
+
+        Optional<Track> mostPlayed = playlist.stream()
+                .collect(Collectors.maxBy(Comparator.comparingInt(t -> t.plays)));
+        mostPlayed.ifPresent(t -> System.out.println("Most played: " + t.title));
+
+        double averageSeconds = playlist.stream()
+                .collect(Collectors.averagingInt(t -> t.seconds));
+        System.out.printf(Locale.US, "Average length: %.1f seconds%n", averageSeconds);
+    }
+
+    static List<Track> readPlaylist() throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        List<Track> result = new ArrayList<>();
+        String line;
+        while ((line = reader.readLine()) != null) {
+            line = line.trim();
+            if (line.isEmpty() || line.startsWith("#")) {
+                continue;
+            }
+            String[] fields = splitFields(line);
+            if (fields.length != 4) {
+                System.out.println("Skipping malformed line: " + line);
+                continue;
+            }
+            result.add(new Track(
+                    fields[0],
+                    fields[1],
+                    Integer.parseInt(fields[2]),
+                    Integer.parseInt(fields[3])));
+        }
+        return result;
+    }
+
+    static String[] splitFields(String line) {
+        List<String> fields = new ArrayList<>();
+        int start = 0;
+        for (int i = 0; i < line.length(); i++) {
+            if (line.charAt(i) == '|') {
+                fields.add(line.substring(start, i).trim());
+                start = i + 1;
+            }
+        }
+        fields.add(line.substring(start).trim());
+        return fields.toArray(new String[0]);
+    }
+}
+== input
+# title|artist|seconds|plays
+Night Drive|Lumen|245|820
+Paper Lanterns|Lumen|198|410
+Static Bloom|Mira Holt|312|1240
+Slow Tide|Mira Holt|275|560
+Copper Rain|The Quiet Fuse|223|300
+Golden Hourglass|The Quiet Fuse|402|980

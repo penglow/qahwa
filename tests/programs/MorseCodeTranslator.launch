@@ -1,0 +1,137 @@
+main: Main
+== Main.java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.Map;
+import java.util.TreeMap;
+
+/**
+ * Translates lines read from standard input to and from Morse code.
+ * Lines beginning with "E " are plain text to encode; "D " are Morse to decode.
+ * In Morse output, letters are separated by one space and words by " / ".
+ */
+public class Main {
+
+    static final Map<Character, String> TO_MORSE = new TreeMap<>();
+    static final Map<String, Character> FROM_MORSE = new TreeMap<>();
+
+    static {
+        add('A', ".-");
+        add('B', "-...");
+        add('C', "-.-.");
+        add('D', "-..");
+        add('E', ".");
+        add('F', "..-.");
+        add('G', "--.");
+        add('H', "....");
+        add('I', "..");
+        add('J', ".---");
+        add('K', "-.-");
+        add('L', ".-..");
+        add('M', "--");
+        add('N', "-.");
+        add('O', "---");
+        add('P', ".--.");
+        add('Q', "--.-");
+        add('R', ".-.");
+        add('S', "...");
+        add('T', "-");
+        add('U', "..-");
+        add('V', "...-");
+        add('W', ".--");
+        add('X', "-..-");
+        add('Y', "-.--");
+        add('Z', "--..");
+        add('0', "-----");
+        add('1', ".----");
+        add('2', "..---");
+        add('3', "...--");
+        add('4', "....-");
+        add('5', ".....");
+        add('6', "-....");
+        add('7', "--...");
+        add('8', "---..");
+        add('9', "----.");
+    }
+
+    static void add(char letter, String code) {
+        TO_MORSE.put(letter, code);
+        FROM_MORSE.put(code, letter);
+    }
+
+    public static void main(String[] args) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        String line;
+        int lineNumber = 0;
+        while ((line = reader.readLine()) != null) {
+            lineNumber++;
+            if (line.trim().isEmpty()) {
+                continue;
+            }
+            char mode = line.charAt(0);
+            String payload = line.length() > 2 ? line.substring(2).trim() : "";
+            System.out.println("Line " + lineNumber + ":");
+            if (mode == 'E') {
+                System.out.println("  " + encode(payload));
+            } else if (mode == 'D') {
+                System.out.println("  " + decode(payload));
+            } else {
+                System.out.println("  unknown mode '" + mode + "'");
+            }
+        }
+        System.out.println("Alphabet size: " + TO_MORSE.size());
+    }
+
+    static String encode(String text) {
+        StringBuilder out = new StringBuilder();
+        String[] words = text.trim().split(" ");
+        for (int w = 0; w < words.length; w++) {
+            if (words[w].isEmpty()) {
+                continue;
+            }
+            if (w > 0) {
+                out.append(" / ");
+            }
+            String word = words[w].toUpperCase();
+            for (int i = 0; i < word.length(); i++) {
+                char ch = word.charAt(i);
+                String code = TO_MORSE.get(ch);
+                if (i > 0) {
+                    out.append(' ');
+                }
+                out.append(code == null ? "?" : code);
+            }
+        }
+        return out.toString();
+    }
+
+    static String decode(String morse) {
+        StringBuilder out = new StringBuilder();
+        String[] words = morse.trim().split("/");
+        for (int w = 0; w < words.length; w++) {
+            if (w > 0) {
+                out.append(' ');
+            }
+            String word = words[w].trim();
+            if (word.isEmpty()) {
+                continue;
+            }
+            String[] codes = word.split(" ");
+            for (String code : codes) {
+                if (code.isEmpty()) {
+                    continue;
+                }
+                Character ch = FROM_MORSE.get(code);
+                out.append(ch == null ? '#' : ch);
+            }
+        }
+        return out.toString();
+    }
+}
+== input
+E SOS HELP
+E HELLO WORLD 2026
+D ... --- ... / .... . .-.. .--.
+D .... . .-.. .-.. --- / .-- --- .-. .-.. -.. / ..--- ----- ..--- -....
+E QAHWA CODE 73

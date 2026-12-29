@@ -1,0 +1,30 @@
+javac: ok
+exit: 0
+stdout: 601 bytes
+KNIGHT b1 -> c3 : legal
+KNIGHT b1 -> b3 : illegal
+ROOK   a1 -> a8 : legal
+ROOK   a1 -> b6 : illegal
+BISHOP c1 -> f4 : legal
+BISHOP c1 -> f5 : illegal
+QUEEN  d4 -> d1 : legal
+QUEEN  d4 -> e6 : illegal
+KING   e1 -> e2 : legal
+KING   e1 -> g1 : illegal
+PAWN   e2 -> e3 : legal
+PAWN   e2 -> e4 : illegal
+PAWN   e2 -> f3 : illegal
+PAWN   e2 -> g4 : illegal
+KNIGHT h8 -> i6 : illegal
+
+Legal moves per piece:
+  KING: 1
+  QUEEN: 1
+  ROOK: 1
+  BISHOP: 1
+  KNIGHT: 1
+  PAWN: 1
+Summary: KING=1, QUEEN=1, ROOK=1, BISHOP=1, KNIGHT=1, PAWN=1
+Destination squares: [a8, c3, d1, e2, e3, f4]
+Moves landing on rank 1: 1
+stderr: 0 bytes

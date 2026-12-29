@@ -1,0 +1,136 @@
+main: Main
+== Main.java
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+public class Main {
+    static final int[] VALUES = {1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1};
+    static final String[] SYMBOLS = {"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"};
+
+    static String toRoman(int n) {
+        if (n <= 0 || n >= 4000) {
+            throw new IllegalArgumentException("out of range: " + n);
+        }
+        StringBuilder sb = new StringBuilder();
+        int remaining = n;
+        for (int i = 0; i < VALUES.length; i++) {
+            while (remaining >= VALUES[i]) {
+                sb.append(SYMBOLS[i]);
+                remaining -= VALUES[i];
+            }
+        }
+        return sb.toString();
+    }
+
+    static int digit(char c) {
+        return switch (c) {
+            case 'I' -> 1;
+            case 'V' -> 5;
+            case 'X' -> 10;
+            case 'L' -> 50;
+            case 'C' -> 100;
+            case 'D' -> 500;
+            case 'M' -> 1000;
+            default -> throw new IllegalArgumentException("unknown symbol: " + c);
+        };
+    }
+
+    static int fromRoman(String text) {
+        String s = text.trim().toUpperCase();
+        if (s.isEmpty()) {
+            throw new IllegalArgumentException("empty numeral");
+        }
+        int total = 0;
+        for (int i = 0; i < s.length(); i++) {
+            int value = digit(s.charAt(i));
+            if (i + 1 < s.length() && value < digit(s.charAt(i + 1))) {
+                total -= value;
+            } else {
+                total += value;
+            }
+        }
+        return total;
+    }
+
+    static boolean valid(String text) {
+        if (text == null || text.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < text.length(); i++) {
+            if ("IVXLCDM".indexOf(text.charAt(i)) < 0) {
+                return false;
+            }
+        }
+        int value = fromRoman(text);
+        return value > 0 && value < 4000 && toRoman(value).equals(text);
+    }
+
+    static void printTable(int from, int to, int perRow) {
+        for (int n = from; n <= to; n++) {
+            System.out.printf("%4d %-15s", n, toRoman(n));
+            if ((n - from + 1) % perRow == 0) {
+                System.out.println();
+            }
+        }
+        if ((to - from + 1) % perRow != 0) {
+            System.out.println();
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println("=== numerals 1..24 ===");
+        printTable(1, 24, 4);
+        System.out.println();
+
+        int[] years = {49, 444, 1969, 2024, 3888, 3999};
+        System.out.printf("%6s %-16s %6s %-6s%n", "number", "roman", "back", "valid");
+        for (int year : years) {
+            String roman = toRoman(year);
+            int back = fromRoman(roman);
+            System.out.printf("%6d %-16s %6d %-6s%n", year, roman, back, valid(roman) ? "yes" : "no");
+        }
+        System.out.println();
+
+        String[] candidates = {"IIII", "IC", "VX", "MMMM", "ABC", "XLII", "CDXLIV", "MCMXCIV"};
+        for (String candidate : candidates) {
+            boolean ok = valid(candidate);
+            String value = ok ? String.valueOf(fromRoman(candidate)) : "-";
+            System.out.printf("%-10s valid=%-5s value=%s%n", candidate, ok, value);
+        }
+        System.out.println();
+
+        long validCount = IntStream.rangeClosed(1, 3999).filter(n -> valid(toRoman(n))).count();
+        System.out.println("canonical numerals generated and re-validated: " + validCount);
+
+        Map<Integer, Long> byLength = IntStream.rangeClosed(1, 3999)
+                .mapToObj(n -> toRoman(n).length())
+                .collect(Collectors.groupingBy(len -> len, TreeMap::new, Collectors.counting()));
+        System.out.println("numeral length distribution: " + byLength);
+
+        String longest = IntStream.rangeClosed(1, 3999)
+                .mapToObj(Main::toRoman)
+                .max((a, b) -> a.length() != b.length() ? Integer.compare(a.length(), b.length()) : a.compareTo(b))
+                .orElse("");
+        System.out.printf("longest numeral: %s (%d chars)%n", longest, longest.length());
+
+        long withNine = IntStream.rangeClosed(1, 3999)
+                .mapToObj(Main::toRoman)
+                .filter(s -> s.contains("IX") || s.contains("IV"))
+                .count();
+        System.out.println("numerals using a subtractive pair: " + withNine);
+
+        String summary = IntStream.of(1, 4, 9, 14, 40, 90, 400, 900, 1000, 2026)
+                .mapToObj(n -> n + "=" + toRoman(n))
+                .collect(Collectors.joining(", "));
+        System.out.println(summary);
+
+        String banner = """
+                +----------------------+
+                | roman numeral helper |
+                +----------------------+
+                """;
+        System.out.print(banner);
+    }
+}

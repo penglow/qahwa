@@ -1,0 +1,24 @@
+javac: ok
+exit: 1
+stdout: 79 bytes
+Scaling 4 ingredients by 2.5x:
+  flour        500.00 g
+  sugar        375.00 g
+stderr: 1178 bytes
+Exception in thread "main" java.lang.NumberFormatException: For input string: "1,5"
+	at java.base/java.lang.NumberFormatException.forInputString(NumberFormatException.java:67)
+	at java.base/java.lang.Integer.parseInt(Integer.java:565)
+	at java.base/java.lang.Integer.parseInt(Integer.java:662)
+	at Main.parseAmount(Main.java:70)
+	at Main.scaleLine(Main.java:65)
+	at Main.lambda$scaleAll$0(Main.java:56)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1716)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:570)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:560)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:153)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:176)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:265)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:632)
+	at Main.scaleAll(Main.java:57)
+	at Main.main(Main.java:50)

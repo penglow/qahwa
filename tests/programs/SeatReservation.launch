@@ -1,0 +1,133 @@
+main: Main
+== Main.java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+
+/**
+ * Handles seat reservation requests of the form "memberId;seat".
+ * Members are looked up in a fixed directory; seats are unique per event.
+ */
+public class Main {
+
+    public static void main(String[] args) throws IOException {
+        run();
+    }
+
+    static void run() throws IOException {
+        Map<String, String> members = new TreeMap<>();
+        members.put("M1", "Amina");
+        members.put("M2", "Bilal");
+        members.put("M3", "Chloe");
+
+        List<Reservation> reservations = new ArrayList<>();
+        Set<String> takenSeats = new TreeSet<>();
+
+        System.out.println("Seat reservation desk open (" + members.size() + " members)");
+
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        String line;
+        while ((line = reader.readLine()) != null) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            accept(trimmed, members, reservations, takenSeats);
+        }
+
+        System.out.println();
+        System.out.println("Total reservations: " + reservations.size());
+        for (Reservation reservation : reservations) {
+            System.out.println("  " + reservation.summary());
+        }
+        System.out.println("Taken seats: " + takenSeats);
+    }
+
+    static void accept(String line, Map<String, String> members,
+                       List<Reservation> reservations, Set<String> takenSeats) {
+        String[] parts = splitOnSemicolon(line);
+        if (parts.length != 2) {
+            System.out.println("Malformed request: " + line);
+            return;
+        }
+        String memberId = parts[0].trim();
+        String seat = parts[1].trim();
+        book(memberId, seat, members, reservations, takenSeats);
+    }
+
+    static void book(String memberId, String seat, Map<String, String> members,
+                     List<Reservation> reservations, Set<String> takenSeats) {
+        String seatKey = seat.toUpperCase();
+        if (takenSeats.contains(seatKey)) {
+            System.out.println("Seat " + seatKey + " is already taken");
+            return;
+        }
+        String memberName = members.get(memberId);
+        Reservation reservation = new Reservation(memberId, memberName, seatKey);
+        reservations.add(reservation);
+        takenSeats.add(reservation.seat());
+        System.out.println("Reserved: " + reservation.summary());
+    }
+
+    static String[] splitOnSemicolon(String line) {
+        List<String> fields = new ArrayList<>();
+        int start = 0;
+        for (int i = 0; i < line.length(); i++) {
+            if (line.charAt(i) == ';') {
+                fields.add(line.substring(start, i));
+                start = i + 1;
+            }
+        }
+        fields.add(line.substring(start));
+        return fields.toArray(new String[0]);
+    }
+}
+== Reservation.java
+public class Reservation {
+    private final String memberId;
+    private final String memberName;
+    private final String seat;
+
+    Reservation(String memberId, String memberName, String seat) {
+        this.memberId = memberId;
+        this.seat = normalizeSeat(seat);
+        this.memberName = normalizeName(memberName);
+    }
+
+    private static String normalizeName(String name) {
+        return name.trim().toUpperCase();
+    }
+
+    private static String normalizeSeat(String seat) {
+        return seat.trim().toUpperCase();
+    }
+
+    public String memberId() {
+        return memberId;
+    }
+
+    public String memberName() {
+        return memberName;
+    }
+
+    public String seat() {
+        return seat;
+    }
+
+    public String summary() {
+        return memberId + " (" + memberName + ") -> seat " + seat;
+    }
+}
+== input
+M1;A1
+M2;A1
+M3;B2
+M9;C3
+M1;D4
+M2;E5

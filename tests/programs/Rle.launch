@@ -1,0 +1,146 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+public class Main {
+    static String encode(String text) {
+        if (text.isEmpty()) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder();
+        int run = 1;
+        for (int i = 1; i < text.length(); i++) {
+            if (text.charAt(i) == text.charAt(i - 1)) {
+                run++;
+            } else {
+                appendRun(out, text.charAt(i - 1), run);
+                run = 1;
+            }
+        }
+        appendRun(out, text.charAt(text.length() - 1), run);
+        return out.toString();
+    }
+
+    static void appendRun(StringBuilder out, char ch, int run) {
+        out.append(ch);
+        if (run > 1) {
+            out.append(run);
+        }
+    }
+
+    static String decode(String text) {
+        StringBuilder out = new StringBuilder();
+        int i = 0;
+        while (i < text.length()) {
+            char ch = text.charAt(i++);
+            int count = 0;
+            while (i < text.length() && text.charAt(i) >= '0' && text.charAt(i) <= '9') {
+                count = count * 10 + (text.charAt(i) - '0');
+                i++;
+            }
+            int repeat = count == 0 ? 1 : count;
+            for (int k = 0; k < repeat; k++) {
+                out.append(ch);
+            }
+        }
+        return out.toString();
+    }
+
+    static String describeRuns(String text) {
+        List<String> parts = new ArrayList<>();
+        if (!text.isEmpty()) {
+            char current = text.charAt(0);
+            int count = 1;
+            for (int i = 1; i < text.length(); i++) {
+                if (text.charAt(i) == current) {
+                    count++;
+                } else {
+                    parts.add(current + " x" + count);
+                    current = text.charAt(i);
+                    count = 1;
+                }
+            }
+            parts.add(current + " x" + count);
+        }
+        return parts.stream().collect(Collectors.joining(" | "));
+    }
+
+    static int longestRun(String text) {
+        int best = 0;
+        int run = 0;
+        char prev = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            run = (i > 0 && c == prev) ? run + 1 : 1;
+            if (run > best) {
+                best = run;
+            }
+            prev = c;
+        }
+        return best;
+    }
+
+    static String shorten(String text) {
+        return text.length() <= 14 ? text : text.substring(0, 11) + "...";
+    }
+
+    public static void main(String[] args) {
+        String[] samples = {
+            "aaabbbcccd",
+            "wwwwwwwwwwwwbbb",
+            "abcdef",
+            "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+            "mississippi",
+            "aaaaaaaaaabbbbbbbbbbcccccccccc"
+        };
+        System.out.println("text -> encoded -> round trip");
+        for (String sample : samples) {
+            String encoded = encode(sample);
+            String decoded = decode(encoded);
+            System.out.printf("%-15s -> %-12s -> %s%n",
+                    shorten(sample), encoded, decoded.equals(sample) ? "ok" : "MISMATCH");
+            System.out.println("   runs: " + describeRuns(sample));
+        }
+        System.out.println();
+        System.out.println("longest run lengths:");
+        for (String sample : samples) {
+            System.out.printf("  %-14s %d%n", shorten(sample), longestRun(sample));
+        }
+
+        Map<Character, Long> frequency = samples[4].chars()
+                .mapToObj(c -> (char) c)
+                .collect(Collectors.groupingBy(c -> c, TreeMap::new, Collectors.counting()));
+        System.out.println("mississippi frequencies: " + frequency);
+
+        String paragraph = """
+                aaaabbbbcc
+                ddddeeeeffff
+                gggghhhhiiii
+                """;
+        String encodedLines = paragraph.lines()
+                .map(Main::encode)
+                .collect(Collectors.joining(" / "));
+        System.out.println("paragraph encoded: " + encodedLines);
+        long totalEncoded = paragraph.lines().mapToLong(line -> encode(line).length()).sum();
+        long totalPlain = paragraph.lines().mapToLong(String::length).sum();
+        System.out.printf("plain %d chars, encoded %d chars (%.1f%%)%n",
+                totalPlain, totalEncoded, 100.0 * totalEncoded / totalPlain);
+
+        String firstLong = "none";
+        outer:
+        for (String sample : samples) {
+            if (longestRun(sample) >= 10) {
+                firstLong = shorten(sample) + " (" + longestRun(sample) + ")";
+                break outer;
+            }
+        }
+        System.out.println("first sample with a run of 10+: " + firstLong);
+        String big = encode("ab".repeat(40));
+        System.out.println("ab repeated 40 times -> " + big + " -> back? "
+                + decode(big).equals("ab".repeat(40)));
+    }
+}

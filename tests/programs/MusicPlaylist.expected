@@ -1,0 +1,22 @@
+javac: ok
+exit: 0
+stdout: 521 bytes
+Tracks loaded: 6
+
+Artist breakdown:
+  Lumen           2 track(s), 7:23 total
+  Mira Holt       2 track(s), 9:47 total
+  The Quiet Fuse  2 track(s), 10:25 total
+
+Long tracks, most played first:
+  Static Bloom - Mira Holt (1240 plays)
+  Golden Hourglass - The Quiet Fuse (980 plays)
+  Night Drive - Lumen (820 plays)
+  Slow Tide - Mira Holt (560 plays)
+
+Popular (500+ plays): Night Drive, Static Bloom, Slow Tide, Golden Hourglass
+Other: Paper Lanterns, Copper Rain
+
+Most played: Static Bloom
+Average length: 275.8 seconds
+stderr: 0 bytes

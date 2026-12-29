@@ -1,0 +1,212 @@
+main: Main
+== Main.java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+public class Main {
+    static int[][] parse(List<String> lines) {
+        List<String> rows = lines.stream()
+                .map(s -> s.replace(" ", "").trim())
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toList());
+        if (rows.size() != 9) {
+            throw new IllegalArgumentException("need 9 rows, got " + rows.size());
+        }
+        int[][] board = new int[9][9];
+        for (int r = 0; r < 9; r++) {
+            String row = rows.get(r);
+            if (row.length() != 9) {
+                throw new IllegalArgumentException("row " + (r + 1) + " has " + row.length() + " cells");
+            }
+            for (int c = 0; c < 9; c++) {
+                char ch = row.charAt(c);
+                if (ch < '0' || ch > '9') {
+                    throw new IllegalArgumentException("bad cell: " + ch);
+                }
+                board[r][c] = ch - '0';
+            }
+        }
+        return board;
+    }
+
+    static boolean rowOk(int[][] b, int r) {
+        int mask = 0;
+        for (int c = 0; c < 9; c++) {
+            int v = b[r][c];
+            if (v == 0) {
+                continue;
+            }
+            int bit = 1 << v;
+            if ((mask & bit) != 0) {
+                return false;
+            }
+            mask |= bit;
+        }
+        return true;
+    }
+
+    static boolean colOk(int[][] b, int c) {
+        int mask = 0;
+        for (int r = 0; r < 9; r++) {
+            int v = b[r][c];
+            if (v == 0) {
+                continue;
+            }
+            int bit = 1 << v;
+            if ((mask & bit) != 0) {
+                return false;
+            }
+            mask |= bit;
+        }
+        return true;
+    }
+
+    static boolean boxOk(int[][] b, int boxRow, int boxCol) {
+        int mask = 0;
+        for (int r = boxRow * 3; r < boxRow * 3 + 3; r++) {
+            for (int c = boxCol * 3; c < boxCol * 3 + 3; c++) {
+                int v = b[r][c];
+                if (v == 0) {
+                    continue;
+                }
+                int bit = 1 << v;
+                if ((mask & bit) != 0) {
+                    return false;
+                }
+                mask |= bit;
+            }
+        }
+        return true;
+    }
+
+    static boolean valid(int[][] b) {
+        for (int i = 0; i < 9; i++) {
+            if (!rowOk(b, i) || !colOk(b, i)) {
+                return false;
+            }
+        }
+        for (int br = 0; br < 3; br++) {
+            for (int bc = 0; bc < 3; bc++) {
+                if (!boxOk(b, br, bc)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    static int[][] copy(int[][] b) {
+        return Arrays.stream(b).map(int[]::clone).toArray(int[][]::new);
+    }
+
+    static void printBoard(int[][] b) {
+        StringBuilder sb = new StringBuilder();
+        for (int r = 0; r < 9; r++) {
+            if (r > 0 && r % 3 == 0) {
+                sb.append("------+-------+------\n");
+            }
+            for (int c = 0; c < 9; c++) {
+                if (c > 0 && c % 3 == 0) {
+                    sb.append("| ");
+                }
+                sb.append(b[r][c] == 0 ? "." : b[r][c]).append(' ');
+            }
+            sb.append('\n');
+        }
+        System.out.print(sb);
+    }
+
+    static String failingRows(int[][] b) {
+        return IntStream.range(0, 9)
+                .filter(r -> !rowOk(b, r))
+                .mapToObj(r -> "R" + (r + 1))
+                .collect(Collectors.joining(", "));
+    }
+
+    static String failingCols(int[][] b) {
+        return IntStream.range(0, 9)
+                .filter(c -> !colOk(b, c))
+                .mapToObj(c -> "C" + (c + 1))
+                .collect(Collectors.joining(", "));
+    }
+
+    static String failingBoxes(int[][] b) {
+        return IntStream.range(0, 9)
+                .filter(i -> !boxOk(b, i / 3, i % 3))
+                .mapToObj(i -> "B" + (i + 1))
+                .collect(Collectors.joining(", "));
+    }
+
+    public static void main(String[] args) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        List<String> lines = new ArrayList<>();
+        String line;
+        while ((line = reader.readLine()) != null) {
+            lines.add(line);
+        }
+        int[][] board = parse(lines);
+        System.out.println("=== puzzle ===");
+        printBoard(board);
+        System.out.println("rows ok  : " + IntStream.range(0, 9)
+                .mapToObj(r -> (r + 1) + (rowOk(board, r) ? ":ok" : ":BAD"))
+                .collect(Collectors.joining(" ")));
+        System.out.println("cols ok  : " + IntStream.range(0, 9)
+                .mapToObj(c -> (c + 1) + (colOk(board, c) ? ":ok" : ":BAD"))
+                .collect(Collectors.joining(" ")));
+        System.out.println("boxes ok : " + IntStream.range(0, 9)
+                .mapToObj(i -> (i + 1) + (boxOk(board, i / 3, i % 3) ? ":ok" : ":BAD"))
+                .collect(Collectors.joining(" ")));
+        System.out.println("valid overall: " + valid(board));
+
+        int clues = (int) Arrays.stream(board).flatMapToInt(Arrays::stream).filter(v -> v != 0).count();
+        System.out.println("clue count: " + clues + ", empty cells: " + (81 - clues));
+        Map<Integer, Long> digitCounts = Arrays.stream(board)
+                .flatMapToInt(Arrays::stream)
+                .filter(v -> v != 0)
+                .boxed()
+                .collect(Collectors.groupingBy(v -> v, TreeMap::new, Collectors.counting()));
+        System.out.println("digit counts: " + digitCounts);
+        int completeRows = (int) IntStream.range(0, 9)
+                .filter(r -> Arrays.stream(board[r]).allMatch(v -> v != 0))
+                .count();
+        System.out.println("rows without blanks: " + completeRows);
+        System.out.printf("clue density: %.1f%%%n", 100.0 * clues / 81);
+
+        int[][] broken = copy(board);
+        broken[0][0] = 3;
+        System.out.println();
+        System.out.println("=== copy with top-left cell set to 3 ===");
+        printBoard(broken);
+        System.out.println("valid overall: " + valid(broken));
+        System.out.println("bad rows : " + failingRows(broken));
+        System.out.println("bad cols : " + failingCols(broken));
+        System.out.println("bad boxes: " + failingBoxes(broken));
+
+        int[][] rotated = copy(board);
+        for (int r = 0; r < 9; r++) {
+            for (int c = 0; c < 9; c++) {
+                rotated[r][c] = board[8 - c][r];
+            }
+        }
+        System.out.println();
+        System.out.println("transposed copy still valid: " + valid(rotated));
+    }
+}
+== input
+000365820
+000840901
+200007000
+690030018
+430280060
+100006003
+000000080
+376000102
+054020037

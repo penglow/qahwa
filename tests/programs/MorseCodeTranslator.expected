@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 246 bytes
+Line 1:
+  ... --- ... / .... . .-.. .--.
+Line 2:
+  .... . .-.. .-.. --- / .-- --- .-. .-.. -.. / ..--- ----- ..--- -....
+Line 3:
+  SOS HELP
+Line 4:
+  HELLO WORLD 2026
+Line 5:
+  --.- .- .... .-- .- / -.-. --- -.. . / --... ...--
+Alphabet size: 36
+stderr: 0 bytes

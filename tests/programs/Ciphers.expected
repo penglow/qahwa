@@ -1,0 +1,37 @@
+javac: ok
+exit: 0
+stdout: 1156 bytes
+read 3 lines
+
+=== Caesar +3 ===
+plain  : the quick brown fox jumps over the lazy dog
+cipher : wkh txlfn eurzq ira mxpsv ryhu wkh odcb grj
+check  : ok, 81.4% of chars changed
+plain  : attack at dawn near the old bridge
+cipher : dwwdfn dw gdzq qhdu wkh rog eulgjh
+check  : ok, 82.4% of chars changed
+plain  : meet me by the river gate at noon
+cipher : phhw ph eb wkh ulyhu jdwh dw qrrq
+check  : ok, 78.8% of chars changed
+
+=== Vigenere, key = lemon ===
+cipher : elq ehtgw pezaz tbi ngacd shse elq znkc pct
+check  : ok
+cipher : lxfopv ef rnhr zsnc xts bwh nfvokq
+check  : ok
+cipher : xiqh zp fk hup vujrc kmhr lx zcby
+check  : ok
+
+=== Atbash (its own inverse) ===
+cipher : gsv jfrxp yildm ulc qfnkh levi gsv ozab wlt
+back   : the quick brown fox jumps over the lazy dog
+
+letter histogram of first line:
+a:1 b:1 c:1 d:1 e:3 f:1 g:1 h:2 i:1 j:1 k:1 l:1 m:1 n:1 o:4 p:1 q:1 r:2 s:1 t:2 u:2 v:1 w:1 x:1 y:1 z:1
+Caesar break on first cipher line (most vowels):
+shift 3 -> the quick brown fox jumps over the lazy dog
+
+=== all shifts of 'ab' ===
+1:bc 2:cd 3:de 4:ef 5:fg 6:gh 7:hi 8:ij 9:jk 10:kl 11:lm 12:mn 13:no
+average share of changed chars under Caesar: 0.808
+stderr: 0 bytes

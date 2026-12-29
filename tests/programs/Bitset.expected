@@ -1,0 +1,19 @@
+javac: ok
+exit: 0
+stdout: 489 bytes
+primes up to 60: [2, 3, 5]
+count          : 3
+word 0 bits    : 0000000000000000000000000000000000000000000000000000000000101100
+first word     : word 0 = 0000000000000000000000000000000000000000000000000000000000101100
+
+a        = [1, 5, 64]  |a| = 3
+b        = [5]  |b| = 1
+a & b    = [5]
+a | b    = {1, 5, 64}
+a \ b    = [1, 64]
+a ^ b    = {1, 64}
+after flip/clear, a = [2, 5, 6, 64]
+check bits 0..8: 0:0 1:0 2:1 3:0 4:0 5:1 6:1 7:0 8:0
+sum of indices in a = 77
+b shifted left by 3 = []
+stderr: 0 bytes

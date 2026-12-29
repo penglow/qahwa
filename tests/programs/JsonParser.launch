@@ -1,0 +1,262 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+/**
+ * A hand-written tokenizer and recursive-descent parser for a small
+ * subset of JSON. Objects, arrays, strings, integers, booleans and null
+ * are recognised; there is no regular expression library involved.
+ */
+public class Main {
+
+    static class JsonFormatException extends RuntimeException {
+        JsonFormatException(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+
+    static class Token {
+        final String kind;
+        final String text;
+
+        Token(String kind, String text) {
+            this.kind = kind;
+            this.text = text;
+        }
+
+        @Override
+        public String toString() {
+            return kind + "(" + text + ")";
+        }
+    }
+
+    static class Tokenizer {
+        private final String source;
+        private int pos;
+
+        Tokenizer(String source) {
+            this.source = source;
+        }
+
+        List<Token> tokenize() {
+            List<Token> tokens = new ArrayList<>();
+            while (pos < source.length()) {
+                char ch = source.charAt(pos);
+                if (ch == ' ' || ch == '\n' || ch == '\t' || ch == '\r') {
+                    pos++;
+                    continue;
+                }
+                if ("{}[]:,".indexOf(ch) >= 0) {
+                    tokens.add(new Token(String.valueOf(ch), String.valueOf(ch)));
+                    pos++;
+                    continue;
+                }
+                if (ch == '"') {
+                    tokens.add(readString());
+                    continue;
+                }
+                if (ch == '-' || (ch >= '0' && ch <= '9')) {
+                    tokens.add(readNumber());
+                    continue;
+                }
+                if (Character.isLetter(ch)) {
+                    tokens.add(readWord());
+                    continue;
+                }
+                throw new JsonFormatException("Unexpected character '" + ch + "' at " + pos, null);
+            }
+            return tokens;
+        }
+
+        private Token readString() {
+            int start = pos;
+            pos++;
+            StringBuilder sb = new StringBuilder();
+            while (pos < source.length() && source.charAt(pos) != '"') {
+                sb.append(source.charAt(pos));
+                pos++;
+            }
+            if (pos >= source.length()) {
+                throw new JsonFormatException("Unterminated string at " + start, null);
+            }
+            pos++;
+            return new Token("STRING", sb.toString());
+        }
+
+        private Token readNumber() {
+            int start = pos;
+            if (source.charAt(pos) == '-') {
+                pos++;
+            }
+            while (pos < source.length()) {
+                char ch = source.charAt(pos);
+                if ((ch >= '0' && ch <= '9') || ch == '.' || Character.isLetter(ch)) {
+                    pos++;
+                } else {
+                    break;
+                }
+            }
+            return new Token("NUMBER", source.substring(start, pos));
+        }
+
+        private Token readWord() {
+            int start = pos;
+            while (pos < source.length() && Character.isLetter(source.charAt(pos))) {
+                pos++;
+            }
+            return new Token("WORD", source.substring(start, pos));
+        }
+    }
+
+    static class Parser {
+        private final List<Token> tokens;
+        private int index;
+
+        Parser(List<Token> tokens) {
+            this.tokens = tokens;
+        }
+
+        Object parseDocument() {
+            Object value = parseValue();
+            if (index < tokens.size()) {
+                throw new JsonFormatException("Trailing token " + tokens.get(index), null);
+            }
+            return value;
+        }
+
+        Object parseValue() {
+            Token token = peek();
+            if (token.kind.equals("{")) {
+                return parseObject();
+            }
+            if (token.kind.equals("[")) {
+                return parseArray();
+            }
+            if (token.kind.equals("STRING")) {
+                index++;
+                return token.text;
+            }
+            if (token.kind.equals("NUMBER")) {
+                return parseNumber();
+            }
+            if (token.kind.equals("WORD")) {
+                index++;
+                return parseWord(token.text);
+            }
+            throw new JsonFormatException("Unexpected token " + token + " in value position", null);
+        }
+
+        Map<String, Object> parseObject() {
+            expect("{");
+            Map<String, Object> map = new TreeMap<>();
+            if (peek().kind.equals("}")) {
+                index++;
+                return map;
+            }
+            while (true) {
+                Token keyToken = expectKind("STRING");
+                expect(":");
+                Object value = parseValue();
+                map.put(keyToken.text, value);
+                Token next = peek();
+                if (next.kind.equals(",")) {
+                    index++;
+                    continue;
+                }
+                if (next.kind.equals("}")) {
+                    index++;
+                    return map;
+                }
+                throw new JsonFormatException("Expected , or } but found " + next, null);
+            }
+        }
+
+        List<Object> parseArray() {
+            expect("[");
+            List<Object> list = new ArrayList<>();
+            if (peek().kind.equals("]")) {
+                index++;
+                return list;
+            }
+            while (true) {
+                list.add(parseValue());
+                Token next = peek();
+                if (next.kind.equals(",")) {
+                    index++;
+                    continue;
+                }
+                if (next.kind.equals("]")) {
+                    index++;
+                    return list;
+                }
+                throw new JsonFormatException("Expected , or ] but found " + next, null);
+            }
+        }
+
+        Object parseNumber() {
+            Token token = tokens.get(index++);
+            try {
+                return Integer.valueOf(token.text);
+            } catch (NumberFormatException e) {
+                throw new JsonFormatException("Invalid number literal '" + token.text + "'", e);
+            }
+        }
+
+        Object parseWord(String word) {
+            if (word.equals("true")) {
+                return Boolean.TRUE;
+            }
+            if (word.equals("false")) {
+                return Boolean.FALSE;
+            }
+            if (word.equals("null")) {
+                return null;
+            }
+            throw new JsonFormatException("Unknown literal '" + word + "'", null);
+        }
+
+        Token peek() {
+            if (index >= tokens.size()) {
+                throw new JsonFormatException("Unexpected end of input", null);
+            }
+            return tokens.get(index);
+        }
+
+        void expect(String kind) {
+            expectKind(kind);
+        }
+
+        Token expectKind(String kind) {
+            Token token = peek();
+            if (!token.kind.equals(kind)) {
+                throw new JsonFormatException("Expected " + kind + " but found " + token, null);
+            }
+            index++;
+            return token;
+        }
+    }
+
+    public static void main(String[] args) {
+        run();
+    }
+
+    static void run() {
+        String document = "{\"name\":\"qahwa\",\"sizes\":[3, 12x, 7],\"open\":true}";
+        Tokenizer tokenizer = new Tokenizer(document);
+        List<Token> tokens = tokenizer.tokenize();
+
+        System.out.println("Input length: " + document.length());
+        System.out.println("Tokens (" + tokens.size() + "):");
+        for (int i = 0; i < tokens.size(); i++) {
+            System.out.println("  " + i + ": " + tokens.get(i));
+        }
+        System.out.println();
+
+        Parser parser = new Parser(tokens);
+        Object parsed = parser.parseDocument();
+        System.out.println("Parsed: " + parsed);
+    }
+}

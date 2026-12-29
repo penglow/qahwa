@@ -1,0 +1,106 @@
+main: Main
+== Main.java
+// needs enums/records
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+public class Main {
+
+    enum DayType {
+        WEEKDAY, WEEKEND;
+
+        boolean runsToday(DayType actual) {
+            return this == actual;
+        }
+    }
+
+    record Departure(String route, int departMinutes, int durationMinutes, DayType day) {
+        int arrivalMinutes() {
+            return departMinutes + durationMinutes;
+        }
+    }
+
+    record Query(String route, DayType day, int nowMinutes) {}
+
+    public static void main(String[] args) {
+        List<Departure> timetable = List.of(
+                new Departure("7A", 6 * 60 + 10, 35, DayType.WEEKDAY),
+                new Departure("7A", 7 * 60 + 5, 38, DayType.WEEKDAY),
+                new Departure("7A", 8 * 60, 40, DayType.WEEKDAY),
+                new Departure("7A", 9 * 60 + 20, 36, DayType.WEEKDAY),
+                new Departure("7A", 9 * 60 + 5, 44, DayType.WEEKEND),
+                new Departure("12B", 7 * 60 + 30, 25, DayType.WEEKDAY),
+                new Departure("12B", 8 * 60 + 15, 27, DayType.WEEKDAY),
+                new Departure("12B", 10 * 60 + 10, 30, DayType.WEEKEND),
+                new Departure("12B", 18 * 60 + 45, 28, DayType.WEEKDAY),
+                new Departure("C4", 11 * 60 + 50, 52, DayType.WEEKEND));
+
+        System.out.println("Timetable entries: " + timetable.size());
+
+        Map<String, List<Departure>> byRoute = timetable.stream()
+                .collect(Collectors.groupingBy(
+                        Departure::route, TreeMap::new, Collectors.toList()));
+
+        System.out.println();
+        System.out.println("Routes:");
+        for (Map.Entry<String, List<Departure>> entry : byRoute.entrySet()) {
+            List<Departure> list = entry.getValue();
+            String first = formatTime(list.get(0).departMinutes());
+            String last = formatTime(list.get(list.size() - 1).departMinutes());
+            System.out.println("  " + entry.getKey() + ": " + list.size()
+                    + " services, " + first + " to " + last);
+        }
+
+        List<Query> queries = new ArrayList<>();
+        queries.add(new Query("7A", DayType.WEEKDAY, 7 * 60 + 50));
+        queries.add(new Query("12B", DayType.WEEKDAY, 8 * 60 + 30));
+        queries.add(new Query("7A", DayType.WEEKEND, 8 * 60));
+        queries.add(new Query("C4", DayType.WEEKEND, 12 * 60));
+        queries.add(new Query("12B", DayType.WEEKDAY, 19 * 60));
+
+        System.out.println();
+        System.out.println("Next departures:");
+        for (Query query : queries) {
+            System.out.println("  " + query.route() + " on " + query.day()
+                    + " after " + formatTime(query.nowMinutes()));
+            List<Departure> next = timetable.stream()
+                    .filter(d -> d.route().equals(query.route()))
+                    .filter(d -> d.day().runsToday(query.day()))
+                    .filter(d -> d.departMinutes() >= query.nowMinutes())
+                    .sorted(Comparator.comparingInt(Departure::departMinutes))
+                    .limit(3)
+                    .collect(Collectors.toList());
+            if (next.isEmpty()) {
+                System.out.println("    no more buses today");
+            } else {
+                for (Departure d : next) {
+                    System.out.println("    " + formatTime(d.departMinutes())
+                            + " -> arrives " + formatTime(d.arrivalMinutes()));
+                }
+            }
+        }
+
+        double averageRide = timetable.stream()
+                .collect(Collectors.averagingInt(Departure::durationMinutes));
+        System.out.println();
+        System.out.printf(Locale.US, "Average ride time: %.1f minutes%n", averageRide);
+
+        String weekendRoutes = timetable.stream()
+                .filter(d -> d.day() == DayType.WEEKEND)
+                .map(Departure::route)
+                .distinct()
+                .sorted()
+                .collect(Collectors.joining(", "));
+        System.out.println("Weekend routes: " + weekendRoutes);
+    }
+
+    static String formatTime(int minutes) {
+        int normalized = minutes % (24 * 60);
+        return String.format(Locale.US, "%02d:%02d", normalized / 60, normalized % 60);
+    }
+}

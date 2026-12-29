@@ -1,0 +1,204 @@
+main: Main
+== Main.java
+import java.util.Comparator;
+import java.util.IntSummaryStatistics;
+import java.util.List;
+import java.util.Map;
+import java.util.Scanner;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        Tree<Integer> tree = new Tree<>();
+        int accepted = 0;
+        while (in.hasNextInt()) {
+            if (tree.insert(in.nextInt())) {
+                accepted++;
+            }
+        }
+        System.out.println("=== integer tree ===");
+        System.out.println("Accepted " + accepted + " distinct values, size = " + tree.size());
+        List<Integer> ordered = StreamSupport.stream(tree.spliterator(), false)
+                .collect(Collectors.toList());
+        System.out.println("in-order : " + ordered);
+        System.out.println("reverse  : " + tree.descending());
+        System.out.printf("height   : %d%n", tree.height());
+        System.out.println("first    : " + tree.first() + ", last: " + tree.last());
+        IntSummaryStatistics stats = ordered.stream()
+                .mapToInt(Integer::intValue)
+                .summaryStatistics();
+        System.out.printf("sum %d, avg %.3f, min %d, max %d, count %d%n",
+                stats.getSum(), stats.getAverage(), stats.getMin(), stats.getMax(), stats.getCount());
+        Map<String, List<Integer>> parity = ordered.stream()
+                .collect(Collectors.groupingBy(v -> v % 2 == 0 ? "even" : "odd",
+                        TreeMap::new, Collectors.toList()));
+        System.out.println("parity   : " + parity);
+        long evens = ordered.stream().filter(v -> v % 2 == 0).count();
+        System.out.println("even share: " + String.format("%.1f%%", 100.0 * evens / ordered.size()));
+        for (int probe : new int[]{30, 31, 80}) {
+            System.out.println("contains " + probe + "? " + tree.contains(probe));
+        }
+
+        System.out.println();
+        System.out.println("=== string tree ===");
+        Tree<String> words = new Tree<>();
+        for (String w : "mint sage basil thyme rose sage cumin".split(" ")) {
+            words.insert(w);
+        }
+        String joined = StreamSupport.stream(words.spliterator(), false)
+                .collect(Collectors.joining(", "));
+        System.out.println("sorted words: " + joined);
+        String longest = StreamSupport.stream(words.spliterator(), false)
+                .max(Comparator.comparingInt(String::length).thenComparing(Comparator.naturalOrder()))
+                .orElse("none");
+        System.out.println("longest: " + longest + " (" + words.first() + " .. " + words.last() + ")");
+    }
+}
+== Tree.java
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.Iterator;
+import java.util.List;
+import java.util.NoSuchElementException;
+
+public class Tree<T extends Comparable<T>> implements Iterable<T> {
+    private static class Node<E> {
+        E value;
+        Node<E> left;
+        Node<E> right;
+
+        Node(E value) {
+            this.value = value;
+        }
+    }
+
+    private Node<T> root;
+    private int size;
+
+    public boolean insert(T value) {
+        if (contains(value)) {
+            return false;
+        }
+        root = insert(root, value);
+        size++;
+        return true;
+    }
+
+    private Node<T> insert(Node<T> node, T value) {
+        if (node == null) {
+            return new Node<>(value);
+        }
+        int cmp = value.compareTo(node.value);
+        if (cmp < 0) {
+            node.left = insert(node.left, value);
+        } else {
+            node.right = insert(node.right, value);
+        }
+        return node;
+    }
+
+    public boolean contains(T value) {
+        Node<T> current = root;
+        while (current != null) {
+            int cmp = value.compareTo(current.value);
+            if (cmp == 0) {
+                return true;
+            }
+            current = cmp < 0 ? current.left : current.right;
+        }
+        return false;
+    }
+
+    public int size() {
+        return size;
+    }
+
+    public int height() {
+        return height(root);
+    }
+
+    private int height(Node<T> node) {
+        if (node == null) {
+            return 0;
+        }
+        return 1 + Math.max(height(node.left), height(node.right));
+    }
+
+    public T first() {
+        if (root == null) {
+            throw new NoSuchElementException("empty tree");
+        }
+        Node<T> current = root;
+        while (current.left != null) {
+            current = current.left;
+        }
+        return current.value;
+    }
+
+    public T last() {
+        if (root == null) {
+            throw new NoSuchElementException("empty tree");
+        }
+        Node<T> current = root;
+        while (current.right != null) {
+            current = current.right;
+        }
+        return current.value;
+    }
+
+    @Override
+    public Iterator<T> iterator() {
+        return new Iterator<T>() {
+            private final Deque<Node<T>> stack = new ArrayDeque<>();
+
+            {
+                pushLeft(root);
+            }
+
+            private void pushLeft(Node<T> node) {
+                while (node != null) {
+                    stack.push(node);
+                    node = node.left;
+                }
+            }
+
+            @Override
+            public boolean hasNext() {
+                return !stack.isEmpty();
+            }
+
+            @Override
+            public T next() {
+                if (!hasNext()) {
+                    throw new NoSuchElementException();
+                }
+                Node<T> node = stack.pop();
+                pushLeft(node.right);
+                return node.value;
+            }
+        };
+    }
+
+    public List<T> descending() {
+        List<T> out = new ArrayList<>();
+        Deque<Node<T>> stack = new ArrayDeque<>();
+        Node<T> current = root;
+        while (current != null || !stack.isEmpty()) {
+            while (current != null) {
+                stack.push(current);
+                current = current.right;
+            }
+            current = stack.pop();
+            out.add(current.value);
+            current = current.left;
+        }
+        return out;
+    }
+}
+== input
+50 30 70 20 40 60 80
+35 65 10 45 30 50 5 95 85

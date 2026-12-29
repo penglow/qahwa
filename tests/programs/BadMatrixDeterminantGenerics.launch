@@ -1,0 +1,94 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+/**
+ * Computes determinants of small square matrices stored as lists of rows,
+ * using the Laplace expansion along the first row.
+ */
+public class Main {
+
+    public static void main(String[] args) {
+        List<List<Double>> matrix = new ArrayList<>();
+        matrix.add(new ArrayList<>(List.of(2.0, -1.0, 3.0, 1.0)));
+        matrix.add(new ArrayList<>(List.of(0.0, 4.0, -2.0, 5.0)));
+        matrix.add(new ArrayList<>(List.of(1.0, 0.0, 3.0, -1.0)));
+        matrix.add(new ArrayList<>(List.of(0.0, 2.0, 1.0, 4.0)));
+
+        List<Object> rowLabels = new ArrayList<String>();
+        for (int i = 0; i < matrix.size(); i++) {
+            rowLabels.add("r" + i);
+        }
+
+        System.out.println("Row labels: " + rowLabels);
+        System.out.println("Matrix:");
+        for (int i = 0; i < matrix.size(); i++) {
+            System.out.println("  " + rowLabels.get(i) + ": " + matrix.get(i));
+        }
+
+        double det = determinant(matrix);
+        System.out.printf(Locale.US, "Determinant: %.2f%n", det);
+
+        double[] firstColumn = matrix.stream()
+                .mapToDouble(row -> row.get(0))
+                .toArray();
+        System.out.println("First column: " + Arrays.toString(firstColumn));
+
+        double total = matrix.stream()
+                .flatMap(List::stream)
+                .collect(Collectors.summingDouble(Double::doubleValue));
+        System.out.printf(Locale.US, "Sum of all entries: %.2f%n", total);
+
+        List<Double> lastRow = matrix.get(matrix.size() - 1).stream()
+                .map(v -> v * 2.0)
+                .collect(Collectors.toList());
+        System.out.println("Last row doubled: " + lastRow);
+
+        List<List<Double>> threeByThree = new ArrayList<>();
+        threeByThree.add(new ArrayList<>(List.of(6.0, 1.0, 1.0)));
+        threeByThree.add(new ArrayList<>(List.of(4.0, -2.0, 5.0)));
+        threeByThree.add(new ArrayList<>(List.of(2.0, 8.0, 7.0)));
+
+        System.out.printf(Locale.US, "3x3 determinant: %.2f%n", determinant(threeByThree));
+
+        List<List<Double>> twoByTwo = new ArrayList<>();
+        twoByTwo.add(new ArrayList<>(List.of(3.0, 8.0)));
+        twoByTwo.add(new ArrayList<>(List.of(4.0, 6.0)));
+        System.out.printf(Locale.US, "2x2 determinant: %.2f%n", determinant(twoByTwo));
+    }
+
+    static double determinant(List<List<Double>> matrix) {
+        int n = matrix.size();
+        if (n == 0) {
+            return 1.0;
+        }
+        if (n == 1) {
+            return matrix.get(0).get(0);
+        }
+        if (n == 2) {
+            return matrix.get(0).get(0) * matrix.get(1).get(1)
+                    - matrix.get(0).get(1) * matrix.get(1).get(0);
+        }
+
+        double det = 0.0;
+        for (int col = 0; col < n; col++) {
+            final int skip = col;
+            List<List<Double>> minor = new ArrayList<>();
+            for (int row = 1; row < n; row++) {
+                List<Double> minorRow = IntStream.range(0, n)
+                        .filter(c -> c != skip)
+                        .mapToObj(c -> matrix.get(row).get(c))
+                        .collect(Collectors.toList());
+                minor.add(minorRow);
+            }
+            double sign = (col % 2 == 0) ? 1.0 : -1.0;
+            det += sign * matrix.get(0).get(col) * determinant(minor);
+        }
+        return det;
+    }
+}

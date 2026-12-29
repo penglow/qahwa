@@ -1,0 +1,13 @@
+javac: ok
+exit: 1
+stdout: 101 bytes
+Arrivals by hour:
+  hour 0: 5
+Service log:
+  T1 start=0 wait=0 finish=4
+  T2 start=4 wait=3 finish=7
+stderr: 243 bytes
+Exception in thread "main" java.util.ConcurrentModificationException
+	at java.base/java.util.ArrayList$Itr.checkForComodification(ArrayList.java:1096)
+	at java.base/java.util.ArrayList$Itr.next(ArrayList.java:1050)
+	at Main.main(Main.java:47)

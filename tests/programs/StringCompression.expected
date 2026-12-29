@@ -1,0 +1,18 @@
+javac: ok
+exit: 1
+stdout: 420 bytes
+input="aaabbc" compressed="a3b2c1"
+  decoded ok: true
+  runs=3 avgRun=2 saved=0% histogram=[1 runs of 1, 1 runs of 2, 1 runs of 3]
+input="wwwwwwwwwwwwbbb" compressed="w12b3"
+  decoded ok: true
+  runs=2 avgRun=7 saved=67% histogram=[1 runs of 3, 1 runs of 12]
+input="abc" compressed="a1b1c1"
+  decoded ok: true
+  runs=3 avgRun=1 saved=-100% histogram=[3 runs of 1]
+input="<empty>" compressed="<empty>"
+  decoded ok: true
+stderr: 129 bytes
+Exception in thread "main" java.lang.ArithmeticException: / by zero
+	at Main.summarize(Main.java:76)
+	at Main.main(Main.java:14)
