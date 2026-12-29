@@ -5,6 +5,83 @@ Measured on the development Mac (Apple M6) with Node 22.24.0 and `--liftoff-only
 - Compile time and size: `tools/bench tools/speed/speed.mjs`. The input is `tools/speed/Main.java`, 4.8 KB. Cold means the first compilation in a fresh process, without starting Node: the median of 21 processes. Warm is the fastest of 200 later ones.
 - Run time: `RESULT=bench-qahwa ENGINES=teavm,qahwa ROUNDS=5 tools/bench mise x node@22.24.0 java@temurin-25 -- node --liftoff-only experiments/baseline/bench.mjs` and the names of the programs. It needs a copy of Leet70 for TeaVM; see `experiments/baseline/README.md`.
 
+## 2026-12-29, milestone 5: streams, sorted maps, formatting
+
+One reviewer was at work on the machine, which mostly waits. The times agree with those of milestone 3, so the machine counts as quiet.
+
+| Compile time, ms | WebAssembly cold | warm | native cold | warm |
+|---|---:|---:|---:|---:|
+| Load the compiler | 0.63 | | | |
+| Lex and parse, and unpack the library | 2.29 | 0.10 | 0.71 | 0.03 |
+| Check | 4.06 | 1.00 | 0.39 | 0.22 |
+| Link | 1.45 | 0.52 | 0.16 | 0.09 |
+| Emit | 2.22 | 0.64 | 0.22 | 0.13 |
+| **Whole compilation** | **10.2** | **2.33** | **1.48** | **0.48** |
+
+**The first compilation misses its target of 9 ms by 1.2 ms; later ones are inside theirs of 3 ms.** Milestone 4 took 8.97 and 2.56. What is new is unpacking the library: 1.25 ms, once for each instance of the compiler. It grew with the library, from 70 to 120 KB packed. About 6 of the other 9 ms are the engine translating our own code, so making single passes faster hardly helps. A host that compiles an empty class right after loading has nearly all of this behind it when the first real program comes ([embedding.md](embedding.md)).
+
+Size: **593,721 bytes** for the WebAssembly build, 1,130,288 for the native one.
+
+Whole programs of `tests/programs`, of 100 to 340 lines, from source to result: compile time + run time in ms, first time in a new process and third time in the same one (`experiments/baseline/programs.mjs`):
+
+| Program | Qahwa, first | later | TeaVM, first | later | Module: Qahwa | TeaVM |
+|---|---:|---:|---:|---:|---:|---:|
+| Elevators | 14.7 + 1.8 | 6.1 + 0.4 | 722.9 + 2.2 | 159.0 + 0.6, wrong output | 44,111 | 36,502 |
+| Epidemic | 10.1 + 0.8 | 2.2 + 0.5 | 593.5 + 1.6 | 110.4 + 0.4 | 14,937 | 22,492 |
+| Market | 17.5 + 2.1 | 8.2 + 0.4 | 1372.7 + 5.2 | 591.7 + 1.5, wrong output | 84,723 | 260,638 |
+| MazeGeneratorAndSolver | 11.7 + 0.8 | 3.0 + 0.1 | 628.6 + 1.5 | 119.7 + 0.4, wrong output | 24,500 | 26,293 |
+| PolynomialArithmetic | 19.9 + 2.0 | 10.7 + 0.3 | 1398.4 + 4.9 | 630.4 + 1.4, wrong output | 99,901 | 269,711 |
+| RoutePlanner | 22.9 + 2.3 | 13.6 + 0.5 | 1454.9 + 5.9 | 691.0 + 1.5 | 130,289 | 301,242 |
+| Sorting | 22.3 + 3.7 | 12.5 + 1.6 | 1472.8 + 7.3 | 681.8 + 2.8, wrong output | 125,123 | 294,424 |
+| TextPipeline | 25.3 + 3.1 | 15.5 + 0.6 | 1468.9 + 7.2 | 686.8 + 2.0 | 150,402 | 307,709 |
+
+TeaVM's wrong output comes from other numbers of a seeded `Random` and other rounding in `format`.
+
+From source to result Qahwa takes 11 to 28 ms where TeaVM takes 600 to 1,480, and later 3 to 16 where TeaVM takes 110 to 690.
+
+These programs were the slow part when step 12 began: TextPipeline took 38 ms at first and 29 later. A profile showed three causes, all gone now:
+
+- **Too much of the library.** One constant of `Collections` brought `TreeMap` and its views into every program that sorts a list or uses a collector, and the set of a collector's characteristics brought `HashMap`. A static field of the library now gets its first value only if the program uses the field, and the characteristics are bits. A stream collected into a list went from 90 to 27 KB, `Collections.sort` from 45 to 28.
+- **Work that grew with the number of classes times the number of types** in the linker. It now looks only at the types above a class, and at each pair of a call and a class once. Linking takes less than half the time; the modules are the same byte for byte.
+- **Looking up classes that the JDK has and we do not**, for each name again. That was a third of the check.
+
+| Run time, ms, median of 5 | Qahwa | TeaVM | JDK, first call | Module: Qahwa | TeaVM |
+|---|---:|---:|---:|---:|---:|
+| ArrayListSum | 99 | 102 | 24.6 | 18,709 | 23,565 |
+| BinaryTrees | **47** | 83 | 33 | 11,840 | 20,408 |
+| Boxes | 59 | 58 | 44 | 20,293 | 38,523 |
+| Collatz | **110** | 186 | 85 | 727 | 20,142 |
+| CommonSubsequence | **157** | 196 | 26.8 | 13,408 | 21,002 |
+| Digits | 29.7 | 30 | 19.4 | 905 | 20,891 |
+| DispatchMany | **92** | 169 | 39 | 13,311 | 22,216 |
+| DispatchOne | 89 | 91 | 47 | 11,701 | 20,360 |
+| Exceptions | 209 | **95** | 55 | 14,350 | 21,203 |
+| Fib | **73** | 184 | 22.0 | 629 | 19,995 |
+| Formatting | **18.5** | 42 | 42 | 47,369 | 244,515 |
+| IntegerMap | **70** | 84, wrong output | 38 | 35,867 | 26,557 |
+| LinkedLists | **79** | 101 | 37 | 18,675 | 23,909 |
+| LongMix | 59 | 62 | 51 | 11,594 | 20,352 |
+| Mandelbrot | 61 | **57** | 26.7 | 1,042 | 20,214 |
+| MatrixMultiply | **127** | 146 | 22.1 | 12,779 | 21,071 |
+| PrintDoubles | 193 | 107, wrong output | 29.6 | 14,817 | 35,105 |
+| PrintLines | **1.0** | 1.3 | 6.5 | 11,253 | 19,861 |
+| PrintNumbers | **17.6** | 24.7, wrong output | 18.5 | 13,560 | 35,585 |
+| Sieve | 51 | 51 | 23.2 | 11,629 | 20,358 |
+| SortLambda | **48** | 86 | 50 | 32,762 | 29,877 |
+| Statics | **127** | 226 | 54 | 762 | 20,117 |
+| StreamChain | **32** | 73 | 17.7 | 45,826 | 38,494 |
+| StringBuild | **57** | 151 | 25.6 | 13,313 | 21,271 |
+| StringCompare | **49** | 99 | 15.4 | 15,083 | 22,695 |
+| SwitchLoop | 28.3 | 29.5 | 17.3 | 757 | 20,201 |
+| TreeMapOrder | **36** | 49 | 24.9 | 27,416 | 30,079 |
+| WordCount | **44** | 58, wrong output | 36 | 30,855 | 26,723 |
+
+Faster on 18 of 28, level on ArrayListSum, Boxes, Digits, DispatchOne, LongMix, Sieve and SwitchLoop. Where TeaVM is faster:
+
+- **Exceptions, Mandelbrot and PrintDoubles** for the reasons given below. TeaVM prints wrong digits in PrintDoubles.
+
+`LinkedHashMap` needs places in `HashMap` where it can note the order. They cost programs with a plain `HashMap` 3 to 6%: IntegerMap takes 65 ms instead of 62, WordCount 43 instead of 40.5, measured next to the compiler of milestone 4. Leaving out the calls of empty methods gave about 1 ms of it back, too little for the code it takes.
+
 ## 2026-12-28, milestone 4, measured again after the review
 
 Nothing else ran this time, but the machine was still slower than on 2026-12-25: the compiler of milestone 3 took 7.9 ms where it took 7.1 then, and the longer benchmarks take 1.5 to 2 times as long as then, TeaVM's too. So compare the columns, not the dates. These numbers replace the ones in the next section.
