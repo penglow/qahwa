@@ -187,7 +187,11 @@ pub fn initializers(c: &Checker, class: u32, stat: bool) -> Vec<Member> {
     all_initializers(c, class, stat).skip_while(|m| !needs_code(c, *m)).collect()
 }
 /// The static initializers that run as code. A field that is seen before its class starts needs code, too.
+/// In the library those of the fields that the program uses: they do nothing that anybody could notice.
 pub fn static_code(c: &Checker, late: &[bool], class: u32) -> Vec<Member> {
+    if c.classes[class as usize].library {
+        return all_initializers(c, class, true).filter(|m| matches!(m, Member::Field(f) if late[*f as usize])).collect();
+    }
     let early = |m: &Member| !needs_code(c, *m) && !matches!(m, Member::Field(f) if late[*f as usize]);
     all_initializers(c, class, true).skip_while(early).collect()
 }
@@ -364,6 +368,8 @@ pub struct Linker<'c, 'p, 'a> {
     tests: Vec<Ty>,
     /// The types of arrays and values that are put together.
     stores: Vec<(Ty, Ty)>,
+    /// Static fields of the library whose first values were not read yet.
+    fields: Vec<u32>,
     /// The class whose code is read.
     pub class: u32,
     /// The newest call in the program itself.
@@ -398,6 +404,7 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
         calls: Vec::new(),
         tests: Vec::new(),
         stores: Vec::new(),
+        fields: Vec::new(),
         class: NONE,
         at: 0,
     };
@@ -451,13 +458,20 @@ impl Linker<'_, '_, '_> {
     fn run(&mut self) {
         let mut next = 0;
         loop {
-            while let Some(f) = self.l.funcs.get(next).copied() {
+            loop {
+                if let Some(f) = self.fields.pop() {
+                    let v = &self.c.fields[f as usize];
+                    self.class = v.class;
+                    self.scan(v.node - 1);
+                    continue;
+                }
+                let Some(f) = self.l.funcs.get(next).copied() else { break };
                 next += 1;
                 match f {
                     Func::Method(m) => self.body(m),
                     // Its own code, unless that is also needed as a method.
                     Func::Create(m) => self.body(m),
-                    Func::Static(class) => self.members(class, true),
+                    Func::Static(class) if !self.c.classes[class as usize].library => self.members(class, true),
                     _ => {}
                 }
             }
@@ -792,13 +806,16 @@ impl Linker<'_, '_, '_> {
         for c in triggers(self.c, class) {
             before |= self.use_class(c)
         }
-        let code = self.runs(class, before);
         if self.c.classes[class as usize].library {
-            if code {
-                self.l.funcs.push(Func::Static(class))
+            let own: Vec<Member> = all_initializers(self.c, class, false).collect();
+            for m in own {
+                if let Member::Field(f) = m {
+                    self.c.initializer(f)
+                }
             }
             return false;
         }
+        let code = self.runs(class, before);
         if before || code {
             self.l.first[class as usize] = self.l.funcs.len() as u32;
             self.l.funcs.push(Func::First(class));
@@ -807,6 +824,19 @@ impl Linker<'_, '_, '_> {
             }
         }
         before || code
+    }
+    /// A static field of the library gets its first value only if something uses it.
+    fn use_field(&mut self, f: u32, class: u32) {
+        if self.c.classes[class as usize].library && !self.l.late[f as usize] {
+            self.c.initializer(f);
+            if needs_code(self.c, Member::Field(f)) {
+                self.l.late[f as usize] = true;
+                self.fields.push(f);
+                if !self.l.funcs.iter().any(|x| matches!(x, Func::Static(c) if *c == class)) {
+                    self.l.funcs.push(Func::Static(class))
+                }
+            }
+        }
     }
     /// A value of the type `from` is checked to be a `to`.
     pub fn cast(&mut self, from: Ty, to: Ty) {
@@ -874,6 +904,7 @@ impl Linker<'_, '_, '_> {
                         // Reading a constant does not start its class.
                         if v.cst == 0 {
                             self.use_class(class);
+                            self.use_field(s & !FIELD, class)
                         }
                     } else if self.c.kind(n) == FieldGet {
                         self.object(n - 1)
