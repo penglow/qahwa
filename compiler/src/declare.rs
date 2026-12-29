@@ -26,9 +26,12 @@ fn jdk(key: &[u8]) -> Option<&'static [u8]> {
     None
 }
 pub fn jdk_has(key: &[u8], name: &[u8]) -> bool {
+    jdk(key).is_some_and(|l| listed(l, name))
+}
+fn listed(hashes: &[u8], name: &[u8]) -> bool {
     let h = name.iter().fold(0x811C_9DC5u32, |h, b| (h ^ *b as u32).wrapping_mul(0x0100_0193));
     let h = ((h ^ h >> 16) as u16).to_le_bytes();
-    jdk(key).is_some_and(|l| l.chunks_exact(2).any(|x| x == h))
+    hashes.chunks_exact(2).any(|x| x == h)
 }
 
 /// What the name of a type means.
@@ -48,8 +51,8 @@ pub enum Named {
 pub struct Imports {
     pub package: u32,
     single: Vec<Single>,
-    /// Packages, by name.
-    stars: Vec<u32>,
+    /// Packages, by name, and the classes that the JDK has there and we do not.
+    stars: Vec<(u32, Option<&'static [u8]>)>,
     /// Classes whose member classes are imported.
     inside: Vec<u32>,
     /// Static members: the class, and the name or `NONE` for all.
@@ -112,6 +115,9 @@ impl Checker<'_, '_> {
         text.push(b'.');
         text.extend_from_slice(self.p.names.get(name));
         self.p.names.id(&text)
+    }
+    fn others(&self, package: u32) -> Option<&'static [u8]> {
+        jdk(&[b"+", self.p.names.get(package)].concat())
     }
     /// Is there a package of this name, or one whose name starts with it?
     pub fn package_exists(&self, package: u32) -> bool {
@@ -258,10 +264,9 @@ impl Checker<'_, '_> {
             }
         }
         let i = &self.imports[file];
-        for p in &i.stars {
+        for (p, others) in &i.stars {
             found = found.and(self.top_class(*p, name, false));
-            let other = [b"+", self.p.names.get(*p)].concat();
-            if jdk_has(&other, self.p.names.get(name)) {
+            if others.is_some_and(|l| listed(l, self.p.names.get(name))) {
                 found = found.and(Named::Later)
             }
         }
@@ -702,7 +707,8 @@ impl Checker<'_, '_> {
             },
         );
         let lang = self.words.lang;
-        self.imports[file].stars.push(lang);
+        let others = self.others(lang);
+        self.imports[file].stars.push((lang, others));
         let (from, to) = self.open(self.p.units[file]);
         for i in from..to {
             let n = self.kids[i];
@@ -794,7 +800,8 @@ impl Checker<'_, '_> {
         match (k, found) {
             (ImportStar, Named::None) => {
                 if self.package_exists(whole) {
-                    self.imports[file].stars.push(whole)
+                    let others = self.others(whole);
+                    self.imports[file].stars.push((whole, others))
                 } else {
                     self.imports[file].late.push((dot, NONE, NONE));
                 }
@@ -1893,6 +1900,11 @@ impl Checker<'_, '_> {
     pub fn same_signature(&mut self, a: u32, b: u32, site: u32) -> bool {
         let (x, y) = (&self.methods[a as usize], &self.methods[b as usize]);
         if x.name != y.name || x.params.1 - x.params.0 != y.params.1 - y.params.0 {
+            return false;
+        }
+        // A basic type is only the same as itself.
+        let basic = |i: usize| (self.params[x.params.0 + i], self.params[y.params.0 + i]);
+        if (0..x.params.1 - x.params.0).map(basic).any(|(p, q)| p != q && (primitive(p) || primitive(q))) {
             return false;
         }
         let plain = |m: &Method| m.vars.is_empty() && self.classes[m.class as usize].params.is_empty();
