@@ -1,0 +1,26 @@
+javac: ok
+exit: 0
+stdout: 366 bytes
+java.util.ConcurrentModificationException
+0
+0
+0
+java.util.ConcurrentModificationException
+0
+java.util.ConcurrentModificationException
+0
+1
+0
+1
+java.util.ConcurrentModificationException
+0
+java.util.ConcurrentModificationException
+0
+1
+java.util.ConcurrentModificationException
+0
+1
+2
+java.util.ConcurrentModificationException
+java.lang.IndexOutOfBoundsException: action
+stderr: 0 bytes

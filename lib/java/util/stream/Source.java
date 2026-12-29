@@ -146,13 +146,20 @@ abstract class Source {
         }
         boolean one(Sink s) {
             if (at >= to) return false;
-            s.accept(list.get(at++));
+            s.accept(next());
             changed();
             return true;
         }
         void all(Sink s) {
-            while (at < to) s.accept(list.get(at++));
+            while (at < to) s.accept(next());
             changed();
+        }
+        private Object next() {
+            try {
+                return list.get(at++);
+            } catch (IndexOutOfBoundsException e) {
+                throw new ConcurrentModificationException();
+            }
         }
         private void changed() {
             if (known != null && known.modCount != expected) Fail.changed();
