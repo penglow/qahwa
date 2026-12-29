@@ -635,8 +635,15 @@ impl P<'_> {
         let m = self.b.len();
         if ctx != Ctx::Top {
             let t = self.i;
-            let stat = self.k == STATIC && self.peek(1) == LBRACE;
-            if stat {
+            // `javac` does not mind `default` here.
+            let (one, two) = (self.k, self.peek(1));
+            let words = match (one, two) {
+                (STATIC | DEFAULT, LBRACE) => 1,
+                (STATIC, DEFAULT) | (DEFAULT, STATIC) if self.peek(2) == LBRACE => 2,
+                _ => 0,
+            };
+            let stat = words > 0 && (one == STATIC || two == STATIC);
+            for _ in 0..words {
                 self.bump()
             }
             if self.k == LBRACE {
@@ -768,7 +775,7 @@ impl P<'_> {
         if self.k == EXTENDS {
             self.types(Extends, COMMA)
         }
-        if self.k == IMPLEMENTS {
+        if self.k == IMPLEMENTS && kind != Interface {
             self.types(Implements, COMMA)
         }
         if self.word(W_PERMITS) {
