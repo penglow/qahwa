@@ -213,3 +213,4 @@ java/util/Optional.java
 java/util/OptionalInt.java
 java/util/OptionalLong.java
 java/util/OptionalDouble.java
+java/util/PrimitiveIterator.java
