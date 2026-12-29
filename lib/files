@@ -45,6 +45,8 @@ qahwa/Angle.java
 qahwa/Kahan.java
 qahwa/Copy.java
 java/util/Collection.java
+java/util/Spliterator.java
+java/util/Spliterators.java
 java/util/SequencedCollection.java
 java/util/Queue.java
 java/util/Deque.java
@@ -243,6 +245,7 @@ java/util/stream/Steps.java
 java/util/stream/Pull.java
 java/util/stream/Pipe.java
 java/util/stream/Ref.java
+java/util/stream/StreamSupport.java
 java/util/stream/Ints.java
 java/util/stream/Longs.java
 java/util/stream/Doubles.java

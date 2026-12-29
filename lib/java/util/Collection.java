@@ -37,4 +37,13 @@ public interface Collection<E> extends Iterable<E> {
     default Stream<E> parallelStream() {
         return stream().parallel();
     }
+    default Spliterator<E> spliterator() {
+        int bits = Spliterator.SIZED;
+        if (this instanceof Set) bits |= Spliterator.DISTINCT;
+        if (this instanceof SortedSet) bits |= Spliterator.SORTED;
+        if (this instanceof SequencedCollection) bits |= Spliterator.ORDERED;
+        if (!(this instanceof Set) || this instanceof SequencedCollection && !(this instanceof SortedSet))
+            bits |= Spliterator.SUBSIZED;
+        return new Spliterators.Steps<E>(this, null, -1, bits);
+    }
 }

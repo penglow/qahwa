@@ -8,4 +8,7 @@ public interface Iterable<T> {
             action.accept(t); //@75
         }
     }
+    default java.util.Spliterator<T> spliterator() {
+        return java.util.Spliterators.spliteratorUnknownSize(iterator(), 0);
+    }
 }
