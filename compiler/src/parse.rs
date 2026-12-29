@@ -731,7 +731,7 @@ impl P<'_> {
             self.node(kind, t, m);
         } else {
             let t = self.i;
-            self.declarators(0, true, ctx == Ctx::Interface);
+            self.declarators(0, true, ctx == Ctx::Interface, false);
             self.want(SEMI);
             self.node(Field, t, m);
         }
@@ -977,7 +977,7 @@ impl P<'_> {
         }
     }
     /// `infer` is the token of the word `var`, or 0. `constants`: each must have a value.
-    fn declarators(&mut self, infer: usize, field: bool, constants: bool) {
+    fn declarators(&mut self, infer: usize, field: bool, constants: bool, one: bool) {
         let first = self.i;
         loop {
             let m = self.b.len();
@@ -1007,7 +1007,7 @@ impl P<'_> {
                 return self.fail(E::Expected);
             }
             self.node(VarDecl, t, m);
-            if !self.eat(COMMA) {
+            if one || !self.eat(COMMA) {
                 break;
             }
         }
@@ -1169,10 +1169,10 @@ impl P<'_> {
         self.expr();
         self.want(RPAREN);
     }
-    fn local_var(&mut self, m: usize) {
+    fn local_var(&mut self, m: usize, one: bool) {
         let t = self.i;
         let infer = self.local_ty();
-        self.declarators(infer, false, false);
+        self.declarators(infer, false, false, one);
         self.node(LocalVar, t, m);
     }
     fn expr_stmt(&mut self) {
@@ -1352,7 +1352,7 @@ impl P<'_> {
                     self.declaration(m)
                 } else {
                     if self.declares() {
-                        self.local_var(m)
+                        self.local_var(m, false)
                     } else {
                         self.expr_stmt()
                     }
@@ -1366,7 +1366,7 @@ impl P<'_> {
                     self.stop(E::NotStmt, self.t.pos(if self.t.kind(t + 1) == LBRACK && self.peek(2) == RBRACK { t + 1 } else { t }))
                 }
                 if prim && !matches!(next, DOT | COLONCOLON) {
-                    self.local_var(m)
+                    self.local_var(m, false)
                 } else {
                     self.expr_stmt()
                 }
@@ -1383,7 +1383,7 @@ impl P<'_> {
         } else if matches!(self.t.kind(t), ABSTRACT | STRICTFP) {
             self.fail(E::Member)
         } else {
-            self.local_var(m);
+            self.local_var(m, false);
             self.want(SEMI);
         }
     }
@@ -1417,7 +1417,7 @@ impl P<'_> {
                 self.inner();
                 return self.node(ForEach, t, m);
             }
-            self.declarators(infer, false, false);
+            self.declarators(infer, false, false, false);
             self.node(LocalVar, v, d);
         } else if self.k == IDENT && self.peek(1) == COLON {
             return self.fail(E::BadInitializer);
@@ -1465,7 +1465,7 @@ impl P<'_> {
                 let rt = self.i;
                 if self.k == FINAL || self.k == AT || (self.k == IDENT || self.flag(PRIM)) && self.declares() {
                     self.modifiers();
-                    self.local_var(r);
+                    self.local_var(r, true);
                 } else {
                     self.expr();
                     let e = self.b.len().wrapping_sub(1);
