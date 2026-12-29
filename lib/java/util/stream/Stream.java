@@ -62,17 +62,39 @@ public interface Stream<T> extends BaseStream<T, Stream<T>> {
         s.o = (ToIntFunction<Object>) Objects.requireNonNull(mapper);
         return new Ints(this, s, Pipe.SORTED | Pipe.DISTINCT, 0);
     }
+    default LongStream mapToLong(ToLongFunction<? super T> mapper) {
+        Steps.ToLong s = new Steps.ToLong();
+        s.o = (ToLongFunction<Object>) Objects.requireNonNull(mapper);
+        return new Longs(this, s, Pipe.SORTED | Pipe.DISTINCT, 0);
+    }
+    default DoubleStream mapToDouble(ToDoubleFunction<? super T> mapper) {
+        Steps.ToDouble s = new Steps.ToDouble();
+        s.o = (ToDoubleFunction<Object>) Objects.requireNonNull(mapper);
+        return new Doubles(this, s, Pipe.SORTED | Pipe.DISTINCT, 0);
+    }
     default <R> Stream<R> flatMap(Function<? super T, ? extends Stream<? extends R>> mapper) {
         return new Ref<R>(this, new Steps.Flat(mapper), Pipe.KNOWN, 0);
     }
     default IntStream flatMapToInt(Function<? super T, ? extends IntStream> mapper) {
         return new Ints(this, new Steps.Flat(mapper), Pipe.KNOWN, 0);
     }
+    default LongStream flatMapToLong(Function<? super T, ? extends LongStream> mapper) {
+        return new Longs(this, new Steps.Flat(mapper), Pipe.KNOWN, 0);
+    }
+    default DoubleStream flatMapToDouble(Function<? super T, ? extends DoubleStream> mapper) {
+        return new Doubles(this, new Steps.Flat(mapper), Pipe.KNOWN, 0);
+    }
     default <R> Stream<R> mapMulti(BiConsumer<? super T, ? super Consumer<R>> mapper) {
         return new Ref<R>(this, new Steps.Multi(mapper), Pipe.KNOWN, 0);
     }
     default IntStream mapMultiToInt(BiConsumer<? super T, ? super IntConsumer> mapper) {
         return new Ints(this, new Steps.Multi(mapper), Pipe.KNOWN, 0);
+    }
+    default LongStream mapMultiToLong(BiConsumer<? super T, ? super LongConsumer> mapper) {
+        return new Longs(this, new Steps.Multi(mapper), Pipe.KNOWN, 0);
+    }
+    default DoubleStream mapMultiToDouble(BiConsumer<? super T, ? super DoubleConsumer> mapper) {
+        return new Doubles(this, new Steps.Multi(mapper), Pipe.KNOWN, 0);
     }
     default Stream<T> distinct() {
         int flags = ((Pipe<?, ?>) this).flags;

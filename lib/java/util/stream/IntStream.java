@@ -75,6 +75,26 @@ public interface IntStream extends BaseStream<Integer, IntStream> {
         s.i = (IntFunction<Object>) Objects.requireNonNull(mapper);
         return new Ref<U>(this, s, Pipe.SORTED | Pipe.DISTINCT, 0);
     }
+    default LongStream asLongStream() {
+        Steps.ToLong s = new Steps.ToLong();
+        s.i = x -> (long) x;
+        return new Longs(this, s, 0, 0);
+    }
+    default DoubleStream asDoubleStream() {
+        Steps.ToDouble s = new Steps.ToDouble();
+        s.i = x -> (double) x;
+        return new Doubles(this, s, Pipe.DISTINCT, 0);
+    }
+    default LongStream mapToLong(IntToLongFunction mapper) {
+        Steps.ToLong s = new Steps.ToLong();
+        s.i = Objects.requireNonNull(mapper);
+        return new Longs(this, s, Pipe.SORTED | Pipe.DISTINCT, 0);
+    }
+    default DoubleStream mapToDouble(IntToDoubleFunction mapper) {
+        Steps.ToDouble s = new Steps.ToDouble();
+        s.i = Objects.requireNonNull(mapper);
+        return new Doubles(this, s, Pipe.SORTED | Pipe.DISTINCT, 0);
+    }
     default Stream<Integer> boxed() {
         Steps.ToObject s = new Steps.ToObject();
         s.i = x -> Integer.valueOf(x);
