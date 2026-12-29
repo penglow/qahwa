@@ -51,7 +51,7 @@ impl Checker<'_, '_> {
         }
     }
     /// Does `javac` make a method for this reference, like for a lambda?
-    fn like_lambda(&self, n: usize) -> bool {
+    pub fn like_lambda(&self, n: usize) -> bool {
         let r = &self.refs[self.sym[n] as usize];
         let Some((s, _, spread)) = r.found else { return true };
         let class = self.methods[s.m as usize].class;
@@ -59,6 +59,25 @@ impl Checker<'_, '_> {
             || self.element(r.on) != ERR && self.methods[s.m as usize].name == self.words.clone
             || self.kind(self.p.tree.before_all(n)) == Super
             || r.new && (self.inner(class) || self.below_code(class, false))
+    }
+    /// The method of `Number` that turns the result `from` of what the reference `n` calls into the basic type `to`.
+    /// The JDK does that if no class of a box is in sight: `Integer` for a `long` is no failure then.
+    pub fn number_method(&mut self, n: usize, from: Ty, to: Ty) -> Option<u32> {
+        if primitive(from) || is_box(from) || !primitive(to) || matches!(to, T_CHAR | T_BOOL) || self.like_lambda(n) {
+            return None;
+        }
+        let class = self.library_class(self.words.lang, "Number");
+        self.read(class);
+        let name = match to {
+            T_BYTE => "byteValue",
+            T_SHORT => "shortValue",
+            T_INT => "intValue",
+            T_LONG => "longValue",
+            T_FLOAT => "floatValue",
+            _ => "doubleValue",
+        };
+        let name = self.p.names.id(name);
+        self.methods.iter().position(|m| m.class == class && m.name == name).map(|m| m as u32)
     }
     /// The value of a condition for which `javac` writes no code, because its left side decides it.
     pub fn decided(&self, mut n: usize) -> Option<bool> {
@@ -404,7 +423,11 @@ impl Linker<'_, '_, '_> {
             }
         }
         if gives != T_VOID {
-            if primitive(gives) && !primitive(a.ret) {
+            if let Some(m) = self.c.number_method(n, a.ret, gives) {
+                let class = self.c.methods[m as usize].class;
+                self.cast(a.ret, self.c.classes[class as usize].ty);
+                self.call(m, class)
+            } else if primitive(gives) && !primitive(a.ret) {
                 self.cast(a.ret, a.gives);
             }
             self.turn(a.ret, gives)

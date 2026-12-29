@@ -234,6 +234,13 @@ impl Emitter<'_, '_, '_> {
         let ret = self.gives;
         if a.ret != T_VOID && ret == T_VOID {
             self.op(DROP)
+        } else if let Some(m) = self.c.number_method(n, a.ret, ret) {
+            let class = self.c.methods[m as usize].class;
+            let number = self.c.classes[class as usize].ty;
+            self.recast(a.ret, number);
+            let action = [b"Cannot invoke \"", &self.c.shown_method(m, number)[..], b"\""].concat();
+            self.missing(&action, b"");
+            self.dispatch(m, class)
         } else if primitive(ret) && !primitive(a.ret) {
             self.recast(a.ret, a.gives);
             let from = if shown {

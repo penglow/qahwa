@@ -1,0 +1,56 @@
+javac: ok
+exit: 0
+stdout: 3239 bytes
+in0 7
+ln0 7
+dn0 7.0
+sn0 7
+io0 7
+lo0 7
+do0 7.0
+co0 class java.lang.Integer cannot be cast to class java.lang.Character (java.lang.Integer and java.lang.Character are in module java.base of loader 'bootstrap')
+bo0 class java.lang.Integer cannot be cast to class java.lang.Boolean (java.lang.Integer and java.lang.Boolean are in module java.base of loader 'bootstrap')
+so0 7
+ic0 7
+lc0 7
+cc0 class java.lang.Integer cannot be cast to class java.lang.Character (java.lang.Integer and java.lang.Character are in module java.base of loader 'bootstrap')
+in1 3
+ln1 3
+dn1 3.5
+sn1 3
+io1 3
+lo1 3
+do1 3.5
+co1 class java.lang.Double cannot be cast to class java.lang.Character (java.lang.Double and java.lang.Character are in module java.base of loader 'bootstrap')
+bo1 class java.lang.Double cannot be cast to class java.lang.Boolean (java.lang.Double and java.lang.Boolean are in module java.base of loader 'bootstrap')
+so1 3
+ic1 3
+lc1 3
+cc1 class java.lang.Double cannot be cast to class java.lang.Character (java.lang.Double and java.lang.Character are in module java.base of loader 'bootstrap')
+in2 2
+ln2 2
+dn2 2.0
+sn2 2
+io2 class java.lang.Character cannot be cast to class java.lang.Number (java.lang.Character and java.lang.Number are in module java.base of loader 'bootstrap')
+lo2 class java.lang.Character cannot be cast to class java.lang.Number (java.lang.Character and java.lang.Number are in module java.base of loader 'bootstrap')
+do2 class java.lang.Character cannot be cast to class java.lang.Number (java.lang.Character and java.lang.Number are in module java.base of loader 'bootstrap')
+co2 c
+bo2 class java.lang.Character cannot be cast to class java.lang.Boolean (java.lang.Character and java.lang.Boolean are in module java.base of loader 'bootstrap')
+so2 class java.lang.Character cannot be cast to class java.lang.Number (java.lang.Character and java.lang.Number are in module java.base of loader 'bootstrap')
+ic2 class java.lang.Character cannot be cast to class java.lang.Number (java.lang.Character and java.lang.Number are in module java.base of loader 'bootstrap')
+lc2 class java.lang.Character cannot be cast to class java.lang.Number (java.lang.Character and java.lang.Number are in module java.base of loader 'bootstrap')
+cc2 c
+in3 2
+ln3 2
+dn3 2.0
+sn3 2
+io3 class java.lang.Boolean cannot be cast to class java.lang.Number (java.lang.Boolean and java.lang.Number are in module java.base of loader 'bootstrap')
+lo3 class java.lang.Boolean cannot be cast to class java.lang.Number (java.lang.Boolean and java.lang.Number are in module java.base of loader 'bootstrap')
+do3 class java.lang.Boolean cannot be cast to class java.lang.Number (java.lang.Boolean and java.lang.Number are in module java.base of loader 'bootstrap')
+co3 class java.lang.Boolean cannot be cast to class java.lang.Character (java.lang.Boolean and java.lang.Character are in module java.base of loader 'bootstrap')
+bo3 true
+so3 class java.lang.Boolean cannot be cast to class java.lang.Number (java.lang.Boolean and java.lang.Number are in module java.base of loader 'bootstrap')
+ic3 3
+lc3 3
+cc3 class java.lang.Double cannot be cast to class java.lang.Character (java.lang.Double and java.lang.Character are in module java.base of loader 'bootstrap')
+stderr: 0 bytes
