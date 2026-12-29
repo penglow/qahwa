@@ -11,9 +11,13 @@ use alloc::vec::Vec;
 /// Names of the real JDK, for "not supported yet"; tools/JdkNames.java describes the format.
 static JDK: &[u8] = include_bytes!("jdk.bin");
 
+/// The lists of names, and before them a byte that goes into every hash.
+fn lists() -> (u32, &'static [u8]) {
+    JDK.split_first().map_or((0, JDK), |(salt, lists)| (*salt as u32, lists))
+}
 /// The names that the JDK has under a key, as sorted hashes of two bytes.
 fn jdk(key: &[u8]) -> Option<&'static [u8]> {
-    let mut rest = JDK;
+    let mut rest = lists().1;
     while let [n, tail @ ..] = rest {
         let (name, tail) = tail.split_at_checked(*n as usize)?;
         let ([a, b], tail) = tail.split_first_chunk::<2>()?;
@@ -29,7 +33,7 @@ pub fn jdk_has(key: &[u8], name: &[u8]) -> bool {
     jdk(key).is_some_and(|l| listed(l, name))
 }
 fn listed(hashes: &[u8], name: &[u8]) -> bool {
-    let h = name.iter().fold(0x811C_9DC5u32, |h, b| (h ^ *b as u32).wrapping_mul(0x0100_0193));
+    let h = name.iter().fold(0x811C_9DC5 ^ lists().0, |h, b| (h ^ *b as u32).wrapping_mul(0x0100_0193));
     let h = ((h ^ h >> 16) as u16).to_le_bytes();
     hashes.chunks_exact(2).any(|x| x == h)
 }
@@ -279,7 +283,7 @@ impl Checker<'_, '_> {
             return found;
         }
         if i.base {
-            let mut rest = JDK;
+            let mut rest = lists().1;
             // Every package is a list whose key has a dot and starts with a small letter after the last one.
             while let [n, tail @ ..] = rest {
                 let (key, tail) = tail.split_at(*n as usize);

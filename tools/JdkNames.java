@@ -6,16 +6,19 @@ import java.util.*;
 import java.util.stream.*;
 
 /**
- * Names of the JDK as lists. A list is: the length of its key, the key, the number of names (two bytes, low one
+ * Names of the JDK as lists, after one byte that goes into every hash. A list is: the length of its key, the key, the number of names (two bytes, low one
  * first), and for each name a hash of 16 bits, sorted. The keys: a package of java.base, whose names are its
  * public classes; `module`, whose names are the modules; `package`, whose names are the packages of all other
  * modules; `+` and such a package of `java.`, whose names are its public classes that java.base has too, such as
  * `List` of `java.awt`; and each class of our library, whose names are the public and protected
  * members that it has in the JDK.
+ * The first byte is chosen so that no package seems to have a class of our library that it does not have.
  */
 class JdkNames {
+    static int salt;
+
     static int hash(String name) {
-        int h = 0x811C9DC5;
+        int h = 0x811C9DC5 ^ salt;
         for (byte b : name.getBytes()) h = (h ^ b & 0xFF) * 0x01000193;
         return (h ^ h >>> 16) & 0xFFFF;
     }
@@ -43,7 +46,16 @@ class JdkNames {
     }
 
     public static void main(String[] args) throws Exception {
+        var ours = new TreeSet<String>();
+        for (int i = 1; i < args.length; i++) ours.add(args[i].replaceAll(".*/|\\.java", ""));
+        var lists = new ArrayList<Set<String>>();
+        for (var e : ModuleFinder.ofSystem().find("java.base").orElseThrow().descriptor().exports()) if (!e.isQualified()) lists.add(classes("java.base", e.source()));
+        while (lists.stream().anyMatch(l -> {
+            var hashes = l.stream().map(JdkNames::hash).collect(Collectors.toSet());
+            return ours.stream().anyMatch(o -> !l.contains(o) && hashes.contains(hash(o)));
+        })) salt++;
         var out = new ByteArrayOutputStream();
+        out.write(salt);
         var modules = new TreeSet<String>();
         var others = new TreeSet<String>();
         var base = new TreeSet<String>();

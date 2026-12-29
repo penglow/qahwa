@@ -10018,3 +10018,5 @@ try (java.io.StringReader r = null; java.io.StringReader s = null) { }  =>  ok
 !void main() { B b = new B(); } class B { }  =>  ok
 !static void main() { B b = new B(); } class B { }  =>  1:28: non-static.cant.be.ref
 !static void main() { B b = new B(); } static class B { }  =>  ok
+!import java.io.*; class Main { NumberFormatException e; }  =>  ok
+!class Main { Declare d; }  =>  1:14: cant.resolve.location
