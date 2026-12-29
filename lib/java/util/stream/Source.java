@@ -325,23 +325,25 @@ abstract class Source {
             if (last) one(s);
         }
     }
-    static class Chars extends Source {
+    static class Characters extends Source {
         final CharSequence text;
+        Chars data;
         int at, to;
 
-        Chars(CharSequence text) {
+        Characters(CharSequence text) {
             this.text = text;
             flags = Pipe.SIZED;
         }
         void snapshot() {
             to = text.length();
+            if (text instanceof StringBuilder) data = ((StringBuilder) text).value;
         }
         long size() {
             return to - at;
         }
         boolean one(Sink s) {
             if (at >= to) return false;
-            s.accept((int) text.charAt(at++));
+            s.accept(data == null ? (int) text.charAt(at++) : (int) Mem.get(data, at++));
             return true;
         }
     }
