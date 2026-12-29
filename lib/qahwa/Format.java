@@ -97,6 +97,7 @@ class Format {
             if (p >= n) throw unknownStart(f, start);
             if (dup != 0) throw new DuplicateFormatFlagsException(String.valueOf(dup));
             char c = f.charAt(p++);
+            if (!letter(c) && c != '%') throw unknownStart(f, start);
             if (c == 't' || c == 'T') {
                 if (p >= n) throw new UnknownFormatConversionException(String.valueOf(c));
                 char d = f.charAt(p);
@@ -113,14 +114,12 @@ class Format {
             } else {
                 if (c >= 'A' && c <= 'Z') {
                     if ("XEGASCBH".indexOf(c) < 0) {
-                        if (c == '$') throw unknownStart(f, start);
                         throw new UnknownFormatConversionException(String.valueOf(c));
                     }
                     s.conv = (char) (c + 32);
                     s.upper = true;
                 } else {
                     if ("dxofegascbhn%".indexOf(c) < 0) {
-                        if (c == '$') throw unknownStart(f, start);
                         throw new UnknownFormatConversionException(String.valueOf(c));
                     }
                     s.conv = c;
@@ -201,20 +200,32 @@ class Format {
             if ((fl & LEFT) != 0 && s.width == -1) throw new MissingFormatWidthException(spec(s));
             return;
         }
-        if (s.width == -1 && (fl & LEFT) != 0) throw new MissingFormatWidthException(spec(s));
         boolean date = (fl & DATE) != 0;
+        if (!date && c == 'c') {
+            if (s.precision != -1) throw new IllegalFormatPrecisionException(s.precision);
+            mismatch(f7 & ~LEFT, c);
+        }
+        if (!date && (c == 'b' || c == 'h')) mismatch(f7 & ALT, c);
+        if (s.width == -1 && (fl & LEFT) != 0) throw new MissingFormatWidthException(spec(s));
         boolean numeric = !date && (c == 'd' || c == 'x' || c == 'o' || c == 'f' || c == 'e' || c == 'g' || c == 'a');
         if (s.width == -1 && (fl & ZERO) != 0 && numeric) throw new MissingFormatWidthException(spec(s));
-        if ((fl & LEFT) != 0 && (fl & ZERO) != 0 || (fl & PLUS) != 0 && (fl & SPACE) != 0) throw new IllegalFormatFlagsException(flagString(fl));
-        if (s.precision != -1 && (date || c == 'd' || c == 'x' || c == 'o' || c == 'c')) throw new IllegalFormatPrecisionException(s.precision);
+        if ((numeric || date) && ((fl & LEFT) != 0 && (fl & ZERO) != 0 || (fl & PLUS) != 0 && (fl & SPACE) != 0)) {
+            String all = flagString(fl);
+            if (s.upper && !date) all = (fl & LEFT) != 0 ? "-^" + all.substring(1) : "^" + all;
+            throw new IllegalFormatFlagsException(all);
+        }
+        if (s.precision != -1 && (date || c == 'd' || c == 'x' || c == 'o')) throw new IllegalFormatPrecisionException(s.precision);
         int bad = 0;
-        if (date || c == 'c') bad = f7 & ~LEFT;
-        else if (c == 'b' || c == 'h') bad = (f7 & ALT) != 0 ? ALT : f7 & ~LEFT;
+        if (date || c == 'b' || c == 'h') bad = f7 & ~LEFT;
         else if (c == 's') bad = f7 & (PLUS | SPACE | ZERO | GROUP | PAREN);
         else if (c == 'd') bad = f7 & ALT;
         else if (c == 'x' || c == 'o' || c == 'e') bad = f7 & GROUP;
         else if (c == 'g') bad = f7 & ALT;
         else if (c == 'a') bad = f7 & (GROUP | PAREN);
+        mismatch(bad, c);
+    }
+
+    static void mismatch(int bad, char c) {
         if (bad != 0) throw new FormatFlagsConversionMismatchException(flagString(bad), c);
     }
 

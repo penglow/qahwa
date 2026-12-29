@@ -1,0 +1,84 @@
+javac: ok
+exit: 0
+stdout: 4783 bytes
+%8,d => UnknownFormatConversionException: Conversion = '8'
+%05,d => UnknownFormatConversionException: Conversion = '0'
+%5é => UnknownFormatConversionException: Conversion = '5'
+%-! => UnknownFormatConversionException: Conversion = '-'
+%5! => UnknownFormatConversionException: Conversion = '5'
+%! => UnknownFormatConversionException: Conversion = '!'
+%é => UnknownFormatConversionException: Conversion = 'é'
+%5y => UnknownFormatConversionException: Conversion = 'y'
+%-5y => UnknownFormatConversionException: Conversion = 'y'
+%5.2y => UnknownFormatConversionException: Conversion = 'y'
+%.2! => UnknownFormatConversionException: Conversion = '.'
+%5.2! => UnknownFormatConversionException: Conversion = '5'
+%1$! => UnknownFormatConversionException: Conversion = '1'
+%1$5! => UnknownFormatConversionException: Conversion = '1'
+%#! => UnknownFormatConversionException: Conversion = '#'
+% ,! => UnknownFormatConversionException: Conversion = ' '
+%5#d => UnknownFormatConversionException: Conversion = '5'
+%5-d => UnknownFormatConversionException: Conversion = '5'
+%+ s => FormatFlagsConversionMismatchException: Conversion = s, Flags = + 
+%+ b => FormatFlagsConversionMismatchException: Conversion = b, Flags = + 
+%+ h => FormatFlagsConversionMismatchException: Conversion = h, Flags = + 
+%+ c => FormatFlagsConversionMismatchException: Conversion = c, Flags = + 
+%+ S => FormatFlagsConversionMismatchException: Conversion = s, Flags = + 
+%+ n => IllegalFormatFlagsException: Flags = '+ '
+%+ % => IllegalFormatFlagsException: Flags = '+ '
+%-.1c => IllegalFormatPrecisionException: 1
+%-.1d => MissingFormatWidthException: %-.1d
+%-.1x => MissingFormatWidthException: %-.1x
+%-#b => FormatFlagsConversionMismatchException: Conversion = b, Flags = #
+%-#h => FormatFlagsConversionMismatchException: Conversion = h, Flags = #
+%-#c => FormatFlagsConversionMismatchException: Conversion = c, Flags = #
+%-#d => MissingFormatWidthException: %-#d
+%-#s => MissingFormatWidthException: %-#s
+%-+s => MissingFormatWidthException: %-+s
+%-#C => FormatFlagsConversionMismatchException: Conversion = c, Flags = #
+%-#B => FormatFlagsConversionMismatchException: Conversion = b, Flags = #
+%-+S => MissingFormatWidthException: %-+S
+%+ X => IllegalFormatFlagsException: Flags = '^+ '
+%+ E => IllegalFormatFlagsException: Flags = '^+ '
+%+ G => IllegalFormatFlagsException: Flags = '^+ '
+%+ A => IllegalFormatFlagsException: Flags = '^+ '
+%+ d => IllegalFormatFlagsException: Flags = '+ '
+%-0X => MissingFormatWidthException: %-0X
+%-05X => IllegalFormatFlagsException: Flags = '-^0'
+%-05d => IllegalFormatFlagsException: Flags = '-0'
+%-05E => IllegalFormatFlagsException: Flags = '-^0'
+%-+ X => MissingFormatWidthException: %-+ X
+%#+ X => IllegalFormatFlagsException: Flags = '^#+ '
+%+ ,X => IllegalFormatFlagsException: Flags = '^+ ,'
+%,X => FormatFlagsConversionMismatchException: Conversion = x, Flags = ,
+%#G => FormatFlagsConversionMismatchException: Conversion = g, Flags = #
+%,E => FormatFlagsConversionMismatchException: Conversion = e, Flags = ,
+%,A => FormatFlagsConversionMismatchException: Conversion = a, Flags = ,
+%(A => FormatFlagsConversionMismatchException: Conversion = a, Flags = (
+%-X => MissingFormatWidthException: %-X
+%0X => MissingFormatWidthException: %0X
+%-S => MissingFormatWidthException: %-S
+%#B => FormatFlagsConversionMismatchException: Conversion = b, Flags = #
+%+B => FormatFlagsConversionMismatchException: Conversion = b, Flags = +
+%+C => FormatFlagsConversionMismatchException: Conversion = c, Flags = +
+%-+5X => FormatFlagsConversionMismatchException: Conversion = x, Flags = +
+%.1C => IllegalFormatPrecisionException: 1
+%.1X => IllegalFormatPrecisionException: 1
+%-.1C => IllegalFormatPrecisionException: 1
+%0.1c => IllegalFormatPrecisionException: 1
+%+ .1s => FormatFlagsConversionMismatchException: Conversion = s, Flags = + 
+%-#5b => FormatFlagsConversionMismatchException: Conversion = b, Flags = #
+%#+s => FormatFlagsConversionMismatchException: Conversion = s, Flags = +
+%-#+s => MissingFormatWidthException: %-#+s
+%,s => FormatFlagsConversionMismatchException: Conversion = s, Flags = ,
+%0s => FormatFlagsConversionMismatchException: Conversion = s, Flags = 0
+%05s => FormatFlagsConversionMismatchException: Conversion = s, Flags = 0
+%-0s => MissingFormatWidthException: %-0s
+%-05s => FormatFlagsConversionMismatchException: Conversion = s, Flags = 0
+%-05b => FormatFlagsConversionMismatchException: Conversion = b, Flags = 0
+%+ 05s => FormatFlagsConversionMismatchException: Conversion = s, Flags = + 0
+%-05c => FormatFlagsConversionMismatchException: Conversion = c, Flags = 0
+%-,c => FormatFlagsConversionMismatchException: Conversion = c, Flags = ,
+%0c => FormatFlagsConversionMismatchException: Conversion = c, Flags = 0
+%-0b => MissingFormatWidthException: %-0b
+stderr: 0 bytes
