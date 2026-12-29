@@ -2186,9 +2186,14 @@ impl Emitter<'_, '_, '_> {
             } else if self.c.p.tree.open_paren(i) == Some(self.mark) {
                 self.mark += 1
             }
+            let index_mark = self.mark;
             index = self.hold_index(i, right);
             self.hidden.extend(hidden.map(|p| (i, p)));
-            self.changes_box(l);
+            if !is_box(self.c.ty[i]) {
+                self.changes_box(l);
+            } else if hides {
+                self.mark = index_mark;
+            }
             data = self.checked(l, index, false, raw);
             for _ in 0..2 {
                 self.arg(LOCAL_GET, data);
