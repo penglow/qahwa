@@ -570,4 +570,18 @@ public final class String implements java.io.Serializable, Comparable<String>, C
     public static String valueOf(long a) {
         return Text.of(a);
     }
+
+    public static String format(String format, Object... args) {
+        return format((Locale) null, format, args);
+    }
+
+    public static String format(Locale l, String format, Object... args) {
+        StringBuilder b = new StringBuilder();
+        Format.format(b, format, args);
+        return b.toString();
+    }
+
+    public String formatted(Object... args) {
+        return format(this, args);
+    }
 }

@@ -19,7 +19,18 @@ public class PrintStream {
         Out.on(stream);
         Out.flush();
     }
-    public native PrintStream format(String a, Object... b);
+    public PrintStream format(String format, Object... args) {
+        return format((Locale) null, format, args);
+    }
+    public PrintStream format(Locale l, String format, Object... args) {
+        StringBuilder b = new StringBuilder();
+        try {
+            Format.format(b, format, args);
+        } finally {
+            print(b.toString());
+        }
+        return this;
+    }
     public void print(Object a) {
         String s = Text.of(a); //@853
         Out.on(stream);
@@ -64,7 +75,12 @@ public class PrintStream {
         Out.print(a);
         if (stream == 2) Out.flush();
     }
-    public native PrintStream printf(String a, Object... b);
+    public PrintStream printf(String format, Object... args) {
+        return format(format, args);
+    }
+    public PrintStream printf(Locale l, String format, Object... args) {
+        return format(l, format, args);
+    }
     public void println() {
         Out.on(stream);
         Out.line();
