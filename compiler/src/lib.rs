@@ -26,6 +26,7 @@ mod lower;
 mod names;
 mod num;
 mod objects;
+mod packed;
 mod parse;
 mod refs;
 mod resolve;
@@ -48,18 +49,22 @@ pub use errors::Error;
 pub use source::{Diagnostic, File, Program};
 
 /// The library, as `stored.rs` describes it. The build script makes it from the sources in `lib`.
-static LIBRARY: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/library.bin"));
+pub fn library() -> Vec<u8> {
+    packed::unpack(include_bytes!(concat!(env!("OUT_DIR"), "/library.bin")))
+}
+#[cfg(not(target_arch = "wasm32"))]
+static LIBRARY: std::sync::LazyLock<Vec<u8>> = std::sync::LazyLock::new(library);
 
 /// What the checker says about types, for tests.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn types(files: &[File]) -> std::string::String {
-    show::types(files, LIBRARY)
+    show::types(files, &LIBRARY)
 }
 
 /// What users can use of the library, for `tools/api`.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn api() -> std::string::String {
-    show::api(LIBRARY)
+    show::api(&LIBRARY)
 }
 
 pub enum Outcome {
@@ -72,10 +77,11 @@ pub enum Outcome {
 }
 /// Compiles a program of one or more files. It starts in the class `main`, named as for `java`, or if that is empty
 /// in the first class with a `main` method. `done` is called with the name of each pass at its end.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn compile(files: &[File], main: &[u8], check_only: bool, done: impl FnMut(&'static str)) -> Outcome {
-    compile_with(files, main, files.len(), LIBRARY, check_only, done)
+    compile_with(files, main, files.len(), &LIBRARY, check_only, done)
 }
-/// The same for a library in Java, which is all files from the number `library` on, if there are any.
+/// The same with the library in `stored`, or in Java: then it is all files from the number `library` on.
 pub fn compile_with(files: &[File], main: &[u8], library: usize, stored: &'static [u8], check_only: bool, mut done: impl FnMut(&'static str)) -> Outcome {
     let mut p = Program::read(files, stored);
     done("lex and parse");

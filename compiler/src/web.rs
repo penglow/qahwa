@@ -13,7 +13,7 @@
 //!
 //! This is the only file with `unsafe`. Rust's interface for allocators is unsafe, and so is reading bytes
 //! that something outside Rust has written. The module has one thread, so nothing here can race.
-use crate::{File, Outcome, compile};
+use crate::{File, Outcome, compile_with, library};
 use alloc::vec::Vec;
 use core::alloc::{GlobalAlloc, Layout};
 use core::arch::wasm32::{memory_grow, memory_size, unreachable};
@@ -27,6 +27,9 @@ static HEAP: Bump = Bump;
 static mut NEXT: usize = 0;
 static mut END: usize = 0;
 static mut NEWEST: usize = 0;
+/// The unpacked library, which stays for all compilations, and where the memory after it starts.
+static mut LIBRARY: &[u8] = &[];
+static mut START: usize = 0;
 
 unsafe extern "C" {
     /// The linker puts this after the stack and the constants.
@@ -103,9 +106,14 @@ fn done(_: &'static str) {}
 #[unsafe(no_mangle)]
 extern "C" fn alloc(len: usize) -> *mut u8 {
     unsafe {
-        NEXT = &raw const __heap_base as usize;
         END = memory_size(0) << 16;
         NEWEST = 0;
+        if START == 0 {
+            NEXT = &raw const __heap_base as usize;
+            LIBRARY = library().leak();
+            START = NEXT
+        }
+        NEXT = START
     }
     Vec::with_capacity(len).leak().as_mut_ptr()
 }
@@ -126,7 +134,7 @@ extern "C" fn compile_files(input: *const u8, len: usize) -> *const u8 {
         rest = tail;
     }
     let mut out = Vec::new();
-    let status = match compile(&files, main, false, done) {
+    let status = match compile_with(&files, main, files.len(), unsafe { LIBRARY }, false, done) {
         Outcome::Module(module) => {
             out = module;
             0u32

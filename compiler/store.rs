@@ -48,10 +48,6 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
     let vars: Vec<u32> = own.chain(c.methods.iter().flat_map(|m| &m.vars)).copied().collect();
     names.types.extend(vars.iter().map(|v| c.g.vars[*v as usize].ty));
     let mut head = Vec::new();
-    // The code of each method and first value, whose length goes to a place in `head`.
-    let (mut code, mut places) = (Vec::new(), Vec::new());
-    // The flags and types of each member, whose number also goes to a place in `head`.
-    let mut shapes: Vec<(usize, Vec<u8>)> = Vec::new();
     let mut texts = Texts::new(c);
     let count = c.classes.iter().filter(|x| x.name != NONE).count();
     number(&mut head, count as u64);
@@ -91,7 +87,7 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
         for i in from..to {
             match c.members[i] {
                 Member::Class(k) => {
-                    shapes.push((head.len(), vec![0]));
+                    number(&mut head, 0);
                     number(&mut head, k as u64)
                 }
                 Member::Init(..) => panic!("the stored form has no initializer blocks yet"),
@@ -100,16 +96,13 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
                     fields += 1;
                     let v = &c.fields[f as usize];
                     let has = v.flags & HAS_INIT != 0;
-                    let mut shape = Vec::new();
-                    number(&mut shape, (v.flags as u64) << 3 | (PLAIN | if has { CODE } else { 0 }) as u64);
-                    number(&mut shape, names.ty(c, fields_full[f as usize]) as u64);
-                    shapes.push((head.len(), shape));
+                    number(&mut head, (v.flags as u64) << 3 | (PLAIN | if has { CODE } else { 0 }) as u64);
+                    number(&mut head, names.ty(c, fields_full[f as usize]) as u64);
                     number(&mut head, names.id(c, v.name) as u64);
                     if has {
                         let mut w = Writer::new(c, &mut names, &mut texts, class);
                         w.code(v.node - 1);
-                        code.push(w.out);
-                        places.push(head.len());
+                        text(&mut head, &w.out)
                     }
                 }
                 Member::Method(m) => {
@@ -119,23 +112,21 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
                     let ctor = x.name == c.words.init;
                     let (params, ret) = x.full.unwrap_or((x.params, x.ret));
                     let has = x.body.is_some() && x.flags & LATER == 0 || ctor && x.flags & LATER == 0;
-                    let mut shape = Vec::new();
-                    number(&mut shape, (x.flags as u64) << 3 | (METHOD | if has { CODE } else { 0 }) as u64);
-                    number(&mut shape, names.ty(c, ret) as u64);
-                    number(&mut shape, ((params.1 - params.0) << 2 | (!x.throws.is_empty() as usize) << 1 | !x.vars.is_empty() as usize) as u64);
+                    number(&mut head, (x.flags as u64) << 3 | (METHOD | if has { CODE } else { 0 }) as u64);
+                    number(&mut head, names.ty(c, ret) as u64);
+                    number(&mut head, ((params.1 - params.0) << 2 | (!x.throws.is_empty() as usize) << 1 | !x.vars.is_empty() as usize) as u64);
                     if !x.vars.is_empty() {
-                        number(&mut shape, x.vars.len() as u64)
+                        number(&mut head, x.vars.len() as u64)
                     }
                     for t in &c.params[params.0..params.1] {
-                        number(&mut shape, names.ty(c, *t) as u64)
+                        number(&mut head, names.ty(c, *t) as u64)
                     }
                     if !x.throws.is_empty() {
-                        number(&mut shape, x.throws.len() as u64)
+                        number(&mut head, x.throws.len() as u64)
                     }
                     for t in &x.throws {
-                        number(&mut shape, names.ty(c, *t) as u64)
+                        number(&mut head, names.ty(c, *t) as u64)
                     }
-                    shapes.push((head.len(), shape));
                     number(&mut head, names.id(c, x.name) as u64);
                     if !has {
                         continue;
@@ -160,8 +151,7 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
                             w.number(0)
                         }
                     }
-                    code.push(w.out);
-                    places.push(head.len());
+                    text(&mut head, &w.out)
                 }
             }
         }
@@ -171,80 +161,15 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
     for n in &names.list {
         text(&mut out, n)
     }
-    // The most frequent shapes have the smallest numbers.
-    let mut kinds: Vec<&Vec<u8>> = shapes.iter().map(|s| &s.1).collect();
-    kinds.sort();
-    let mut kinds: Vec<(usize, &Vec<u8>)> = kinds.chunk_by(|a, b| a == b).map(|k| (k.len(), k[0])).collect();
-    kinds.sort_by_key(|k| std::cmp::Reverse(k.0));
     out.extend(&head[..classes]);
     number(&mut out, names.made.len() as u64);
     for m in &names.made {
         out.extend(m)
     }
     out.extend(&head[classes..members]);
-    number(&mut out, kinds.len() as u64);
-    for (_, k) in &kinds {
-        text(&mut out, k)
-    }
-    let pairs = pack(&mut code);
-    // A length comes before the shape of the next member.
-    let mut inserts: Vec<(usize, usize)> = places.iter().zip(&code).map(|(at, code)| (*at, code.len())).collect();
-    inserts.extend(shapes.iter().map(|(at, s)| (*at, kinds.iter().position(|k| k.1 == s).unwrap())));
-    inserts.sort_by_key(|i| i.0);
-    let mut from = members;
-    for (at, v) in inserts {
-        out.extend(&head[from..at]);
-        number(&mut out, v as u64);
-        from = at
-    }
-    out.extend(&head[from..]);
     text(&mut out, &texts.bytes);
-    text(&mut out, &pairs);
-    out.extend(code.iter().flatten().map(|b| b.0));
+    out.extend(&head[members..]);
     out
-}
-
-/// A byte of code, and what a pair may do with it.
-type Byte = (u8, Role);
-#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-enum Role {
-    /// An operation, which can start a pair.
-    Op,
-    /// Can only end one.
-    Part,
-    /// Is read without looking for pairs.
-    Fixed,
-}
-/// Puts pairs into the code, always the most frequent one next, and returns what they stand for.
-fn pack(code: &mut [Vec<Byte>]) -> Vec<u8> {
-    let mut pairs = Vec::new();
-    for pair in O_PAIRS..=255 {
-        let mut counts = std::collections::BTreeMap::new();
-        for c in code.iter() {
-            for w in c.windows(2).filter(|w| w[0].1 == Role::Op && w[1].1 != Role::Fixed) {
-                *counts.entry((w[0], w[1])).or_insert(0) += 1
-            }
-        }
-        let Some((&(a, b), _)) = counts.iter().max_by_key(|(_, n)| **n).filter(|(_, n)| **n > 2) else {
-            break;
-        };
-        pairs.extend([a.0, b.0]);
-        for c in code.iter_mut() {
-            let mut packed = Vec::with_capacity(c.len());
-            let mut i = 0;
-            while i < c.len() {
-                if c[i] == a && c.get(i + 1) == Some(&b) {
-                    packed.push((pair, Role::Op));
-                    i += 2
-                } else {
-                    packed.push(c[i]);
-                    i += 1
-                }
-            }
-            *c = packed
-        }
-    }
-    pairs
 }
 
 /// All string constants. One that is part of another one is stored once.
@@ -357,7 +282,8 @@ struct Writer<'x, 'c, 'p, 'a> {
     c: &'x Checker<'p, 'a>,
     names: &'c mut Used,
     texts: &'c mut Texts,
-    out: Vec<Byte>,
+    out: Vec<u8>,
+    class: u32,
     first_field: u32,
     first_method: u32,
     /// The local variables so far.
@@ -375,6 +301,7 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
             names,
             texts,
             out: Vec::new(),
+            class,
             first_field,
             first_method,
             locals: Vec::new(),
@@ -383,27 +310,19 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
         }
     }
     fn op(&mut self, op: u8) {
-        self.out.push((op, Role::Op))
+        self.out.push(op)
     }
     fn number(&mut self, v: usize) {
-        self.part(v as u64)
-    }
-    fn part(&mut self, v: u64) {
-        let mut bytes = Vec::new();
-        number(&mut bytes, v);
-        self.out.extend(bytes.into_iter().map(|b| (b, Role::Part)))
+        number(&mut self.out, v as u64)
     }
     fn signed(&mut self, v: i64) {
-        self.part((v << 1 ^ v >> 63) as u64)
+        number(&mut self.out, (v << 1 ^ v >> 63) as u64)
     }
     /// The type and number of a whole number.
     fn whole(&mut self, ty: Ty, v: i64) {
         self.op(O_WHOLE);
         self.ty(ty);
         self.signed(v)
-    }
-    fn fixed(&mut self, bytes: &[u8]) {
-        self.out.extend(bytes.iter().map(|b| (*b, Role::Fixed)))
     }
     fn name(&mut self, name: u32) {
         let id = self.names.id(self.c, name);
@@ -413,8 +332,10 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
         let id = self.names.ty(self.c, t);
         self.number(id as usize)
     }
-    fn near(&mut self, first: u32, v: u32) {
-        self.signed(v as i64 - first as i64)
+    /// A member, of the class itself or of another one.
+    fn member(&mut self, class: u32, first: u32, v: u32) {
+        let own = class == self.class;
+        self.number(((if own { v - first } else { v }) << 1 | !own as u32) as usize)
     }
     fn kids(&self, n: usize) -> Vec<usize> {
         let mut v = Vec::new();
@@ -507,7 +428,7 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
                 } else {
                     self.op(O_FIELD)
                 }
-                self.near(self.first_field, s & !FIELD)
+                self.member(c.fields[(s & !FIELD) as usize].class, self.first_field, s & !FIELD)
             }
             Name | NameLv => {
                 let l = self.locals.iter().position(|l| *l == s).unwrap();
@@ -623,11 +544,11 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
             Value::Double(v) if v.abs() < 1e12 && (v as i64 as f64).to_bits() == v.to_bits() => self.whole(ty, v as i64),
             Value::Float(v) => {
                 self.op(O_FLOAT);
-                self.fixed(&v.to_le_bytes())
+                self.out.extend(v.to_le_bytes())
             }
             Value::Double(v) => {
                 self.op(O_DOUBLE);
-                self.fixed(&v.to_le_bytes())
+                self.out.extend(v.to_le_bytes())
             }
             Value::Str(s) => {
                 self.op(O_STRING);
@@ -657,7 +578,7 @@ impl<'x, 'c, 'p, 'a> Writer<'x, 'c, 'p, 'a> {
             _ if any => O_CALL_ANY,
             _ => O_CALL + object.is_some() as u8,
         });
-        self.near(self.first_method, m);
+        self.member(c.methods[m as usize].class, self.first_method, m);
         if any && c.kind(n) == New {
             self.number(args.len())
         } else if any {
