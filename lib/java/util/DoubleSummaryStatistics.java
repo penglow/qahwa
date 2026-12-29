@@ -31,11 +31,11 @@ public class DoubleSummaryStatistics implements DoubleConsumer {
 
     public void combine(DoubleSummaryStatistics other) {
         long otherCount = other.count; //@156
-        double otherSum = other.sum.sum, otherRest = other.sum.rest;
+        double otherSum = other.sum.sum;
         double plain = sum.plain + other.sum.plain;
         count += otherCount;
         sum.add(otherSum);
-        sum.add(otherRest);
+        sum.add(other.sum.rest);
         sum.plain = plain;
         min = Math.min(min, other.min);
         max = Math.max(max, other.max);
