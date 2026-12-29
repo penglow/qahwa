@@ -2,7 +2,7 @@
 
 One test is one complete program, `<area>/<Name>.java`, with its result next to it in `<Name>.expected`. A program that `javac` must reject has a name starting with `Bad` and holds one mistake.
 
-A program of several files is one file `<area>/<Name>.launch`. `record` runs it with the commands `javac` and `java -cp`, so it also tests which class starts and what happens if none can:
+A program of several files is one file `<area>/<Name>.launch`. `record` runs it with the commands `javac -g` and `java -cp`, so it also tests which class starts and what happens if none can:
 
 ```
 main: p.C

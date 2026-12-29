@@ -97,7 +97,7 @@ def launched(path):
     main, files, stdin = launch(path)
     with tempfile.TemporaryDirectory(prefix="qahwa-launch-") as directory:
         names = write_files(directory, files)
-        done = subprocess.run(["javac", "-XDrawDiagnostics", "-d", "out", *names], cwd=directory, capture_output=True, timeout=60)
+        done = subprocess.run(["javac", "-g", "-XDrawDiagnostics", "-d", "out", *names], cwd=directory, capture_output=True, timeout=60)
         if done.returncode:
             return "rejected", 1, b"", b"", done.stderr
         done = subprocess.run(["java", "-cp", "out", main], cwd=directory, input=stdin, capture_output=True, timeout=60)
