@@ -950,13 +950,6 @@ impl Checker<'_, '_> {
                     }
                 }
             }
-            let first = self.misfits.len();
-            if matches!(self.kind(n), Call | New) {
-                self.misfits.push((E::CannotApply, n))
-            }
-            if self.leaves_out(open) {
-                self.misfits.push((E::Incompatible, open))
-            }
             // The outer call only takes the blame if its parameter says something about the result.
             let ret = self.function(w.first, None).map_or(ERR, |f| f.ret);
             let (mut asked, mut given) = (Vec::new(), Vec::new());
@@ -965,10 +958,14 @@ impl Checker<'_, '_> {
             let given = self.leads_to(&given);
             // `Object` says nothing.
             let any = self.sym[n] != NONE && self.types_of(self.sym[n]).iter().all(|t| *t == T_OBJECT);
-            if any || !self.leads_to(&asked).iter().any(|v| given.contains(v)) {
-                self.misfits[first..].reverse()
+            let outer = !any && self.leads_to(&asked).iter().any(|v| given.contains(v));
+            if matches!(self.kind(n), Call | New) && (outer || !self.leaves_out(open)) {
+                self.misfits.push((E::CannotApply, n));
+                return;
             }
-            return;
+            if !self.leaves_out(open) {
+                return;
+            }
         }
         self.misfits.push((E::Incompatible, open))
     }

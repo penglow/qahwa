@@ -1,0 +1,11 @@
+16:11: compiler.err.cant.apply.symbol
+17:9: compiler.err.cant.apply.symbol
+18:11: compiler.err.cant.apply.symbol
+20:9: compiler.err.ref.ambiguous
+20:11: compiler.err.cant.apply.symbol
+21:9: compiler.err.ref.ambiguous
+21:11: compiler.err.cant.apply.symbol
+22:9: compiler.err.ref.ambiguous
+22:11: compiler.err.cant.apply.symbol
+23:9: compiler.err.ref.ambiguous
+23:11: compiler.err.cant.apply.symbol

@@ -1008,17 +1008,19 @@ impl Checker<'_, '_> {
             }
             Pick::Many(mut m) => {
                 self.error(E::Ambiguous, tok);
-                if n != NOWHERE && args.iter().any(|a| self.holds_lambda(*a)) {
+                if n != NOWHERE && args.iter().any(|a| self.holds_lambda(*a) || self.is_open(self.ty[*a])) {
                     self.begin(m);
                     self.sym[n] = m.m;
                     let asking = core::mem::replace(&mut self.asking, n);
                     for (i, a) in args.iter().enumerate().filter(|a| a.0 < m.asks.1 - m.asks.0) {
-                        if self.holds_lambda(*a) {
+                        if self.holds_lambda(*a) || self.is_open(self.ty[*a]) {
                             self.fit(*a, self.parameter(m.asks, i, false));
                         }
                     }
                     self.asking = asking;
-                    self.close(n, start);
+                    if !self.close(n, start) && self.misfits.is_empty() {
+                        self.error(E::CannotApply, tok);
+                    }
                 }
                 if self.is_open(m.gives) {
                     m.gives = ERR
