@@ -296,6 +296,122 @@ public final class Collections {
         m.getClass(); //@1634
         return m instanceof UnmodifiableMap ? (Map<K, V>) m : new UnmodifiableMap<K, V>(m);
     }
+    public static <T> Queue<T> asLifoQueue(Deque<T> deque) {
+        Objects.requireNonNull(deque); //@6195
+        return new AsLIFOQueue<T>(deque);
+    }
+    public static <E> Set<E> newSetFromMap(Map<E, Boolean> map) {
+        if (!map.isEmpty()) Fail.argument("Map is non-empty");
+        return new SetFromMap<E>(map);
+    }
+
+    static class AsLIFOQueue<E> extends AbstractQueue<E> {
+        private final Deque<E> queue;
+
+        AsLIFOQueue(Deque<E> q) {
+            queue = q;
+        }
+        public Iterator<E> iterator() {
+            return queue.iterator();
+        }
+        public int size() {
+            return queue.size();
+        }
+        public boolean isEmpty() {
+            return queue.isEmpty();
+        }
+        public boolean contains(Object o) {
+            return queue.contains(o);
+        }
+        public boolean remove(Object o) {
+            return queue.remove(o);
+        }
+        public void clear() {
+            queue.clear();
+        }
+        public boolean add(E e) {
+            queue.addFirst(e);
+            return true;
+        }
+        public boolean offer(E e) {
+            return queue.offerFirst(e);
+        }
+        public E poll() {
+            return queue.pollFirst();
+        }
+        public E peek() {
+            return queue.peekFirst();
+        }
+        public E remove() {
+            return queue.removeFirst();
+        }
+        public E element() {
+            return queue.getFirst();
+        }
+        public Object[] toArray() {
+            return queue.toArray();
+        }
+        public <T> T[] toArray(T[] a) {
+            return queue.toArray(a);
+        }
+        public String toString() {
+            return queue.toString();
+        }
+    }
+    static class SetFromMap<E> extends AbstractSet<E> {
+        private final Map<E, Boolean> m;
+        private final Set<E> s;
+
+        SetFromMap(Map<E, Boolean> map) {
+            m = map;
+            s = map.keySet();
+        }
+        public void clear() {
+            m.clear();
+        }
+        public boolean contains(Object o) {
+            return m.containsKey(o);
+        }
+        public boolean containsAll(Collection<?> c) {
+            return s.containsAll(c);
+        }
+        public boolean isEmpty() {
+            return m.isEmpty();
+        }
+        public Iterator<E> iterator() {
+            return s.iterator();
+        }
+        public boolean remove(Object o) {
+            return m.remove(o) != null;
+        }
+        public boolean removeAll(Collection<?> c) {
+            return s.removeAll(c);
+        }
+        public boolean retainAll(Collection<?> c) {
+            return s.retainAll(c);
+        }
+        public int size() {
+            return m.size();
+        }
+        public boolean add(E e) {
+            return m.put(e, Boolean.TRUE) == null;
+        }
+        public Object[] toArray() {
+            return s.toArray();
+        }
+        public <T> T[] toArray(T[] a) {
+            return s.toArray(a);
+        }
+        public String toString() {
+            return s.toString();
+        }
+        public int hashCode() {
+            return s.hashCode();
+        }
+        public boolean equals(Object o) {
+            return o == this || s.equals(o);
+        }
+    }
 
     private static class EmptyIterator<E> implements Iterator<E> {
         public boolean hasNext() {
