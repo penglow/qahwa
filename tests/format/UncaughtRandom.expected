@@ -1,0 +1,10 @@
+javac: ok
+exit: 1
+stdout: 19 bytes
+start
+89
+next roll
+stderr: 190 bytes
+Exception in thread "main" java.lang.IllegalArgumentException: bound must be positive
+	at java.base/java.util.Random.nextInt(Random.java:551)
+	at UncaughtRandom.main(UncaughtRandom.java:19)

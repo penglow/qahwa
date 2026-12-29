@@ -1,0 +1,24 @@
+javac: ok
+exit: 0
+stdout: 243 bytes
+left right left
+20 then 10
+a a b b
+b a b
+a b b
+a c a a
+a a a b b
+     abc|1,234|00001234
++12.50 name name
+only only only
+c-c-a
+repeat repeat repeat
+1,234,567 |00042
+b b b
+0003.142| +1.23e+04
+    3     2     1
+x x y y
+1c24c 1ae66
+ba
+false true
+stderr: 0 bytes

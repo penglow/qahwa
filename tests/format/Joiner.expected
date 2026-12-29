@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 174 bytes
+[] len=0
+[a,b,c] len=5
+plain unchanged: a,b,c
+[[]] len=2
+[<empty>] len=7
+[[x]] len=3
+[null||end] len=9
+[[a, p;q]] len=8 same=true
+[[p;q]] len=5
+[[a, p;q]] len=8
+[none] len=4
+stderr: 0 bytes

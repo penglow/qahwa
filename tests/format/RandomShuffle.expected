@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 379 bytes
+ArrayList: [4, 6, 2, 1, 7, 9, 8, 5, 3, 0]
+LinkedList: [4, 6, 2, 1, 7, 9, 8, 5, 3, 0]
+same order: true
+seed 7: [4, 6, 0, 1, 5, 7, 3, 9, 2, 8]
+words: [a, b, d, c]
+unseeded size: 10 same elements: true
+empty size: 0 one: 9
+unseeded Random in range: true
+Math.random in range: true
+nanoTime later >= earlier: true
+currentTimeMillis positive: true later >= earlier: true
+sum 99990000
+stderr: 0 bytes

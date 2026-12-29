@@ -1,0 +1,22 @@
+javac: ok
+exit: 0
+stdout: 365 bytes
+ Celsius Fahrenheit
+---------------------
+     -40      -40.0
+     -20       -4.0
+       0       32.0
+      20       68.0
+      40      104.0
+      60      140.0
+      80      176.0
+     100      212.0
+
+ -17.8 C =  -0.04 F
+   0.0 C =  32.00 F
+  20.0 C =  68.00 F
+  36.6 C =  97.88 F
+  37.0 C =  98.60 F
+ 100.0 C = 212.00 F
+Average Celsius: 29.30, Fahrenheit: 84.74
+stderr: 0 bytes

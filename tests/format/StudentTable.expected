@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 237 bytes
+Name        Age    Grade
+--------------------------
+Alpha        19    92.50
+Beta         21    78.00
+Gamma        20    85.25
+Delta        18    64.75
+--------------------------
+Average            80.13
+Passed: 4 of 4
+Oldest: Beta (21)
+stderr: 0 bytes

@@ -1,0 +1,24 @@
+javac: ok
+exit: 0
+stdout: 364 bytes
+d=42 x=ff X=FF o=10
+f=1.500000 e=1.234500e+03 E=1.234500E+03 g=1.23400e-05 G=1.00000E+10 a=0x1.8p0
+s=hi S=HI c=a C=A
+b=true B=FALSE h=17862 H=17862
+line
+next % done
+cart has 3 items (12.5%)
+printf     7|a    |
+format 3.14
+dec=-1 hex=ffffffff oct=37777777777
+char=Z code=90
+hash=18c8d upper=FMT
+float=1.500000 double=2.50000
+percent=100%
+no newline
+after
+null
+7 ff
+stderr: 29 bytes
+err line -3
+err2 false FALSE

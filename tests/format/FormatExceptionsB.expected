@@ -1,0 +1,60 @@
+javac: ok
+exit: 0
+stdout: 2133 bytes
+format: %#g
+java.util.FormatFlagsConversionMismatchException: Conversion = g, Flags = #
+format: %#d
+java.util.FormatFlagsConversionMismatchException: Conversion = d, Flags = #
+format: %#s
+java.util.FormatFlagsConversionMismatchException: Conversion = s, Flags = #
+format: %+s
+java.util.FormatFlagsConversionMismatchException: Conversion = s, Flags = +
+format: % s
+java.util.FormatFlagsConversionMismatchException: Conversion = s, Flags =  
+format: %,x
+java.util.FormatFlagsConversionMismatchException: Conversion = x, Flags = ,
+format: %,a
+java.util.FormatFlagsConversionMismatchException: Conversion = a, Flags = ,
+format: %#c
+java.util.FormatFlagsConversionMismatchException: Conversion = c, Flags = #
+format: %#b
+java.util.FormatFlagsConversionMismatchException: Conversion = b, Flags = #
+format: %.2d
+java.util.IllegalFormatPrecisionException: 2
+format: %.3n
+java.util.IllegalFormatPrecisionException: 3
+format: %.2%
+java.util.IllegalFormatPrecisionException: 2
+format: %.1c
+java.util.IllegalFormatPrecisionException: 1
+format: %5n
+java.util.IllegalFormatWidthException: 5
+format: %99999999999d
+java.util.IllegalFormatWidthException: -2147483648
+format: %-05f
+java.util.IllegalFormatFlagsException: Flags = '-0'
+format: %+ f
+java.util.IllegalFormatFlagsException: Flags = '+ '
+format: %-n
+java.util.IllegalFormatFlagsException: Flags = '-'
+format: %--5d
+java.util.DuplicateFormatFlagsException: Flags = '-'
+format: %,,d
+java.util.DuplicateFormatFlagsException: Flags = ','
+format: %++d
+java.util.DuplicateFormatFlagsException: Flags = '+'
+format: %##x
+java.util.DuplicateFormatFlagsException: Flags = '#'
+format: %c
+java.util.IllegalFormatCodePointException: Code point = 0xffffffff
+format: %c
+java.util.IllegalFormatCodePointException: Code point = 0x110000
+format: %c
+java.util.IllegalFormatCodePointException: Code point = 0xfffffffe
+format: %c
+java.util.IllegalFormatCodePointException: Code point = 0x7fffffff
+format: %0$s
+java.util.IllegalFormatArgumentIndexException: Illegal format argument index = 0
+format: %99999999999$s
+java.util.IllegalFormatArgumentIndexException: Format argument index: (not representable as int)
+stderr: 0 bytes

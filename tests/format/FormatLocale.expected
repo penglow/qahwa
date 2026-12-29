@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 409 bytes
+US:      1,234,567 | -1234.50 | 1.230000e-04 | 1.23457e+06 | mix | MIX | é
+ENGLISH: 1,234,567 | -1234.50 | 1.230000e-04 | 1.23457e+06 | mix | MIX | é
+ROOT:    1,234,567 | -1234.50 | 1.230000e-04 | 1.23457e+06 | mix | MIX | é
+null:    1,234,567 | -1234.50 | 1.230000e-04 | 1.23457e+06 | mix | MIX | é
+all equal: true
+printf US: 9,876 12.35
+format ROOT: 9,876 12.35
+en en |
+minus: (1,234.50)
+zero: -0003.50
+stderr: 0 bytes

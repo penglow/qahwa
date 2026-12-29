@@ -1,0 +1,35 @@
+javac: ok
+exit: 0
+stdout: 818 bytes
+text=[Hello] len=5
+  getBytes(): 72 101 108 108 111
+  UTF_8:      72 101 108 108 111
+  back default=[Hello] utf8=[Hello]
+  round trip: true
+text=[café] len=4
+  getBytes(): 99 97 102 195 169
+  UTF_8:      99 97 102 195 169
+  back default=[café] utf8=[café]
+  round trip: true
+text=[€] len=1
+  getBytes(): 226 130 172
+  UTF_8:      226 130 172
+  back default=[€] utf8=[€]
+  round trip: true
+text=[a😀b] len=4
+  getBytes(): 97 240 159 152 128 98
+  UTF_8:      97 240 159 152 128 98
+  back default=[a😀b] utf8=[a😀b]
+  round trip: true
+text=[中文] len=2
+  getBytes(): 228 184 173 230 150 135
+  UTF_8:      228 184 173 230 150 135
+  back default=[中文] utf8=[中文]
+  round trip: true
+text=[] len=0
+  getBytes(): 
+  UTF_8:      
+  back default=[] utf8=[]
+  round trip: true
+raw default=[Aé] utf8=[Aé]
+stderr: 0 bytes

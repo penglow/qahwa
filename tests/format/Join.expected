@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 91 bytes
+[a,b,c]
+[ab]
+[]
+[red / green / blue]
+[a,null,b]
+[one:two:null]
+[x+y+z]
+[]
+[only]
+[a--b]
+[]
+stderr: 0 bytes

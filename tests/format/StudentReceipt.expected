@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 439 bytes
+Item               Qty     Price      Total
+Coffee beans         2     12.50      25.00
+Paper filters        1      4.75       4.75
+Mug                  1      9.99       9.99
+Tea                  3      3.20       9.60
+------------------------------------------
+Subtotal                              49.34
+Tax (8%)                               3.95
+Total                                 53.29
+Paid                                 $53.29
+stderr: 0 bytes

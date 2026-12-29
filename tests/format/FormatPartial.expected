@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 299 bytes
+1: a one b 
+java.util.IllegalFormatConversionException: d != java.lang.String
+2: x=5 y=
+java.util.MissingFormatArgumentException: Format specifier '%d'
+3: 
+java.util.UnknownFormatConversionException: Conversion = 'z'
+4: caught java.util.IllegalFormatConversionException: d != java.lang.String
+after
+stderr: 82 bytes
+err 1 2
+err ok 
+java.util.IllegalFormatConversionException: d != java.lang.String

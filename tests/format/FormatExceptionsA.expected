@@ -1,0 +1,50 @@
+javac: ok
+exit: 0
+stdout: 1630 bytes
+format: %z
+java.util.UnknownFormatConversionException: Conversion = 'z'
+format: %
+java.util.UnknownFormatConversionException: Conversion = '%'
+format: %q
+java.util.UnknownFormatConversionException: Conversion = 'q'
+format: %i
+java.util.UnknownFormatConversionException: Conversion = 'i'
+format: %D
+java.util.UnknownFormatConversionException: Conversion = 'D'
+format: %5
+java.util.UnknownFormatConversionException: Conversion = '5'
+format: %d
+java.util.MissingFormatArgumentException: Format specifier '%d'
+format: %2$s
+java.util.MissingFormatArgumentException: Format specifier '%2$s'
+format: %<s
+java.util.MissingFormatArgumentException: Format specifier '%<s'
+format: %s %s
+java.util.MissingFormatArgumentException: Format specifier '%s'
+format: %d
+java.util.IllegalFormatConversionException: d != java.lang.String
+format: %f
+java.util.IllegalFormatConversionException: f != java.lang.Integer
+format: %x
+java.util.IllegalFormatConversionException: x != java.lang.Double
+format: %c
+java.util.IllegalFormatConversionException: c != java.lang.String
+format: %e
+java.util.IllegalFormatConversionException: e != java.lang.Long
+format: %c
+java.util.IllegalFormatConversionException: c != java.lang.Long
+format: %d
+java.util.IllegalFormatConversionException: d != java.lang.Boolean
+format: %o
+java.util.IllegalFormatConversionException: o != java.lang.Float
+format: %-d
+java.util.MissingFormatWidthException: %-d
+format: %-s
+java.util.MissingFormatWidthException: %-s
+format: %0d
+java.util.MissingFormatWidthException: %0d
+format: %-,d
+java.util.MissingFormatWidthException: %-,d
+format: %-%
+java.util.MissingFormatWidthException: %-%
+stderr: 0 bytes

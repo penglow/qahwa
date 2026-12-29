@@ -1,0 +1,22 @@
+javac: ok
+exit: 0
+stdout: 874 bytes
+195 40 -> len=2 units=65533,40 bytes=239 191 189 40
+226 130 -> len=1 units=65533 bytes=239 191 189
+255 254 -> len=2 units=65533,65533 bytes=239 191 189 239 191 189
+192 175 -> len=2 units=65533,65533 bytes=239 191 189 239 191 189
+128 -> len=1 units=65533 bytes=239 191 189
+237 160 189 -> len=1 units=65533 bytes=239 191 189
+240 159 152 128 -> len=2 units=55357,56832 bytes=240 159 152 128
+plane length=4 points=3 at1=128512 utf8=97 240 159 152 128 98
+plane round trip: true
+high len=1 units=55357 utf8=63 ascii=63 latin=63 utf16=254 255 255 253
+  decoded units=63
+  utf16 round trip units=65533
+low len=1 units=56832 utf8=63 ascii=63 latin=63 utf16=254 255 255 253
+  decoded units=63
+  utf16 round trip units=65533
+pair len=2 units=55357,56832 utf8=240 159 152 128 ascii=63 latin=63 utf16=254 255 216 61 222 0
+  decoded units=55357,56832
+  utf16 round trip units=55357,56832
+stderr: 0 bytes

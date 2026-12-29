@@ -1,0 +1,28 @@
+javac: ok
+exit: 0
+stdout: 728 bytes
+nextDouble() 0.7308781907032909
+nextDouble() 0.41008081149220166
+nextDouble() 0.20771484130971707
+nextDouble() 0.3327170559595112
+nextDouble() 0.9677559094241207
+nextDouble() 0.006117182265761301
+nextFloat() 0.73114693
+nextFloat() 0.2933765
+nextFloat() 0.9014476
+nextFloat() 0.004156053
+nextFloat() 0.49682254
+nextFloat() 0.8546809
+nextGaussian() 0.1522797214496331
+nextGaussian() -0.28274022892366824
+nextGaussian() -1.1666487967487917
+nextGaussian() 0.6859569633555498
+nextGaussian() 0.10721559131799602
+nextGaussian() -0.8877450906567065
+nextBoolean() TTTTTFTFFFFT
+nextBytes() -65 89 3 -69 88 -53 53 45
+nextBytes() 68 26 -104 22 -32 28 -96 -100
+nextBytes() 21 -39 40 125 -54 -37 -23 -15
+setSeed repeats: true
+ranges ok: true
+stderr: 0 bytes

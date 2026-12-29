@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 253 bytes
+Student   Score  Grade
+----------------------
+Alpha        95      A
+Beta         82      B
+Gamma        74      C
+Delta        61      D
+Epsilon      58      F
+Zeta         88      B
+Average: 76.33
+Best: Alpha (95)
+Passed: 5 of 6
+Class average:  76.3%
+stderr: 0 bytes

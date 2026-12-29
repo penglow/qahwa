@@ -1,0 +1,41 @@
+javac: ok
+exit: 0
+stdout: 1226 bytes
+nextInt() 1553932502
+nextInt() -2090749135
+nextInt() -287790814
+nextInt() -355989640
+nextInt() -716867186
+nextInt() 161804169
+nextInt(100) 30
+nextInt(100) 63
+nextInt(100) 48
+nextInt(100) 84
+nextInt(100) 70
+nextInt(100) 25
+nextInt(100) 5
+nextInt(100) 18
+nextInt(10, 20) 16
+nextInt(10, 20) 14
+nextInt(10, 20) 15
+nextInt(10, 20) 14
+nextInt(10, 20) 10
+nextInt(10, 20) 14
+nextInt(10, 20) 18
+nextInt(10, 20) 19
+nextLong() -5119754439980850796
+nextLong() 6405706891948209991
+nextLong() -3400242696512574491
+nextLong() -2452666622591035891
+nextLong() -4287862801376566178
+setSeed repeats: true
+same seed same numbers: true
+nextInt(0) -> java.lang.IllegalArgumentException: bound must be positive
+nextInt(-1) -> java.lang.IllegalArgumentException: bound must be positive
+nextInt(-2147483648) -> java.lang.IllegalArgumentException: bound must be positive
+nextInt(5, 5) -> java.lang.IllegalArgumentException: bound must be greater than origin
+nextInt(6, 5) -> java.lang.IllegalArgumentException: bound must be greater than origin
+nextInt(-5, -10) -> java.lang.IllegalArgumentException: bound must be greater than origin
+nextInt(10, 9) -> java.lang.IllegalArgumentException: bound must be greater than origin
+nextInt(1) always zero: true
+stderr: 0 bytes

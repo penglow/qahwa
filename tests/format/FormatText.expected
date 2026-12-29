@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 290 bytes
+[Hello][HELLO][     Hello][Hello     ][Hel][       Hel]
+[null][NULL][false][FALSE][null][NULL]
+abc||   ab|
+[a][A][z][Z][    x][x    ]
+[😀][😀]
+[true][TRUE][false][TRUE][true][TRUE]
+[5e918d2][5E918D2][2a][FFFFFFFF][4cf]
+[42][true][2.5][named]
+line
+next%done
+[    %][%    ]
+[STRASSE][É]
+stderr: 0 bytes
