@@ -31,6 +31,7 @@ qahwa/Chars.java
 qahwa/Fail.java
 qahwa/Start.java
 qahwa/Text.java
+qahwa/Format.java
 qahwa/Pool.java
 qahwa/Parse.java
 qahwa/Pattern.java
@@ -81,6 +82,7 @@ java/util/KeyValueHolder.java
 java/util/ImmutableCollections.java
 java/util/Comparators.java
 java/util/Objects.java
+java/util/Locale.java
 java/util/Arrays.java
 java/util/Collections.java
 java/util/Collections$1.java
@@ -131,6 +133,18 @@ java/util/ConcurrentModificationException.java
 java/util/NoSuchElementException.java
 java/util/InputMismatchException.java
 java/util/EmptyStackException.java
+java/util/IllegalFormatException.java
+java/util/UnknownFormatConversionException.java
+java/util/MissingFormatArgumentException.java
+java/util/IllegalFormatConversionException.java
+java/util/MissingFormatWidthException.java
+java/util/FormatFlagsConversionMismatchException.java
+java/util/IllegalFormatPrecisionException.java
+java/util/IllegalFormatWidthException.java
+java/util/IllegalFormatFlagsException.java
+java/util/DuplicateFormatFlagsException.java
+java/util/IllegalFormatCodePointException.java
+java/util/IllegalFormatArgumentIndexException.java
 java/io/IOException.java
 java/io/UnsupportedEncodingException.java
 java/io/FileNotFoundException.java
