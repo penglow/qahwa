@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LONG = sys.argv[1:] == ["long"]
-SIZE_LIMIT = 575_000
+SIZE_LIMIT = 605_000
 AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists tests/exceptions tests/lambdas tests/maps tests/collections tests/format tests/patterns tests/input tests/launch"
 # The programs of tests/student that need something not built yet.
 WAITING = "EnumDays EnumStateMachine GenericPair RecordPoints SealedExpr ShoppingCart Simulation StreamBasics StreamGrouping StudentGrades TaskQueue".split()

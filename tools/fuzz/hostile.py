@@ -40,6 +40,10 @@ def lambdas(value):
             "static <A> A many(F<A, A>... f) { return null; } static <A extends F<Object, A>> void m() { F<Object, Object> f = " + value + "; } }")
 
 
+def streams(value):
+    return "import java.util.stream.*; class Main { void f() { var v = " + value + "; } }"
+
+
 # Calls whose type arguments are all open at the same time, and classes inside classes.
 OURS = {
     "calls_deep": (lambda n: around("id", n), (100, 230, 5000)),
@@ -68,6 +72,11 @@ OURS = {
     "lambdas_choices": (lambda n: lambdas("over(" + "f == null ? x -> x : " * n + "Main::over)"), (20, 200, 5000)),
     "lambdas_switches": (lambda n: lambdas("over(" + "switch (1) { case 1 -> x -> x; default -> " * n + "Main::over" + "; }" * n + ")"), (20, 100, 3000)),
     "lambdas_statements": (lambda n: "interface R { void f(); } class Main { static void run(R r) { } static void run(R r, int x) { } void f() { " + "run(() -> { " * n + "int x = 1;" + " });" * n + " } }", (20, 200, 5000)),
+    "stream_chain": (lambda n: streams("Stream.of(1, 2)" + ".map(x -> x + 1).filter(x -> x > 1)" * (n // 2) + ".toList()"), (100, 1000, 5000)),
+    "stream_types": (lambda n: streams("Stream.of(1, 2)" + ".map(x -> java.util.List.of(x))" * n + ".toList()"), (20, 100, 1000)),
+    "stream_inside": (lambda n: streams("Stream.of(1)" + ".flatMap(x -> Stream.of(x)" * n + ")" * n + ".toList()"), (10, 50, 1000)),
+    "collectors_deep": (lambda n: streams("Stream.of(1, 2).collect(" + "Collectors.groupingBy(x -> x, " * n + "Collectors.toList()" + ")" * n + ")"), (5, 50, 200, 5000)),
+    "collectors_mapped": (lambda n: streams("Stream.of(1, 2).collect(" + "Collectors.mapping(x -> x, " * n + "Collectors.toList()" + ")" * n + ")"), (5, 50, 200, 5000)),
     "conditions": (lambda n: calls("id(" + "args == null ? id(1) : " * n + 'id("a"))'), (100, 5000)),
 }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Random class families with overloaded methods and calls of them, checked by javac and by our compiler.
 
-    tools/fuzz/calls.py [programs] [seed]
+    tools/fuzz/calls.py [programs] [seed] [stream_program]
 
 Each overload has a result class of its own, and the program expects one of them, so choosing another overload
 than javac shows up as an error on one side only. Programs that differ are kept in target/calls.
@@ -387,6 +387,165 @@ class Box<V> {
     return text
 
 
+def stream_program(r, name):
+    """Chains of streams with collectors inside collectors. The generator knows the type of everything, so most
+    programs are right, and `same` shows exactly which type was found for a `var`."""
+    count = [0]
+    simple = ["String", "Integer", "Long", "Double", "Boolean", "Item"]
+    known = {"Integer": {"to_int": ["{}", "{} * 2", "{}.intValue()"]}, "String": {"to_int": ["{}.length()", "{}.charAt(0)"]}, "Item": {"to_int": ["{}.size()", "{}.name().length()"]}}
+
+    def fresh():
+        count[0] += 1
+        return f"a{count[0]}"
+
+    def lam(body):
+        v = fresh()
+        e = body(v)
+        return r.choice([f"{v} -> {e}", f"{v} -> {e}", f"{v} -> {e}", f"({v}) -> {e}", f"{v} -> {{ return {e}; }}", f"{v} -> {{ if (x) return {e}; return {e}; }}"])
+
+    def body(t, v, deep):
+        """What a function makes of `v` of the type `t`: the expression and its type."""
+        options = [(v, t), ("s", "String"), (f"{v} + s", "String"), (f"{v}.hashCode()", "Integer"), (f"{v} == null", "Boolean"), (f"List.of({v})", f"List<{t}>"), (f"Optional.of({v})", f"Optional<{t}>"), (f"new ArrayList<>(List.of({v}))", f"ArrayList<{t}>"), (f"Map.entry({v}, s)", f"Map.Entry<{t}, String>"), (f"x ? {v} : null", t)]
+        if t == "Item":
+            options += [(f"{v}.name()", "String"), (f"{v}.size()", "Integer"), (f"{v}.tags()", "List<String>"), (f"{v}.price()", "Double"), (f"{v}.kind()", "String"), (f"{v}.big()", "Long")] * 2
+        if t == "Integer":
+            options += [(f"{v} + 1", "Integer"), (f"{v} * 2L", "Long"), (f"{v} / 2.0", "Double"), (f"x ? {v} : 1", "Integer")]
+        if t == "String":
+            options += [(f"{v}.length()", "Integer"), (f"{v}.trim()", "String"), (f"{v}.isEmpty()", "Boolean"), (f"{v}.split(s)", "String[]"), (f"new Item({v})", "Item")]
+        if t.startswith("List<"):
+            options += [(f"{v}.get(0)", t[5:-1]), (f"{v}.size()", "Integer")] * 2
+        if t.startswith("Map.Entry<") and t.endswith(", String>"):
+            options += [(f"{v}.getKey()", t[10:-9]), (f"{v}.getValue()", "String")] * 2
+        if deep < 2 and t.startswith("List<"):
+            c, u = collector(t[5:-1], deep + 1)
+            options += [(f"{v}.stream().collect({c})", u)] * 3
+        return r.choice(options)
+
+    def function(t, deep):
+        """A function from `t`, as an argument, and the type of its result."""
+        refs = {"Item": [("Item::name", "String"), ("Item::size", "Integer"), ("Item::tags", "List<String>"), ("Item::price", "Double"), ("Item::kind", "String")], "String": [("String::length", "Integer"), ("String::trim", "String"), ("Item::new", "Item"), ("String::toUpperCase", "String")], "Integer": [("String::valueOf", "String"), ("Integer::doubleValue", "Double")], "Long": [("Long::intValue", "Integer")]}.get(t, []) + [("Object::toString", "String"), ("Function.identity()", t), ("Optional::of", f"Optional<{t}>"), ("List::of", f"List<{t}>")]
+        if r.random() < 0.35:
+            return r.choice(refs)
+        v = fresh()
+        e, u = body(t, v, deep)
+        return r.choice([f"{v} -> {e}", f"{v} -> {e}", f"{v} -> {e}", f"({v}) -> {e}", f"({t} {v}) -> {e}", f"{v} -> {{ return {e}; }}"]), u
+
+    def key(t):
+        for _ in range(20):
+            f, u = function(t, 9)
+            if u in simple and u != "Item" and "null" not in f.split(":")[-1]:
+                return f, u
+        return "Object::toString", "String"
+
+    def test(t):
+        return r.choice([lam(lambda v: f"{v} != null"), lam(lambda v: f"{v}.hashCode() > 3"), "Objects::nonNull", "Predicate.not(Objects::isNull)", "Predicate.isEqual(null)"])
+
+    def number(t):
+        return lam(lambda v: r.choice(known.get(t, {"to_int": ["{}.hashCode()"]})["to_int"]).format(v))
+
+    def order(t):
+        f, _ = key(t)
+        g, _ = key(t)
+        typed = lam(lambda v: f"{v}.hashCode()")
+        plain = [f"Comparator.comparing({f})", f"Comparator.comparingInt({typed})", f"(p{count[0]}, q{count[0]}) -> p{count[0]}.hashCode() - q{count[0]}.hashCode()", f"Comparator.<{t}, String>comparing(z -> z.toString()).reversed()", f"Comparator.comparing({f}, Comparator.reverseOrder())"]
+        if t == "Item":
+            plain += [f"Comparator.comparing(Item::name).thenComparing({g})", "Comparator.comparing(Item::size).reversed().thenComparing(Item::name)", "Comparator.comparingInt(Item::size).thenComparing(Item::name, Comparator.reverseOrder())"]
+        if t in ("String", "Integer", "Long", "Double"):
+            plain += ["Comparator.reverseOrder()", "Comparator.naturalOrder()", f"{t}::compareTo", "Collections.reverseOrder()"]
+        return r.choice(plain)
+
+    def collector(t, deep):
+        """A collector of elements of the type `t`, and the type of its result."""
+        c = "Collectors."
+        k = r.random()
+        if deep > 3 or k < 0.3:
+            options = [(c + "toList()", f"List<{t}>"), (c + "toSet()", f"Set<{t}>"), (c + "counting()", "Long"), (c + "toCollection(TreeSet::new)", f"TreeSet<{t}>"), (c + "toCollection(() -> new ArrayList<>())", f"ArrayList<{t}>"), (c + f"summingInt({number(t)})", "Integer"), (c + f"averagingInt({number(t)})", "Double"), (c + f"summingLong({number(t)})", "Long"), (c + f"summarizingInt({number(t)})", "IntSummaryStatistics"), (c + f"maxBy({order(t)})", f"Optional<{t}>"), (c + "toUnmodifiableList()", f"List<{t}>"), (c + "reducing((p, q) -> q)", f"Optional<{t}>"), (c + f"reducing(0, {number(t)}, Integer::sum)", "Integer"), (c + "reducing(0, z -> 1, (p, q) -> p + q)", "Integer")]
+            if t == "String":
+                options += [(c + 'joining(", ")', "String"), (c + "joining()", "String")] * 2
+            return r.choice(options)
+        k = r.randrange(10)
+        if k < 2:
+            f, u = key(t)
+            d, w = collector(t, deep + 1)
+            return r.choice([(c + f"groupingBy({f})", f"Map<{u}, List<{t}>>"), (c + f"groupingBy({f}, {d})", f"Map<{u}, {w}>"), (c + f"groupingBy({f}, {d})", f"Map<{u}, {w}>"), (c + f"groupingBy({f}, TreeMap::new, {d})", f"TreeMap<{u}, {w}>"), (c + f"groupingBy({f}, () -> new LinkedHashMap<>(), {d})", f"LinkedHashMap<{u}, {w}>")])
+        if k < 4:
+            f, u = function(t, deep)
+            d, w = collector(u, deep + 1)
+            return c + f"mapping({f}, {d})", w
+        if k == 4:
+            f, u = key(t)
+            g, w = function(t, deep)
+            merge = r.choice(["(p, q) -> p", "(p, q) -> q", "(p, q) -> { return x ? p : q; }"])
+            return r.choice([(c + f"toMap({f}, {g})", f"Map<{u}, {w}>"), (c + f"toMap({f}, {g}, {merge})", f"Map<{u}, {w}>"), (c + f"toMap({f}, {g}, {merge}, LinkedHashMap::new)", f"LinkedHashMap<{u}, {w}>"), (c + f"toMap({f}, {g}, {merge}, TreeMap::new)", f"TreeMap<{u}, {w}>")])
+        d, w = collector(t, deep + 1)
+        if k == 5:
+            return c + f"partitioningBy({test(t)}, {d})", f"Map<Boolean, {w}>"
+        if k == 6:
+            return c + f"filtering({test(t)}, {d})", w
+        if k == 7:
+            f, u = function(w, 9)
+            return c + f"collectingAndThen({d}, {f})", u
+        if k == 8:
+            e, u = collector(t, deep + 1)
+            return r.choice([(c + f"teeing({d}, {e}, Map::entry)", f"Map.Entry<{w}, {u}>"), (c + f"teeing({d}, {e}, (p, q) -> List.of(p))", f"List<{w}>"), (c + f"teeing({d}, {e}, (p, q) -> q)", u)])
+        e, u = collector("String", deep + 1)
+        return c + f"flatMapping({lam(lambda v: f'Stream.of({v} + s)')}, {e})", u
+
+    def chain():
+        e, t = r.choice([("items.stream()", "Item"), ("items.stream()", "Item"), ("names.stream()", "String"), ("numbers.stream()", "Integer"), ("IntStream.range(0, 9).boxed()", "Integer"), ('Stream.of("a", s)', "String"), ("Stream.of(1, 2)", "Integer"), ("Arrays.stream(s.split(s))", "String"), ("Stream.iterate(1, z -> z + 1)", "Integer"), ("s.chars().mapToObj(z -> (char) z + s)", "String"), ("Stream.<Item>empty()", "Item"), ("ages.entrySet().stream().map(z -> z.getKey())", "String"), ("Stream.concat(names.stream(), Stream.of(s))", "String"), ("IntStream.of(1).mapToObj(Integer::toString)", "String")])
+        for _ in range(r.choice([0, 1, 1, 2, 2, 3, 4])):
+            k = r.randrange(9)
+            if k < 4:
+                f, u = function(t, 0)
+                e, t = f"{e}.map({f})", u
+            elif k == 4:
+                e = f"{e}.filter({test(t)})"
+            elif k == 5:
+                e = f"{e}.sorted({order(t)})"
+            elif k == 6:
+                e, t = r.choice([(f"{e}.flatMap({lam(lambda v: f'Stream.of({v}, {v})')})", t), (f"{e}.flatMap(z -> names.stream())", "String"), (f"{e}.map(List::of).flatMap(List::stream)", t), (f"{e}.flatMap(z -> names.stream().map(w -> z + w))", "String"), (f"{e}.<String>mapMulti((z, w) -> w.accept(s))", "String")])
+            elif k == 7:
+                e, t = r.choice([(f"{e}.mapToInt({number(t)}).boxed()", "Integer"), (f"{e}.mapToInt({number(t)}).mapToObj(z -> s + z)", "String"), (f"{e}.mapToDouble({number(t)}).map(z -> z / 2).boxed()", "Double"), (f"{e}.mapToLong({number(t)}).filter(z -> z > 1).mapToObj(z -> z)", "Long")])
+            else:
+                e = r.choice([f"{e}.distinct()", f"{e}.limit(3)", f"{e}.skip(1)", f"{e}.peek(z -> {{ }})", f"{e}.takeWhile({test(t)})", f"{e}.sorted()", f"{e}.peek(System.out::println)"])
+        k = r.random()
+        if k < 0.6:
+            c, u = collector(t, 0)
+            return f"{e}.collect({c})", u
+        return r.choice([(f"{e}.toList()", f"List<{t}>"), (f"{e}.findFirst()", f"Optional<{t}>"), (f"{e}.max({order(t)})", f"Optional<{t}>"), (f"{e}.count()", "Long"), (f"{e}.reduce((p, q) -> p)", f"Optional<{t}>"), (f"{e}.reduce(0, (p, q) -> p + 1, Integer::sum)", "Integer"), (f"{e}.mapToInt({number(t)}).sum()", "Integer"), (f"{e}.anyMatch({test(t)})", "Boolean"), (f"{e}.findFirst().orElse(null)", t), (f"{e}.map(z -> s).toArray(String[]::new)", "String[]"), (f"{e}.collect(ArrayList<{t}>::new, ArrayList::add, ArrayList::addAll)", f"ArrayList<{t}>"), (f"{e}.findAny().map(z -> s).orElseGet(() -> s)", "String")])
+
+    lines = []
+    for i in range(r.choice([1, 1, 2, 3])):
+        e, t = chain()
+        wrong = r.random()
+        if wrong < 0.1:
+            t = t.replace(*r.choice([("String", "Integer"), ("List<", "Set<"), ("Integer", "Long"), ("Map<", "HashMap<")]))
+        if wrong > 0.93:
+            e = e.replace(*r.choice([("z -> ", ""), ("Integer::sum", "String::concat"), ("toList()", "toLists()"), ("Item::name", "Item::nam"), (".map(", ".mapToInt("), ("s)", "1)")]), 1)
+        lines.append(r.choice([f"{t} v{i} = {e};", f"var v{i} = {e};\n    var u{i} = same(v{i});\n    Same<{t}> w{i} = u{i};", f"var v{i} = {e};\n    var u{i} = same(v{i});\n    Same<{t}> w{i} = u{i};", f"System.out.println({e});", f"for (var v{i} : List.of({e})) {{ var u{i} = same(v{i}); Same<{t}> w{i} = u{i}; }}"]))
+    text = "\n    ".join(lines)
+    return f"""import java.util.*;
+import java.util.function.*;
+import java.util.stream.*;
+class Same<T> {{ }}
+class Item {{
+  Item(String s) {{ }}
+  String name() {{ return ""; }}
+  String kind() {{ return ""; }}
+  int size() {{ return 0; }}
+  Long big() {{ return 0L; }}
+  double price() {{ return 0; }}
+  List<String> tags() {{ return null; }}
+}}
+class {name} {{
+  static <T> Same<T> same(T t) {{ return null; }}
+  void go(boolean x, String s, List<Item> items, List<String> names, List<Integer> numbers, Map<String, Integer> ages) {{
+    {text}
+  }}
+}}
+"""
+
+
 def answers(command, paths):
     run = subprocess.run([*command, *paths], capture_output=True, text=True)
     if run.returncode not in (0, 1):
@@ -405,6 +564,9 @@ def reported(java, path, error):
     return f":{place}: compiler.err.{key}:" in run.stdout + run.stderr
 
 
+PROGRAMS = [program, generic_program, inferring_program, function_program, stream_program]
+if len(sys.argv) > 3:
+    PROGRAMS = [f for f in PROGRAMS if f.__name__ == sys.argv[3]]
 r = random.Random(SEED)
 keep = ROOT / "target/calls"
 keep.mkdir(parents=True, exist_ok=True)
@@ -412,7 +574,7 @@ with tempfile.TemporaryDirectory() as d:
     paths = []
     for i in range(COUNT):
         path = pathlib.Path(d, f"T{i}.java")
-        path.write_text((program, generic_program, inferring_program, function_program)[i % 4](r, f"T{i}"))
+        path.write_text(PROGRAMS[i % len(PROGRAMS)](r, f"T{i}"))
         paths.append(str(path))
     java = subprocess.run(["mise", "where", "java@temurin-25"], capture_output=True, text=True, check=True).stdout.strip()
     theirs = answers([f"{java}/bin/java", str(ROOT / "tools/fuzz/Javac.java")], paths)
