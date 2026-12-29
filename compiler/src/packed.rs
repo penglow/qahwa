@@ -29,6 +29,7 @@ impl Bits<'_> {
             self.count += 32
         }
     }
+    #[inline(always)]
     fn take(&mut self, n: usize) -> usize {
         self.fill();
         self.count -= n;
@@ -42,6 +43,7 @@ impl Bits<'_> {
         e >> 4
     }
     /// A number whose highest two bits are in its code.
+    #[inline(always)]
     fn number(&mut self, code: usize) -> usize {
         if code < 4 {
             return code;
@@ -69,7 +71,9 @@ pub fn unpack(packed: &[u8]) -> Vec<u8> {
     let size = b.take(24);
     let lengths: Vec<usize> = (0..CODES + PLACES).map(|_| b.take(4)).collect();
     let (codes, places) = (table(&lengths[..CODES]), table(&lengths[CODES..]));
-    let mut out = alloc::vec![0; size];
+    let mut unpacked = alloc::vec![0; size];
+    // Indexing the vector itself would be a call for each byte.
+    let out = unpacked.as_mut_slice();
     let (mut at, mut back) = (0, 1);
     while at < size {
         let code = b.code(&codes);
@@ -89,5 +93,5 @@ pub fn unpack(packed: &[u8]) -> Vec<u8> {
         }
         at += count
     }
-    out
+    unpacked
 }

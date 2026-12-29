@@ -743,6 +743,7 @@ impl Emitter<'_, '_, '_> {
     }
     pub fn contents(&mut self, t: Ty) {
         let (class, name) = (self.c.class_type(t), self.c.p.names.id("value"));
+        class.into_iter().for_each(|c| self.c.read(c));
         if let Some(f) = self.c.fields.iter().position(|f| Some(f.class) == class && f.name == name) {
             self.get_field(f as u32)
         }

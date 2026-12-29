@@ -27,7 +27,8 @@ impl Checker<'_, '_> {
         full
     }
     /// The method that starts the program in this class: the one with arguments goes first.
-    pub fn main_of(&self, class: u32) -> u32 {
+    pub fn main_of(&mut self, class: u32) -> u32 {
+        self.read(class);
         let mut best = NONE;
         let mut m = self.method_of[self.words.main as usize];
         while m != NONE {
@@ -48,9 +49,10 @@ impl Checker<'_, '_> {
     /// `java` prints when it finds none or cannot create the object for it.
     pub fn start(&mut self, name: &[u8]) -> Result<u32, Vec<u8>> {
         let name: Vec<u8> = name.iter().map(|b| if *b == b'/' { b'.' } else { *b }).collect();
-        let mut own = (0..self.classes.len() as u32).filter(|c| !self.classes[*c as usize].library && self.classes[*c as usize].outer == NONE);
+        let own = |c: &u32| !self.classes[*c as usize].library && self.classes[*c as usize].outer == NONE;
         let class = if name.is_empty() {
-            own.clone().find(|c| self.main_of(*c) != NONE).or_else(|| own.next())
+            let own: Vec<u32> = (0..self.classes.len() as u32).filter(own).collect();
+            own.iter().copied().find(|c| self.main_of(*c) != NONE).or(own.first().copied())
         } else {
             (0..self.classes.len() as u32).find(|c| self.full_name(*c) == name)
         };

@@ -14,7 +14,7 @@ use crate::literal::Value;
 use crate::parse::place;
 use crate::refs::Ref;
 use crate::source::Program;
-use crate::stored::{STORED, Stored};
+use crate::stored::{STORED, Stored, Unread};
 use crate::tok::*;
 use crate::tree::*;
 use alloc::vec::Vec;
@@ -135,6 +135,10 @@ pub struct Class {
     pub diamond: bool,
     /// The next class with the same name.
     pub next: u32,
+    /// The first field and method of a class of the library.
+    pub firsts: (u32, u32),
+    /// Set until something asks for its members.
+    pub unread: Option<Unread>,
 }
 impl Default for Class {
     fn default() -> Class {
@@ -169,6 +173,8 @@ impl Default for Class {
             hidden: Vec::new(),
             diamond: false,
             next: NONE,
+            firsts: (0, 0),
+            unread: None,
         }
     }
 }
@@ -389,6 +395,8 @@ pub struct Checker<'p, 'a> {
     /// The number of the first file of the library.
     pub library: usize,
     pub stored: Stored,
+    /// Do the members of a class lose their type arguments when they are read?
+    pub erasing: bool,
     pub imports: Vec<Imports>,
     pub env: Env,
     /// How many methods and initializers have a number.
@@ -495,6 +503,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             trace: NONE,
             library,
             stored: Stored::default(),
+            erasing: false,
             imports: (0..files).map(|_| Imports::default()).collect(),
             env: Env::default(),
             codes: 0,
@@ -898,9 +907,19 @@ impl<'p, 'a> Checker<'p, 'a> {
         let on = self.class_type(t).unwrap_or(ITERABLE);
         [(self.firsts(ITERABLE).1, on), (next, ITERATOR), (next + 1, ITERATOR)]
     }
+    /// The range in `members` of a class. `read` has to come first.
+    pub fn range(&self, class: u32) -> (usize, usize) {
+        let x = &self.classes[class as usize];
+        debug_assert!(
+            x.unread.is_none(),
+            "members of {} before they are read",
+            core::str::from_utf8(self.p.names.get(x.name)).unwrap_or("")
+        );
+        x.members
+    }
     /// The first field and method that belong to a class, or 0.
     pub fn firsts(&self, class: u32) -> (u32, u32) {
-        let (from, to) = self.classes[class as usize].members;
+        let (from, to) = self.range(class);
         let of = |f: fn(&Member) -> Option<u32>| self.members[from..to].iter().find_map(f).unwrap_or(0);
         (
             of(|m| if let Member::Field(f) = m { Some(*f) } else { None }),
@@ -1062,9 +1081,8 @@ impl<'p, 'a> Checker<'p, 'a> {
         let late = core::mem::replace(&mut self.late, late);
         late.into_iter().for_each(|(e, at)| self.error_at_pos(e, at));
         self.endless(class);
-        let c = &self.classes[class as usize];
-        if c.implicit && self.main_of(class) == NONE {
-            self.error(E::NoMain, c.tok);
+        if self.classes[class as usize].implicit && self.main_of(class) == NONE {
+            self.error(E::NoMain, self.classes[class as usize].tok);
         }
     }
     /// Reports constructors that call each other in a circle.
@@ -1156,6 +1174,9 @@ impl<'p, 'a> Checker<'p, 'a> {
     }
     /// Checks all code, also that of the library, which is otherwise only checked when it is used.
     pub fn all_code(&mut self) {
+        for c in 0..self.classes.len() as u32 {
+            self.read(c)
+        }
         for m in 0..self.methods.len() as u32 {
             self.method(m)
         }

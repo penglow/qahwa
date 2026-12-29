@@ -167,11 +167,12 @@ impl Checker<'_, '_> {
     // ---- variables ----
 
     /// The field `name` that `class` has or inherits, used through a value of the class `site`, or `NONE` for `super`.
-    fn field_in(&self, class: u32, name: u32, site: u32) -> Found {
+    fn field_in(&mut self, class: u32, name: u32, site: u32) -> Found {
         self.find_field(class, name, site, 0)
     }
     /// The same, but only a field with the flags `need` counts.
-    pub fn find_field(&self, class: u32, name: u32, site: u32, need: u16) -> Found {
+    pub fn find_field(&mut self, class: u32, name: u32, site: u32, need: u16) -> Found {
+        self.read(class);
         let first = self.field_of.get(name as usize).copied().unwrap_or(NONE);
         if first == NONE {
             return Found::None;
@@ -876,8 +877,12 @@ impl Checker<'_, '_> {
         let args = self.args(t).to_vec();
         self.generic(outer, args.get(own..).unwrap_or(&[]))
     }
-    pub fn constructors(&self, class: u32) -> Vec<u32> {
-        let (from, to) = self.classes.get(class as usize).map_or((0, 0), |c| c.members);
+    pub fn constructors(&mut self, class: u32) -> Vec<u32> {
+        if class as usize >= self.classes.len() {
+            return Vec::new();
+        }
+        self.read(class);
+        let (from, to) = self.range(class);
         let all = self.members[from..to]
             .iter()
             .rev()
@@ -1328,6 +1333,7 @@ impl Checker<'_, '_> {
         let (q, m) = (self.in_front(n).0, self.sym[n]);
         if q != NOWHERE && self.kind(q) == New && self.diamond(q) != NOWHERE && self.methods[m as usize].class == self.base(self.ty[q]) {
             let class = self.methods[m as usize].class;
+            self.read(class);
             let above = self.above[class as usize][1..].to_vec();
             let mut o = self.method_of[self.methods[m as usize].name as usize];
             while o != NONE {
@@ -1472,6 +1478,7 @@ impl Checker<'_, '_> {
     /// `on` is the type of the value, if there is one.
     pub fn methods_in(&mut self, site: u32, name: u32, on: Ty) -> Vec<u32> {
         let mut all = Vec::new();
+        self.read(site);
         let mut m = self.method_of.get(name as usize).copied().unwrap_or(NONE);
         while m != NONE {
             let x = &self.methods[m as usize];
@@ -1733,6 +1740,7 @@ impl Checker<'_, '_> {
             return false;
         }
         let on = if t < T_INT && t != T_CHAR { T_INT } else { t };
+        self.read(class);
         let mut m = self.method_of[name as usize];
         while m != NONE {
             let x = &self.methods[m as usize];

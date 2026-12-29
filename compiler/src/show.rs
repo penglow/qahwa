@@ -46,6 +46,7 @@ pub fn api(stored: &'static [u8]) -> String {
     let mut c = Checker::new(&mut p, 0, stored);
     let mut out = String::new();
     for class in 0..c.classes.len() {
+        c.read(class as u32);
         let x = &c.classes[class];
         if !x.library || x.flags & PUB == 0 || x.package == NONE {
             continue;

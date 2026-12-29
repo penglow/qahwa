@@ -122,6 +122,7 @@ impl Checker<'_, '_> {
         if let Some(s) = self.g.singles.iter().find(|s| s.0 == class) {
             return s.1;
         }
+        self.read(class);
         let x = &self.classes[class as usize];
         let mut found: Vec<u32> = Vec::new();
         if x.flags & FACE != 0 || x.name == NONE && x.sup == OBJECT {

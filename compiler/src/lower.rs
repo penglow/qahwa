@@ -13,15 +13,21 @@ use alloc::vec::Vec;
 const ANY_TYPE: Ty = T_VOID;
 
 impl Checker<'_, '_> {
-    /// Erases every type that the program's code uses, before it is written out.
-    pub fn erase(&mut self) {
-        for i in 0..self.locals.len() {
-            self.locals[i].ty = self.erased(self.locals[i].ty)
+    /// Erases the types of the fields and methods of a class.
+    pub fn erase_members(&mut self, class: u32) {
+        for f in self.classes[class as usize].hidden.iter().map(|h| h.1).collect::<Vec<u32>>() {
+            self.fields[f as usize].ty = self.erased(self.fields[f as usize].ty)
         }
-        for i in 0..self.fields.len() {
-            self.fields[i].ty = self.erased(self.fields[i].ty)
-        }
-        for m in 0..self.methods.len() {
+        let (from, to) = self.range(class);
+        for i in from..to {
+            let m = match self.members[i] {
+                Member::Field(f) => {
+                    self.fields[f as usize].ty = self.erased(self.fields[f as usize].ty);
+                    continue;
+                }
+                Member::Method(m) => m as usize,
+                _ => continue,
+            };
             let (params, ret) = (self.methods[m].params, self.methods[m].ret);
             let own = &self.params[params.0..params.1];
             if !self.is_generic(ret) && !own.iter().any(|t| self.is_generic(*t)) {
@@ -36,6 +42,18 @@ impl Checker<'_, '_> {
             let x = &mut self.methods[m];
             x.full = Some((x.params, x.ret));
             (x.params, x.ret) = ((first, first + params.1 - params.0), ret)
+        }
+    }
+    /// Erases every type that the program's code uses, before it is written out.
+    pub fn erase(&mut self) {
+        for i in 0..self.locals.len() {
+            self.locals[i].ty = self.erased(self.locals[i].ty)
+        }
+        self.erasing = true;
+        for class in 0..self.classes.len() as u32 {
+            if self.classes[class as usize].unread.is_none() {
+                self.erase_members(class)
+            }
         }
         self.need.resize(self.ty.len(), ERR);
         for i in 0..self.lambdas.len() {

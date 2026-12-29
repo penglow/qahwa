@@ -80,9 +80,12 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
         }
     }
     let members = head.len();
+    // How much each class has, and how long its part is, so that it can be read when a program needs it.
+    let mut index = Vec::new();
     let (mut methods, mut fields) = (0, 0);
     for class in 0..count as u32 {
         let (from, to) = c.classes[class as usize].members;
+        let (start, first) = (head.len(), (methods, fields));
         number(&mut head, (to - from) as u64);
         for i in from..to {
             match c.members[i] {
@@ -155,6 +158,10 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
                 }
             }
         }
+        let own: usize = (first.0..methods).map(|m| c.methods[m as usize].vars.len()).sum();
+        for n in [methods - first.0, fields - first.1, own as u32, (head.len() - start) as u32] {
+            number(&mut index, n as u64)
+        }
     }
     let mut out = Vec::new();
     number(&mut out, names.list.len() as u64);
@@ -168,6 +175,7 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
     }
     out.extend(&head[classes..members]);
     text(&mut out, &texts.bytes);
+    out.extend(index);
     out.extend(&head[members..]);
     out
 }

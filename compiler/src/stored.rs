@@ -219,67 +219,134 @@ impl Checker<'_, '_> {
             }
         }
         let texts = r.text();
-        self.methods.reserve(ROOM);
+        (self.stored.all, self.stored.texts) = (library, texts);
         self.params.reserve(ROOM);
         self.members.reserve(ROOM);
-        self.fields.reserve(ROOM / 4);
-        for class in 0..count {
-            let start = self.members.len();
-            for _ in 0..r.number() {
-                let kind = r.number();
-                if kind & (CODE | METHOD | PLAIN) == 0 {
-                    self.members.push(Member::Class(r.number()));
-                    continue;
-                }
-                let (flags, ty) = ((kind >> 3) as u16, r.number());
-                let first = self.params.len();
-                let (mut throws, mut own) = (Vec::new(), 0);
-                if kind & METHOD != 0 {
-                    let count = r.number();
-                    if count & 1 != 0 {
-                        own = r.number()
-                    }
-                    for _ in 0..count >> 2 {
-                        self.params.push(r.number())
-                    }
-                    if count & 2 != 0 {
-                        throws = (0..r.number()).map(|_| r.number()).collect()
-                    }
-                }
-                let name = r.number();
-                let mut node = NOWHERE;
-                if kind & CODE != 0 {
-                    let size = r.number() as usize;
-                    node = STORED + r.at;
-                    r.at += size
-                }
-                if kind & METHOD == 0 {
-                    self.enter_field(Var {
-                        name,
-                        ty,
-                        flags,
-                        node,
-                        class,
-                        ..Var::default()
-                    });
-                    continue;
-                }
-                var += own;
-                self.enter_method(Method {
-                    class,
-                    name,
-                    node,
-                    params: (first, self.params.len()),
-                    ret: ty,
-                    throws,
-                    vars: (var - own..var).collect(),
-                    flags,
-                    ..Method::default()
-                });
-            }
-            self.classes[class as usize].members = (start, self.members.len());
+        let (mut methods, mut fields, mut at) = (0, 0, 0);
+        for x in &mut self.classes[..count as usize] {
+            x.firsts = (fields, methods);
+            x.unread = Some(Unread { at, var });
+            methods += r.number();
+            fields += r.number();
+            var += r.number();
+            at += r.number() as usize
         }
-        (self.stored.all, self.stored.texts) = (library, texts);
+        for x in &mut self.classes[..count as usize] {
+            x.unread.iter_mut().for_each(|u| u.at += r.at)
+        }
+        let none = || Method { name: NONE, ..Method::default() };
+        self.methods.resize_with(methods as usize, none);
+        self.fields.resize_with(fields as usize, Var::default);
+        // Loops over an `Iterable` call their methods without looking for them.
+        [OBJECT, ITERABLE, ITERATOR].into_iter().filter(|c| *c < count).for_each(|c| self.read(c))
+    }
+    /// Reads the members that a class of the library declares or inherits, unless that has happened. Everything that
+    /// looks for members of a class calls this first.
+    pub fn read(&mut self, class: u32) {
+        for i in 0..self.above[class as usize].len() {
+            let c = self.above[class as usize][i];
+            if let Some(from) = self.classes[c as usize].unread.take() {
+                self.read_own(c, from)
+            }
+        }
+    }
+    /// Reads those of the class that this method or field belongs to. Stored code only names the member.
+    fn read_owner(&mut self, member: u32, field: bool) {
+        let known = if field {
+            self.fields[member as usize].name
+        } else {
+            self.methods[member as usize].name
+        };
+        if known == NONE {
+            let first = |x: &Class| if field { x.firsts.0 } else { x.firsts.1 };
+            let after = self.classes.partition_point(|x| x.library && x.name != NONE && first(x) <= member);
+            self.read(after as u32 - 1)
+        }
+    }
+    fn read_own(&mut self, class: u32, from: Unread) {
+        let r = &mut Reader::new(self.stored.all, from.at);
+        let start = self.members.len();
+        let mut var = from.var;
+        let (mut field, mut method) = self.classes[class as usize].firsts;
+        for _ in 0..r.number() {
+            let kind = r.number();
+            if kind & (CODE | METHOD | PLAIN) == 0 {
+                self.members.push(Member::Class(r.number()));
+                continue;
+            }
+            let (flags, ty) = ((kind >> 3) as u16, r.number());
+            let first = self.params.len();
+            let (mut throws, mut own) = (Vec::new(), 0);
+            if kind & METHOD != 0 {
+                let count = r.number();
+                if count & 1 != 0 {
+                    own = r.number()
+                }
+                for _ in 0..count >> 2 {
+                    self.params.push(r.number())
+                }
+                if count & 2 != 0 {
+                    throws = (0..r.number()).map(|_| r.number()).collect()
+                }
+            }
+            let name = r.number();
+            let mut node = NOWHERE;
+            if kind & CODE != 0 {
+                let size = r.number() as usize;
+                node = STORED + r.at;
+                r.at += size
+            }
+            // In the lists by name the highest number comes first.
+            if kind & METHOD == 0 {
+                let (mut before, mut next) = (NONE, self.field_of[name as usize]);
+                while next != NONE && next > field {
+                    (before, next) = (next, self.fields[next as usize].next)
+                }
+                match before {
+                    NONE => self.field_of[name as usize] = field,
+                    b => self.fields[b as usize].next = field,
+                }
+                self.fields[field as usize] = Var {
+                    name,
+                    ty,
+                    flags,
+                    node,
+                    class,
+                    next,
+                    ..Var::default()
+                };
+                self.members.push(Member::Field(field));
+                field += 1;
+                continue;
+            }
+            let (mut before, mut next) = (NONE, self.method_of[name as usize]);
+            while next != NONE && next > method {
+                (before, next) = (next, self.methods[next as usize].next)
+            }
+            match before {
+                NONE => self.method_of[name as usize] = method,
+                b => self.methods[b as usize].next = method,
+            }
+            self.methods[method as usize] = Method {
+                class,
+                name,
+                node,
+                params: (first, self.params.len()),
+                ret: ty,
+                throws,
+                vars: (var..var + own).collect(),
+                flags,
+                next,
+                ..Method::default()
+            };
+            var += own;
+            self.members.push(Member::Method(method));
+            method += 1
+        }
+        self.classes[class as usize].members = (start, self.members.len());
+        if self.erasing {
+            self.erase_members(class)
+        }
     }
     /// Unpacks the first value of a field.
     pub fn unpack_field(&mut self, f: u32) {
@@ -311,6 +378,12 @@ impl Checker<'_, '_> {
         let x = &mut self.methods[m as usize];
         (x.node, x.body, x.call) = (end, Some(end - 1), call);
     }
+}
+/// Where the members of a class are stored that nobody has asked for yet, and the first type parameter of its methods.
+#[derive(Clone, Copy)]
+pub struct Unread {
+    at: usize,
+    var: u32,
 }
 /// The stored code of the library, and what it needs in the tables of a compilation.
 #[derive(Default, Clone, Copy)]
@@ -397,6 +470,11 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
     fn member(&mut self, first: u32) -> u32 {
         let v = self.r.number();
         if v & 1 != 0 { v >> 1 } else { first + (v >> 1) }
+    }
+    fn method(&mut self) -> u32 {
+        let m = self.member(self.first_method);
+        self.c.read_owner(m, false);
+        m
     }
     fn many(&mut self, count: u32) {
         for _ in 0..count {
@@ -501,6 +579,7 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
     }
     fn field(&mut self, kind: u8, from: usize) {
         let f = self.member(self.first_field);
+        self.c.read_owner(f, true);
         let ty = self.c.fields[f as usize].ty;
         self.push(kind, 0, from, ty, f | FIELD);
     }
@@ -592,7 +671,7 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
             }
             O_SUPER => self.leaf(Super),
             O_CALL | O_ON => {
-                let m = self.member(self.first_method);
+                let m = self.method();
                 let mut object = ERR;
                 if op == O_ON {
                     self.code();
@@ -602,7 +681,7 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
                 self.call(from, m, object, 0);
             }
             O_CALL_ANY => {
-                let (m, how) = (self.member(self.first_method), self.r.number());
+                let (m, how) = (self.method(), self.r.number());
                 let mut object = ERR;
                 if how & WITH_OBJECT != 0 {
                     self.code();
@@ -613,13 +692,13 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
             }
             // `this(...)`, `super(...)`
             O_CONSTRUCT..O_NEW => {
-                let m = self.member(self.first_method);
+                let m = self.method();
                 self.args(self.params(m));
                 let sign = if op == O_CONSTRUCT { THIS } else { SUPER };
                 self.call = Some(self.push(Call, sign, from, T_VOID, m));
             }
             O_NEW | O_NEW_ANY => {
-                let m = self.member(self.first_method);
+                let m = self.method();
                 let count = if op == O_NEW { self.params(m) } else { self.r.number() };
                 self.args(count);
                 let ty = self.c.classes[self.c.methods[m as usize].class as usize].ty;

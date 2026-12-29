@@ -1935,6 +1935,7 @@ impl Checker<'_, '_> {
         let place = |c: &Self, m: u32| c.above[class as usize].iter().position(|x| *x == c.methods[m as usize].class);
         let mut found: Vec<u32> = Vec::new();
         let own = self.methods[m as usize].class;
+        self.read(class);
         let mut o = self.method_of[self.methods[m as usize].name as usize];
         while o != NONE {
             let x = &self.methods[o as usize];
@@ -1953,6 +1954,7 @@ impl Checker<'_, '_> {
     }
     /// Is there a static method like `m` in a superclass of `class`?
     fn static_above(&mut self, class: u32, m: u32) -> bool {
+        self.read(class);
         let mut o = self.method_of[self.methods[m as usize].name as usize];
         while o != NONE {
             let x = &self.methods[o as usize];
@@ -1977,6 +1979,7 @@ impl Checker<'_, '_> {
     }
     /// The method of `class` itself with the name and parameters that `m` has in `site`, or `NONE`.
     fn own(&mut self, class: u32, m: u32, site: u32) -> u32 {
+        self.read(class);
         let mut o = self.method_of[self.methods[m as usize].name as usize];
         while o != NONE && !(self.methods[o as usize].class == class && self.replaces(o, m, site)) {
             o = self.methods[o as usize].next
@@ -1992,6 +1995,7 @@ impl Checker<'_, '_> {
         if self.methods[m as usize].flags & PRIV != 0 {
             return m;
         }
+        self.read(class);
         let mut best = NONE;
         let mut o = self.method_of[self.methods[m as usize].name as usize];
         while o != NONE {
@@ -2122,6 +2126,7 @@ impl Checker<'_, '_> {
     }
     /// Reports a method that is the same at run time as an inherited one, which it does not replace.
     pub fn clashes(&mut self, m: u32) {
+        self.read(self.methods[m as usize].class);
         let x = &self.methods[m as usize];
         let (class, stat, tok) = (x.class, x.flags & STAT != 0, self.tok(x.node));
         let y = &self.classes[class as usize];
@@ -2301,6 +2306,7 @@ impl Checker<'_, '_> {
         self.owes_at(class, at)
     }
     fn owes_at(&mut self, class: u32, at: usize) {
+        self.read(class);
         let x = &self.classes[class as usize];
         // Only what comes from a class of the program can be missing.
         if x.implicit || self.above[class as usize].iter().skip(1).all(|c| *c == OBJECT) && x.flags & ABS != 0 {
@@ -2318,7 +2324,7 @@ impl Checker<'_, '_> {
             above.insert(above.partition_point(|a| place(*a) <= place(c)), c)
         }
         for c in above {
-            let (from, to) = self.classes[c as usize].members;
+            let (from, to) = self.range(c);
             // `javac` goes through the members of a class from last to first.
             for i in (from..to).rev() {
                 if let Member::Method(m) = self.members[i]

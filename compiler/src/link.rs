@@ -175,7 +175,7 @@ fn needs_code(c: &Checker, m: Member) -> bool {
 }
 /// The initializers, static or not, in order.
 pub fn all_initializers(c: &Checker, class: u32, stat: bool) -> impl Iterator<Item = Member> {
-    let (from, to) = c.classes[class as usize].members;
+    let (from, to) = c.range(class);
     c.members[from..to].iter().copied().filter(move |m| match m {
         Member::Init(_, s) => *s == stat,
         Member::Field(f) => (c.fields[*f as usize].flags & STAT != 0) == stat && c.fields[*f as usize].flags & HAS_INIT != 0,
@@ -193,7 +193,7 @@ pub fn static_code(c: &Checker, late: &[bool], class: u32) -> Vec<Member> {
 }
 /// The fields of the objects of a class, the hidden ones first, without those of its superclasses.
 pub fn instance_fields(c: &Checker, class: u32) -> impl Iterator<Item = u32> {
-    let (from, to) = c.classes[class as usize].members;
+    let (from, to) = c.range(class);
     let own = c.members[from..to].iter().filter_map(|m| match m {
         Member::Field(f) if c.fields[*f as usize].flags & STAT == 0 => Some(*f),
         _ => None,
@@ -317,6 +317,7 @@ impl Checker<'_, '_> {
     /// The method that puts a value into the box `t`.
     pub fn boxing(&mut self, t: Ty) -> u32 {
         let (class, name) = (self.class_type(t), self.p.names.id("valueOf"));
+        class.into_iter().for_each(|c| self.read(c));
         (0..self.methods.len() as u32)
             .find(|m| Some(self.methods[*m as usize].class) == class && self.methods[*m as usize].name == name && self.types_of(*m) == [unboxed(t)])
             .unwrap_or(NONE)
@@ -733,6 +734,7 @@ impl Linker<'_, '_, '_> {
     fn library(&mut self, class: &str, name: &str) -> u32 {
         let class = if class.is_empty() { self.c.throwable } else { self.c.library(class) };
         let name = self.c.p.names.id(name);
+        self.c.read(class);
         let m = self.c.methods.iter().position(|m| m.class == class && m.name == name).map_or(NONE, |m| m as u32);
         if m != NONE {
             self.method(m)
@@ -761,7 +763,7 @@ impl Linker<'_, '_, '_> {
     /// Notes the fields that code sets, and returns whether there is any code. The code that runs `before`
     /// this class starts can already look at its fields.
     fn runs(&mut self, class: u32, before: bool) -> bool {
-        let (from, to) = self.c.classes[class as usize].members;
+        let (from, to) = self.c.range(class);
         for i in from..to {
             if let Member::Field(f) = self.c.members[i] {
                 self.c.initializer(f);
@@ -1193,7 +1195,7 @@ pub fn triggers(c: &mut Checker, class: u32) -> Vec<u32> {
             }
             seen.push(i);
             interfaces(c, i, seen, all);
-            let (from, to) = c.classes[i as usize].members;
+            let (from, to) = c.range(i);
             // An abstract method with another result type than the one it replaces gets a default method, too.
             let default = (from..to).any(|j| {
                 let Member::Method(m) = c.members[j] else { return false };
@@ -1230,6 +1232,7 @@ pub fn text_method(c: &mut Checker, t: Ty) -> u32 {
         t => t,
     };
     let (class, name) = (c.library("Text"), c.p.names.id("of"));
+    c.read(class);
     let mut m = c.method_of[name as usize];
     while m != NONE && !(c.methods[m as usize].class == class && c.types_of(m) == [on]) {
         m = c.methods[m as usize].next
