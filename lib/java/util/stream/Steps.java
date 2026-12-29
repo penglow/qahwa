@@ -312,32 +312,50 @@ class Steps {
     }
     static class Sorted extends Sink {
         final Comparator<Object> order;
+        final boolean sized;
         ArrayList<Object> all;
-        boolean sized;
+        Object[] array;
+        int size;
 
-        Sorted(Comparator<Object> order) {
+        Sorted(Comparator<Object> order, boolean sized) {
             this.order = order;
+            this.sized = sized;
         }
         void begin(long n) {
-            all = new ArrayList<Object>();
-            sized = n >= 0;
+            if (sized) {
+                all = null;
+                array = new Object[(int) n];
+                size = 0;
+            } else {
+                array = null;
+                all = new ArrayList<Object>();
+            }
         }
         // It needs all elements, whatever comes after it.
         boolean cancelled() {
             return false;
         }
         public void accept(Object x) {
-            all.add(x);
+            if (array != null) array[size++] = x;
+            else all.add(x);
         }
         void end() {
-            ArrayList<Object> all = this.all;
-            this.all = null;
-            int n = all.size();
-            // The same order, but a trace of a failure tells which one it was.
-            if (sized) Arrays.sort(all.elementData, 0, n, order);
-            else all.sort(order);
+            Object[] a;
+            int n;
+            if (array != null) {
+                a = array;
+                n = size;
+                array = null;
+                Arrays.sort(a, 0, n, order);
+            } else {
+                ArrayList<Object> all = this.all;
+                this.all = null;
+                n = all.size();
+                all.sort(order);
+                a = all.elementData;
+            }
             down.begin(n);
-            for (int i = 0; i < n && !(shorts && down.cancelled()); i++) down.accept(all.get(i));
+            for (int i = 0; i < n && !(shorts && down.cancelled()); i++) down.accept(a[i]);
             down.end();
         }
     }

@@ -111,10 +111,11 @@ public interface IntStream extends BaseStream<Integer, IntStream> {
         return new Ints(this, s, Pipe.KNOWN, 0);
     }
     default IntStream distinct() {
-        return new Ints(this, new Steps.Distinct(), Pipe.SIZED, 0);
+        return new Ints(this, new Steps.Distinct(), Pipe.SIZED | Pipe.SORTED, 0);
     }
     default IntStream sorted() {
-        return new Ints(this, new Steps.SortedNumbers(Steps.SortedNumbers.INT), 0, Pipe.SORTED);
+        boolean is = (((Pipe<?, ?>) this).flags & Pipe.SORTED) != 0;
+        return new Ints(this, is ? null : new Steps.SortedNumbers(Steps.SortedNumbers.INT), 0, Pipe.SORTED);
     }
     default IntStream peek(IntConsumer action) {
         Steps.Peek s = new Steps.Peek();

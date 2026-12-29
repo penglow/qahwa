@@ -102,11 +102,13 @@ public interface Stream<T> extends BaseStream<T, Stream<T>> {
         return new Ref<T>(this, s, Pipe.SIZED, Pipe.DISTINCT);
     }
     default Stream<T> sorted() {
-        boolean is = (((Pipe<?, ?>) this).flags & Pipe.SORTED) != 0;
-        return new Ref<T>(this, is ? null : new Steps.Sorted((Comparator<Object>) (Object) Comparator.naturalOrder()), 0, Pipe.SORTED);
+        int flags = ((Pipe<?, ?>) this).flags;
+        boolean is = (flags & Pipe.SORTED) != 0;
+        return new Ref<T>(this, is ? null : new Steps.Sorted((Comparator<Object>) (Object) Comparator.naturalOrder(), (flags & Pipe.SIZED) != 0), 0, Pipe.SORTED);
     }
     default Stream<T> sorted(Comparator<? super T> comparator) {
-        Stream<T> s = new Ref<T>(this, new Steps.Sorted((Comparator<Object>) comparator), Pipe.SORTED, 0);
+        int flags = ((Pipe<?, ?>) this).flags;
+        Stream<T> s = new Ref<T>(this, new Steps.Sorted((Comparator<Object>) comparator, (flags & Pipe.SIZED) != 0), Pipe.SORTED, 0);
         Objects.requireNonNull(comparator);
         return s;
     }
