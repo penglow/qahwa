@@ -251,6 +251,7 @@ class Steps {
             return most == 0 || down.cancelled();
         }
         long count(long n) {
+            if (n < 0) return -1;
             n = Math.max(0, n - skip);
             return most < 0 ? n : Math.min(n, most);
         }

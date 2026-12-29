@@ -488,7 +488,8 @@ abstract class Source {
             if (b.source instanceof StreamSupport.FromSpliterator == later) b.source.snapshot();
         }
         long size() {
-            return a.size() + b.size();
+            long n = a.size() + b.size();
+            return n < 0 ? -1 : n;
         }
         boolean one(Sink s) {
             if (first == null) {

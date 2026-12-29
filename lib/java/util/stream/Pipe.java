@@ -128,7 +128,11 @@ abstract class Pipe<T, S extends BaseStream<T, S>> implements BaseStream<T, S> {
     long number() {
         if ((flags & SIZED) == 0) return run(new Ends.Total(), 0).count;
         use();
-        return size();
+        long n = size();
+        if (n != -1) return n;
+        Ends.Total end = new Ends.Total();
+        go(end, 0);
+        return end.count;
     }
 
     public Iterator<T> iterator() {
