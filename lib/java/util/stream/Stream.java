@@ -99,7 +99,7 @@ public interface Stream<T> extends BaseStream<T, Stream<T>> {
     default Stream<T> distinct() {
         int flags = ((Pipe<?, ?>) this).flags;
         Sink s = (flags & Pipe.DISTINCT) != 0 ? null : (flags & Pipe.SORTED) != 0 ? new Steps.Neighbours() : new Steps.Distinct();
-        return new Ref<T>(this, s, (flags & Pipe.DISTINCT) != 0 ? 0 : Pipe.SIZED, Pipe.DISTINCT);
+        return new Ref<T>(this, s, Pipe.SIZED, Pipe.DISTINCT);
     }
     default Stream<T> sorted() {
         boolean is = (((Pipe<?, ?>) this).flags & Pipe.SORTED) != 0;
