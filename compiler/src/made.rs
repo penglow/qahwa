@@ -27,7 +27,7 @@ impl Checker<'_, '_> {
         self.add_node(class, Call, from, ty, m);
     }
     /// Adds the method `name`, whose body returns what `value` adds. `value` gets the first parameter.
-    fn made_method(&mut self, class: u32, name: u32, flags: u16, params: &[Ty], ret: Ty, value: impl FnOnce(&mut Self, u32)) {
+    fn made_method(&mut self, class: u32, name: u32, flags: u16, params: &[Ty], ret: Ty, value: &mut dyn FnMut(&mut Self, u32)) {
         let (first, from) = (self.params.len(), self.p.tree.len());
         let local = self.locals.len() as u32;
         for i in 0..params.len() {
@@ -138,13 +138,13 @@ impl Checker<'_, '_> {
             c.add_node(class, Name, at, all, list | FIELD);
             at
         };
-        self.made_method(class, values, PUB | STAT, &[], all, |c, _| {
+        self.made_method(class, values, PUB | STAT, &[], all, &mut |c, _| {
             let from = own(c);
             let args = c.p.tree.len();
             c.made_call(class, from, args, copy, all)
         });
         let find = self.library_method(self.enumeration, b"find");
-        self.made_method(class, value_of, PUB | STAT, &[T_STRING], ty, |c, p| {
+        self.made_method(class, value_of, PUB | STAT, &[T_STRING], ty, &mut |c, p| {
             let args = own(c);
             let at = c.p.tree.len();
             c.add_node(class, Name, at, T_STRING, p);
@@ -236,7 +236,7 @@ impl Checker<'_, '_> {
         let own = self.own_method(class, equals, (none, none + 1));
         self.params.truncate(none);
         if own == NONE {
-            self.made_method(class, equals, PUB | FIN, &[T_OBJECT], T_BOOL, |c, o| {
+            self.made_method(class, equals, PUB | FIN, &[T_OBJECT], T_BOOL, &mut |c, o| {
                 let from = c.p.tree.len();
                 c.add_node(class, Name, from, T_OBJECT, o);
                 let at = c.p.tree.len();
@@ -268,7 +268,7 @@ impl Checker<'_, '_> {
         }
         let hash = self.p.names.id(b"hashCode");
         if self.own_method(class, hash, (none, none)) == NONE {
-            self.made_method(class, hash, PUB | FIN, &[], T_INT, |c, _| {
+            self.made_method(class, hash, PUB | FIN, &[], T_INT, &mut |c, _| {
                 let from = c.p.tree.len();
                 let n = c.add_node(class, LitInt, from, T_INT, NONE);
                 c.set(n, Value::Int(0));
@@ -283,7 +283,7 @@ impl Checker<'_, '_> {
         }
         let text = self.p.names.id(b"toString");
         if self.own_method(class, text, (none, none)) == NONE {
-            self.made_method(class, text, PUB | FIN, &[], T_STRING, |c, _| {
+            self.made_method(class, text, PUB | FIN, &[], T_STRING, &mut |c, _| {
                 let from = c.p.tree.len();
                 let mut before = c.p.names.get(c.classes[class as usize].name).to_vec();
                 before.push(b'[');
