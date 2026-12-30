@@ -151,7 +151,7 @@ Work resumed on 2026-12-30. Steps 8, 11 and 12 are in progress.
 | 9 Less work | done. Later compilations take 1.97 ms, inside the 2.3 ms budget. The first takes 11.22 ms. The compiler shrank from 599,658 to 599,442 bytes. All 1,605 test programs gave the same output as before. |
 | 10 `BigInteger`, `BigDecimal` | Merged with `MathContext`, `RoundingMode`, scanner and formatting support. Five million random operations matched JDK 25, including exception messages. Independent review found failures for non-ASCII zero and decimal digits. Both are fixed and covered by JDK comparisons. The build is 609,832 bytes. |
 | 11 `java.util.regex` | in work, branch `feature/regex`. The first full trial added 28,222 bytes before step 8. Differences in surrogate handling and random comparisons remain under investigation. |
-| 12 `java.time` without zones | in work, branch `feature/time-base`: the interfaces first, then the classes. The formatter follows when the interfaces are there |
+| 12 `java.time` without zones | Foundation on `feature/time-base`. See [deferred trace differences and comparison limits](reviews/time-foundation.md). The formatter is still pending. |
 | 13 to 18 | not started; zones and the other calendars wait for the interfaces of 12 |
 
 ## Done before

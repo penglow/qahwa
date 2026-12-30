@@ -447,15 +447,15 @@ public final class String implements java.io.Serializable, Comparable<String>, C
         return new String(d, n);
     }
 
-    private static Pattern pattern(String regex) {
+    private static SmallPattern pattern(String regex) {
         return pattern(regex, null);
     }
-    private static Pattern pattern(String regex, String by) {
+    private static SmallPattern pattern(String regex, String by) {
         if (regex == null) Fail.nothing("Cannot invoke \"String.isEmpty()\" because \"this.pattern\" is null");
-        return new Pattern(regex.text(), regex.length, by != null && Pattern.refer(by));
+        return new SmallPattern(regex.text(), regex.length, by != null && SmallPattern.refer(by));
     }
     public boolean matches(String regex) {
-        Pattern p = pattern(regex);
+        SmallPattern p = pattern(regex);
         p.string = text();
         p.length = length;
         return p.match(0, 0, p.table(), length) >= 0;
@@ -464,7 +464,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
         return pattern(regex, replacement).replace(this, replacement, true);
     }
     public String replaceFirst(String regex, String replacement) {
-        Pattern p = pattern(regex, replacement);
+        SmallPattern p = pattern(regex, replacement);
         if (replacement == null) Fail.nothing("replacement");
         return p.replace(this, replacement, false);
     }
@@ -475,7 +475,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
 
     public String[] split(String regex, int limit) {
         int m = regex.length();
-        return new Pattern(regex.text(), m).split(this, limit);
+        return new SmallPattern(regex.text(), m).split(this, limit);
     }
 
     public boolean startsWith(String prefix) {

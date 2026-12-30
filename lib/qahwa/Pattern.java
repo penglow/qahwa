@@ -2,7 +2,7 @@ package qahwa;
 
 // Regular expressions, as far as `split` needs them: characters, `.`, escapes, classes, groups, `|`, `*`, `+`, `?`,
 // `{n,m}`, their lazy forms, `^`, `$`, `\b`, looking ahead and back. No back references, flags, or `&&` in classes.
-class Pattern {
+class SmallPattern {
     static final int CHAR = 0, ANY = 1, KIND = 2, CLASS = 3, SPLIT = 4, LAZY = 5, JUMP = 6, BEGIN = 7, END = 8, WORD = 9, NOT_WORD = 10;
     // Looking ahead, not ahead, back, not back: the argument leads to the code behind it.
     static final int LOOK = 11, DONE = 15, MARK = 16;
@@ -22,11 +22,11 @@ class Pattern {
     int[] capStart, capEnd, undo, backLog, touched;
     int undoN, touch;
 
-    Pattern(Chars text, int end) {
+    SmallPattern(Chars text, int end) {
         this(text, end, false);
     }
 
-    Pattern(Chars text, int end, boolean marks) {
+    SmallPattern(Chars text, int end, boolean marks) {
         this.text = text;
         this.end = end;
         this.marks = marks;

@@ -2,7 +2,7 @@ package java.util;
 
 // The delimiter of a Scanner that useDelimiter made from a regular expression.
 class ScannerRegex implements ScannerDelimiter {
-    private final Pattern pattern;
+    private final SmallPattern pattern;
     private final boolean empty;
 
     ScannerRegex(String regex) {
@@ -11,7 +11,7 @@ class ScannerRegex implements ScannerDelimiter {
             pattern = null;
         } else {
             int n = regex.length();
-            pattern = new Pattern(regex.text(), n);
+            pattern = new SmallPattern(regex.text(), n);
         }
     }
 

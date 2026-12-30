@@ -283,3 +283,7 @@ java/math/RoundingMode.java
 java/math/MathContext.java
 java/math/BigInteger.java
 java/math/BigDecimal.java
+java/util/regex/PatternSyntaxException.java
+java/util/regex/MatchResult.java
+java/util/regex/Pattern.java
+java/util/regex/Matcher.java
