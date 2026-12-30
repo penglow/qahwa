@@ -94,7 +94,8 @@ fn integer(s: &[u8], bits: u32, negated: bool) -> Result<u64, Error> {
         _ => (10, s),
     };
     let mut v = 0u64;
-    for d in digits.iter().filter_map(|b| (*b as char).to_digit(base)) {
+    for i in 0..digits.len() {
+        let Some(d) = (digits[i] as char).to_digit(base) else { continue };
         v = v.checked_mul(base as u64).and_then(|v| v.checked_add(d as u64)).ok_or(Error::IntTooLarge)?;
     }
     let most = if base == 10 {
@@ -118,19 +119,37 @@ fn float(s: &[u8], f: &num::Format) -> Result<u64, Error> {
 
 /// Length in Java's UTF-16 units.
 pub fn utf16_len(data: &[u8]) -> usize {
-    data.iter().filter(|b| (**b & 0xc0) != 0x80).count() + data.iter().filter(|b| **b >= 0xf0).count()
+    let mut n = 0;
+    for b in data {
+        if b & 0xc0 != 0x80 {
+            n += 1
+        }
+        if *b >= 0xf0 {
+            n += 1
+        }
+    }
+    n
 }
 /// Length in the modified UTF-8 bytes that a class file's constant pool holds.
 pub fn modified_len(data: &[u8]) -> usize {
-    data.len() + data.iter().filter(|b| **b == 0).count() + 2 * data.iter().filter(|b| **b >= 0xf0).count()
+    let mut n = data.len();
+    for b in data {
+        if *b == 0 {
+            n += 1
+        }
+        if *b >= 0xf0 {
+            n += 2
+        }
+    }
+    n
 }
 
 pub fn push_utf8(c: u32, out: &mut Vec<u8>) {
     match c {
         0..0x80 => out.push(c as u8),
-        0x80..0x800 => out.extend([0xc0 | (c >> 6) as u8, 0x80 | (c & 63) as u8]),
-        0x800..0x10000 => out.extend([0xe0 | (c >> 12) as u8, 0x80 | (c >> 6 & 63) as u8, 0x80 | (c & 63) as u8]),
-        _ => out.extend([0xf0 | (c >> 18) as u8, 0x80 | (c >> 12 & 63) as u8, 0x80 | (c >> 6 & 63) as u8, 0x80 | (c & 63) as u8]),
+        0x80..0x800 => out.extend_from_slice(&[0xc0 | (c >> 6) as u8, 0x80 | (c & 63) as u8]),
+        0x800..0x10000 => out.extend_from_slice(&[0xe0 | (c >> 12) as u8, 0x80 | (c >> 6 & 63) as u8, 0x80 | (c & 63) as u8]),
+        _ => out.extend_from_slice(&[0xf0 | (c >> 18) as u8, 0x80 | (c >> 12 & 63) as u8, 0x80 | (c >> 6 & 63) as u8, 0x80 | (c & 63) as u8]),
     }
 }
 
@@ -189,31 +208,55 @@ fn blank(l: &[u8], end: bool) -> (usize, usize) {
 /// JLS 3.10.6: line ends become `\n`, the common indentation and trailing blanks go, then escapes.
 fn text_block(s: &[u8]) -> Vec<u8> {
     let mut body = &s[3..s.len() - 3];
-    let skip = body.iter().position(|b| *b == b'\n' || *b == b'\r').unwrap_or(0);
+    let mut skip = 0;
+    while skip < body.len() && body[skip] != b'\n' && body[skip] != b'\r' {
+        skip += 1;
+    }
     body = &body[skip..];
     body = if body.starts_with(b"\r\n") { &body[2..] } else { &body[1.min(body.len())..] };
     let mut text = Vec::with_capacity(body.len());
-    for (i, b) in body.iter().enumerate() {
+    for i in 0..body.len() {
+        let b = body[i];
         match b {
             b'\r' => text.push(b'\n'),
             b'\n' if i > 0 && body[i - 1] == b'\r' => {}
-            _ => text.push(*b),
+            _ => text.push(b),
         }
     }
-    let lines: Vec<&[u8]> = text.split(|b| *b == b'\n').collect();
-    let indent = |l: &[u8]| blank(l, false);
+    let mut lines = Vec::new();
+    let mut from = 0;
+    for i in 0..text.len() {
+        if text[i] == b'\n' {
+            lines.push(&text[from..i]);
+            from = i + 1
+        }
+    }
+    lines.push(&text[from..]);
     let last = lines.len() - 1;
-    let common = lines
-        .iter()
-        .enumerate()
-        .filter(|(i, l)| *i == last || indent(l).0 < l.len())
-        .map(|(_, l)| indent(l).1)
-        .min()
-        .unwrap_or(0);
+    let mut common = usize::MAX;
+    for i in 0..lines.len() {
+        let l = lines[i];
+        let (kept, count) = blank(l, false);
+        if i == last || kept < l.len() {
+            common = common.min(count)
+        }
+    }
     let mut out = Vec::with_capacity(text.len());
-    for (i, l) in lines.iter().enumerate() {
+    for i in 0..lines.len() {
+        let l = lines[i];
         // A character of the indentation can take several bytes.
-        let l = l.iter().enumerate().filter(|(_, b)| **b & 0xc0 != 0x80).nth(common).map_or(&[][..], |(i, _)| &l[i..]);
+        let mut at = l.len();
+        let mut seen = 0;
+        for j in 0..l.len() {
+            if l[j] & 0xc0 != 0x80 {
+                if seen == common {
+                    at = j;
+                    break;
+                }
+                seen += 1
+            }
+        }
+        let l = &l[at..];
         out.extend_from_slice(&l[..blank(l, true).0]);
         if i < last {
             out.push(b'\n')
