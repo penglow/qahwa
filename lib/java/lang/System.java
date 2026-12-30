@@ -15,6 +15,8 @@ public final class System {
         Out.flush();
         Mem.exit(a);
     }
+    public static void gc() {
+    }
     public static int identityHashCode(Object a) {
         if (a == null) return 0;
         int h = Mem.hash(a);
