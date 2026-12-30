@@ -427,6 +427,7 @@ impl P<'_> {
                     i = after - 1;
                 }
                 FINAL | ELLIPSIS => return Paren::Params,
+                LPAREN | LBRACK => return Paren::Value,
                 RPAREN => return if a_type || FLAGS[next as usize] & OPERAND != 0 { Paren::Cast } else { other },
                 _ if k == VOID || FLAGS[k as usize] & PRIM != 0 => {
                     if next == RPAREN {
@@ -441,44 +442,51 @@ impl P<'_> {
             i += 1
         }
     }
-    /// In a case label: does a pattern start here, not a constant?
-    fn pattern_ahead(&mut self, depth: u8) -> bool {
-        if depth == 0 || self.k == FINAL || self.k == AT || self.k == UNDERSCORE {
-            return true;
-        }
-        if self.flag(PRIM) {
-            return matches!(self.t.kind(self.after_dims(self.i + 1)), IDENT | UNDERSCORE);
-        }
-        if self.k != IDENT {
-            return false;
-        }
-        let mut i = self.after_name(self.i);
-        if self.t.kind(i) == LT {
-            let c = self.close_angle(i);
-            if c == 0 {
-                return false;
-            }
-            i = c + 1;
-            if self.t.kind(i) == DOT {
-                return true;
-            }
-        }
-        let j = self.after_dims(i);
-        match self.t.kind(j) {
-            IDENT | UNDERSCORE => true,
-            LPAREN => {
-                let k = self.t.kind(j + 1);
-                if k == RPAREN {
-                    return true;
+    /// In a case label: does a pattern start here, not a constant? Like `javac`, it looks for the first tokens that only
+    /// a pattern has, also behind the parentheses of a call.
+    fn pattern_ahead(&mut self) -> bool {
+        let name = |k: u8| matches!(k, IDENT | UNDERSCORE);
+        let mut i = self.i;
+        let mut depth = 0;
+        // Many labels of one `case` must not all look at all others.
+        while i < self.i + 4096 {
+            let next = self.t.kind(i + 1);
+            match self.t.kind(i) {
+                IDENT if name(next) || depth == 0 && next == COMMA => return name(next),
+                FINAL | AT | UNDERSCORE => return true,
+                IDENT | DOT | COMMA => {}
+                LT => {
+                    let c = self.close_angle(i);
+                    let after = self.t.kind(c + 1);
+                    if c == 0 || name(after) || matches!(after, DOT | LPAREN) {
+                        return c > 0;
+                    }
+                    i = c
                 }
-                let was = (self.i, self.k);
-                (self.i, self.k) = (j + 1, k);
-                let yes = self.pattern_ahead(depth - 1);
-                (self.i, self.k) = was;
-                yes
+                LBRACK if next == RBRACK => {
+                    i += 1;
+                    if name(self.t.kind(i + 1)) {
+                        return true;
+                    }
+                }
+                LPAREN if next == RPAREN => return true,
+                LPAREN => depth += 1,
+                RPAREN => {
+                    depth -= 1;
+                    if depth == 0 && self.word_at(i + 1, W_WHEN) {
+                        return true;
+                    }
+                }
+                k if FLAGS[k as usize] & PRIM != 0 => {
+                    if name(next) {
+                        return true;
+                    }
+                }
+                _ => return false,
             }
-            _ => false,
+            i += 1
         }
+        false
     }
     /// `sealed` or `non-sealed` used as a modifier; returns its length in tokens.
     fn sealed_ahead(&self) -> usize {
@@ -1886,7 +1894,7 @@ impl P<'_> {
                 self.bump();
             } else if self.k == UNDERSCORE && matches!(self.peek(1), ARROW | COLON) {
                 self.fail(E::UnderscoreUse)
-            } else if self.flag(MODIFIER) || self.pattern_ahead(32) {
+            } else if self.flag(MODIFIER) || self.pattern_ahead() {
                 self.pattern(false)
             } else {
                 self.expr()
@@ -2484,7 +2492,7 @@ impl P<'_> {
                 loop {
                     self.leaf(Param);
                     if self.k == IDENT && self.peek(1) == DOT {
-                        return self.missing(E::Expected);
+                        return self.fail(E::Expected);
                     }
                     self.name();
                     if !self.eat(COMMA) {

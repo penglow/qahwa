@@ -1473,7 +1473,14 @@ impl Checker<'_, '_> {
             return t;
         }
         if !named && self.kind(n) != FieldGet {
-            return self.error_at(if self.kind(n) == This { E::AssignThis } else { E::UnexpectedType }, n);
+            return self.error_at(
+                match self.kind(n) {
+                    This => E::AssignThis,
+                    ClassLit => E::AssignFinal,
+                    _ => E::UnexpectedType,
+                },
+                n,
+            );
         }
         if s == LENGTH {
             return self.error_at(E::AssignFinal, n);
