@@ -431,6 +431,7 @@ impl Checker<'_, '_> {
                 }
             }
             Cast => {
+                let _ = self.notes_of(n, 1 << 16, true);
                 let to = self.type_of(self.p.tree.before(n - 1));
                 self.validate(self.p.tree.before(n - 1));
                 let before = self.p.errors.len();
@@ -463,6 +464,7 @@ impl Checker<'_, '_> {
                 }
             }
             InstanceOf => {
+                let _ = self.notes_of(n, 1 << 16, true);
                 let q = self.p.tree.before(n - 1);
                 let t = self.known(q);
                 self.binds = Default::default();
@@ -690,17 +692,30 @@ impl Checker<'_, '_> {
     // ---- new ----
 
     fn create(&mut self, n: usize) -> Ty {
+        let _ = self.notes_of(n, 1 << 16, true);
         let (from, to) = self.open(n);
         let nodes = self.kids[from..to].to_vec();
         self.done(from);
         let mut i = 0;
         let outer = self.outer_object(n);
         i += usize::from(outer.is_some());
+        while i < nodes.len() && self.kind(nodes[i]) == Anno {
+            i += 1;
+        }
         // Type arguments for the constructor.
         let mut given = NOWHERE;
-        if self.kind(nodes[i]) == TyArgs && nodes.get(i + 1).is_some_and(|k| self.kind(*k) != Args) {
+        if i < nodes.len() && self.kind(nodes[i]) == TyArgs && {
+            let mut j = i + 1;
+            while j < nodes.len() && self.kind(nodes[j]) == Anno {
+                j += 1;
+            }
+            nodes.get(j).is_some_and(|k| self.kind(*k) != Args)
+        } {
             given = nodes[i];
-            i += 1
+            i += 1;
+            while i < nodes.len() && self.kind(nodes[i]) == Anno {
+                i += 1;
+            }
         }
         let (Some(&ty), Some(&args)) = (nodes.get(i), nodes.get(i + 1)) else {
             return self.todo("this expression", n);
@@ -1060,21 +1075,40 @@ impl Checker<'_, '_> {
         self.this_type(id)
     }
     fn create_array(&mut self, n: usize) -> Ty {
+        let _ = self.notes_of(n, 1 << 16, true);
         let (from, to) = self.open(n);
-        let mut t = self.type_of(self.kids[from]);
-        self.validate(self.kids[from]);
+        let mut base = NOWHERE;
+        let mut i = from;
+        while i < to {
+            let c = self.kids[i];
+            if crate::notes::is_type(self.kind(c)) {
+                base = c;
+                break;
+            }
+            i += 1;
+        }
+        let mut t = if base != NOWHERE {
+            let t = self.type_of(base);
+            self.validate(base);
+            t
+        } else {
+            ERR
+        };
         let mut values = None;
-        for i in from + 1..to {
+        i = from;
+        while i < to {
             let c = self.kids[i];
             match self.kind(c) {
+                Anno => {}
                 DimExpr => {
                     self.assign(c - 1, T_INT);
                     t = self.array(t, n);
                 }
                 Dims => t = self.array(t, n),
                 ArrayInit => values = Some(c),
-                _ => _ = self.todo("annotations on types", c),
+                _ => {}
             }
+            i += 1;
         }
         self.done(from);
         if let Some(v) = values {

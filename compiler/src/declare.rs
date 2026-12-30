@@ -106,7 +106,7 @@ impl Checker<'_, '_> {
         self.classes[class as usize].flags & flag != 0
     }
     /// The bytes from token `a` to before token `b`, without blanks and comments, as a name.
-    fn dotted(&mut self, mut a: usize, b: usize) -> u32 {
+    pub fn dotted(&mut self, mut a: usize, b: usize) -> u32 {
         let mut text = Vec::new();
         while a < b {
             match self.p.toks.kind(a) {
@@ -523,11 +523,21 @@ impl Checker<'_, '_> {
             if self.p.tree.size(p) == 1 {
                 continue;
             }
-            if self.kind(p - 1) != Extends {
-                self.todo("annotations on types", p);
+            let mut extends = NOWHERE;
+            let (pa, pb) = self.open(p);
+            let mut j = pa;
+            while j < pb {
+                let c = self.kids[j];
+                if self.kind(c) == Extends {
+                    extends = c;
+                }
+                j += 1;
+            }
+            self.done(pa);
+            if extends == NOWHERE {
                 continue;
             }
-            let (a, b) = self.open(p - 1);
+            let (a, b) = self.open(extends);
             let bound = self.several(a, b);
             self.done(a);
             let v = self.sym[p];
@@ -612,21 +622,19 @@ impl Checker<'_, '_> {
     /// Enters a class and the classes inside it.
     pub fn enter(&mut self, n: usize, file: usize, place: Level) {
         let (outer, local) = (place.class, place.code != 0);
-        let (interface, constants, record) = (self.kind(n) == Interface, self.kind(n) == Enum, self.kind(n) == Record);
+        let annot = self.kind(n) == AnnoType;
+        let (interface, constants, record) = (self.kind(n) == Interface || annot, self.kind(n) == Enum, self.kind(n) == Record);
         let tok = self.tok(n);
         let name = self.word(tok);
         let library = file >= self.library;
+        if annot && !library && (local || self.below_code(outer, false)) {
+            self.error(E::AnnotationDeclHere, tok.saturating_sub(1));
+        }
         let (from, to) = self.open(n);
         let mut i = from;
         let mut mods = self.head(&mut i);
-        if self.kind(n) == AnnoType {
-            if !library && mods & (OPEN | SEALED) != 0 {
-                self.error(E::NonSealedNoParent, tok - 1);
-            } else if !library {
-                self.todo("annotation types", n);
-            }
-            self.done(from);
-            return;
+        if annot && !library && mods & (OPEN | SEALED) != 0 {
+            self.error(E::NonSealedNoParent, tok - 1);
         }
         let mut flags = Self::flags(mods);
         let member = !local && outer != NONE;
@@ -709,6 +717,13 @@ impl Checker<'_, '_> {
                 self.read(self.enumeration)
             }
         }
+        if annot && self.typed != NOWHERE {
+            let (a, b) = self.open(self.typed);
+            if a < b {
+                self.error(E::AnnotationTypeParams, self.tok(self.kids[a]));
+            }
+            self.done(a);
+        }
         let inner = outer != NONE && flags & STAT == 0 && !place.stat;
         if inner && library {
             self.todo("inner classes in the library", n);
@@ -733,6 +748,7 @@ impl Checker<'_, '_> {
                 (record, IS_RECORD),
                 (mods & SEALED != 0 || sort != 0, IS_SEALED),
                 (mods & OPEN != 0, IS_OPEN),
+                (annot, IS_ANNOT),
             ]
             .iter()
             .fold(0, |s, x| s | if x.0 { x.1 } else { 0 }),
@@ -1011,16 +1027,25 @@ impl Checker<'_, '_> {
             TyQual if matches!(self.word(self.tok(n)), W_VAR | W_YIELD) => self.error(E::RestrictedUse, self.type_place(n)),
             TyName | TyQual | TyArgs => self.named_type(n),
             TyArray => {
-                let mut leaf = n;
-                while self.kind(leaf) == TyArray {
-                    leaf -= 1
+                let mut chain = Vec::new();
+                let mut cur = n;
+                loop {
+                    chain.push(cur);
+                    let child = self.type_child(cur);
+                    if child == NOWHERE {
+                        break ERR;
+                    }
+                    if self.kind(child) == TyArray {
+                        cur = child;
+                        continue;
+                    }
+                    let mut t = self.type_of(child);
+                    while let Some(a) = chain.pop() {
+                        t = self.array(t, a);
+                        self.ty[a] = t;
+                    }
+                    break t;
                 }
-                let mut t = self.type_of(leaf);
-                for m in leaf + 1..=n {
-                    t = self.array(t, m);
-                    self.ty[m] = t
-                }
-                t
             }
             Wild => self.wild(ANY, T_OBJECT),
             k @ (WildExt | WildSup) => {
@@ -1082,7 +1107,16 @@ impl Checker<'_, '_> {
             return false;
         }
         let (from, to) = self.open(n);
-        let wild = (from + 1..to).any(|i| matches!(self.kind(self.kids[i]), Wild | WildExt | WildSup));
+        let mut wild = false;
+        let mut i = from;
+        while i < to {
+            let k = self.kind(self.kids[i]);
+            if matches!(k, Wild | WildExt | WildSup) {
+                wild = true;
+                break;
+            }
+            i += 1;
+        }
         self.done(from);
         wild
     }
@@ -1127,11 +1161,19 @@ impl Checker<'_, '_> {
     /// Compares the type arguments in the type `n` with the bounds of their parameters.
     pub fn validate(&mut self, mut n: usize) {
         while self.kind(n) == TyArray {
-            n -= 1
+            let c = self.type_child(n);
+            if c == NOWHERE {
+                return;
+            }
+            if self.kind(c) != TyArray {
+                n = c;
+                break;
+            }
+            n = c;
         }
         if !matches!(
             self.kind(n),
-            TyArgs | TyQual | WildExt | WildSup | Params | Param | VarParam | TypeParams | TypeParam | Extends | Implements
+            TyArgs | TyQual | WildExt | WildSup | Params | Param | VarParam | TypeParams | TypeParam | Extends | Implements | TyUnion
         ) {
             return;
         }
@@ -1139,16 +1181,43 @@ impl Checker<'_, '_> {
         if self.kind(n) == TyArgs
             && let Some(i) = self.out_of_bounds(self.ty[n])
         {
-            // At the first argument that is written like it, if it is a name.
-            let bad = self.kids[from + 1 + i];
-            let named = |c: &Self, k: usize| !matches!(c.kind(k), Wild | WildExt | WildSup) && !matches!(c.types[c.ty[k] as usize], Kind::Of(..) | Kind::Array(_));
-            let first = (from + 1..to)
-                .map(|j| self.kids[j])
-                .find(|k| named(self, *k) && named(self, bad) && self.ty[*k] == self.ty[bad]);
-            self.error(E::TypeBounds, self.type_place(first.unwrap_or(bad)));
+            // The arguments, without their annotations, and the first that is written like the bad one.
+            let mut args = Vec::new();
+            let mut seen = false;
+            let mut j = from;
+            while j < to {
+                let c = self.kids[j];
+                if self.kind(c) == Anno {
+                    j += 1;
+                    continue;
+                }
+                if seen {
+                    args.push(c);
+                } else {
+                    seen = true;
+                }
+                j += 1;
+            }
+            if let Some(&bad) = args.get(i) {
+                let named = |c: &Self, k: usize| !matches!(c.kind(k), Wild | WildExt | WildSup) && !matches!(c.types[c.ty[k] as usize], Kind::Of(..) | Kind::Array(_));
+                let mut first = NOWHERE;
+                for &k in &args {
+                    if named(self, k) && named(self, bad) && self.ty[k] == self.ty[bad] {
+                        first = k;
+                        break;
+                    }
+                }
+                let at = if first == NOWHERE { bad } else { first };
+                self.error(E::TypeBounds, self.type_place(at));
+            }
         }
-        for i in from..to {
-            self.validate(self.kids[i])
+        let mut i = from;
+        while i < to {
+            let c = self.kids[i];
+            if self.kind(c) != Anno {
+                self.validate(c);
+            }
+            i += 1;
         }
         self.done(from)
     }
@@ -1177,6 +1246,9 @@ impl Checker<'_, '_> {
     /// A class comes with the arguments known for it: all, only those of the classes around it, or none. A type
     /// parameter is a value.
     pub fn qualifier(&mut self, n: usize) -> (Place, Vec<Ty>) {
+        self.qualifier_in(n, false)
+    }
+    fn qualifier_in(&mut self, n: usize, in_qual: bool) -> (Place, Vec<Ty>) {
         let tok = self.tok(n);
         if self.kind(n) == TyArgs {
             return self.with_args(n);
@@ -1206,12 +1278,13 @@ impl Checker<'_, '_> {
             };
             return (place, none);
         }
-        if self.kind(n) == TyQual && matches!(self.kind(n - 1), TyPrim | TyArray) {
-            self.type_of(n - 1);
-            self.error(if self.kind(n - 1) == TyPrim { E::CannotDeref } else { E::CannotResolve }, tok - 1);
+        let child = if self.kind(n) == TyQual { self.type_child(n) } else { NOWHERE };
+        if self.kind(n) == TyQual && child != NOWHERE && matches!(self.kind(child), TyPrim | TyArray) {
+            self.type_of(child);
+            self.error(if self.kind(child) == TyPrim { E::CannotDeref } else { E::CannotResolve }, tok - 1);
             return (Place::Wrong, none);
         }
-        if self.kind(n) != TyQual || !matches!(self.kind(n - 1), TyName | TyQual | TyArgs) || self.p.tree.size(n) != self.p.tree.size(n - 1) + 1 {
+        if self.kind(n) != TyQual || child == NOWHERE || !matches!(self.kind(child), TyName | TyQual | TyArgs) {
             self.todo("this type", n);
             return (Place::Wrong, none);
         }
@@ -1220,19 +1293,28 @@ impl Checker<'_, '_> {
             return (Place::Wrong, none);
         }
         self.deep += 1;
-        let (before, args) = self.qualifier(n - 1);
+        let (before, args) = self.qualifier_in(child, true);
         self.deep -= 1;
-        // The parent of a type name is another name, or it is the whole type.
-        let inner = self.kind(n + 1) == TyQual && self.p.tree.size(n + 1) == self.p.tree.size(n) + 1;
         let before = match before {
             Place::Value(t) => self.class_of(t),
             p => p,
         };
-        let place = self.inside(before, name, tok - 1, inner);
+        let place = self.inside(before, name, tok - 1, in_qual);
         if let (Place::Class(q), Place::Class(c)) = (before, place) {
             let whole = args.len() == self.classes[q as usize].params.len();
             if self.has(c, STAT) {
-                if (n + 1 - self.p.tree.size(n)..n).any(|m| self.kind(m) == TyArgs) {
+                let (from, to) = self.open(n);
+                let mut has = false;
+                let mut i = from;
+                while i < to {
+                    if self.kind(self.kids[i]) == TyArgs {
+                        has = true;
+                        break;
+                    }
+                    i += 1;
+                }
+                self.done(from);
+                if has {
                     self.error(E::StaticOfGeneric, tok - 1);
                     return (Place::Wrong, none);
                 }
@@ -1251,22 +1333,42 @@ impl Checker<'_, '_> {
         }
         let tok = self.tok(n);
         let (from, to) = self.open(n);
-        let base = self.kids[from];
+        let mut base = NOWHERE;
+        let mut start = from;
+        while start < to {
+            let c = self.kids[start];
+            if crate::notes::is_type(self.kind(c)) {
+                base = c;
+                break;
+            }
+            start += 1;
+        }
+        if base == NOWHERE {
+            self.done(from);
+            return (Place::Wrong, Vec::new());
+        }
         let (mut place, around) = self.qualifier(base);
         if let Place::Package(_) = place {
             self.named_type(base);
             place = Place::Wrong
         }
         let mut args = Vec::new();
-        for i in from + 1..to {
+        let mut i = start + 1;
+        while i < to {
             let a = self.kids[i];
-            if self.kind(a) == Diamond {
-                self.done(from);
-                self.todo("<>", a);
-                return (Place::Wrong, around);
+            match self.kind(a) {
+                Anno => {}
+                Diamond => {
+                    self.done(from);
+                    self.todo("<>", a);
+                    return (Place::Wrong, around);
+                }
+                _ => {
+                    let t = self.type_of(a);
+                    args.push(if primitive(t) || t == T_VOID { self.error(E::TypeNeeded, self.tok(a)) } else { t })
+                }
             }
-            let t = self.type_of(a);
-            args.push(if primitive(t) || t == T_VOID { self.error(E::TypeNeeded, self.tok(a)) } else { t })
+            i += 1;
         }
         self.done(from);
         let class = match place {
@@ -1360,6 +1462,7 @@ impl Checker<'_, '_> {
         let x = &self.classes[class as usize];
         let own = x.params[..x.own].to_vec();
         let errors = self.p.errors.len();
+        let annot = self.is_annotation(class);
         if !implicit {
             let interface = self.has(class, FACE);
             let (from, to) = self.open(node);
@@ -1455,6 +1558,13 @@ impl Checker<'_, '_> {
         if self.p.errors.len() > errors {
             (sup, interfaces) = (OBJECT, Vec::new());
             direct.clear()
+        }
+        if annot {
+            let a = self.annotation_class();
+            if a != NONE && !interfaces.contains(&a) {
+                interfaces.push(a);
+                direct.push(self.classes[a as usize].ty);
+            }
         }
         if self.is_enum(class) {
             sup = self.enumeration;
@@ -1625,7 +1735,7 @@ impl Checker<'_, '_> {
         found
     }
     /// Where the header of a class stands.
-    fn header_env(&self, class: u32, header: bool) -> Env {
+    pub fn header_env(&self, class: u32, header: bool) -> Env {
         let x = &self.classes[class as usize];
         Env {
             class: x.outer,
@@ -1693,6 +1803,7 @@ impl Checker<'_, '_> {
         let x = &self.classes[class as usize];
         let (nodes, file, implicit, node) = (x.body.clone(), x.file, x.implicit, x.node);
         let interface = self.has(class, FACE);
+        let annot = self.is_annotation(class);
         self.env = Env { class, file, ..Env::default() };
         if self.is_record(class) {
             self.record_header(class);
@@ -1700,7 +1811,7 @@ impl Checker<'_, '_> {
         let start = self.members.len();
         let oldest = self.methods.len();
         let mut constructor = interface;
-        let mut made = !self.is_enum(class);
+        let mut made = !self.is_enum(class) || self.classes[class as usize].library;
         for n in nodes {
             if !made && self.kind(n) != EnumConst {
                 made = true;
@@ -1720,17 +1831,12 @@ impl Checker<'_, '_> {
                     self.members.push(Member::Init(n, stat))
                 }
                 EnumConst => {
-                    self.head(&mut i);
-                    let notes = core::mem::take(&mut self.notes);
-                    self.annotated(&notes, false);
+                    let _ = self.notes_of(n, 2, true);
                     self.field(class, n - 1, self.classes[class as usize].ty, PUB | STAT | FIN | CONSTANT)
                 }
                 Field => {
                     let mods = self.head(&mut i);
-                    {
-                        let notes = core::mem::take(&mut self.notes);
-                        self.annotated(&notes, false)
-                    };
+                    let _ = self.notes_of(n, 2, true);
                     self.env.stat = interface || mods >> STATIC & 1 != 0;
                     let ty = self.type_of(self.kids[i]);
                     let mut flags = Self::flags(mods);
@@ -1764,7 +1870,7 @@ impl Checker<'_, '_> {
                     } else {
                         (self.words.init, T_VOID, self.classes[class as usize].flags & (PUB | PROT | PRIV))
                     };
-                    let variable = self.param_types(self.kids[to - 2], k == RecCtor);
+                    let variable = self.param_types(self.kids[to - 2], k == RecCtor, k == RecCtor);
                     if variable {
                         self.classes[class as usize].flags |= VARIABLE;
                     }
@@ -1784,21 +1890,20 @@ impl Checker<'_, '_> {
                         self.method_decl(oldest, m)
                     }
                 }
-                k @ (Method | Ctor | CompactCtor) => {
+                k @ (Method | AnnoMethod | Ctor | CompactCtor) => {
                     let mods = self.head(&mut i);
                     let tok = self.tok(n);
-                    let mut over = None;
-                    for a in 0..self.notes.len() {
-                        let note = self.notes[a];
-                        let name = self.p.names.get(self.word(self.tok(note) + 1));
-                        if name == b"FunctionalInterface" || k != Method && name == b"Override" {
-                            self.error(E::AnnotationHere, self.tok(note));
-                        } else if self.note(note) {
-                            over = Some(note)
-                        }
-                    }
+                    let is_method = matches!(k, Method | AnnoMethod);
                     let mut flags = Self::flags(mods);
                     self.env.stat = flags & STAT != 0;
+                    let over = self.notes_of(n, if is_method { 4 } else { 16 }, true);
+                    if annot && !self.classes[class as usize].library && self.typed != NOWHERE {
+                        let (a, b) = self.open(self.typed);
+                        if a < b {
+                            self.error(E::AnnotationMembersTypeParams, self.tok(self.kids[a]));
+                        }
+                        self.done(a);
+                    }
                     let vars = self.type_params();
                     if !vars.is_empty() {
                         self.env.vars = vars.clone();
@@ -1807,17 +1912,21 @@ impl Checker<'_, '_> {
                     let mut ret = T_VOID;
                     let mut name = self.words.init;
                     let result = self.kids[i];
-                    if k != Method && self.is_enum(class) {
+                    if !is_method && self.is_enum(class) {
                         constructor = true;
                         flags |= PRIV;
                         self.allow(mods, &[PRIVATE], tok);
-                    } else if k != Method {
+                    } else if !is_method {
                         constructor = true;
                         self.allow(mods, &[PUBLIC, PRIVATE, PROTECTED], tok);
                     } else {
                         name = self.word(tok);
                         i += 1;
-                        if interface {
+                        if annot {
+                            let implied = (1 << PUBLIC) | (1 << ABSTRACT);
+                            self.allow(mods | implied, &[PUBLIC, ABSTRACT], tok);
+                            flags |= PUB | ABS;
+                        } else if interface {
                             // A method is public unless it says private, and abstract without a word against it.
                             let implied = if mods >> PRIVATE & 1 == 0 { 1 << PUBLIC } else { 0 };
                             self.allow(mods | implied, &[PUBLIC, PRIVATE, STATIC, ABSTRACT, DEFAULT, STRICTFP], tok);
@@ -1840,8 +1949,13 @@ impl Checker<'_, '_> {
                         let c = self.kids[j];
                         match self.kind(c) {
                             Params => {
-                                variable = self.param_types(c, false);
-                                if k == Method {
+                                if annot && !self.classes[class as usize].library && self.p.tree.size(c) > 1 {
+                                    let p = self.p.tree.before_all(c);
+                                    self.error(E::AnnotationMembersParams, self.tok(p));
+                                } else if !(annot && self.p.tree.size(c) > 1) {
+                                    variable = self.param_types(c, false, !is_method);
+                                }
+                                if is_method {
                                     ret = self.type_of(result)
                                 }
                             }
@@ -1863,11 +1977,15 @@ impl Checker<'_, '_> {
                                 self.done(a);
                             }
                             Dims => ret = self.with_dims(ret, c),
+                            _ if k == AnnoMethod => {}
                             _ => _ = self.todo("this method", c),
                         }
                     }
                     if variable {
                         flags |= VARIABLE
+                    }
+                    if k == AnnoMethod {
+                        flags |= HAS_DEFAULT;
                     }
                     let m = Method {
                         class,
@@ -1918,44 +2036,10 @@ impl Checker<'_, '_> {
             return;
         }
         let node = x.node;
+        let annot = self.is_annotation(class);
         self.env = self.header_env(class, true);
-        let (from, to) = self.open(node);
-        for i in from..to {
-            if self.kind(self.kids[i]) == Anno {
-                self.annotated(&[self.kids[i]], true)
-            }
-        }
-        self.done(from);
-    }
-    /// The annotations of a declaration that is not a method.
-    pub fn annotated(&mut self, notes: &[usize], class: bool) {
-        for &n in notes {
-            let name = self.p.names.get(self.word(self.tok(n) + 1));
-            if matches!(name, b"Override" | b"SafeVarargs") || !class && name == b"FunctionalInterface" {
-                self.error(E::AnnotationHere, self.tok(n));
-            } else {
-                self.note(n);
-            }
-        }
-    }
-    /// Is this annotation `@Override`? The others we know mean nothing here.
-    fn note(&mut self, n: usize) -> bool {
-        let t = self.tok(n) + 1;
-        let word = self.word(t);
-        let qualified = self.p.toks.kind(t + 1) == DOT;
-        match self.p.names.get(word) {
-            b"Override" if !qualified => return true,
-            b"Deprecated" | b"SuppressWarnings" | b"SafeVarargs" | b"FunctionalInterface" if !qualified => {}
-            _ => {
-                if qualified || self.find_class(word) != Named::None {
-                    self.todo("this annotation", n);
-                } else {
-                    let e = if self.env.class == NONE { E::ResolveType } else { self.unknown(self.env.class) };
-                    self.error(e, t);
-                }
-            }
-        }
-        false
+        let place = if annot { 1 | 64 } else { 1 };
+        let _ = self.notes_of(node, place, true);
     }
     /// The type of `name[]`, which adds dimensions to the declared type.
     pub fn with_dims(&mut self, mut ty: Ty, dims: usize) -> Ty {
@@ -2033,49 +2117,68 @@ impl Checker<'_, '_> {
         self.members.push(Member::Method(id));
     }
     /// Adds the types of the parameters, and returns whether the last one takes any number of arguments.
-    pub fn param_types(&mut self, params: usize, components: bool) -> bool {
+    pub fn param_types(&mut self, params: usize, components: bool, ctor: bool) -> bool {
+        let class = self.env.class;
+        let stat = self.env.stat;
         let (from, to) = self.open(params);
         let mut variable = false;
-        for i in from..to {
+        let mut i = from;
+        while i < to {
             let p = self.kids[i];
             if self.kind(p) == Receiver {
-                self.todo("a receiver parameter", p);
+                if !self.library_file() {
+                    let _ = self.notes_of(p, 1 << 16, true);
+                    self.receiver_param(p, class, ctor, stat);
+                }
+                i += 1;
                 continue;
             }
             if variable {
                 self.error(E::VariableLast, self.tok(self.kids[i - 1]));
             }
+            let place = if components { 2 | 4 | 8 | (1 << 11) } else { 8 };
+            let _ = self.notes_of(p, place, true);
+            if components && !self.classes[class as usize].library {
+                let safe = self.library_class(self.words.lang, "SafeVarargs");
+                if let Some(note) = self.has_note(p, safe) {
+                    self.error(E::SafeVarargsHere, self.tok(note));
+                }
+            }
             let (a, b) = self.open(p);
             let mut ty = ERR;
-            for j in a..b {
+            let mut j = a;
+            while j < b {
                 let c = self.kids[j];
                 ty = match self.kind(c) {
                     // The parser allows only `final`.
-                    Mods => ty,
+                    Mods | Anno => ty,
                     Dims => self.with_dims(ty, c),
-                    Anno => {
-                        if components && self.p.names.get(self.word(self.tok(c) + 1)) == b"SafeVarargs" {
-                            self.error(E::SafeVarargsHere, self.tok(c));
-                        } else {
-                            self.annotated(&[c], false);
-                        }
-                        ty
-                    }
                     // See `void_params`.
                     TyVoid => ERR,
                     _ => self.type_of(c),
-                }
+                };
+                j += 1;
             }
             if self.kind(p) == VarParam {
                 variable = true;
                 ty = self.array(ty, p)
             }
-            let twice = (from..i).any(|j| self.word(self.tok(self.kids[j])) == self.word(self.tok(p)));
+            let mut twice = false;
+            j = from;
+            while j < i {
+                let q = self.kids[j];
+                if self.kind(q) != Receiver && self.word(self.tok(q)) == self.word(self.tok(p)) {
+                    twice = true;
+                    break;
+                }
+                j += 1;
+            }
             if twice && self.p.toks.kind(self.tok(p)) == IDENT {
                 self.error(if variable { E::ArrayAndVariable } else { E::AlreadyDefined }, self.tok(p));
             }
             self.done(a);
             self.params.push(ty);
+            i += 1;
         }
         self.done(from);
         variable
@@ -2647,6 +2750,9 @@ impl Checker<'_, '_> {
         self.owes_at(class, at)
     }
     fn owes_at(&mut self, class: u32, at: usize) {
+        if self.is_annotation(class) {
+            return;
+        }
         self.read(class);
         let x = &self.classes[class as usize];
         // Only what comes from a class of the program can be missing.

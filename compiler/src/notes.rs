@@ -1,0 +1,529 @@
+//! Annotation interfaces, the checks of their use, and receiver parameters.
+use crate::check::*;
+use crate::errors::Error as E;
+use crate::fold::*;
+use crate::tok::*;
+use crate::tree::*;
+
+const TYPE_USE: u32 = 512;
+const ALL_DECL: u32 = 0xFFF ^ TYPE_USE;
+const TO_TYPE: u32 = 1 << 16;
+const READY: u32 = 1 << 16;
+const TARGET_MASK: u32 = 0xFFF;
+const K_TARGET: u8 = 1;
+const K_REP: u8 = 5;
+const K_OVERRIDE: u8 = 6;
+const KSHIFT: u32 = 24;
+// Metadata and kind of each annotation class that the library defines, in its order in lib/files.
+const META: [u8; 33] = [
+    0x40, 0x60, 1, 0x40, 0x60, 2, 0x40, 0x60, 3, 0x40, 0x60, 4, 0x40, 0x60, 5, 0x02, 0x40, 0, 0x04, 0x00, 6, 0xBF, 0x64, 0, 0xFF, 0x0D, 0, 0x14, 0x60, 8, 0x01, 0x60, 7,
+];
+pub fn is_type(k: u8) -> bool {
+    (TyPrim..=Diamond).contains(&k)
+}
+
+impl Checker<'_, '_> {
+    #[inline(never)]
+    pub fn is_annotation(&self, c: u32) -> bool {
+        self.classes.get(c as usize).is_some_and(|x| x.sort & IS_ANNOT != 0)
+    }
+    fn builtin(&self, c: u32) -> u8 {
+        let x = &self.classes[c as usize];
+        if x.library { (x.anno >> KSHIFT) as u8 } else { 0 }
+    }
+    pub fn annotation_class(&mut self) -> u32 {
+        let pkg = self.p.names.id(b"java.lang.annotation");
+        self.library_class(pkg, "Annotation")
+    }
+    pub fn notes_init(&mut self) {
+        let mut k = 0;
+        let mut c = 0;
+        while c < self.classes.len() {
+            let (lib, sort) = (self.classes[c].library, self.classes[c].sort);
+            if lib && sort & IS_ANNOT != 0 && k * 3 + 2 < META.len() {
+                let i = k * 3;
+                self.classes[c].anno = META[i] as u32 | (META[i + 1] as u32) << 8 | (META[i + 2] as u32) << KSHIFT | READY;
+                k += 1;
+            }
+            if lib && sort & (IS_ANNOT | IS_ENUM) != 0 {
+                self.read(c as u32);
+            }
+            c += 1;
+        }
+    }
+    fn class_of_ty(&self, t: Ty) -> u32 {
+        match self.types.get(t as usize) {
+            Some(Kind::Class(c)) | Some(Kind::Of(c, _)) => *c,
+            _ => NONE,
+        }
+    }
+    pub fn type_child(&self, n: usize) -> usize {
+        let first = n + 1 - self.p.tree.size(n);
+        let mut c = n - 1;
+        loop {
+            if c < first {
+                return NOWHERE;
+            }
+            if is_type(self.kind(c)) {
+                return c;
+            }
+            let start = c + 1 - self.p.tree.size(c);
+            if start <= first {
+                return NOWHERE;
+            }
+            c = start - 1;
+        }
+    }
+    fn type_place_of(&mut self, root: usize) -> usize {
+        if root == NOWHERE {
+            return 0;
+        }
+        let mut n = root;
+        while self.kind(n) == TyArray {
+            let c = self.type_child(n);
+            if self.kind(c) != TyArray {
+                break;
+            }
+            n = c;
+        }
+        if self.kind(n) == TyArray { self.tok(n) } else { self.type_place(n) }
+    }
+    pub fn notes_of(&mut self, node: usize, place: u32, closest: bool) -> Option<usize> {
+        if node == NOWHERE || self.p.tree.size(node) <= 1 || self.env.file >= self.library {
+            return None;
+        }
+        let mut over = None;
+        let mut seen_type = false;
+        self.notes.clear();
+        let (from, to) = self.open(node);
+        let mut i = from;
+        while i < to {
+            let c = self.kids[i];
+            let k = self.kind(c);
+            if k == Anno {
+                if !seen_type {
+                    let first = self.p.tree.before_all(c);
+                    let t = self.type_of(first);
+                    if t == ERR {
+                        i += 1;
+                        continue;
+                    }
+                    let ac = self.class_of_ty(t);
+                    if ac == NONE || !self.is_annotation(ac) {
+                        let _ = self.error(E::Incompatible, self.type_place(first));
+                        i += 1;
+                        continue;
+                    }
+                    self.sym[c] = ac + 1;
+                    let kind = self.builtin(ac);
+                    let before = self.p.errors.len();
+                    let mut same = false;
+                    for &prev in &self.notes {
+                        if prev as u32 == ac {
+                            same = true;
+                        }
+                    }
+                    self.notes.push(ac as usize);
+                    let cont = self.classes[ac as usize].container;
+                    if same && (cont == NONE || !self.is_annotation(cont)) {
+                        self.error(E::DuplicateAnnotation, self.tok(c));
+                    }
+                    self.check_elements(c, ac);
+                    if self.p.errors.len() == before {
+                        let ms = self.meta(ac);
+                        let targets = ms & TARGET_MASK;
+                        if targets & (place & TARGET_MASK) == 0 && !(closest && targets & TYPE_USE != 0) {
+                            let e = if place & TO_TYPE != 0 { E::AnnotationHereToType } else { E::AnnotationHere };
+                            self.error(e, self.tok(c));
+                        }
+                    }
+                    if kind == K_OVERRIDE && over.is_none() {
+                        over = Some(c);
+                    }
+                }
+            } else if is_type(k) {
+                seen_type = true;
+            }
+            i += 1;
+        }
+        self.done(from);
+        over
+    }
+    fn enum_ord(&mut self, e: usize) -> u32 {
+        let mut s = self.sym.get(e).copied().unwrap_or(NONE);
+        if s == NONE || s & crate::check::FIELD == 0 {
+            let _ = self.known(e);
+            s = self.sym.get(e).copied().unwrap_or(NONE);
+        }
+        if s == NONE || s & crate::check::FIELD == 0 {
+            return 0;
+        }
+        let f = s & !crate::check::FIELD;
+        let cls = self.fields[f as usize].class;
+        f.saturating_sub(self.firsts(cls).0)
+    }
+    fn enum_mask(&mut self, v: usize) -> u32 {
+        let mut mask = 0;
+        if self.kind(v) != ArrayInit {
+            return 1 << self.enum_ord(v);
+        }
+        if self.p.tree.size(v) > 1 {
+            let (from, to) = self.open(v);
+            let mut i = from;
+            while i < to {
+                mask |= 1 << self.enum_ord(self.kids[i]);
+                i += 1;
+            }
+            self.done(from);
+        }
+        mask
+    }
+    pub fn meta(&mut self, class: u32) -> u32 {
+        let a = self.classes[class as usize].anno;
+        if a & READY != 0 {
+            return a;
+        }
+        let node = self.classes[class as usize].node;
+        let mut bits = ALL_DECL;
+        if node != NOWHERE {
+            let env = self.header_env(class, true);
+            let old = core::mem::replace(&mut self.env, env);
+            let first = node + 1 - self.p.tree.size(node);
+            let mut c = node - 1;
+            loop {
+                if c < first {
+                    break;
+                }
+                if self.kind(c) == Anno {
+                    let ac = self.anno_type(c);
+                    let kind = if ac == NONE { 0 } else { self.builtin(ac) };
+                    if kind == K_TARGET || kind == K_REP {
+                        if let Some(v) = self.member_value(c) {
+                            if kind == K_TARGET {
+                                bits = bits & !TARGET_MASK | self.enum_mask(v) & TARGET_MASK;
+                            } else {
+                                let _ = self.known(v);
+                                if self.kind(v) == ClassLit {
+                                    let t = self.sym.get(v).copied().unwrap_or(ERR);
+                                    let c2 = self.class_of_ty(t);
+                                    if c2 != NONE && self.is_annotation(c2) {
+                                        self.classes[class as usize].container = c2;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                let start = c + 1 - self.p.tree.size(c);
+                if start <= first {
+                    break;
+                }
+                c = start - 1;
+            }
+            self.env = old;
+        }
+        bits |= READY;
+        self.classes[class as usize].anno = bits;
+        bits
+    }
+    fn anno_type(&mut self, n: usize) -> u32 {
+        let first = self.p.tree.before_all(n);
+        let t = self.type_of(first);
+        if t == ERR {
+            return NONE;
+        }
+        let c = self.class_of_ty(t);
+        if c == NONE || !self.is_annotation(c) {
+            let _ = self.error(E::Incompatible, self.type_place(first));
+            return NONE;
+        }
+        c
+    }
+    fn member_value(&mut self, n: usize) -> Option<usize> {
+        let (from, to) = self.open(n);
+        let mut found = None;
+        let mut i = from + 1;
+        while i < to {
+            let k = self.kids[i];
+            if self.kind(k) == AnnoPair {
+                if self.p.names.get(self.word(self.tok(k))) == b"value" {
+                    found = Some(k - 1);
+                    break;
+                }
+            } else {
+                found = Some(k);
+                break;
+            }
+            i += 1;
+        }
+        self.done(from);
+        found
+    }
+    fn find_element(&self, class: u32, name: u32) -> u32 {
+        let mut m = self.method_of.get(name as usize).copied().unwrap_or(NONE);
+        while m != NONE && self.methods[m as usize].class != class {
+            m = self.methods[m as usize].next;
+        }
+        m
+    }
+    fn check_elements(&mut self, n: usize, ac: u32) {
+        let value_name = self.p.names.id(b"value");
+        let (from, to) = self.open(n);
+        let mut direct = 0;
+        let mut i = from + 1;
+        while i < to {
+            if self.kind(self.kids[i]) != AnnoPair {
+                direct += 1;
+            }
+            i += 1;
+        }
+        i = from + 1;
+        while i < to {
+            let c = self.kids[i];
+            if self.kind(c) == AnnoPair {
+                let name = self.word(self.tok(c));
+                let m = self.find_element(ac, name);
+                if m == NONE {
+                    self.error(E::CannotResolveArgs, self.tok(c));
+                } else {
+                    let ret = self.methods[m as usize].ret;
+                    self.check_value(c - 1, ret);
+                }
+            } else if direct == 1 {
+                let m = self.find_element(ac, value_name);
+                if m == NONE {
+                    let _ = self.error_at(E::CannotResolveArgs, c);
+                } else {
+                    let ret = self.methods[m as usize].ret;
+                    self.check_value(c, ret);
+                }
+            } else if direct > 1 {
+                let _ = self.error_at(E::AnnotationMustBeNameValue, c);
+            }
+            i += 1;
+        }
+        let mut missing = 0;
+        self.read(ac);
+        let (a, b) = self.range(ac);
+        let mut k = a;
+        while k < b {
+            if let Member::Method(m) = self.members[k] {
+                let x = &self.methods[m as usize];
+                let (has_default, name) = (x.flags & HAS_DEFAULT != 0, x.name);
+                let mut has = has_default || direct == 1 && name == value_name;
+                let mut s = from + 1;
+                while !has && s < to {
+                    let q = self.kids[s];
+                    if self.kind(q) == AnnoPair && self.word(self.tok(q)) == name {
+                        has = true;
+                    }
+                    s += 1;
+                }
+                if !has {
+                    missing += 1;
+                }
+            }
+            k += 1;
+        }
+        self.done(from);
+        if missing > 0 {
+            let e = if missing > 1 { E::MissingDefaultValue1 } else { E::MissingDefaultValue };
+            self.error(e, self.tok(n));
+        }
+    }
+    fn is_class_ty(&mut self, t: Ty) -> bool {
+        let c = self.class_of_ty(t);
+        c != NONE && c == self.library_class(self.words.lang, "Class")
+    }
+    fn is_anno_ty(&self, t: Ty) -> bool {
+        let c = self.class_of_ty(t);
+        c != NONE && self.is_annotation(c)
+    }
+    fn check_value(&mut self, n: usize, ty: Ty) {
+        if ty == ERR {
+            return;
+        }
+        if let Some(Kind::Array(of)) = self.types.get(ty as usize).copied() {
+            if self.kind(n) == ArrayInit {
+                if self.p.tree.size(n) > 1 {
+                    let (from, to) = self.open(n);
+                    let mut i = from;
+                    while i < to {
+                        self.check_value(self.kids[i], of);
+                        i += 1;
+                    }
+                    self.done(from);
+                }
+            } else {
+                self.check_value(n, of);
+            }
+            return;
+        }
+        let kind = self.kind(n);
+        let is_anno = self.is_anno_ty(ty);
+        if kind == ArrayInit {
+            let _ = self.error_at(E::AnnotationValueNotAllowable, n);
+            return;
+        }
+        if kind == Anno {
+            if !is_anno {
+                let _ = self.error_at(E::AnnotationNotValidForType, n);
+                return;
+            }
+            let expected = self.class_of_ty(ty);
+            let ac = self.anno_type(n);
+            if ac != NONE {
+                self.sym[n] = ac + 1;
+                if ac != expected {
+                    let _ = self.error(E::Incompatible, self.type_place(self.p.tree.before_all(n)));
+                } else {
+                    self.check_elements(n, ac);
+                }
+            }
+            return;
+        }
+        if is_anno {
+            let _ = self.error_at(E::AnnotationMustBeAnnotation, n);
+            return;
+        }
+        let _ = self.known(n);
+        if self.ty[n] == ERR || !self.fit(n, ty) {
+            return;
+        }
+        let e = if self.is_class_ty(ty) {
+            if kind == ClassLit { None } else { Some(E::AttributeMustBeConstant) }
+        } else if !matches!(self.types.get(ty as usize), Some(Kind::Class(c)) if self.is_enum(*c)) && self.value(n).is_none() {
+            Some(E::AttributeMustBeConstant)
+        } else {
+            None
+        };
+        if let Some(e) = e {
+            let _ = self.error_at(e, n);
+        }
+    }
+    pub fn annotation_element(&mut self, m: u32) {
+        let class = self.methods[m as usize].class;
+        let node = self.methods[m as usize].node;
+        if !self.is_annotation(class) || self.classes[class as usize].library || node == NOWHERE {
+            return;
+        }
+        let ret = self.methods[m as usize].ret;
+        if ret != ERR {
+            let ok = match self.types.get(ret as usize) {
+                Some(Kind::Array(of)) => !matches!(self.types.get(*of as usize), Some(Kind::Array(_))) && self.valid_elem(*of),
+                _ => self.valid_elem(ret),
+            };
+            if !ok {
+                let root = self.type_child(node);
+                let at = self.type_place_of(root);
+                self.error(E::InvalidAnnotationMemberType, at);
+                return;
+            }
+        }
+        if self.kind(node) == AnnoMethod && node > 0 {
+            let def = node - 1;
+            if self.kind(def) != Block {
+                self.check_value(def, ret);
+            }
+        }
+    }
+    fn valid_elem(&mut self, t: Ty) -> bool {
+        match self.types.get(t as usize).copied() {
+            Some(Kind::Array(of)) => self.valid_elem(of),
+            Some(Kind::Class(c)) => {
+                c == self.library_class(self.words.lang, "String") || c == self.library_class(self.words.lang, "Class") || self.is_enum(c) || self.is_annotation(c)
+            }
+            Some(Kind::Of(c, _)) => c == self.library_class(self.words.lang, "Class"),
+            Some(_) => primitive(t),
+            None => false,
+        }
+    }
+    fn reaches(&mut self, t: Ty, target: u32, depth: u32) -> bool {
+        if depth > 64 {
+            return false;
+        }
+        let c = match self.types.get(t as usize) {
+            Some(Kind::Array(of)) => return self.reaches(*of, target, depth),
+            Some(Kind::Class(c)) | Some(Kind::Of(c, _)) => *c,
+            _ => return false,
+        };
+        if c == target {
+            return true;
+        }
+        if !self.is_annotation(c) {
+            return false;
+        }
+        self.read(c);
+        let (a, b) = self.range(c);
+        let mut i = a;
+        while i < b {
+            if let Member::Method(m) = self.members[i] {
+                if self.reaches(self.methods[m as usize].ret, target, depth + 1) {
+                    return true;
+                }
+            }
+            i += 1;
+        }
+        false
+    }
+    pub fn annotation_cycles(&mut self, class: u32) {
+        if !self.is_annotation(class) {
+            return;
+        }
+        self.read(class);
+        let (a, b) = self.range(class);
+        let mut i = a;
+        while i < b {
+            if let Member::Method(m) = self.members[i] {
+                let (ret, node) = (self.methods[m as usize].ret, self.methods[m as usize].node);
+                if self.reaches(ret, class, 0) {
+                    self.error(E::CyclicAnnotationElement, self.tok(node));
+                    return;
+                }
+            }
+            i += 1;
+        }
+    }
+    pub fn receiver_param(&mut self, p: usize, class: u32, ctor: bool, stat: bool) {
+        if class == NONE {
+            return;
+        }
+        if !ctor && stat {
+            let tok = self.tok(p);
+            let at = if self.p.toks.kind(tok) == IDENT { tok + 2 } else { tok };
+            self.error(E::NonStatic, at);
+            return;
+        }
+        let tr = self.type_child(p);
+        if tr == NOWHERE {
+            return;
+        }
+        let outer = self.classes[class as usize].outer;
+        if ctor && outer == NONE {
+            return;
+        }
+        let ty = self.type_of(tr);
+        let want = self.this_type(if ctor { outer } else { class });
+        if ty != ERR && ty != want {
+            let e = if ctor { E::IncorrectCtorReceiverType } else { E::IncorrectReceiverType };
+            self.error(e, self.type_place(tr));
+        }
+    }
+    pub fn has_note(&self, n: usize, class: u32) -> Option<usize> {
+        if n == NOWHERE || class == NONE || self.p.tree.size(n) <= 1 {
+            return None;
+        }
+        let first = n + 1 - self.p.tree.size(n);
+        let mut c = n - 1;
+        loop {
+            if self.kind(c) == Anno && self.sym.get(c).copied() == Some(class + 1) {
+                return Some(c);
+            }
+            let start = c + 1 - self.p.tree.size(c);
+            if start <= first {
+                return None;
+            }
+            c = start - 1;
+        }
+    }
+}

@@ -771,12 +771,17 @@ impl Checker<'_, '_> {
         let mut given = Given::default();
         if n != NOWHERE {
             let (from, to) = self.open(n);
-            for i in from..to {
-                let t = self.type_of(self.kids[i]);
-                given.types.push(t);
-                if primitive(t) {
-                    given.basic.push(self.tok(self.kids[i]))
+            let mut i = from;
+            while i < to {
+                let c = self.kids[i];
+                if self.kind(c) != Anno {
+                    let t = self.type_of(c);
+                    given.types.push(t);
+                    if primitive(t) {
+                        given.basic.push(self.tok(c))
+                    }
                 }
+                i += 1;
             }
             self.done(from)
         }
@@ -786,8 +791,13 @@ impl Checker<'_, '_> {
     pub fn validate_given(&mut self, n: usize) {
         if n != NOWHERE {
             let (from, to) = self.open(n);
-            for i in from..to {
-                self.validate(self.kids[i])
+            let mut i = from;
+            while i < to {
+                let c = self.kids[i];
+                if self.kind(c) != Anno {
+                    self.validate(c);
+                }
+                i += 1;
             }
             self.done(from)
         }

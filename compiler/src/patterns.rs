@@ -77,6 +77,9 @@ impl Checker<'_, '_> {
                 _ = self.error(E::ModifierHere, self.tok(first));
             }
         }
+        if self.kind(n) == TypePat {
+            let _ = self.notes_of(n, 32, true);
+        }
         let infer = inside && self.kind(r) == TyName && self.word(self.tok(r)) == W_VAR;
         let mut to = if infer {
             self.upward(t)

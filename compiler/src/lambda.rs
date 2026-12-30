@@ -153,22 +153,14 @@ impl Checker<'_, '_> {
         self.g.singles.push((class, one));
         one
     }
-    /// The annotation of this name in front of the declaration `n`.
-    pub fn has_note(&mut self, n: usize, name: &[u8]) -> Option<usize> {
-        let (from, to) = self.open(n);
-        let note = (from..to)
-            .map(|i| self.kids[i])
-            .find(|n| self.kind(*n) == Anno && self.p.names.get(self.word(self.tok(*n) + 1)) == name);
-        self.done(from);
-        note
-    }
     /// Reports `@FunctionalInterface` in front of something else.
     pub fn promised(&mut self, class: u32) {
         let node = self.classes[class as usize].node;
         if self.classes[class as usize].implicit {
             return;
         }
-        if let Some(n) = self.has_note(node, b"FunctionalInterface")
+        let func = self.library_class(self.words.lang, "FunctionalInterface");
+        if let Some(n) = self.has_note(node, func)
             && self.single(class) == NONE
         {
             self.error(E::NotFunctional, self.tok(n));
@@ -280,15 +272,20 @@ impl Checker<'_, '_> {
         let mut typed = None;
         if written {
             let from = self.params.len();
-            self.param_types(list, false);
+            self.param_types(list, false, false);
             typed = Some((from, self.params.len()))
         }
         if !written && self.kind(list) == Params {
-            for k in list + 1 - self.p.tree.size(list)..list {
-                if self.kind(k) == Anno {
-                    self.annotated(&[k], false)
+            let (from, to) = self.open(list);
+            let mut i = from;
+            while i < to {
+                let p = self.kids[i];
+                if self.kind(p) == Param {
+                    let _ = self.notes_of(p, 8, true);
                 }
+                i += 1;
             }
+            self.done(from);
         }
         self.sym[n] = id as u32;
         self.lambdas.push(Lambda {

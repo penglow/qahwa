@@ -86,6 +86,8 @@ struct P<'a> {
     label: bool,
     /// Can `<>` stand here?
     diamond: bool,
+    /// In a method or constructor parameter, where `Outer.this` may be a receiver.
+    receiver_ok: bool,
     /// Every `<` before this token index already knows its partner.
     angles: usize,
     stack: Vec<u32>,
@@ -114,6 +116,7 @@ pub fn parse(src: &[u8], t: &mut Toks, b: &mut Tree, first: usize, eof: usize) -
         header: 0,
         label: false,
         diamond: false,
+        receiver_ok: false,
         angles: first,
         stack: Vec::new(),
         paren: (usize::MAX, Paren::Value),
@@ -590,8 +593,17 @@ impl P<'_> {
         let m = self.b.len();
         let at = self.i;
         self.bump();
+        if self.k != IDENT {
+            return self.want(IDENT);
+        }
         self.leaf(TyName);
-        self.dotted();
+        self.bump();
+        while self.k == DOT && self.peek(1) != STAR {
+            self.bump();
+            let t = self.i;
+            self.want(IDENT);
+            self.node(TyQual, t, m);
+        }
         if self.eat(LPAREN) {
             while self.k != RPAREN && self.k != EOF {
                 if self.k == IDENT && self.peek(1) == ASSIGN {
@@ -1010,6 +1022,7 @@ impl P<'_> {
         self.want(LPAREN);
         // Of a lambda: is there a `var`, and is there another type?
         let mut kinds = [false; 2];
+        let mut first = true;
         while self.k != RPAREN && self.k != EOF {
             let p = self.b.len();
             let mut infer = false;
@@ -1040,25 +1053,42 @@ impl P<'_> {
                     self.missing(E::Expected3)
                 }
             } else {
-                self.long_ty()
+                let old = core::mem::replace(&mut self.receiver_ok, true);
+                self.long_ty();
+                self.receiver_ok = old
             }
             let mut kind = Param;
             if self.k == AT {
                 self.annotations()
             }
+            let mut varargs = false;
             if self.eat(ELLIPSIS) {
-                kind = VarParam
+                kind = VarParam;
+                varargs = true
             }
             // `Outer.Inner this` and `Outer Outer.this`
             let j = if self.k == IDENT { self.after_name(self.i) } else { self.i };
             let mut n = self.i;
-            if self.t.kind(j) == THIS || self.t.kind(j) == DOT && self.t.kind(j + 1) == THIS {
+            if !components && (self.t.kind(j) == THIS || self.t.kind(j) == DOT && self.t.kind(j + 1) == THIS) {
+                let qualifier = if self.k == IDENT { Some(self.i) } else { None };
+                let no_name = self.k == DOT;
                 while self.k != THIS {
                     self.bump()
                 }
-                n = self.i;
+                let this_tok = self.i;
+                n = qualifier.unwrap_or(this_tok);
                 self.bump();
                 kind = Receiver;
+                if varargs {
+                    let at = token_end(self.src, self.t.pos(this_tok) as usize, THIS) as u32;
+                    return self.stop(E::VarargsAndReceiver, at);
+                }
+                if !first {
+                    return self.stop(E::ThisAsIdentifier, self.t.pos(this_tok));
+                }
+                if no_name || lambda {
+                    return self.missing(E::Expected);
+                }
             } else {
                 let array = self.b.top() == TyArray;
                 if lambda {
@@ -1090,6 +1120,7 @@ impl P<'_> {
                 }
             }
             self.node(kind, n, p);
+            first = false;
             if !self.eat(COMMA) {
                 break;
             }
@@ -1250,7 +1281,7 @@ impl P<'_> {
             self.want(IDENT);
             self.node(TyQual, t, m);
         }
-        if self.k == DOT && self.peek(1) != CLASS && !self.ends_empty() {
+        if self.k == DOT && self.peek(1) != CLASS && !(self.peek(1) == THIS && self.receiver_ok) && !self.ends_empty() {
             self.bump();
             self.no_name()
         }
@@ -1266,7 +1297,7 @@ impl P<'_> {
             self.bump();
             self.array_dims(m)
         }
-        if self.eat(DOT) {
+        if self.k == DOT && self.peek(1) != THIS && self.eat(DOT) {
             self.missing(E::Expected)
         }
     }

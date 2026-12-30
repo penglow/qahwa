@@ -26,6 +26,7 @@ mod lower;
 mod made;
 mod matching;
 mod names;
+mod notes;
 mod num;
 mod objects;
 mod packed;

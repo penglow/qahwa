@@ -7,7 +7,7 @@ macro_rules! modules {
 }
 modules! {
     check "src/check.rs" closures "src/closures.rs" declare "src/declare.rs" errors "src/errors.rs" expr "src/expr.rs" flow "src/flow.rs"
-    fold "src/fold.rs" generic "src/generic.rs" infer "src/infer.rs" lambda "src/lambda.rs" lex "src/lex.rs" link "src/link.rs" literal "src/literal.rs" lower "src/lower.rs" made "src/made.rs" names "src/names.rs" num "src/num.rs"
+    fold "src/fold.rs" generic "src/generic.rs" infer "src/infer.rs" lambda "src/lambda.rs" lex "src/lex.rs" link "src/link.rs" literal "src/literal.rs" lower "src/lower.rs" made "src/made.rs" names "src/names.rs" notes "src/notes.rs" num "src/num.rs"
     pack "pack.rs" packed "src/packed.rs" parse "src/parse.rs" patterns "src/patterns.rs" refs "src/refs.rs" resolve "src/resolve.rs" source "src/source.rs" start "src/start.rs" store "store.rs" stored "src/stored.rs" thrown "src/thrown.rs"
     tok "src/tok.rs" tree "src/tree.rs"
 }

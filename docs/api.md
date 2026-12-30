@@ -421,6 +421,13 @@ CloneNotSupportedException(String)
 int compareTo(T)
 ```
 
+### Deprecated
+
+```java
+String since()
+boolean forRemoval()
+```
+
 ### Double
 
 ```java
@@ -561,6 +568,8 @@ static int hashCode(float)
 ```
 
 Not there yet: `TYPE`, `describeConstable`, `float16ToFloat`, `floatToFloat16`, `resolveConstantDesc`, `toHexString`
+
+### FunctionalInterface
 
 ### IO
 
@@ -923,6 +932,8 @@ OutOfMemoryError()
 OutOfMemoryError(String)
 ```
 
+### Override
+
 ### Readable
 
 ```java
@@ -962,6 +973,8 @@ RuntimeException(String, Throwable)
 RuntimeException(Throwable)
 protected RuntimeException(String, Throwable, boolean, boolean)
 ```
+
+### SafeVarargs
 
 ### SecurityException
 
@@ -1194,6 +1207,12 @@ StringIndexOutOfBoundsException(String)
 StringIndexOutOfBoundsException(int)
 ```
 
+### SuppressWarnings
+
+```java
+String[] value()
+```
+
 ### System
 
 ```java
@@ -1263,6 +1282,70 @@ VirtualMachineError(Throwable)
 ### Void
 
 Not there yet: `TYPE`
+
+## java.lang.annotation
+
+### Annotation
+
+```java
+Class<? extends Annotation> annotationType()
+String toString()
+boolean equals(Object)
+int hashCode()
+```
+
+### Documented
+
+### ElementType
+
+```java
+static final ElementType ANNOTATION_TYPE
+static final ElementType CONSTRUCTOR
+static final ElementType FIELD
+static final ElementType LOCAL_VARIABLE
+static final ElementType METHOD
+static final ElementType MODULE
+static final ElementType PACKAGE
+static final ElementType PARAMETER
+static final ElementType RECORD_COMPONENT
+static final ElementType TYPE
+static final ElementType TYPE_PARAMETER
+static final ElementType TYPE_USE
+```
+
+Not there yet: `valueOf`, `values`
+
+### Inherited
+
+### Native
+
+### Repeatable
+
+```java
+Class<? extends Annotation> value()
+```
+
+### Retention
+
+```java
+RetentionPolicy value()
+```
+
+### RetentionPolicy
+
+```java
+static final RetentionPolicy CLASS
+static final RetentionPolicy RUNTIME
+static final RetentionPolicy SOURCE
+```
+
+Not there yet: `valueOf`, `values`
+
+### Target
+
+```java
+ElementType[] value()
+```
 
 ## java.lang.constant
 
@@ -3352,12 +3435,12 @@ static <T, R> Collector<T, R, R> of(Supplier<R>, BiConsumer<R, T>, BinaryOperato
 ### Collector.Characteristics
 
 ```java
-static Collector$Characteristics valueOf(String)
-static Collector$Characteristics[] values()
 static final Collector$Characteristics CONCURRENT
 static final Collector$Characteristics IDENTITY_FINISH
 static final Collector$Characteristics UNORDERED
 ```
+
+Not there yet: `valueOf`, `values`
 
 ### Collectors
 

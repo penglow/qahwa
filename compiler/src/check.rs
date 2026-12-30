@@ -70,6 +70,10 @@ pub const IS_RECORD: u8 = 2;
 pub const IS_SEALED: u8 = 4;
 /// `non-sealed`
 pub const IS_OPEN: u8 = 8;
+/// An annotation interface.
+pub const IS_ANNOT: u8 = 16;
+/// An annotation element with a default value.
+pub const HAS_DEFAULT: u16 = 1 << 15;
 
 // Marks of nodes.
 /// The value goes into a box, or comes out of one, where it is used.
@@ -160,6 +164,10 @@ pub struct Class {
     pub firsts: (u32, u32),
     /// Set until something asks for its members.
     pub unread: Option<Unread>,
+    /// Of an annotation interface: targets, retention, Documented, Inherited, and kind.
+    pub anno: u32,
+    /// Of a repeatable annotation interface: its containing annotation interface, or `NONE`.
+    pub container: u32,
 }
 impl Default for Class {
     fn default() -> Class {
@@ -198,6 +206,8 @@ impl Default for Class {
             next: NONE,
             firsts: (NONE, NONE),
             unread: None,
+            anno: 0,
+            container: NONE,
         }
     }
 }
@@ -616,6 +626,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         for f in (library..files).chain(0..library) {
             c.unit(f);
         }
+        c.notes_init();
         c.strings = c.array(T_STRING, 0);
         c.chars = c.library("Chars");
         c.trace = c.library("Trace");
@@ -912,7 +923,7 @@ impl<'p, 'a> Checker<'p, 'a> {
     /// The object in front of `.new`. A `new` of the stored library has only its arguments.
     pub fn outer_object(&self, n: usize) -> Option<usize> {
         let q = self.p.tree.before_all(n);
-        (!matches!(self.kind(q), TyOwn | TyName | TyQual | TyArgs | TyPrim | Args)).then_some(q)
+        (!matches!(self.kind(q), TyOwn | TyName | TyQual | TyArgs | TyPrim | TyVoid | TyArray | TyInter | Args | Anno)).then_some(q)
     }
     /// Notes that `n` means something of the class around the code.
     pub fn at_level(&mut self, n: usize, class: u32) {
@@ -1120,6 +1131,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         let late = core::mem::take(&mut self.late);
         self.class_notes(class);
+        self.annotation_cycles(class);
         if !self.classes[class as usize].implicit {
             self.torn_params(self.classes[class as usize].node);
             self.validate_parts(self.classes[class as usize].node, &[TypeParams, Extends, Implements])
@@ -1311,8 +1323,9 @@ impl<'p, 'a> Checker<'p, 'a> {
             self.error(E::MissingBody, self.tok(node));
             return;
         }
-        let written = !self.classes[class as usize].library && node != NOWHERE && matches!(self.kind(node), Method | Ctor | CompactCtor);
+        let written = !self.classes[class as usize].library && node != NOWHERE && matches!(self.kind(node), Method | AnnoMethod | Ctor | CompactCtor);
         if written {
+            self.annotation_element(m);
             self.torn_params(node);
         }
         if written {
@@ -1346,9 +1359,10 @@ impl<'p, 'a> Checker<'p, 'a> {
                 self.overrides(m)
             }
         }
-        if written {
+        if written && !self.is_annotation(class) {
             // `@SafeVarargs` promises something about a method that takes any number and that no other can replace.
-            if (flags & VARIABLE == 0 || !ctor && flags & (STAT | FIN | PRIV) == 0) && self.has_note(node, b"SafeVarargs").is_some() {
+            let safe = self.library_class(self.words.lang, "SafeVarargs");
+            if (flags & VARIABLE == 0 || !ctor && flags & (STAT | FIN | PRIV) == 0) && self.has_note(node, safe).is_some() {
                 self.error(E::SafeVarargsHere, self.tok(node));
             }
         }
@@ -1380,18 +1394,38 @@ impl<'p, 'a> Checker<'p, 'a> {
             return;
         };
         let (from, to) = self.open(node);
-        for i in from..to {
-            if self.kind(self.kids[i]) == Params {
-                let (a, b) = self.open(self.kids[i]);
-                for j in a..b {
+        let mut pi = params.0;
+        let mut i = from;
+        while i < to {
+            let list = self.kids[i];
+            if self.kind(list) == Params {
+                let (a, b) = self.open(list);
+                let mut j = a;
+                while j < b {
                     let p = self.kids[j];
-                    let ty = self.params.get(params.0 + j - a).copied().unwrap_or(ERR);
-                    let leaf = p + 1 - self.p.tree.size(p);
-                    let fin = self.kind(leaf) == Mods && self.modifiers(self.tok(leaf)) >> FINAL & 1 != 0;
-                    self.local(p, ty, PARAM | if fin { FIN } else { 0 });
+                    if self.kind(p) != Receiver {
+                        let ty = self.params.get(pi).copied().unwrap_or(ERR);
+                        pi += 1;
+                        let mut fin = false;
+                        if self.p.tree.size(p) > 1 {
+                            let (f, t) = self.open(p);
+                            let mut q = f;
+                            while q < t {
+                                let c = self.kids[q];
+                                if self.kind(c) == Mods && self.modifiers(self.tok(c)) >> FINAL & 1 != 0 {
+                                    fin = true;
+                                }
+                                q += 1;
+                            }
+                            self.done(f);
+                        }
+                        self.local(p, ty, PARAM | if fin { FIN } else { 0 });
+                    }
+                    j += 1;
                 }
                 self.done(a);
             }
+            i += 1;
         }
         self.done(from);
         if ctor {
@@ -1938,6 +1972,7 @@ impl<'p, 'a> Checker<'p, 'a> {
                         }
                     },
                 };
+                let _ = self.notes_of(p, 32, true);
                 let (a, b) = self.open(p);
                 let mut flags = 0;
                 let mut ty = ERR;
@@ -1950,10 +1985,7 @@ impl<'p, 'a> Checker<'p, 'a> {
                             }
                             ty
                         }
-                        Anno => {
-                            self.annotated(&[c], false);
-                            ty
-                        }
+                        Anno => ty,
                         TyName if self.word(self.tok(c)) == W_VAR => of,
                         Dims => self.with_dims(ty, c),
                         _ => {
@@ -2041,14 +2073,18 @@ impl<'p, 'a> Checker<'p, 'a> {
     }
     /// The variable of a `catch`, for one type or for several.
     fn catch_param(&mut self, p: usize) {
+        let _ = self.notes_of(p, 8, true);
         let (from, to) = self.open(p);
-        let fin = self.kind(self.kids[from]) == Mods && self.modifiers(self.tok(self.kids[from])) >> FINAL & 1 != 0;
-        let last = self.kids[to - 1];
-        for i in from..to {
-            if self.kind(self.kids[i]) == Anno {
-                self.annotated(&[self.kids[i]], false)
+        let mut fin = false;
+        let mut i = from;
+        while i < to {
+            let c = self.kids[i];
+            if self.kind(c) == Mods && self.modifiers(self.tok(c)) >> FINAL & 1 != 0 {
+                fin = true;
             }
+            i += 1;
         }
+        let last = self.kids[to - 1];
         self.done(from);
         if self.kind(last) != TyUnion {
             let t = self.type_of(last);
@@ -2148,14 +2184,13 @@ impl<'p, 'a> Checker<'p, 'a> {
         false
     }
     fn local_var(&mut self, n: usize) {
+        let _ = self.notes_of(n, 32, true);
         let (from, to) = self.open(n);
         let mut i = from;
         let mut flags = 0;
-        while matches!(self.kind(self.kids[i]), Mods | Anno) {
+        while i < to && matches!(self.kind(self.kids[i]), Mods | Anno) {
             let c = self.kids[i];
-            if self.kind(c) == Anno {
-                self.annotated(&[c], false);
-            } else if self.modifiers(self.tok(c)) >> FINAL & 1 != 0 {
+            if self.kind(c) == Mods && self.modifiers(self.tok(c)) >> FINAL & 1 != 0 {
                 flags = FIN
             }
             i += 1
