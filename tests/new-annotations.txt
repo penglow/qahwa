@@ -298,3 +298,50 @@
 !record R(int x) { void m(R this){} }  =>  ok
 !enum E { X; void m(E this){} }  =>  ok
 !import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class Main { void m(@Ann Main this){} }  =>  ok
+import java.lang.annotation.*; @Retention(RetentionPolicy.RUNTIME) @Target({ElementType.METHOD, ElementType.TYPE}) @interface T { String name() default "x"; int[] v() default {1,2}; Class<?>[] c() default {}; ElementType e() default ElementType.TYPE; }\n@T class A { @T(name = "a" + 1, v = 3, c = {String.class, int[].class}) void m() {} }  =>  2:1: illegal.start.of.expr
+!import java.lang.annotation.*;\nimport java.util.*;\n@Target(ElementType.TYPE_USE) @interface NN {}\nclass A<@NN T extends @NN Object> { @NN String s; List<@NN String> l = new ArrayList<@NN String>(); String @NN [] @NN [] a = new String @NN [1] @NN []; Map.@NN Entry<@NN String, ? extends @NN Number> e; @NN T get(@NN T x) throws @NN RuntimeException { Object o = (@NN String) null; if (o instanceof @NN String q) {} return x; } }  =>  ok
+!import java.lang.annotation.*;\n@Repeatable(Tags.class) @interface Tag { String value(); }\n@interface Tags { Tag[] value(); }\n@Tag("a") @Tag("b") class A { @Tag("c") @Tag("d") int x; @Tags({@Tag("a"), @Tag("b")}) void m() {} }  =>  ok
+!@interface I { int A = 5; enum E { X, Y } E e() default E.X; int n() default A * 2; class C { static int k = 3; } }\nclass B { @I(e = I.E.Y, n = I.A) void m() { System.out.println(I.C.k + I.A); } }  =>  ok
+!@interface I { long l(); double d(); char c(); byte b(); }\nclass B { static final int K = 7; @I(l = 1, d = 2, c = 65, b = K) void m() {} }  =>  ok
+!@interface I { byte b(); }\nclass B { @I(b = 300) void m() {} }  =>  2:18: prob.found.req
+!@interface I { int b(); }\nclass B { static int k = 3; @I(b = k) void m() {} }  =>  2:36: attribute.value.must.be.constant
+!@interface I { String b(); }\nclass B { @I(b = null) void m() {} }  =>  2:18: attribute.value.must.be.constant
+!@interface I { String b(); }\nclass B { @I void m() {} }  =>  2:11: annotation.missing.default.value
+!@interface I { String b(); int c(); }\nclass B { @I(b = "x", d = 3) void m() {} }  =>  2:23: cant.resolve.location.args
+!@interface I { String value(); }\nclass B { @I("x", 3) void m() {} }  =>  2:14: annotation.value.must.be.name.value
+!class B { @Override public String tostring() { return ""; } }  =>  1:11: method.does.not.override.superclass
+!class B { @SuppressWarnings void m() {} }  =>  1:11: annotation.missing.default.value
+!class B { @SuppressWarnings({"unchecked", "rawtypes",}) @Deprecated(since = "1", forRemoval = true) void m() {} }  =>  ok
+!class B { @Deprecated @Deprecated void m() {} }  =>  1:23: duplicate.annotation.missing.container
+!class B { @Test void m() {} }  =>  1:12: cant.resolve.location
+!class B { @java.lang.Override public String toString() { return "x"; } @java.lang.Deprecated int x; }  =>  ok
+!@interface I { }\nclass B implements I { public Class<? extends java.lang.annotation.Annotation> annotationType() { return I.class; } }  =>  ok
+!@interface I { int v(); }\nclass B { void f(I i) { int x = i.v(); i.annotationType(); i.hashCode(); } }  =>  ok
+!@interface I { I[] x(); }\nclass B { }  =>  1:20: cyclic.annotation.element
+!@interface I { Object x(); }\nclass B { }  =>  1:16: invalid.annotation.member.type
+!@interface I { Integer x(); }\nclass B { }  =>  1:16: invalid.annotation.member.type
+!@interface I { int[][] x(); }\nclass B { }  =>  1:19: invalid.annotation.member.type
+!@interface I { int x() { return 1; } }\nclass B { }  =>  1:24: intf.meth.cant.have.body
+!@interface I { int x(int y); }\nclass B { }  =>  1:26: intf.annotation.members.cant.have.params
+!@interface I<T> { }\nclass B { }  =>  1:14: intf.annotation.cant.have.type.params
+!@interface I { default int x() { return 1; } }\nclass B { }  =>  1:28: mod.not.allowed.here
+!@interface I { static int x() { return 1; } }\nclass B { }  =>  1:27: mod.not.allowed.here
+!abstract @interface I { public abstract int x(); }\nclass B { }  =>  ok
+!final @interface I { }\nclass B { }  =>  1:8: illegal.combination.of.modifiers
+!import java.lang.annotation.*;\n@Target(ElementType.METHOD) @interface I { }\n@I class B { }  =>  3:1: annotation.type.not.applicable
+!import java.lang.annotation.*;\n@Target(ElementType.FIELD) @interface I { }\nclass B { void m(@I int x) {} }  =>  3:18: annotation.type.not.applicable
+!import java.lang.annotation.*;\n@Target({}) @interface I { }\n@interface J { I i() default @I; }\nclass B { @J(i = @I) int x; }  =>  ok
+!import java.lang.annotation.*;\n@Target(ElementType.LOCAL_VARIABLE) @interface I { }\nclass B { void m() { @I final int x = 1; for (@I int i = 0; i < 1; i++) {} for (@I var s : new int[0]) {} } }  =>  ok
+!import java.lang.annotation.*;\n@Target(ElementType.PARAMETER) @interface I { }\nclass B { void m() { java.util.function.IntUnaryOperator f = (@I int x) -> x; java.util.function.IntUnaryOperator g = (@I var x) -> x; try { } catch (@I RuntimeException e) {} } }  =>  ok
+!import java.lang.annotation.*;\n@Target(ElementType.RECORD_COMPONENT) @interface I { }\nrecord R(@I int x) {}  =>  ok
+!import java.lang.annotation.*;\n@Target({ElementType.CONSTRUCTOR}) @interface I { }\nrecord R(int x) { @I R {} }\nenum E { X; @I E() {} }  =>  ok
+!class B { void m(B this, int x) {} class C { C(B B.this) {} void k(B.C this) {} } }  =>  ok
+!class B<T> { void m(B<T> this) {} void k(B this) {} }  =>  1:42: incorrect.receiver.type
+!class B { static void m(B this) {} }  =>  1:27: non-static.cant.be.ref
+!class B { void m(int x, B this) {} }  =>  1:27: this.as.identifier
+!class B { Runnable r = (B this) -> {}; }  =>  1:26: expected
+!import java.lang.annotation.ElementType;\nclass B { int f(ElementType e) { return switch (e) { case TYPE -> 1; default -> ElementType.values().length + ElementType.valueOf("FIELD").ordinal(); }; } }  =>  ok
+!interface F { int f(); }\nclass B { @FunctionalInterface interface G { void a(); void b(); } }  =>  2:11: bad.functional.intf.anno.1
+!import java.lang.annotation.*;\n@Inherited @Documented @interface I { }\nclass B { @Inherited int x; }  =>  3:11: annotation.type.not.applicable
+!package p; @interface I {} @I class B { enum E { @I X, @Deprecated Y } }  =>  ok
+!class B { void m() { @interface I {} } }  =>  1:23: annotation.decl.not.allowed.here
