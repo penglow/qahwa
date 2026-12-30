@@ -147,9 +147,21 @@ pub fn modified_len(data: &[u8]) -> usize {
 pub fn push_utf8(c: u32, out: &mut Vec<u8>) {
     match c {
         0..0x80 => out.push(c as u8),
-        0x80..0x800 => out.extend_from_slice(&[0xc0 | (c >> 6) as u8, 0x80 | (c & 63) as u8]),
-        0x800..0x10000 => out.extend_from_slice(&[0xe0 | (c >> 12) as u8, 0x80 | (c >> 6 & 63) as u8, 0x80 | (c & 63) as u8]),
-        _ => out.extend_from_slice(&[0xf0 | (c >> 18) as u8, 0x80 | (c >> 12 & 63) as u8, 0x80 | (c >> 6 & 63) as u8, 0x80 | (c & 63) as u8]),
+        0x80..0x800 => {
+            out.push(0xc0 | (c >> 6) as u8);
+            out.push(0x80 | (c & 63) as u8);
+        }
+        0x800..0x10000 => {
+            out.push(0xe0 | (c >> 12) as u8);
+            out.push(0x80 | (c >> 6 & 63) as u8);
+            out.push(0x80 | (c & 63) as u8);
+        }
+        _ => {
+            out.push(0xf0 | (c >> 18) as u8);
+            out.push(0x80 | (c >> 12 & 63) as u8);
+            out.push(0x80 | (c >> 6 & 63) as u8);
+            out.push(0x80 | (c & 63) as u8);
+        }
     }
 }
 
@@ -209,7 +221,7 @@ fn blank(l: &[u8], end: bool) -> (usize, usize) {
             }
             let (b, d) = (l[i + 1], l[i + 2]);
             let c = ((a & 0x0f) as u32) << 12 | ((b & 0x3f) as u32) << 6 | (d & 0x3f) as u32;
-            if b & 0xc0 != 0x80 || d & 0xc0 != 0x80 || c < 0x800 || (0xd800..0xe000).contains(&c) {
+            if b & 0xc0 != 0x80 || d & 0xc0 != 0x80 || c < 0x800 || c >= 0xd800 && c < 0xe000 {
                 return (0, 0);
             }
             (c, 3)
@@ -219,7 +231,7 @@ fn blank(l: &[u8], end: bool) -> (usize, usize) {
             }
             let (b, d, e) = (l[i + 1], l[i + 2], l[i + 3]);
             let c = ((a & 0x07) as u32) << 18 | ((b & 0x3f) as u32) << 12 | ((d & 0x3f) as u32) << 6 | (e & 0x3f) as u32;
-            if b & 0xc0 != 0x80 || d & 0xc0 != 0x80 || e & 0xc0 != 0x80 || !(0x10000..=0x10ffff).contains(&c) {
+            if b & 0xc0 != 0x80 || d & 0xc0 != 0x80 || e & 0xc0 != 0x80 || c < 0x10000 || c > 0x10ffff {
                 return (0, 0);
             }
             (c, 4)

@@ -9,6 +9,13 @@ use crate::tok::*;
 use crate::tree::*;
 use alloc::vec::Vec;
 
+fn reverse_errors(errors: &mut [(E, u32)], mut i: usize, mut j: usize) {
+    while i < j {
+        errors.swap(i, j);
+        i += 1;
+        j -= 1;
+    }
+}
 pub(crate) fn rotate_errors(errors: &mut [(E, u32)], n: usize) {
     let len = errors.len();
     if len == 0 {
@@ -18,24 +25,9 @@ pub(crate) fn rotate_errors(errors: &mut [(E, u32)], n: usize) {
     if n == 0 {
         return;
     }
-    let (mut i, mut j) = (0, len - 1);
-    while i < j {
-        errors.swap(i, j);
-        i += 1;
-        j -= 1;
-    }
-    let (mut i, mut j) = (0, n - 1);
-    while i < j {
-        errors.swap(i, j);
-        i += 1;
-        j -= 1;
-    }
-    let (mut i, mut j) = (n, len - 1);
-    while i < j {
-        errors.swap(i, j);
-        i += 1;
-        j -= 1;
-    }
+    reverse_errors(errors, 0, len - 1);
+    reverse_errors(errors, 0, n - 1);
+    reverse_errors(errors, n, len - 1);
 }
 
 impl Checker<'_, '_> {
