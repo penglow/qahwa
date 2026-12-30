@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LONG = sys.argv[1:] == ["long"]
 SIZE_LIMIT = 643_000
-AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists tests/exceptions tests/lambdas tests/maps tests/collections tests/format tests/patterns tests/input tests/launch tests/streams"
+AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists tests/exceptions tests/lambdas tests/maps tests/collections tests/format tests/patterns tests/input tests/launch tests/streams tests/mixed tests/small tests/records"
 # The programs that need something not built yet: class literals and `EnumMap`.
 WAITING = {
     "student": "",
@@ -54,6 +54,7 @@ GROUPS = [
     {"generics": f"tools/fuzz/generics.py {600 if LONG else 5} {random.randrange(10**6) if LONG else 1}"},
     {"objects": f"tools/fuzz/objects.py {600 if LONG else 5} {random.randrange(10**6)} 0"},
     {"nested classes": f"tools/fuzz/nested.py {600 if LONG else 5} {random.randrange(10**6) if LONG else 1}"},
+    {"patterns": f"tools/fuzz/patterns.py {600 if LONG else 5} {random.randrange(10**6) if LONG else 1} 0.4"},
     {"functions": f"tools/fuzz/functions.py {600 if LONG else 5} {random.randrange(10**6) if LONG else 1}"},
 ]
 
