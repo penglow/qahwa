@@ -72,6 +72,7 @@ errors! {
     RestrictedUse "illegal.ref.to.restricted.type";
     AssertAsIdentifier "assert.as.identifier";
     EnumAsIdentifier "enum.as.identifier";
+    ConstantLate "enum.constant.not.expected";
     ThisAsIdentifier "this.as.identifier";
     UnexpectedLambda "unexpected.lambda";
     UnexpectedRef "unexpected.mref";

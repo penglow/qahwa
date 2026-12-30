@@ -677,6 +677,9 @@ impl P<'_> {
         }
         if ctx != Ctx::Top && self.k == IDENT && self.peek(1) == LPAREN {
             let t = self.i;
+            if self.restricted() {
+                return self.fail(E::RestrictedHere);
+            }
             if ctx == Ctx::Interface {
                 self.bump();
                 return self.missing(E::Expected);
@@ -696,6 +699,9 @@ impl P<'_> {
         }
         if ctx == Ctx::Record && self.k == IDENT && matches!(self.peek(1), LBRACE | THROWS) {
             let t = self.i;
+            if self.t.val(t) != self.class {
+                return self.fail(E::MethodName);
+            }
             self.bump();
             self.throws();
             self.b.copy(self.header);
@@ -960,6 +966,11 @@ impl P<'_> {
             _ => Ctx::Class,
         };
         while self.k != RBRACE && self.k != EOF {
+            // In an enum, a name without a type looks like one more constant.
+            if kind == Enum && self.k == IDENT && matches!(self.peek(1), LPAREN | LBRACE | SEMI | COMMA) && !(self.t.val(self.i) == self.class && self.peek(1) == LPAREN)
+            {
+                self.fail(E::ConstantLate)
+            }
             if !self.eat(SEMI) {
                 self.member(ctx)
             }

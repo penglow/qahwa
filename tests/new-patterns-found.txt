@@ -222,3 +222,45 @@ if (true) sealed class Q { }  =>  2:11: sealed.or.non.sealed.local.classes.not.a
 !class A { int x = ""; } sealed class P permits P { }  =>  1:22: prob.found.req
 !class A { int x = ""; } sealed class P permits Q, Q { } final class Q extends P { }  =>  1:22: prob.found.req
 !class A { int x = ""; } non-sealed class P { }  =>  1:22: prob.found.req
+!enum A { X; twice() { return 1; } }  =>  1:16: enum.constant.not.expected
+!enum A { X; twice(int a) { } }  =>  1:16: enum.constant.not.expected
+!enum A { X; int n; twice; }  =>  1:23: enum.constant.not.expected
+!enum A { X; twice }  =>  1:21: expected
+!enum A { X; public twice() { } }  =>  1:23: invalid.meth.decl.ret.type.req
+!enum A { X; twice(); }  =>  1:16: enum.constant.not.expected
+!enum A { X; Y; }  =>  1:16: enum.constant.not.expected
+!enum A { X; Y(1); }  =>  1:16: enum.constant.not.expected
+!enum A { X; Y { } }  =>  1:16: enum.constant.not.expected
+!enum A { X; int n; Y(1) { } int z; }  =>  1:23: enum.constant.not.expected
+!enum A { X; B() { } }  =>  1:16: enum.constant.not.expected
+!enum A { X; Y, Z; }  =>  1:16: enum.constant.not.expected
+!enum A { X; void f() { } Y }  =>  1:30: expected
+!enum A { X; <T> twice() { } }  =>  1:20: invalid.meth.decl.ret.type.req
+!enum A { ; X }  =>  1:16: expected
+!class A { record (int a) { } }  =>  1:14: restricted.type.not.allowed.here
+!class A { record () { } }  =>  1:14: restricted.type.not.allowed.here
+!class A { record { } }  =>  1:14: restricted.type.not.allowed.here
+!class A { sealed () { } }  =>  1:14: restricted.type.not.allowed.here
+!class A { permits () { } }  =>  1:14: restricted.type.not.allowed.here
+!class A { var () { } }  =>  1:14: restricted.type.not.allowed.here
+!class A { yield () { } }  =>  1:14: restricted.type.not.allowed.here
+!record (int a) { }  =>  1:1: invalid.meth.decl.ret.type.req
+!interface A { record (int a) { } }  =>  1:18: restricted.type.not.allowed.here
+!enum A { X; record (int a) { } }  =>  1:16: enum.constant.not.expected
+!record A(int a) { C { } }  =>  1:22: invalid.meth.decl.ret.type.req
+!record A(int a) { C { } int f( { } }  =>  1:22: invalid.meth.decl.ret.type.req
+!record A(int a) { C { } } class D { int f() { return ""; } }  =>  1:22: invalid.meth.decl.ret.type.req
+!record A(int a) { public C { } }  =>  1:29: invalid.meth.decl.ret.type.req
+!class A { C { } int f( { } }  =>  1:15: expected
+!interface A { C { } }  =>  1:19: expected
+!enum A { X; C { } }  =>  1:16: enum.constant.not.expected
+!class A { A { } }  =>  1:18: expected
+Object o = ""; if (o instanceof A(this a)) { }  =>  2:38: illegal.start.of.type
+Object o = ""; if (o instanceof A(this)) { }  =>  2:38: illegal.start.of.type
+Object o = ""; if (o instanceof A(1)) { }  =>  2:38: illegal.start.of.type
+Object o = ""; if (o instanceof A(int)) { }  =>  2:41: expected
+Object o = ""; if (o instanceof A(int a, )) { }  =>  2:45: illegal.start.of.type
+Object o = ""; if (o instanceof A(int a, this b)) { }  =>  2:45: illegal.start.of.type
+Object o = ""; switch (o) { case A(int a, this b) -> { } }  =>  2:46: illegal.start.of.type
+Object o = ""; switch (o) { case A(int a, 5) -> { } }  =>  2:46: illegal.start.of.type
+Object o = ""; switch (o) { case A(int a, "" ) -> { } }  =>  2:46: illegal.start.of.type
