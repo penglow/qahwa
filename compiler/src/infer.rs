@@ -805,8 +805,12 @@ impl Checker<'_, '_> {
                 (self.refs[id].gives, self.refs[id].list) = (self.filled(gives, m), self.filled(list, m))
             }
         }
-        let from = self.thrown.partition_point(|x| x.0 + self.p.tree.size(n) <= n);
-        for i in from..self.thrown.len() {
+        let (mut lo, mut hi) = (0, self.thrown.len());
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2;
+            if self.thrown[mid].0 + self.p.tree.size(n) <= n { lo = mid + 1 } else { hi = mid }
+        }
+        for i in lo..self.thrown.len() {
             let k = self.thrown[i].0;
             if k > n {
                 break;
