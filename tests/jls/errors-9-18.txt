@@ -162,3 +162,43 @@
 !/* jls: 9.7.5-300 */\nimport java.lang.annotation.*;\n@Repeatable(C.class) @interface A {}\n@interface C { A[] value(); }\n@A @A @C({}) class B {}  =>  5:13: invalid.repeatable.annotation.repeated.and.container.present
 !/* jls: 9.7.5-310 */\nimport java.lang.annotation.*;\n@Repeatable(C.class) @interface A {}\n@interface C { A[] value(); }\n@A @C({}) @C({}) class B {}  =>  5:14: duplicate.annotation.missing.container
 !/* jls: 9.7.5-310 */\nimport java.lang.annotation.*;\n@Repeatable(C.class) @interface A {}\n@Repeatable(D.class) @interface C { A[] value(); }\n@interface D { C[] value(); }\n@A @C({}) @C({}) class B {}  =>  ok
+/* jls: 10.4-130 */ int[] a = new int[1]; int x = a[0L];  =>  2:53: prob.found.req
+/* jls: 10.4-130 */ int[] a = new int[1]; a[0L] = 1;  =>  2:45: prob.found.req
+/* jls: 10.4-130 */ int[] a = new int[1]; int x = a[0];  =>  ok
+/* jls: 10.6-200 */ int[] a = {1, "x"};  =>  2:35: prob.found.req
+/* jls: 10.6-200 */ int[] a = {1, 2L};  =>  2:35: prob.found.req
+/* jls: 10.6-200 */ Object[] a = {1, "x"};  =>  ok
+/* jls: 10.6-210 */ java.util.List<String>[] a = {null};  =>  2:50: generic.array.creation
+/* jls: 10.6-210 */ java.util.List<?>[] a = {null};  =>  ok
+/* jls: 10.6-210 */ java.util.List[] a = {null};  =>  ok
+!/* jls: 10.6-210 */\nclass A<T> { T[] a = {null}; }  =>  2:25: generic.array.creation
+!/* jls: 11.2-110#2 */\nclass B { void m() {} }\nclass A extends B { void m() throws java.io.IOException {} }  =>  3:29: override.meth.doesnt.throw
+!/* jls: 11.2-110#2 */\nclass B { void m() throws java.io.IOException {} }\nclass A extends B { void m() throws java.io.FileNotFoundException {} }  =>  ok
+!/* jls: 11.2.3-100 */\nclass A { void m() { throw new java.io.IOException(); } }  =>  2:25: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.3-100 */\nclass A { A() { throw new java.io.IOException(); } }  =>  2:23: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.3-100 */\nclass A { void m() { n(); } void n() throws java.io.IOException {} }  =>  2:26: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.3-100 */\nclass A { void m() throws java.io.IOException { throw new java.io.IOException(); } }  =>  ok
+!/* jls: 11.2.3-100 */\nclass A { void m() { throw new RuntimeException(); } }  =>  ok
+/* jls: 11.2.3-110 */ Runnable r = () -> { throw new java.io.IOException(); };  =>  2:44: unreported.exception.need.to.catch.or.throw
+/* jls: 11.2.3-110 */ interface F { void run() throws java.io.IOException; } F f = () -> { throw new java.io.IOException(); };  =>  ok
+/* jls: 11.2.3-110 */ Runnable r = () -> {};  =>  ok
+!/* jls: 11.2.3-120 */\nclass A { static int x = f(); static int f() throws java.io.IOException { return 1; } }  =>  2:30: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.3-120 */\nclass A { static { f(); } static void f() throws java.io.IOException {} }  =>  2:24: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.3-120 */\ninterface I { int x = f(); static int f() throws java.io.IOException { return 1; } }  =>  2:24: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.3-120 */\nclass A { static int x; static { try { throw new java.io.IOException(); } catch (java.io.IOException e) {} } }  =>  ok
+!/* jls: 11.2.3-130 */\nclass A { int x = f(); int f() throws java.io.IOException { return 1; } }  =>  2:23: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.3-130 */\nclass A { int x = f(); A() {} int f() throws java.io.IOException { return 1; } }  =>  2:23: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.3-130 */\nclass A { int x = f(); A() throws java.io.IOException {} A(int a) {} int f() throws java.io.IOException { return 1; } }  =>  2:23: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.3-130 */\nclass A { { f(); } A() {} void f() throws java.io.IOException {} }  =>  2:17: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.3-130 */\nclass A { { f(); } A() throws java.io.IOException {} void f() throws java.io.IOException {} }  =>  ok
+!/* jls: 11.2.3-130 */\nclass A { int x = f(); A() throws java.io.IOException {} A(int a) throws java.io.IOException {} int f() throws java.io.IOException { return 1; } }  =>  ok
+!/* jls: 11.2.3-130 */\nclass A { { f(); } A() throws Exception {} void f() throws java.io.IOException {} }  =>  ok
+!/* jls: 11.2.3-200 */\nclass A { void m() { try {} catch (java.io.IOException e) {} } }  =>  2:32: except.never.thrown.in.try
+!/* jls: 11.2.3-200 */\nclass E1 extends Exception {}\nclass E2 extends Exception {}\nclass A { void m() throws E2 { try { throw new E2(); } catch (E1 e) {} } }  =>  4:59: except.never.thrown.in.try
+!/* jls: 11.2.3-200 */\nclass A { void m() { try {} catch (Exception e) {} } }  =>  ok
+!/* jls: 11.2.3-200 */\nclass A { void m() { try { throw new java.io.FileNotFoundException(); } catch (java.io.IOException e) {} } }  =>  ok
+!/* jls: 11.2.3-200 */\nclass A { void m() throws java.io.IOException { try { throw new java.io.IOException(); } catch (java.io.FileNotFoundException e) {} } }  =>  ok
+!/* jls: 11.2.3-200 */\nclass A { void m() { try {} catch (RuntimeException e) {} } }  =>  ok
+/* jls: 11.2.3-210 */ try { throw new java.io.IOException(); } catch (java.io.IOException e) {} catch (java.io.IOException e) {}  =>  2:97: except.already.caught
+/* jls: 11.2.3-210 */ try { throw new java.io.IOException(); } catch (Exception e) {} catch (java.io.IOException e) {}  =>  2:87: except.already.caught
+/* jls: 11.2.3-210 */ try { throw new java.io.IOException(); } catch (java.io.IOException e) {} catch (RuntimeException e) {}  =>  ok

@@ -6,3 +6,5 @@
 9.5-130	Cross-reference to section 8.1.1; member class modifier errors are tested in chapter 8.
 9.5-140	Cross-reference to section 9.1.1; member interface modifier errors are tested by rows 9.1.1-300 to 9.1.1-310.
 9.1.4-300	Speaks of sealed interfaces in named modules; these tests compile without a module declaration, so all types are in the unnamed module (the unnamed-module rule 9.1.4-310 is tested with packages).
+13.4.6-100#2	Speaks of pre-existing binaries being linked after a class changed; no single source program is compiled here.
+13.4.23-110	Speaks of recompiling after adding an overload and of execution without overload resolution; not a source compile-time check.
