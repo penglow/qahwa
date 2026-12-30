@@ -694,13 +694,13 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
                 let v = self.r.number() as i32;
                 self.constant(T_CHAR, Value::Int(v))
             }
-            O_FLOAT => {
-                let v = self.r.bytes(4).try_into().map_or(0.0, f32::from_le_bytes);
-                self.constant(T_FLOAT, Value::Float(v))
-            }
-            O_DOUBLE => {
-                let v = self.r.bytes(8).try_into().map_or(0.0, f64::from_le_bytes);
-                self.constant(T_DOUBLE, Value::Double(v))
+            O_FLOAT | O_DOUBLE => {
+                let (ty, value) = if op == O_FLOAT {
+                    (T_FLOAT, Value::Float(self.r.bytes(4).try_into().map_or(0.0, f32::from_le_bytes)))
+                } else {
+                    (T_DOUBLE, Value::Double(self.r.bytes(8).try_into().map_or(0.0, f64::from_le_bytes)))
+                };
+                self.constant(ty, value);
             }
             O_STRING => {
                 let text = self.text();
