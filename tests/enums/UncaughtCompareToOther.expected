@@ -1,0 +1,8 @@
+javac: ok
+exit: 1
+stdout: 26 bytes
+comparing different enums
+stderr: 174 bytes
+Exception in thread "main" java.lang.ClassCastException
+	at java.base/java.lang.Enum.compareTo(Enum.java:220)
+	at UncaughtCompareToOther.main(UncaughtCompareToOther.java:15)

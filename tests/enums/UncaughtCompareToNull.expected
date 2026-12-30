@@ -1,0 +1,8 @@
+javac: ok
+exit: 1
+stdout: 16 bytes
+compare to null
+stderr: 232 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "Object.getClass()" because "other" is null
+	at java.base/java.lang.Enum.compareTo(Enum.java:218)
+	at UncaughtCompareToNull.main(UncaughtCompareToNull.java:9)

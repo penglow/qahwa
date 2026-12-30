@@ -1,0 +1,12 @@
+javac: ok
+exit: 1
+stdout: 67 bytes
+first: java.lang.ExceptionInInitializerError msg=null
+asking again
+stderr: 507 bytes
+Exception in thread "main" java.lang.NoClassDefFoundError: Could not initialize class UncaughtInitSecondTime$Broken
+	at UncaughtInitSecondTime.main(UncaughtInitSecondTime.java:16)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.IllegalStateException: boom [in thread "main"]
+	at UncaughtInitSecondTime$Broken.<init>(UncaughtInitSecondTime.java:6)
+	at UncaughtInitSecondTime$Broken.<clinit>(UncaughtInitSecondTime.java:4)
+	at UncaughtInitSecondTime.main(UncaughtInitSecondTime.java:11)

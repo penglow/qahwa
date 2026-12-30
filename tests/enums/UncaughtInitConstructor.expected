@@ -1,0 +1,11 @@
+javac: ok
+exit: 1
+stdout: 20 bytes
+initializing Broken
+stderr: 351 bytes
+Exception in thread "main" java.lang.ExceptionInInitializerError
+	at UncaughtInitConstructor.main(UncaughtInitConstructor.java:16)
+Caused by: java.lang.IllegalStateException: bad constant
+	at UncaughtInitConstructor$Broken.<init>(UncaughtInitConstructor.java:10)
+	at UncaughtInitConstructor$Broken.<clinit>(UncaughtInitConstructor.java:5)
+	... 1 more

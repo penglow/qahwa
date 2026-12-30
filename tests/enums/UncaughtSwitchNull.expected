@@ -1,0 +1,8 @@
+javac: ok
+exit: 1
+stdout: 15 bytes
+switch on null
+stderr: 241 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "UncaughtSwitchNull$Color.ordinal()" because "c" is null
+	at UncaughtSwitchNull.code(UncaughtSwitchNull.java:8)
+	at UncaughtSwitchNull.main(UncaughtSwitchNull.java:16)

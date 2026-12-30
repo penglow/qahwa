@@ -1,0 +1,9 @@
+javac: ok
+exit: 1
+stdout: 12 bytes
+before null
+stderr: 232 bytes
+Exception in thread "main" java.lang.NullPointerException: Name is null
+	at java.base/java.lang.Enum.valueOf(Enum.java:291)
+	at NullColor.valueOf(UncaughtValueOfNull.java:2)
+	at UncaughtValueOfNull.main(UncaughtValueOfNull.java:10)

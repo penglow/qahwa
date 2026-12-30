@@ -1,0 +1,11 @@
+javac: ok
+exit: 1
+stdout: 21 bytes
+before reading value
+stderr: 322 bytes
+Exception in thread "main" java.lang.ExceptionInInitializerError
+	at UncaughtInitStatic.main(UncaughtInitStatic.java:12)
+Caused by: java.lang.IllegalArgumentException: bad static
+	at UncaughtInitStatic$Broken.compute(UncaughtInitStatic.java:7)
+	at UncaughtInitStatic$Broken.<clinit>(UncaughtInitStatic.java:5)
+	... 1 more

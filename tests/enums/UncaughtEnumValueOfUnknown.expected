@@ -1,0 +1,8 @@
+javac: ok
+exit: 1
+stdout: 17 bytes
+via Enum.valueOf
+stderr: 245 bytes
+Exception in thread "main" java.lang.IllegalArgumentException: No enum constant UncaughtEnumValueOfUnknown.Shape.TRIANGLE
+	at java.base/java.lang.Enum.valueOf(Enum.java:293)
+	at UncaughtEnumValueOfUnknown.main(UncaughtEnumValueOfUnknown.java:9)
