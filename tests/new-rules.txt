@@ -47,3 +47,17 @@ int x = switch (1) { default -> { yield 1; } };  =>  ok
 !class T { static void m() {} } class B { void n() { T.super.toString(); } }  =>  1:54: not.encl.class
 !class B<T> extends java.util.ArrayList<T> { void n() { Runnable r = T.super::clear; } }  =>  1:70: type.var.cant.be.deref
 !class B<T> { void m() { this.toString(); } }  =>  ok
+!class B { private static class P {} public void m(P... x) {} }\nclass C { void n(B b) { b.m(); } }  =>  2:28: cant.apply.symbol
+!class B { private static class P {} public void m(P... x) {} }\nclass C { void n(B b) { b.m(null); } }  =>  ok
+!class B { private static class P {} public void m(P... x) {} }\nclass C { void n(B b) { b.m(null, null); } }  =>  2:28: cant.apply.symbol
+!class B { private static class P {} public B(P... x) {} }\nclass C { Object o = new B(); }  =>  2:22: cant.apply.symbol
+!class B { private static class P {} public B(P... x) {} }\nclass C { Object o = new B(null); }  =>  ok
+!class B { public void m(int... x) {} }\nclass C { void n(B b) { b.m(); } }  =>  ok
+!class B { private static class P {} public <T extends P> void m(T... x) {} }\nclass C { void n(B b) { b.m(); } }  =>  2:28: prob.found.req
+!class B { public <T> void m(T... x) {} }\nclass C { void n(B b) { b.m(); } }  =>  ok
+!class B { private static class P {} public <T extends P> void m(T... x) {} }\nclass C { void n(B b) { b.m(null); } }  =>  ok
+!class B { private static class P {} public <T extends P> void m(java.util.List<T>... x) {} }\nclass C { void n(B b) { b.m(); } }  =>  ok
+!class B { private static class P {} public void m(P... x) {} public void m(String... x) {} }\nclass C { void n(B b) { b.m("a"); } }  =>  ok
+!abstract class B { private static class P {} public abstract void m(P... x); }\nclass C { void n(B b) { b.m(); } }  =>  2:28: cant.apply.symbol
+!class B { private static class P {} public void m(P[]... x) {} }\nclass C { void n(B b) { b.m(); } }  =>  2:28: cant.apply.symbol
+!class B { private static class P {} public void m(P... x) {} }\nclass C extends B { void n() { m(); } }  =>  2:33: cant.apply.symbol
