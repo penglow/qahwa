@@ -1,0 +1,62 @@
+javac: ok
+exit: 0
+stdout: 2233 bytes
+rejected ingredient: amount must be positive: 0.0
+recipe classes: Recipe, Ingredient, Unit
+units: [GRAM, KILOGRAM, MILLILITRE, LITRE, PIECE]
+courses: [STARTER, MAIN, DESSERT]
+
+Harbor soup [main (40 min)] serves 4
+  ingredient         amount
+  water              1.20 l
+  lentils             250 g
+  salt                  8 g
+  carrots              3 pc
+  herbs             0.25 kg
+  total base units=1711.00 prep=55 min
+  doubled:
+    water              2.40 l
+    lentils             500 g
+    salt                 16 g
+    carrots              6 pc
+    herbs             0.50 kg
+  halves: water              0.60 l | lentils             125 g | salt                  4 g | carrots           1.50 pc | herbs             0.13 kg
+
+Oat bowl [starter (15 min)] serves 2
+  ingredient         amount
+  oats                120 g
+  milk               400 ml
+  honey              0.50 l
+  nuts                 2 pc
+  total base units=1022.00 prep=27 min
+  doubled:
+    oats                240 g
+    milk               800 ml
+    honey                 1 l
+    nuts                 4 pc
+  halves: oats                 60 g | milk               200 ml | honey              0.25 l | nuts                 1 pc
+
+Berry cup [dessert (20 min)] serves 3
+  ingredient         amount
+  berries             300 g
+  cream              200 ml
+  sugar                45 g
+  total base units=545.00 prep=29 min
+  doubled:
+    berries             600 g
+    cream              400 ml
+    sugar                90 g
+  halves: berries             100 g | cream            66.67 ml | sugar                15 g
+
+amounts by unit:
+  GRAM         count=5 base=723.00
+  KILOGRAM     count=1 base=250.00
+  MILLILITRE   count=2 base=600.00
+  LITRE        count=2 base=1700.00
+  PIECE        count=2 base=5.00
+ingredients reused: {oats=1, salt=1, nuts=1, honey=1, milk=1, cream=1, carrots=1, berries=1, sugar=1, water=1, herbs=1, lentils=1}
+summaries by base total: [Summary[title=Harbor soup, servings=4, baseTotal=1711.0, prep=55], Summary[title=Oat bowl, servings=2, baseTotal=1022.0, prep=27], Summary[title=Berry cup, servings=3, baseTotal=545.0, prep=29]]
+total prep: 111 min
+bad scaling: factor must be positive
+weight units: 2, valueOf compare: 1, piece ordinal=4
+stderr: 0 bytes

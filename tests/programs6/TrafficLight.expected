@@ -1,0 +1,37 @@
+javac: ok
+exit: 0
+stdout: 1111 bytes
+Traffic light plan
+------------------
+RED: stop
+GREEN: go
+YELLOW: slow down
+
+cycle 1 total 70s
+  11. red(1)   [  0,  35) 35s stop urgency=high
+  12. green(2) [ 35,  65) 30s go urgency=low
+  13. yellow(3) [ 65,  70)  5s slow urgency=medium
+cycle 2 total 70s
+  21. green(2) [ 70, 100) 30s go urgency=low
+  22. yellow(3) [100, 105)  5s slow urgency=medium
+  23. red(1)   [105, 140) 35s stop urgency=high
+cycle 3 total 70s
+  31. yellow(3) [140, 145)  5s slow urgency=medium
+  32. red(1)   [145, 180) 35s stop urgency=high
+  33. green(2) [180, 210) 30s go urgency=low
+cycle 4 total 70s
+  41. red(1)   [210, 245) 35s stop urgency=high
+  42. green(2) [245, 275) 30s go urgency=low
+  43. yellow(3) [275, 280)  5s slow urgency=medium
+all cycles total: 280 seconds
+
+RED     code=1 seconds=140 phases=4 action=stop urgency=high
+GREEN   code=2 seconds=120 phases=4 action=go   urgency=low
+YELLOW  code=3 seconds= 20 phases=4 action=slow urgency=medium
+values: [RED, GREEN, YELLOW]
+valueOf compare: 1
+next of yellow: RED, ordinal of red 0
+red seconds: 140
+longest phase: 11. red(1)   [  0,  35) 35s stop
+share of red: 50.0%
+stderr: 0 bytes

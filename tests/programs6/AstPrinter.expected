@@ -1,0 +1,33 @@
+javac: ok
+exit: 0
+stdout: 804 bytes
+expression types: Lit, Binary, Let
+1. 2 + 3 * 4
+   folded: 14 nodes=5->1
+   value: 14 in 5 steps
+2. (2 + 3) * 4
+   folded: 20 nodes=5->1
+   value: 20 in 5 steps
+3. x - 1 - 2
+   folded: x - 1 - 2 nodes=5->5
+   value: 1 in 5 steps
+4. -(5 + 7)
+   folded: -12 nodes=4->1
+   value: -12 in 4 steps
+5. let total = x + y in total * 2
+   folded: let total = x + y in total * 2 nodes=7->7
+   value: 14 in 7 steps
+6. let limit = 20 in limit - y
+   folded: let limit = 20 in limit - y nodes=5->5
+   value: 17 in 5 steps
+7. x / 0
+   folded: x / 0 nodes=3->3
+   arithmetic: divide by zero
+8. (x + 8) % 3
+   folded: (x + 8) % 3 nodes=5->5
+   value: 0 in 5 steps
+missing name test: unknown name missing in missing + 1
+big: let z = 6 * 7 in z + x = 46
+folded big: let z = 42 in z + x
+env after lets: {x=4, y=3, limit=10}
+stderr: 0 bytes

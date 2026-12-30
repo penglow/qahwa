@@ -1,0 +1,61 @@
+javac: ok
+exit: 0
+stdout: 1842 bytes
+direction enum: DOWN, -1, moving=true, idle=false
+calls generated: 16, waiting: 12
+first call: Call[time=2, from=6, to=1] direction DOWN
+
+tick floor  event
+2    6      pickup at 6 -> 1 (down)
+2    5      move down to 5 carrying 1
+3    4      move down to 4 carrying 1
+4    3      move down to 3 carrying 1
+5    2      move down to 2 carrying 1
+6    1      move down to 1 carrying 1
+6    1      arrived at 1, doors open
+7    1      reposition to pickup floor 6
+8    2      move up to 2
+9    3      move up to 3
+10   4      move up to 4
+11   5      move up to 5
+12   6      move up to 6
+14   6      pickup at 6 -> 0 (down)
+15   5      move down to 5 carrying 1
+16   4      move down to 4 carrying 1
+17   3      move down to 3 carrying 1
+18   2      move down to 2 carrying 1
+19   1      move down to 1 carrying 1
+20   0      move down to 0 carrying 1
+20   0      arrived at 0, doors open
+21   6      pickup at 6 -> 0 (down)
+21   5      move down to 5 carrying 1
+22   4      move down to 4 carrying 1
+23   3      move down to 3 carrying 1
+24   2      move down to 2 carrying 1
+25   1      move down to 1 carrying 1
+26   0      move down to 0 carrying 1
+26   0      arrived at 0, doors open
+27   0      reposition to pickup floor 7
+28   1      move up to 1
+29   2      move up to 2
+30   3      move up to 3
+31   4      move up to 4
+32   5      move up to 5
+33   6      move up to 6
+34   7      move up to 7
+36   7      pickup at 7 -> 4 (down)
+
+final floor: 7, direction: DOWN
+trips finished: 3, floors travelled: 29
+activity by floor: {0=5, 1=6, 2=5, 3=5, 4=5, 5=5, 6=5, 7=2}
+  call t=2 6->1 (down)
+  call t=6 6->0 (down)
+  call t=9 7->4 (down)
+  call t=11 3->5 (up)
+  call t=13 0->2 (up)
+  call t=16 0->2 (up)
+  call t=17 5->0 (down)
+  call t=18 4->1 (down)
+rejected call: call starts and ends on the same floor
+log entries: 38, tick span 2..36
+stderr: 0 bytes

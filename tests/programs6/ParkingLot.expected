@@ -1,0 +1,32 @@
+javac: ok
+exit: 0
+stdout: 852 bytes
+invalid vehicle: bad plate: bad
+vehicle classes: Vehicle, Event
+lot capacity: 10
+  parked CAR101 (car) at spot 0
+  parked TRK202 (truck) at spot 4
+  lot full for MOTO3 (motorcycle needs 2)
+  lot full for CAR404 (car needs 4)
+  left CAR101 after 75 min, fee 400
+  parked CAR101 (car) at spot 0
+  left TRK202 after 195 min, fee 1400
+  parked TRK555 (truck) at spot 4
+  not parked: MOTO3
+  not parked: CAR404
+  left CAR101 after 60 min, fee 200
+  parked CAR999 (car) at spot 0
+
+receipts:
+  CAR101  car         75 min   4.00
+  TRK202  truck      195 min  14.00
+  CAR101  car         60 min   2.00
+revenue by type: {MOTORCYCLE=0, CAR=600, TRUCK=1400}
+total revenue: 20.00
+still parked: [TRK555, CAR999]
+free spots: 0
+biggest fee: TRK202  truck      195 min  14.00
+car receipts: 2, truck receipts: 1
+average stay: 110.0 minutes
+type compare: 1 ordinal CAR=1
+stderr: 0 bytes

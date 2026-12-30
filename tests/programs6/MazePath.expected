@@ -1,0 +1,27 @@
+javac: ok
+exit: 0
+stdout: 741 bytes
+maze 9x12, start=(1,1) goal=(7,10)
+directions: [NORTH, EAST, SOUTH, WEST]
+  NORTH arrow=^ right=EAST opposite=SOUTH
+  EAST arrow=> right=SOUTH opposite=WEST
+  SOUTH arrow=v right=WEST opposite=NORTH
+  WEST arrow=< right=NORTH opposite=EAST
+path of 15 steps through 16 cells, explored 42, visited 44
+moves: >>>>>>>>>vvvvvv
+cells: [(1,1), (1,2), (1,3), (1,4), (1,5), (1,6), (1,7), (1,8), (1,9), (1,10), (2,10), (3,10), (4,10), (5,10), (6,10), (7,10)]
+############
+#S*********#
+#.####.###*#
+#....#.#..*#
+####.#.#.#*#
+#....#...#*#
+#.######.#*#
+#........#E#
+############
+open cells: 45 of 108
+bad maze: row 1 has wrong width
+bad cell: negative cell
+blocked: path of 1 steps through 2 cells, explored 2, visited 2
+chosen EAST ordinal=1 compare=-2
+stderr: 0 bytes

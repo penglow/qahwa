@@ -1,0 +1,44 @@
+javac: ok
+exit: 0
+stdout: 2056 bytes
+state enum: 3 states, 1
+products: 4, coins: 4
+ 1. Pick[product=TEA]            -> [CREDIT     ] need 120 more for TEA
+ 2. InsertCoin[coin=FIFTY]       -> [CREDIT     ] inserted 50c, credit 50
+ 3. InsertCoin[coin=FIFTY]       -> [CREDIT     ] inserted 50c, credit 100
+ 4. InsertCoin[coin=FIFTY]       -> [CREDIT     ] inserted 50c, credit 150
+ 5. Pick[product=TEA]            -> [IDLE       ] dispensed TEA (T), change 20c+10c
+ 6. InsertCoin[coin=TWENTY]      -> [CREDIT     ] inserted 20c, credit 20
+ 7. InsertCoin[coin=TWENTY]      -> [CREDIT     ] inserted 20c, credit 40
+ 8. Pick[product=COFFEE]         -> [CREDIT     ] need 140 more for COFFEE
+ 9. InsertCoin[coin=TEN]         -> [CREDIT     ] inserted 10c, credit 50
+10. Cancel[]                     -> [IDLE       ] refunded 50
+11. InsertCoin[coin=FIFTY]       -> [CREDIT     ] inserted 50c, credit 50
+12. InsertCoin[coin=FIFTY]       -> [CREDIT     ] inserted 50c, credit 100
+13. Pick[product=JUICE]          -> [CREDIT     ] need 50 more for JUICE
+14. InsertCoin[coin=FIFTY]       -> [CREDIT     ] inserted 50c, credit 150
+15. InsertCoin[coin=TWENTY]      -> [CREDIT     ] inserted 20c, credit 170
+16. InsertCoin[coin=TWENTY]      -> [CREDIT     ] inserted 20c, credit 190
+17. Pick[product=WATER]          -> [IDLE       ] dispensed WATER (W), change 50c+50c
+18. Pick[product=WATER]          -> [CREDIT     ] need 90 more for WATER
+19. Pick[product=WATER]          -> [CREDIT     ] need 90 more for WATER
+20. Pick[product=WATER]          -> [CREDIT     ] need 90 more for WATER
+21. Pick[product=WATER]          -> [CREDIT     ] need 90 more for WATER
+22. Pick[product=WATER]          -> [CREDIT     ] need 90 more for WATER
+
+journal lines: 22
+sales: 2, revenue: 210
+product  price  stock  code   available
+TEA      120    3      T      true
+COFFEE   180    3      C      true
+JUICE    150    2      J      true
+WATER    90     4      W      true
+coin box:
+  5c   4
+  10c  4
+  20c  7
+  50c  8
+last outcome: need 90 more for WATER
+product compare: 1, coin ordinal TEN=1
+stock codes: T=3 C=3 J=2 W=4
+stderr: 0 bytes

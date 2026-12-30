@@ -1,0 +1,22 @@
+javac: ok
+exit: 0
+stdout: 733 bytes
+first: success: 12 isOk=true
+doubled: success: 24 orElse=24
+divided: success: 4 value=4
+bad: bad value: stopped at 12 value=99 message=stopped at 12
+rejected ok: ok value cannot be null
+  loaded timeout -> 30
+  loaded retries -> 3
+  skipped limit = zero: not a number: zero
+  skipped window = 9999: out of range: 9999
+  skipped broken: missing '=' in 'broken'
+  skipped empty=: empty number
+  loaded rate -> 25
+  loaded max -> 100
+settings: [Setting[key=timeout, value=30], Setting[key=retries, value=3], Setting[key=rate, value=25], Setting[key=max, value=100]]
+errors (4): [not a number: zero, out of range: 9999, missing '=' in 'broken', empty number]
+total timeout: 60
+chaining: 60
+typed: success: harbor / bad line: missing end
+stderr: 0 bytes

@@ -1,0 +1,49 @@
+javac: ok
+exit: 0
+stdout: 1140 bytes
+json types: Json, JObj, Field
+{
+  "name": "harbor ledger",
+  "active": true,
+  "version": 3,
+  "ratio": 0.75,
+  "tags": [
+    "alpha",
+    "beta",
+    "gamma"
+  ],
+  "owner": {
+    "id": 42,
+    "roles": [
+      "editor",
+      "viewer"
+    ],
+    "deleted": null
+  },
+  "empty": {},
+  "points": [
+    {
+      "x": 1,
+      "y": 2
+    },
+    {
+      "x": 3,
+      "y": 4
+    }
+  ]
+}
+compact: {"name": "harbor ledger", "active": true, "version": 3, "ratio": 0.75, "tags": ["alpha", "beta", "gamma"], "owner": {"id": 42, "roles": ["editor", "viewer"], "deleted": null}, "empty": {}, "points": [{"x": 1, "y": 2}, {"x": 3, "y": 4}]}
+nodes: 23, root keys: [name, active, version, ratio, tags, owner, empty, points]
+type of root: object, missing: missing
+owner keys: [id, roles, deleted]
+name             string   "harbor ledger"
+owner.roles.1    string   "viewer"
+points.1.y       number   4
+tags.2           string   "gamma"
+owner.deleted    null     null
+missing.path     missing  -
+tags.9           missing  -
+type histogram: {object=5, string=6, bool=1, number=7, array=3, null=1}
+roles join: editor/viewer
+pretty size: 352 chars (30 lines)
+stderr: 0 bytes

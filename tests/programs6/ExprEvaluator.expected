@@ -1,0 +1,35 @@
+javac: ok
+exit: 0
+stdout: 821 bytes
+input: 2 + 3 * 4
+  parsed: (2 + (3 * 4))
+  folded: (2 + 12) (size 3)
+  simple: (2 + 12)
+  value:  14
+input: x * (y + 1) - 4 / 2
+  parsed: ((x * (y + 1)) - (4 / 2))
+  folded: ((x * (y + 1)) - 2) (size 7)
+  simple: ((x * (y + 1)) - 2)
+  value:  22
+input: -(x - y) * 2
+  parsed: (-(x - y) * 2)
+  folded: (-(x - y) * 2) (size 6)
+  value:  -6
+input: x / z + 1
+  parsed: ((x / z) + 1)
+  folded: ((x / z) + 1) (size 5)
+  arithmetic: divide 6 by zero
+input: (x + 1
+  error: missing ) at 6
+input: 2 + w * 3
+  parsed: (2 + (w * 3))
+  folded: (2 + (w * 3)) (size 5)
+  error: unknown variable w
+input: (2 + 3) * (4 + 5) - zero * 7
+  parsed: (((2 + 3) * (4 + 5)) - (zero * 7))
+  folded: ((5 * 9) - (zero * 7)) (size 7)
+  simple: (45 - (zero * 7))
+  error: unknown variable zero
+variables: {x=6, y=3, z=0}
+expression classes: Num true
+stderr: 0 bytes

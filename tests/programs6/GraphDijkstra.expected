@@ -1,0 +1,24 @@
+javac: ok
+exit: 0
+stdout: 669 bytes
+bad edge: edge weight must be positive
+graph nodes: [A, B, C, D, E, F, G, H, I]
+edge counts: [A=2, B=2, C=2, D=2, E=2, F=1, G=1, H=1]
+
+node   cost     path
+A      0        A
+B      4        A -> B
+C      2        A -> C
+D      9        A -> B -> D
+E      11       A -> B -> D -> E
+F      14       A -> B -> D -> E -> F
+G      15       A -> B -> D -> E -> F -> G
+H      19       A -> B -> D -> E -> F -> G -> H
+I      20       A -> B -> D -> E -> F -> G -> H -> I
+distances: {A=0, B=4, C=2, D=9, E=11, F=14, G=15, H=19, I=20}
+farthest reachable: I@20
+route to Z: reachable=false, path=[]
+route from Q: reachable=false, cost=-1
+reachable count: 9 of 9
+state ordering: -1
+stderr: 0 bytes

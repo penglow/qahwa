@@ -1,0 +1,72 @@
+javac: ok
+exit: 0
+stdout: 2542 bytes
+call types: [LOW, SEVEN, HIGH, DOUBLE]
+notable rounds:
+  round  12 [5,5] double win 25 -> 985
+  round  13 [4,4] double win 20 -> 1105
+  round  42 [2,2] double win 20 -> 1005
+  round  45 [5,2] seven  win 25 -> 1105
+  round  63 [6,6] high   win 10 -> 970
+  round  77 [5,2] seven  win 25 -> 950
+  round  94 [2,2] double win 20 -> 990
+  round 100 [3,6] high   lose 25 -> 1005
+  round 106 [1,1] double win 15 -> 1065
+  round 137 [6,6] double win 25 -> 950
+  round 139 [2,2] double win 20 -> 1060
+  round 163 [5,2] seven  win 25 -> 1105
+  round 187 [3,3] double win 25 -> 940
+  round 195 [5,6] high   win 15 -> 1155
+  round 200 [5,3] double lose 10 -> 1080
+  round 211 [5,5] double win 15 -> 1120
+  round 229 [4,3] seven  win 20 -> 1065
+  round 233 [5,5] double win 20 -> 1130
+  round 245 [6,5] high   win 10 -> 1225
+  round 258 [4,3] seven  win 20 -> 1335
+  round 261 [5,5] double win 20 -> 1515
+  round 263 [6,6] high   win 10 -> 1610
+  round 300 [4,1] high   lose 20 -> 1220
+  round 315 [5,5] double win 25 -> 1345
+  round 328 [6,5] high   win 25 -> 1435
+  round 330 [3,3] double win 15 -> 1510
+  round 336 [5,6] high   win 15 -> 1660
+  round 337 [6,5] high   win 15 -> 1840
+  round 343 [6,1] seven  win 20 -> 1860
+  round 347 [1,6] seven  win 20 -> 1895
+  round 353 [4,3] seven  win 25 -> 2065
+  round 364 [5,2] seven  win 20 -> 2010
+  round 368 [2,2] double win 20 -> 2085
+  round 391 [6,6] high   win 20 -> 2265
+  round 400 [2,2] seven  lose 15 -> 2160
+  round 410 [6,1] seven  win 20 -> 2145
+  round 414 [6,5] high   win 20 -> 2430
+  round 433 [3,4] seven  win 20 -> 2430
+  round 453 [2,5] seven  win 20 -> 2520
+  round 478 [4,3] seven  win 25 -> 2680
+  round 495 [5,6] high   win 10 -> 2585
+  round 500 [6,6] seven  lose 25 -> 2495
+
+LOW     plays=142 wins= 58 rate=0.408 low pays 2x (theory 7.0% actual)
+SEVEN   plays=119 wins= 28 rate=0.235 seven pays 5x (theory 9.0% actual)
+HIGH    plays=118 wins= 10 rate=0.085 high pays 12x (theory 3.0% actual)
+DOUBLE  plays=121 wins= 18 rate=0.149 double pays 6x (theory 11.0% actual)
+final bankroll: 2495, peak: 2690
+sum histogram:
+   2  12 ####
+   3  32 ##########
+   4  36 ############
+   5  62 ####################
+   6  63 #####################
+   7  90 ##############################
+   8  70 #######################
+   9  56 ##################
+  10  48 ################
+  11  25 ########
+  12   6 ##
+most common sums: [7=90, 8=70, 6=63, 5=62]
+stake total=8700 average=17.40
+int values: 142, 119, 118, 121
+doubles: 6
+bad roll: bad die: 0,7
+wins by label: {low=58, seven=28, high=10, double=18}
+stderr: 0 bytes
