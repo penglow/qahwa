@@ -48,22 +48,20 @@ pub fn read(src: &[u8], toks: &mut Toks, tree: &Tree, from: usize, values: &mut 
         // `-2147483648` is a minus and a number that is too large by itself.
         let negated = n + 1 < tree.len() && tree.kind(n + 1) == Unary && tree.tok(n + 1) + 1 == tok && toks.kind(tok - 1) == MINUS;
         let v = match kind {
-            LitInt => match integer(s, 32, negated) {
-                Ok(v) => Ok(Value::Int(v as i32)),
-                Err(e) => Err(e),
-            },
-            LitLong => match integer(s, 64, negated) {
-                Ok(v) => Ok(Value::Long(v as i64)),
-                Err(e) => Err(e),
-            },
-            LitFloat => match float(s, &num::FLOAT) {
-                Ok(v) => Ok(Value::Float(f32::from_bits(v as u32))),
-                Err(e) => Err(e),
-            },
-            LitDouble => match float(s, &num::DOUBLE) {
-                Ok(v) => Ok(Value::Double(f64::from_bits(v))),
-                Err(e) => Err(e),
-            },
+            LitInt | LitLong => {
+                let short = kind == LitInt;
+                integer(s, if short { 32 } else { 64 }, negated).map(|v| if short { Value::Int(v as i32) } else { Value::Long(v as i64) })
+            }
+            LitFloat | LitDouble => {
+                let single = kind == LitFloat;
+                float(s, if single { &num::FLOAT } else { &num::DOUBLE }).map(|v| {
+                    if single {
+                        Value::Float(f32::from_bits(v as u32))
+                    } else {
+                        Value::Double(f64::from_bits(v))
+                    }
+                })
+            }
             LitChar => {
                 let mut out = Vec::new();
                 unescape(s, 1, s.len() - 1, &mut out);
