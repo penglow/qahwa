@@ -43,7 +43,6 @@
 12.3.3-120-D	NoSuchMethodError from a pre-existing binary referencing a deleted method is outside a source compiler.
 12.4.2-300-K#3	Requires OutOfMemoryError while creating the ExceptionInInitializerError, which depends on exhausted host heap and is not deterministic.
 12.5-210#1	OutOfMemoryError allocating a fixed-size object depends on exhausted host heap and cannot be triggered deterministically in a quick test.
-12.6-310	Finalization is disabled by default in JDK 25, so an uncaught exception during finalization cannot occur in these tests.
 12.8-110#1	Thread termination and uncaught exception handlers; threads are left out on purpose.
 13	All chapter 13 rows concern binary compatibility of pre-existing binaries or class files made by another compiler (or module changes); loading such binaries/modules is outside a source compiler.
 14.10	Assertions are disabled because tools/tests runs java without -ea, so the enabled-assert behaviour of these rows cannot be observed.

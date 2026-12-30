@@ -51,3 +51,5 @@
 !/* jls: 16-430#2 */ class T { static int boom() { throw new RuntimeException(); } public static void main(String[] a) { int x; x = boom(); System.out.println(x); } }  =>  ok
 !/* jls: 18.4-320-A-B */ class T { static class Checked extends Exception {} static <E extends Checked> void f() throws E {} void m() { f(); } }  =>  1:140: unreported.exception.need.to.catch.or.throw
 !/* jls: 18.4-320-A-B */ class T { static <E extends Exception> void f() throws E {} void m() { f(); } }  =>  ok
+!/* jls: 11.2.2-110 */ class T { static class E1 extends Exception {} static class E2 extends Exception {} void m(boolean b) { try { if (b) throw new E1(); else throw new E2(); } catch (E1 | E2 e) { throw e; } } }  =>  1:199: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.2-120 */ class T { static class E extends Exception {} static class R implements AutoCloseable { public void close() {} } static R make() throws E { return new R(); } void m() { try (R r = make()) { } } }  =>  1:207: unreported.exception.need.to.catch.or.throw
