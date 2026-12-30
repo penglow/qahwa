@@ -190,7 +190,7 @@ impl Checker<'_, '_> {
                 let at = c.p.tree.len();
                 c.add_node(class, TyName, at, ty, NONE);
                 c.add_node(class, InstanceOf, from, T_BOOL, NONE);
-                for (f, _, t) in &all {
+                for (f, _, t) in all.iter().rev() {
                     let mark = c.p.tree.len();
                     c.add_node(class, AndMark, mark, ERR, NONE);
                     let start = c.p.tree.len();
