@@ -1,21 +1,21 @@
-!sealed class X {}  =>  1:8: sealed.class.must.have.subclasses
-!sealed interface X {}  =>  1:8: sealed.class.must.have.subclasses
-!class A { sealed class S {} }  =>  1:21: sealed.class.must.have.subclasses
-!class A { sealed interface S {} }  =>  1:21: sealed.class.must.have.subclasses
-!class A<T> { sealed class S<U> {} }  =>  1:24: sealed.class.must.have.subclasses
-!abstract sealed class S {}  =>  1:17: sealed.class.must.have.subclasses
-!sealed abstract class A {}  =>  1:17: sealed.class.must.have.subclasses
+!sealed class X {}\nclass Extra11 { int bad = "s"; }  =>  1:8: sealed.class.must.have.subclasses
+!sealed interface X {}\nclass Extra22 { String bad = 1; }  =>  1:8: sealed.class.must.have.subclasses
+!class A { sealed class S {} }\nclass Extra33 { int bad = missing; }  =>  1:21: sealed.class.must.have.subclasses
+!class A { sealed interface S {} }\nclass Extra44 { boolean bad = 1; }  =>  1:21: sealed.class.must.have.subclasses
+!class A<T> { sealed class S<U> {} }\nclass Extra55 { int[] bad = 1; }  =>  1:24: sealed.class.must.have.subclasses
+!abstract sealed class S {}\nclass Extra61 { int bad = "s"; }  =>  1:17: sealed.class.must.have.subclasses
+!sealed abstract class A {}\nclass Extra72 { String bad = 1; }  =>  1:17: sealed.class.must.have.subclasses
 !class S permits Impl {} class Impl extends S {}  =>  1:9: invalid.permits.clause
 !interface S permits Impl {} interface Impl extends S {}  =>  1:13: invalid.permits.clause
 !class A { class S permits Impl {} } class Impl {}  =>  1:22: invalid.permits.clause
-!sealed class S permits Impl {} class Impl {}  =>  1:24: invalid.permits.clause
-!sealed interface S permits Impl {} class Impl {}  =>  1:28: invalid.permits.clause
-!sealed interface S permits Impl {} interface Impl {}  =>  1:28: invalid.permits.clause
-!sealed class S permits S {}  =>  1:24: invalid.permits.clause
-!sealed interface S permits S {}  =>  1:28: invalid.permits.clause
-!sealed interface S permits Impl, Impl {} final class Impl implements S {}  =>  1:34: invalid.permits.clause
-!sealed class A permits B, B {} final class B extends A {}  =>  1:30: invalid.permits.clause
-!class A { sealed interface S permits Inner, A.Inner {} static final class Inner implements S {} }  =>  1:52: invalid.permits.clause
+!sealed class S permits Impl {} class Impl {}\nclass Extra111 { int bad = "s"; }  =>  1:24: invalid.permits.clause
+!sealed interface S permits Impl {} class Impl {}\nclass Extra122 { String bad = 1; }  =>  1:28: invalid.permits.clause
+!sealed interface S permits Impl {} interface Impl {}\nclass Extra133 { int bad = missing; }  =>  1:28: invalid.permits.clause
+!sealed class S permits S {}\nclass Extra144 { boolean bad = 1; }  =>  1:24: invalid.permits.clause
+!sealed interface S permits S {}\nclass Extra155 { int[] bad = 1; }  =>  1:28: invalid.permits.clause
+!sealed interface S permits Impl, Impl {} final class Impl implements S {}\nclass Extra161 { int bad = "s"; }  =>  1:34: invalid.permits.clause
+!sealed class A permits B, B {} final class B extends A {}\nclass Extra172 { String bad = 1; }  =>  1:30: invalid.permits.clause
+!class A { sealed interface S permits Inner, A.Inner {} static final class Inner implements S {} }\nclass Extra183 { int bad = missing; }  =>  1:52: invalid.permits.clause
 !sealed class S permits java.lang.String {}  =>  1:33: class.in.unnamed.module.cant.extend.sealed.in.diff.package
 !sealed class S permits java.lang.Object {}  =>  1:33: class.in.unnamed.module.cant.extend.sealed.in.diff.package
 !sealed interface S permits java.lang.Runnable {}  =>  1:37: class.in.unnamed.module.cant.extend.sealed.in.diff.package
@@ -23,15 +23,15 @@
 !sealed interface S permits java.io.Serializable {}  =>  1:35: class.in.unnamed.module.cant.extend.sealed.in.diff.package
 !sealed class S<T> permits java.lang.Number {}  =>  1:36: class.in.unnamed.module.cant.extend.sealed.in.diff.package
 !sealed class S permits Impl {} final class Impl extends S {} sealed class Other permits OtherImpl {}  =>  1:89: cant.resolve
-!sealed class S permits B {} class B extends S {}  =>  1:29: non.sealed.sealed.or.final.expected
-!sealed interface S permits B {} class B implements S {}  =>  1:33: non.sealed.sealed.or.final.expected
+!sealed class S permits B {} class B extends S {}\nclass Extra194 { boolean bad = 1; }  =>  1:29: non.sealed.sealed.or.final.expected
+!sealed interface S permits B {} class B implements S {}\nclass Extra205 { int[] bad = 1; }  =>  1:33: non.sealed.sealed.or.final.expected
 !sealed interface S permits B {} interface B extends S {}  =>  1:33: non.sealed.or.sealed.expected
-!sealed class S permits B {} abstract class B extends S {}  =>  1:38: non.sealed.sealed.or.final.expected
-!class A { sealed interface S permits B {} static class B implements S {} }  =>  1:53: non.sealed.sealed.or.final.expected
-!sealed class S<T> permits B {} class B<T> extends S<T> {}  =>  1:32: non.sealed.sealed.or.final.expected
-!sealed interface S permits B {} static class B implements S {}  =>  1:40: mod.not.allowed.here
+!sealed class S permits B {} abstract class B extends S {}\nclass Extra211 { int bad = "s"; }  =>  1:38: non.sealed.sealed.or.final.expected
+!class A { sealed interface S permits B {} static class B implements S {} }\nclass Extra222 { String bad = 1; }  =>  1:53: non.sealed.sealed.or.final.expected
+!sealed class S<T> permits B {} class B<T> extends S<T> {}\nclass Extra233 { int bad = missing; }  =>  1:32: non.sealed.sealed.or.final.expected
+!sealed interface S permits B {} static class B implements S {}\nclass Extra244 { boolean bad = 1; }  =>  1:40: mod.not.allowed.here
 !sealed interface S permits B {} class Test { static class B implements S {} }  =>  1:28: cant.resolve
-!non-sealed class S {}  =>  1:12: non.sealed.with.no.sealed.supertype
+!non-sealed class S {}\nclass Extra255 { int[] bad = 1; }  =>  1:12: non.sealed.with.no.sealed.supertype
 !sealed class S permits B {} non-sealed class B extends S {} non-sealed class C extends B {}  =>  1:72: non.sealed.with.no.sealed.supertype
 !sealed interface S permits I {} non-sealed interface I extends S {} non-sealed interface J extends I {}  =>  1:80: non.sealed.with.no.sealed.supertype
 !class O { non-sealed class I {} }  =>  1:22: non.sealed.with.no.sealed.supertype
