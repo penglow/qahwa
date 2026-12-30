@@ -927,10 +927,12 @@ def decode(blob, include_starts=False, use_sim_order="first"):
     bv_r.done()
 
     ev_r = Reader(p["events"])
+    lengths = Reader(p["starts"]) if include_starts else None
     rules = [None] * nr
     for k, ri in enumerate(order):
         bs = bases[k]
         pw = ps = bs
+        start = ev_r.pos
         ne = ev_r.u()
         py = 1800
         trans = []
@@ -957,6 +959,8 @@ def decode(blob, include_starts=False, use_sim_order="first"):
             if sao != ps:
                 stds.append((t, ps, sao))
             pw, ps = w, sao
+        if lengths is not None:
+            assert lengths.u() == ev_r.pos - start, ri
         rules[ri] = {
             "base_std": bs,
             "base_wall": bs,
@@ -966,6 +970,8 @@ def decode(blob, include_starts=False, use_sim_order="first"):
             "last": [],
         }
     ev_r.done()
+    if lengths is not None:
+        lengths.done()
 
     # 4. Last rules
     last_lists, _ = pack.decode_last(p["last"], nr)
