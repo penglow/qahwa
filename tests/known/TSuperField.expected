@@ -1,0 +1,5 @@
+javac: ok
+exit: 0
+stdout: 87 bytes
+Cannot invoke "String.length()" because the return value of "Mid.access$001()" is null
+stderr: 0 bytes

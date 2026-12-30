@@ -1,0 +1,5 @@
+javac: ok
+exit: 0
+stdout: 31 bytes
+java.lang.UnsatisfiedLinkError
+stderr: 0 bytes

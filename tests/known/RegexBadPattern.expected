@@ -1,0 +1,5 @@
+javac: ok
+exit: 0
+stdout: 23 bytes
+PatternSyntaxException
+stderr: 0 bytes

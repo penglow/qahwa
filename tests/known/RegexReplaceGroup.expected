@@ -1,0 +1,6 @@
+javac: ok
+exit: 0
+stdout: 7 bytes
+ba
+aab
+stderr: 0 bytes

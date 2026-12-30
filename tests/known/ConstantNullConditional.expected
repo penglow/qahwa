@@ -1,0 +1,5 @@
+javac: ok
+exit: 0
+stdout: 52 bytes
+Cannot invoke "String.length()" because "b" is null
+stderr: 0 bytes

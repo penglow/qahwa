@@ -1,0 +1,7 @@
+javac: ok
+exit: 0
+stdout: 20 bytes
+6
+lambda$main$0
+run
+stderr: 0 bytes

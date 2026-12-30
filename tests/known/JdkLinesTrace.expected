@@ -1,0 +1,7 @@
+javac: ok
+exit: 0
+stdout: 159 bytes
+java.lang.IllegalArgumentException: count is negative: -1
+	at java.base/java.lang.String.repeat(String.java:4733)
+	at JdkLinesTrace.main(JdkLinesTrace.java:4)
+stderr: 0 bytes

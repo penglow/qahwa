@@ -1,0 +1,5 @@
+javac: ok
+exit: 0
+stdout: 24 bytes
+BufferOverflowException
+stderr: 0 bytes

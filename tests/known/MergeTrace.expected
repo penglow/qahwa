@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 170 bytes
+MergeTrace.lambda$main$0
+java.util.TimSort.mergeLo
+java.util.TimSort.mergeAt
+java.util.TimSort.mergeCollapse
+java.util.TimSort.sort
+java.util.Arrays.sort
+MergeTrace.main
+stderr: 0 bytes

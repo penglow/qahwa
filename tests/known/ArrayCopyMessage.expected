@@ -1,0 +1,5 @@
+javac: ok
+exit: 0
+stdout: 83 bytes
+arraycopy: type mismatch: can not copy java.lang.String[] into java.lang.Integer[]
+stderr: 0 bytes
