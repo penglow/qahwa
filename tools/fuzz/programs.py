@@ -784,6 +784,10 @@ def batch(seed):
                 # The order of the errors in a call with calls inside it depends on how javac infers; see docs/status.md.
                 counts["another order"] = counts.get("another order", 0) + 1
                 continue
+            if first and first.endswith("call.to.super.not.allowed.in.enum.ctor") and got.get("error") and f":{got['error']}\t".encode() in diagnostics:
+                # javac checked the enum a second time and found the call that it added itself; see docs/status.md.
+                counts["second look"] = counts.get("second look", 0) + 1
+                continue
             problem = None if got.get("error") == first else f"javac says {first}, ours {got.get('error') or 'ok'}"
         elif kind == "output" or len(want) == 4 << 20:
             counts["too much output"] = counts.get("too much output", 0) + 1
