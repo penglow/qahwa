@@ -6,7 +6,7 @@
 use crate::check::*;
 use crate::closures::Closure;
 use crate::fold::*;
-use crate::generic::{T_CLONEABLE, T_SERIALIZABLE};
+use crate::generic::{T_CLONEABLE, T_SERIALIZABLE, has_u32};
 use crate::literal::Value;
 use crate::names::Names;
 use crate::patterns::NEEDS_ALL;
@@ -163,7 +163,12 @@ impl Links {
         if i < n { self.order[i] } else { self.literals[i - n] }
     }
     pub fn find(&self, f: Func) -> u32 {
-        self.funcs.iter().position(|x| *x == f).map_or(NONE, |i| i as u32)
+        for i in 0..self.funcs.len() {
+            if self.funcs[i] == f {
+                return i as u32;
+            }
+        }
+        NONE
     }
 }
 
@@ -190,29 +195,71 @@ fn needs_code(c: &Checker, m: Member) -> bool {
         _ => false,
     }
 }
+fn is_initializer(c: &Checker, m: Member, stat: bool) -> bool {
+    match m {
+        Member::Init(_, s) => s == stat,
+        Member::Field(f) => (c.fields[f as usize].flags & STAT != 0) == stat && c.fields[f as usize].flags & HAS_INIT != 0,
+        _ => false,
+    }
+}
 /// The initializers, static or not, in order.
 pub fn all_initializers(c: &Checker, class: u32, stat: bool) -> impl Iterator<Item = Member> {
     let (from, to) = c.range(class);
-    c.members[from..to].iter().copied().filter(move |m| match m {
-        Member::Init(_, s) => *s == stat,
-        Member::Field(f) => (c.fields[*f as usize].flags & STAT != 0) == stat && c.fields[*f as usize].flags & HAS_INIT != 0,
-        _ => false,
-    })
+    c.members[from..to].iter().copied().filter(move |m| is_initializer(c, *m, stat))
 }
 /// The initializers that run as code: everything from the first one that needs it.
 pub fn initializers(c: &Checker, class: u32, stat: bool) -> Vec<Member> {
-    all_initializers(c, class, stat).skip_while(|m| !needs_code(c, *m)).collect()
+    let (from, to) = c.range(class);
+    let mut out = Vec::new();
+    let mut started = false;
+    for i in from..to {
+        let m = c.members[i];
+        if !is_initializer(c, m, stat) {
+            continue;
+        }
+        if !started {
+            if !needs_code(c, m) {
+                continue;
+            }
+            started = true;
+        }
+        out.push(m)
+    }
+    out
 }
 /// The static initializers that run as code. A field that is seen before its class starts needs code, too.
 /// In the library those of the fields that the program uses: they do nothing that anybody could notice.
 pub fn static_code(c: &Checker, late: &[bool], class: u32) -> Vec<Member> {
+    let (from, to) = c.range(class);
+    let mut out = Vec::new();
     if c.classes[class as usize].library {
-        return all_initializers(c, class, true)
-            .filter(|m| matches!(m, Member::Field(f) if late[*f as usize]))
-            .collect();
+        for i in from..to {
+            let m = c.members[i];
+            if let Member::Field(f) = m
+                && is_initializer(c, m, true)
+                && late[f as usize]
+            {
+                out.push(m)
+            }
+        }
+        return out;
     }
-    let early = |m: &Member| !needs_code(c, *m) && !matches!(m, Member::Field(f) if late[*f as usize]);
-    all_initializers(c, class, true).skip_while(early).collect()
+    let early = |m: Member| !needs_code(c, m) && !matches!(m, Member::Field(f) if late[f as usize]);
+    let mut started = false;
+    for i in from..to {
+        let m = c.members[i];
+        if !is_initializer(c, m, true) {
+            continue;
+        }
+        if !started {
+            if early(m) {
+                continue;
+            }
+            started = true;
+        }
+        out.push(m)
+    }
+    out
 }
 /// The fields of the objects of a class, the hidden ones first, without those of its superclasses.
 pub fn instance_fields(c: &Checker, class: u32) -> impl Iterator<Item = u32> {
@@ -273,7 +320,13 @@ impl Checker<'_, '_> {
         let x = &self.methods[m as usize];
         let Some(body) = x.body else { return Vec::new() };
         let all = x.node + 1 - self.p.tree.size(x.node)..body + 1 - self.p.tree.size(body);
-        all.filter(|n| matches!(self.kind(*n), Param | VarParam)).map(|n| self.sym[n] as usize).collect()
+        let mut params = Vec::new();
+        for n in all {
+            if matches!(self.kind(n), Param | VarParam) {
+                params.push(self.sym[n] as usize)
+            }
+        }
+        params
     }
     fn children_of(&self, n: usize) -> usize {
         let mut kids = Vec::new();
@@ -289,7 +342,8 @@ impl Checker<'_, '_> {
         let mut kids = Vec::new();
         self.p.tree.children(body, &mut kids);
         let params = self.parameters(m);
-        for n in kids.into_iter().skip(1) {
+        for idx in 1..kids.len() {
+            let n = kids[idx];
             if self.kind(n) != ExprStmt || self.kind(n - 1) != Assign {
                 break;
             }
@@ -306,7 +360,21 @@ impl Checker<'_, '_> {
                 break;
             }
             let (f, at) = (f & !FIELD, &self.fields[(f & !FIELD) as usize]);
-            if at.class != x.class || at.flags & STAT != 0 || all.iter().any(|a| a.0 == f) || !(first..=value).all(fine) {
+            let mut seen = false;
+            for i in 0..all.len() {
+                if all[i].0 == f {
+                    seen = true;
+                    break;
+                }
+            }
+            let mut ok = true;
+            for x in first..=value {
+                if !fine(x) {
+                    ok = false;
+                    break;
+                }
+            }
+            if at.class != x.class || at.flags & STAT != 0 || seen || !ok {
                 break;
             }
             all.push((f, value))
@@ -342,10 +410,15 @@ impl Checker<'_, '_> {
     /// The method that puts a value into the box `t`.
     pub fn boxing(&mut self, t: Ty) -> u32 {
         let (class, name) = (self.class_type(t), self.p.names.id("valueOf"));
-        class.into_iter().for_each(|c| self.read(c));
-        (0..self.methods.len() as u32)
-            .find(|m| Some(self.methods[*m as usize].class) == class && self.methods[*m as usize].name == name && self.types_of(*m) == [unboxed(t)])
-            .unwrap_or(NONE)
+        if let Some(c) = class {
+            self.read(c)
+        }
+        for m in 0..self.methods.len() as u32 {
+            if Some(self.methods[m as usize].class) == class && self.methods[m as usize].name == name && self.types_of(m) == [unboxed(t)] {
+                return m;
+            }
+        }
+        NONE
     }
     /// A value that is never null.
     pub fn never_null(&self, n: usize) -> bool {
@@ -464,8 +537,12 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
         k.literals();
         k.reach();
         let (class, name) = (k.c.library("Pool"), k.c.p.names.id("intern"));
-        let used = |m: &usize| k.c.methods[*m].class == class && k.c.methods[*m].name == name && k.l.method[*m] != NONE;
-        k.l.intern = (0..k.l.method.len()).find(used).map_or(NONE, |m| m as u32);
+        for m in 0..k.l.method.len() {
+            if k.c.methods[m].class == class && k.c.methods[m].name == name && k.l.method[m] != NONE {
+                k.l.intern = m as u32;
+                break;
+            }
+        }
         if k.l.needs[Need::Overflow as usize] != NONE {
             k.l.funcs.push(Func::Probe)
         }
@@ -479,8 +556,20 @@ impl Linker<'_, '_, '_> {
         let x = &self.c.methods[m as usize];
         let Some(body) = x.body else { return false };
         let first = body + 1 - self.c.p.tree.size(body);
-        let param = (x.node + 1 - self.c.p.tree.size(x.node)..first).find(|n| matches!(self.c.kind(*n), Param | VarParam));
-        param.is_some_and(|p| (first..body).any(|n| self.c.kind(n) == Name && self.c.sym[n] == self.c.sym[p]))
+        let mut param = None;
+        for n in x.node + 1 - self.c.p.tree.size(x.node)..first {
+            if matches!(self.c.kind(n), Param | VarParam) {
+                param = Some(n);
+                break;
+            }
+        }
+        let Some(p) = param else { return false };
+        for n in first..body {
+            if self.c.kind(n) == Name && self.c.sym[n] == self.c.sym[p] {
+                return true;
+            }
+        }
+        false
     }
     /// Follows everything that was found, until nothing new comes up.
     fn run(&mut self) {
@@ -503,14 +592,33 @@ impl Linker<'_, '_, '_> {
                     _ => {}
                 }
             }
-            if self.l.find(Func::Store) == NONE && self.stores.iter().any(|(a, v)| self.may_not_fit(*a, *v)) {
-                self.l.funcs.push(Func::Store);
-                self.need(Need::Store);
-                self.need(Need::None);
+            if self.l.find(Func::Store) == NONE {
+                let mut needed = false;
+                for i in 0..self.stores.len() {
+                    let (a, v) = self.stores[i];
+                    if self.may_not_fit(a, v) {
+                        needed = true;
+                        break;
+                    }
+                }
+                if needed {
+                    self.l.funcs.push(Func::Store);
+                    self.need(Need::Store);
+                    self.need(Need::None);
+                }
             }
-            if self.l.throws && self.l.first.iter().any(|f| *f != NONE) {
-                self.need(Need::Start);
-                self.need(Need::Again)
+            if self.l.throws {
+                let mut any = false;
+                for i in 0..self.l.first.len() {
+                    if self.l.first[i] != NONE {
+                        any = true;
+                        break;
+                    }
+                }
+                if any {
+                    self.need(Need::Start);
+                    self.need(Need::Again)
+                }
             }
             if self.constants {
                 for which in 0..2 {
@@ -546,10 +654,19 @@ impl Linker<'_, '_, '_> {
         may_not_fit(self.c, &self.created, a, v)
     }
     fn body(&mut self, m: u32) {
-        if let Some(&(_, to, _)) = self.l.bridges.iter().find(|b| b.0 == m) {
+        let mut bridge = None;
+        for i in 0..self.l.bridges.len() {
+            let b = self.l.bridges[i];
+            if b.0 == m {
+                bridge = Some(b);
+                break;
+            }
+        }
+        if let Some((_, to, _)) = bridge {
             let (from, own) = (self.c.types_of(m).to_vec(), self.c.types_of(to).to_vec());
-            for (from, to) in from.into_iter().zip(own) {
-                self.cast(from, to)
+            let count = from.len().min(own.len());
+            for i in 0..count {
+                self.cast(from[i], own[i])
             }
             self.cast(self.c.methods[to as usize].ret, self.c.methods[m as usize].ret);
             return self.method(to);
@@ -581,8 +698,12 @@ impl Linker<'_, '_, '_> {
     }
     fn members(&mut self, class: u32, stat: bool) {
         self.class = class;
-        let all: Vec<Member> = all_initializers(self.c, class, stat).collect();
-        for m in all {
+        let (from, to) = self.c.range(class);
+        for i in from..to {
+            let m = self.c.members[i];
+            if !is_initializer(self.c, m, stat) {
+                continue;
+            }
             match m {
                 Member::Field(f) => {
                     self.c.initializer(f);
@@ -602,8 +723,15 @@ impl Linker<'_, '_, '_> {
         }
         let (sup, library, members) = (x.sup, x.library, x.members);
         // The first values of the library's fields are not unpacked yet.
-        let code = |m| library || needs_code(self.c, m);
-        if sup == NONE || all_initializers(self.c, class, false).any(code) || !self.plain(sup) {
+        let mut code = false;
+        for i in members.0..members.1 {
+            let m = self.c.members[i];
+            if is_initializer(self.c, m, false) && (library || needs_code(self.c, m)) {
+                code = true;
+                break;
+            }
+        }
+        if sup == NONE || code || !self.plain(sup) {
             return false;
         }
         for i in members.0..members.1 {
@@ -631,33 +759,64 @@ impl Linker<'_, '_, '_> {
             return false;
         }
         let c = &*self.c;
-        if all_initializers(c, class, false).any(|m| needs_code(c, m)) {
-            return false;
+        let (from, to) = c.range(class);
+        for i in from..to {
+            let m = c.members[i];
+            if is_initializer(c, m, false) && needs_code(c, m) {
+                return false;
+            }
         }
         let mut chain = alloc::vec![class];
         while let Some(k) = chain.last().map(|k| c.classes[*k as usize].sup).filter(|k| *k != NONE) {
             chain.push(k)
         }
-        let fields: Vec<u32> = chain.into_iter().rev().flat_map(|k| instance_fields(c, k)).collect();
+        let mut fields: Vec<u32> = Vec::new();
+        let mut at = chain.len();
+        while at > 0 {
+            at -= 1;
+            for f in instance_fields(c, chain[at]) {
+                fields.push(f)
+            }
+        }
         let (hidden, params, stored) = (&c.classes[class as usize].hidden, c.parameters(m), c.stored_first(m));
         let count = params.len();
-        fields.len() < 9
-            && c.types_of(m).len() == count
-            && stored.len() == count
-            && body.map_or(0, |b| c.children_of(b)) <= count + 1
-            && fields.len() >= hidden.len() + count
-            && hidden.iter().zip(&fields).all(|(h, f)| h.1 == *f)
-            && params.iter().zip(&fields[hidden.len()..]).all(|(p, f)| {
-                let ty = c.locals[*p].ty;
-                stored.iter().any(|(g, n)| {
-                    g == f
-                        && c.kind(*n) == Name
-                        && c.sym[*n] == *p as u32
-                        && c.marks[*n] & (BOX | UNBOX) == 0
-                        && !c.casts(*n)
-                        && (ty == c.fields[*f as usize].ty || !primitive(ty))
-                })
-            })
+        if fields.len() >= 9
+            || c.types_of(m).len() != count
+            || stored.len() != count
+            || body.map_or(0, |b| c.children_of(b)) > count + 1
+            || fields.len() < hidden.len() + count
+        {
+            return false;
+        }
+        for i in 0..hidden.len() {
+            if hidden[i].1 != fields[i] {
+                return false;
+            }
+        }
+        let rest = &fields[hidden.len()..];
+        let many = params.len().min(rest.len());
+        for i in 0..many {
+            let (p, f) = (params[i], rest[i]);
+            let ty = c.locals[p].ty;
+            let mut found = false;
+            for j in 0..stored.len() {
+                let (g, n) = stored[j];
+                if g == f
+                    && c.kind(n) == Name
+                    && c.sym[n] == p as u32
+                    && c.marks[n] & (BOX | UNBOX) == 0
+                    && !c.casts(n)
+                    && (ty == c.fields[f as usize].ty || !primitive(ty))
+                {
+                    found = true;
+                    break;
+                }
+            }
+            if !found {
+                return false;
+            }
+        }
+        true
     }
     pub fn method(&mut self, m: u32) {
         let x = &self.c.methods[m as usize];
@@ -781,12 +940,12 @@ impl Linker<'_, '_, '_> {
             checked: true,
             ..Method::default()
         };
-        let same = |b: &&(u32, u32, u32)| {
+        for i in 0..self.l.bridges.len() {
+            let b = self.l.bridges[i];
             let x = &self.c.methods[b.0 as usize];
-            b.1 == to && x.class == on && x.ret == bridge.ret && self.c.types_of(b.0) == self.c.types_of(m)
-        };
-        if let Some(b) = self.l.bridges.iter().find(same) {
-            return b.0;
+            if b.1 == to && x.class == on && x.ret == bridge.ret && self.c.types_of(b.0) == self.c.types_of(m) {
+                return b.0;
+            }
         }
         let id = self.c.methods.len() as u32;
         // That of a lambda is in the interface, if the method there replaces `m`.
@@ -820,7 +979,14 @@ impl Linker<'_, '_, '_> {
         };
         let name = self.c.p.names.id(name);
         self.c.read(class);
-        let m = self.c.methods.iter().position(|m| m.class == class && m.name == name).map_or(NONE, |m| m as u32);
+        let mut found = NONE;
+        for m in 0..self.c.methods.len() {
+            if self.c.methods[m].class == class && self.c.methods[m].name == name {
+                found = m as u32;
+                break;
+            }
+        }
+        let m = found;
         if m != NONE {
             self.method(m)
         }
@@ -874,9 +1040,12 @@ impl Linker<'_, '_, '_> {
             before |= self.use_class(c)
         }
         if self.c.classes[class as usize].library {
-            let own: Vec<Member> = all_initializers(self.c, class, false).collect();
-            for m in own {
-                if let Member::Field(f) = m {
+            let (from, to) = self.c.range(class);
+            for i in from..to {
+                let m = self.c.members[i];
+                if is_initializer(self.c, m, false)
+                    && let Member::Field(f) = m
+                {
                     self.c.initializer(f)
                 }
             }
@@ -899,7 +1068,14 @@ impl Linker<'_, '_, '_> {
             if needs_code(self.c, Member::Field(f)) {
                 self.l.late[f as usize] = true;
                 self.fields.push(f);
-                if !self.l.funcs.iter().any(|x| matches!(x, Func::Static(c) if *c == class)) {
+                let mut found = false;
+                for i in 0..self.l.funcs.len() {
+                    if matches!(self.l.funcs[i], Func::Static(c) if c == class) {
+                        found = true;
+                        break;
+                    }
+                }
+                if !found {
                     self.l.funcs.push(Func::Static(class))
                 }
             }
@@ -920,12 +1096,14 @@ impl Linker<'_, '_, '_> {
     /// An array of the type `t` whose first `dims` sizes are given.
     pub fn array(&mut self, t: Ty, dims: u32) {
         let mut inner = t;
-        for d in (1..=dims).rev() {
+        let mut d = dims;
+        while d > 0 {
             self.created(inner);
             if d > 1 && self.l.find(Func::Array(inner, d)) == NONE {
                 self.l.funcs.push(Func::Array(inner, d))
             }
             inner = self.c.element(inner);
+            d -= 1;
         }
     }
     fn store(&mut self, array: Ty, value: Ty) {
@@ -1005,7 +1183,12 @@ impl Linker<'_, '_, '_> {
                     let t = self.c.ty[n];
                     let from = self.c.kids.len();
                     self.c.open(n);
-                    let dims = self.c.kids[from..].iter().filter(|k| self.c.kind(**k) == DimExpr).count();
+                    let mut dims = 0;
+                    for i in from..self.c.kids.len() {
+                        if self.c.kind(self.c.kids[i]) == DimExpr {
+                            dims += 1
+                        }
+                    }
                     self.c.done(from);
                     if dims > 0 {
                         self.need(Need::Size);
@@ -1022,7 +1205,11 @@ impl Linker<'_, '_, '_> {
                     }
                     if self.c.kind(n) == RecPat {
                         let class = self.c.base(t);
-                        for (f, p) in self.c.components(class).into_iter().zip(self.c.pattern_parts(n).1) {
+                        let components = self.c.components(class);
+                        let parts = self.c.pattern_parts(n).1;
+                        let count = components.len().min(parts.len());
+                        for i in 0..count {
+                            let (f, p) = (components[i], parts[i]);
                             let (from, to) = (self.c.fields[f as usize].ty, self.c.ty[p]);
                             if from > T_NULL && self.c.kind(p) == TypePat {
                                 self.cast(from, to)
@@ -1044,7 +1231,8 @@ impl Linker<'_, '_, '_> {
                     let mut from = self.c.ty[n - 1];
                     let mut types = self.c.cast_types(n);
                     types.push(boxed(self.c.kept(n)));
-                    for to in types {
+                    for i in 0..types.len() {
+                        let to = types[i];
                         self.cast(from, to);
                         from = to
                     }
@@ -1057,7 +1245,9 @@ impl Linker<'_, '_, '_> {
                     self.object(v);
                     let mut of = self.c.element(self.c.ty[v]);
                     if of == ERR {
-                        for (m, on) in self.c.loop_calls(self.c.ty[v]) {
+                        let calls = self.c.loop_calls(self.c.ty[v]);
+                        for i in 0..calls.len() {
+                            let (m, on) = calls[i];
                             self.call(m, on)
                         }
                         self.need(Need::None);
@@ -1081,8 +1271,12 @@ impl Linker<'_, '_, '_> {
                 }
                 Switch | SwitchExpr => {
                     let q = self.c.p.tree.before_all(n);
-                    for c in self.c.children(n).into_iter().skip(2) {
-                        for l in self.c.children(c) {
+                    let kids = self.c.children(n);
+                    for i in 2..kids.len() {
+                        let c = kids[i];
+                        let labels = self.c.children(c);
+                        for j in 0..labels.len() {
+                            let l = labels[j];
                             if self.c.is_constant(l) {
                                 self.test(self.c.ty[l])
                             }
@@ -1181,42 +1375,67 @@ impl Linker<'_, '_, '_> {
         let count = self.c.types.len();
         let mut objects = alloc::vec![0; count];
         self.l.lowest = alloc::vec![NONE; count];
-        let arrays: Vec<Ty> = (0..count as Ty).filter(|t| matches!(self.c.types[*t as usize], Kind::Array(_))).collect();
-        for t in &self.created {
-            let class = self.c.class_type(*t).unwrap_or(OBJECT);
-            let on: Vec<Ty> = if matches!(self.c.types[*t as usize], Kind::Array(_)) {
+        let mut arrays: Vec<Ty> = Vec::new();
+        for t in 0..count as Ty {
+            if matches!(self.c.types[t as usize], Kind::Array(_)) {
+                arrays.push(t)
+            }
+        }
+        for ti in 0..self.created.len() {
+            let t = self.created[ti];
+            let class = self.c.class_type(t).unwrap_or(OBJECT);
+            let mut on: Vec<Ty> = Vec::new();
+            if matches!(self.c.types[t as usize], Kind::Array(_)) {
                 let more = [T_OBJECT, T_SERIALIZABLE, T_CLONEABLE];
-                more.into_iter().chain(arrays.iter().copied()).filter(|on| self.c.is_a(*t, *on)).collect()
+                for i in 0..more.len() {
+                    if self.c.is_a(t, more[i]) {
+                        on.push(more[i])
+                    }
+                }
+                for i in 0..arrays.len() {
+                    if self.c.is_a(t, arrays[i]) {
+                        on.push(arrays[i])
+                    }
+                }
             } else {
-                self.c.above[class as usize].iter().map(|c| self.c.classes[*c as usize].ty).collect()
-            };
-            for on in on {
+                let n = self.c.above[class as usize].len();
+                for i in 0..n {
+                    let c = self.c.above[class as usize][i];
+                    on.push(self.c.classes[c as usize].ty)
+                }
+            }
+            for i in 0..on.len() {
+                let on = on[i];
                 objects[on as usize] += 1;
                 let mut low = self.l.lowest[on as usize];
                 if low == NONE {
                     low = class
                 }
-                while !self.c.above[class as usize].contains(&low) {
+                while !has_u32(&self.c.above[class as usize], low) {
                     low = self.c.classes[low as usize].sup
                 }
                 self.l.lowest[on as usize] = low;
             }
         }
         self.l.lowest[T_OBJECT as usize] = OBJECT;
-        let whole = |t: usize| match self.l.lowest[t] {
-            _ if self.c.class_type(t as Ty).is_none() => false,
-            NONE => true,
-            k => objects[t] == objects[self.c.classes[k as usize].ty as usize],
-        };
-        self.l.whole = (0..count).map(whole).collect();
+        let mut whole = Vec::with_capacity(count);
+        for t in 0..count {
+            let w = match self.l.lowest[t] {
+                _ if self.c.class_type(t as Ty).is_none() => false,
+                NONE => true,
+                k => objects[t] == objects[self.c.classes[k as usize].ty as usize],
+            };
+            whole.push(w)
+        }
+        self.l.whole = whole;
     }
     /// Gives the classes numbers, so that each class and those below it are one range.
     fn numbers(&mut self) {
         self.l.number = alloc::vec![NONE; self.c.types.len()];
         self.l.test = alloc::vec![NONE; self.c.types.len()];
-        for (i, f) in self.l.funcs.iter().enumerate() {
-            if let Func::Test(t) = f {
-                self.l.test[*t as usize] = i as u32
+        for i in 0..self.l.funcs.len() {
+            if let Func::Test(t) = self.l.funcs[i] {
+                self.l.test[t as usize] = i as u32
             }
         }
         // The classes by their superclass, the last one first.
@@ -1238,14 +1457,15 @@ impl Linker<'_, '_, '_> {
                 below = sibling[below as usize]
             }
         }
-        for t in self.created.clone() {
+        for i in 0..self.created.len() {
+            let t = self.created[i];
             if self.c.class_type(t).is_none() {
                 self.give_number(t)
             }
         }
     }
     fn give_number(&mut self, t: Ty) {
-        if self.created.contains(&t) {
+        if has_u32(&self.created, t) {
             self.l.number[t as usize] = self.l.order.len() as u32;
             self.l.order.push(t);
         }
@@ -1279,24 +1499,37 @@ impl Linker<'_, '_, '_> {
     }
     /// Works out what each call can reach, and builds the table for the calls that reach many methods.
     fn reach(&mut self) {
-        let mut rows: Vec<Vec<(u32, u32)>> = alloc::vec![Vec::new(); self.calls.len()];
-        for (i, t, to) in &self.met {
-            let (row, number) = (&mut rows[*i as usize], self.l.number[*t as usize]);
-            row.insert(row.partition_point(|x| x.0 < number), (number, *to))
+        let mut rows: Vec<Vec<(u32, u32)>> = Vec::with_capacity(self.calls.len());
+        for _ in 0..self.calls.len() {
+            rows.push(Vec::new())
         }
-        for row in &mut rows {
+        for k in 0..self.met.len() {
+            let (i, t, to) = self.met[k];
+            let number = self.l.number[t as usize];
+            let row = &mut rows[i as usize];
+            let (mut lo, mut hi) = (0, row.len());
+            while lo < hi {
+                let mid = lo + (hi - lo) / 2;
+                if row[mid].0 < number { lo = mid + 1 } else { hi = mid }
+            }
+            row.insert(lo, (number, to))
+        }
+        for ri in 0..rows.len() {
+            let row = &mut rows[ri];
             let mut groups: Vec<(u32, u32)> = Vec::new();
             let mut distinct: Vec<u32> = Vec::new();
-            for &(number, to) in row.iter() {
+            for i in 0..row.len() {
+                let (number, to) = row[i];
                 if groups.last().is_none_or(|g| g.1 != to) {
                     groups.push((number, to))
                 }
-                if !distinct.contains(&to) {
+                if !has_u32(&distinct, to) {
                     distinct.push(to)
                 }
             }
             let many = groups.len() > 5 || distinct.len() > 4;
-            for to in distinct {
+            for i in 0..distinct.len() {
+                let to = distinct[i];
                 self.l.indirect[to as usize] |= many
             }
             self.l.reach.push(Reach {
@@ -1310,12 +1543,22 @@ impl Linker<'_, '_, '_> {
         // Methods that one call can reach have one type, so their results do too.
         loop {
             let mut changed = false;
-            for row in &rows {
+            for ri in 0..rows.len() {
+                let row = &rows[ri];
                 let Some(first) = row.first() else { continue };
                 let ret = self.c.methods[first.1 as usize].ret;
-                if row.iter().any(|(_, m)| self.l.wide[*m as usize] || self.c.methods[*m as usize].ret != ret) {
-                    for (_, m) in row {
-                        changed |= !core::mem::replace(&mut self.l.wide[*m as usize], true)
+                let mut conflict = false;
+                for i in 0..row.len() {
+                    let m = row[i].1;
+                    if self.l.wide[m as usize] || self.c.methods[m as usize].ret != ret {
+                        conflict = true;
+                        break;
+                    }
+                }
+                if conflict {
+                    for i in 0..row.len() {
+                        let m = row[i].1;
+                        changed |= !core::mem::replace(&mut self.l.wide[m as usize], true)
                     }
                 }
             }
@@ -1324,7 +1567,12 @@ impl Linker<'_, '_, '_> {
             }
         }
         // The longest rows first; the short ones then fill the holes.
-        let mut places: Vec<usize> = (0..rows.len()).filter(|i| !rows[*i].is_empty()).collect();
+        let mut places: Vec<usize> = Vec::new();
+        for i in 0..rows.len() {
+            if !rows[i].is_empty() {
+                places.push(i)
+            }
+        }
         for i in 1..places.len() {
             let mut j = i;
             while j > 0 && rows[places[j]].len() > rows[places[j - 1]].len() {
@@ -1332,22 +1580,33 @@ impl Linker<'_, '_, '_> {
                 j -= 1
             }
         }
-        for i in places {
+        for pi in 0..places.len() {
+            let i = places[pi];
             let row = &rows[i];
             // The offset may not be negative, so that the sum is always a place in the table.
             let mut offset = 0;
-            while row
-                .iter()
-                .any(|(number, m)| !matches!(self.l.table.get((offset + number) as usize), None | Some(&NONE)) && self.l.table[(offset + number) as usize] != *m)
-            {
+            loop {
+                let mut conflict = false;
+                for j in 0..row.len() {
+                    let (number, m) = row[j];
+                    let at = (offset + number) as usize;
+                    if !matches!(self.l.table.get(at), None | Some(&NONE)) && self.l.table[at] != m {
+                        conflict = true;
+                        break;
+                    }
+                }
+                if !conflict {
+                    break;
+                }
                 offset += 1
             }
-            for (number, m) in row {
+            for j in 0..row.len() {
+                let (number, m) = row[j];
                 let at = (offset + number) as usize;
                 if self.l.table.len() <= at {
                     self.l.table.resize(at + 1, NONE)
                 }
-                self.l.table[at] = *m
+                self.l.table[at] = m
             }
             self.l.reach[i].offset = offset;
         }
@@ -1357,21 +1616,42 @@ impl Linker<'_, '_, '_> {
 /// The classes whose initializers run before those of `class`.
 pub fn triggers(c: &mut Checker, class: u32) -> Vec<u32> {
     fn interfaces(c: &mut Checker, class: u32, seen: &mut Vec<u32>, all: &mut Vec<u32>) {
-        for i in c.classes[class as usize].interfaces.clone() {
-            if seen.contains(&i) {
+        let list = c.classes[class as usize].interfaces.clone();
+        for idx in 0..list.len() {
+            let i = list[idx];
+            if has_u32(seen, i) {
                 continue;
             }
             seen.push(i);
             interfaces(c, i, seen, all);
             let (from, to) = c.range(i);
             // An abstract method with another result type than the one it replaces gets a default method, too.
-            let default = (from..to).any(|j| {
-                let Member::Method(m) = c.members[j] else { return false };
-                let x = &c.methods[m as usize];
-                let (flags, ret) = (x.flags, x.ret);
-                let other = |c: &Checker, o: u32| c.methods[o as usize].ret != ret || c.types_of(o) != c.types_of(m);
-                flags & STAT == 0 && (flags & ABS == 0 || c.replaced(m, i).iter().any(|o| other(c, *o)))
-            });
+            let mut default = false;
+            for j in from..to {
+                let Member::Method(m) = c.members[j] else { continue };
+                let (flags, ret) = {
+                    let x = &c.methods[m as usize];
+                    (x.flags, x.ret)
+                };
+                if flags & STAT != 0 {
+                    continue;
+                }
+                if flags & ABS == 0 {
+                    default = true;
+                } else {
+                    let replaced = c.replaced(m, i);
+                    for k in 0..replaced.len() {
+                        let o = replaced[k];
+                        if c.methods[o as usize].ret != ret || c.types_of(o) != c.types_of(m) {
+                            default = true;
+                            break;
+                        }
+                    }
+                }
+                if default {
+                    break;
+                }
+            }
             if default {
                 all.push(i)
             }
@@ -1389,7 +1669,16 @@ pub fn triggers(c: &mut Checker, class: u32) -> Vec<u32> {
 }
 /// Is there a created array of the type `a`, or of one below it, that does not take a value of type `v`?
 pub fn may_not_fit(c: &Checker, created: &[Ty], a: Ty, v: Ty) -> bool {
-    v != T_NULL && created.iter().any(|t| c.element(*t) > T_NULL && c.is_a(*t, a) && !c.is_a(v, c.element(*t)))
+    if v == T_NULL {
+        return false;
+    }
+    for i in 0..created.len() {
+        let t = created[i];
+        if c.element(t) > T_NULL && c.is_a(t, a) && !c.is_a(v, c.element(t)) {
+            return true;
+        }
+    }
+    false
 }
 /// The method of `Text` that turns a value of type `t` into a string.
 pub fn text_method(c: &mut Checker, t: Ty) -> u32 {
