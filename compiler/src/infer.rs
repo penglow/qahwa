@@ -775,11 +775,7 @@ impl Checker<'_, '_> {
         if !self.is_open(t) {
             return t;
         }
-        let free = &self.g.free[m.free..];
-        let mut from = Vec::with_capacity(free.len());
-        for i in 0..free.len() {
-            from.push(free[i])
-        }
+        let from = self.g.free[m.free..].to_vec();
         let mut to = Vec::with_capacity(from.len());
         for i in 0..from.len() {
             let v = from[i];
