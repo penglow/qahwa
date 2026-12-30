@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 152 bytes
+Dot dot 1,2
+Line line 0,0 -> 3,4
+Dot dot 5,6
+Meter meters=10
+Step meters=14
+Meter meters=3
+total=27
+cast line=0,4
+dot is Line=false
+unit is Meter=false
+stderr: 0 bytes

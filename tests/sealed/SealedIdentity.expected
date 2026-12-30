@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 261 bytes
+A Alpha Alpha id=1 hash=1
+A Alpha Alpha id=1 hash=1
+B Beta Beta id=2 hash=3
+B Beta Beta id=2 hash=3
+a1 equals a2=true
+b1 equals b2=true
+a1 equals b1=false
+same class=true
+different class=false
+a1 is Alpha=true
+b1 is Alpha=false
+cast beta=2
+null is Marker=false
+stderr: 0 bytes

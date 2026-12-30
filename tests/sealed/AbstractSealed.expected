@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 176 bytes
+Leaf leaf:5 | single 5
+Pair pair:5 | both 2+3
+Pair pair:14 | both 7+7
+Leaf leaf:0 | single 0
+branch left=2 right=3
+leaf is Branch=false
+nested is Pair=true
+nested is Node=true
+stderr: 0 bytes

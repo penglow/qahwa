@@ -1,0 +1,18 @@
+javac: ok
+exit: 0
+stdout: 290 bytes
+SportsCar wheels=4 sports car with 2 seats
+  fast 2
+Truck wheels=4 truck with 3 seats
+  haul 3
+RoadBike wheels=2 bike
+  opens bike
+CargoBike wheels=2 cargo bike
+  opens cargo bike
+Car wheels=4 car with 5 seats
+  plain 5
+cast seats=2
+first is Bike=false
+bike is Car=false
+sports is Car=true
+stderr: 0 bytes

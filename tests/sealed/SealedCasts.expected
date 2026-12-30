@@ -1,0 +1,20 @@
+javac: ok
+exit: 0
+stdout: 301 bytes
+Num -> num 8 / num 4
+Text -> text abc / not-num Text
+Flag -> flag YES / not-num Flag
+Num -> num -4 / num -2
+value num 8
+value text abc
+value flag YES
+string 3
+other Integer
+other null
+other Object
+cast object=Num[n=4]
+instanceof Num=true
+instanceof Text=false
+null instanceof Num=false
+null cast=null
+stderr: 0 bytes

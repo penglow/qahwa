@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 199 bytes
+Ok ok:done | record ok 4
+Fail fail:404 | record fail 404
+ yes | enum 0 yes
+ no | enum 1 no
+Ok ok:x | record ok 1
+cast note=done
+ok is Fail=false
+choice is Result=true
+object fail code=404
+ok count=2
+stderr: 0 bytes

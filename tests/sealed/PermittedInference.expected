@@ -1,0 +1,18 @@
+javac: ok
+exit: 0
+stdout: 119 bytes
+expr=-1
+lit=9
+Lit 1
+Add 7
+Neg -7
+sum=1
+word 5
+punct DOT
+word 1
+punct COMMA
+L:left
+R:right
+L:left
+left=left isBase=true
+stderr: 0 bytes

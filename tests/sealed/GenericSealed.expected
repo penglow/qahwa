@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 188 bytes
+one size=1 first=alpha
+many size=2 first=beta
+fixed size=1 first=9
+many size=2 first=4
+head=ALPHA
+head=X
+sum fixed=9
+sum many=10
+wild first=beta size=2
+wild is One=false
+wild is Many=true
+stderr: 0 bytes

@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 263 bytes
+Formal | Hello, Dr. A | formal 7
+Casual | Hello, @bob! | casual bob
+Casual | Hello, @very | casual very-long-handle-name
+Formal | Hello, Dr. L | formal 12
+constant=12
+twice=Hello, Dr. A / Hello, Dr. A
+cast handle=bob
+casual is Formal=false
+formal is Greeter=true
+stderr: 0 bytes

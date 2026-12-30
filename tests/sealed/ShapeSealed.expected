@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 192 bytes
+circle:2 area=12 round 2
+rect:3x4 area=12 wide 3 high 4
+square:5 area=25 even 5
+circle:1 area=3 round 1
+total=52
+cast radius=2
+circle is shape=true
+last is square=true
+last is rectangle=false
+stderr: 0 bytes
