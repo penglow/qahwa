@@ -2355,10 +2355,9 @@ impl Emitter<'_, '_, '_> {
         let mut all = Vec::new();
         for t in self.l.order.clone().into_iter().chain(self.l.literals.clone()) {
             let name = self.c.runtime_name(t);
-            all.extend_from_slice(&self.text_address(&name).0.to_le_bytes())
+            all.push(self.text_address(&name).0)
         }
-        let at = CONSTANTS + self.s.data.len() as u32;
-        self.s.data.extend_from_slice(&all);
+        let at = self.word_table(&all);
         self.s.names = Some(at);
         at
     }
@@ -2371,14 +2370,15 @@ impl Emitter<'_, '_, '_> {
         }
         at
     }
-    /// A byte of bits for each class number: interface, array, primitive, enum or record.
-    fn class_bits(&mut self) -> u32 {
-        if let Some(at) = self.s.bits {
+    /// Words with each class number's bits and its component number: 1 interface, 2 array, 4 primitive,
+    /// 8 enum, 16 record, and (component number + 1) above bit 5.
+    fn class_facts(&mut self) -> u32 {
+        if let Some(at) = self.s.facts {
             return at;
         }
-        let mut all = Vec::new();
+        let mut words = Vec::new();
         for t in self.l.order.clone().into_iter().chain(self.l.literals.clone()) {
-            let mut b = 0u8;
+            let mut b = 0u32;
             match self.c.types[t as usize] {
                 Kind::Class(c) | Kind::Of(c, _) => {
                     if self.c.has(c, FACE) {
@@ -2391,35 +2391,20 @@ impl Emitter<'_, '_, '_> {
                         b |= 16
                     }
                 }
-                Kind::Array(_) => b |= 2,
+                Kind::Array(of) => {
+                    b |= 2;
+                    let n = self.l.number.get(of as usize).copied().unwrap_or(NONE);
+                    if n != NONE {
+                        b |= (n + 1) << 5
+                    }
+                }
                 Kind::Basic => b |= 4,
                 _ => {}
             }
-            all.push(b)
-        }
-        let at = CONSTANTS + self.s.data.len() as u32;
-        self.s.data.extend_from_slice(&all);
-        self.s.bits = Some(at);
-        at
-    }
-    /// The number of the component type of each class number, or -1.
-    fn component_table(&mut self) -> u32 {
-        if let Some(at) = self.s.parts {
-            return at;
-        }
-        let mut words = Vec::new();
-        for t in self.l.order.clone().into_iter().chain(self.l.literals.clone()) {
-            let c = match self.c.types[t as usize] {
-                Kind::Array(of) => {
-                    let n = self.l.number.get(of as usize).copied().unwrap_or(NONE);
-                    if n == NONE { -1 } else { n as i32 }
-                }
-                _ => -1,
-            };
-            words.push(c as u32)
+            words.push(b)
         }
         let at = self.word_table(&words);
-        self.s.parts = Some(at);
+        self.s.facts = Some(at);
         at
     }
     /// A shallow copy of the object on the stack if its class is Cloneable; null otherwise.
@@ -2574,14 +2559,8 @@ impl Emitter<'_, '_, '_> {
             b"data" => self.raw(first.unwrap_or(ERR)),
             b"outside" => self.op(I32_GE_U),
             b"number" => self.gc(STRUCT_GET, &[object, 0]),
-            b"flags" => {
-                let at = self.class_bits();
-                self.int(at as i32);
-                self.op(I32_ADD);
-                self.code.extend_from_slice(&[I32_LOAD8_U, 0, 0]);
-            }
-            b"component" => {
-                let at = self.component_table();
+            b"facts" => {
+                let at = self.class_facts();
                 self.int(2);
                 self.op(I32_SHL);
                 self.code.extend_from_slice(&[I32_LOAD, 2]);

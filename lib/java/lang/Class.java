@@ -67,27 +67,27 @@ public final class Class<T> implements java.io.Serializable, java.lang.constant.
     }
 
     public boolean isInterface() {
-        return (Mem.flags(number) & 1) != 0;
+        return (Mem.facts(number) & 1) != 0;
     }
 
     public boolean isArray() {
-        return (Mem.flags(number) & 2) != 0;
+        return (Mem.facts(number) & 2) != 0;
     }
 
     public boolean isPrimitive() {
-        return (Mem.flags(number) & 4) != 0;
+        return (Mem.facts(number) & 4) != 0;
     }
 
     public boolean isEnum() {
-        return (Mem.flags(number) & 8) != 0;
+        return (Mem.facts(number) & 8) != 0;
     }
 
     public boolean isRecord() {
-        return (Mem.flags(number) & 16) != 0;
+        return (Mem.facts(number) & 16) != 0;
     }
 
     public Class<?> getComponentType() {
-        int c = Mem.component(number);
-        return c < 0 ? null : of(c);
+        int c = Mem.facts(number) >>> 5;
+        return c == 0 ? null : of(c - 1);
     }
 }

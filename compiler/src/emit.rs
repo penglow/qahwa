@@ -65,9 +65,8 @@ pub struct Shared {
     pub values: Vec<u8>,
     /// Where the names of the classes are listed.
     pub names: Option<u32>,
-    /// Where the bits of the classes, their component type numbers and the class ranges are.
-    pub bits: Option<u32>,
-    pub parts: Option<u32>,
+    /// Where the facts of each class number are.
+    pub facts: Option<u32>,
     /// The table of isInstance answers, if it was asked for.
     pub instance: Option<u32>,
 }

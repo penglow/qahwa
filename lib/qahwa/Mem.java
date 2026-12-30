@@ -65,10 +65,9 @@ class Mem {
     static native int number(Object o);
     static native int classes();
     static native int name(int number);
-    // A byte of bits for each class number: 1 interface, 2 array, 4 primitive, 8 enum, 16 record.
-    static native int flags(int number);
-    // The class number of an array's component type, or -1.
-    static native int component(int number);
+    // Bits for each class number: 1 interface, 2 array, 4 primitive, 8 enum, 16 record;
+    // above bit 5 is (component class number + 1), or 0.
+    static native int facts(int number);
     // Is the class with this number a supertype of the class with number `of`?
     static native boolean instance(int number, int of);
     // The hidden hash, 0 until there is one.
