@@ -1210,15 +1210,23 @@ impl Emitter<'_, '_, '_> {
         if self.l.throws {
             self.catch()
         }
-        // The library's classes need no checks, because they start first; the ones found last need no others.
-        let mut i = self.l.funcs.len();
-        while i > 0 {
-            i -= 1;
-            if let Func::Static(c) = self.l.funcs[i]
-                && self.c.classes[c as usize].library
-            {
-                self.call(i as u32)
+        // The library's classes start before those of the program, in the order of `lib/files`.
+        let mut next = 0;
+        loop {
+            let (mut class, mut func) = (NONE, 0);
+            for i in 0..self.l.funcs.len() {
+                if let Func::Static(c) = self.l.funcs[i]
+                    && self.c.classes[c as usize].library
+                    && (next..class).contains(&c)
+                {
+                    (class, func) = (c, i as u32)
+                }
             }
+            if class == NONE {
+                break;
+            }
+            self.call(func);
+            next = class + 1
         }
         if let Some(c) = self.c.main {
             self.first_use(c)
