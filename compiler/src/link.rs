@@ -147,10 +147,10 @@ impl Links {
     }
     /// The lambda or reference whose code the method `m` is, and the one whose objects are of the class `own`.
     pub fn closure(&self, m: u32) -> Option<usize> {
-        self.closures.binary_search_by_key(&m, |c| c.m).ok()
+        find_closure(&self.closures, false, m)
     }
     pub fn of_closure(&self, own: u32) -> Option<usize> {
-        self.closures.binary_search_by_key(&own, |c| c.own).ok()
+        find_closure(&self.closures, true, own)
     }
     /// What a call of `method` on a value of `class` can reach.
     pub fn reached(&mut self, method: u32, class: u32) -> Option<&Reach> {
@@ -202,10 +202,32 @@ fn is_initializer(c: &Checker, m: Member, stat: bool) -> bool {
         _ => false,
     }
 }
+fn find_closure(xs: &[Closure], own: bool, key: u32) -> Option<usize> {
+    let (mut lo, mut hi) = (0, xs.len());
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        let v = if own { xs[mid].own } else { xs[mid].m };
+        if v < key {
+            lo = mid + 1;
+        } else if v > key {
+            hi = mid;
+        } else {
+            return Some(mid);
+        }
+    }
+    None
+}
 /// The initializers, static or not, in order.
-pub fn all_initializers(c: &Checker, class: u32, stat: bool) -> impl Iterator<Item = Member> {
+pub fn all_initializers(c: &Checker, class: u32, stat: bool) -> Vec<Member> {
     let (from, to) = c.range(class);
-    c.members[from..to].iter().copied().filter(move |m| is_initializer(c, *m, stat))
+    let mut out = Vec::new();
+    for i in from..to {
+        let m = c.members[i];
+        if is_initializer(c, m, stat) {
+            out.push(m)
+        }
+    }
+    out
 }
 /// The initializers that run as code: everything from the first one that needs it.
 pub fn initializers(c: &Checker, class: u32, stat: bool) -> Vec<Member> {
@@ -262,15 +284,23 @@ pub fn static_code(c: &Checker, late: &[bool], class: u32) -> Vec<Member> {
     out
 }
 /// The fields of the objects of a class, the hidden ones first, without those of its superclasses.
-pub fn instance_fields(c: &Checker, class: u32) -> impl Iterator<Item = u32> {
-    let (from, to) = c.range(class);
-    let own = c.members[from..to].iter().filter_map(|m| match m {
-        Member::Field(f) if c.fields[*f as usize].flags & STAT == 0 => Some(*f),
-        _ => None,
-    });
+pub fn instance_fields(c: &Checker, class: u32) -> Vec<u32> {
+    let mut out = Vec::new();
     // Those of `Enum` are in the lists of the classes below it, too.
-    let hidden = c.classes[class as usize].hidden.iter().filter(|h| !matches!(h.0, NAME | ORDINAL | DECLARING));
-    hidden.map(|h| h.1).chain(own)
+    for hidden in &c.classes[class as usize].hidden {
+        if !matches!(hidden.0, NAME | ORDINAL | DECLARING) {
+            out.push(hidden.1)
+        }
+    }
+    let (from, to) = c.range(class);
+    for i in from..to {
+        if let Member::Field(f) = c.members[i] {
+            if c.fields[f as usize].flags & STAT == 0 {
+                out.push(f)
+            }
+        }
+    }
+    out
 }
 /// Can this division fail? Only if the divisor is not a constant other than 0.
 pub fn may_throw(c: &Checker, n: usize) -> bool {
@@ -767,7 +797,15 @@ impl Linker<'_, '_, '_> {
             }
         }
         let mut chain = alloc::vec![class];
-        while let Some(k) = chain.last().map(|k| c.classes[*k as usize].sup).filter(|k| *k != NONE) {
+        loop {
+            let last = match chain.last() {
+                Some(k) => *k,
+                None => break,
+            };
+            let k = c.classes[last as usize].sup;
+            if k == NONE {
+                break;
+            }
             chain.push(k)
         }
         let mut fields: Vec<u32> = Vec::new();
@@ -836,12 +874,22 @@ impl Linker<'_, '_, '_> {
                 self.c.todo("this method of the library", self.at);
             } else if self.c.p.names.get(name) == b"constants" {
                 self.constants = true;
-            } else if let Some(i) = HOST.iter().position(|h| *h == self.c.p.names.get(name)) {
-                self.l.host |= 1 << i;
-                if i == 1 && !self.l.throws {
-                    self.l.throws = true;
-                    self.l.host |= 1 << 2;
-                    self.l.report = self.library("Uncaught", "report");
+            } else {
+                let name = self.c.p.names.get(name);
+                let mut found = None;
+                for i in 0..HOST.len() {
+                    if HOST[i] == name {
+                        found = Some(i);
+                        break;
+                    }
+                }
+                if let Some(i) = found {
+                    self.l.host |= 1 << i;
+                    if i == 1 && !self.l.throws {
+                        self.l.throws = true;
+                        self.l.host |= 1 << 2;
+                        self.l.report = self.library("Uncaught", "report");
+                    }
                 }
             }
             return;
@@ -1022,9 +1070,9 @@ impl Linker<'_, '_, '_> {
             }
         }
         let code = static_code(self.c, &self.l.late, class);
-        for m in &code {
-            if let Member::Field(f) = m {
-                self.l.late[*f as usize] = true
+        for i in 0..code.len() {
+            if let Member::Field(f) = code[i] {
+                self.l.late[f as usize] = true
             }
         }
         !code.is_empty()

@@ -331,9 +331,19 @@ impl Checker<'_, '_> {
             }
         }
         let f = (self.sym[l] & !FIELD) as i32;
-        match seen.binary_search(&f) {
-            Ok(_) => self.duplicate(l),
-            Err(i) => seen.insert(i, f),
+        let (mut lo, mut hi) = (0, seen.len());
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2;
+            if seen[mid] < f {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+        if lo < seen.len() && seen[lo] == f {
+            self.duplicate(l)
+        } else {
+            seen.insert(lo, f)
         }
         !own
     }

@@ -1048,7 +1048,7 @@ impl Emitter<'_, '_, '_> {
         }
         while let Some(k) = chain.pop() {
             let early = self.set_early(k);
-            let list: Vec<u32> = instance_fields(self.c, k).collect();
+            let list: Vec<u32> = instance_fields(self.c, k);
             for fi in 0..list.len() {
                 let f = list[fi];
                 let ty = self.c.fields[f as usize].ty;
@@ -1100,16 +1100,24 @@ impl Emitter<'_, '_, '_> {
             return Vec::new();
         }
         let rest = initializers(self.c, class, false).len();
-        let all: Vec<Member> = all_initializers(self.c, class, false).collect();
-        all[..all.len() - rest]
-            .iter()
-            .filter_map(|m| if let Member::Field(f) = m { Some(*f) } else { None })
-            .collect()
+        let all = all_initializers(self.c, class, false);
+        let mut out = Vec::new();
+        for i in 0..all.len() - rest {
+            if let Member::Field(f) = all[i] {
+                out.push(f)
+            }
+        }
+        out
     }
     /// The initializers that a constructor runs.
     pub fn own_initializers(&self, class: u32) -> Vec<Member> {
         let early = self.set_early(class).len();
-        all_initializers(self.c, class, false).skip(early).collect()
+        let all = all_initializers(self.c, class, false);
+        let mut out = Vec::new();
+        for i in early..all.len() {
+            out.push(all[i])
+        }
+        out
     }
     /// The struct of an instance field and its place there.
     fn place(&mut self, f: u32) -> [u32; 2] {
@@ -2599,7 +2607,7 @@ impl Emitter<'_, '_, '_> {
             while j > 0 {
                 j -= 1;
                 let k = self.c.above[class as usize][j];
-                let fs: Vec<u32> = instance_fields(self.c, k).collect();
+                let fs: Vec<u32> = instance_fields(self.c, k);
                 for fi in 0..fs.len() {
                     let f = fs[fi];
                     let at = self.place(f);
