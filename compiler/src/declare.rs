@@ -731,13 +731,6 @@ impl Checker<'_, '_> {
             let (f, s) = self.enum_flags(&body);
             flags |= f;
             sort = s;
-            if self.typed != NOWHERE {
-                let (a, b) = self.open(self.typed);
-                if a < b {
-                    self.error(E::EnumCantBeGeneric, self.tok(self.kids[a]));
-                }
-                self.done(a);
-            }
             // Not later: the members of a class have to stay together, and others are read then.
             if self.enumeration != NONE {
                 self.read(self.enumeration)

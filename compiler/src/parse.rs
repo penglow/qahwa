@@ -841,7 +841,14 @@ impl P<'_> {
         self.want(IDENT);
         let class = core::mem::replace(&mut self.class, self.t.val(t));
         if self.k == LT {
-            self.type_params()
+            if kind == Enum && self.peek(1) == GT {
+                self.fail(E::EnumCantBeGeneric)
+            }
+            let first = self.i + 1;
+            self.type_params();
+            if kind == Enum {
+                self.stop(E::EnumCantBeGeneric, self.t.pos(first))
+            }
         }
         let around = self.header;
         if kind == Record {
@@ -1004,7 +1011,7 @@ impl P<'_> {
         }
         let ctx = match kind {
             Record => Ctx::Record,
-            Interface => Ctx::Interface,
+            Interface | AnnoType => Ctx::Interface,
             _ => Ctx::Class,
         };
         while self.k != RBRACE && self.k != EOF {

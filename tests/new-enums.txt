@@ -588,3 +588,28 @@ sealed enum E { A }  =>  2:1: sealed.or.non.sealed.local.classes.not.allowed
 !enum E { A { int r = E.c; }; static int c; }  =>  1:26: illegal.enum.static.ref
 !enum E { A; static int c; int x = new Object() { int m() { return c; } }.m(); }  =>  ok
 !enum E { A; static int c; E() { class L { int m() { return c; } } } }  =>  ok
+!enum E<T> { X } record R(int a) { int x; }  =>  1:8: enum.cant.be.generic
+!enum E<int> { X }  =>  1:8: expected
+!enum E<> { X }  =>  1:7: enum.cant.be.generic
+!enum E<T { X }  =>  1:9: expected
+!enum E<@Deprecated T> { X }  =>  1:8: enum.cant.be.generic
+!enum E<T> extends Object { X }  =>  1:8: enum.cant.be.generic
+!enum E<T> { X; void m( { } }  =>  1:8: enum.cant.be.generic
+!enum E<T, U extends > { X }  =>  1:21: illegal.start.of.type
+!class M { int x = ; enum E<T> { X } }  =>  1:19: illegal.start.of.expr
+!enum E<T> { X } class M { int x = ; }  =>  1:8: enum.cant.be.generic
+!class M { void m() { enum E<T> { X } int x = ; } }  =>  1:29: enum.cant.be.generic
+!@interface A<T> { } record R(int a) { int x; }  =>  1:46: record.cannot.declare.instance.fields
+!@interface A { <T> int m(); } record R(int a) { int x; }  =>  1:56: record.cannot.declare.instance.fields
+!@interface A { <T> int m(); int k = ; }  =>  1:40: illegal.start.of.expr
+!@interface A { int m(int x); } record R(int a) { int x; }  =>  1:57: record.cannot.declare.instance.fields
+!@interface A { int m() throws Exception; } record R(int a) { int x; }  =>  1:69: record.cannot.declare.instance.fields
+!@interface A extends Runnable { } record R(int a) { int x; }  =>  1:60: record.cannot.declare.instance.fields
+!@interface A { A() { } } record R(int a) { int x; }  =>  1:23: expected
+!interface I { I() { } } record R(int a) { int x; }  =>  1:16: expected
+!enum E<T> { X; E() { super(); } } record R(int a) { int x; }  =>  1:8: enum.cant.be.generic
+!sealed enum E { X } record R(int a) { int x; }  =>  1:43: record.cannot.declare.instance.fields
+!enum E { X, X } record R(int a) { int x; }  =>  1:39: record.cannot.declare.instance.fields
+!enum E<T> { X } class E { }  =>  1:8: enum.cant.be.generic
+!class E { } enum E<T> { X }  =>  1:20: enum.cant.be.generic
+!class M { void m() { int a; int a; } } enum E<T> { X }  =>  1:47: enum.cant.be.generic
