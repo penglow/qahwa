@@ -13,7 +13,8 @@ public final class Pattern implements java.io.Serializable {
 
     static final int DONE = 0, LIT = 1, ANY = 2, KIND = 3, CLASS = 4, BRANCH = 5,
         GROUP_START = 6, GROUP_END = 7, QUANT = 8, BACKREF = 9, ANCHOR = 10, LOOK = 11,
-        ATOMIC = 12, SEQ = 13, LINEBREAK = 14;
+        ATOMIC = 12, SEQ = 13, LINEBREAK = 14, PROP = 15, GRAPHEME = 16, GB = 17;
+    static final int ALL_FLAGS = UNIX_LINES | CASE_INSENSITIVE | COMMENTS | MULTILINE | LITERAL | DOTALL | UNICODE_CASE | CANON_EQ | UNICODE_CHARACTER_CLASS;
 
     static final class Node {
         final int kind;
@@ -36,6 +37,8 @@ public final class Pattern implements java.io.Serializable {
 
     private Pattern(String regex, int flags) {
         if (regex == null) Fail.nothing("regex");
+        if ((flags & ~ALL_FLAGS) != 0) Fail.argument("Unknown flag 0x" + Integer.toHexString(flags));
+        if ((flags & UNICODE_CHARACTER_CLASS) != 0) flags |= UNICODE_CASE;
         this.regex = regex;
         this.flags = flags;
         Compiler c = new Compiler(regex, flags);
@@ -88,6 +91,32 @@ public final class Pattern implements java.io.Serializable {
 
     public Map<String, Integer> namedGroups() {
         return namedGroups;
+    }
+
+    public String[] splitWithDelimiters(CharSequence input, int limit) {
+        int index = 0;
+        boolean matchLimited = limit > 0;
+        ArrayList<String> list = new ArrayList<>();
+        Matcher m = matcher(input);
+        while (m.find()) {
+            if (!matchLimited || list.size() < limit - 1) {
+                if (index == 0 && index == m.start() && m.start() == m.end()) continue;
+                list.add(input.subSequence(index, m.start()).toString());
+                list.add(input.subSequence(m.start(), m.end()).toString());
+                index = m.end();
+            } else if (list.size() == limit - 1) {
+                list.add(input.subSequence(index, input.length()).toString());
+                index = m.end();
+                break;
+            }
+        }
+        if (index == 0) return new String[] { input.toString() };
+        if (!matchLimited || list.size() < limit) list.add(input.subSequence(index, input.length()).toString());
+        int resultSize = list.size();
+        if (limit == 0) while (resultSize > 0 && list.get(resultSize - 1).length() == 0) resultSize--;
+        String[] res = new String[resultSize];
+        for (int i = 0; i < resultSize; i++) res[i] = list.get(i);
+        return res;
     }
 
     public String[] split(CharSequence input) {
@@ -208,7 +237,7 @@ public final class Pattern implements java.io.Serializable {
         }
         if (!match && n.classNodes != null) {
             for (Node sub : n.classNodes) {
-                if (inClass(sub, c, flags)) {
+                if (sub.kind == PROP ? inProp(sub, c) : inClass(sub, c, flags)) {
                     match = true;
                     break;
                 }
@@ -225,9 +254,9 @@ public final class Pattern implements java.io.Serializable {
         int sum = 0;
         for (; n != null && n.kind != DONE; n = n.next) {
             switch (n.kind) {
-                case LIT: case ANY: case KIND: case CLASS: case BACKREF: case LINEBREAK:
+                case LIT: case ANY: case KIND: case CLASS: case BACKREF: case LINEBREAK: case PROP: case GRAPHEME:
                     if (n.kind == BACKREF) return 0;
-                    sum += n.kind == LIT && n.a > 0xFFFF ? 2 : 1;
+                    sum += n.kind == LIT && n.a > 0xFFFF ? 2 : n.kind == GRAPHEME ? 1 : 1;
                     break;
                 case BRANCH:
                     int m1 = minLen(n.child), m2 = minLen(n.alt);
@@ -252,8 +281,8 @@ public final class Pattern implements java.io.Serializable {
             int cur;
             switch (n.kind) {
                 case LIT: cur = n.a > 0xFFFF ? 2 : 1; break;
-                case ANY: case KIND: case CLASS: cur = 2; break;
-                case LINEBREAK: cur = 2; break;
+                case ANY: case KIND: case CLASS: case PROP: cur = 2; break;
+                case LINEBREAK: case GRAPHEME: cur = 16; break;
                 case BACKREF: return -1;
                 case BRANCH:
                     int m1 = maxLen(n.child), m2 = maxLen(n.alt);
@@ -278,6 +307,224 @@ public final class Pattern implements java.io.Serializable {
             sum += cur;
         }
         return sum;
+    }
+
+    static boolean inProp(Node n, int c) {
+        boolean yes;
+        switch (n.a) {
+            case 0: yes = RegexTables.posix(n.b, c, (n.flags & UNICODE_CHARACTER_CLASS) != 0); break;
+            case 1: yes = RegexTables.javaProp(n.b, c); break;
+            case 2: yes = RegexTables.binary(n.b, c); break;
+            case 3: yes = inCategory(n.b, c); break;
+            case 4: yes = RegexTables.script(c) == n.b; break;
+            default: yes = RegexTables.block(c) == n.b; break;
+        }
+        return yes != n.negated;
+    }
+
+    static boolean inCategory(int id, int c) {
+        int t = RegexTables.category(c);
+        if (id == -1) return t >= 1 && t <= 5;
+        if (id == -2) return t >= 1 && t <= 3;
+        if (id == -3) return t >= 1 && t <= 5 || t >= 9 && t <= 11;
+        if (id == -4) return t >= 6 && t <= 8;
+        if (id == -5) return t >= 9 && t <= 11;
+        if (id == -6) return t >= 20 && t <= 24 || t == 29 || t == 30;
+        if (id == -7) return t >= 25 && t <= 28;
+        if (id == -8) return t >= 12 && t <= 14;
+        if (id == -9) return t == 0 || t == 15 || t == 16 || t == 18 || t == 19;
+        return t == id;
+    }
+
+    static int posixId(String name) {
+        if (name.equals("Lower")) return 0;
+        if (name.equals("Upper")) return 1;
+        if (name.equals("ASCII")) return 2;
+        if (name.equals("Alpha")) return 3;
+        if (name.equals("Digit")) return 4;
+        if (name.equals("Alnum")) return 5;
+        if (name.equals("Punct")) return 6;
+        if (name.equals("Graph")) return 7;
+        if (name.equals("Print")) return 8;
+        if (name.equals("Blank")) return 9;
+        if (name.equals("Cntrl")) return 10;
+        if (name.equals("XDigit")) return 11;
+        if (name.equals("Space")) return 12;
+        return -1;
+    }
+
+    static int javaId(String name) {
+        if (name.equals("javaLowerCase")) return 0;
+        if (name.equals("javaUpperCase")) return 1;
+        if (name.equals("javaTitleCase")) return 2;
+        if (name.equals("javaDigit")) return 3;
+        if (name.equals("javaDefined")) return 4;
+        if (name.equals("javaLetter")) return 5;
+        if (name.equals("javaLetterOrDigit")) return 6;
+        if (name.equals("javaJavaIdentifierStart")) return 7;
+        if (name.equals("javaJavaIdentifierPart")) return 8;
+        if (name.equals("javaUnicodeIdentifierStart")) return 9;
+        if (name.equals("javaUnicodeIdentifierPart")) return 10;
+        if (name.equals("javaIdentifierIgnorable")) return 11;
+        if (name.equals("javaISOControl")) return 12;
+        if (name.equals("javaMirrored")) return 13;
+        if (name.equals("javaWhitespace")) return 14;
+        if (name.equals("javaSpaceChar")) return 15;
+        if (name.equals("javaAlphabetic")) return 16;
+        if (name.equals("javaIdeographic")) return 17;
+        return -1;
+    }
+
+    static int categoryId(String name) {
+        if (name.equals("L")) return -1;
+        if (name.equals("LC")) return -2;
+        if (name.equals("LD")) return -3;
+        if (name.equals("Lu")) return 1;
+        if (name.equals("Ll")) return 2;
+        if (name.equals("Lt")) return 3;
+        if (name.equals("Lm")) return 4;
+        if (name.equals("Lo")) return 5;
+        if (name.equals("M")) return -4;
+        if (name.equals("Mn")) return 6;
+        if (name.equals("Me")) return 7;
+        if (name.equals("Mc")) return 8;
+        if (name.equals("N")) return -5;
+        if (name.equals("Nd")) return 9;
+        if (name.equals("Nl")) return 10;
+        if (name.equals("No")) return 11;
+        if (name.equals("P")) return -6;
+        if (name.equals("Pd")) return 20;
+        if (name.equals("Ps")) return 21;
+        if (name.equals("Pe")) return 22;
+        if (name.equals("Pc")) return 23;
+        if (name.equals("Po")) return 24;
+        if (name.equals("Pi")) return 29;
+        if (name.equals("Pf")) return 30;
+        if (name.equals("S")) return -7;
+        if (name.equals("Sm")) return 25;
+        if (name.equals("Sc")) return 26;
+        if (name.equals("Sk")) return 27;
+        if (name.equals("So")) return 28;
+        if (name.equals("Z")) return -8;
+        if (name.equals("Zs")) return 12;
+        if (name.equals("Zl")) return 13;
+        if (name.equals("Zp")) return 14;
+        if (name.equals("C")) return -9;
+        if (name.equals("Cn")) return 0;
+        if (name.equals("Cc")) return 15;
+        if (name.equals("Cf")) return 16;
+        if (name.equals("Co")) return 18;
+        if (name.equals("Cs")) return 19;
+        return -10;
+    }
+
+    static int binaryId(String name) {
+        String n = name.replace("_", "");
+        if (n.equals("Ideographic")) return 0;
+        if (n.equals("Alphabetic")) return 1;
+        if (n.equals("Letter")) return 2;
+        if (n.equals("Lowercase")) return 3;
+        if (n.equals("Uppercase")) return 4;
+        if (n.equals("Titlecase")) return 5;
+        if (n.equals("Punctuation")) return 6;
+        if (n.equals("Control")) return 7;
+        if (n.equals("WhiteSpace")) return 8;
+        if (n.equals("Digit")) return 9;
+        if (n.equals("HexDigit")) return 10;
+        if (n.equals("JoinControl")) return 11;
+        if (n.equals("NoncharacterCodePoint")) return 12;
+        if (n.equals("Assigned")) return 13;
+        if (n.equals("Emoji")) return 14;
+        if (n.equals("EmojiPresentation")) return 15;
+        if (n.equals("EmojiModifier")) return 16;
+        if (n.equals("EmojiModifierBase")) return 17;
+        if (n.equals("EmojiComponent")) return 18;
+        if (n.equals("ExtendedPictographic")) return 19;
+        return -1;
+    }
+
+    static int canonMatch(CharSequence s, int pos, int end, int lit, int flags) {
+        int[] want = new int[8];
+        int wn = RegexTables.decompose(lit, want, 0);
+        wn = canonOrder(want, wn);
+        int[] got = new int[16];
+        int gn = 0, i = pos;
+        while (i < end && gn < 16) {
+            int c = cpAt(s, i, end);
+            int n = RegexTables.decompose(c, got, gn);
+            gn += n;
+            i += c > 0xFFFF ? 2 : 1;
+            int cn = canonOrder(got, gn);
+            if (cn == wn) {
+                boolean same = true;
+                for (int k = 0; k < cn; k++) if (!sameChar(got[k], want[k], flags) && got[k] != want[k]) { same = false; break; }
+                if (same) return i;
+            }
+            if (cn > wn) return -1;
+            gn = cn;
+        }
+        return -1;
+    }
+
+    static int canonOrder(int[] a, int n) {
+        // Canonical decomposition then combining-class order, Hangul already expanded.
+        int[] tmp = new int[n * 3 + 4];
+        int m = 0;
+        for (int i = 0; i < n; i++) m += RegexTables.decompose(a[i], tmp, m);
+        for (int i = 1; i < m; i++) {
+            int c = tmp[i], cc = RegexTables.ccc(c), j = i;
+            while (j > 0 && RegexTables.ccc(tmp[j - 1]) > cc && cc != 0) {
+                tmp[j] = tmp[j - 1];
+                j--;
+            }
+            tmp[j] = c;
+        }
+        for (int i = 0; i < m; i++) a[i] = tmp[i];
+        return m;
+    }
+
+    static int graphemeEnd(CharSequence s, int pos, int end) {
+        int c = cpAt(s, pos, end);
+        int i = pos + (c > 0xFFFF ? 2 : 1);
+        if (c == '\r' && i < end && s.charAt(i) == '\n') return i + 1;
+        if (c == '\r' || c == '\n') return i;
+        // Hangul
+        while (i < end) {
+            int d = cpAt(s, i, end);
+            int t = RegexTables.category(d);
+            boolean extend = t == 6 || t == 7 || t == 8 || d == 0x200D || d >= 0x1F3FB && d <= 0x1F3FF
+                || c >= 0x1100 && c <= 0x115F && d >= 0x1161 && d <= 0x1175
+                || c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 == 0 && d >= 0x11A8 && d <= 0x11C2
+                || d >= 0x1161 && d <= 0x1175 && c >= 0x1161 && c <= 0x1175
+                || d >= 0x11A8 && d <= 0x11C2 && (c >= 0x11A8 && c <= 0x11C2 || c >= 0x1161 && c <= 0x1175);
+            if (!extend && !(i > pos && s.charAt(i - 1) != 0 && cpAt(s, Math.max(pos, i - 2), end) == 0x200D)) break;
+            if (d == 0x200D) {
+                i += d > 0xFFFF ? 2 : 1;
+                if (i < end) {
+                    int e = cpAt(s, i, end);
+                    i += e > 0xFFFF ? 2 : 1;
+                    c = e;
+                    continue;
+                }
+                break;
+            }
+            if (!extend) break;
+            i += d > 0xFFFF ? 2 : 1;
+            c = d;
+        }
+        return i;
+    }
+
+    static boolean graphemeBound(CharSequence s, int pos, int low, int high) {
+        if (pos <= low || pos >= high) return true;
+        int i = low;
+        while (i < pos) {
+            int n = graphemeEnd(s, i, high);
+            if (n == pos) return true;
+            if (n > pos) return false;
+            i = n;
+        }
+        return i == pos;
     }
 
     private static final class Compiler {
@@ -492,6 +739,7 @@ public final class Pattern implements java.io.Serializable {
             if (c == '*' || c == '+' || c == '?') {
                 throw err("Dangling meta character '" + (char) c + "'", startPos);
             }
+            if (c == '{') throw err("Illegal repetition", startPos + 1);
             if (c == '\\') return parseEscape(startPos);
             return lit(c);
         }
@@ -628,15 +876,37 @@ public final class Pattern implements java.io.Serializable {
         }
 
         Node parseEscape(int startPos) {
-            if (pos >= len) throw err("Unexpected internal error", startPos);
+            if (pos >= len) throw err("Unescaped trailing backslash", pos);
             int c = nextChar();
             switch (c) {
-                case 'b': case 'B': case 'A': case 'z': case 'Z': case 'G': {
+                case 'b': {
+                    if (pos + 2 < len && s.charAt(pos) == '{' && s.charAt(pos + 1) == 'g' && s.charAt(pos + 2) == '}') {
+                        pos += 3;
+                        Node n = new Node(GB);
+                        n.flags = flags;
+                        return n;
+                    }
                     Node n = new Node(ANCHOR);
                     n.a = c;
                     n.flags = flags;
                     return n;
                 }
+                case 'B': case 'A': case 'z': case 'Z': case 'G': {
+                    Node n = new Node(ANCHOR);
+                    n.a = c;
+                    n.flags = flags;
+                    return n;
+                }
+                case 'X': {
+                    Node n = new Node(GRAPHEME);
+                    n.flags = flags;
+                    return n;
+                }
+                case 'p': case 'P':
+                    return parseProp(c == 'P', startPos);
+                case 'N':
+                    Fail.unsupported("not supported yet: \\N{..}");
+                    return null;
                 case 'd': case 'D': case 's': case 'S': case 'w': case 'W':
                 case 'h': case 'H': case 'v': case 'V': {
                     Node n = new Node(KIND);
@@ -728,6 +998,7 @@ public final class Pattern implements java.io.Serializable {
                         }
                         if (count == 0 || pos >= len) throw err("Illegal hexadecimal escape sequence");
                         pos++;
+                        if (v > 0x10FFFF) throw err("Hexadecimal codepoint is too big", pos - 1);
                         return v;
                     }
                     return readHex(2);
@@ -748,12 +1019,85 @@ public final class Pattern implements java.io.Serializable {
         int readHex(int n) {
             int v = 0;
             for (int i = 0; i < n; i++) {
-                if (pos >= len) throw err("Illegal hexadecimal escape sequence");
+                if (pos >= len) throw err(n == 4 ? "Illegal Unicode escape sequence" : "Illegal hexadecimal escape sequence");
                 int d = Character.digit(s.charAt(pos++), 16);
-                if (d < 0) throw err("Illegal hexadecimal escape sequence");
+                if (d < 0) throw err(n == 4 ? "Illegal Unicode escape sequence" : "Illegal hexadecimal escape sequence");
                 v = (v << 4) | d;
             }
             return v;
+        }
+
+        Node parseProp(boolean neg, int startPos) {
+            String name;
+            if (pos < len && s.charAt(pos) == '{') {
+                pos++;
+                int start = pos;
+                while (pos < len && s.charAt(pos) != '}') pos++;
+                if (pos >= len) throw err("Unclosed character family", pos);
+                name = s.substring(start, pos);
+                pos++;
+            } else if (pos < len) {
+                name = s.substring(pos, pos + 1);
+                pos++;
+            } else throw err("Unknown character property name {}", pos);
+            Node n = resolveProp(name, startPos);
+            n.negated = neg;
+            return n;
+        }
+
+        Node resolveProp(String name, int startPos) {
+            Node n = new Node(PROP);
+            n.flags = flags;
+            String raw = name;
+            if (name.startsWith("Is") || name.startsWith("In") || name.startsWith("is") || name.startsWith("in")) {
+                // prefixes handled below
+            }
+            int eq = name.indexOf('=');
+            String key = eq < 0 ? "" : name.substring(0, eq).toLowerCase();
+            String val = eq < 0 ? name : name.substring(eq + 1);
+            if (eq >= 0) {
+                if (key.equals("gc") || key.equals("general_category")) {
+                    int id = categoryId(val);
+                    if (id == -10) throw err("Unknown character property name {" + raw + "}", pos);
+                    n.a = 3; n.b = id; return n;
+                }
+                if (key.equals("sc") || key.equals("script")) {
+                    int id = RegexTables.scriptId(val);
+                    if (id < 0) throw err("Unknown character property name {" + raw + "}", pos);
+                    n.a = 4; n.b = id; return n;
+                }
+                if (key.equals("blk") || key.equals("block")) {
+                    int id = RegexTables.blockId(val);
+                    if (id < 0) throw err("Unknown character property name {" + raw + "}", pos);
+                    n.a = 5; n.b = id; return n;
+                }
+                throw err("Unknown character property name {" + raw + "}", pos);
+            }
+            int posix = posixId(name);
+            if (posix >= 0) { n.a = 0; n.b = posix; return n; }
+            if (name.startsWith("java")) {
+                int id = javaId(name);
+                if (id >= 0) { n.a = 1; n.b = id; return n; }
+            }
+            int cat = categoryId(name);
+            if (cat != -10) { n.a = 3; n.b = cat; return n; }
+            if (name.startsWith("Is") || name.startsWith("In")) {
+                String rest = name.substring(2);
+                if (name.startsWith("In")) {
+                    int id = RegexTables.blockId(rest);
+                    if (id >= 0) { n.a = 5; n.b = id; return n; }
+                } else {
+                    int b = binaryId(rest);
+                    if (b >= 0) { n.a = 2; n.b = b; return n; }
+                    int sc = RegexTables.scriptId(rest);
+                    if (sc >= 0) { n.a = 4; n.b = sc; return n; }
+                    int c = categoryId(rest);
+                    if (c != -10) { n.a = 3; n.b = c; return n; }
+                    posix = posixId(rest);
+                    if (posix >= 0) { n.a = 0; n.b = posix; return n; }
+                }
+            }
+            throw err("Unknown character property name {" + raw + "}", pos);
         }
 
         Node parseClass() {
@@ -802,6 +1146,15 @@ public final class Pattern implements java.io.Serializable {
                         ranges[rn++] = e;
                         continue;
                     }
+                    if (e == 'p' || e == 'P') {
+                        if (subs == null) subs = new ArrayList<>();
+                        Node p = parseProp(e == 'P', pos);
+                        Node cl = new Node(CLASS);
+                        cl.classNodes = new Node[] { p };
+                        cl.flags = flags;
+                        subs.add(cl);
+                        continue;
+                    }
                     lo = escapeChar(e);
                 }
                 int hi = lo;
@@ -847,6 +1200,15 @@ public final class Pattern implements java.io.Serializable {
                         ranges = grow(ranges, rn + 2);
                         ranges[rn++] = -1;
                         ranges[rn++] = e;
+                        continue;
+                    }
+                    if (e == 'p' || e == 'P') {
+                        if (subs == null) subs = new ArrayList<>();
+                        Node p = parseProp(e == 'P', pos);
+                        Node cl = new Node(CLASS);
+                        cl.classNodes = new Node[] { p };
+                        cl.flags = flags;
+                        subs.add(cl);
                         continue;
                     }
                     lo = escapeChar(e);

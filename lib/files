@@ -18,6 +18,7 @@ java/lang/constant/ConstantDesc.java
 java/lang/Number.java
 java/lang/CharSequence.java
 java/lang/StringBuilder.java
+java/lang/StringBuffer.java
 java/lang/Class.java
 java/lang/System.java
 java/lang/IO.java
@@ -35,7 +36,6 @@ qahwa/Format.java
 qahwa/Fixed.java
 qahwa/Pool.java
 qahwa/Parse.java
-qahwa/Pattern.java
 qahwa/Unicode.java
 qahwa/Tables.java
 qahwa/Utf8.java

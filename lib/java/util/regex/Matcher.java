@@ -11,6 +11,7 @@ public final class Matcher implements MatchResult {
     private int[] gEnd;
     private boolean matched;
     private boolean hitEnd;
+    private boolean requireEnd;
     private boolean anchoringBounds = true;
     private boolean transparentBounds;
 
@@ -56,6 +57,7 @@ public final class Matcher implements MatchResult {
         lastEnd = -1;
         matched = false;
         hitEnd = false;
+        requireEnd = false;
         clearGroups();
         return this;
     }
@@ -111,7 +113,38 @@ public final class Matcher implements MatchResult {
     }
 
     public Map<String, Integer> namedGroups() {
-        return pattern.namedGroups;
+        return pattern.namedGroups();
+    }
+
+    public int start(String name) {
+        return start(groupIndex(name));
+    }
+
+    public int end(String name) {
+        return end(groupIndex(name));
+    }
+
+    public String group(String name) {
+        return group(groupIndex(name));
+    }
+
+    int groupIndex(String name) {
+        Integer g = pattern.namedGroups().get(name);
+        if (g == null) Fail.argument("No group with name <" + name + ">");
+        return g.intValue();
+    }
+
+    public boolean hasMatch() {
+        return matched;
+    }
+
+    public boolean requireEnd() {
+        return requireEnd;
+    }
+
+    public String toString() {
+        String last = matched ? group() : "null";
+        return getClass().getName() + "[pattern=" + pattern.pattern() + " region=" + regionStart + "," + regionEnd + " lastmatch=" + last + "]";
     }
 
     private void requireMatch() {
@@ -150,7 +183,7 @@ public final class Matcher implements MatchResult {
     }
 
     public MatchResult toMatchResult() {
-        return new Snapshot(text, pattern.groupCount, pattern.namedGroups, gStart, gEnd, matched);
+        return new Snapshot(text, pattern.groupCount, pattern.namedGroups(), gStart, gEnd, matched);
     }
 
     private static final class Snapshot implements MatchResult {
@@ -216,6 +249,7 @@ public final class Matcher implements MatchResult {
         clearGroups();
         undoLen = 0;
         hitEnd = false;
+        requireEnd = false;
         targetEnd = mustEnd;
         depth = 0;
         if (matchNode(pattern.root, pos, null, 0)) {
@@ -223,6 +257,7 @@ public final class Matcher implements MatchResult {
             gEnd[0] = matchPos;
             lastEnd = matchPos;
             matched = true;
+            if (matchPos == regionEnd && hitEnd) requireEnd = true;
             return true;
         }
         matched = false;
@@ -297,58 +332,70 @@ public final class Matcher implements MatchResult {
     }
 
     private boolean stepQuant(Pattern.Node q, int pos, Cont next, int count, int lastPos) {
-        if (++depth > 2000) {
+        if (++depth > 8000) {
             depth--;
-            return false;
+            throw new StackOverflowError();
         }
         try {
-            // Stop repeating empty matches once min is reached.
-            if (count >= q.min && lastPos == pos) {
-                return callCont(next, pos);
-            }
-            if (count < q.min) {
-                Cont c = new Cont(q, next, q.min, q.max, count + 1, pos);
-                return matchNode(q.child, pos, c, 0);
-            }
-            boolean canMore = q.max < 0 || count < q.max;
-            if (!canMore) return callCont(next, pos);
-            if (q.mode == 0) { // greedy
+            if (count >= q.min && lastPos == pos) return callCont(next, pos);
+            int[] ends = new int[8];
+            int[] marks = new int[8];
+            int n = 0;
+            int cur = pos;
+            int startMark = undoLen;
+            int savedTarget = targetEnd;
+            targetEnd = -1;
+            while (q.max < 0 || n < q.max) {
                 int mark = undoLen;
-                Cont c = new Cont(q, next, q.min, q.max, count + 1, pos);
-                if (matchNode(q.child, pos, c, 0)) return true;
-                rollback(mark);
-                return callCont(next, pos);
-            } else if (q.mode == 1) { // lazy
-                int mark = undoLen;
-                if (callCont(next, pos)) return true;
-                rollback(mark);
-                Cont c = new Cont(q, next, q.min, q.max, count + 1, pos);
-                return matchNode(q.child, pos, c, 0);
-            } else { // possessive
-                int cur = pos;
-                int cnt = count;
-                while (q.max < 0 || cnt < q.max) {
-                    int prev = cur;
-                    int savedTarget = targetEnd;
-                    targetEnd = -1;
-                    boolean ok = matchNode(q.child, cur, null, 0);
-                    targetEnd = savedTarget;
-                    if (!ok) break;
-                    cur = matchPos;
-                    cnt++;
-                    if (cur == prev) break;
+                int prev = cur;
+                if (!matchNode(q.child, cur, null, 0)) {
+                    rollback(mark);
+                    break;
                 }
-                return callCont(next, cur);
+                cur = matchPos;
+                if (n == ends.length) {
+                    int[] a = new int[n * 2], b = new int[n * 2];
+                    System.arraycopy(ends, 0, a, 0, n);
+                    System.arraycopy(marks, 0, b, 0, n);
+                    ends = a;
+                    marks = b;
+                }
+                ends[n] = cur;
+                marks[n] = undoLen;
+                n++;
+                if (cur == prev && n >= q.min) break;
             }
+            targetEnd = savedTarget;
+            if (n < q.min) {
+                rollback(startMark);
+                return false;
+            }
+            if (q.mode == 2) return callCont(next, cur);
+            if (q.mode == 1) {
+                for (int i = q.min; i <= n; i++) {
+                    rollback(i == 0 ? startMark : marks[i - 1]);
+                    int at = i == 0 ? pos : ends[i - 1];
+                    if (callCont(next, at)) return true;
+                }
+                rollback(startMark);
+                return false;
+            }
+            for (int i = n; i >= q.min; i--) {
+                rollback(i == 0 ? startMark : marks[i - 1]);
+                int at = i == 0 ? pos : ends[i - 1];
+                if (callCont(next, at)) return true;
+            }
+            rollback(startMark);
+            return false;
         } finally {
             depth--;
         }
     }
 
     private boolean matchNode(Pattern.Node n, int pos, Cont next, int unused) {
-        if (++depth > 2000) {
+        if (++depth > 8000) {
             depth--;
-            return false;
+            throw new StackOverflowError();
         }
         try {
             int low = transparentBounds ? 0 : regionStart;
@@ -366,6 +413,13 @@ public final class Matcher implements MatchResult {
                             return false;
                         }
                         int c = Pattern.cpAt(text, pos, regionEnd);
+                        if ((n.flags & Pattern.CANON_EQ) != 0) {
+                            int canonNext = Pattern.canonMatch(text, pos, regionEnd, n.a, n.flags);
+                            if (canonNext < 0) return false;
+                            pos = canonNext;
+                            n = n.next;
+                            continue;
+                        }
                         if (!Pattern.sameChar(c, n.a, n.flags)) return false;
                         pos += c > 0xFFFF ? 2 : 1;
                         n = n.next;
@@ -401,6 +455,31 @@ public final class Matcher implements MatchResult {
                         int c = Pattern.cpAt(text, pos, regionEnd);
                         if (!Pattern.inClass(n, c, n.flags)) return false;
                         pos += c > 0xFFFF ? 2 : 1;
+                        n = n.next;
+                        continue;
+                    }
+                    case Pattern.PROP: {
+                        if (pos >= regionEnd) {
+                            hitEnd = true;
+                            return false;
+                        }
+                        int c = Pattern.cpAt(text, pos, regionEnd);
+                        if (!Pattern.inProp(n, c)) return false;
+                        pos += c > 0xFFFF ? 2 : 1;
+                        n = n.next;
+                        continue;
+                    }
+                    case Pattern.GRAPHEME: {
+                        if (pos >= regionEnd) {
+                            hitEnd = true;
+                            return false;
+                        }
+                        pos = Pattern.graphemeEnd(text, pos, regionEnd);
+                        n = n.next;
+                        continue;
+                    }
+                    case Pattern.GB: {
+                        if (!Pattern.graphemeBound(text, pos, low, high)) return false;
                         n = n.next;
                         continue;
                     }
@@ -536,6 +615,7 @@ public final class Matcher implements MatchResult {
             case 'Z':
                 if (pos == endBound) {
                     hitEnd = true;
+                    requireEnd = true;
                     return true;
                 }
                 if (pos == endBound - 1 && Pattern.isLineTerm(text.charAt(pos), flags)) return true;
@@ -553,6 +633,7 @@ public final class Matcher implements MatchResult {
             case '$':
                 if (pos == endBound) {
                     hitEnd = true;
+                    requireEnd = true;
                     return true;
                 }
                 if (multi) {
@@ -563,8 +644,16 @@ public final class Matcher implements MatchResult {
                 if (pos == endBound - 1 && Pattern.isLineTerm(text.charAt(pos), flags)) return true;
                 if ((flags & Pattern.UNIX_LINES) == 0 && pos == endBound - 2 && text.charAt(pos) == '\r' && text.charAt(pos + 1) == '\n') return true;
                 return false;
-            case 'b': return isWord(pos - 1, flags, low, high) != isWord(pos, flags, low, high);
-            case 'B': return isWord(pos - 1, flags, low, high) == isWord(pos, flags, low, high);
+            case 'b': {
+                boolean yes = isWord(pos - 1, flags, low, high) != isWord(pos, flags, low, high);
+                if (yes && pos == endBound) requireEnd = true;
+                return yes;
+            }
+            case 'B': {
+                boolean yes = isWord(pos - 1, flags, low, high) == isWord(pos, flags, low, high);
+                if (yes && pos == endBound) requireEnd = true;
+                return yes;
+            }
             case 'G': return pos == (lastEnd < 0 ? regionStart : lastEnd);
             default: return false;
         }
@@ -579,6 +668,20 @@ public final class Matcher implements MatchResult {
             sb.append(c);
         }
         return sb.toString();
+    }
+
+    public Matcher appendReplacement(StringBuffer sb, String replacement) {
+        StringBuilder b = new StringBuilder();
+        b.append(sb);
+        appendReplacement(b, replacement);
+        sb.setLength(0);
+        sb.append(b);
+        return this;
+    }
+
+    public StringBuffer appendTail(StringBuffer sb) {
+        sb.append(text, appendPos, text.length());
+        return sb;
     }
 
     public Matcher appendReplacement(StringBuilder sb, String replacement) {
@@ -599,7 +702,7 @@ public final class Matcher implements MatchResult {
                     if (end < 0) Fail.argument("named capturing group is missing trailing '}'");
                     String name = replacement.substring(i + 1, end);
                     Integer idx = pattern.namedGroups.get(name);
-                    if (idx == null) Fail.argument("No group with name <" + name + ">");
+                    if (idx == null) Fail.argument("No group with name {" + name + "}");
                     String g = group(idx.intValue());
                     if (g != null) sb.append(g);
                     i = end;

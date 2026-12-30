@@ -734,6 +734,138 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
         return this;
     }
 
+    public Scanner useDelimiter(java.util.regex.Pattern pattern) {
+        if (pattern == null) Fail.nothing("pattern");
+        delimiter = new ScannerRegex(pattern);
+        return this;
+    }
+
+    public java.util.regex.Pattern delimiter() {
+        if (delimiter instanceof ScannerRegex) return ((ScannerRegex) delimiter).pattern;
+        return java.util.regex.Pattern.compile("\\p{javaWhitespace}+");
+    }
+
+    public boolean hasNext(String pattern) {
+        return hasNext(java.util.regex.Pattern.compile(pattern));
+    }
+
+    public boolean hasNext(java.util.regex.Pattern pattern) {
+        ensureOpen();
+        cacheKind = 0;
+        java.util.regex.Matcher m = pattern.matcher(text);
+        while (true) {
+            m.region(at, text.length());
+            m.useTransparentBounds(true);
+            if (m.find() && m.start() == at) {
+                from = m.start();
+                to = m.end();
+                return true;
+            }
+            if (end || !more()) return false;
+            m.reset(text);
+        }
+    }
+
+    public String next(String pattern) {
+        return next(java.util.regex.Pattern.compile(pattern));
+    }
+
+    public String next(java.util.regex.Pattern pattern) {
+        if (!hasNext(pattern)) throw new NoSuchElementException();
+        String s = text.substring(from, to);
+        at = to;
+        drop();
+        return s;
+    }
+
+    public Scanner skip(String pattern) {
+        return skip(java.util.regex.Pattern.compile(pattern));
+    }
+
+    public Scanner skip(java.util.regex.Pattern pattern) {
+        next(pattern);
+        return this;
+    }
+
+    public String findInLine(String pattern) {
+        return findInLine(java.util.regex.Pattern.compile(pattern));
+    }
+
+    public String findInLine(java.util.regex.Pattern pattern) {
+        ensureOpen();
+        int lineEnd = at;
+        while (lineEnd < text.length() && text.charAt(lineEnd) != '\n' && text.charAt(lineEnd) != '\r') lineEnd++;
+        java.util.regex.Matcher m = pattern.matcher(text);
+        m.region(at, lineEnd);
+        if (!m.find()) return null;
+        at = m.end();
+        from = m.start();
+        to = m.end();
+        drop();
+        return m.group();
+    }
+
+    public String findWithinHorizon(String pattern, int horizon) {
+        return findWithinHorizon(java.util.regex.Pattern.compile(pattern), horizon);
+    }
+
+    public String findWithinHorizon(java.util.regex.Pattern pattern, int horizon) {
+        if (horizon < 0) Fail.argument("horizon < 0");
+        ensureOpen();
+        while (true) {
+            int limit = horizon == 0 ? text.length() : Math.min(text.length(), at + horizon);
+            java.util.regex.Matcher m = pattern.matcher(text);
+            m.region(at, limit);
+            m.useTransparentBounds(true);
+            if (m.find()) {
+                at = m.end();
+                from = m.start();
+                to = m.end();
+                drop();
+                return m.group();
+            }
+            if (end || horizon != 0 && text.length() >= at + horizon || !more()) return null;
+        }
+    }
+
+    public java.util.regex.MatchResult match() {
+        if (from < 0) Fail.state();
+        java.util.regex.Matcher m = delimiter().matcher(text);
+        m.region(from, to);
+        m.matches();
+        // The last successful pattern match of next/find is not always the delimiter.
+        java.util.regex.Pattern p = delimiter();
+        java.util.regex.Matcher d = p.matcher(text);
+        d.region(Math.max(0, from), Math.min(text.length(), to));
+        if (d.find()) return d.toMatchResult();
+        Fail.state();
+        return null;
+    }
+
+    public java.util.stream.Stream<String> tokens() {
+        return java.util.stream.StreamSupport.stream(Spliterators.spliteratorUnknownSize(new TokenIterator(this), Spliterator.ORDERED | Spliterator.NONNULL), false);
+    }
+
+    static final class TokenIterator implements Iterator<String> {
+        final Scanner s;
+        TokenIterator(Scanner s) { this.s = s; }
+        public boolean hasNext() { return s.hasNext(); }
+        public String next() { return s.next(); }
+    }
+
+    public java.util.stream.Stream<java.util.regex.MatchResult> findAll(String pattern) {
+        return findAll(java.util.regex.Pattern.compile(pattern));
+    }
+
+    public java.util.stream.Stream<java.util.regex.MatchResult> findAll(java.util.regex.Pattern pattern) {
+        ArrayList<java.util.regex.MatchResult> all = new ArrayList<>();
+        java.util.regex.Matcher m = pattern.matcher(text);
+        m.region(at, text.length());
+        while (m.find()) all.add(m.toMatchResult());
+        if (all.size() > 0) at = all.get(all.size() - 1).end();
+        return all.stream();
+    }
+
     public Scanner useLocale(Locale locale) {
         if (locale == null) Fail.nothing("Cannot invoke \"java.util.Locale.equals(Object)\" because \"locale\" is null");
         return this;
@@ -853,11 +985,6 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
     public native short nextShort(int radix);
     public native boolean hasNextLong(int radix);
     public native long nextLong(int radix);
-    public native boolean hasNext(String pattern);
-    public native String next(String pattern);
-    public native Scanner skip(String pattern);
-    public native String findInLine(String pattern);
-    public native String findWithinHorizon(String pattern, int horizon);
     public native Scanner useRadix(int radix);
     public native int radix();
     public native Locale locale();

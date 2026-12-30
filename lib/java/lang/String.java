@@ -447,26 +447,58 @@ public final class String implements java.io.Serializable, Comparable<String>, C
         return new String(d, n);
     }
 
-    private static SmallPattern pattern(String regex) {
-        return pattern(regex, null);
+    static boolean literalPattern(String regex) {
+        int n = regex.length();
+        if (n == 0) return false;
+        for (int i = 0; i < n; i++) {
+            char c = regex.charAt(i);
+            if (c < 128 && ".$|()[]{}?*+\\^$".indexOf(c) >= 0) return false;
+        }
+        return true;
     }
-    private static SmallPattern pattern(String regex, String by) {
-        if (regex == null) Fail.nothing("Cannot invoke \"String.isEmpty()\" because \"this.pattern\" is null");
-        return new SmallPattern(regex.text(), regex.length, by != null && SmallPattern.refer(by));
+
+    static String[] splitLiteral(String s, String regex, int limit) {
+        int n = s.length(), m = regex.length();
+        if (limit == 1) return new String[] { s };
+        String[] parts = new String[8];
+        int count = 0, from = 0, at = 0;
+        while (at <= n - m && (limit <= 0 || count < limit - 1)) {
+            int found = s.indexOf(regex, at);
+            if (found < 0) break;
+            if (found > 0 || count > 0 || limit != 0) {
+                if (count == parts.length) {
+                    String[] a = new String[count * 2];
+                    System.arraycopy(parts, 0, a, 0, count);
+                    parts = a;
+                }
+                parts[count++] = s.cut(from, found);
+            }
+            from = found + m;
+            at = from == found ? found + 1 : from;
+        }
+        if (from == 0) return new String[] { s };
+        if (count == parts.length) {
+            String[] a = new String[count + 1];
+            System.arraycopy(parts, 0, a, 0, count);
+            parts = a;
+        }
+        parts[count++] = s.cut(from, n);
+        if (limit == 0) while (count > 0 && parts[count - 1].length() == 0) count--;
+        String[] all = new String[count];
+        for (int i = 0; i < count; i++) all[i] = parts[i];
+        return all;
     }
+
     public boolean matches(String regex) {
-        SmallPattern p = pattern(regex);
-        p.string = text();
-        p.length = length;
-        return p.match(0, 0, p.table(), length) >= 0;
+        if (regex == null) Fail.nothing("Cannot invoke \"String.isEmpty()\" because \"this.pattern\" is null");
+        if (literalPattern(regex)) return equals(regex);
+        return java.util.regex.Pattern.matches(regex, this);
     }
     public String replaceAll(String regex, String replacement) {
-        return pattern(regex, replacement).replace(this, replacement, true);
+        return java.util.regex.Pattern.compile(regex).matcher(this).replaceAll(replacement);
     }
     public String replaceFirst(String regex, String replacement) {
-        SmallPattern p = pattern(regex, replacement);
-        if (replacement == null) Fail.nothing("replacement");
-        return p.replace(this, replacement, false);
+        return java.util.regex.Pattern.compile(regex).matcher(this).replaceFirst(replacement);
     }
 
     public String[] split(String regex) {
@@ -474,8 +506,17 @@ public final class String implements java.io.Serializable, Comparable<String>, C
     }
 
     public String[] split(String regex, int limit) {
-        int m = regex.length();
-        return new SmallPattern(regex.text(), m).split(this, limit);
+        if (regex == null) Fail.nothing("Cannot invoke \"String.isEmpty()\" because \"this.pattern\" is null");
+        if (literalPattern(regex) && !regex.equals(" ") && regex.length() > 0) return splitLiteral(this, regex, limit);
+        if (regex.equals(" ")) {
+            // A single space is a literal in split, unlike most one-character patterns.
+            return splitLiteral(this, regex, limit);
+        }
+        return java.util.regex.Pattern.compile(regex).split(this, limit);
+    }
+
+    public String[] splitWithDelimiters(String regex, int limit) {
+        return java.util.regex.Pattern.compile(regex).splitWithDelimiters(this, limit);
     }
 
     public boolean startsWith(String prefix) {
