@@ -25,10 +25,11 @@ fn text(out: &mut Vec<u8>, t: &[u8]) {
 
 pub fn store(c: &mut Checker) -> Vec<u8> {
     c.all_code();
+    let keys = c.p.data.keys;
     assert!(
         c.p.errors.is_empty(),
         "{:?}",
-        c.p.diagnostics().iter().map(|d| (d.error.key(), d.file, d.line)).collect::<Vec<_>>()
+        c.p.diagnostics().iter().map(|d| (d.error.key(keys), d.file, d.line)).collect::<Vec<_>>()
     );
     assert!(c.unsupported.is_none(), "{:?}", c.unsupported.map(|u| (u.0, c.p.locate(u.1))));
     for class in 0..c.classes.len() as u32 {

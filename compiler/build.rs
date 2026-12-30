@@ -13,6 +13,8 @@ modules! {
 }
 use source::{File, Program};
 
+const KEYS: &[u8] = include_bytes!("src/error_keys.txt");
+
 fn main() {
     println!("cargo:rerun-if-changed=../lib");
     println!("cargo:rerun-if-changed=src");
@@ -21,9 +23,19 @@ fn main() {
     let list = std::fs::read_to_string("../lib/files").unwrap();
     let texts: Vec<Vec<u8>> = list.lines().map(|f| std::fs::read(format!("../lib/{f}")).unwrap()).collect();
     let files: Vec<File> = list.lines().zip(&texts).map(|(name, text)| File { name: name.as_bytes(), text }).collect();
-    let data = stored::Data::default();
+    assert_eq!(
+        KEYS.iter().filter(|b| **b == b'\n').count(),
+        errors::Error::COUNT,
+        "error_keys.txt has one key for each Error"
+    );
+    let data = stored::Data {
+        all: &[],
+        jdk: &[],
+        identifiers: &[],
+        keys: KEYS,
+    };
     let mut p = Program::read(&files, data);
     let library = store::store(&mut check::Checker::new(&mut p, 0));
-    let block = stored::join(&library, &[], &[], &[]);
+    let block = stored::join(&library, &[], &[], KEYS);
     std::fs::write(format!("{}/library.bin", std::env::var("OUT_DIR").unwrap()), pack::pack(&block)).unwrap();
 }

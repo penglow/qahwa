@@ -60,6 +60,23 @@ pub fn library() -> Vec<u8> {
 #[cfg(not(target_arch = "wasm32"))]
 static LIBRARY: std::sync::LazyLock<Vec<u8>> = std::sync::LazyLock::new(library);
 
+/// The parts from their own files, without a packed library: for the library's own sources and for parsing.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn direct() -> Data {
+    Data {
+        all: &[],
+        jdk: include_bytes!("jdk.bin"),
+        identifiers: include_bytes!("identifiers.bin"),
+        keys: include_bytes!("error_keys.txt"),
+    }
+}
+
+/// The keys of errors, for code that has no program left.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn keys() -> &'static [u8] {
+    stored::open(&LIBRARY).keys
+}
+
 /// What the checker says about types, for tests.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn types(files: &[File]) -> std::string::String {

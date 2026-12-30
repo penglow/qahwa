@@ -34,8 +34,9 @@ pub fn types(files: &[File], data: Data) -> String {
             out += &format!("not supported yet: {what} in line {}\n", c.p.locate(at).1)
         }
     }
+    let keys = p.data.keys;
     for d in p.diagnostics() {
-        out += &format!("{}:{} {}\n", d.line, d.column, d.error.key())
+        out += &format!("{}:{} {}\n", d.line, d.column, d.error.key(keys))
     }
     out
 }

@@ -134,14 +134,15 @@ extern "C" fn compile_files(input: *const u8, len: usize) -> *const u8 {
         rest = tail;
     }
     let mut out = Vec::new();
-    let status = match compile_with(&files, main, files.len(), crate::stored::open(unsafe { LIBRARY }), false, done) {
+    let data = crate::stored::open(unsafe { LIBRARY });
+    let status = match compile_with(&files, main, files.len(), data, false, done) {
         Outcome::Module(module) => {
             out = module;
             0u32
         }
         Outcome::Wrong(errors) => {
             for d in errors {
-                line(&mut out, d.file, d.line, d.column, ["compiler.err.", d.error.key()], "")
+                line(&mut out, d.file, d.line, d.column, ["compiler.err.", d.error.key(data.keys)], "")
             }
             1
         }

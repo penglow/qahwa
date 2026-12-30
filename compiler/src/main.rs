@@ -1,6 +1,6 @@
 //! `qahwac compile [--main CLASS] FILE.java... OUT.wasm`, and for tests `qahwac parse|check FILE.java...`, which print one
 //! line per file, and `qahwac time FILE.java`, which prints how long each pass takes.
-use qahwa::{Data, File, Outcome, Program, compile, compile_with};
+use qahwa::{File, Outcome, Program, compile, compile_with};
 use std::process::exit;
 use std::time::Instant;
 
@@ -46,7 +46,7 @@ fn main() {
                 text: &main,
             }];
             files.extend(list.lines().zip(&texts).map(|(name, text)| File { name: name.as_bytes(), text }));
-            match compile_with(&files, b"", 1, Data::default(), false, |_| {}) {
+            match compile_with(&files, b"", 1, qahwa::direct(), false, |_| {}) {
                 Outcome::Module(m) => std::fs::write(out, m).unwrap_or_else(|_| exit(3)),
                 _ => exit(1),
             }
@@ -76,8 +76,9 @@ fn main() {
                     return;
                 }
                 Outcome::Wrong(errors) => {
+                    let keys = qahwa::keys();
                     for d in errors {
-                        eprintln!("{}{}:{}: compiler.err.{}", place(d.file), d.line, d.column, d.error.key())
+                        eprintln!("{}{}:{}: compiler.err.{}", place(d.file), d.line, d.column, d.error.key(keys))
                     }
                     exit(1)
                 }
@@ -114,8 +115,9 @@ fn main() {
             name: path.rsplit('/').next().unwrap_or(path).as_bytes(),
             text: &text,
         }];
+        let data = qahwa::direct();
         let errors = if mode == "parse" {
-            Program::read(&files, Data::default()).diagnostics()
+            Program::read(&files, data).diagnostics()
         } else {
             match compile(&files, b"", true, |_| {}) {
                 Outcome::Module(_) | Outcome::CannotStart(_) => Vec::new(),
@@ -128,7 +130,7 @@ fn main() {
         };
         bad |= !errors.is_empty();
         match errors.first() {
-            Some(d) => println!("{path} {}:{}: compiler.err.{}", d.line, d.column, d.error.key()),
+            Some(d) => println!("{path} {}:{}: compiler.err.{}", d.line, d.column, d.error.key(data.keys)),
             None => println!("{path} ok"),
         }
     }
