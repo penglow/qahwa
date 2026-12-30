@@ -68,7 +68,8 @@ pub struct Shared {
     /// Where the bits of the classes, their component type numbers and the class ranges are.
     pub bits: Option<u32>,
     pub parts: Option<u32>,
-    pub ends: Option<u32>,
+    /// The table of isInstance answers, if it was asked for.
+    pub instance: Option<u32>,
 }
 /// A loop that counts through an array.
 struct Count {

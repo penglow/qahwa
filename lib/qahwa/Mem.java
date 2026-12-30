@@ -69,8 +69,8 @@ class Mem {
     static native int flags(int number);
     // The class number of an array's component type, or -1.
     static native int component(int number);
-    // Is the object an instance of the class with this number?
-    static native boolean instance(int number, Object o);
+    // Is the class with this number a supertype of the class with number `of`?
+    static native boolean instance(int number, int of);
     // The hidden hash, 0 until there is one.
     static native int hash(Object o);
     static native void hash(Object o, int hash);

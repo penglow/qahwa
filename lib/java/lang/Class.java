@@ -63,7 +63,7 @@ public final class Class<T> implements java.io.Serializable, java.lang.constant.
     }
 
     public boolean isInstance(Object o) {
-        return Mem.instance(number, o);
+        return o != null && Mem.instance(number, Mem.number(o));
     }
 
     public boolean isInterface() {

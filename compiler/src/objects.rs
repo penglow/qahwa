@@ -2422,40 +2422,6 @@ impl Emitter<'_, '_, '_> {
         self.s.parts = Some(at);
         at
     }
-    /// The class number after the last subclass of each created class, or 0 for arrays.
-    fn ends_table(&mut self) -> u32 {
-        if let Some(at) = self.s.ends {
-            return at;
-        }
-        let order = self.l.order.clone();
-        let mut words = Vec::new();
-        for (i, t) in order.iter().enumerate() {
-            let mut end = 0;
-            if let Some(cls) = self.c.class_type(*t)
-                && !self.c.has(cls, FACE)
-            {
-                if cls == OBJECT {
-                    end = order.len() as u32;
-                } else {
-                    let mut e = i + 1;
-                    while let Some(next) = order.get(e) {
-                        if let Some(oc) = self.c.class_type(*next) {
-                            if self.c.above[oc as usize].contains(&cls) {
-                                e += 1;
-                                continue;
-                            }
-                        }
-                        break;
-                    }
-                    end = e as u32
-                }
-            }
-            words.push(end)
-        }
-        let at = self.word_table(&words);
-        self.s.ends = Some(at);
-        at
-    }
     /// A shallow copy of the object on the stack if its class is Cloneable; null otherwise.
     fn copy_object(&mut self) {
         let wobj = self.wasm(T_OBJECT);
@@ -2527,92 +2493,22 @@ impl Emitter<'_, '_, '_> {
         self.give(I32, num);
         self.give(wobj, obj);
     }
-    /// Did the type `t` get a number? The bytes for a final `false` share one code path.
-    fn is_instance(&mut self) {
-        let wobj = self.wasm(T_OBJECT);
-        let obj = self.take(wobj);
-        let num = self.take(I32);
-        let res = self.take(I32);
-        let onum = self.take(I32);
-        let end = self.take(I32);
-        self.arg(LOCAL_SET, obj);
-        self.arg(LOCAL_SET, num);
-        self.int(0);
-        self.arg(LOCAL_SET, res);
-        self.arg(LOCAL_GET, obj);
-        self.op(REF_IS_NULL);
-        self.open(IF, EMPTY);
-        self.op(ELSE);
-        let object = self.s.types.class(self.c, OBJECT);
-        self.arg(LOCAL_GET, obj);
-        self.gc(STRUCT_GET, &[object, 0]);
-        self.arg(LOCAL_SET, onum);
-        let count = self.l.order.len() as u32;
-        let ends = self.ends_table();
-        self.arg(LOCAL_GET, num);
-        self.int(count as i32);
-        self.op(I32_LT_U);
-        self.open(IF, EMPTY);
-        self.arg(LOCAL_GET, num);
-        self.int(2);
-        self.op(I32_SHL);
-        self.code.extend_from_slice(&[I32_LOAD, 2]);
-        unsigned(&mut self.code, ends);
-        self.arg(LOCAL_SET, end);
-        self.arg(LOCAL_GET, end);
-        self.open(IF, EMPTY);
-        self.arg(LOCAL_GET, onum);
-        self.arg(LOCAL_GET, num);
-        self.op(I32_SUB);
-        self.arg(LOCAL_GET, end);
-        self.arg(LOCAL_GET, num);
-        self.op(I32_SUB);
-        self.op(I32_LT_U);
-        self.arg(LOCAL_SET, res);
-        self.end();
-        self.end();
-        let order = self.l.order.clone();
-        let types: Vec<Ty> = order.iter().chain(&self.l.literals).copied().collect();
-        for (k, t) in types.into_iter().enumerate() {
-            if k < order.len() && self.c.class_type(t).is_some_and(|c| !self.c.has(c, FACE)) {
-                continue;
-            }
-            let mut groups: Vec<(u32, u32)> = Vec::new();
-            for (i, o) in order.iter().enumerate() {
-                if self.c.is_a(*o, t) {
-                    match groups.last_mut() {
-                        Some(g) if g.0 + g.1 == i as u32 => g.1 += 1,
-                        _ => groups.push((i as u32, 1)),
-                    }
-                }
-            }
-            if groups.is_empty() {
-                continue;
-            }
-            self.arg(LOCAL_GET, num);
-            self.int(k as i32);
-            self.op(I32_EQ);
-            self.open(IF, EMPTY);
-            for (from, len) in groups {
-                self.arg(LOCAL_GET, onum);
-                self.int(from as i32);
-                self.op(I32_SUB);
-                self.int(len as i32);
-                self.op(I32_LT_U);
-                self.open(IF, EMPTY);
-                self.int(1);
-                self.arg(LOCAL_SET, res);
-                self.end();
-            }
-            self.end();
+    /// The table of isInstance answers, one byte per object class number and row for each target number.
+    fn instance_table(&mut self) -> u32 {
+        if let Some(at) = self.s.instance {
+            return at;
         }
-        self.end();
-        self.arg(LOCAL_GET, res);
-        self.give(I32, res);
-        self.give(I32, onum);
-        self.give(I32, end);
-        self.give(I32, num);
-        self.give(wobj, obj);
+        let order = self.l.order.clone();
+        let mut table = Vec::new();
+        for k in self.l.order.clone().into_iter().chain(self.l.literals.clone()) {
+            for o in &order {
+                table.push(self.c.is_a(*o, k) as u8)
+            }
+        }
+        let at = CONSTANTS + self.s.data.len() as u32;
+        self.s.data.extend_from_slice(&table);
+        self.s.instance = Some(at);
+        at
     }
     fn built_in(&mut self, m: u32) {
         let x = &self.c.methods[m as usize];
@@ -2691,7 +2587,19 @@ impl Emitter<'_, '_, '_> {
                 self.code.extend_from_slice(&[I32_LOAD, 2]);
                 unsigned(&mut self.code, at);
             }
-            b"instance" => self.is_instance(),
+            b"instance" => {
+                let at = self.instance_table();
+                let of = self.take(I32);
+                self.arg(LOCAL_SET, of);
+                self.int(self.l.order.len() as i32);
+                self.op(0x6c);
+                self.arg(LOCAL_GET, of);
+                self.op(I32_ADD);
+                self.int(at as i32);
+                self.op(I32_ADD);
+                self.code.extend_from_slice(&[I32_LOAD8_U, 0, 0]);
+                self.give(I32, of);
+            }
             b"copyObject" => self.copy_object(),
             b"hash" => {
                 if count == 1 {
