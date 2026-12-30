@@ -1768,10 +1768,9 @@ impl Checker<'_, '_> {
                 }
                 fit.truncate(kept);
             }
-            let mut best = fit.clone();
-            let mut kept = 0;
-            for i in 0..best.len() {
-                let a = best[i];
+            let mut best = Vec::new();
+            for i in 0..fit.len() {
+                let a = fit[i];
                 let mut ok = true;
                 for j in 0..fit.len() {
                     let b = fit[j];
@@ -1781,11 +1780,9 @@ impl Checker<'_, '_> {
                     }
                 }
                 if ok {
-                    best[kept] = a;
-                    kept += 1;
+                    best.push(a);
                 }
             }
-            best.truncate(kept);
             // Several with the same parameters come from different supertypes.
             let Some(&first) = best.first() else { return self.many(&fit, args, spread) };
             let fflags = self.methods[first.m as usize].flags;
