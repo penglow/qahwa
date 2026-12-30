@@ -217,14 +217,15 @@ impl Checker<'_, '_> {
                 direct.push(r.number())
             }
             let mut all: Vec<u32> = Vec::with_capacity(direct.len());
+            let mut sup = if id == OBJECT { NONE } else { OBJECT };
             for i in 0..direct.len() {
-                all.push(self.base(direct[i]))
+                let c = self.base(direct[i]);
+                if i == 0 && !self.has(c, FACE) {
+                    sup = c;
+                } else {
+                    all.push(c);
+                }
             }
-            let sup = match all.first() {
-                Some(c) if !self.has(*c, FACE) => all.remove(0),
-                _ if id == OBJECT => NONE,
-                _ => OBJECT,
-            };
             let x = &mut self.classes[id as usize];
             (x.sup, x.interfaces, x.direct) = (sup, all, direct);
         }
