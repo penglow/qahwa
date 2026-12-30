@@ -105,7 +105,7 @@ All of these are guesses. **At the end of this milestone the limit is 630 KB (64
 | 636,000 | records 7 KB; `switch` on enums and all patterns 21 KB: matching 5, types and exhaustiveness 8, the rest in the checker and for sealed types; 2.7 KB of room |
 | 638,000 | errors of enums 2.2 KB and of records 4 KB, groups of regular expressions and `IO.readln` 1 KB, less 3.8 KB of Rust's `sort`; 1.1 KB of room |
 | 643,000 | class literals and facts about classes, `assert`, `synchronized`, `native`, `clone()`: 4.8 KB; 1.3 KB of room |
-| 648,000 | errors of sealed types and of patterns in `switch`, and casts between sealed types: 5.7 KB. For a while this is above the 630 KB of the milestone; the savings that are being made bring it back |
+| 639,000 | errors of sealed types and of patterns in `switch`, and casts between sealed types: 5.8 KB; less 10.2 KB, because loops are written without Rust's iterators where that is smaller; 1.6 KB of room |
 
 ## Risks
 
