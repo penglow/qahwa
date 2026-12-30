@@ -13,34 +13,7 @@ pub const SEALED: u64 = 1 << 62;
 pub const OPEN: u64 = 1 << 63;
 
 /// Names of the real JDK, for "not supported yet"; tools/JdkNames.java describes the format.
-static JDK: &[u8] = include_bytes!("jdk.bin");
-
-/// The lists of names, and before them a byte that goes into every hash.
-fn lists() -> (u32, &'static [u8]) {
-    JDK.split_first().map_or((0, JDK), |(salt, lists)| (*salt as u32, lists))
-}
-/// The names that the JDK has under a key, as sorted hashes of two bytes.
-fn jdk(key: &[u8]) -> Option<&'static [u8]> {
-    let mut rest = lists().1;
-    while let [n, tail @ ..] = rest {
-        let (name, tail) = tail.split_at_checked(*n as usize)?;
-        let ([a, b], tail) = tail.split_first_chunk::<2>()?;
-        let (hashes, tail) = tail.split_at_checked(2 * u16::from_le_bytes([*a, *b]) as usize)?;
-        if name == key {
-            return Some(hashes);
-        }
-        rest = tail;
-    }
-    None
-}
-pub fn jdk_has(key: &[u8], name: &[u8]) -> bool {
-    jdk(key).is_some_and(|l| listed(l, name))
-}
-fn listed(hashes: &[u8], name: &[u8]) -> bool {
-    let h = name.iter().fold(0x811C_9DC5 ^ lists().0, |h, b| (h ^ *b as u32).wrapping_mul(0x0100_0193));
-    let h = ((h ^ h >> 16) as u16).to_le_bytes();
-    hashes.chunks_exact(2).any(|x| x == h)
-}
+/// They are in `self.p.data.jdk`.
 
 /// What the name of a type means.
 #[derive(Clone, Copy, PartialEq)]
@@ -102,6 +75,32 @@ impl Named {
 }
 
 impl Checker<'_, '_> {
+    /// The lists of names, and before them a byte that goes into every hash.
+    fn jdk_lists(&self) -> (u32, &'static [u8]) {
+        self.p.data.jdk.split_first().map_or((0, self.p.data.jdk), |(salt, lists)| (*salt as u32, lists))
+    }
+    /// The names that the JDK has under a key, as hashes of two bytes, most frequent first.
+    fn jdk(&self, key: &[u8]) -> Option<&'static [u8]> {
+        let mut rest = self.jdk_lists().1;
+        while let [n, tail @ ..] = rest {
+            let (name, tail) = tail.split_at_checked(*n as usize)?;
+            let ([a, b], tail) = tail.split_first_chunk::<2>()?;
+            let (hashes, tail) = tail.split_at_checked(2 * u16::from_le_bytes([*a, *b]) as usize)?;
+            if name == key {
+                return Some(hashes);
+            }
+            rest = tail;
+        }
+        None
+    }
+    pub fn jdk_has(&self, key: &[u8], name: &[u8]) -> bool {
+        self.jdk(key).is_some_and(|l| self.listed(l, name))
+    }
+    fn listed(&self, hashes: &[u8], name: &[u8]) -> bool {
+        let h = name.iter().fold(0x811C_9DC5 ^ self.jdk_lists().0, |h, b| (h ^ *b as u32).wrapping_mul(0x0100_0193));
+        let h = ((h ^ h >> 16) as u16).to_le_bytes();
+        hashes.chunks_exact(2).any(|x| x == h)
+    }
     pub fn has(&self, class: u32, flag: u16) -> bool {
         self.classes[class as usize].flags & flag != 0
     }
@@ -149,15 +148,15 @@ impl Checker<'_, '_> {
         None
     }
     fn others(&self, package: u32) -> Option<&'static [u8]> {
-        jdk(&[b"+", self.p.names.get(package)].concat())
+        self.jdk(&[b"+", self.p.names.get(package)].concat())
     }
     /// Is there a package of this name, or one whose name starts with it?
     pub fn package_exists(&self, package: u32) -> bool {
         let name = self.p.names.get(package);
         let starts = |p: &[u8]| p.strip_prefix(name).is_some_and(|r| r.is_empty() || r[0] == b'.');
-        jdk_has(b"package", name)
+        self.jdk_has(b"package", name)
             || matches!(name, b"java" | b"javax" | b"java.util" | b"java.lang")
-            || jdk(name).is_some()
+            || self.jdk(name).is_some()
             || self.imports.iter().any(|i| i.package != NONE && starts(self.p.names.get(i.package)))
     }
     /// A class that belongs to a package directly.
@@ -175,7 +174,7 @@ impl Checker<'_, '_> {
             c = x.next
         }
         let package = self.p.names.get(package);
-        if !matches!(package, b"" | b"module" | b"package") && jdk_has(package, self.p.names.get(name)) {
+        if !matches!(package, b"" | b"module" | b"package") && self.jdk_has(package, self.p.names.get(name)) {
             return Named::Later;
         }
         Named::None
@@ -303,7 +302,7 @@ impl Checker<'_, '_> {
             // One that is hidden from this package is as good as not there.
             let class = self.top_class(*p, name, false);
             found = found.and(if matches!(class, Named::Wrong(_)) { Named::None } else { class });
-            if others.is_some_and(|l| listed(l, self.p.names.get(name))) {
+            if others.is_some_and(|l| self.listed(l, self.p.names.get(name))) {
                 found = found.and(Named::Later)
             }
         }
@@ -311,12 +310,12 @@ impl Checker<'_, '_> {
             return found;
         }
         if i.base {
-            let mut rest = lists().1;
+            let mut rest = self.jdk_lists().1;
             // Every package is a list whose key has a dot and starts with a small letter after the last one.
             while let [n, tail @ ..] = rest {
                 let (key, tail) = tail.split_at(*n as usize);
                 let count = u16::from_le_bytes([tail[0], tail[1]]) as usize;
-                if jdk_has(key, self.p.names.get(name)) && key.starts_with(b"java.") && !key.iter().any(u8::is_ascii_uppercase) {
+                if self.jdk_has(key, self.p.names.get(name)) && key.starts_with(b"java.") && !key.iter().any(u8::is_ascii_uppercase) {
                     let mut c = self.class_of[name as usize];
                     while c != NONE && !(self.classes[c as usize].outer == NONE && self.p.names.get(self.classes[c as usize].package) == key) {
                         c = self.classes[c as usize].next
@@ -381,7 +380,7 @@ impl Checker<'_, '_> {
                     let name = self.dotted(t, end);
                     self.imports[file].package = name;
                     package = Some(n);
-                    if !library && (jdk(self.p.names.get(name)).is_some() || jdk_has(b"package", self.p.names.get(name))) {
+                    if !library && (self.jdk(self.p.names.get(name)).is_some() || self.jdk_has(b"package", self.p.names.get(name))) {
                         self.error(E::OtherModule, t - 1);
                     }
                 }
@@ -889,7 +888,7 @@ impl Checker<'_, '_> {
         if k == ImportModule {
             if self.p.names.get(whole) == b"java.base" {
                 self.imports[file].base = true
-            } else if jdk_has(b"module", self.p.names.get(whole)) {
+            } else if self.jdk_has(b"module", self.p.names.get(whole)) {
                 self.todo("this module", n);
             } else {
                 self.error(E::NoModule, t - 2);
@@ -968,7 +967,7 @@ impl Checker<'_, '_> {
             let mut key = self.p.names.get(x.package).to_vec();
             key.push(b'.');
             key.extend_from_slice(self.p.names.get(x.name));
-            x.library && jdk_has(&key, self.p.names.get(name))
+            x.library && self.jdk_has(&key, self.p.names.get(name))
         })
     }
     /// A class by its full name, from token `t` to before `end`. A wrong one is reported.
@@ -1009,7 +1008,7 @@ impl Checker<'_, '_> {
             if found != Named::None {
                 return found;
             }
-            if jdk_has(b"package", self.p.names.get(package)) {
+            if self.jdk_has(b"package", self.p.names.get(package)) {
                 return Named::Later;
             }
             at += 2
