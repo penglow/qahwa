@@ -51,6 +51,7 @@ use alloc::vec::Vec;
 pub use check::Checker;
 pub use errors::Error;
 pub use source::{Diagnostic, File, Program};
+pub use stored::Data;
 
 /// The library, as `stored.rs` describes it. The build script makes it from the sources in `lib`.
 pub fn library() -> Vec<u8> {
@@ -62,13 +63,13 @@ static LIBRARY: std::sync::LazyLock<Vec<u8>> = std::sync::LazyLock::new(library)
 /// What the checker says about types, for tests.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn types(files: &[File]) -> std::string::String {
-    show::types(files, &LIBRARY)
+    show::types(files, stored::open(&LIBRARY))
 }
 
 /// What users can use of the library, for `tools/api`.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn api() -> std::string::String {
-    show::api(&LIBRARY)
+    show::api(stored::open(&LIBRARY))
 }
 
 pub enum Outcome {
@@ -83,7 +84,7 @@ pub enum Outcome {
 /// in the first class with a `main` method. `done` is called with the name of each pass at its end.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn compile(files: &[File], main: &[u8], check_only: bool, done: impl FnMut(&'static str)) -> Outcome {
-    compile_with(files, main, files.len(), &LIBRARY, check_only, done)
+    compile_with(files, main, files.len(), stored::open(&LIBRARY), check_only, done)
 }
 #[cold]
 #[inline(never)]
@@ -91,9 +92,9 @@ fn unsupported(p: &Program, what: &'static str, at: u32) -> Outcome {
     let (file, line, column) = p.locate(at);
     Outcome::Unsupported(what, file, line, column)
 }
-/// The same with the library in `stored`, or in Java: then it is all files from the number `library` on.
-pub fn compile_with(files: &[File], main: &[u8], library: usize, stored: &'static [u8], check_only: bool, mut done: impl FnMut(&'static str)) -> Outcome {
-    let mut p = Program::read(files, stored);
+/// The same with the library in `data`, or in Java: then it is all files from the number `library` on.
+pub fn compile_with(files: &[File], main: &[u8], library: usize, data: Data, check_only: bool, mut done: impl FnMut(&'static str)) -> Outcome {
+    let mut p = Program::read(files, data);
     done("lex and parse");
     if let Some((crate::errors::Error::ModuleDecl, at)) = p.errors.first().copied() {
         return unsupported(&p, "a module declaration", at);
@@ -101,7 +102,7 @@ pub fn compile_with(files: &[File], main: &[u8], library: usize, stored: &'stati
     if !p.errors.is_empty() {
         return Outcome::Wrong(p.diagnostics());
     }
-    let mut c = Checker::new(&mut p, library, stored);
+    let mut c = Checker::new(&mut p, library);
     done("check");
     let mut todo = c.unsupported;
     if c.p.errors.is_empty() && todo.is_none() && !check_only {

@@ -1,6 +1,6 @@
 //! `qahwac compile [--main CLASS] FILE.java... OUT.wasm`, and for tests `qahwac parse|check FILE.java...`, which print one
 //! line per file, and `qahwac time FILE.java`, which prints how long each pass takes.
-use qahwa::{File, Outcome, Program, compile, compile_with};
+use qahwa::{Data, File, Outcome, Program, compile, compile_with};
 use std::process::exit;
 use std::time::Instant;
 
@@ -46,7 +46,7 @@ fn main() {
                 text: &main,
             }];
             files.extend(list.lines().zip(&texts).map(|(name, text)| File { name: name.as_bytes(), text }));
-            match compile_with(&files, b"", 1, &[], false, |_| {}) {
+            match compile_with(&files, b"", 1, Data::default(), false, |_| {}) {
                 Outcome::Module(m) => std::fs::write(out, m).unwrap_or_else(|_| exit(3)),
                 _ => exit(1),
             }
@@ -115,7 +115,7 @@ fn main() {
             text: &text,
         }];
         let errors = if mode == "parse" {
-            Program::read(&files, &[]).diagnostics()
+            Program::read(&files, Data::default()).diagnostics()
         } else {
             match compile(&files, b"", true, |_| {}) {
                 Outcome::Module(_) | Outcome::CannotStart(_) => Vec::new(),

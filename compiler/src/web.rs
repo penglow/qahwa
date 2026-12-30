@@ -134,7 +134,7 @@ extern "C" fn compile_files(input: *const u8, len: usize) -> *const u8 {
         rest = tail;
     }
     let mut out = Vec::new();
-    let status = match compile_with(&files, main, files.len(), unsafe { LIBRARY }, false, done) {
+    let status = match compile_with(&files, main, files.len(), crate::stored::open(unsafe { LIBRARY }), false, done) {
         Outcome::Module(module) => {
             out = module;
             0u32

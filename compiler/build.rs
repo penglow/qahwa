@@ -21,7 +21,9 @@ fn main() {
     let list = std::fs::read_to_string("../lib/files").unwrap();
     let texts: Vec<Vec<u8>> = list.lines().map(|f| std::fs::read(format!("../lib/{f}")).unwrap()).collect();
     let files: Vec<File> = list.lines().zip(&texts).map(|(name, text)| File { name: name.as_bytes(), text }).collect();
-    let mut p = Program::read(&files, &[]);
-    let library = store::store(&mut check::Checker::new(&mut p, 0, &[]));
-    std::fs::write(format!("{}/library.bin", std::env::var("OUT_DIR").unwrap()), pack::pack(&library)).unwrap();
+    let data = stored::Data::default();
+    let mut p = Program::read(&files, data);
+    let library = store::store(&mut check::Checker::new(&mut p, 0));
+    let block = stored::join(&library, &[], &[], &[]);
+    std::fs::write(format!("{}/library.bin", std::env::var("OUT_DIR").unwrap()), pack::pack(&block)).unwrap();
 }

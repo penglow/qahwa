@@ -4,7 +4,7 @@ use crate::lex::{self, PAD, Stop, Toks, at};
 use crate::literal::{self, Values};
 use crate::names::Names;
 use crate::parse;
-use crate::stored;
+use crate::stored::{self, Data};
 use crate::tree::Tree;
 use alloc::vec::Vec;
 
@@ -31,6 +31,7 @@ pub struct Diagnostic {
 
 pub struct Program<'a> {
     pub files: &'a [File<'a>],
+    pub data: Data,
     spans: Vec<Span>,
     pub src: Vec<u8>,
     pub toks: Toks,
@@ -83,14 +84,15 @@ impl Lines<'_, '_> {
 const MAX_SOURCE: usize = 1 << 23;
 
 impl<'a> Program<'a> {
-    /// `stored` is the library if that is not among the files, or nothing.
-    pub fn read(files: &'a [File<'a>], stored: &[u8]) -> Program<'a> {
+    /// `data` is the library if that is not among the files, or nothing.
+    pub fn read(files: &'a [File<'a>], data: Data) -> Program<'a> {
         let mut size = 0;
         for f in files {
             size += f.text.len() + PAD
         }
         let mut p = Program {
             files,
+            data,
             spans: Vec::new(),
             src: Vec::with_capacity(size),
             toks: Toks::default(),
@@ -100,7 +102,7 @@ impl<'a> Program<'a> {
             units: Vec::new(),
             errors: Vec::new(),
         };
-        stored::names(stored, &mut p.names);
+        stored::names(data.all, &mut p.names);
         for f in files {
             p.file(f, size > MAX_SOURCE);
         }

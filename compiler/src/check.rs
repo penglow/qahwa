@@ -543,9 +543,10 @@ pub fn plain(t: Ty) -> bool {
 impl<'p, 'a> Checker<'p, 'a> {
     /// Checks the whole program. The library is stored, or for the build of the compiler itself it is the files from
     /// `library` on. Its methods wait for `method`.
-    pub fn new(p: &'p mut Program<'a>, library: usize, stored: &'static [u8]) -> Self {
+    pub fn new(p: &'p mut Program<'a>, library: usize) -> Self {
         let words = Words::new(p);
         let (nodes, names, files) = (p.tree.len(), p.names.len(), p.units.len());
+        let stored = p.data.all;
         let mut c = Checker {
             p,
             ty: alloc::vec![ERR; nodes],

@@ -3,6 +3,7 @@ use crate::check::*;
 use crate::fold::*;
 use crate::generic::{ANY, EXTENDS};
 use crate::literal::Value;
+use crate::stored::Data;
 use crate::tree::*;
 use crate::{File, Program};
 use std::string::{String, ToString};
@@ -10,11 +11,11 @@ use std::{format, vec::Vec};
 
 /// The same as `tools/fuzz/Types.java`: a line `line type` for every `var`, a line `line:column key` for every error,
 /// and what is not supported yet.
-pub fn types(files: &[File], stored: &'static [u8]) -> String {
+pub fn types(files: &[File], data: Data) -> String {
     let mut out = String::new();
-    let mut p = Program::read(files, stored);
+    let mut p = Program::read(files, data);
     if p.errors.is_empty() {
-        let c = Checker::new(&mut p, files.len(), stored);
+        let c = Checker::new(&mut p, files.len());
         for n in 0..c.p.tree.len() {
             if c.kind(n) != LocalVar {
                 continue;
@@ -41,9 +42,9 @@ pub fn types(files: &[File], stored: &'static [u8]) -> String {
 
 /// Every public or protected member of the library's public classes, for `tools/Api.java`, which writes the same for
 /// the JDK. Type parameters are `C0`, `C1` of the class and `M0`, `M1` of a method.
-pub fn api(stored: &'static [u8]) -> String {
-    let mut p = Program::read(&[], stored);
-    let mut c = Checker::new(&mut p, 0, stored);
+pub fn api(data: Data) -> String {
+    let mut p = Program::read(&[], data);
+    let mut c = Checker::new(&mut p, 0);
     let mut out = String::new();
     for class in 0..c.classes.len() {
         c.read(class as u32);

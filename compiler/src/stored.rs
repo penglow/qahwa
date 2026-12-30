@@ -16,6 +16,60 @@ use alloc::vec::Vec;
 /// In the place of a node: the rest is where its code is stored.
 pub const STORED: usize = 1 << 31;
 
+/// The unpacked library block: the library, then what is stored behind it.
+#[derive(Clone, Copy, Default)]
+pub struct Data {
+    /// The library itself, from its first byte, as `Reader` reads it.
+    pub all: &'static [u8],
+    /// Names of the JDK that it has and we do not.
+    pub jdk: &'static [u8],
+    /// The characters outside ASCII that names may have.
+    pub identifiers: &'static [u8],
+    /// The keys of errors, one per line.
+    pub keys: &'static [u8],
+}
+/// The bytes before `all` in the unpacked block hold the starts of the three parts behind it.
+pub const HEAD: usize = 12;
+fn number_at(block: &[u8], at: usize) -> usize {
+    match block.get(at..).and_then(|b| b.first_chunk::<4>()) {
+        Some(b) => u32::from_le_bytes(*b) as usize,
+        None => 0,
+    }
+}
+fn part(block: &'static [u8], from: usize, to: usize) -> &'static [u8] {
+    if from <= to { block.get(from..to).unwrap_or(&[]) } else { &[] }
+}
+/// Separates the unpacked block into the library and the parts behind it.
+pub fn open(block: &'static [u8]) -> Data {
+    if block.len() < HEAD {
+        return Data::default();
+    }
+    let (jdk, identifiers, keys) = (number_at(block, 0), number_at(block, 4), number_at(block, 8));
+    Data {
+        all: part(block, HEAD, jdk),
+        jdk: part(block, jdk, identifiers),
+        identifiers: part(block, identifiers, keys),
+        keys: part(block, keys, block.len()),
+    }
+}
+/// Puts the library and the parts behind it together, with their starts before them. The build script calls this.
+#[cfg(not(target_arch = "wasm32"))]
+#[allow(dead_code)]
+pub fn join(library: &[u8], jdk: &[u8], identifiers: &[u8], keys: &[u8]) -> Vec<u8> {
+    let jdk_at = HEAD + library.len();
+    let identifiers_at = jdk_at + jdk.len();
+    let keys_at = identifiers_at + identifiers.len();
+    let mut out = Vec::with_capacity(keys_at + keys.len());
+    for n in [jdk_at, identifiers_at, keys_at] {
+        out.extend_from_slice(&(n as u32).to_le_bytes())
+    }
+    out.extend_from_slice(library);
+    out.extend_from_slice(jdk);
+    out.extend_from_slice(identifiers);
+    out.extend_from_slice(keys);
+    out
+}
+
 macro_rules! ops {
     ($($n:ident $size:expr;)*) => { ops!(@ 0; $($n $size;)*); };
     (@ $i:expr; $h:ident $s:expr; $($t:tt)*) => { #[allow(dead_code)] pub const $h: u8 = $i; ops!(@ $i + $s; $($t)*); };

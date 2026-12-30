@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 pub const LONGEST: usize = 11;
 /// The codes that stand for bytes and for the lengths of copies, and those for how far back a copy starts.
 pub const CODES: usize = 256 + 18;
-pub const PLACES: usize = 1 + 36;
+pub const PLACES: usize = 1 + 40;
 /// The shortest copy.
 pub const LEAST: usize = 2;
 
