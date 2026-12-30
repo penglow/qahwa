@@ -1687,6 +1687,23 @@ impl Checker<'_, '_> {
             self.env = env
         }
     }
+    /// A named local class can be diagnosed before an unchecked superclass with no permitted subclasses.
+    pub fn local_sealed(&mut self, class: u32, sup: u32) {
+        if sup != NONE {
+            let p = &self.classes[sup as usize];
+            let x = &self.classes[class as usize];
+            let tok = x.tok;
+            if p.sort & IS_SEALED != 0
+                && !p.checked
+                && p.permits.is_empty()
+                && self.below_code(class, false)
+                && self.kind(x.node) == Class
+                && self.part_of(p.node, Permits).is_none()
+            {
+                self.error(E::LocalExtendSealed, tok - 1);
+            }
+        }
+    }
     /// Checks a sealed class and its `permits`, and a class against its sealed supertypes.
     pub fn sealed(&mut self, class: u32) {
         let x = &self.classes[class as usize];
@@ -1703,13 +1720,7 @@ impl Checker<'_, '_> {
         }
         let x = &self.classes[class as usize];
         let (tok, sort, flags, sup, n) = (x.tok, x.sort, x.flags, x.sup, x.interfaces.len());
-        // A member of a local class counts as local too.
-        let (mut local, mut o) = (false, class);
-        while o != NONE {
-            let x = &self.classes[o as usize];
-            local |= x.place.code != 0;
-            o = x.outer
-        }
+        let local = self.below_code(class, false);
         let mut sealed_parent = false;
         for i in 0..n + 1 {
             let p = if i == 0 { sup } else { self.classes[class as usize].interfaces[i - 1] };

@@ -119,3 +119,12 @@
 !class T { sealed interface Expr<X> permits Wrap {} record Wrap<X extends Number>(X num) implements Expr<X> {} <U> boolean f(Expr<U> e) { return e instanceof Wrap(var n); } }  =>  1:158: pattern.type.cannot.infer
 !class T { sealed interface Expr<X, Y> permits Wrap {} record Wrap<X extends Number, Y extends CharSequence>(X a, Y b) implements Expr<X, Y> {} <U, V extends CharSequence> int f(Expr<U, V> e) { return switch (e) { case Wrap(var a, var b) -> 1; }; } }  =>  1:219: pattern.type.cannot.infer
 !class T { sealed interface Expr<X, Y> permits Wrap {} record Wrap<X extends Number, Y extends CharSequence>(X a, Y b) implements Expr<X, Y> {} <U extends Integer, V extends String> int f(Expr<U, V> e) { return switch (e) { case Wrap(var a, var b) -> 1; }; } }  =>  ok
+!class O { void m() { final class Sub extends S {} } } sealed class S {}  =>  1:28: local.classes.cant.extend.sealed
+!class O { void m() { class Sub extends S {} } } sealed class S {}  =>  1:22: local.classes.cant.extend.sealed
+!class O { void m() { final class Sub extends S {} } } sealed class S permits O {}  =>  1:78: invalid.permits.clause
+!class O { void m() { final class Sub extends S {} } } sealed class S permits Sub {}  =>  1:78: cant.resolve
+!class O { static class Sub extends S {} } sealed class S {}  =>  1:18: non.sealed.sealed.or.final.expected
+!class O { void m() { final class Sub extends S {} } } sealed interface S {}  =>  1:46: no.intf.expected.here
+!class O { void m() { class Sub implements S {} } } sealed interface S {}  =>  1:22: local.classes.cant.extend.sealed
+!class O { void m() { class L { final class Sub extends S {} } } } sealed class S {}  =>  1:38: local.classes.cant.extend.sealed
+!sealed class S {} class O { void m() { final class Sub extends S {} } }  =>  1:8: sealed.class.must.have.subclasses

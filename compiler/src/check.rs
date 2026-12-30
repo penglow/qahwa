@@ -1125,6 +1125,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         let around = [x.sup, x.outer];
         self.waited(class);
+        self.local_sealed(class, around[0]);
         for c in around {
             if c != NONE && !self.classes[c as usize].checked {
                 self.class(c)
