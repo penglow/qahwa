@@ -1,0 +1,1 @@
+5:9: compiler.err.call.to.super.not.allowed.in.enum.ctor
