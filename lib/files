@@ -279,3 +279,7 @@ java/lang/Void.java
 java/util/EnumMap.java
 java/util/EnumSet.java
 java/util/RegularEnumSet.java
+java/math/RoundingMode.java
+java/math/MathContext.java
+java/math/BigInteger.java
+java/math/BigDecimal.java

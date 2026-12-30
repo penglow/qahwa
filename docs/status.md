@@ -136,7 +136,7 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 
 The [plan](milestone-7.md) is written. The measurements are in [F17](research/f17-cold-code.md).
 
-**Paused on 2026-12-30 by Abdullah,** because the usage limits of the agents are used up. Steps 2 and 8 to 12 are half done, each on its branch in its own worktree, partly not committed; look at `git worktree list` and at `git status` there before anything else. `main` builds.
+Work resumed on 2026-12-30. Steps 2, 7, 8 and 10 to 12 are in progress.
 
 | Step | State |
 |---|---|
@@ -148,7 +148,7 @@ The [plan](milestone-7.md) is written. The measurements are in [F17](research/f1
 | 6 Interpreter | waits for 5. A stack machine with one `match`, as F18 recommends |
 | 7 Dense form | studied: [F18](research/f18-dense-form.md). 291 KB of cold code become 119 KB, 6 KB less than planned, but the decoder of the trial has 6 KB instead of 1.5, and decoding and running take 1.1 ms instead of 0.8 if 40,000 instructions have to be decoded. To be built after 6 |
 | 8 Unpacking the library where needed | in work, branch `feature/lazy-library` |
-| 9 Less work | in work, branch `feature/less-work` |
+| 9 Less work | done. Later compilations take 1.97 ms, inside the 2.3 ms budget. The first takes 11.22 ms. The compiler shrank from 599,658 to 599,442 bytes. All 1,605 test programs gave the same output as before. |
 | 10 `BigInteger`, `BigDecimal` | in work, branch `feature/big-numbers` |
 | 11 `java.util.regex` | in work, branch `feature/regex`. The tables for scripts, blocks and other properties take 18 KB in a first form, more than the 14 KB for all of regex; they are being made smaller |
 | 12 `java.time` without zones | in work, branch `feature/time-base`: the interfaces first, then the classes. The formatter follows when the interfaces are there |
