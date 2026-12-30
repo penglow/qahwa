@@ -879,11 +879,17 @@ impl<'p, 'a> Checker<'p, 'a> {
     pub fn args_of(&self, n: usize) -> usize {
         if self.kind(n - 1) == Body { self.p.tree.before(n - 1) } else { n - 1 }
     }
-    /// Where javac points for the constructor call of an enum constant: its `(` when it has arguments, else its name.
+    /// Where javac points for the constructor call of an enum constant.
     pub fn constant_init_tok(&self, n: usize) -> usize {
         let args = self.args_of(n);
-        if self.kind(self.p.tree.before(args)) == TyOwn && self.p.tree.size(args) > 1 {
-            self.tok(args)
+        if self.kind(self.p.tree.before(args)) != TyOwn {
+            return self.tok(n);
+        }
+        let at = self.tok(args);
+        if self.kind(n - 1) == Body {
+            if self.p.toks.kind(at) == LPAREN { at } else { self.tok(n - 1) }
+        } else if self.p.tree.size(args) > 1 {
+            at
         } else {
             self.tok(n)
         }
