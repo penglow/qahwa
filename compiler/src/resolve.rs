@@ -576,7 +576,7 @@ impl Checker<'_, '_> {
         match self.this_of(c, tok - 1, n) {
             ERR => Place::Wrong,
             _ => {
-                let at = self.sites.partition_point(|s| s.0 < n - 1);
+                let at = self.site_index(n - 1);
                 self.sites.insert(at, (n - 1, c));
                 Place::Super(self.classes[c as usize].sup)
             }
@@ -736,7 +736,7 @@ impl Checker<'_, '_> {
     /// apart from these the fields are constants.
     fn may_be_field(&self, name: u32) -> bool {
         let name = self.p.names.get(name);
-        !name[0].is_ascii_lowercase() || [&b"in"[..], b"out", b"err", b"modCount"].contains(&name)
+        !name[0].is_ascii_lowercase() || matches!(name, b"in" | b"out" | b"err" | b"modCount")
     }
     /// The type of the object that a member is taken from.
     pub fn site_type(&mut self, place: Place) -> Ty {
@@ -830,8 +830,12 @@ impl Checker<'_, '_> {
                 held.push(Held { arg: a, nothing: false, errors })
             }
         }
-        self.renumber(&made.concat());
-        self.postponed = core::mem::take(&mut made[1]);
+        let [mut all, late] = made;
+        for i in 0..late.len() {
+            all.push(late[i]);
+        }
+        self.renumber(&all);
+        self.postponed = late;
         let nodes = self.kids[from..to].to_vec();
         self.done(from);
         self.g.start = start;
@@ -982,7 +986,12 @@ impl Checker<'_, '_> {
     /// Reports the errors inside the arguments of a call.
     pub fn report(&mut self, mut held: Vec<Held>, order: Order) {
         if let Order::Back = order {
-            held.reverse()
+            let (mut lo, mut hi) = (0, held.len());
+            while lo + 1 < hi {
+                hi -= 1;
+                held.swap(lo, hi);
+                lo += 1;
+            }
         }
         // An error is only reported once, so the second round leaves out those of the first.
         for all in [!matches!(order, Order::VoidsFirst | Order::NoFit), true] {
