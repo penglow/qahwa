@@ -224,33 +224,21 @@ fn blank(l: &[u8], end: bool) -> (usize, usize) {
         let a = l[i];
         let (c, len) = if a < 0x80 {
             (a as u32, 1)
-        } else if a < 0xe0 {
-            if a < 0xc2 || i + 1 >= l.len() || l[i + 1] & 0xc0 != 0x80 {
-                return (0, 0);
-            }
-            (((a & 0x1f) as u32) << 6 | (l[i + 1] & 0x3f) as u32, 2)
-        } else if a < 0xf0 {
-            if i + 2 >= l.len() {
-                return (0, 0);
-            }
-            let (b, d) = (l[i + 1], l[i + 2]);
-            let c = ((a & 0x0f) as u32) << 12 | ((b & 0x3f) as u32) << 6 | (d & 0x3f) as u32;
-            if b & 0xc0 != 0x80 || d & 0xc0 != 0x80 || c < 0x800 || c >= 0xd800 && c < 0xe000 {
-                return (0, 0);
-            }
-            (c, 3)
-        } else if a < 0xf5 {
-            if i + 3 >= l.len() {
-                return (0, 0);
-            }
-            let (b, d, e) = (l[i + 1], l[i + 2], l[i + 3]);
-            let c = ((a & 0x07) as u32) << 18 | ((b & 0x3f) as u32) << 12 | ((d & 0x3f) as u32) << 6 | (e & 0x3f) as u32;
-            if b & 0xc0 != 0x80 || d & 0xc0 != 0x80 || e & 0xc0 != 0x80 || c < 0x10000 || c > 0x10ffff {
-                return (0, 0);
-            }
-            (c, 4)
         } else {
-            return (0, 0);
+            if !(0xc2..0xf5).contains(&a) {
+                return (0, 0);
+            }
+            let (c, len) = utf8(l, i);
+            let Some(tail) = l.get(i + 1..i + len) else { return (0, 0) };
+            if c < [0x80, 0x800, 0x10000][len - 2] || matches!(c, 0xd800..=0xdfff | 0x110000..) {
+                return (0, 0);
+            }
+            for &b in tail {
+                if b & 0xc0 != 0x80 {
+                    return (0, 0);
+                }
+            }
+            (c, len)
         };
         let blank = matches!(c, 0x09..=0x0d | 0x1c..=0x20 | 0x1680 | 0x2000..=0x2006 | 0x2008..=0x200a | 0x2028 | 0x2029 | 0x205f | 0x3000);
         if !stopped {
