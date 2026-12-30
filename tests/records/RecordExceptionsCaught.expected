@@ -1,0 +1,32 @@
+javac: ok
+exit: 0
+stdout: 1421 bytes
+equals: java.lang.IllegalStateException: eq a
+  RecordExceptionsCaught$Boom.equals(RecordExceptionsCaught.java:6)
+  RecordExceptionsCaught$FailedEquals.equals(RecordExceptionsCaught.java:10)
+  RecordExceptionsCaught.main(RecordExceptionsCaught.java:58)
+hash: java.lang.IllegalStateException: hc h
+  RecordExceptionsCaught$Boom.hashCode(RecordExceptionsCaught.java:7)
+  RecordExceptionsCaught$FailedHash.hashCode(RecordExceptionsCaught.java:11)
+  RecordExceptionsCaught.main(RecordExceptionsCaught.java:60)
+text: java.lang.IllegalStateException: ts t
+  RecordExceptionsCaught$Boom.toString(RecordExceptionsCaught.java:8)
+  RecordExceptionsCaught$FailedText.toString(RecordExceptionsCaught.java:12)
+  qahwa.oracle.Oracle$RoutedPrintStream.println(Oracle.java:541)
+  RecordExceptionsCaught.main(RecordExceptionsCaught.java:61)
+self equals skips components: true
+compact compact -1
+canon canon -2
+delegate: java.lang.IllegalArgumentException: delegate -3
+  RecordExceptionsCaught$DelegatingFail.<init>(RecordExceptionsCaught.java:28)
+  RecordExceptionsCaught$DelegatingFail.<init>(RecordExceptionsCaught.java:26)
+  RecordExceptionsCaught.main(RecordExceptionsCaught.java:66)
+good xy calls=a b 
+pattern first: java.lang.IllegalStateException: accessor a calls=a 
+match cause: java.lang.IllegalStateException: accessor a type=IllegalStateException
+pattern second calls=a b 
+false
+short circuit calls=a b 
+no
+unreached calls=a 
+stderr: 0 bytes

@@ -1,0 +1,20 @@
+javac: ok
+exit: 0
+stdout: 272 bytes
+T R[value=value] 3 3
+Inner[x=5] value
+CycA[b=null] CycB[a=CycA[b=null]]
+true
+Node[name=first, next=null] first
+Names[record=1, var=2, yield=3, when=4, permits=5, module=6] 2 14
+60
+Empty[] 2
+base 8
+Record
+11 11 DefaultBeaten[x=11]
+25 1
+true true
+Local[a=1] true
+true
+false
+stderr: 0 bytes

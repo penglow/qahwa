@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 404 bytes
+compact 2/4 => Rational[num=1, denom=2]
+compact -3/9 => Rational[num=-1, denom=3]
+compact 1/0 caught zero denominator
+after x see 3,0 after y see 3,4 => Canon[x=3, y=4]
+inner 6 outer done => Delegating[x=6, y=1]
+varargs 3 => length 2
+varargs 0 => length 2
+caught bad 2
+caught canon 3
+field=null text=AccessorsInCompact[name=null] => AccessorsInCompact[name=hi]
+true Rational[num=3, denom=4] 97
+true true
+stderr: 0 bytes

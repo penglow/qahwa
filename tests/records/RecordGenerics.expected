@@ -1,0 +1,29 @@
+javac: ok
+exit: 0
+stdout: 331 bytes
+Box[value=text] Box[value=42] Box[value=text] Box[value=Empty[]]
+4 43
+true
+true
+false
+true
+false
+Pair[first=a, second=1] Pair[first=a, second=1] Pair[first=1, second=a]
+true false
+3008 3008 128
+Bounded[value=10] bigger true
+false
+true 10
+true true
+Box[value=Box[value=inside]] INSIDE
+text 2 2
+true
+true
+2 b
+5
+7
+made 42
+b 9
+text
+42
+stderr: 0 bytes

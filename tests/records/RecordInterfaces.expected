@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 187 bytes
+Ada hello Ada Person[name=Ada] true true
+4 8 Bag[size=4] true true
+3 6 mine
+true true
+7
+mine mine
+4 Label[label=long]
+8 Safe[value=8]
+6 low Explicit[5]
+-1 1 0
+6 true true
+hello anonymous
+stderr: 0 bytes

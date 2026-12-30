@@ -1,0 +1,23 @@
+javac: ok
+exit: 0
+stdout: 277 bytes
+Shifted[x=5] 15 5 true
+Named[name=ada] ADA unknown
+2 3
+4 12 14
+12 7
+Partial[a=2, b=3] -2 3
+Half[a=2, b=3] 2 5
+Pair[a=1, b=2] Pair(1,2)
+Pair(1,2)
+caught negative
+4
+16 calls=2
+pattern sees accessor 15
+var sees accessor 15
+matched 15
+named pattern ADA
+box length 4
+true true
+true
+stderr: 0 bytes

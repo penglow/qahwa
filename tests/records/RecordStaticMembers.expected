@@ -1,0 +1,19 @@
+javac: ok
+exit: 0
+stdout: 499 bytes
+start [outer-init ]
+after make [outer-init counter-init ctor(0) ctor(1) ]
+Counter[id=1] next=2 created=2
+Counter[id=2] total=3
+Counter[id=0] created=3
+before lazy [outer-init counter-init ctor(0) ctor(1) ctor(2) ]
+lazy=42
+after lazy [outer-init counter-init ctor(0) ctor(1) ctor(2) lazy-compute ]
+again lazy=42
+Config[name=default, level=1] Config[name=custom, level=1] changes=2
+true
+false
+Holder[x=6] squared=36 static=49
+end [outer-init counter-init ctor(0) ctor(1) ctor(2) lazy-compute ]
+3 2 42
+stderr: 0 bytes

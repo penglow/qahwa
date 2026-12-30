@@ -1,0 +1,28 @@
+javac: ok
+exit: 0
+stdout: 646 bytes
+Empty[]
+Top[x=1, s=hi]
+Top[x=1, s=null]
+Inner[x=5]
+Deeper[s=deep]
+Outer[x=7]
+Nested[s=nested]
+Box[value=x]
+Box[value=Top[x=2, s=t]]
+Box[value=null]
+Values[f=1.5, d=-0.0, c=x, z=false, b=-3, s=4, l=5]
+Values[f=NaN, d=Infinity, c=a, z=true, b=0, s=0, l=0]
+Values[f=1.0E20, d=1.0, c=q, z=true, b=127, s=-32768, l=-9223372036854775808]
+Values[f=0.0, d=4.9E-324, c=z, z=false, b=-128, s=32767, l=9223372036854775807]
+UsesField[x=7]
+99
+Arr[a=[I@, b=[[Ljava.lang.String;@, c=[Ljava.lang.Object;@, d=[[I@]
+false
+Local[x=9, s=local]
+LocalInMethod[s=method]
+12
+16
+Box[value=Arr[a=[I@, b=null, c=null, d=null]]
+Box[value=Arr[a=[I@, b=null, c=null, d=null]]
+stderr: 0 bytes

@@ -1,0 +1,19 @@
+javac: ok
+exit: 0
+stdout: 337 bytes
+Member[x=1] Inner[s=inner] Deepest[d=2] OuterRecord[x=10] NestedRecord[y=5] Small[x=7]
+Member Inner
+RecordNesting$Member
+RecordNesting$InClass$Inner
+15 20
+anon sees 10
+head -> tail -> null
+Left[n=1, r=Right[n=2, l=Left[n=1, r=null]]]
+true
+Local[a=3, b=local] 3:local
+InBlock[z=4]
+InMethod[s=method]
+true
+Node[name=b, next=null] 3038
+100
+stderr: 0 bytes

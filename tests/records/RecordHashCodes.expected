@@ -1,0 +1,47 @@
+javac: ok
+exit: 0
+stdout: 1104 bytes
+empty 0
+one 0 5 -1
+two 33 0 -30
+five 986115 0
+fold 986115 5
+prims -694575061 expected -694575061 same true
+prims 1289264969 expected 1289264969 same true
+prims -79472941 expected -79472941 same true
+float 0.0 hash 944028012 ok true
+float -0.0 hash -1203455636 ok true
+float NaN hash -1333479060 ok true
+float NaN hash -1333479060 ok true
+float 1.4E-45 hash 944028043 ok true
+float 3.4028235E38 hash -1463502515 ok true
+double 0.0 hash -1461405332 ok true
+double -0.0 hash 686078316 ok true
+double NaN hash 685554028 ok true
+double NaN hash 685554028 ok true
+double 4.9E-324 hash -1461405331 ok true
+double 1.7976931348623157E308 hash 687126892 ok true
+refs 1989890964 expected 1989890964 same true
+refs equal true
+refs3 0 expected 0 same true
+str true 0
+str true 0
+str true -1517939649
+str true -1637901714
+str true 1583173431
+box null true 0
+box 0 true 0
+box 1 true 923521
+box -1 true -923521
+box 2147483647 true 2146560127
+box 1000 true 923521000
+obj true 0
+obj true -1417932877
+obj true 268119
+obj true 487063552
+obj true 0
+obj true 119164
+array same refs true
+array formula true
+array formula 2 true
+stderr: 0 bytes

@@ -1,0 +1,29 @@
+javac: ok
+exit: 0
+stdout: 577 bytes
+same components: true [eq(b,b2) eq(a,a2) ]
+second differs: false [eq(b,b) ]
+first differs: false [eq(b,b) eq(a,a) ]
+int differs: false []
+self: true []
+null: false []
+other class: false []
+loud equals null: true [eq(a,null) ]
+null against loud: false []
+float NaN true
+float zero false
+double NaN true
+double zero false
+box float NaN true
+box float zero false
+box double zero false
+null box true
+null vs value false
+string vs int false
+same class other type argument true
+integer vs long false
+array same ref true
+array other ref false
+array both null true
+array vs null false
+stderr: 0 bytes

@@ -1,0 +1,32 @@
+javac: ok
+exit: 0
+stdout: 357 bytes
+Point[x=3, y=4]
+3,4
+true
+false
+false
+false
+true
+97
+Empty[]
+true
+0
+Box[value=text] Box[value=7]
+text 8
+true
+false
+none 0
+three 3 3
+three 3
+WithMembers[a=5, b=five] doubled=10
+WithMembers[a=6, b=six] doubled=12
+W2
+Point[x=3, y=4] -> 97
+Point[x=3, y=4] -> 97
+Point[x=4, y=3] -> 127
+Point Point[x=3, y=4]
+Empty Empty[]
+Box Box[value=text]
+Point Point[x=0, y=0]
+stderr: 0 bytes
