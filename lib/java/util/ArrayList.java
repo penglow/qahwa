@@ -78,7 +78,10 @@ public class ArrayList<E> extends AbstractList<E> implements List<E>, RandomAcce
         size = n;
     }
     public Object clone() {
-        return new ArrayList<E>(this);
+        ArrayList<E> c = (ArrayList<E>) Mem.copyObject(this);
+        c.elementData = size == 0 ? NONE : Copy.part(elementData, 0, size, size);
+        c.modCount = 0;
+        return c;
     }
     public boolean contains(Object o) {
         return indexOf(o) >= 0; //@276

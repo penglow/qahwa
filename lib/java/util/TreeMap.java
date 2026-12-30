@@ -445,12 +445,14 @@ public class TreeMap<K, V> extends AbstractMap<K, V> implements NavigableMap<K, 
         root = null;
     }
     public Object clone() {
-        TreeMap<K, V> copy = new TreeMap<K, V>(comparator);
-        int n = size;
-        if (n > 0) {
-            copy.root = copy.buildFrom(entrySet().iterator(), n, null);
-            copy.size = n;
-        }
+        TreeMap<K, V> copy = (TreeMap<K, V>) Mem.copyObject(this);
+        copy.root = null;
+        copy.modCount = 0;
+        copy.navigableKeySet = copy.descendingKeySet = null;
+        copy.values = null;
+        copy.entrySet = null;
+        copy.descendingMap = null;
+        if (size > 0) copy.root = copy.buildFrom(entrySet().iterator(), size, null);
         return copy;
     }
 

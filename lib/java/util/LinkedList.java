@@ -132,8 +132,11 @@ public class LinkedList<E> extends AbstractSequentialList<E> implements List<E>,
         modCount++;
     }
     public Object clone() {
-        if (Mem.number(this) != Mem.number(new LinkedList<Object>())) Fail.later("clone() of a class below LinkedList");
-        return new LinkedList<E>(this);
+        LinkedList<E> c = (LinkedList<E>) Mem.copyObject(this);
+        c.first = c.last = null;
+        c.size = c.modCount = 0;
+        for (Node<E> x = first; x != null; x = x.next) c.add(x.item);
+        return c;
     }
     public boolean contains(Object o) {
         return indexOf(o) >= 0; //@329

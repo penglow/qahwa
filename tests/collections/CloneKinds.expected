@@ -1,0 +1,32 @@
+javac: ok
+exit: 0
+stdout: 1523 bytes
+CloneKinds$L CloneKinds$L truefalse [x, y] [x, y, z]
+5 true[x, y, z]
+CloneKinds$K CloneKinds$K truefalse [0, a, b] [0, a]
+2 5
+CloneKinds$M CloneKinds$M truefalse {k0=0, k1=1, k2=2, k3=3, k4=4, k5=5, k11=11, k6=6, k10=10, k7=7, k13=13, k8=8, k12=12, k9=9, k15=15, k14=14, k17=17, k16=16, k19=19, k18=18} {k0=0, k1=1, k2=2, k4=4, k5=5, k11=11, k6=6, k10=10, k7=7, k13=13, k8=8, k12=12, k9=9, k15=15, k14=14, k17=17, k16=16, k19=19, k18=18}
+20 20 20191919
+CloneKinds$N CloneKinds$N truefalse {2=2, 3=3} {3=3, 4=4, 5=5}
+[3, 4, 5] {5=5, 4=4, 3=3}
+java.util.LinkedHashMap java.util.LinkedHashMap truefalse {b=2, a=1} {b=2, c=3, a=1}
+CloneKinds$S CloneKinds$S truefalse [4] [4, 5]
+q
+CloneKinds$R CloneKinds$R truefalse [9, 4] [1, 4]
+CloneKinds$T CloneKinds$T truefalse {c=3, a=1} {c=3, b=2, a=1}
+7 [c, b, a]{a=1, b=2, c=3}[3, 2, 1][c, b, a][c, a]
+CloneKinds$U CloneKinds$U truefalse [1, 3] [1, 2, 3]
+java.util.TreeSet java.util.TreeSet truetrue [1, 2] [1, 2]
+CloneKinds$V CloneKinds$V truefalse [3] [3, 2]
+2 10
+CloneKinds$W CloneKinds$W truefalse [3] [3, 2]
+2 10
+[8, 7, 6, 5, 4, 3, 2, 1] [8, 7, 6, 5, 4, 3, 2, 1, 2]11
+CloneKinds$X CloneKinds$X truefalse {B=b} {A=null, B=b}
+[A, B] [B]12
+CloneKinds$Both CloneKinds$Both truefalse [one] [one, in clone]
+java.util.ArrayList java.util.ArrayList truefalse [] [1]
+anon02 CloneKinds$1
+2
+100 [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39, 41, 43, 45, 47, 49, 51, 53, 55, 57, 59, 61, 63, 65, 67, 69, 71, 73, 75, 77, 79, 81, 83, 85, 87, 89, 91, 93, 95, 97, 99]
+stderr: 0 bytes

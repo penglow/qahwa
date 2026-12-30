@@ -114,6 +114,13 @@ public class LinkedHashMap<K, V> extends HashMap<K, V> implements SequencedMap<K
         super.clear();
         first = last = null;
     }
+    void forget() {
+        super.forget();
+        first = last = null;
+        keyView = null;
+        valueView = null;
+        entryView = null;
+    }
     public void forEach(BiConsumer<? super K, ? super V> action) {
         forEach(false, action);
     }

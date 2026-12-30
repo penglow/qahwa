@@ -245,11 +245,9 @@ public class Vector<E> extends AbstractList<E> implements List<E>, RandomAccess,
         return a;
     }
     public Object clone() {
-        Vector<E> v = Mem.number(this) == Mem.number(new Stack<Object>()) ? new Stack<E>() : new Vector<E>(0);
-        if (Mem.number(this) != Mem.number(v)) Fail.later("clone() of a class below Vector");
+        Vector<E> v = (Vector<E>) Mem.copyObject(this);
         v.elementData = Copy.part(elementData, 0, elementCount, elementCount);
-        v.elementCount = elementCount;
-        v.capacityIncrement = capacityIncrement;
+        v.modCount = 0;
         return v;
     }
     Source source() {

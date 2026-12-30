@@ -48,13 +48,7 @@ public class HashSet<E> extends AbstractSet<E> implements Set<E>, Cloneable, jav
         map.clear();
     }
     public Object clone() {
-        HashSet<E> s;
-        if (Mem.number(this) == Mem.number(new LinkedHashSet<Object>())) s = new LinkedHashSet<E>();
-        else if (Mem.number(this) == Mem.number(new HashSet<Object>())) s = new HashSet<E>();
-        else {
-            Fail.later("clone() of a class below HashSet");
-            return null;
-        }
+        HashSet<E> s = (HashSet<E>) Mem.copyObject(this);
         s.map = (HashMap<E, Object>) map.clone();
         return s;
     }

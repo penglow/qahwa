@@ -114,11 +114,8 @@ public class TreeSet<E> extends AbstractSet<E> implements NavigableSet<E>, Clone
         return new TreeSet<E>(m.descendingMap());
     }
     public Object clone() {
-        if (m instanceof TreeMap) {
-            TreeSet<E> copy = new TreeSet<E>();
-            copy.m = (NavigableMap<E, Object>) ((TreeMap<E, Object>) m).clone();
-            return copy;
-        }
-        return new TreeSet<E>((SortedSet<E>) this);
+        TreeSet<E> copy = (TreeSet<E>) Mem.copyObject(this);
+        copy.m = m instanceof TreeMap ? (NavigableMap<E, Object>) ((TreeMap<E, Object>) m).clone() : new TreeMap<E, Object>(m);
+        return copy;
     }
 }

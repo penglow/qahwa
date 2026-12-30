@@ -105,9 +105,10 @@ public class EnumMap<K extends Enum<K>, V> extends AbstractMap<K, V> implements 
         return super.hashCode();
     }
     public EnumMap<K, V> clone() {
-        EnumMap<K, V> c = new EnumMap<K, V>(keyType);
+        EnumMap<K, V> c = (EnumMap<K, V>) Mem.copyObject(this);
         c.vals = vals.clone();
-        c.size = size;
+        c.keys = null;
+        c.values = null;
         return c;
     }
 

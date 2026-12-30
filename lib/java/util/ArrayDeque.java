@@ -241,13 +241,8 @@ public class ArrayDeque<E> extends AbstractCollection<E> implements Deque<E>, Cl
         size = 0;
     }
     public ArrayDeque<E> clone() {
-        if (Mem.number(this) != Mem.number(new ArrayDeque<Object>(0))) Fail.later("clone() of a class below ArrayDeque");
-        ArrayDeque<E> d = new ArrayDeque<E>(0);
-        Object[] a = new Object[ring.length];
-        Mem.copy(a, 0, ring, 0, ring.length);
-        d.ring = a;
-        d.head = head;
-        d.size = size;
+        ArrayDeque<E> d = (ArrayDeque<E>) Mem.copyObject(this);
+        d.ring = ring.clone();
         return d;
     }
     public boolean addAll(Collection<? extends E> c) {
