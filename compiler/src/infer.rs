@@ -761,12 +761,13 @@ impl Checker<'_, '_> {
             let (w, v) = (new[i], old[i]);
             let upper = self.bound_of(v, s.m, s.on);
             let upper = self.subst(upper, &old, &to);
-            let parts = match self.types[upper as usize] {
-                Kind::Mix(c) => self.classes[c as usize].direct.clone(),
-                _ => alloc::vec![upper],
-            };
-            for i in 0..parts.len() {
-                self.bound(w, Rel::Above, parts[i]);
+            if let Kind::Mix(c) = self.types[upper as usize] {
+                let parts = self.classes[c as usize].direct.clone();
+                for p in parts.as_slice() {
+                    self.bound(w, Rel::Above, *p);
+                }
+            } else {
+                self.bound(w, Rel::Above, upper);
             }
         }
     }
