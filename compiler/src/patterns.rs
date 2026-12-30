@@ -2,7 +2,7 @@
 use crate::check::*;
 use crate::errors::Error as E;
 use crate::fold::*;
-use crate::generic::{ANY, has_u32};
+use crate::generic::{ANY, EXTENDS, has_u32};
 use crate::tok::*;
 use crate::tree::*;
 use alloc::vec::Vec;
@@ -249,6 +249,17 @@ impl Checker<'_, '_> {
                     self.match_args(own, from, t, &mut args);
                 }
                 _ => {}
+            }
+        }
+        for i in 0..n {
+            // A value for a wildcard is also within the bound of the parameter: `capture` puts both together.
+            let (a, v) = (args[i], self.classes[class as usize].params[i]);
+            let (low, bound) = (self.lowest(a), self.g.vars[v as usize].upper);
+            if low != a && !self.subtype(a, bound) {
+                let high = self.highest(a);
+                if if low == T_NULL { self.castable(high, bound) } else { self.subtype(low, bound) } {
+                    args[i] = self.wild(EXTENDS, high)
+                }
             }
         }
         let t = self.generic(class, &args);

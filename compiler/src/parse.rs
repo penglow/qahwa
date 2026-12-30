@@ -443,10 +443,7 @@ impl P<'_> {
     }
     /// In a case label: does a pattern start here, not a constant?
     fn pattern_ahead(&mut self, depth: u8) -> bool {
-        if depth == 0 {
-            return false;
-        }
-        if self.k == FINAL || self.k == AT || self.k == UNDERSCORE {
+        if depth == 0 || self.k == FINAL || self.k == AT || self.k == UNDERSCORE {
             return true;
         }
         if self.flag(PRIM) {
