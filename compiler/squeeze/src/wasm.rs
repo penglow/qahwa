@@ -611,9 +611,8 @@ fn parse_blocktype(b: &[u8], pos: &mut usize) -> BlockType {
         *pos += 1;
         return BlockType::Empty;
     }
-    if first >= 0x41 && first <= 0x7f {
-        *pos += 1;
-        return BlockType::Val(vec![first]);
+    if first == 0x63 || first == 0x64 || (first >= 0x41 && first <= 0x7f) {
+        return BlockType::Val(read_valtype(b, pos));
     }
     if first < 0x40 {
         *pos += 1;
