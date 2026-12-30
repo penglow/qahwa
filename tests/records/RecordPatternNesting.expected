@@ -1,0 +1,26 @@
+javac: ok
+exit: 0
+stdout: 112 bytes
+tree 1,2 top
+bare broken
+none
+wrapped leaf 4
+none
+pair 11
+none
+empty
+7
+8
+true
+1
+5
+6
+4
+-1
+String
+30
+5
+false
+5
+17
+stderr: 0 bytes

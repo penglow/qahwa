@@ -1,0 +1,25 @@
+javac: ok
+exit: 0
+stdout: 873 bytes
+p var = true [P.name P.x P.box P.next ]
+p underscore = true [P.name P.x P.box P.next ]
+p typed = true [P.name P.x P.box P.next ]
+p nested typed = true [P.name P.x P.box P.next P.name P.x P.box P.next ]
+p null = false []
+p wrong type = false []
+p null next = true [P.name P.x P.box P.next ]
+p null next record = false [P.name P.x P.box P.next ]
+A first fails = false [A.a A.b ]
+A second fails = false [A.a A.b A.c ]
+A all pass = true [A.a A.b A.c ]
+B all pass = true [B.a B.i B.c I.x ]
+B c fails = false [B.a B.i B.c ]
+B inner fails = false [B.a B.i B.c I.x ]
+B null inner = false [B.a B.i ]
+B empty inner = true [B.a B.i B.c I.x ]
+A short circuit = false [A.a ]
+thrower caught java.lang.IllegalStateException: first [T.a ]
+thrower mismatch caught [T.a ]
+same in && = true [P.name P.x P.box P.next P.name P.x P.box P.next ]
+evaluated twice = true [P.name P.x P.box P.next ]
+stderr: 0 bytes

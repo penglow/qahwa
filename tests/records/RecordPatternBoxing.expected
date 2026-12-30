@@ -1,0 +1,36 @@
+javac: ok
+exit: 0
+stdout: 213 bytes
+true
+true 5 300 x 70000 1099511627776 1.5 -2.5
+1099511698204
+true
+true
+70000
+x
+true
+264.5
+true
+true
+true
+264.5
+true
+true
+true
+true
+true
+false
+true
+false
+true true true
+true
+false
+true
+false
+true
+Empty
+2
+4
+false
+1
+stderr: 0 bytes

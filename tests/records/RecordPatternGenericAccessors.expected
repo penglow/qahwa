@@ -1,0 +1,19 @@
+javac: ok
+exit: 0
+stdout: 530 bytes
+Box[value=hello] hello
+box string hello calls [Box.value ]
+box var 5 calls [Box.value ]
+box integer 6 calls [Box.value ]
+num integer 7 calls [Num.value ]
+num var 7 calls [Num.value ]
+pair 101 ABC calls [Pair.first Pair.second Count.x Text.s ]
+pair var 101 ABC calls [Pair.first Pair.second Count.x Text.s ]
+Count[x=5] 105 5 true
+Text[s=mixed] MIXED 103910395 true
+false
+false
+nested 105 MIXED calls [Nested.count Nested.text Count.x Text.s ]
+condition 5 calls [Nested.count Nested.text Count.x Text.s ]
+true true [Text.s Text.s ]
+stderr: 0 bytes

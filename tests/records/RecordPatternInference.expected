@@ -1,0 +1,28 @@
+javac: ok
+exit: 0
+stdout: 123 bytes
+5
+-2
+object box hello
+no box
+wild String:hello
+wild null
+7
+3
+9
+text
+raw hello
+raw null
+5
+-1
+5
+2
+4
+5
+5
+3
+hello
+5
+rawtext
+13
+stderr: 0 bytes

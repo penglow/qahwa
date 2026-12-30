@@ -1,0 +1,20 @@
+javac: ok
+exit: 0
+stdout: 231 bytes
+then 6 -1
+else 30 -2
+and true false false
+or false true true
+or false false true
+ternary 6 -1
+neg ternary 6 -1
+while 7 -1
+loop 19
+reuse 6 12
+shadow 6 50
+shadow this 56 50
+nested 13 7
+field 50
+inner 3 abc outer 100
+reused local 100
+stderr: 0 bytes
