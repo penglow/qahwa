@@ -183,28 +183,48 @@ impl Checker<'_, '_> {
         if own {
             self.read(class)
         }
-        if own && self.kind(l) == Name {
+        if own && self.kind(l) == Name && self.p.tree.open_paren(l).is_none() {
             let name = self.word(self.tok(l));
             let mut f = self.field_of.get(name as usize).copied().unwrap_or(NONE);
             while f != NONE && (self.fields[f as usize].class != class || self.fields[f as usize].flags & CONSTANT == 0) {
                 f = self.fields[f as usize].next
             }
             if f == NONE {
-                self.error_at(E::EnumLabel, l);
+                if let crate::declare::Named::Class(c) = self.find_class(name) {
+                    self.error_at(if c == class { E::EnumLabel } else { E::Incompatible }, l);
+                } else {
+                    let of = self.known(l);
+                    if of != ERR {
+                        let e = if self.assignable(of, t) { E::EnumLabel } else { E::Incompatible };
+                        self.error_at(e, l);
+                    }
+                }
                 return false;
             }
             self.sym[l] = f | FIELD;
             self.ty[l] = self.classes[class as usize].ty;
         } else {
+            if !own
+                && self.kind(l) == Name
+                && self.lookup(l).is_none()
+                && let crate::declare::Named::Class(c) = self.find_class(self.word(self.tok(l)))
+            {
+                let ct = self.classes[c as usize].ty;
+                if t != ERR {
+                    let fits = self.assignable(ct, t);
+                    self.error_at(if fits { E::PatternExpected } else { E::Incompatible }, l);
+                }
+                return false;
+            }
             let of = self.known(l);
             if of == ERR || t == ERR {
                 return false;
             }
             let f = self.sym[l];
-            let constant = self.kind(l) == FieldGet && f < LENGTH && f & FIELD != 0 && self.fields[(f & !FIELD) as usize].flags & CONSTANT != 0;
+            let constant = matches!(self.kind(l), FieldGet | Name) && f < LENGTH && f & FIELD != 0 && self.fields[(f & !FIELD) as usize].flags & CONSTANT != 0;
             if !constant {
                 let e = if own {
-                    E::EnumLabel
+                    E::Incompatible
                 } else if self.value(l).is_some() && self.assignable(boxed(of), t) {
                     E::LabelType
                 } else {
