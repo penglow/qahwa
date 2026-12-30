@@ -907,11 +907,12 @@ impl<'p, 'a> Checker<'p, 'a> {
         let (mut n, end) = (root + 1, root + 1 - self.p.tree.size(root));
         while n > end {
             n -= 1;
-            if matches!(self.kind(n), LocalClass | Body) || own && self.kind(n) == Assert {
+            let k = self.kind(n);
+            if matches!(k, LocalClass | Body) || own && k == Assert {
                 n = n + 1 - self.p.tree.size(n)
             } else {
                 all.push(n);
-                if own && self.kind(n) == Lambda {
+                if own && k == Lambda {
                     n = n + 1 - self.p.tree.size(n)
                 }
             }
