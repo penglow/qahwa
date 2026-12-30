@@ -137,7 +137,7 @@ public class BigInteger extends Number implements Comparable<BigInteger> {
             char c = val.charAt(k);
             if (c == '-' || c == '+') Fail.raise(new NumberFormatException("Illegal embedded sign character"), "");
         }
-        while (i < len && val.charAt(i) == '0') i++;
+        while (i < len && Character.digit(val.charAt(i), radix) == 0) i++;
         if (i == len) {
             this.signum = 0;
             this.mag = EMPTY;

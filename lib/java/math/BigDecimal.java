@@ -160,7 +160,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
         int frac = 0;
         for (; i < end; i++) {
             c = in[i];
-            if (c >= '0' && c <= '9') {
+            if (Character.digit(c, 10) >= 0) {
                 digits.append(c);
                 if (dot) frac++;
             } else if (c == '.' && !dot) {
@@ -191,8 +191,8 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
             boolean lead = true;
             for (; i < end; i++) {
                 c = in[i];
-                if (c < '0' || c > '9') Fail.raise(new NumberFormatException("Not a digit."), "");
-                int d = c - '0';
+                int d = Character.digit(c, 10);
+                if (d < 0) Fail.raise(new NumberFormatException("Not a digit."), "");
                 if (lead && d == 0) continue;
                 lead = false;
                 if (++sig > 10) Fail.raise(new NumberFormatException("Too many nonzero exponent digits."), "");
