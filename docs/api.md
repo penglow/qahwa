@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 219 classes, 2403 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 222 classes, 2447 members.
 
 ## java.io
 
@@ -371,12 +371,24 @@ Not there yet: `COMBINING_SPACING_MARK`, `CONNECTOR_PUNCTUATION`, `CONTROL`, `CU
 ### Class
 
 ```java
+Class<?> getComponentType()
 String getName()
+String getPackageName()
 String getSimpleName()
+String getTypeName()
 String toString()
+T cast(Object)
+T[] getEnumConstants()
+boolean isAnonymousClass()
+boolean isArray()
+boolean isEnum()
+boolean isInstance(Object)
+boolean isInterface()
+boolean isPrimitive()
+boolean isRecord()
 ```
 
-Not there yet: `accessFlags`, `arrayType`, `asSubclass`, `cast`, `componentType`, `describeConstable`, `descriptorString`, `desiredAssertionStatus`, `forName` (3), `forPrimitiveName`, `getAnnotatedInterfaces`, `getAnnotatedSuperclass`, `getAnnotation`, `getAnnotations`, `getAnnotationsByType`, `getCanonicalName`, `getClassLoader`, `getClasses`, `getComponentType`, `getConstructor`, `getConstructors`, `getDeclaredAnnotation`, `getDeclaredAnnotations`, `getDeclaredAnnotationsByType`, `getDeclaredClasses`, `getDeclaredConstructor`, `getDeclaredConstructors`, `getDeclaredField`, `getDeclaredFields`, `getDeclaredMethod`, `getDeclaredMethods`, `getDeclaringClass`, `getEnclosingClass`, `getEnclosingConstructor`, `getEnclosingMethod`, `getEnumConstants`, `getField`, `getFields`, `getGenericInterfaces`, `getGenericSuperclass`, `getInterfaces`, `getMethod`, `getMethods`, `getModifiers`, `getModule`, `getNestHost`, `getNestMembers`, `getPackage`, `getPackageName`, `getPermittedSubclasses`, `getProtectionDomain`, `getRecordComponents`, `getResource`, `getResourceAsStream`, `getSigners`, `getSuperclass`, `getTypeName`, `getTypeParameters`, `isAnnotation`, `isAnnotationPresent`, `isAnonymousClass`, `isArray`, `isAssignableFrom`, `isEnum`, `isHidden`, `isInstance`, `isInterface`, `isLocalClass`, `isMemberClass`, `isNestmateOf`, `isPrimitive`, `isRecord`, `isSealed`, `isSynthetic`, `newInstance`, `toGenericString`
+Not there yet: `accessFlags`, `arrayType`, `asSubclass`, `componentType`, `describeConstable`, `descriptorString`, `desiredAssertionStatus`, `forName` (3), `forPrimitiveName`, `getAnnotatedInterfaces`, `getAnnotatedSuperclass`, `getAnnotation`, `getAnnotations`, `getAnnotationsByType`, `getCanonicalName`, `getClassLoader`, `getClasses`, `getConstructor`, `getConstructors`, `getDeclaredAnnotation`, `getDeclaredAnnotations`, `getDeclaredAnnotationsByType`, `getDeclaredClasses`, `getDeclaredConstructor`, `getDeclaredConstructors`, `getDeclaredField`, `getDeclaredFields`, `getDeclaredMethod`, `getDeclaredMethods`, `getDeclaringClass`, `getEnclosingClass`, `getEnclosingConstructor`, `getEnclosingMethod`, `getField`, `getFields`, `getGenericInterfaces`, `getGenericSuperclass`, `getInterfaces`, `getMethod`, `getMethods`, `getModifiers`, `getModule`, `getNestHost`, `getNestMembers`, `getPackage`, `getPermittedSubclasses`, `getProtectionDomain`, `getRecordComponents`, `getResource`, `getResourceAsStream`, `getSigners`, `getSuperclass`, `getTypeParameters`, `isAnnotation`, `isAnnotationPresent`, `isAssignableFrom`, `isHidden`, `isLocalClass`, `isMemberClass`, `isNestmateOf`, `isSealed`, `isSynthetic`, `newInstance`, `toGenericString`
 
 ### ClassCastException
 
@@ -468,9 +480,10 @@ final int hashCode()
 final int ordinal()
 protected Enum(String, int)
 protected final Object clone()
+static <T extends Enum<T>> T valueOf(Class<T>, String)
 ```
 
-Not there yet: `describeConstable`, `finalize`, `valueOf`
+Not there yet: `describeConstable`, `finalize`
 
 ### Error
 
@@ -898,9 +911,10 @@ String toString()
 boolean equals(Object)
 final Class<?> getClass()
 int hashCode()
+protected Object clone()
 ```
 
-Not there yet: `clone`, `finalize`, `notify`, `notifyAll`, `wait` (3)
+Not there yet: `finalize`, `notify`, `notifyAll`, `wait` (3)
 
 ### OutOfMemoryError
 
@@ -1192,9 +1206,10 @@ static long currentTimeMillis()
 static long nanoTime()
 static void arraycopy(Object, int, Object, int, int)
 static void exit(int)
+static void gc()
 ```
 
-Not there yet: `clearProperty`, `console`, `gc`, `getLogger` (2), `getProperties`, `getProperty` (2), `getSecurityManager`, `getenv` (2), `inheritedChannel`, `load`, `loadLibrary`, `mapLibraryName`, `runFinalization`, `setErr`, `setIn`, `setOut`, `setProperties`, `setProperty`, `setSecurityManager`
+Not there yet: `clearProperty`, `console`, `getLogger` (2), `getProperties`, `getProperty` (2), `getSecurityManager`, `getenv` (2), `inheritedChannel`, `load`, `loadLibrary`, `mapLibraryName`, `runFinalization`, `setErr`, `setIn`, `setOut`, `setProperties`, `setProperty`, `setSecurityManager`
 
 ### Throwable
 
@@ -1219,6 +1234,13 @@ void setStackTrace(StackTraceElement[])
 ```
 
 Not there yet: `printStackTrace`
+
+### UnsatisfiedLinkError
+
+```java
+UnsatisfiedLinkError()
+UnsatisfiedLinkError(String)
+```
 
 ### UnsupportedOperationException
 
@@ -1597,7 +1619,6 @@ static boolean equals(byte[], byte[])
 static boolean equals(char[], char[])
 static boolean equals(double[], double[])
 static boolean equals(float[], float[])
-static boolean equals(int[], int, int, int[], int, int)
 static boolean equals(int[], int[])
 static boolean equals(long[], long[])
 static boolean equals(short[], short[])
@@ -1627,7 +1648,6 @@ static int binarySearch(long[], int, int, long)
 static int binarySearch(long[], long)
 static int binarySearch(short[], int, int, short)
 static int binarySearch(short[], short)
-static int compare(int[], int[])
 static int deepHashCode(Object[])
 static int hashCode(Object[])
 static int hashCode(boolean[])
@@ -1638,7 +1658,6 @@ static int hashCode(float[])
 static int hashCode(int[])
 static int hashCode(long[])
 static int hashCode(short[])
-static int mismatch(Object[], Object[])
 static int[] copyOf(int[], int)
 static int[] copyOfRange(int[], int, int)
 static long[] copyOf(long[], int)
@@ -1690,7 +1709,7 @@ static void sort(short[])
 static void sort(short[], int, int)
 ```
 
-Not there yet: `compare` (19), `compareUnsigned` (8), `equals` (10), `mismatch` (19), `parallelSetAll` (4), `parallelSort` (18), `spliterator` (8)
+Not there yet: `compare` (20), `compareUnsigned` (8), `equals` (11), `mismatch` (20), `parallelSetAll` (4), `parallelSort` (18), `spliterator` (8)
 
 ### Collection
 
@@ -1875,6 +1894,46 @@ String getMessage()
 
 ```java
 EmptyStackException()
+```
+
+### EnumMap
+
+```java
+Collection<V> values()
+EnumMap(Class<K>)
+EnumMap(EnumMap<K, ? extends V>)
+EnumMap(Map<K, ? extends V>)
+EnumMap<K, V> clone()
+Set<K> keySet()
+Set<Map$Entry<K, V>> entrySet()
+V get(Object)
+V put(K, V)
+V remove(Object)
+boolean containsKey(Object)
+boolean containsValue(Object)
+boolean equals(Object)
+int hashCode()
+int size()
+void clear()
+void putAll(Map<? extends K, ? extends V>)
+```
+
+### EnumSet
+
+```java
+EnumSet<E> clone()
+static <E extends Enum<E>> EnumSet<E> allOf(Class<E>)
+static <E extends Enum<E>> EnumSet<E> complementOf(EnumSet<E>)
+static <E extends Enum<E>> EnumSet<E> copyOf(Collection<E>)
+static <E extends Enum<E>> EnumSet<E> copyOf(EnumSet<E>)
+static <E extends Enum<E>> EnumSet<E> noneOf(Class<E>)
+static <E extends Enum<E>> EnumSet<E> of(E)
+static <E extends Enum<E>> EnumSet<E> of(E, E)
+static <E extends Enum<E>> EnumSet<E> of(E, E, E)
+static <E extends Enum<E>> EnumSet<E> of(E, E, E, E)
+static <E extends Enum<E>> EnumSet<E> of(E, E, E, E, E)
+static <E extends Enum<E>> EnumSet<E> of(E, E...)
+static <E extends Enum<E>> EnumSet<E> range(E, E)
 ```
 
 ### Enumeration
