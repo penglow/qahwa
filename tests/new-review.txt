@@ -106,3 +106,16 @@
 !class T { record R(String a) {} int f(Object o) { return switch (o) { case R() -> 1; default -> 2; }; } }  =>  1:76: incorrect.number.of.nested.patterns
 !class T { record R(String a) {} int f(Object o) { return switch (o) { case R(1 + 2) -> 1; default -> 2; }; } }  =>  1:76: cant.resolve.location.args
 !class T { record R(String a) {} int f(Object o) { return switch (o) { case R(null, null) -> 1; default -> 2; }; } }  =>  1:76: cant.resolve.location.args
+!class T { sealed interface Expr<X> permits Wrap {} record Wrap<X extends Number>(X num) implements Expr<X> {} <U> int f(Expr<U> e) { return switch (e) { case Wrap(var n) -> 1; }; } }  =>  1:159: pattern.type.cannot.infer
+!class T { sealed interface Expr<X> permits Wrap {} record Wrap<X extends Number>(X num) implements Expr<X> {} <U extends Number> int f(Expr<U> e) { return switch (e) { case Wrap(var n) -> 1; }; } }  =>  ok
+!class T { sealed interface Expr<X> permits Wrap {} record Wrap<X extends Number>(X num) implements Expr<X> {} <U extends Integer> int f(Expr<U> e) { return switch (e) { case Wrap(var n) -> 1; }; } }  =>  ok
+!class T { sealed interface Expr<X> permits Wrap {} record Wrap<X extends Number>(X num) implements Expr<X> {} <U extends CharSequence> int f(Expr<U> e) { return switch (e) { case Wrap(var n) -> 1; }; } }  =>  1:180: pattern.type.cannot.infer
+!class T { sealed interface Expr<X> permits Wrap {} record Wrap<X extends Number>(X num) implements Expr<X> {} int f(Expr<?> e) { return switch (e) { case Wrap(var n) -> 1; }; } }  =>  ok
+!class T { sealed interface Expr<X> permits Wrap {} record Wrap<X extends Number>(X num) implements Expr<X> {} int f(Expr<? extends Number> e) { return switch (e) { case Wrap(var n) -> 1; }; } }  =>  ok
+!class T { sealed interface Expr<X> permits Wrap {} record Wrap<X extends Number>(X num) implements Expr<X> {} int f(Expr<? super Integer> e) { return switch (e) { case Wrap(var n) -> 1; }; } }  =>  ok
+!class T { sealed interface Expr<X> permits Wrap {} record Wrap<X extends Number>(X num) implements Expr<X> {} int f(Expr<? super String> e) { return switch (e) { case Wrap(var n) -> 1; }; } }  =>  1:168: pattern.type.cannot.infer
+!class T { sealed interface Expr<X> permits Wrap {} record Wrap<X extends Number>(X num) implements Expr<X> {} int f(Expr<Object> e) { return switch (e) { case Wrap(var n) -> 1; }; } }  =>  1:160: pattern.type.cannot.infer
+!class T { sealed interface Expr<X> permits Wrap {} record Wrap<X extends Number>(X num) implements Expr<X> {} int f(Expr<Number> e) { return switch (e) { case Wrap(var n) -> 1; }; } }  =>  ok
+!class T { sealed interface Expr<X> permits Wrap {} record Wrap<X extends Number>(X num) implements Expr<X> {} <U> boolean f(Expr<U> e) { return e instanceof Wrap(var n); } }  =>  1:158: pattern.type.cannot.infer
+!class T { sealed interface Expr<X, Y> permits Wrap {} record Wrap<X extends Number, Y extends CharSequence>(X a, Y b) implements Expr<X, Y> {} <U, V extends CharSequence> int f(Expr<U, V> e) { return switch (e) { case Wrap(var a, var b) -> 1; }; } }  =>  1:219: pattern.type.cannot.infer
+!class T { sealed interface Expr<X, Y> permits Wrap {} record Wrap<X extends Number, Y extends CharSequence>(X a, Y b) implements Expr<X, Y> {} <U extends Integer, V extends String> int f(Expr<U, V> e) { return switch (e) { case Wrap(var a, var b) -> 1; }; } }  =>  ok

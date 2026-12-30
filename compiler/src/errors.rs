@@ -142,6 +142,7 @@ errors! {
     YieldOutside "no.switch.expression";
     YieldParen "no.switch.expression.qualify";
     NoRecord "deconstruction.pattern.only.records";
+    PatternInfer "pattern.type.cannot.infer";
     PatternCount "incorrect.number.of.nested.patterns";
     TotalAndDefault "unconditional.pattern.and.default";
     TwoTotals "duplicate.unconditional.pattern";

@@ -135,6 +135,9 @@ impl Checker<'_, '_> {
             if !self.is_record(class) {
                 _ = self.error(E::NoRecord, self.type_start(r));
                 to = ERR;
+            } else if self.is_raw(written) && t != ERR && !self.within_bounds(to) {
+                _ = self.error(E::PatternInfer, self.type_start(r));
+                return;
             } else {
                 fields = self.components(class);
                 count = fields.len() != parts.len();
