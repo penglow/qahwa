@@ -3,7 +3,7 @@
 use crate::check::*;
 use crate::emit::*;
 use crate::fold::*;
-use crate::generic::T_CLONEABLE;
+use crate::generic::{T_CLONEABLE, has_u32};
 use crate::link::{Func, HOST, Need, Target, all_initializers, initializers, instance_fields, may_not_fit, may_throw, text_method};
 use crate::literal::Value;
 use crate::tok::{BOOLEAN, BYTE, CHAR, DOUBLE, EQ, FLOAT, INT, LONG, MINUS, NE, PERCENT, PLUS, PLUSPLUS, SHORT, SLASH, VOID};
@@ -110,11 +110,12 @@ impl Checker<'_, '_> {
         s.push(b'.');
         s.extend_from_slice(self.p.names.get(x.name));
         s.push(b'(');
-        for (i, t) in self.types_of(m).iter().enumerate() {
+        let types = self.types_of(m).to_vec();
+        for i in 0..types.len() {
             if i > 0 {
                 s.extend_from_slice(b", ")
             }
-            self.type_name(&mut s, *t, false)
+            self.type_name(&mut s, types[i], false)
         }
         s.extend_from_slice(b")'");
         s
@@ -138,11 +139,12 @@ impl Checker<'_, '_> {
         s.push(b'.');
         s.extend_from_slice(self.p.names.get(x.name));
         s.push(b'(');
-        for (i, t) in self.types_of(m).iter().enumerate() {
+        let types = self.types_of(m).to_vec();
+        for i in 0..types.len() {
             if i > 0 {
                 s.extend_from_slice(b", ")
             }
-            self.type_name(&mut s, *t, true);
+            self.type_name(&mut s, types[i], true);
         }
         s.push(b')');
         s
@@ -158,7 +160,16 @@ impl Checker<'_, '_> {
     }
     /// The class that the name or the `super` at `n` stands for.
     fn site_at(&self, n: usize) -> Option<u32> {
-        self.sites.get(self.sites.partition_point(|s| s.0 < n)).filter(|s| s.0 == n).map(|s| s.1)
+        let (mut lo, mut hi) = (0, self.sites.len());
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2;
+            if self.sites[mid].0 < n { lo = mid + 1 } else { hi = mid }
+        }
+        if lo < self.sites.len() && self.sites[lo].0 == n {
+            Some(self.sites[lo].1)
+        } else {
+            None
+        }
     }
     /// The type whose method a call names.
     fn call_type(&self, n: usize, class: u32) -> Ty {
@@ -184,7 +195,10 @@ impl Checker<'_, '_> {
                 match self.always(c) {
                     Some(true) => self.always(a),
                     Some(false) => self.always(b),
-                    None => self.always(a).filter(|x| self.always(b) == Some(*x)),
+                    None => {
+                        let x = self.always(a)?;
+                        if self.always(b) == Some(x) { Some(x) } else { None }
+                    }
                 }
             }
             Binary if matches!(self.op(n), EQ | NE) => {
@@ -210,7 +224,10 @@ impl Checker<'_, '_> {
                     }
                     n = self.left(n)
                 }
-                self.always(n).filter(|x| all || *x == (k == Or))
+                match self.always(n) {
+                    Some(x) if all || x == (k == Or) => Some(x),
+                    _ => None,
+                }
             }
             _ => None,
         }
@@ -308,8 +325,21 @@ impl Checker<'_, '_> {
                     }
                     if self.making != NONE {
                         let held = &self.classes[class as usize].hidden;
-                        let outer = held.iter().filter(|h| h.0 >= ORDINAL).count();
-                        let before = held.iter().take_while(|h| h.0 != s).filter(|h| h.0 < ORDINAL).count();
+                        let mut outer = 0;
+                        for i in 0..held.len() {
+                            if held[i].0 >= ORDINAL {
+                                outer += 1;
+                            }
+                        }
+                        let mut before = 0;
+                        for i in 0..held.len() {
+                            if held[i].0 == s {
+                                break;
+                            }
+                            if held[i].0 < ORDINAL {
+                                before += 1;
+                            }
+                        }
                         let place = outer + self.types_of(self.making).len() + before + 1;
                         return Some([b"<parameter", &crate::num::integer(place as i64)[..], b">"].concat());
                     }
@@ -347,7 +377,9 @@ impl Checker<'_, '_> {
                 text.extend_from_slice(name(s));
                 return Some(text);
             }
-            Index => self.describe(self.p.tree.before(n - 1), class, deep - 1, hidden).unwrap_or(b"<array>".to_vec()),
+            Index => self
+                .describe(self.p.tree.before(n - 1), class, deep - 1, hidden)
+                .unwrap_or_else(|| b"<array>".to_vec()),
             Call => return Some(self.shown_method(self.sym[n], self.call_type(n, class))),
             Cast if self.ty[n - 1] >= T_NULL && !is_box(self.ty[n - 1]) => return Some(self.shown_unboxing(boxed(self.ty[n]))),
             Cast if self.ty[n] == unboxed(self.ty[n - 1]) || self.ty[n] == T_INT && unboxed(self.ty[n - 1]) < T_INT => {
@@ -374,7 +406,7 @@ impl Checker<'_, '_> {
             _ => return None,
         };
         text.push(b'[');
-        text.extend_from_slice(&self.describe_number(n - 1, class, deep, hidden).unwrap_or(b"...".to_vec()));
+        text.extend_from_slice(&self.describe_number(n - 1, class, deep, hidden).unwrap_or_else(|| b"...".to_vec()));
         text.push(b']');
         Some(text)
     }
@@ -466,17 +498,26 @@ impl Emitter<'_, '_, '_> {
     pub fn tables(&mut self) -> (List, List) {
         let (mut tables, mut elements) = (List::default(), List::default());
         let table = core::mem::take(&mut self.l.table);
-        if let Some(any) = table.iter().find(|m| **m != NONE) {
+        let mut any = NONE;
+        let mut found = false;
+        for i in 0..table.len() {
+            if table[i] != NONE {
+                any = table[i];
+                found = true;
+                break;
+            }
+        }
+        if found {
             tables.next();
             tables.bytes.extend_from_slice(&[0x70, 0]);
             unsigned(&mut tables.bytes, table.len() as u32);
             elements.next();
             elements.bytes.extend_from_slice(&[0, I32_CONST, 0, END]);
             unsigned(&mut elements.bytes, table.len() as u32);
-            for m in &table {
+            for i in 0..table.len() {
                 // No call looks at the holes.
-                let m = if *m == NONE { any } else { m };
-                let f = self.index(self.l.method[*m as usize]);
+                let m = if table[i] == NONE { any } else { table[i] };
+                let f = self.index(self.l.method[m as usize]);
                 unsigned(&mut elements.bytes, f);
             }
         }
@@ -491,11 +532,17 @@ impl Emitter<'_, '_, '_> {
         let id = self.s.constants.id(text) as usize;
         let all = units(text);
         if id == self.s.addresses.len() {
-            let wide = all.iter().any(|u| *u > 255);
+            let mut wide = false;
+            for i in 0..all.len() {
+                if all[i] > 255 {
+                    wide = true;
+                    break;
+                }
+            }
             let at = CONSTANTS + self.s.data.len() as u32;
             self.s.data.extend_from_slice(&((all.len() as u32) << 1 | wide as u32).to_le_bytes());
-            for u in &all {
-                let b = u.to_le_bytes();
+            for i in 0..all.len() {
+                let b = all[i].to_le_bytes();
                 self.s.data.extend_from_slice(if wide { &b } else { &b[..1] })
             }
             self.s.data.resize(self.s.data.len().next_multiple_of(4), 0);
@@ -578,12 +625,21 @@ impl Emitter<'_, '_, '_> {
     pub fn choose_text(&mut self, switch: usize, empty: bool, cases: Vec<(usize, u32)>, label: u32, other: u32) {
         let n = self.c.p.tree.before_all(switch);
         let mut all: Vec<(i32, Vec<u8>, u32)> = Vec::new();
-        for (l, group) in cases {
+        for ci in 0..cases.len() {
+            let (l, group) = cases[ci];
             if let Some(Value::Str(s)) = self.c.value(l) {
                 let text = self.c.p.values.strings[s as usize].clone();
-                let hash = units(&text).iter().fold(0i32, |h, u| h.wrapping_mul(31).wrapping_add(*u as i32));
-                let at = all.partition_point(|x| x.0 <= hash);
-                all.insert(at, (hash, text, group));
+                let list = units(&text);
+                let mut hash = 0i32;
+                for i in 0..list.len() {
+                    hash = hash.wrapping_mul(31).wrapping_add(list[i] as i32);
+                }
+                let (mut lo, mut hi) = (0, all.len());
+                while lo < hi {
+                    let mid = lo + (hi - lo) / 2;
+                    if all[mid].0 <= hash { lo = mid + 1 } else { hi = mid }
+                }
+                all.insert(lo, (hash, text, group));
             }
         }
         let w = self.wasm(T_STRING);
@@ -622,7 +678,8 @@ impl Emitter<'_, '_, '_> {
             self.end();
             return;
         }
-        for (h, text, group) in cases {
+        for i in 0..cases.len() {
+            let (h, text, group) = &cases[i];
             self.arg(LOCAL_GET, hash);
             self.int(*h);
             self.op(I32_EQ);
@@ -643,8 +700,14 @@ impl Emitter<'_, '_, '_> {
         // Most lines of the library are not in a trace.
         let line = if self.in_library() { self.c.library_line(self.mark) } else { NONE };
         let entry = (c, if line == 0 { self.c.nowhere() } else { self.mark });
-        let same = |x: &(Cold, usize)| x.0 == entry.0 && (x.1 == entry.1 || line != NONE && self.c.library_line(x.1) == line);
-        let i = self.cold.iter().position(same).unwrap_or(self.cold.len());
+        let mut i = self.cold.len();
+        for j in 0..self.cold.len() {
+            let x = &self.cold[j];
+            if x.0 == entry.0 && (x.1 == entry.1 || line != NONE && self.c.library_line(x.1) == line) {
+                i = j;
+                break;
+            }
+        }
         if i == self.cold.len() {
             self.cold.push(entry)
         }
@@ -799,9 +862,13 @@ impl Emitter<'_, '_, '_> {
     }
     pub fn contents(&mut self, t: Ty) {
         let (class, name) = (self.c.class_type(t), self.c.p.names.id("value"));
-        class.into_iter().for_each(|c| self.c.read(c));
-        if let Some(f) = self.c.fields.iter().position(|f| Some(f.class) == class && f.name == name) {
-            self.get_field(f as u32)
+        if let Some(c) = class {
+            self.c.read(c)
+        }
+        for f in 0..self.c.fields.len() {
+            if Some(self.c.fields[f].class) == class && self.c.fields[f].name == name {
+                return self.get_field(f as u32);
+            }
         }
     }
 
@@ -819,14 +886,28 @@ impl Emitter<'_, '_, '_> {
         if !matches!(self.c.kind(n), Name | NameLv) || s & FIELD != 0 || self.is_captured(s) || self.c.cst[n] != 0 || self.c.casts(n) {
             return None;
         }
-        let changes = |u: &usize| {
-            (u + 1 - self.c.p.tree.size(*u)..=*u).any(|x| match self.c.kind(x) {
-                Assign | AssignOp => self.c.sym[self.c.p.tree.before(x - 1)] == s,
-                PreInc | PostInc => self.c.sym[x - 1] == s,
-                _ => false,
-            })
-        };
-        (!until.iter().any(changes)).then(|| Held::Local(self.c.locals[s as usize].slot))
+        for i in 0..until.len() {
+            let u = until[i];
+            let start = u + 1 - self.c.p.tree.size(u);
+            let mut changed = false;
+            for x in start..=u {
+                match self.c.kind(x) {
+                    Assign | AssignOp if self.c.sym[self.c.p.tree.before(x - 1)] == s => {
+                        changed = true;
+                        break;
+                    }
+                    PreInc | PostInc if self.c.sym[x - 1] == s => {
+                        changed = true;
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+            if changed {
+                return None;
+            }
+        }
+        Some(Held::Local(self.c.locals[s as usize].slot))
     }
     /// Works out `n` and keeps it while the code of `until` runs.
     fn hold(&mut self, n: usize, until: &[usize]) -> Held {
@@ -934,7 +1015,16 @@ impl Emitter<'_, '_, '_> {
         if !quiet || !self.own_initializers(x.class).is_empty() {
             return Vec::new();
         }
-        self.c.stored_first(m).into_iter().take_while(|k| self.pure(k.1)).collect()
+        let first = self.c.stored_first(m);
+        let mut out = Vec::new();
+        for i in 0..first.len() {
+            let k = first[i];
+            if !self.pure(k.1) {
+                break;
+            }
+            out.push(k)
+        }
+        out
     }
     /// The first two fields of every object.
     pub fn head(&mut self, class: u32) {
@@ -958,21 +1048,41 @@ impl Emitter<'_, '_, '_> {
         }
         while let Some(k) = chain.pop() {
             let early = self.set_early(k);
-            for f in instance_fields(self.c, k).collect::<Vec<_>>() {
+            let list: Vec<u32> = instance_fields(self.c, k).collect();
+            for fi in 0..list.len() {
+                let f = list[fi];
                 let ty = self.c.fields[f as usize].ty;
                 fields += 1;
                 if fields <= done {
-                } else if let Some(k) = known.iter().find(|k| k.0 == f) {
-                    self.value_as(k.1, ty)
-                } else if early.contains(&f)
+                    continue;
+                }
+                let mut known_value = None;
+                for j in 0..known.len() {
+                    if known[j].0 == f {
+                        known_value = Some(known[j].1);
+                        break;
+                    }
+                }
+                if let Some(v) = known_value {
+                    self.value_as(v, ty)
+                } else if has_u32(&early, f)
                     && let Some(v) = self.c.value(self.c.fields[f as usize].node - 1)
                 {
                     self.constant(convert(v, ty))
-                } else if let Some(i) = own.iter().position(|h| h.1 == f) {
-                    self.arg(LOCAL_GET, i as u32)
                 } else {
-                    let w = self.wasm(ty);
-                    self.zero(w)
+                    let mut at_local = None;
+                    for j in 0..own.len() {
+                        if own[j].1 == f {
+                            at_local = Some(j);
+                            break;
+                        }
+                    }
+                    if let Some(i) = at_local {
+                        self.arg(LOCAL_GET, i as u32)
+                    } else {
+                        let w = self.wasm(ty);
+                        self.zero(w)
+                    }
                 }
             }
         }
@@ -1008,11 +1118,15 @@ impl Emitter<'_, '_, '_> {
             let mut at = 2;
             let mut k = self.c.classes[class as usize].sup;
             while k != NONE {
-                at += instance_fields(self.c, k).count() as u32;
+                for _ in instance_fields(self.c, k) {
+                    at += 1;
+                }
                 k = self.c.classes[k as usize].sup
             }
-            for (i, f) in instance_fields(self.c, class).collect::<Vec<_>>().into_iter().enumerate() {
-                self.s.field[f as usize] = at + i as u32
+            let mut i = 0;
+            for f in instance_fields(self.c, class) {
+                self.s.field[f as usize] = at + i as u32;
+                i += 1;
             }
         }
         [self.s.types.class(self.c, class), self.s.field[f as usize]]
@@ -1094,7 +1208,8 @@ impl Emitter<'_, '_, '_> {
         let hidden = self.c.classes[class as usize].hidden.clone();
         let done = hidden.len() + self.c.types_of(m).len();
         let object = if self.c.kind(n) == New { self.c.outer_object(n) } else { None };
-        for (what, _) in hidden {
+        for i in 0..hidden.len() {
+            let what = hidden[i].0;
             match object {
                 _ if what == NAME => {
                     let name = self.c.fields[self.c.constant_at(n) as usize].name;
@@ -1180,7 +1295,9 @@ impl Emitter<'_, '_, '_> {
     /// Gives the hidden fields of the superclass `above` their values, before its constructor runs. `q` is the outer
     /// object that `q.super(...)` names.
     pub fn supers(&mut self, above: u32, q: Option<usize>) {
-        for (what, f) in self.c.classes[above as usize].hidden.clone() {
+        let hidden = self.c.classes[above as usize].hidden.clone();
+        for i in 0..hidden.len() {
+            let (what, f) = hidden[i];
             if matches!(what, NAME | ORDINAL | DECLARING) {
                 continue;
             }
@@ -1204,8 +1321,9 @@ impl Emitter<'_, '_, '_> {
         let types = self.c.types_of(self.c.sym[n]).to_vec();
         let spread = self.c.spread(n);
         let count = spread.map_or(args.len(), |s| s.0);
-        for (a, t) in args.iter().zip(&types).take(count) {
-            self.value_as(*a, *t)
+        let count = count.min(args.len()).min(types.len());
+        for i in 0..count {
+            self.value_as(args[i], types[i])
         }
         if let Some((_, t)) = spread {
             self.filled(t, &args[count..])
@@ -1319,14 +1437,20 @@ impl Emitter<'_, '_, '_> {
         self.c.kind(n) == New && self.l.direct[m as usize] && {
             let class = self.c.methods[m as usize].class as usize;
             let args = self.children(self.c.args_of(n));
-            self.c.classes[class].hidden.is_empty() && self.l.first[class] == NONE && args.iter().all(|a| self.pure(*a))
+            let mut ok = self.c.classes[class].hidden.is_empty() && self.l.first[class] == NONE;
+            for i in 0..args.len() {
+                if ok && !self.pure(args[i]) {
+                    ok = false;
+                }
+            }
+            ok
         }
     }
     /// Works out the `value` that a method returns. Its arguments, and then its object, are on the stack.
     fn inline(&mut self, m: u32, value: usize) {
         let mut types: Vec<W> = self.c.types_of(m).to_vec();
-        for t in &mut types {
-            *t = self.wasm(*t)
+        for i in 0..types.len() {
+            types[i] = self.wasm(types[i])
         }
         let x = &self.c.methods[m as usize];
         let (class, ret) = (x.class, x.ret);
@@ -1334,20 +1458,28 @@ impl Emitter<'_, '_, '_> {
             let own = self.own_type(m);
             types.push(own)
         }
-        let locals: Vec<u32> = types.iter().map(|w| self.take(*w)).collect();
-        for l in locals.iter().rev() {
-            self.arg(LOCAL_SET, *l)
+        let mut locals = Vec::with_capacity(types.len());
+        for i in 0..types.len() {
+            locals.push(self.take(types[i]))
         }
-        for (p, l) in self.c.parameters(m).into_iter().zip(&locals) {
-            self.c.locals[p].slot = *l
+        let mut i = locals.len();
+        while i > 0 {
+            i -= 1;
+            self.arg(LOCAL_SET, locals[i])
+        }
+        let params = self.c.parameters(m);
+        let count = params.len().min(locals.len());
+        for i in 0..count {
+            self.c.locals[params[i]].slot = locals[i]
         }
         let outer = (self.class, self.this, self.mark);
         self.class = class;
         self.this = locals.last().copied().unwrap_or(0);
         self.value_as(value, ret);
         (self.class, self.this, self.mark) = outer;
-        for (w, l) in types.into_iter().zip(locals) {
-            self.give(w, l)
+        let count = types.len().min(locals.len());
+        for i in 0..count {
+            self.give(types[i], locals[i])
         }
     }
     /// The result of `from` is on the stack; the caller expects that of `m`.
@@ -1402,23 +1534,25 @@ impl Emitter<'_, '_, '_> {
         self.arg(LOCAL_SET, number);
         self.give(on, this);
         let mut params: Vec<W> = self.c.types_of(m).to_vec();
-        for p in &mut params {
-            *p = self.wasm(*p)
+        for i in 0..params.len() {
+            params[i] = self.wasm(params[i])
         }
         params.push(on | SOLID);
         let ret = self.c.methods[m as usize].ret;
         let result = if ret == T_VOID { Vec::new() } else { alloc::vec![self.wasm(ret)] };
         let t = BY_TYPE | self.s.types.function(&params, &result);
-        for (i, (_, to)) in groups.iter().enumerate() {
-            if let Some((next, _)) = groups.get(i + 1) {
+        for i in 0..groups.len() {
+            let to = groups[i].1;
+            if i + 1 < groups.len() {
+                let next = groups[i + 1].0;
                 self.arg(LOCAL_GET, number);
-                self.int(*next as i32);
+                self.int(next as i32);
                 self.op(I32_LT_U);
                 self.open(IF, t);
-                self.exact(m, *to, class);
+                self.exact(m, to, class);
                 self.op(ELSE);
             } else {
-                self.exact(m, *to, class)
+                self.exact(m, to, class)
             }
         }
         for _ in 1..groups.len() {
@@ -1432,8 +1566,8 @@ impl Emitter<'_, '_, '_> {
     /// The groups of class numbers whose objects are of type `t`: the first and the one after the last.
     fn numbers_of(&self, t: Ty) -> Vec<(u32, u32)> {
         let mut all: Vec<(u32, u32)> = Vec::new();
-        for (i, o) in self.l.order.iter().enumerate() {
-            if self.c.is_a(*o, t) {
+        for i in 0..self.l.order.len() {
+            if self.c.is_a(self.l.order[i], t) {
                 match all.last_mut() {
                     Some(l) if l.1 == i as u32 => l.1 += 1,
                     _ => all.push((i as u32, i as u32 + 1)),
@@ -1447,8 +1581,17 @@ impl Emitter<'_, '_, '_> {
         let groups = self.numbers_of(t);
         if groups.len() > 3 {
             let at = CONSTANTS + self.s.data.len() as u32;
-            let table = (0..self.l.order.len() as u32).map(|i| groups.iter().any(|g| g.0 <= i && i < g.1) as u8);
-            self.s.data.extend(table);
+            for i in 0..self.l.order.len() as u32 {
+                let mut inside = false;
+                for j in 0..groups.len() {
+                    let g = groups[j];
+                    if g.0 <= i && i < g.1 {
+                        inside = true;
+                        break;
+                    }
+                }
+                self.s.data.push(inside as u8)
+            }
             self.s.data.resize(self.s.data.len().next_multiple_of(4), 0);
             self.arg(LOCAL_GET, number);
             self.code.extend_from_slice(&[I32_LOAD8_U, 0]);
@@ -1457,7 +1600,8 @@ impl Emitter<'_, '_, '_> {
         if groups.is_empty() {
             self.int(0)
         }
-        for (i, (from, to)) in groups.into_iter().enumerate() {
+        for i in 0..groups.len() {
+            let (from, to) = groups[i];
             self.arg(LOCAL_GET, number);
             self.int(from as i32);
             if to - from == 1 {
@@ -1559,8 +1703,8 @@ impl Emitter<'_, '_, '_> {
         // `(A & B & C) x`: `javac` looks at the later types first.
         types.push(to);
         self.cast_from(from, types[0], |e| e.value(n - 1));
-        for t in types.windows(2) {
-            self.recast(t[0], t[1])
+        for i in 0..types.len().saturating_sub(1) {
+            self.recast(types[i], types[i + 1])
         }
         if to != ty {
             self.mark = self.box_mark(n - 1);
@@ -1691,12 +1835,18 @@ impl Emitter<'_, '_, '_> {
         if self.c.kind(n) == ArrayInit {
             return self.filled(t, &kids);
         }
-        let sizes: Vec<usize> = kids.iter().copied().filter(|k| self.c.kind(*k) == DimExpr).collect();
+        let mut sizes: Vec<usize> = Vec::new();
+        for i in 0..kids.len() {
+            let k = kids[i];
+            if self.c.kind(k) == DimExpr {
+                sizes.push(k)
+            }
+        }
         if sizes.is_empty() {
             return self.array_value(n - 1);
         }
-        for s in &sizes {
-            self.value_as(s - 1, T_INT)
+        for i in 0..sizes.len() {
+            self.value_as(sizes[i] - 1, T_INT)
         }
         if sizes.len() > 1 {
             let f = self.l.find(Func::Array(t, sizes.len() as u32));
@@ -1720,10 +1870,19 @@ impl Emitter<'_, '_, '_> {
         let put = |e: &mut Self, v: usize| {
             if e.c.kind(v) == ArrayInit { e.array_value(v) } else { e.value_as(v, of) }
         };
-        if values.len() > 32 && primitive(of) && values.iter().all(|v| self.c.value(*v).is_some()) {
+        let mut all_values = values.len() > 32 && primitive(of);
+        if all_values {
+            for i in 0..values.len() {
+                if self.c.value(values[i]).is_none() {
+                    all_values = false;
+                    break;
+                }
+            }
+        }
+        if all_values {
             let from = self.s.values.len() as u32;
-            for v in values {
-                let Some(v) = self.c.value(*v) else { continue };
+            for i in 0..values.len() {
+                let Some(v) = self.c.value(values[i]) else { continue };
                 let size = [1, 2, 4, 8, 4, 8][storage(of)];
                 let bytes = match convert(v, of) {
                     Value::Int(i) => i as i64 as u64,
@@ -1742,8 +1901,8 @@ impl Emitter<'_, '_, '_> {
         }
         if values.len() <= 1000 {
             return self.around(t, |e, raw| {
-                for v in values {
-                    put(e, *v)
+                for i in 0..values.len() {
+                    put(e, values[i])
                 }
                 e.gc(ARRAY_NEW_FIXED, &[raw, values.len() as u32]);
             });
@@ -1753,10 +1912,10 @@ impl Emitter<'_, '_, '_> {
         self.int(values.len() as i32);
         self.gc(ARRAY_NEW_DEFAULT, &[r]);
         self.arg(LOCAL_SET, data);
-        for (i, v) in values.iter().enumerate() {
+        for i in 0..values.len() {
             self.arg(LOCAL_GET, data);
             self.int(i as i32);
-            put(self, *v);
+            put(self, values[i]);
             self.gc(ARRAY_SET, &[r]);
         }
         self.around(t, |e, _| {
@@ -1865,7 +2024,8 @@ impl Emitter<'_, '_, '_> {
         self.end();
         let value = self.class_number(0);
         let array = self.class_number(1);
-        for (i, t) in self.l.order.clone().into_iter().enumerate() {
+        for i in 0..self.l.order.len() {
+            let t = self.l.order[i];
             let of = self.c.element(t);
             if of > T_NULL && of != T_OBJECT {
                 self.arg(LOCAL_GET, array);
@@ -2435,11 +2595,13 @@ impl Emitter<'_, '_, '_> {
             self.arg(LOCAL_SET, cast);
             self.int(number as i32);
             self.int(0);
-            let n = self.c.above[class as usize].len();
-            for j in (0..n).rev() {
+            let mut j = self.c.above[class as usize].len();
+            while j > 0 {
+                j -= 1;
                 let k = self.c.above[class as usize][j];
                 let fs: Vec<u32> = instance_fields(self.c, k).collect();
-                for f in fs {
+                for fi in 0..fs.len() {
+                    let f = fs[fi];
                     let at = self.place(f);
                     let ty = self.c.fields[f as usize].ty;
                     self.arg(LOCAL_GET, cast);
@@ -2516,8 +2678,9 @@ impl Emitter<'_, '_, '_> {
                 let t = first.unwrap_or(ERR);
                 let w = self.wasm(t);
                 let (count, start, from, at) = (self.take(I32), self.take(I32), self.take(w), self.take(I32));
-                for l in [count, start, from, at] {
-                    self.arg(LOCAL_SET, l)
+                let locals = [count, start, from, at];
+                for i in 0..locals.len() {
+                    self.arg(LOCAL_SET, locals[i])
                 }
                 self.raw(t);
                 self.arg(LOCAL_GET, at);
@@ -2527,8 +2690,10 @@ impl Emitter<'_, '_, '_> {
                 self.arg(LOCAL_GET, count);
                 let r = self.s.types.raw(storage(self.c.element(t)));
                 self.gc(ARRAY_COPY, &[r, r]);
-                for (w, l) in [(I32, count), (I32, start), (w, from), (I32, at)] {
-                    self.give(w, l)
+                let locals = [(I32, count), (I32, start), (w, from), (I32, at)];
+                for i in 0..locals.len() {
+                    let (ty, local) = locals[i];
+                    self.give(ty, local)
                 }
             }
             b"chars" => {
@@ -2628,10 +2793,19 @@ impl Emitter<'_, '_, '_> {
                 self.int(16);
                 self.op(I32_SHL);
             }
-            name => match HOST.iter().position(|h| *h == name) {
-                Some(i) => self.arg(CALL, (self.l.host & (1 << i) - 1).count_ones()),
-                None => self.op(UNREACHABLE),
-            },
+            name => {
+                let mut at = None;
+                for i in 0..HOST.len() {
+                    if HOST[i] == name {
+                        at = Some(i);
+                        break;
+                    }
+                }
+                match at {
+                    Some(i) => self.arg(CALL, (self.l.host & (1 << i) - 1).count_ones()),
+                    None => self.op(UNREACHABLE),
+                }
+            }
         }
     }
 }
