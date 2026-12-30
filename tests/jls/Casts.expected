@@ -1,0 +1,28 @@
+javac: ok
+exit: 0
+stdout: 496 bytes
+ok
+bad: ClassCastException
+good: 3
+valid: 1 1
+bad: ClassCastException
+valid: 0
+bad: ClassCastException
+int[]: ClassCastException
+String[]: ClassCastException
+Object: true
+String: ClassCastException
+valid: true true
+Runnable: ClassCastException
+same primitive: 2
+other primitive: ClassCastException
+reference up: 2
+other reference: ClassCastException
+nested: 1
+bad: ClassCastException
+bad: ClassCastException
+bad: ClassCastException
+bad: ClassCastException
+bad: ClassCastException
+true false true
+stderr: 0 bytes

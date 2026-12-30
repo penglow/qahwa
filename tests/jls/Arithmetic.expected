@@ -1,0 +1,29 @@
+javac: ok
+exit: 0
+stdout: 702 bytes
+add: NullPointerException
+and: NullPointerException
+shift: NullPointerException
+negate: NullPointerException
+divide: ArithmeticException
+remainder: ArithmeticException
+long divide: ArithmeticException
+long remainder: ArithmeticException
+double add: NullPointerException
+float multiply: NullPointerException
+int: NullPointerException
+double: NullPointerException
+boolean: NullPointerException
+div: ArithmeticException
+rem: ArithmeticException
+int: true, long: true
+int: 1, double infinite: true
+int: true, long: true
+int: ArithmeticException
+long: ArithmeticException
+Infinity -Infinity NaN Infinity
+int: ArithmeticException
+long: ArithmeticException
+NaN NaN 1.5
+int: -2147483648, double infinite: true
+stderr: 0 bytes

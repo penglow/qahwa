@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 209 bytes
+caught direct
+IllegalStateException from expr
+same=true
+caught NullPointerException
+caught=true after=false
+method: method
+lambda: lambda
+ctor: ctor null=true
+throw: method
+div: ArithmeticException
+ctor: ctor
+stderr: 0 bytes

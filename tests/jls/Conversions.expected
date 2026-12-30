@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 215 bytes
+4 true true true
+capture: a
+assignment: ClassCastException
+unboxing: NullPointerException
+store: ArrayStoreException
+invocation: ClassCastException
+unboxing: NullPointerException
+string 2
+bridge: ClassCastException
+stderr: 0 bytes

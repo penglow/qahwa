@@ -1,0 +1,8 @@
+javac: ok
+exit: 1
+stdout: 6 bytes
+start
+stderr: 166 bytes
+Exception in thread "main" java.lang.IllegalArgumentException: ends thread
+	at UncaughtThrow.fail(UncaughtThrow.java:4)
+	at UncaughtThrow.main(UncaughtThrow.java:10)

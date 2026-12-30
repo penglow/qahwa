@@ -1,0 +1,18 @@
+javac: ok
+exit: 0
+stdout: 339 bytes
+npe: NullPointerException
+div: ArithmeticException
+cast: ClassCastException
+index: ArrayIndexOutOfBoundsException
+store: ArrayStoreException
+size: NegativeArraySizeException
+caught mine
+true ExceptionInInitializerError
+true StackOverflowError
+inner caught inner
+caller caught method
+try1 catch after
+7 before caught
+after=false catch=true
+stderr: 0 bytes

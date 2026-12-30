@@ -1,0 +1,7 @@
+javac: ok
+exit: 1
+stdout: 7 bytes
+before
+stderr: 140 bytes
+Exception in thread "main" java.lang.IllegalStateException: uncaught default
+	at UncaughtDefaultHandler.main(UncaughtDefaultHandler.java:6)
