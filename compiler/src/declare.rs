@@ -1425,6 +1425,8 @@ impl Checker<'_, '_> {
                             }
                         } else if f & (FACE | FIN) != 0 {
                             self.kind_above(s, false, n)
+                        } else if s == self.record {
+                            self.error(E::InvalidSuperRecord, self.tok(node).saturating_sub(1));
                         } else {
                             sup = s;
                             direct.insert(0, t)
