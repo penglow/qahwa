@@ -577,65 +577,51 @@ impl Checker<'_, '_> {
         let tok = self.tok(p);
         let qualified = self.p.toks.kind(tok) == IDENT;
         let dot = tok + 1;
-        if !ctor && stat {
-            self.error(E::NonStatic, if qualified { dot } else { tok });
-            return;
-        }
-        let tr = self.type_child(p);
-        let outer = self.classes[class as usize].outer;
-        let mut err = None;
-        let mut at = tok;
-        if ctor && outer == NONE {
-            err = Some(E::ToplevelCtorReceiver);
-        } else if tr != NOWHERE {
-            let ty = self.type_of(tr);
-            let want = self.this_type(if ctor { outer } else { class });
-            if ty != ERR && ty != want {
-                err = Some(if ctor { E::IncorrectCtorReceiverType } else { E::IncorrectReceiverType });
-                at = self.type_place(tr);
-            }
-        }
-        if err.is_none() {
-            if qualified {
-                let want = if ctor { outer } else { class };
-                match self.find_class(self.word(tok)) {
-                    Named::Class(q) => {
-                        if q != want {
-                            if ctor {
-                                err = Some(if q == class { E::IncorrectCtorReceiverName } else { E::NotEnclosing });
-                            } else {
-                                let mut c = self.classes[class as usize].outer;
-                                let mut enclosing = false;
-                                while c != NONE {
-                                    if c == q {
-                                        enclosing = true;
-                                        break;
-                                    }
-                                    c = self.classes[c as usize].outer;
-                                }
-                                err = Some(if !enclosing {
-                                    E::NotEnclosing
-                                } else if self.classes[class as usize].flags & STAT != 0 {
-                                    E::NonStatic
-                                } else {
-                                    E::IncorrectReceiverName
-                                });
-                            }
-                            at = dot;
-                        } else if ctor && self.classes[class as usize].flags & STAT != 0 {
-                            err = Some(E::NonStatic);
-                            at = dot;
-                        }
+        let mut qual = NONE;
+        let (mut err, mut at) = (None, tok);
+        if qualified {
+            match self.find_class(self.word(tok)) {
+                Named::Class(q) => {
+                    let mut c = class;
+                    let mut hit_static = !ctor && stat;
+                    while c != NONE && c != q {
+                        hit_static |= self.classes[c as usize].flags & STAT != 0;
+                        c = self.classes[c as usize].outer;
                     }
-                    Named::Wrong(e) => {
-                        err = Some(e);
-                    }
-                    _ => {
-                        err = Some(E::CannotResolve);
+                    if c == NONE {
+                        err = Some(E::NotEnclosing);
+                        at = dot;
+                    } else if hit_static {
+                        err = Some(E::NonStatic);
+                        at = dot;
+                    } else {
+                        qual = q;
                     }
                 }
-            } else if ctor {
-                err = Some(E::IncorrectCtorReceiverName);
+                Named::Wrong(e) => err = Some(e),
+                _ => err = Some(E::CannotResolve),
+            }
+        } else if !ctor && stat {
+            err = Some(E::NonStatic);
+        }
+        if err.is_none() {
+            let tr = self.type_child(p);
+            let outer = self.classes[class as usize].outer;
+            let want = if ctor { outer } else { class };
+            if ctor && outer == NONE {
+                err = Some(E::ToplevelCtorReceiver);
+            } else if tr != NOWHERE {
+                let ty = self.type_of(tr);
+                if ty != ERR && ty != self.this_type(want) {
+                    err = Some(if ctor { E::IncorrectCtorReceiverType } else { E::IncorrectReceiverType });
+                    at = self.type_place(tr);
+                }
+            }
+            if err.is_none() && (if qualified { qual != want } else { ctor }) {
+                err = Some(if ctor { E::IncorrectCtorReceiverName } else { E::IncorrectReceiverName });
+                if qualified {
+                    at = dot;
+                }
             }
         }
         if let Some(e) = err {
