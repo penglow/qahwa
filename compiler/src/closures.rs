@@ -77,7 +77,12 @@ impl Checker<'_, '_> {
             _ => "doubleValue",
         };
         let name = self.p.names.id(name);
-        self.methods.iter().position(|m| m.class == class && m.name == name).map(|m| m as u32)
+        for m in 0..self.methods.len() {
+            if self.methods[m].class == class && self.methods[m].name == name {
+                return Some(m as u32);
+            }
+        }
+        None
     }
     /// The value of a condition for which `javac` writes no code, because its left side decides it.
     pub fn decided(&self, mut n: usize) -> Option<bool> {
@@ -159,7 +164,13 @@ impl Checker<'_, '_> {
                 let to = self.function_of(n).to;
                 let base = self.base(to);
                 let apart = base != NONE && self.above[base as usize].contains(&self.base(T_SERIALIZABLE));
-                let k = counts.iter().position(|c| c.0 == *name && c.2 == apart).unwrap_or(counts.len());
+                let mut k = counts.len();
+                for i in 0..counts.len() {
+                    if counts[i].0 == *name && counts[i].2 == apart {
+                        k = i;
+                        break;
+                    }
+                }
                 if k == counts.len() {
                     counts.push((name.clone(), 0, apart))
                 }
@@ -175,7 +186,14 @@ impl Checker<'_, '_> {
     fn functions_in(&self, root: usize) -> Vec<usize> {
         let (mut all, mut dead) = (Vec::new(), Vec::new());
         // `javac` keeps the choice that is never made if a class is declared in it.
-        let classless = |n: &usize| !(n + 1 - self.p.tree.size(*n)..=*n).any(|x| matches!(self.kind(x), LocalClass | Body));
+        let classless = |n: usize| {
+            for x in n + 1 - self.p.tree.size(n)..=n {
+                if matches!(self.kind(x), LocalClass | Body) {
+                    return false;
+                }
+            }
+            true
+        };
         let (mut n, end) = (root + 1, root + 1 - self.p.tree.size(root));
         while n > end {
             n -= 1;
@@ -193,11 +211,19 @@ impl Checker<'_, '_> {
                     let mut kids = Vec::new();
                     self.p.tree.children(n, &mut kids);
                     let other = |c: bool| kids.get(if c { 4 } else { 2 }).copied();
-                    dead.extend(self.decided(kids[0]).and_then(other).filter(classless))
+                    if let Some(d) = self.decided(kids[0]).and_then(other)
+                        && classless(d)
+                    {
+                        dead.push(d)
+                    }
                 }
                 Cond => {
                     let (c, a, b) = self.arms(n);
-                    dead.extend(self.decided(c).map(|c| if c { b } else { a }).filter(classless))
+                    if let Some(d) = self.decided(c).map(|c| if c { b } else { a })
+                        && classless(d)
+                    {
+                        dead.push(d)
+                    }
                 }
                 And | Or if self.decided(self.left(n)) == Some(k == Or) => dead.push(n - 1),
                 _ => {}
@@ -385,16 +411,19 @@ impl Linker<'_, '_, '_> {
         self.class = x.class;
         let own = self.c.types_of(m).to_vec();
         let gives = self.c.methods[m as usize].ret;
-        for (from, to) in own.iter().zip(&types) {
-            self.cast(*from, *to)
+        let count = own.len().min(types.len());
+        for i in 0..count {
+            self.cast(own[i], types[i])
         }
         if self.c.kind(n) == Lambda {
             self.cast(ret, gives);
             return self.scan(n - 1);
         }
         let a = self.c.adapter(n, &types);
-        for (from, to) in types[usize::from(a.unbound)..].iter().zip(&a.args) {
-            self.turn(*from, *to)
+        let from = &types[usize::from(a.unbound)..];
+        let count = from.len().min(a.args.len());
+        for i in 0..count {
+            self.turn(from[i], a.args[i])
         }
         if let Some((_, t)) = a.list {
             self.created(t)
@@ -456,6 +485,13 @@ impl Checker<'_, '_> {
         };
         let x = &self.classes[class as usize];
         let (library, file) = (x.library, x.file);
+        let mut interfaces = Vec::new();
+        for &t in &direct {
+            let c = self.base(t);
+            if c != OBJECT {
+                interfaces.push(c)
+            }
+        }
         let new = Class {
             name: self.p.names.id("$Lambda"),
             outer: class,
@@ -465,7 +501,7 @@ impl Checker<'_, '_> {
             library,
             file,
             sup: OBJECT,
-            interfaces: direct.iter().map(|t| self.base(*t)).filter(|c| *c != OBJECT).collect(),
+            interfaces,
             direct,
             state: 2,
             checked: true,
