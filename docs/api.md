@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 217 classes, 2397 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 218 classes, 2407 members.
 
 ## java.io
 
@@ -371,12 +371,19 @@ Not there yet: `COMBINING_SPACING_MARK`, `CONNECTOR_PUNCTUATION`, `CONTROL`, `CU
 ### Class
 
 ```java
+Class<?> getComponentType()
 String getName()
 String getSimpleName()
 String toString()
+boolean isArray()
+boolean isEnum()
+boolean isInstance(Object)
+boolean isInterface()
+boolean isPrimitive()
+boolean isRecord()
 ```
 
-Not there yet: `accessFlags`, `arrayType`, `asSubclass`, `cast`, `componentType`, `describeConstable`, `descriptorString`, `desiredAssertionStatus`, `forName` (3), `forPrimitiveName`, `getAnnotatedInterfaces`, `getAnnotatedSuperclass`, `getAnnotation`, `getAnnotations`, `getAnnotationsByType`, `getCanonicalName`, `getClassLoader`, `getClasses`, `getComponentType`, `getConstructor`, `getConstructors`, `getDeclaredAnnotation`, `getDeclaredAnnotations`, `getDeclaredAnnotationsByType`, `getDeclaredClasses`, `getDeclaredConstructor`, `getDeclaredConstructors`, `getDeclaredField`, `getDeclaredFields`, `getDeclaredMethod`, `getDeclaredMethods`, `getDeclaringClass`, `getEnclosingClass`, `getEnclosingConstructor`, `getEnclosingMethod`, `getEnumConstants`, `getField`, `getFields`, `getGenericInterfaces`, `getGenericSuperclass`, `getInterfaces`, `getMethod`, `getMethods`, `getModifiers`, `getModule`, `getNestHost`, `getNestMembers`, `getPackage`, `getPackageName`, `getPermittedSubclasses`, `getProtectionDomain`, `getRecordComponents`, `getResource`, `getResourceAsStream`, `getSigners`, `getSuperclass`, `getTypeName`, `getTypeParameters`, `isAnnotation`, `isAnnotationPresent`, `isAnonymousClass`, `isArray`, `isAssignableFrom`, `isEnum`, `isHidden`, `isInstance`, `isInterface`, `isLocalClass`, `isMemberClass`, `isNestmateOf`, `isPrimitive`, `isRecord`, `isSealed`, `isSynthetic`, `newInstance`, `toGenericString`
+Not there yet: `accessFlags`, `arrayType`, `asSubclass`, `cast`, `componentType`, `describeConstable`, `descriptorString`, `desiredAssertionStatus`, `forName` (3), `forPrimitiveName`, `getAnnotatedInterfaces`, `getAnnotatedSuperclass`, `getAnnotation`, `getAnnotations`, `getAnnotationsByType`, `getCanonicalName`, `getClassLoader`, `getClasses`, `getConstructor`, `getConstructors`, `getDeclaredAnnotation`, `getDeclaredAnnotations`, `getDeclaredAnnotationsByType`, `getDeclaredClasses`, `getDeclaredConstructor`, `getDeclaredConstructors`, `getDeclaredField`, `getDeclaredFields`, `getDeclaredMethod`, `getDeclaredMethods`, `getDeclaringClass`, `getEnclosingClass`, `getEnclosingConstructor`, `getEnclosingMethod`, `getEnumConstants`, `getField`, `getFields`, `getGenericInterfaces`, `getGenericSuperclass`, `getInterfaces`, `getMethod`, `getMethods`, `getModifiers`, `getModule`, `getNestHost`, `getNestMembers`, `getPackage`, `getPackageName`, `getPermittedSubclasses`, `getProtectionDomain`, `getRecordComponents`, `getResource`, `getResourceAsStream`, `getSigners`, `getSuperclass`, `getTypeName`, `getTypeParameters`, `isAnnotation`, `isAnnotationPresent`, `isAnonymousClass`, `isAssignableFrom`, `isHidden`, `isLocalClass`, `isMemberClass`, `isNestmateOf`, `isSealed`, `isSynthetic`, `newInstance`, `toGenericString`
 
 ### ClassCastException
 
@@ -898,9 +905,10 @@ String toString()
 boolean equals(Object)
 final Class<?> getClass()
 int hashCode()
+protected Object clone()
 ```
 
-Not there yet: `clone`, `finalize`, `notify`, `notifyAll`, `wait` (3)
+Not there yet: `finalize`, `notify`, `notifyAll`, `wait` (3)
 
 ### OutOfMemoryError
 
@@ -1219,6 +1227,13 @@ void setStackTrace(StackTraceElement[])
 ```
 
 Not there yet: `printStackTrace`
+
+### UnsatisfiedLinkError
+
+```java
+UnsatisfiedLinkError()
+UnsatisfiedLinkError(String)
+```
 
 ### UnsupportedOperationException
 
