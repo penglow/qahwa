@@ -155,6 +155,8 @@ pub struct Emitter<'c, 'p, 'a> {
     named: Vec<u32>,
     /// The newest `local.set`: its start and end in `code`, and the local.
     last_set: (usize, usize, u32),
+    /// The newest cast that lets null through: its start and end in `code`, and the type.
+    last_cast: (usize, usize, W),
     /// The newest rest of a division by a power of two: its start and end in `code`, and its lowest bits.
     last_rest: (usize, usize, i64),
     spine: Vec<usize>,
@@ -216,6 +218,7 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         sites: Vec::new(),
         named: Vec::new(),
         last_set: (0, usize::MAX, 0),
+        last_cast: (0, usize::MAX, 0),
         last_rest: (0, usize::MAX, 0),
         spine: Vec::new(),
         switch_ty: (usize::MAX, T_VOID),
@@ -515,6 +518,7 @@ impl Emitter<'_, '_, '_> {
     }
     /// An instruction for structs or arrays.
     pub fn gc(&mut self, op: u8, args: &[u32]) {
+        let start = self.code.len();
         self.code.extend_from_slice(&[GC, op]);
         for (i, a) in args.iter().enumerate() {
             // Where a type like `null` could stand, the number of a type has a sign.
@@ -523,6 +527,22 @@ impl Emitter<'_, '_, '_> {
             } else {
                 unsigned(&mut self.code, *a)
             }
+        }
+        if op == REF_CAST_NULL {
+            self.last_cast = (start, self.code.len(), args[0])
+        }
+    }
+    /// Jumps out if the object on the stack is null. A cast right before it comes after the jump: then the engine
+    /// looks for null only once.
+    pub fn null_to(&mut self, label: u32) {
+        let (start, end, w) = self.last_cast;
+        let casts = end == self.code.len();
+        if casts {
+            self.code.truncate(start)
+        }
+        self.arg(BR_ON_NULL, label);
+        if casts {
+            self.gc(REF_CAST, &[w])
         }
     }
     pub fn arg(&mut self, op: u8, v: u32) {
@@ -831,7 +851,7 @@ impl Emitter<'_, '_, '_> {
         self.waiting = 0;
         self.solid.clear();
         self.counts.clear();
-        (self.last_set.1, self.last_rest.1) = (usize::MAX, usize::MAX);
+        (self.last_set.1, self.last_cast.1, self.last_rest.1) = (usize::MAX, usize::MAX, usize::MAX);
         self.depth = 0;
         self.params = 0;
         self.first = 0;

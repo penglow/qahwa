@@ -769,7 +769,7 @@ impl Emitter<'_, '_, '_> {
     /// Fails if the value on the stack is null, and keeps it there.
     pub fn leave_if_null(&mut self, c: Cold) {
         let label = self.way_out(c);
-        self.arg(BR_ON_NULL, label)
+        self.null_to(label)
     }
     /// The same for a variable that has no name in the source.
     fn null_place(&mut self, action: &[u8], place: &[u8]) {
