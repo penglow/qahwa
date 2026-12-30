@@ -18,6 +18,9 @@ mod fold;
 mod functions;
 mod generic;
 mod infer;
+#[cfg(test)]
+#[path = "../initializers.rs"]
+mod initializers;
 mod lambda;
 mod lex;
 mod link;

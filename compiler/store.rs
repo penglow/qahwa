@@ -35,6 +35,9 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
     for class in 0..c.classes.len() as u32 {
         c.name_functions(class)
     }
+    if let Some(message) = crate::initializers::check_initializers(c) {
+        panic!("{message}")
+    }
     // Code only needs what is left of types at run time.
     let fields_full: Vec<Ty> = c.fields.iter().map(|f| f.ty).collect();
     c.erase();
