@@ -14,3 +14,4 @@ For [F17](../../docs/research/f17-cold-code.md). Run everything from the top fol
     tools/bench python3 experiments/cold-code/parts.py    # unpacking and compiling, with and without the engine's own work
 
 `count.py` puts the counters into a second memory; `wasm.py` reads and writes the parts of a module that the others need.
+`functions.py MODULE COUNTS` says how much of a module is in functions that are cold as a whole; the counts are those of `tools/count.mjs`.
