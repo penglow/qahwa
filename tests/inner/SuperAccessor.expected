@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 323 bytes
+Cannot invoke "String.length()" because the return value of "MidS.access$001()" is null
+Cannot invoke "String.length()" because the return value of "MidI.access$001(MidI)" is null
+Cannot read the array length because the return value of "MidA.access$001()" is null
+Cannot invoke "String.length()" because "BaseU.w" is null
+stderr: 0 bytes

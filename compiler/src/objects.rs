@@ -6,7 +6,7 @@ use crate::fold::*;
 use crate::generic::T_CLONEABLE;
 use crate::link::{Func, HOST, Need, Target, all_initializers, initializers, instance_fields, may_not_fit, may_throw, text_method};
 use crate::literal::Value;
-use crate::tok::{BOOLEAN, BYTE, CHAR, DOUBLE, FLOAT, INT, LONG, MINUS, PERCENT, PLUS, PLUSPLUS, SHORT, SLASH, VOID};
+use crate::tok::{BOOLEAN, BYTE, CHAR, DOUBLE, EQ, FLOAT, INT, LONG, MINUS, NE, PERCENT, PLUS, PLUSPLUS, SHORT, SLASH, VOID};
 use crate::tree::*;
 use crate::types::*;
 use crate::wasm::*;
@@ -187,6 +187,18 @@ impl Checker<'_, '_> {
                     None => self.always(a).filter(|x| self.always(b) == Some(*x)),
                 }
             }
+            Binary if matches!(self.op(n), EQ | NE) => {
+                let (l, r) = (self.left(n), n - 1);
+                let (ln, rn) = (self.kind(l) == LitNull, self.kind(r) == LitNull);
+                let yes = if ln && rn {
+                    true
+                } else if ln && self.value(r).is_some() || rn && self.value(l).is_some() {
+                    false
+                } else {
+                    return None;
+                };
+                Some((self.op(n) == EQ) == yes)
+            }
             Unary => self.always(n - 1).map(|x| !x),
             And | Or => {
                 // One false part decides `&&`, one true part decides `||`.
@@ -306,6 +318,17 @@ impl Checker<'_, '_> {
                     return Some(text);
                 }
                 let f = &self.fields[(s & !FIELD) as usize];
+                if self.kind(n - 1) == Super && self.p.tree.size(n - 1) > 1 {
+                    if let Some(t) = self.site_at(n - 2) {
+                        let mut text = self.shown_class(t);
+                        text.extend_from_slice(b".access$001(");
+                        if f.flags & STAT == 0 {
+                            text.extend_from_slice(&self.shown_class(t));
+                        }
+                        text.push(b')');
+                        return Some(text);
+                    }
+                }
                 let mut text = if f.flags & STAT != 0 {
                     Some(self.shown_class(self.named_class(n, f.class, class)))
                 } else if self.kind(n) == FieldGet {
@@ -751,7 +774,9 @@ impl Emitter<'_, '_, '_> {
         };
         let mut reason = Vec::new();
         if let Some(d) = self.c.describe(n, self.class, 5, &self.hidden) {
-            reason.extend_from_slice(if !self.hidden.iter().any(|h| h.0 == n) && self.c.kind(self.c.source_of(n)) == Call {
+            let src = self.c.source_of(n);
+            let call = self.c.kind(src) == Call || self.c.kind(src) == FieldGet && self.c.kind(src - 1) == Super && self.c.p.tree.size(src - 1) > 1;
+            reason.extend_from_slice(if !self.hidden.iter().any(|h| h.0 == n) && call {
                 b" because the return value of \""
             } else {
                 b" because \""

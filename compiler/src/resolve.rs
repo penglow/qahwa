@@ -522,7 +522,11 @@ impl Checker<'_, '_> {
         }
         match self.this_of(c, tok - 1, n) {
             ERR => Place::Wrong,
-            _ => Place::Super(self.classes[c as usize].sup),
+            _ => {
+                let at = self.sites.partition_point(|s| s.0 < n - 1);
+                self.sites.insert(at, (n - 1, c));
+                Place::Super(self.classes[c as usize].sup)
+            }
         }
     }
     /// The type of `this`, or of `A.this` for the class `c`.
@@ -1744,9 +1748,32 @@ impl Checker<'_, '_> {
         for &tok in &given.basic {
             self.error(E::TypeNeeded, tok);
         }
-        let Some(Seen { m, gives: mut ret, .. }) = settled else {
+        let Some(Seen { mut m, gives: mut ret, .. }) = settled else {
             return ERR;
         };
+        // `javac` calls a default method through the class, where the JVM finds a private method of a superclass with
+        // the same descriptor first.
+        if class != NONE && !self.has(class, FACE) && self.methods[m as usize].flags & DEFAULTS != 0 {
+            let ret = self.methods[m as usize].ret;
+            let mut c = class;
+            while c != NONE {
+                let mut o = self.method_of.get(name as usize).copied().unwrap_or(NONE);
+                while o != NONE {
+                    let next = self.methods[o as usize].next;
+                    let (owner, flags, oret) = (self.methods[o as usize].class, self.methods[o as usize].flags, self.methods[o as usize].ret);
+                    if owner == c && flags & (PRIV | STAT) == PRIV && oret == ret && self.same_erasure(o, m) {
+                        self.sym[n] = o;
+                        m = o;
+                        c = NONE;
+                        break;
+                    }
+                    o = next;
+                }
+                if c != NONE {
+                    c = self.classes[c as usize].sup
+                }
+            }
+        }
         let x = &self.methods[m as usize];
         let (flags, owner) = (x.flags, x.class);
         if let Some(e) = self.private_through(place, flags) {

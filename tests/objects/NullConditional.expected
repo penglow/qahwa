@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 349 bytes
+eq Cannot invoke "String.length()" because "b" is null
+ne Cannot invoke "String.length()" because "a" is null
+nn Cannot invoke "String.length()" because "a" is null
+nne Cannot invoke "String.length()" because "b" is null
+ss Cannot invoke "String.length()" because "a" is null
+cast Cannot invoke "String.length()"
+var Cannot invoke "String.length()"
+stderr: 0 bytes

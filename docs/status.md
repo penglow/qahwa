@@ -178,7 +178,6 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 - A static class or interface between a local class with captured variables and the place that creates it: `javac` writes a class that the JVM refuses. We report `local.cant.be.inst.static`.
 - A cast or a type parameter with several types that starts with `Object`, as in `T extends Object & I`: `javac` does not check a wrong object at once, and the JVM throws an `IncompatibleClassChangeError` at the first call of a method of `I`. We throw the `ClassCastException` earlier.
 - `t.new Q()` for a private inner class `Q` of the bound of `t`'s type variable is accepted; `javac` refuses it. A `switch` on a variable of type `T extends String` without a constant is "not supported yet".
-- `"b" == null ? x : y`: `javac` leaves out the first part, and then a message about null can name more than ours.
 - A value whose type is a mix of several, such as `x ? a : b` for two classes with a common interface, is "not supported yet" where that mix matters.
 - An array above about 1 GB, or a text above 536 million characters, ends with `OutOfMemoryError: Java heap space`. The JDK may still have room.
 - Which strings are the same object can differ in rare cases: the names of classes (`getName() == "Main"`), texts of special numbers (`Double.toString(0) == "0.0"`), a dynamic string with the text of a constant in a static field that is interned before anything uses that field, and strings that the JDK has interned for itself, such as `"java"` and some texts of one character (we take all of one ASCII character).
@@ -186,11 +185,9 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 - A class with more than 9,998 fields, a method with more than 50,000 variables, or a class with more than 60 superclasses is "not supported yet": the engines allow no more.
 - `split` with a pattern that needs a table of more than 2 billion entries (text length times choices in the pattern) stops with an `UnsupportedOperationException`. A pattern that starts with half of a surrogate pair and goes on with other characters is never found in the middle of a pair; the JDK sometimes finds it.
 - `super.x = 1` before `super()`, in a class that has its own field `x`: `javac` accepts it by mistake and the JVM then refuses the class. We report `cant.ref.before.ctor.called`.
-- The message about null for a static field read through `T.super.x` names a method that `javac` adds (`T.access$001()`); we name the field.
 - Looking back over several characters in `split`, as in `(?<=..)`, can end in the middle of a surrogate pair in other places than in the JDK.
 - A `CharSequence` that appends more than 14 characters to the same `StringBuilder` it is being inserted into leaves other characters behind the inserted ones than in the JDK.
 - The error about a cycle such as `class T extends A.B {} class A extends T { static class B {} }` names the other class. An error in the members of a class whose types are imported with `import p.U.*` can come after the one for a missing static import. `"\uD83D\\u..."`, a backslash right behind an escaped first half of a pair, is an error in `javac` only.
-- The JVM throws an `AbstractMethodError` when a superclass has a private method like an interface's default method. We call the default method.
 - `javac` rejects a method with more than 64 KB of bytecode. We do not notice it.
 - Where the JDK has an overload that our library lacks, the key of an error can differ (`cant.apply.symbols` instead of `cant.apply.symbol`).
 - The first error can differ from `javac`'s for broken syntax such as `args.this`, `(p ? A A() : 5)`, `for (int.class : x)`, `(void) no`, `int 0e` or a stray `abstract` inside a method. The initializers of a field that is declared twice are not checked either.
