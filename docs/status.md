@@ -147,6 +147,7 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 - A `sealed` type without subclasses inside a local class is accepted; `javac` refuses it. So is a lambda directly behind a cast in a guard, `when ((I) x -> true).t(1)`, where `javac` reads the arrow as the end of the label.
 - A sum of texts as a statement, such as `"a" + "b" + 1;`, is refused like in `javac`, but at another `+` or operand in some forms.
 - An enum with a method whose result does not fit its interface, and a constant that replaces this method: `javac` reports the enum's method first, we report the constant's.
+- When a program has an error elsewhere, `javac` sometimes checks a class body a second time and then finds the `super()` that it added itself: `call.to.super.not.allowed.in.enum.ctor` for a correct enum, `invalid.canonical.constructor.in.record` for a correct record. We report only the real error.
 - `finalize()` never runs: WebAssembly has no hook for objects that are collected. `System.gc()` does nothing.
 - In a static class inside a local class, `outer.new Inner() { ... }` for an inner class of the local one that uses variables of the method is accepted; `javac` refuses it.
 - A class of a program that extends a map, set or queue and replaces only `size`, `iterator`, `toArray`, `forEach` or a method for a view sees some calls of it less often, or in another order, than with the JDK (`tools/compare/overrides.py` leaves these out). Those of methods that change or look up something are the same.
