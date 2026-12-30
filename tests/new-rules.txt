@@ -21,3 +21,12 @@
 !import java.util.AbstractList; class B { java.util.function.Supplier<Object> s = AbstractList::new; }  =>  1:82: abstract.cant.be.instantiated
 !import java.util.ArrayList; class B { java.util.function.Supplier<ArrayList> s = ArrayList::new; }  =>  ok
 !class B { java.util.function.Supplier<Object> s = java.util.ArrayList<?>::<String>new; }  =>  1:70: type.found.req
+for (var a[] : new int[][]{{1}}) {}  =>  2:6: restricted.type.not.allowed.array
+for (var a : new int[]{1}) {}  =>  ok
+for (int a[] : new int[][]{{1}}) {}  =>  ok
+!class R implements AutoCloseable { public void close() {} }\nclass B { void m() { try (R a) {} } }  =>  2:30: expected
+!class R implements AutoCloseable { public void close() {} }\nclass B { void m() { try (R a = new R()) {} } }  =>  ok
+!class R implements AutoCloseable { public void close() {} }\nclass B { void m() { try (final R a = new R(); R b = new R()) {} } }  =>  ok
+!class R implements AutoCloseable { public void close() {} }\nclass B { void m() { try (var a = new R()) {} } }  =>  ok
+!class R implements AutoCloseable { public void close() {} }\nclass B { void m() { try (R a = new R();) {} } }  =>  ok
+!class R implements AutoCloseable { public void close() {} }\nclass B { void m() { try (R a[]) {} } }  =>  2:32: expected

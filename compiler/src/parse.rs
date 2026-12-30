@@ -1664,6 +1664,9 @@ impl P<'_> {
             let infer = self.local_ty();
             if self.t.kind(self.after_dims(self.i + 1)) == COLON {
                 let n = self.name();
+                if infer != 0 && self.k == LBRACK {
+                    return self.stop(E::VarArray, self.t.pos(infer));
+                }
                 self.dims();
                 self.node(Param, n, d);
                 self.bump();
@@ -1722,6 +1725,10 @@ impl P<'_> {
                 if self.k == FINAL || self.k == AT || (self.k == IDENT || self.flag(PRIM)) && self.declares() {
                     self.modifiers();
                     self.local_var(r, true);
+                    let vd = self.b.len() - 2;
+                    if self.err.is_none() && (self.b.size(vd) == 1 || self.b.kind(vd - 1) == Dims) {
+                        return self.fail(E::Expected);
+                    }
                 } else {
                     self.expr();
                     let e = self.b.len().wrapping_sub(1);
