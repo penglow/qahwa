@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 140 bytes
+A or B
+A or B
+C
+other
+other
+other
+A or B | one A | named A
+A or B | one B | wild B or C
+C | one C | wild B or C
+number or text str:hi int:5
+stderr: 0 bytes

@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 178 bytes
+null
+empty
+text:4
+double:14
+double:-4
+other
+score 0=10 lookup=-1
+score 1=21 lookup=101
+score 2=22 lookup=102
+score 3=30 lookup=303
+score 4=30 lookup=-1
+total=505
+describe sum=69
+stderr: 0 bytes

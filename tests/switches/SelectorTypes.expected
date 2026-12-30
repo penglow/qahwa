@@ -1,0 +1,13 @@
+javac: ok
+exit: 1
+stdout: 87 bytes
+null small hello len3
+null one other big small:3
+null a c
+null one byte
+null two short
+stderr: 218 bytes
+Exception in thread "main" java.lang.NullPointerException
+	at java.base/java.util.Objects.requireNonNull(Objects.java:220)
+	at SelectorTypes.longBox(SelectorTypes.java:54)
+	at SelectorTypes.main(SelectorTypes.java:95)

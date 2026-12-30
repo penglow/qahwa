@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 108 bytes
+null
+point:1,2
+line:0,1->3,4
+box string:5
+box int:7
+box:c
+pair:5-7
+other
+sum=14
+all=any box
+instanceof=true
+stderr: 0 bytes

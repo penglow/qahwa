@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 150 bytes
+3 0
+words:2
+null
+int:1
+strings:1
+matrix:1
+objects:2
+single:String
+single:Integer
+single:long[]
+count=2
+is int array=true
+instanceof String[] length=2
+stderr: 0 bytes

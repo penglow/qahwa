@@ -1,0 +1,9 @@
+javac: ok
+exit: 0
+stdout: 91 bytes
+A B
+object:String object:Integer
+number number
+serial A serial B
+unbounded sealed=object:A
+stderr: 0 bytes

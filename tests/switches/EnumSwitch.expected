@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 273 bytes
+RED simple=r qualified=red
+  statement=stop legacy=only red grouped=warm
+GREEN simple=g qualified=green
+  statement=go legacy=only green grouped=warm
+BLUE simple=b qualified=blue
+  statement=rest legacy=unset grouped=cool
+picked BLUE blue
+is enum=true
+is Color=true
+cast r
+stderr: 0 bytes

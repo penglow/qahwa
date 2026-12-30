@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 133 bytes
+11 1
+20 2
+30 3
+yield 1=6
+yield 2=4
+yield 3=0
+loop=zero;one;after1;two;after2;zero;one;after4;two;after5;zero;
+labeled=00;01;break02;
+stderr: 0 bytes

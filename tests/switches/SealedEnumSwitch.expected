@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 214 bytes
+Light light-ON -> on code=1
+Light light-OFF -> off code=0
+Mode mode-auto -> mode:mode-auto code=9
+Mode mode-eco -> mode:mode-eco code=8
+light ON yes
+light OFF no
+cast mode-auto
+on is Mode=false
+mode is Signal=true
+stderr: 0 bytes

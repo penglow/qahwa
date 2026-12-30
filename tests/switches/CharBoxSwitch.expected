@@ -1,0 +1,21 @@
+javac: ok
+exit: 0
+stdout: 351 bytes
+null null | none
+a vowel | not small digit
+E big vowel | not small digit
+z last | not small digit
+m consonant | not small digit
+0 consonant | small digit
+8 consonant | big digit
+byte null -> null
+byte 0 -> zero
+byte 127 -> max
+byte -1 -> byte:-1
+short null -> null
+short 0 -> zero
+short 32767 -> max
+short 5 -> short:5
+char is letter=true
+primitive a
+stderr: 0 bytes

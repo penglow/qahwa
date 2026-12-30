@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 62 bytes
+A
+S2
+S1
+object
+cast A
+a is S1=true a is S2=true
+b is S2=false
+stderr: 0 bytes

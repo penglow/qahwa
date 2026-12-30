@@ -1,0 +1,11 @@
+javac: ok
+exit: 1
+stdout: 39 bytes
+text
+1
+2
+before failing generic switch
+stderr: 173 bytes
+Exception in thread "main" java.lang.MatchException
+	at UncaughtMatchGeneric.value(UncaughtMatchGeneric.java:10)
+	at UncaughtMatchGeneric.main(UncaughtMatchGeneric.java:30)

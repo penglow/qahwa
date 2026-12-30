@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 159 bytes
+End end:5 e5
+Inner inner:abc i3
+End end:0 e0
+Inner inner: i0
+Left concrete 1
+Right concrete 2
+Left concrete 1
+cast=abc
+end is Inner=false
+inner is Middle=true
+stderr: 0 bytes

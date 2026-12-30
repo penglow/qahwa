@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 161 bytes
+merged start 0: A [v0;]
+merged start 1: C [v1;]
+wildcard start 1: any [v1;v2;]
+object start 1: object [v1;v2;]
+merged start 2: A [v2;]
+wildcard start 0: A [v0;]
+stderr: 0 bytes

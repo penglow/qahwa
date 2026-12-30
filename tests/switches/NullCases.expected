@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 307 bytes
+handled=null
+nullDefault=null-or-default
+default NPE msg=null
+integer NPE NullPointerException Cannot invoke "java.lang.Integer.intValue()" because "value" is null
+enum NPE NullPointerException Cannot invoke "NullCases$Kind.ordinal()" because "kind" is null
+string NPE NullPointerException
+caught null enum
+stderr: 0 bytes

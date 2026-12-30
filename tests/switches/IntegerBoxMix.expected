@@ -1,0 +1,8 @@
+javac: ok
+exit: 1
+stdout: 0 bytes
+stderr: 219 bytes
+Exception in thread "main" java.lang.NullPointerException
+	at java.base/java.util.Objects.requireNonNull(Objects.java:220)
+	at IntegerBoxMix.patterns(IntegerBoxMix.java:13)
+	at IntegerBoxMix.main(IntegerBoxMix.java:48)

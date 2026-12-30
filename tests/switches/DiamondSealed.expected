@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 104 bytes
+A:one | also J
+B | not J
+A:two | also J
+J-A:three
+a is I=true
+a is J=true
+cast back A=true
+b is J=false
+stderr: 0 bytes

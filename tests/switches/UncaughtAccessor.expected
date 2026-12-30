@@ -1,0 +1,13 @@
+javac: ok
+exit: 1
+stdout: 35 bytes
+dot:3
+count=10
+before box accessor
+stderr: 334 bytes
+Exception in thread "main" java.lang.MatchException: java.lang.IllegalStateException: broken accessor
+	at UncaughtAccessor.size(UncaughtAccessor.java:16)
+	at UncaughtAccessor.main(UncaughtAccessor.java:34)
+Caused by: java.lang.IllegalStateException: broken accessor
+	at UncaughtAccessor$Box.value(UncaughtAccessor.java:9)
+	... 2 more

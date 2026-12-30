@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 307 bytes
+two AC: AC [P.first;P.second;]
+two AB: AB [P.first;P.second;]
+wildcard AC: xC [P.first;P.second;P.first;P.second;]
+wildcard AB: AB [P.first;P.second;]
+nested A,C: other [P.first;P.second;]
+nested A,B: NAB [P.first;P.second;N.inner;]
+different DC: DC [P.first;P.second;]
+different AB: AB [P.first;P.second;]
+stderr: 0 bytes

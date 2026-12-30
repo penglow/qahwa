@@ -1,0 +1,15 @@
+javac: ok
+exit: 1
+stdout: 206 bytes
+String text | a | 1.0
+bool=true num=1 standalone=String
+long=10 throw=5
+Integer 2 | b | 2.5
+bool=false num=2.5 standalone=Integer
+long=20 throw=6
+Double 3.5 | null | 3.0
+bool=false num=3 standalone=Integer
+stderr: 174 bytes
+Exception in thread "main" java.lang.IllegalArgumentException: bad 3
+	at SwitchExprTypes.withThrow(SwitchExprTypes.java:56)
+	at SwitchExprTypes.main(SwitchExprTypes.java:72)

@@ -1,0 +1,27 @@
+javac: ok
+exit: 0
+stdout: 327 bytes
+byte null null
+byte -128 min
+byte 0 zero
+byte 127 max
+byte 5 other:5
+short null null
+short -32768 min
+short 0 zero
+short 1 one
+short 32767 max
+short 9 other:9
+int null null
+int -1 minus one
+int 0 zero
+int 127 byte max
+int 128 byte max plus one
+int 500 other:500
+char null null
+char a a
+char b b
+char z z
+char q other:q
+sum=817
+stderr: 0 bytes

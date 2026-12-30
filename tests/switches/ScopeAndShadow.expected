@@ -1,0 +1,11 @@
+javac: ok
+exit: 1
+stdout: 127 bytes
+103 | string abc field 100 | abc:3 / after
+107 | string longer field 100 | longer:6 / after
+107 | int 7 field 100 | n8 / after
+stderr: 220 bytes
+Exception in thread "main" java.lang.NullPointerException
+	at java.base/java.util.Objects.requireNonNull(Objects.java:220)
+	at ScopeAndShadow.after(ScopeAndShadow.java:34)
+	at ScopeAndShadow.main(ScopeAndShadow.java:58)

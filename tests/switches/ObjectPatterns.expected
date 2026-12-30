@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 195 bytes
+null | nothing
+empty | s=
+string:3 | s=abc
+int:0 | i=0
+int:7 | i=7
+negative | i=-3
+ints:2 | ?
+strings:1 | ?
+other:long[] | ?
+string:1 | s=x
+long string HELLO
+not string=false
+number pattern=true
+stderr: 0 bytes

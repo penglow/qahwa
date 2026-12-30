@@ -1,0 +1,12 @@
+javac: ok
+exit: 1
+stdout: 72 bytes
+1 -> one;two; | 12
+2 -> two; | 12
+3 -> three;other; | 3
+4 -> other; | 0
+stderr: 212 bytes
+Exception in thread "main" java.lang.NullPointerException
+	at java.base/java.util.Objects.requireNonNull(Objects.java:220)
+	at FallThrough.constants(FallThrough.java:41)
+	at FallThrough.main(FallThrough.java:68)

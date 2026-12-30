@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 58 bytes
+A AA left A
+B BA left B
+C CA left C
+v=42 s=text
+CB
+left B
+stderr: 0 bytes

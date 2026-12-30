@@ -1,0 +1,15 @@
+javac: ok
+exit: 1
+stdout: 102 bytes
+11 -> big
+-4 -> negative
+0 -> zero
+5 -> small:5
+hello -> long string
+hi -> short string
+true -> other
+stderr: 191 bytes
+Exception in thread "main" java.lang.NullPointerException
+	at java.base/java.util.Objects.requireNonNull(Objects.java:220)
+	at Guards.classify(Guards.java:16)
+	at Guards.main(Guards.java:38)

@@ -1,0 +1,9 @@
+javac: ok
+exit: 0
+stdout: 183 bytes
+ab allow: AB | first;second;guard-ab;
+ab deny: other | first;second;
+ac: AC-fallback | first;second;guard-ac;
+ac allow: AC-fallback | first;second;guard-ac;
+ad: other | first;second;
+stderr: 0 bytes

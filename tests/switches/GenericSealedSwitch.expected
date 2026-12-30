@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 88 bytes
+GA
+GC:text
+GB
+GC:7
+GA
+GB
+GC:9
+GC:w
+GB
+GC:3.5
+GA
+GC:java.lang.Object@422417af
+is GC=true
+stderr: 0 bytes

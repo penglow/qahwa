@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 450 bytes
+good=text
+match class=java.lang.MatchException
+match message=null cause=null
+match at MatchExceptionCaught.java:17 onlyText
+accessor message=java.lang.IllegalArgumentException: bad value
+accessor cause=java.lang.IllegalArgumentException:bad value
+accessor at MatchExceptionCaught.java:39 main cause at MatchExceptionCaught.java:12 value
+instanceof message=java.lang.IllegalArgumentException: bad value
+instanceof at MatchExceptionCaught.java:49 main
+stderr: 0 bytes

@@ -1,0 +1,20 @@
+javac: ok
+exit: 0
+stdout: 191 bytes
+null / none
+  null
+warm / rest red
+  long:3
+cool / rest blue
+  long:4
+fresh / rest green
+  long:5
+other:6 / rest yellow
+  long:6
+int:42
+other
+other
+empty
+equals case=cool
+null statement=none
+stderr: 0 bytes

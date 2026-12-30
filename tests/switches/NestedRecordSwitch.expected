@@ -1,0 +1,9 @@
+javac: ok
+exit: 0
+stdout: 129 bytes
+box A | wrap A | outer A | flat A
+box B | wrap B | outer B | flat B
+box C | wrap C | outer C | flat C
+instanceof B B
+not A=false
+stderr: 0 bytes

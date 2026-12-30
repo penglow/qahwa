@@ -1,0 +1,12 @@
+javac: ok
+exit: 1
+stdout: 50 bytes
+book:Java
+string:text
+int:7
+before failing switch
+stderr: 211 bytes
+Exception in thread "main" java.lang.NullPointerException
+	at java.base/java.util.Objects.requireNonNull(Objects.java:220)
+	at NullUncaught.label(NullUncaught.java:8)
+	at NullUncaught.main(NullUncaught.java:33)

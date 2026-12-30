@@ -1,0 +1,11 @@
+javac: ok
+exit: 1
+stdout: 37 bytes
+start
+more
+w
+before null enum switch
+stderr: 231 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "UncaughtEnumNull$Day.ordinal()" because "day" is null
+	at UncaughtEnumNull.work(UncaughtEnumNull.java:6)
+	at UncaughtEnumNull.main(UncaughtEnumNull.java:36)

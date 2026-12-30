@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 67 bytes
+arrow=1,2
+colon=3,4
+expr=15,26
+flag=true,false
+return=7,8
+thrown=A
+stderr: 0 bytes

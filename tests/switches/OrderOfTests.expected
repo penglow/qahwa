@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 413 bytes
+run 1: string text | selector1;accessor;guardString(text);
+run 3: positive 3 | selector3;accessor;guardInt(3);
+run -2: other -2 | selector-2;accessor;guardInt(-2);accessor;
+guard throws: caught guard 4 | selector4;accessor;throwGuard;
+guard null: NPE Cannot invoke "java.lang.Boolean.booleanValue()" because the return value of "OrderOfTests.nullGuard()" is null | selector5;accessor;nullGuard;
+check=string text
+stderr: 0 bytes
