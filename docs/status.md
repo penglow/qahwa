@@ -143,12 +143,12 @@ The [plan](milestone-7.md) is written. The measurements are in [F17](research/f1
 | 3 Order of static initializers | done: the build refuses an initializer that can read a field which gets its value later, and names the calls between them; a finished program runs them in the order of `lib/files` |
 | 4 Other constants | done: 615,078 became 599,601 bytes. Unpacking takes 0.1 ms longer until step 8 |
 | 5 Splitting | in work, branch `feature/squeeze-split` |
-| 6 Interpreter | waits for 5 and for the study of the dense form |
-| 7 Dense form | the study is in work, branch `docs/dense-form` |
+| 6 Interpreter | waits for 5. A stack machine with one `match`, as F18 recommends |
+| 7 Dense form | studied: [F18](research/f18-dense-form.md). 291 KB of cold code become 119 KB, 6 KB less than planned, but the decoder of the trial has 6 KB instead of 1.5, and decoding and running take 1.1 ms instead of 0.8 if 40,000 instructions have to be decoded. To be built after 6 |
 | 8 Unpacking the library where needed | in work, branch `feature/lazy-library` |
 | 9 Less work | in work, branch `feature/less-work` |
 | 10 `BigInteger`, `BigDecimal` | in work, branch `feature/big-numbers` |
-| 11 `java.util.regex` | in work, branch `feature/regex` |
+| 11 `java.util.regex` | in work, branch `feature/regex`. The tables for scripts, blocks and other properties take 18 KB in a first form, more than the 14 KB for all of regex; they are being made smaller |
 | 12 `java.time` without zones | in work, branch `feature/time-base`: the interfaces first, then the classes. The formatter follows when the interfaces are there |
 | 13 to 18 | not started; zones and the other calendars wait for the interfaces of 12 |
 

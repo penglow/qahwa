@@ -43,14 +43,14 @@ After this milestone Qahwa has `java.math`, `java.util.regex` and `java.time` wh
 | Bytes | Now | Goal | Why this may work |
 |---|---:|---:|---|
 | Code that stays WebAssembly | 450,000 | 165,000 | blocks that run more than about 5 times, 154 KB, and the calls to the cold parts |
-| Cold code, dense | | 125,000 | 290 KB at 43%; 46% is calculated so far |
-| Interpreter and its tables | | 8,000 | guess |
+| Cold code, dense | | 119,000 | 291 KB at 41%, measured with an exact encoder and decoder ([F18](research/f18-dense-form.md)) |
+| Decoder and interpreter | | 12,000 | the decoder of the trial has 6,000; the interpreter of the trial has 900 but knows only a few instructions |
 | Stored library of today | 126,000 | 112,000 | denser form; `xz` reaches 111,000 |
 | The four libraries | | 60,000 | 47 to 69 KB by the trials, less the denser form |
 | Data of the time zones and their names | | 24,000 | measured in a first form: 26,000 for rules and ids, 15,000 for display names ([F16](research/f16-time-zone-data.md)); a second round looks for a denser one |
 | Other constants | 37,000 | 19,000 | what `gzip` makes of them |
 | Rest of the file | 2,000 | 2,000 | |
-| **Together** | **615,000** | **515,000** | 3 KB **over** the goal, to be found in the other parts |
+| **Together** | **615,000** | **513,000** | 1 KB **over** the goal, to be found in the other parts |
 
 | First compilation, ms | Now | Goal |
 |---|---:|---:|
@@ -81,7 +81,7 @@ A start, to be corrected by experiments.
 
 ## Who does what
 
-As in milestone 6 ([its plan](milestone-6.md)): DeepSeek agents (V4.1 Flash 1214, not Fast) write the code and tests, each in a worktree of its own; the lead agent designs, gives exact tasks, reads every diff, tries variations against the JDK, merges and runs the long checks. Whoever wrote a part does not review it. At most two test runs at a time on the machine; timed measurements run alone.
+As in milestone 6 ([its plan](milestone-6.md)): DeepSeek agents (V4.1 Flash 1214, not Fast), and from 2026-12-30 on Grok 4.7, write the code and tests, each in a worktree of its own; the lead agent designs, gives exact tasks, reads every diff, tries variations against the JDK, merges and runs the long checks. Whoever wrote a part does not review it. At most two test runs at a time on the machine; timed measurements run alone.
 
 ## Risks
 
