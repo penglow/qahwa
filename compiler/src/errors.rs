@@ -152,6 +152,7 @@ errors! {
     FlowFromPattern "flows.through.from.pattern";
     EnumLabel "enum.label.must.be.enum.constant";
     LabelType "constant.label.not.compatible";
+    InvalidCaseCombination "invalid.case.label.combination";
     ConstantNeeded "const.expr.req";
     DuplicateCase "duplicate.case.label";
     DuplicateDefault "duplicate.default.label";
@@ -186,9 +187,7 @@ errors! {
     InheritSealed "cant.inherit.from.sealed";
     SealedNoSubclass "sealed.class.must.have.subclasses";
     InvalidPermits "invalid.permits.clause";
-    LocalExtendsSealed "local.classes.cant.extend.sealed";
     SealedLocal "sealed.or.non.sealed.local.classes.not.allowed";
-    NonSealedExpected "non.sealed.sealed.or.final.expected";
     InterfaceExpected "non.sealed.or.sealed.expected";
     NonSealedNoParent "non.sealed.with.no.sealed.supertype";
     SealedDiffPackage "class.in.unnamed.module.cant.extend.sealed.in.diff.package";

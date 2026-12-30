@@ -1561,7 +1561,7 @@ impl Checker<'_, '_> {
             }
             sealed_parent = true;
             if local {
-                self.error(E::LocalExtendsSealed, tok - 1);
+                self.error(E::LocalExtendSealed, tok - 1);
                 break;
             }
             if !self.classes[p as usize].permits.contains(&class) {
@@ -1591,7 +1591,7 @@ impl Checker<'_, '_> {
             }
             let (node, sort, tok, permits_empty) = (x.node, x.sort, x.tok, x.permits.is_empty());
             let list = self.part_of(node, Permits);
-            if sort & IS_SEALED != 0 && list.is_none() && permits_empty {
+            if sort & IS_SEALED != 0 && sort & IS_ENUM == 0 && list.is_none() && permits_empty {
                 self.error(E::SealedNoSubclass, tok - 1);
             }
             let Some(list) = list else { continue };

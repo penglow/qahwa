@@ -979,7 +979,7 @@ impl Checker<'_, '_> {
         self.p.tree.children(b, &mut body);
         let interface = self.has(above, FACE);
         if self.classes[above as usize].sort & IS_SEALED != 0 {
-            self.error(E::LocalExtendsSealed, self.tok(b));
+            self.error(E::LocalExtendSealed, self.tok(b));
         }
         if self.has(above, FIN) {
             self.error(E::FinalClass, self.type_place(self.p.tree.before(self.args_of(n))));
