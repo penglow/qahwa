@@ -155,3 +155,10 @@ One entry per decision, newest last. An entry is never rewritten; a later entry 
 - **Choice:** the compiler can be told which class to start, by the name that `java` takes (`p.C`, `A$In`). If that class does not exist, has no `main` that fits or cannot be created, the result is `cannotStart` with the text that `java` prints, and the caller treats it as a run with status 1. Without a name the first class with a `main` starts. This replaces two texts of the JDK's source launcher (`java Main.java`), which are different from those of `java Main`.
 - **Alternatives:** an error with a key like those of `javac`, which `javac` never gives; a module that only prints the text.
 - **Reason:** `javac` accepts such a program and only `java` refuses it, so neither "wrong" nor "not supported" is true.
+
+## 23. 500 KB and 7 ms, with the whole of the four libraries (2026-12-30)
+
+- **Changed:** Abdullah set new goals after milestone 6: the finished compiler goes down to 500 KB (512,000 bytes), from the 650 KB of decision 18, and the first compilation of the 5 KB program to 7 ms, from 9. `BigInteger`, `BigDecimal`, `java.util.regex` and `java.time` come in whole, time zones and other calendars too, instead of only their everyday parts.
+- **Reason:** Abdullah's decision; an experienced engineer told them that it is very possible.
+- **Known at the time:** the compiler has 615,078 bytes and takes 11.4 ms. The four libraries were estimated at 47 to 69 KB without the data of the time zones ([trials](research/f15-library-trials.md)), so about 150 to 170 KB have to be saved elsewhere. Whether that works is not measured yet.
+- **Until then** the 650 KB stay as the limit that may not be passed on the way.
