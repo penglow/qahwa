@@ -1,0 +1,9 @@
+javac: ok
+exit: 1
+stdout: 15 bytes
+before {RED=1}
+stderr: 293 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "Object.getClass()" because "key" is null
+	at java.base/java.util.EnumMap.typeCheck(EnumMap.java:740)
+	at java.base/java.util.EnumMap.put(EnumMap.java:268)
+	at UncaughtEnumMapPutNull.main(UncaughtEnumMapPutNull.java:10)

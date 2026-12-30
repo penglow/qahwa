@@ -1,0 +1,8 @@
+javac: ok
+exit: 1
+stdout: 13 bytes
+before [RED]
+stderr: 244 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "java.lang.Enum.getDeclaringClass()" because "e" is null
+	at java.base/java.util.EnumSet.of(EnumSet.java:218)
+	at UncaughtEnumSetOfNull.main(UncaughtEnumSetOfNull.java:8)

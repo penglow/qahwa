@@ -1,0 +1,26 @@
+javac: ok
+exit: 0
+stdout: 871 bytes
+counts {SMALL=2, MEDIUM=1, LARGE=2}
+totals {SMALL=7, MEDIUM=7, LARGE=11}
+names {SMALL=[a, c], MEDIUM=[d], LARGE=[b, e]}
+average {SMALL=3.5, MEDIUM=7.0, LARGE=5.5}
+kinds [SMALL, MEDIUM, LARGE] size 3
+stages [OPEN, CLOSED]
+byKind {SMALL=[OPEN], MEDIUM=[], LARGE=[OPEN, CLOSED]}
+map stream {SMALL=0,MEDIUM=1,LARGE=4}
+keys [SMALL, MEDIUM, LARGE]
+vals sum 5
+filter 1
+set stream [0, 2]
+set sorted [SMALL, LARGE]
+set map {SMALL=0, MEDIUM=1, LARGE=2}
+summary Summary[kind=SMALL, count=2, total=7, stages=[OPEN]]
+summary Summary[kind=MEDIUM, count=1, total=7, stages=[]]
+summary Summary[kind=LARGE, count=2, total=11, stages=[OPEN, CLOSED]]
+total 5 25 [OPEN, CLOSED]
+stageKinds {OPEN=[SMALL, MEDIUM], CLOSED=[LARGE]}
+nested {SMALL={OPEN=3}, MEDIUM={OPEN=7}, LARGE={CLOSED=10}}
+nested stream SMALL:{OPEN=3}; MEDIUM:{OPEN=7}; LARGE:{CLOSED=10}
+collect partitioned {false=3, true=2}
+stderr: 0 bytes

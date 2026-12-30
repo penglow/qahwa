@@ -1,0 +1,49 @@
+javac: ok
+exit: 0
+stdout: 3795 bytes
+noneOf null: java.lang.NullPointerException / Cannot invoke "java.lang.Class.getEnumConstantsShared()" because "klass" is null
+allOf null: java.lang.NullPointerException / Cannot invoke "java.lang.Class.getEnumConstantsShared()" because "klass" is null
+noneOf object: java.lang.ClassCastException / class java.lang.Object not an enum
+allOf string: java.lang.ClassCastException / class java.lang.String not an enum
+copyOf null set: java.lang.NullPointerException / Cannot invoke "java.util.EnumSet.clone()" because "s" is null
+copyOf null coll: java.lang.NullPointerException / Cannot invoke "java.util.Collection.isEmpty()" because "c" is null
+copyOf empty: java.lang.IllegalArgumentException / Collection is empty
+complementOf null: java.lang.NullPointerException / Cannot invoke "java.util.EnumSet.clone()" because "s" is null
+of1 null: java.lang.NullPointerException / Cannot invoke "java.lang.Enum.getDeclaringClass()" because "e" is null
+of2 null first: java.lang.NullPointerException / Cannot invoke "java.lang.Enum.getDeclaringClass()" because "e1" is null
+of2 null second: java.lang.NullPointerException / Cannot invoke "Object.getClass()" because "e" is null
+of3 null first: java.lang.NullPointerException / Cannot invoke "java.lang.Enum.getDeclaringClass()" because "e1" is null
+of3 null mid: java.lang.NullPointerException / Cannot invoke "Object.getClass()" because "e" is null
+of3 null last: java.lang.NullPointerException / Cannot invoke "Object.getClass()" because "e" is null
+of5 null: java.lang.NullPointerException / Cannot invoke "Object.getClass()" because "e" is null
+ofvar null elem: java.lang.NullPointerException / Cannot invoke "Object.getClass()" because "e" is null
+range null from: java.lang.NullPointerException / Cannot invoke "java.lang.Enum.compareTo(java.lang.Enum)" because "from" is null
+range null to: java.lang.NullPointerException / Cannot invoke "Object.getClass()" because "other" is null
+range both null: java.lang.NullPointerException / Cannot invoke "java.lang.Enum.compareTo(java.lang.Enum)" because "from" is null
+range reverse: java.lang.IllegalArgumentException / C > A
+copyOf list first null: java.lang.NullPointerException / Cannot invoke "java.lang.Enum.getDeclaringClass()" because "e" is null
+copyOf list second null: java.lang.NullPointerException / Cannot invoke "Object.getClass()" because "e" is null
+copyOf list other first: java.lang.ClassCastException / class EnumSetFailures$Color != class EnumSetFailures$Other
+copyOf list other second: java.lang.ClassCastException / class EnumSetFailures$Other != class EnumSetFailures$Color
+add null: java.lang.NullPointerException / Cannot invoke "Object.getClass()" because "e" is null
+add other: java.lang.ClassCastException / class EnumSetFailures$Other != class EnumSetFailures$Color
+containsAll null: java.lang.NullPointerException / Cannot invoke "java.util.Collection.iterator()" because "c" is null
+addAll null: java.lang.NullPointerException / Cannot invoke "java.util.Collection.iterator()" because "c" is null
+removeAll null: java.lang.NullPointerException / null
+retainAll null: java.lang.NullPointerException / null
+addAll other: java.lang.ClassCastException / class EnumSetFailures$Other != class EnumSetFailures$Color
+addAll empty other: no exception
+addAll mixed: java.lang.ClassCastException / class EnumSetFailures$Other != class EnumSetFailures$Color
+after mixed addAll [A, B, C]
+addAll null elem: java.lang.NullPointerException / Cannot invoke "Object.getClass()" because "e" is null
+containsAll other: false
+containsAll other empty: true
+containsAll null elem: false
+removeAll other: false [A, B]
+retainAll other: true []
+removeAll mixed: true [B]
+retainAll mixed: true [A]
+removeAll null list: true [B]
+retainAll null list: true [A]
+lookup null/other false false false false
+stderr: 0 bytes

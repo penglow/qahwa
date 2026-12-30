@@ -1,0 +1,8 @@
+javac: ok
+exit: 1
+stdout: 11 bytes
+before RED
+stderr: 218 bytes
+Exception in thread "main" java.lang.ClassCastException: Cannot cast java.lang.String to UncaughtClassCast$Color
+	at java.base/java.lang.Class.cast(Class.java:3492)
+	at UncaughtClassCast.main(UncaughtClassCast.java:6)

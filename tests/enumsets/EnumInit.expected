@@ -1,0 +1,38 @@
+javac: ok
+exit: 0
+stdout: 457 bytes
+start
+literal true
+plain constants null
+ints constants null
+array constants null
+enummap new
+MapMade init
+enummap size 0
+MapFromMap init
+enummap from map {A=1}
+set none
+SetNone init
+none []
+set all
+SetAll init
+all [A, B]
+set of
+SetOf init
+of [A]
+set range
+SetRange init
+range [A, B]
+set copy
+SetCopy init
+copy [A]
+EnumValueOf init
+enum valueof A
+EnumConstants init
+constants 2
+body literal true
+BodyInit init
+body constants 2
+body class constants null
+done
+stderr: 0 bytes

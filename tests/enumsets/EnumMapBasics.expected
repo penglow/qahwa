@@ -1,0 +1,48 @@
+javac: ok
+exit: 0
+stdout: 1584 bytes
+empty: {} size=0 isEmpty=true
+empty views: [] [] []
+put RED: null
+put GREEN: null
+put BLUE null: null
+after puts: {RED=1, GREEN=2, BLUE=null} size=3
+put GREEN again: 2
+after replace: {RED=1, GREEN=20, BLUE=null}
+get: 1 20 null
+get null key: null false null
+contains: true true true true false
+getOrDefault: 20 null 7
+putIfAbsent: 1 null {RED=1, GREEN=20, BLUE=3}
+remove: 1 null {GREEN=20, BLUE=3}
+remove pair: false true {BLUE=3}
+replace: 1 null {RED=10, BLUE=3}
+replace pair: true false {RED=11, BLUE=3}
+replaceAll: {RED=11, BLUE=203}
+replaceAll again: {RED=12, BLUE=204}
+computeIfAbsent: 31 {RED=12, GREEN=31, BLUE=204}
+computeIfAbsent present: 31 {RED=12, GREEN=31, BLUE=204}
+computeIfPresent: 32 {RED=12, GREEN=32, BLUE=204}
+computeIfPresent missing: 0 {RED=12, GREEN=32, BLUE=0}
+compute: 7 {RED=12, GREEN=32, BLUE=7}
+compute null: null {RED=12, GREEN=32}
+merge: 17 {RED=17, GREEN=32}
+merge new: 4 {RED=17, GREEN=32, BLUE=4}
+merge null: null {GREEN=32, BLUE=4}
+clear: {} size=0 isEmpty=true
+order: {RED=1, BLUE=3}
+putAll: {RED=1, GREEN=2, BLUE=3}
+putAll empty: {RED=1, GREEN=2, BLUE=3}
+copy: {RED=1, GREEN=2, BLUE=3} eq=true same=false
+copy independent: {RED=1, GREEN=2, BLUE=3} {RED=100, GREEN=2, BLUE=3}
+equals: true true false false
+hashCode agreement: true true
+hashCode sum: true
+fromMap: {RED=1, GREEN=2, BLUE=null}
+fromMap2: {RED=6, GREEN=5}
+clone: {RED=100, GREEN=2, BLUE=3} eq=true same=false
+clone independent: {RED=100, GREEN=2, BLUE=3} {RED=100, GREEN=55, BLUE=3}
+null clone: {RED=null} true null
+forEach: RED=1;GREEN=2;BLUE=3;
+fromEnumMap: {RED=100, GREEN=2, BLUE=3}
+stderr: 0 bytes

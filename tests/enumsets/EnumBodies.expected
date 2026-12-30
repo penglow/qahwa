@@ -1,0 +1,25 @@
+javac: ok
+exit: 0
+stdout: 600 bytes
+map {+=PLUS:10, MINUS=MINUS:4, *=TIMES:21} size 3
+get PLUS:10 MINUS:4 TIMES:21
+contains true true
+remove MINUS:4 {+=PLUS:10, *=TIMES:21}
+copy {+=PLUS:10, *=TIMES:21} eq true
+clone {+=PLUS:10, MINUS=back, *=TIMES:21} original {+=PLUS:10, *=TIMES:21}
+all [+, MINUS, *] size 3
+of [+, *] range [+, MINUS, *]
+comp [+, *]
+add true true [+, *] contains true
+remove true [*]
+copyOf [MINUS, *]
+valueOf + *
+same true true
+declaring true true
+isEnum true false false
+body constants null null
+ordinals 0 1 2
+names PLUS MINUS TIMES
+values [+, MINUS, *] len 3
+classes EnumBodies$Op$1 EnumBodies$Op$2 EnumBodies$Op
+stderr: 0 bytes

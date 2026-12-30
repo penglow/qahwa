@@ -1,0 +1,39 @@
+javac: ok
+exit: 0
+stdout: 2148 bytes
+null class: java.lang.NullPointerException / Cannot invoke "java.lang.Class.getEnumConstantsShared()" because "klass" is null
+plain class: java.lang.NullPointerException / Cannot read the array length because "this.keyUniverse" is null
+null enummap: java.lang.NullPointerException / Cannot read field "keyType" because "m" is null
+null map: java.lang.NullPointerException / Cannot invoke "java.util.Map.isEmpty()" because "m" is null
+empty map: java.lang.IllegalArgumentException / Specified map is empty
+map null key: java.lang.NullPointerException / Cannot invoke "java.lang.Enum.getDeclaringClass()" because the return value of "java.util.Iterator.next()" is null
+map string key: java.lang.ClassCastException / class java.lang.String cannot be cast to class java.lang.Enum (java.lang.String and java.lang.Enum are in module java.base of loader 'bootstrap')
+EnumMap
+map other key: no exception
+put null: java.lang.NullPointerException / Cannot invoke "Object.getClass()" because "key" is null
+raw put null: java.lang.NullPointerException / Cannot invoke "Object.getClass()" because "key" is null
+raw put other: java.lang.ClassCastException / class EnumMapFailures$Other != class EnumMapFailures$Color
+raw put string: java.lang.ClassCastException / class java.lang.String cannot be cast to class java.lang.Enum (java.lang.String and java.lang.Enum are in module java.base of loader 'bootstrap')
+null
+get null: no exception
+false
+contains null: no exception
+null
+remove null: no exception
+null
+get other: no exception
+false
+contains other: no exception
+null
+remove other: no exception
+putAll null: java.lang.NullPointerException / Cannot invoke "java.util.Map.entrySet()" because "m" is null
+putAll null key: java.lang.NullPointerException / Cannot invoke "Object.getClass()" because "key" is null
+putAll other: java.lang.ClassCastException / class EnumMapFailures$Other != class EnumMapFailures$Color
+putAll other first: java.lang.ClassCastException / class EnumMapFailures$Other != class EnumMapFailures$Color
+true {RED=1}
+remove pair null: no exception
+false {RED=1}
+remove pair wrong: no exception
+{RED=1, GREEN=null}
+putAll copy: no exception
+stderr: 0 bytes

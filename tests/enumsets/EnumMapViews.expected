@@ -1,0 +1,42 @@
+javac: ok
+exit: 0
+stdout: 1306 bytes
+map {RED=null, BLUE=b, WHITE=w}
+keys [RED, BLUE, WHITE] size 3
+values [null, b, w] size 3
+entries [RED=null, BLUE=b, WHITE=w] size 3
+k:RED k:BLUE k:WHITE 
+v:null v:b v:w 
+e:RED=null e:BLUE=b e:WHITE=w 
+keySet contains: true false false
+keySet remove null/other: false false {RED=null, BLUE=b, WHITE=w}
+keySet remove: true {RED=null, WHITE=w}
+values contains/remove: true true true {RED=null, BLUE=b}
+values remove null: true {BLUE=b}
+entry contains: true false true false false false
+entry remove: false true {RED=null, WHITE=w}
+entry: RED=null key=RED value=null
+entry setValue: null {RED=red2, BLUE=b, WHITE=w} entry=RED=red2
+live entry: RED=changed value=changed
+entry equals: true false false false
+entry hash: true
+key iterator remove: [GREEN, BLUE, WHITE] {GREEN=1, BLUE=2, WHITE=3}
+entry iterator: [BLUE=2, WHITE=3] {BLUE=2, WHITE=3}
+value iterator remove: {WHITE=3}
+toArray keys: [WHITE]
+toArray typed: [WHITE]
+toArray values: [3]
+toArray entries: [WHITE=3]
+toArray big: 61 null
+toArray small: [WHITE=3]
+removeIf values: false {WHITE=3}
+removeAll keys: false {WHITE=3}
+retainAll keys: false {WHITE=3}
+containsAll: false false
+keySet clear: {}
+values clear: {}
+entrySet clear: {}
+forEach values: 3 1
+empty arrays: [][][]
+null marker views: {GREEN=null} [GREEN] [null] [GREEN=null] true true true {}
+stderr: 0 bytes

@@ -1,0 +1,8 @@
+javac: ok
+exit: 1
+stdout: 17 bytes
+set [RED, GREEN]
+stderr: 189 bytes
+Exception in thread "main" java.lang.IllegalArgumentException: BLUE > RED
+	at java.base/java.util.EnumSet.range(EnumSet.java:364)
+	at UncaughtEnumSetRange.main(UncaughtEnumSetRange.java:9)

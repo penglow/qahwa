@@ -1,0 +1,54 @@
+javac: ok
+exit: 0
+stdout: 1779 bytes
+type int -> int
+type long -> long
+type boolean -> boolean
+type void -> void
+type [I -> int[]
+type [[I -> int[][]
+type [Ljava.lang.String; -> java.lang.String[]
+type [LClassMembers$Color; -> ClassMembers$Color[]
+type [[LClassMembers$Color; -> ClassMembers$Color[][]
+type java.lang.String -> java.lang.String
+type ClassMembers$Color -> ClassMembers$Color
+type ClassMembers$Empty -> ClassMembers$Empty
+type ClassMembers$Inner -> ClassMembers$Inner
+type ClassMembers$Outer$Nested -> ClassMembers$Outer$Nested
+type java.lang.Object -> java.lang.Object
+type java.lang.Runnable -> java.lang.Runnable
+type int -> int
+type ClassMembers$Color -> ClassMembers$Color
+new array type java.lang.String[]
+new int array type int[][]
+new enum array type ClassMembers$Color[]
+anonymous type ClassMembers$1
+RED
+cast same: ok
+null
+cast null: ok
+ClassMembers$Inner
+cast interface: ok
+text
+cast object: ok
+cast string to color: java.lang.ClassCastException / Cannot cast java.lang.String to ClassMembers$Color
+cast color to string: java.lang.ClassCastException / Cannot cast ClassMembers$Color to java.lang.String
+RED
+cast color again: ok
+cast int: java.lang.ClassCastException / Cannot cast java.lang.String to int
+null
+cast int null: ok
+0
+cast array good: ok
+cast array bad: java.lang.ClassCastException / Cannot cast [Ljava.lang.Object; to [Ljava.lang.String;
+cast array element bad: java.lang.ClassCastException / Cannot cast [I to [Ljava.lang.Object;
+cast primitive array: java.lang.ClassCastException / Cannot cast [J to [I
+constants 3 [RED, GREEN, BLUE] fresh true same true
+empty constants 0 true
+non enum null null null null
+plain red constants true
+enum class true true false false
+instance true false true false
+modified GREEN GREEN
+modified array [RED, BLUE, BLUE] again [RED, GREEN, BLUE]
+stderr: 0 bytes

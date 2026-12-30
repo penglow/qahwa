@@ -1,0 +1,25 @@
+javac: ok
+exit: 0
+stdout: 828 bytes
+start {A=1, B=2, C=3, D=4}
+key change [A, C, D] {A=10, C=3, D=40}
+entry change [B=22, C=30, D=4, B=22] {B=22, C=30, D=4}
+value change [1, 2, 4] {A=9, B=2, D=4}
+clear during A [] {}
+remove before next: java.lang.IllegalStateException / null
+remove twice: java.lang.IllegalStateException / null
+next after end: java.util.NoSuchElementException / null
+next after remove end: java.util.NoSuchElementException / null
+live entry A=5 5
+live set {A=9, B=2} A=9
+removed entry B=null null
+after live set {A=11}
+set change [A, B, C, D] [A, B, C]
+set add middle [A, C] [A, B, C]
+set clear during A [B, C, D] []
+set remove before: java.lang.IllegalStateException / null
+set remove twice: java.lang.IllegalStateException / null
+set next after end: java.util.NoSuchElementException / null
+map removeIf true {B=1, D=3}
+set removeIf true [A, C]
+stderr: 0 bytes

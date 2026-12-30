@@ -1,0 +1,46 @@
+javac: ok
+exit: 0
+stdout: 1222 bytes
+empty [] size 0
+all [RED, GREEN, BLUE] class java.util.RegularEnumSet
+all empty enum [] 0
+of1 [GREEN]
+of2 [RED, BLUE]
+of3 [RED, GREEN, BLUE]
+of4 [RED, GREEN, BLUE]
+of5 [RED, GREEN, BLUE]
+ofvar [RED, GREEN, BLUE]
+range [RED, GREEN, BLUE] single [GREEN]
+complement [RED, BLUE] of empty [RED, GREEN, BLUE]
+copyOf set [RED, BLUE]
+copyOf list [RED, BLUE]
+copyOf empty set []
+add true false [RED, BLUE]
+remove true false [BLUE]
+contains true false false
+remove foreign false false [BLUE]
+addAll [RED, GREEN, BLUE] size 3 isEmpty false
+containsAll true false true false
+removeAll true [GREEN]
+retainAll true [RED, BLUE]
+removeAll list true [BLUE]
+retainAll list true [RED]
+addAll list [RED, GREEN, BLUE]
+clear [] 0 true
+removeIf true [BLUE]
+toArray [BLUE]
+toArray typed [BLUE]
+toArray big [BLUE, null, null, null]
+equals true false false true
+hash true true
+clone independent [RED, BLUE] [RED, GREEN, BLUE] clone eq true
+forEach 02
+stream RED-BLUE 2
+other ops false false [CIRCLE, SQUARE]
+other retain true []
+addAll other class EnumSetBasics$Color != class EnumSetBasics$Shape [CIRCLE, SQUARE]
+addAll empty other false [CIRCLE, SQUARE]
+containsAll other empty true
+removeAll other false [CIRCLE, SQUARE]
+retainAll other true []
+stderr: 0 bytes

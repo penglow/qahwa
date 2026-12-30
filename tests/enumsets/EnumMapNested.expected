@@ -1,0 +1,18 @@
+javac: ok
+exit: 0
+stdout: 649 bytes
+grid {TOP={LEFT=0, RIGHT=1}, MIDDLE={LEFT=10, RIGHT=11}, BOTTOM={LEFT=20, RIGHT=21}}
+cell 11
+merged {LEFT=5, RIGHT=1}
+shallow 100 100 eq true
+empty {TOP={}, MIDDLE={}, BOTTOM={}} eq false
+entries [TOP={LEFT=100, RIGHT=1}, MIDDLE={LEFT=10, RIGHT=11}, BOTTOM={LEFT=20, RIGHT=21}]
+row TOP {LEFT=100, RIGHT=1} sum 101
+row MIDDLE {LEFT=10, RIGHT=11} sum 21
+row BOTTOM {LEFT=20, RIGHT=21} sum 41
+computed {TOP={LEFT=1, RIGHT=2}, MIDDLE={LEFT=2, RIGHT=3}, BOTTOM={LEFT=3, RIGHT=4}}
+totals {TOP={LEFT=2, RIGHT=4}, MIDDLE={LEFT=4, RIGHT=6}, BOTTOM={LEFT=6, RIGHT=8}}
+flat {TOP=3, MIDDLE=5, BOTTOM=7}
+asMap true true
+nulls {TOP=null, BOTTOM=3} null [null, 3]
+stderr: 0 bytes
