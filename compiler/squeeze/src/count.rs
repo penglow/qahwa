@@ -10,16 +10,16 @@ fn i32_const(v: i32) -> Node {
     Node::Instr(Instr { op: 0x41, imm: Imm::I32(v), tag: 0 })
 }
 
-fn counter(id: u32) -> Vec<Node> {
+fn counter(id: u32, mem: u32) -> Vec<Node> {
     let addr = 4 * id;
     let load = Instr {
         op: 0x28,
-        imm: Imm::MemArg { align: 2, offset: addr, mem: Some(1) },
+        imm: Imm::MemArg { align: 2, offset: addr, mem: Some(mem) },
         tag: 0,
     };
     let store = Instr {
         op: 0x36,
-        imm: Imm::MemArg { align: 2, offset: addr, mem: Some(1) },
+        imm: Imm::MemArg { align: 2, offset: addr, mem: Some(mem) },
         tag: 0,
     };
     vec![
@@ -32,13 +32,13 @@ fn counter(id: u32) -> Vec<Node> {
     ]
 }
 
-fn instrument_nodes(nodes: Vec<Node>, want: &mut bool, next: &mut u32) -> Vec<Node> {
+fn instrument_nodes(nodes: Vec<Node>, want: &mut bool, next: &mut u32, mem: u32) -> Vec<Node> {
     let mut out = Vec::with_capacity(nodes.len() + 4);
     for node in nodes {
         match node {
             Node::Instr(instr) => {
                 if *want && instr.op != 0x05 && instr.op != 0x0b {
-                    out.extend(counter(*next));
+                    out.extend(counter(*next, mem));
                     *next += 1;
                     *want = false;
                 }
@@ -50,18 +50,18 @@ fn instrument_nodes(nodes: Vec<Node>, want: &mut bool, next: &mut u32) -> Vec<No
             }
             Node::Block(mut block) => {
                 if *want && block.op != 5 && block.op != 0x0b {
-                    out.extend(counter(*next));
+                    out.extend(counter(*next, mem));
                     *next += 1;
                     *want = false;
                 }
                 if resets_want(block.op as u32) {
                     *want = true;
                 }
-                block.body = instrument_nodes(block.body, want, next);
+                block.body = instrument_nodes(block.body, want, next, mem);
                 if let Some(else_body) = block.else_body.take() {
                     // The else token itself has no counter and starts a new block.
                     *want = true;
-                    block.else_body = Some(instrument_nodes(else_body, want, next));
+                    block.else_body = Some(instrument_nodes(else_body, want, next, mem));
                 }
                 // The end token starts a new block after the structured instruction.
                 *want = true;
@@ -73,18 +73,18 @@ fn instrument_nodes(nodes: Vec<Node>, want: &mut bool, next: &mut u32) -> Vec<No
 }
 
 pub fn instrument(module: &mut Module) -> u32 {
+    let mem_index = (module.imported_memories + module.memories_mut().len()) as u32;
     let mut next = 0u32;
     {
         let code = module.code_mut();
         for func in code.iter_mut() {
             let mut want = true;
             let body = std::mem::take(&mut func.body);
-            func.body = instrument_nodes(body, &mut want, &mut next);
+            func.body = instrument_nodes(body, &mut want, &mut next, mem_index);
         }
     }
     assert!(next * 4 < 16 * 65536, "too many basic blocks for the counter memory");
     // Second memory: flags 0, 16 pages (1 MB).
-    let mem_index = (module.imported_memories + module.memories_mut().len()) as u32;
     module.memories_mut().push(vec![0x00, 0x10]);
     // Export the second memory as `counts`.
     let mut export = Vec::new();
