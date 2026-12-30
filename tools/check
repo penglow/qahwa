@@ -11,8 +11,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LONG = sys.argv[1:] == ["long"]
-SIZE_LIMIT = 643_000
-AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists tests/exceptions tests/lambdas tests/maps tests/collections tests/format tests/patterns tests/input tests/launch tests/streams tests/mixed tests/small tests/records"
+SIZE_LIMIT = 648_000
+AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists tests/exceptions tests/lambdas tests/maps tests/collections tests/format tests/patterns tests/input tests/launch tests/streams tests/mixed tests/small tests/records tests/sealed tests/switches"
 # The programs that need something not built yet: class literals and `EnumMap`.
 WAITING = {
     "student": "",
@@ -31,6 +31,7 @@ GROUPS = [
         "test runner": "python3 tests/selftest/selftest.py",
         "size": f"tools/sizes limit {SIZE_LIMIT}",
         "snippets": "tools/snippets check",
+        **{f"snippets, {f.stem[4:]}": f"tools/snippets check {f.relative_to(ROOT)}" for f in sorted(ROOT.glob("tests/new-*.txt"))},
         "hostile input": "tools/fuzz/hostile.py",
         "calls": "tools/fuzz/calls.py 2000 1",
         "questions about types": "tools/fuzz/questions.py 60 1",
