@@ -72,9 +72,9 @@ fn table(lengths: &[usize]) -> [u16; 1 << LONGEST] {
 pub fn unpack(packed: &[u8]) -> Vec<u8> {
     let mut b = Bits { all: packed, bits: 0, count: 0 };
     let size = b.take(24);
-    let mut lengths = Vec::with_capacity(CODES + PLACES);
-    for _ in 0..CODES + PLACES {
-        lengths.push(b.take(4))
+    let mut lengths = [0; CODES + PLACES];
+    for n in &mut lengths {
+        *n = b.take(4);
     }
     let (codes, places) = (table(&lengths[..CODES]), table(&lengths[CODES..]));
     let mut unpacked = alloc::vec![0; size];
