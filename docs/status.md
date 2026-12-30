@@ -117,10 +117,10 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 
 | Step | State |
 |---|---|
-| 1 Research and tests | done: 167 programs in `tests/enums`, `tests/records`, `tests/sealed` and `tests/switches`, each folder with its table of rules, and 1,717 small programs in `tests/new-*.txt`, of which 1,308 are wrong ones. `experiments/sealed` writes random sealed families |
+| 1 Research and tests | done, see [F14](research/f14-new-language-parts.md): 167 programs in `tests/enums`, `tests/records`, `tests/sealed` and `tests/switches`, each folder with its table of rules, and 1,717 small programs in `tests/new-*.txt`, of which 1,308 are wrong ones. `experiments/sealed` writes random sealed families |
 | 3 Enums, 4 `switch` on enums, 5 Records | valid programs work; the errors of their own are being added |
 | 6 Sealed types | `switch` knows them; their own errors and the stricter casts are being added |
-| 7 Patterns in `switch`, 8 Record patterns | valid programs work: type patterns, record patterns with inferred type arguments, guards, `null`, dominance and the check for all values. Accessors run as often and in the same order as with `javac` |
+| 7 Patterns in `switch`, 8 Record patterns | valid programs work: type patterns, record patterns with inferred type arguments, guards, `null`, dominance and the check for all values. Accessors run as often and in the same order as with `javac`. The check for all values gives `javac`'s answer for 2,400 random switches over sealed families and 1,600 over nested records (`experiments/sealed`) |
 
 ## Done before
 
@@ -141,7 +141,6 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 - `assert`, `synchronized`, `native` and a parameter called `this` say "not supported yet"; they come with milestone 6. A chain of more than 256 constants that each need the next one is a limit that stays.
 - About one unknown class name in 300 has the same hash as a class of the JDK and is reported as "not supported yet" instead of `cant.resolve`.
 - Three wrong programs get another error key than `javac`'s at the same place: `(var final x) ->`, `catch (void e)` and `catch (Exception e[])`; so does a type with more than 255 dimensions.
-- `Collector.Characteristics` is a plain class with three constants until there are enums.
 - An exception that a comparison throws while two sorted parts are merged (32 elements or more) lacks the lines of the JDK's merge methods.
 - `clone()` of a class of the program below `ArrayList`, `LinkedList`, `HashMap`, `HashSet` or one of their relatives stops with an error that says it is not supported yet.
 - `reversed()` of a sorted map or set that the program wrote itself stops with an error that says it is not supported yet. `reversed()` and `lastEntry()` of `Collections.unmodifiableSortedMap` ask the comparator less often than in the JDK.
@@ -182,7 +181,7 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 - The JVM throws an `AbstractMethodError` when a superclass has a private method like an interface's default method. We call the default method.
 - `javac` rejects a method with more than 64 KB of bytecode. We do not notice it.
 - Where the JDK has an overload that our library lacks, the key of an error can differ (`cant.apply.symbols` instead of `cant.apply.symbol`).
-- The first error can differ from `javac`'s for broken syntax such as `args.this`, `(p ? A A() : 5)`, `for (int.class : x)`, `(void) no`, `int 0e` or a stray `abstract` inside a method. Modifiers in the header of a record are not checked, because records come later. Neither are the initializers of a field that is declared twice.
+- The first error can differ from `javac`'s for broken syntax such as `args.this`, `(p ? A A() : 5)`, `for (int.class : x)`, `(void) no`, `int 0e` or a stray `abstract` inside a method. The initializers of a field that is declared twice are not checked either.
 - A call with a `void` argument, the wrong number of arguments and an error inside another argument: `javac` reports the inner error first, we report the `void` one. `int m = super();` gives another first error, too.
 - In a class with a wrong method of its own and inherited methods whose results do not fit, the first error can be the other one of the two (4 of 6,000 random class families).
 - A file that ends inside `int f(`, `(int`, `{ 1,` or `int f(int a,` with a space after it: `javac` reports the end of the file, we report the end of the last word.
