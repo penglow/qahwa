@@ -442,7 +442,6 @@ impl Checker<'_, '_> {
         }
         let l = &self.lambdas[id];
         if let Some((from, _)) = l.typed {
-            let results = l.results.clone();
             // What the lambda says counts also if it is not what the wildcards allow, which is reported later.
             if !self.args(to).is_empty() {
                 self.assignable(f.on, to);
@@ -451,8 +450,8 @@ impl Checker<'_, '_> {
                 return Fits::No;
             }
             if f.ret != T_VOID {
-                for i in 0..results.len() {
-                    if !self.gives(results[i], f.ret) {
+                for i in 0..self.lambdas[id].results.len() {
+                    if !self.gives(self.lambdas[id].results[i], f.ret) {
                         return Fits::No;
                     }
                 }
@@ -471,14 +470,13 @@ impl Checker<'_, '_> {
             (Some(_), _) | (_, Some(_)) if self.open_var(to).is_some() => true,
             (Some(id), _) => {
                 let l = &self.lambdas[id];
-                let (typed, results) = (l.typed, l.results.clone());
-                if typed.is_none() {
+                if l.typed.is_none() {
                     return true;
                 }
                 match self.function(to, None) {
                     Some(f) => {
-                        for i in 0..results.len() {
-                            if self.waits_for_types(results[i], f.ret) {
+                        for i in 0..self.lambdas[id].results.len() {
+                            if self.waits_for_types(self.lambdas[id].results[i], f.ret) {
                                 return true;
                             }
                         }
@@ -536,17 +534,14 @@ impl Checker<'_, '_> {
     }
     /// The same as `risky` for what a lambda gives, if its body is checked.
     pub fn risky_result(&mut self, n: usize, to: Ty) -> bool {
-        let results = match self.lambda_at(n) {
-            Some(id) => self.lambdas[id].results.clone(),
-            None => Vec::new(),
-        };
-        if results.is_empty() {
+        let Some(id) = self.lambda_at(n) else { return false };
+        if self.lambdas[id].results.is_empty() {
             return false;
         }
         match self.function(to, None) {
             Some(f) if f.ret != T_VOID => {
-                for i in 0..results.len() {
-                    if self.risky(results[i], f.ret) {
+                for i in 0..self.lambdas[id].results.len() {
+                    if self.risky(self.lambdas[id].results[i], f.ret) {
                         return true;
                     }
                 }
@@ -611,12 +606,11 @@ impl Checker<'_, '_> {
                     None => false,
                 };
         };
-        let results = self.lambdas[id].results.clone();
         match (primitive(r), primitive(s)) {
             _ if r == T_VOID => false,
             (true, false) => {
-                for i in 0..results.len() {
-                    let e = results[i];
+                for i in 0..self.lambdas[id].results.len() {
+                    let e = self.lambdas[id].results[i];
                     if !(self.stands_alone(e) && primitive(self.ty[e])) {
                         return false;
                     }
@@ -624,8 +618,8 @@ impl Checker<'_, '_> {
                 true
             }
             (false, true) => {
-                for i in 0..results.len() {
-                    let e = results[i];
+                for i in 0..self.lambdas[id].results.len() {
+                    let e = self.lambdas[id].results[i];
                     if self.stands_alone(e) && primitive(self.ty[e]) {
                         return false;
                     }
@@ -633,8 +627,8 @@ impl Checker<'_, '_> {
                 true
             }
             (false, false) => {
-                for i in 0..results.len() {
-                    if !self.better_function(results[i], r, s) {
+                for i in 0..self.lambdas[id].results.len() {
+                    if !self.better_function(self.lambdas[id].results[i], r, s) {
                         return false;
                     }
                 }
@@ -684,9 +678,8 @@ impl Checker<'_, '_> {
             return !self.lambdas[id].misfit;
         }
         let mut ok = true;
-        let results = self.lambdas[id].results.clone();
-        for ri in 0..results.len() {
-            let r = results[ri];
+        for ri in 0..self.lambdas[id].results.len() {
+            let r = self.lambdas[id].results[ri];
             if self.kind(r) == ReturnVoid {
                 if f.ret != T_VOID {
                     self.error(E::Incompatible, self.tok(r));
@@ -1104,9 +1097,8 @@ impl Checker<'_, '_> {
                 None => self.lambda_body(id, &[], ERR, false),
             }
         } else {
-            let results = self.lambdas[id].results.clone();
-            for i in 0..results.len() {
-                self.recover(results[i])
+            for i in 0..self.lambdas[id].results.len() {
+                self.recover(self.lambdas[id].results[i])
             }
         }
     }
