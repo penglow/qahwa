@@ -13,8 +13,8 @@ public abstract class CharBuffer extends Buffer {
     public abstract char get();
     public CharBuffer put(char[] src, int offset, int length) {
         if (src == null) Fail.nothing("Cannot read the array length because \"src\" is null");
-        if (offset < 0 || length < 0 || offset + length > src.length) throw new IndexOutOfBoundsException();
-        if (length > remaining()) throw new IllegalStateException();
+        Objects.checkFromIndexSize(offset, length, src.length);
+        if (length > remaining()) throw new BufferOverflowException();
         for (int i = 0; i < length; i++) put(src[offset + i]);
         return this;
     }
@@ -23,8 +23,8 @@ public abstract class CharBuffer extends Buffer {
     }
     public CharBuffer put(String src, int start, int end) {
         if (src == null) Fail.nothing("Cannot read the array length because \"src\" is null");
-        if (start < 0 || start > end || end > src.length()) throw new IndexOutOfBoundsException();
-        if (end - start > remaining()) throw new IllegalStateException();
+        Objects.checkFromToIndex(start, end, src.length());
+        if (end - start > remaining()) throw new BufferOverflowException();
         for (int i = start; i < end; i++) put(src.charAt(i));
         return this;
     }
@@ -33,10 +33,13 @@ public abstract class CharBuffer extends Buffer {
     }
     public CharBuffer get(char[] dst, int offset, int length) {
         if (dst == null) Fail.nothing("Cannot read the array length because \"dst\" is null");
-        if (offset < 0 || length < 0 || offset + length > dst.length) throw new IndexOutOfBoundsException();
-        if (length > remaining()) throw new IllegalStateException();
+        Objects.checkFromIndexSize(offset, length, dst.length);
+        if (length > remaining()) throw new BufferUnderflowException();
         for (int i = 0; i < length; i++) dst[offset + i] = get();
         return this;
+    }
+    public CharBuffer get(char[] dst) {
+        return get(dst, 0, dst.length);
     }
 
     static class Array extends CharBuffer {
@@ -47,12 +50,12 @@ public abstract class CharBuffer extends Buffer {
             this.data = data;
         }
         public CharBuffer put(char c) {
-            if (!hasRemaining()) throw new IllegalStateException();
+            if (!hasRemaining()) throw new BufferOverflowException();
             data[position++] = c;
             return this;
         }
         public char get() {
-            if (!hasRemaining()) throw new IllegalStateException();
+            if (!hasRemaining()) throw new BufferUnderflowException();
             return data[position++];
         }
     }

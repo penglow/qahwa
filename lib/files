@@ -122,6 +122,8 @@ java/lang/NullPointerException.java
 java/lang/IllegalMonitorStateException.java
 java/lang/IllegalArgumentException.java
 java/lang/IllegalStateException.java
+java/nio/BufferOverflowException.java
+java/nio/BufferUnderflowException.java
 java/lang/UnsupportedOperationException.java
 java/lang/SecurityException.java
 java/lang/NumberFormatException.java
