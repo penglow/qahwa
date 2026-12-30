@@ -89,11 +89,20 @@ impl Checker<'_, '_> {
             return t;
         }
         match self.kind(n) {
-            Call if s != NONE => match self.qualifier_of(n) {
+            Call if s != NONE => {
+                let method = &self.methods[s as usize];
                 // The copy of an array.
-                Some(q) if self.methods[s as usize].class == OBJECT && self.methods[s as usize].name == self.words.clone && self.element(self.ty[q]) != ERR => self.ty[q],
-                _ => self.methods[s as usize].ret,
-            },
+                if let Some(q) = self.qualifier_of(n)
+                    && method.class == OBJECT
+                    && method.name == self.words.clone
+                {
+                    let ty = self.ty[q];
+                    if self.element(ty) != ERR {
+                        return ty;
+                    }
+                }
+                method.ret
+            }
             Name | NameLv | FieldGet if s != NONE && s != LENGTH => {
                 if s & FIELD != 0 {
                     self.fields[(s & !FIELD) as usize].ty
