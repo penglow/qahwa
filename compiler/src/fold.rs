@@ -29,13 +29,13 @@ const BEFORE_BOXES: Ty = T_STRING;
 pub const T_MIXED: Ty = u32::MAX;
 
 pub fn numeric(t: Ty) -> bool {
-    (T_BYTE..=T_DOUBLE).contains(&t)
+    t >= T_BYTE && t <= T_DOUBLE
 }
 pub fn integral(t: Ty) -> bool {
-    (T_BYTE..=T_LONG).contains(&t)
+    t >= T_BYTE && t <= T_LONG
 }
 pub fn primitive(t: Ty) -> bool {
-    (T_BYTE..=T_BOOL).contains(&t)
+    t >= T_BYTE && t <= T_BOOL
 }
 /// The class of the box for a basic type; every other type stays as it is.
 pub fn boxed(t: Ty) -> Ty {
