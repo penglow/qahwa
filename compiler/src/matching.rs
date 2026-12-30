@@ -417,6 +417,9 @@ impl Emitter<'_, '_, '_> {
         let (object, mark) = (self.take(w), self.mark);
         self.arg(LOCAL_SET, object);
         let none = other.unwrap_or_else(|| self.open(BLOCK, EMPTY));
+        if rows.is_empty() {
+            self.br(BR, none)
+        }
         self.rows(rows, object, ty, true, none);
         if other.is_none() {
             self.end();
