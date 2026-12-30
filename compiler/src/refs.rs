@@ -79,11 +79,14 @@ impl Checker<'_, '_> {
         if on == ERR {
             return ERR;
         }
+        if new && self.has_wildcard(q) {
+            return self.error(E::TypeNeeded, self.qual_place(q));
+        }
         let array = matches!(self.types[on as usize], Kind::Array(_));
         let class = self.base(on);
         // Either the class or its constructor can leave its type arguments open, not only one of them.
         if new && !types.is_empty() && self.is_raw(on) {
-            return self.error_at(E::InvalidRef, n);
+            return self.error(E::InvalidRef, self.qual_place(q));
         }
         if class == NONE {
             return self.error_at(if new { E::TypeNeeded } else { E::InvalidRef }, n);
@@ -94,10 +97,10 @@ impl Checker<'_, '_> {
             }
         } else if new {
             if self.is_enum(class) {
-                return self.error_at(E::CannotCreateEnum, n);
+                return self.error(E::CannotCreateEnum, self.qual_place(q));
             }
             if self.has(class, ABS) {
-                return self.error_at(E::CannotCreate, n);
+                return self.error(E::CannotCreate, self.qual_place(q));
             }
         }
         let name = if new { self.words.init } else { self.word(self.tok(n)) };

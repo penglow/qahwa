@@ -603,6 +603,10 @@ impl Checker<'_, '_> {
     pub fn type_place(&self, n: usize) -> usize {
         if self.kind(n) == TyQual { self.tok(n) - 1 } else { self.tok(n) }
     }
+    /// The place of a type in an expression, where a qualified name is a FieldGet.
+    pub fn qual_place(&self, n: usize) -> usize {
+        if self.kind(n) == FieldGet { self.tok(n) - 1 } else { self.type_place(n) }
+    }
     /// Reports a class in the place of an interface, or the other way round, or a final class, as the type `n` above
     /// another one.
     fn kind_above(&mut self, class: u32, interface: bool, n: usize) {
@@ -1493,7 +1497,7 @@ impl Checker<'_, '_> {
                     let t = if self.p.errors.len() > before { ERR } else { self.type_of(n) };
                     let place = self.type_place(n);
                     if self.has_wildcard(n) {
-                        self.error(E::TypeNeeded, self.tok(n + 1 - self.p.tree.size(n)));
+                        self.error(E::TypeNeeded, self.named_place(n));
                     } else if let Kind::Class(s) | Kind::Of(s, _) = self.types[t as usize] {
                         let before = self.p.errors.len();
                         if k == Implements && self.classes[s as usize].flags & FACE == 0 {

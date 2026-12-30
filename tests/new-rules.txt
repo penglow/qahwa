@@ -10,3 +10,14 @@
 !sealed interface I permits B {} non-sealed class B implements I {}  =>  ok
 !sealed interface I permits B {} final class B implements I {}  =>  ok
 !class A { final non-sealed class B {} }  =>  1:31: illegal.combination.of.modifiers
+!interface I extends java.util.List<?> {}  =>  1:30: type.found.req
+!interface I extends java.util.List<? extends Number> {}  =>  1:30: type.found.req
+!import java.util.List; interface I extends List<?> {}  =>  1:44: type.found.req
+!interface I extends java.util.List<String> {}  =>  ok
+!class B { java.util.function.Supplier<Object> s = java.util.AbstractList::new; }  =>  1:60: abstract.cant.be.instantiated
+!class B { java.util.function.Supplier<Object> s = java.util.ArrayList<?>::new; }  =>  1:70: type.found.req
+!class B { java.util.function.Supplier<java.util.ArrayList> s = java.util.ArrayList::<String>new; }  =>  1:73: invalid.mref
+!class B { java.util.function.Supplier<Object> s = java.util.ArrayList::new; }  =>  ok
+!import java.util.AbstractList; class B { java.util.function.Supplier<Object> s = AbstractList::new; }  =>  1:82: abstract.cant.be.instantiated
+!import java.util.ArrayList; class B { java.util.function.Supplier<ArrayList> s = ArrayList::new; }  =>  ok
+!class B { java.util.function.Supplier<Object> s = java.util.ArrayList<?>::<String>new; }  =>  1:70: type.found.req
