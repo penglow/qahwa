@@ -58,7 +58,7 @@ class RecordExceptionsCaught {
             new FailedEquals(new Boom("a")).equals(new FailedEquals(new Boom("b")));
         } catch (RuntimeException e) { trace("equals", e); }
         try { new FailedHash(new Boom("h")).hashCode(); } catch (RuntimeException e) { trace("hash", e); }
-        try { System.out.println(new FailedText(new Boom("t"))); } catch (RuntimeException e) { trace("text", e); }
+        try { new FailedText(new Boom("t")).toString(); } catch (RuntimeException e) { trace("text", e); }
         FailedEquals self = new FailedEquals(new Boom("self"));
         System.out.println("self equals skips components: " + self.equals(self));
         try { new CompactFail(-1); } catch (IllegalArgumentException e) { System.out.println("compact " + e.getMessage()); }

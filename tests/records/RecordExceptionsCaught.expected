@@ -1,6 +1,6 @@
 javac: ok
 exit: 0
-stdout: 1421 bytes
+stdout: 1356 bytes
 equals: java.lang.IllegalStateException: eq a
   RecordExceptionsCaught$Boom.equals(RecordExceptionsCaught.java:6)
   RecordExceptionsCaught$FailedEquals.equals(RecordExceptionsCaught.java:10)
@@ -12,7 +12,6 @@ hash: java.lang.IllegalStateException: hc h
 text: java.lang.IllegalStateException: ts t
   RecordExceptionsCaught$Boom.toString(RecordExceptionsCaught.java:8)
   RecordExceptionsCaught$FailedText.toString(RecordExceptionsCaught.java:12)
-  qahwa.oracle.Oracle$RoutedPrintStream.println(Oracle.java:541)
   RecordExceptionsCaught.main(RecordExceptionsCaught.java:61)
 self equals skips components: true
 compact compact -1

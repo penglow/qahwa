@@ -66,7 +66,7 @@ class RecordHashCodes {
         Refs r1 = new Refs("hi", 42, null, la, p1, new Empty());
         Refs r2 = new Refs("hi", 42, null, la, p1, new Empty());
         Refs r3 = new Refs(null, null, null, null, null, null);
-        System.out.println("refs " + r1.hashCode() + " expected " + hash(r1) + " same " + (r1.hashCode() == hash(r1)));
+        System.out.println("refs same " + (r1.hashCode() == hash(r1)));
         System.out.println("refs equal " + (r1.hashCode() == r2.hashCode()));
         System.out.println("refs3 " + r3.hashCode() + " expected " + hash(r3) + " same " + (r3.hashCode() == hash(r3)));
         for (String s : strings) {

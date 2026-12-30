@@ -1,6 +1,6 @@
 javac: ok
 exit: 0
-stdout: 1104 bytes
+stdout: 1073 bytes
 empty 0
 one 0 5 -1
 two 33 0 -30
@@ -21,7 +21,7 @@ double NaN hash 685554028 ok true
 double NaN hash 685554028 ok true
 double 4.9E-324 hash -1461405331 ok true
 double 1.7976931348623157E308 hash 687126892 ok true
-refs 1989890964 expected 1989890964 same true
+refs same true
 refs equal true
 refs3 0 expected 0 same true
 str true 0
