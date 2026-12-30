@@ -149,7 +149,8 @@ The [plan](milestone-7.md) is written. The measurements are in [F17](research/f1
 | 9 Less work | in work, branch `feature/less-work` |
 | 10 `BigInteger`, `BigDecimal` | in work, branch `feature/big-numbers` |
 | 11 `java.util.regex` | in work, branch `feature/regex` |
-| 12 to 18 | not started; 12 needs a design of the classes of `java.time` first |
+| 12 `java.time` without zones | in work, branch `feature/time-base`: the interfaces first, then the classes. The formatter follows when the interfaces are there |
+| 13 to 18 | not started; zones and the other calendars wait for the interfaces of 12 |
 
 ## Done before
 
