@@ -124,6 +124,10 @@ impl Checker<'_, '_> {
         }
         self.read(class);
         let x = &self.classes[class as usize];
+        if x.sort & IS_SEALED != 0 {
+            self.g.singles.push((class, NONE));
+            return NONE;
+        }
         let mut found: Vec<u32> = Vec::new();
         if x.flags & FACE != 0 || x.name == NONE && x.sup == OBJECT {
             let mut names = Vec::new();

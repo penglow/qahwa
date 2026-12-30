@@ -1102,11 +1102,43 @@ impl Checker<'_, '_> {
                     !self.never(a, b)
                 } else if related {
                     !self.never(b, a)
+                } else if face && !last && !self.apart_above(a, b) {
+                    let mut work = 4096;
+                    self.overlaps(a, b, 32, &mut work)
                 } else {
-                    face && !last && !self.apart_above(a, b)
+                    false
                 }
             }
         }
+    }
+    /// Can one object be of both unrelated types `a` and `b`?
+    fn overlaps(&mut self, a: Ty, b: Ty, depth: u8, work: &mut u32) -> bool {
+        if depth == 0 || *work == 0 {
+            return true;
+        }
+        *work -= 1;
+        let (x, y) = (self.base(a), self.base(b));
+        if self.above[x as usize].contains(&y) || self.above[y as usize].contains(&x) {
+            return true;
+        }
+        if !(self.has(x, FACE) || self.has(y, FACE))
+            || self.has(x, FIN)
+            || self.has(y, FIN)
+            || self.is_enum(x)
+            || self.is_enum(y)
+            || self.apart_above(a, b)
+        {
+            return false;
+        }
+        if self.classes[x as usize].sort & IS_SEALED != 0 {
+            let list = self.classes[x as usize].permits.clone();
+            return list.into_iter().any(|p| self.overlaps(self.classes[p as usize].ty, b, depth - 1, work));
+        }
+        if self.classes[y as usize].sort & IS_SEALED != 0 {
+            let list = self.classes[y as usize].permits.clone();
+            return list.into_iter().any(|p| self.overlaps(a, self.classes[p as usize].ty, depth - 1, work));
+        }
+        true
     }
     /// Is no object of type `a` one of type `b`, whose class is the same or above that of `a`?
     fn never(&mut self, a: Ty, b: Ty) -> bool {
