@@ -88,15 +88,28 @@ impl Checker<'_, '_> {
     }
     /// An enum is static, and sealed or final: sealed when a constant has a body.
     pub fn enum_flags(&self, body: &[usize]) -> (u16, u8) {
-        let body = body.iter().any(|n| self.kind(*n) == EnumConst && self.kind(*n - 3) == Body);
-        (STAT | if body { 0 } else { FIN }, if body { IS_SEALED } else { 0 })
+        let mut has_body = false;
+        for i in 0..body.len() {
+            let n = body[i];
+            if self.kind(n) == EnumConst && self.kind(n - 3) == Body {
+                has_body = true;
+                break;
+            }
+        }
+        (STAT | if has_body { 0 } else { FIN }, if has_body { IS_SEALED } else { 0 })
     }
     /// The array with all constants, `values` and `valueOf`.
     pub fn enum_members(&mut self, class: u32) {
         let ty = self.classes[class as usize].ty;
         let all = self.array(ty, 0);
         let from = self.p.tree.len();
-        let start = self.fields.iter().position(|f| f.class == class).unwrap_or(self.fields.len());
+        let mut start = self.fields.len();
+        for i in 0..self.fields.len() {
+            if self.fields[i].class == class {
+                start = i;
+                break;
+            }
+        }
         for f in start..self.fields.len() {
             let v = &self.fields[f];
             if v.class == class && v.flags & CONSTANT != 0 {
@@ -186,18 +199,29 @@ impl Checker<'_, '_> {
     /// The method of `Record` with this name and these parameters.
     fn record_method(&mut self, name: &[u8], params: &[Ty]) -> u32 {
         let (name, first) = (self.p.names.id(name), self.params.len());
-        self.params.extend(params);
+        for i in 0..params.len() {
+            self.params.push(params[i])
+        }
         let m = self.own_method(self.record, name, (first, first + params.len()));
         self.params.truncate(first);
         m
     }
     /// `equals`, `hashCode` and `toString` of a record, if the program does not have its own.
     pub fn record_methods(&mut self, class: u32) {
-        let (from, to) = (self.fields.iter().position(|f| f.class == class).unwrap_or(self.fields.len()), self.fields.len());
-        let all: Vec<(u32, u32, Ty)> = (from..to)
-            .filter(|f| self.fields[*f].class == class && self.fields[*f].flags & (STAT | HAS_INIT) == 0)
-            .map(|f| (f as u32, self.fields[f].name, self.fields[f].ty))
-            .collect();
+        let mut from = self.fields.len();
+        for i in 0..self.fields.len() {
+            if self.fields[i].class == class {
+                from = i;
+                break;
+            }
+        }
+        let to = self.fields.len();
+        let mut all: Vec<(u32, u32, Ty)> = Vec::new();
+        for f in from..to {
+            if self.fields[f].class == class && self.fields[f].flags & (STAT | HAS_INIT) == 0 {
+                all.push((f as u32, self.fields[f].name, self.fields[f].ty))
+            }
+        }
         let ty = self.classes[class as usize].ty;
         // The types that the methods of `Record` are written for.
         let wide = |t: Ty| match t {
@@ -217,21 +241,24 @@ impl Checker<'_, '_> {
                 let at = c.p.tree.len();
                 c.add_node(class, TyName, at, ty, NONE);
                 c.add_node(class, InstanceOf, from, T_BOOL, NONE);
-                for (f, _, t) in all.iter().rev() {
+                let mut i = all.len();
+                while i > 0 {
+                    i -= 1;
+                    let (f, t) = (all[i].0, all[i].2);
                     let mark = c.p.tree.len();
                     c.add_node(class, AndMark, mark, ERR, NONE);
                     let start = c.p.tree.len();
-                    c.add_node(class, Name, start, *t, f | FIELD);
+                    c.add_node(class, Name, start, t, f | FIELD);
                     let other = c.p.tree.len();
                     c.add_node(class, TyName, other, ty, NONE);
                     let value = c.p.tree.len();
                     c.add_node(class, Name, value, T_OBJECT, o);
                     c.add_node(class, Cast, other, ty, NONE);
-                    c.add_node(class, FieldGet, other, *t, f | FIELD);
-                    if matches!(wide(*t), T_INT | T_LONG | T_BOOL) {
+                    c.add_node(class, FieldGet, other, t, f | FIELD);
+                    if matches!(wide(t), T_INT | T_LONG | T_BOOL) {
                         c.made_operator(Binary, EQ, start, T_BOOL)
                     } else {
-                        let same = c.record_method(b"same", &[wide(*t), wide(*t)]);
+                        let same = c.record_method(b"same", &[wide(t), wide(t)]);
                         c.made_call(class, start, start, same, T_BOOL)
                     }
                     c.made_operator(And, ANDAND, from, T_BOOL)
@@ -244,10 +271,11 @@ impl Checker<'_, '_> {
                 let from = c.p.tree.len();
                 let n = c.add_node(class, LitInt, from, T_INT, NONE);
                 c.set(n, Value::Int(0));
-                for (f, _, t) in &all {
+                for i in 0..all.len() {
+                    let (f, t) = (all[i].0, all[i].2);
                     let at = c.p.tree.len();
-                    c.add_node(class, Name, at, *t, f | FIELD);
-                    let add = c.record_method(b"hash", &[T_INT, wide(*t)]);
+                    c.add_node(class, Name, at, t, f | FIELD);
+                    let add = c.record_method(b"hash", &[T_INT, wide(t)]);
                     c.made_call(class, from, from, add, T_INT)
                 }
             })
@@ -258,16 +286,17 @@ impl Checker<'_, '_> {
                 let from = c.p.tree.len();
                 let mut before = c.p.names.get(c.classes[class as usize].name).to_vec();
                 before.push(b'[');
-                for (i, (f, name, t)) in all.iter().enumerate() {
+                for i in 0..all.len() {
+                    let (f, name, t) = all[i];
                     before.extend_from_slice(if i > 0 { b", " } else { b"" });
-                    before.extend_from_slice(c.p.names.get(*name));
+                    before.extend_from_slice(c.p.names.get(name));
                     before.push(b'=');
                     c.made_text(class, core::mem::take(&mut before));
                     if i > 0 {
                         c.made_operator(Binary, PLUS, from, T_STRING)
                     }
                     let at = c.p.tree.len();
-                    c.add_node(class, Name, at, *t, f | FIELD);
+                    c.add_node(class, Name, at, t, f | FIELD);
                     c.made_operator(Binary, PLUS, from, T_STRING)
                 }
                 before.push(b']');
