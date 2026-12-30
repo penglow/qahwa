@@ -108,7 +108,8 @@ All of these are guesses. **At the end of this milestone the limit is 630 KB (64
 | 639,000 | errors of sealed types and of patterns in `switch`, and casts between sealed types: 5.8 KB; less 10.2 KB, because loops are written without Rust's iterators where that is smaller; 1.6 KB of room |
 | 642,000 | `EnumMap`, `EnumSet`, `getEnumConstants` and the other members of `Class`: 2.9 KB; 1.2 KB of room |
 | 643,000 | valid programs that were refused, copies of subclasses of the collections, and 42 names of missing overloads, so that they are "not supported yet" and not an error: 1.5 KB; 0.9 KB of room |
-| 650,000 | annotation interfaces, the checks of their use and receiver parameters: 6 KB; 25 rules about errors of all kinds: 1.5 KB. Above the limit for the end of the milestone until the next savings are in |
+| 650,000 | annotation interfaces, the checks of their use and receiver parameters: 6 KB; 25 rules about errors of all kinds: 1.5 KB |
+| 616,000 | more checks of annotations and receivers: 1.7 KB; less 37 KB, because the rest of the checker and the linker are written with plain loops too, and two large functions are no longer copied into each caller; 2 KB of room |
 
 ## Risks
 
