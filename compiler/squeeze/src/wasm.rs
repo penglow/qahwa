@@ -814,6 +814,36 @@ pub fn instruction_bytes(ins: &Instr) -> usize {
     v.len()
 }
 
+pub fn seq_bytes(nodes: &[Node]) -> usize {
+    let mut v = Vec::new();
+    encode_seq(&mut v, nodes);
+    v.len()
+}
+
+pub fn local_decl_bytes(locals: &[(u32, Vec<u8>)]) -> usize {
+    let mut v = Vec::new();
+    write_u32(&mut v, locals.len() as u32);
+    for (count, t) in locals {
+        write_u32(&mut v, *count);
+        v.extend_from_slice(t);
+    }
+    v.len()
+}
+
+pub fn func_body_bytes(f: &Func) -> usize {
+    let mut body = Vec::new();
+    write_u32(&mut body, f.locals.len() as u32);
+    for (count, t) in &f.locals {
+        write_u32(&mut body, *count);
+        body.extend_from_slice(t);
+    }
+    let mut seq = Vec::new();
+    encode_seq(&mut seq, &f.body);
+    body.extend_from_slice(&seq);
+    body.push(0x0b);
+    body.len()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
