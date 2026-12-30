@@ -149,6 +149,7 @@ The cast cannot fail: only `Circle` was ever created among the shapes, and a val
 ### Enums, records and patterns
 
 - **An enum constant** is a static field; its class has the name and the number of the constant as hidden first fields of `Enum`, filled when it is made. The array behind `values()` is one more static field.
+- **A class object of an enum** gets its constants from `Mem.constants`: for the class number of an enum it calls that enum's `values()`, so the enum starts as it does for any call, and for every other class it gives null. The compiler writes that choice from the enums that have class numbers, and the linker makes their `values()` reachable when the built-in is used.
 - **A record** is written out by the parser: its fields, accessors and constructor become ordinary nodes, and `made.rs` adds `equals`, `hashCode` and `toString` as checked trees that call small helpers in `Record`. The last component is compared first, like in the JDK.
 - **A `switch` on an enum** reads the number and uses a jump table.
 - **A `switch` with patterns** (`matching.rs`) is a list of rows. Each row is a list of steps: test a value for a type, read a component. A row begins with the steps it has in common with the row before; their results are kept in locals. If a step fails, the code goes on at the next row that does not have this step in common. So every row is written once, and accessors run as often and in the same order as with `javac`. The variables get their values after the last step.
