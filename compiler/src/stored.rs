@@ -79,10 +79,14 @@ impl<'a> Reader<'a> {
     #[inline(never)]
     fn numbers(&mut self, count: usize) -> Vec<u32> {
         let mut values = Vec::with_capacity(count);
+        self.numbers_into(count, &mut values);
+        values
+    }
+    #[inline(never)]
+    fn numbers_into(&mut self, count: usize, values: &mut Vec<u32>) {
         for _ in 0..count {
             values.push(self.number())
         }
-        values
     }
     /// A number with a sign, which is its lowest bit.
     fn signed(&mut self) -> i64 {
@@ -328,9 +332,7 @@ impl Checker<'_, '_> {
                 if count & 1 != 0 {
                     own = r.number()
                 }
-                for _ in 0..count >> 2 {
-                    self.params.push(r.number())
-                }
+                r.numbers_into((count >> 2) as usize, &mut self.params);
                 if count & 2 != 0 {
                     let count = r.number();
                     throws = r.numbers(count as usize)
