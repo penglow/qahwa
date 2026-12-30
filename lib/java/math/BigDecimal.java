@@ -753,20 +753,38 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
         return toBigInteger().longValue();
     }
 
+    private BigInteger exactInteger(int digits, BigInteger min, BigInteger max) {
+        if (signum() == 0) return BigInteger.ZERO;
+        if (scale > 0) {
+            if ((long) precision() - scale > 19) Fail.arithmetic("Overflow");
+            BigDecimal s = stripTrailingZeros();
+            if (s.scale > 0) Fail.arithmetic("Rounding necessary");
+            return s.withinRange(digits, min, max);
+        }
+        return withinRange(digits, min, max);
+    }
+
+    private BigInteger withinRange(int digits, BigInteger min, BigInteger max) {
+        if ((long) precision() - scale > digits) Fail.arithmetic("Overflow");
+        BigInteger v = scale == 0 ? intVal : intVal.multiply(tenPow(-scale));
+        if (v.compareTo(min) < 0 || v.compareTo(max) > 0) Fail.arithmetic("Overflow");
+        return v;
+    }
+
     public int intValueExact() {
-        return toBigIntegerExact().intValueExact();
+        return exactInteger(10, BigInteger.valueOf(Integer.MIN_VALUE), BigInteger.valueOf(Integer.MAX_VALUE)).intValue();
     }
 
     public long longValueExact() {
-        return toBigIntegerExact().longValueExact();
+        return exactInteger(19, BigInteger.valueOf(Long.MIN_VALUE), BigInteger.valueOf(Long.MAX_VALUE)).longValue();
     }
 
     public short shortValueExact() {
-        return toBigIntegerExact().shortValueExact();
+        return (short) exactInteger(5, BigInteger.valueOf(Short.MIN_VALUE), BigInteger.valueOf(Short.MAX_VALUE)).intValue();
     }
 
     public byte byteValueExact() {
-        return toBigIntegerExact().byteValueExact();
+        return (byte) exactInteger(3, BigInteger.valueOf(Byte.MIN_VALUE), BigInteger.valueOf(Byte.MAX_VALUE)).intValue();
     }
 
     public float floatValue() {

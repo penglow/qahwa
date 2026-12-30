@@ -661,8 +661,13 @@ public class BigInteger extends Number implements Comparable<BigInteger> {
         return i < fnz ? 0 : i == fnz ? -w : ~w;
     }
 
+    private int intLength() {
+        return mag.length;
+    }
+
     private BigInteger bitOp(BigInteger val, int op) {
-        int len = Math.max(mag.length, val.mag.length) + 1;
+        int vlen = val.intLength();
+        int len = Math.max(mag.length, vlen) + 1;
         int fnzA = signum < 0 ? firstNonZeroWord() : 0;
         int fnzB = val.signum < 0 ? val.firstNonZeroWord() : 0;
         int[] r = new int[len];
