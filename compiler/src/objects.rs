@@ -1050,6 +1050,10 @@ impl Emitter<'_, '_, '_> {
                     let f = self.c.constant_at(n);
                     self.int((f - self.c.firsts(self.c.fields[f as usize].class).0) as i32)
                 }
+                _ if what == DECLARING => {
+                    let e = if self.c.is_enum(class) { class } else { self.c.classes[class as usize].sup };
+                    self.int(self.l.number[self.c.classes[e as usize].ty as usize] as i32)
+                }
                 Some(q) if what == ABOVE || what == OUTER && self.c.kind(n - 1) != Body => self.known_object(q),
                 _ if what == OUTER => self.outer(self.c.holder(class, self.class)),
                 _ => self.variable(what),
@@ -1122,7 +1126,7 @@ impl Emitter<'_, '_, '_> {
     /// object that `q.super(...)` names.
     pub fn supers(&mut self, above: u32, q: Option<usize>) {
         for (what, f) in self.c.classes[above as usize].hidden.clone() {
-            if matches!(what, NAME | ORDINAL) {
+            if matches!(what, NAME | ORDINAL | DECLARING) {
                 continue;
             }
             self.arg(LOCAL_GET, self.this);

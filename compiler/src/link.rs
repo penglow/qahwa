@@ -211,7 +211,7 @@ pub fn instance_fields(c: &Checker, class: u32) -> impl Iterator<Item = u32> {
         _ => None,
     });
     // Those of `Enum` are in the lists of the classes below it, too.
-    let hidden = c.classes[class as usize].hidden.iter().filter(|h| !matches!(h.0, NAME | ORDINAL));
+    let hidden = c.classes[class as usize].hidden.iter().filter(|h| !matches!(h.0, NAME | ORDINAL | DECLARING));
     hidden.map(|h| h.1).chain(own)
 }
 /// Can this division fail? Only if the divisor is not a constant other than 0.

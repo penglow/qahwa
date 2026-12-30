@@ -205,9 +205,10 @@ impl Default for Class {
 pub const OUTER: u32 = NONE;
 /// In an anonymous class: that object for its superclass, if the program names it.
 pub const ABOVE: u32 = NONE - 1;
-/// In an enum and the classes of its constants: the two fields of `Enum`. They have their values before any code runs.
+/// In an enum and the classes of its constants: the three fields of `Enum`. They have their values before any code runs.
 pub const NAME: u32 = NONE - 2;
-pub const ORDINAL: u32 = NONE - 3;
+pub const DECLARING: u32 = NONE - 3;
+pub const ORDINAL: u32 = NONE - 4;
 /// How the code being checked sees one of the classes around it.
 #[derive(Clone, Copy, Default)]
 pub struct Level {
@@ -941,11 +942,11 @@ impl<'p, 'a> Checker<'p, 'a> {
             self.classes[class as usize].hidden.push((what, f))
         }
     }
-    /// The objects of an enum, and of the classes of its constants, get their name and number when they are made.
+    /// The objects of an enum, and of the classes of its constants, get their name, number and enum when they are made.
     pub fn hide_enum(&mut self, class: u32) {
         let x = &self.classes[self.enumeration as usize];
         let f = if x.unread.is_some() { x.firsts.0 } else { self.firsts(self.enumeration).0 };
-        self.classes[class as usize].hidden.extend([(NAME, f), (ORDINAL, f + 1)])
+        self.classes[class as usize].hidden.extend([(NAME, f), (ORDINAL, f + 1), (DECLARING, f + 2)])
     }
     pub fn is_enum(&self, class: u32) -> bool {
         self.classes.get(class as usize).is_some_and(|c| c.sort & IS_ENUM != 0)
