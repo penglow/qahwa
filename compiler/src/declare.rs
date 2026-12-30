@@ -446,10 +446,10 @@ impl Checker<'_, '_> {
                 if class {
                     &[FINAL]
                 } else {
-                    &[PRIVATE, STATIC, FINAL, NATIVE, STRICTFP, SYNCHRONIZED, DEFAULT]
+                    &[PRIVATE, STATIC, FINAL, NATIVE, SYNCHRONIZED, DEFAULT]
                 },
             )
-            || both(&[STRICTFP], &[NATIVE, ABSTRACT])
+            || both(&[STRICTFP], &[NATIVE])
             || both(&[DEFAULT], &[PRIVATE, STATIC])
             || both(&[FINAL], &[VOLATILE])
         {

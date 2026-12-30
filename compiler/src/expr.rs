@@ -443,10 +443,11 @@ impl Checker<'_, '_> {
                     self.ty[n] = to;
                     return to;
                 }
-                let t = self.known(n - 1);
                 if to == T_VOID {
-                    self.error(E::VoidHere, self.tok(self.p.tree.before(n - 1)))
-                } else if t == ERR || to == ERR {
+                    return self.error(E::VoidHere, self.tok(self.p.tree.before(n - 1)));
+                }
+                let t = self.known(n - 1);
+                if t == ERR || to == ERR {
                     to
                 } else if self.convertible(t, to) {
                     self.boxes(n - 1, to);
