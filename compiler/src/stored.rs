@@ -895,17 +895,19 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
                 }
                 self.push(If, 0, from, ERR, NONE);
             }
-            O_WHILE => self.target(While, from, ERR, NONE, |u| {
+            O_WHILE | O_DO => self.target(if op == O_WHILE { While } else { Do }, from, ERR, NONE, |u| {
                 u.leaf(LoopMark);
-                u.code();
+                if op == O_WHILE {
+                    u.code();
+                } else {
+                    u.statement();
+                }
                 u.leaf(BodyMark);
-                u.statement()
-            }),
-            O_DO => self.target(Do, from, ERR, NONE, |u| {
-                u.leaf(LoopMark);
-                u.statement();
-                u.leaf(BodyMark);
-                u.code();
+                if op == O_WHILE {
+                    u.statement();
+                } else {
+                    u.code();
+                }
             }),
             O_FOR => self.target(For, from, ERR, NONE, |u| {
                 let head = u.r.number();
