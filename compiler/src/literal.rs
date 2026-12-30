@@ -35,7 +35,7 @@ impl Values {
 }
 
 /// Works out every literal from node `from` on, in source order, and stores its index in the token.
-pub fn read(src: &[u8], toks: &mut Toks, tree: &Tree, from: usize, values: &mut Values) -> Option<(Error, u32)> {
+pub fn read(src: &[u8], toks: &mut Toks, tree: &Tree, from: usize, values: &mut Values, identifiers: &[u8]) -> Option<(Error, u32)> {
     for n in from..tree.len() {
         let kind = tree.kind(n);
         if !(LitInt..=LitText).contains(&kind) {
@@ -44,7 +44,7 @@ pub fn read(src: &[u8], toks: &mut Toks, tree: &Tree, from: usize, values: &mut 
         let tok = tree.tok(n);
         let pos = toks.pos(tok);
         let start = pos as usize;
-        let s = &src[start..token_end(src, start, toks.kind(tok))];
+        let s = &src[start..token_end(src, start, toks.kind(tok), identifiers)];
         // `-2147483648` is a minus and a number that is too large by itself.
         let negated = n + 1 < tree.len() && tree.kind(n + 1) == Unary && tree.tok(n + 1) + 1 == tok && toks.kind(tok - 1) == MINUS;
         let v = match kind {

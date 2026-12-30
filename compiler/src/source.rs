@@ -115,20 +115,21 @@ impl<'a> Program<'a> {
         let mut map = Vec::new();
         let mut error = None;
         let mut extra = None;
+        let identifiers = self.data.identifiers;
         if too_large {
             error = Some((Error::TooLarge, start as u32));
         } else {
             self.src.extend_from_slice(f.text);
             self.src.resize(start + f.text.len() + PAD, 0);
             let mut end = start + f.text.len();
-            let mut r = lex::lex(&self.src, start, end, false, &mut self.toks, &mut self.names);
+            let mut r = lex::lex(&self.src, start, end, false, &mut self.toks, &mut self.names, identifiers);
             if let Err(Stop::Decode) = r {
                 self.toks.truncate(first);
                 self.src.truncate(start);
                 let bad = lex::decode(f.text, &mut self.src, &mut map).err();
                 end = self.src.len();
                 self.src.resize(end + PAD, 0);
-                r = lex::lex(&self.src, start, end, true, &mut self.toks, &mut self.names);
+                r = lex::lex(&self.src, start, end, true, &mut self.toks, &mut self.names, identifiers);
                 if let Some(p) = bad {
                     // Everything before the broken escape was read; an earlier error counts first. A comment or
                     // text that only ends here is none.
@@ -166,14 +167,14 @@ impl<'a> Program<'a> {
             let nodes = self.tree.len();
             // The parser may stop before the place where the lexer gave up, which can be a number.
             let last = self.toks.pos(eof.max(1) - 1) as usize;
-            let bad = eof > first && lex::token_end(&self.src, last, self.toks.kind(eof - 1)) == last && !matches!(error, Some((Error::OctalDigit, _)));
-            if let Some((e, p, at, invalid_yield)) = parse::parse(&self.src, &mut self.toks, &mut self.tree, first, eof)
+            let bad = eof > first && lex::token_end(&self.src, last, self.toks.kind(eof - 1), identifiers) == last && !matches!(error, Some((Error::OctalDigit, _)));
+            if let Some((e, p, at, invalid_yield)) = parse::parse(&self.src, identifiers, &mut self.toks, &mut self.tree, first, eof)
                 && error.is_none_or(|x| at < eof - usize::from(bad) && p < x.1)
             {
                 error = Some((e, p));
                 extra = invalid_yield.map(|pos| (Error::InvalidYield, pos));
             }
-            if let Some((e, p)) = literal::read(&self.src, &mut self.toks, &self.tree, nodes, &mut self.values)
+            if let Some((e, p)) = literal::read(&self.src, &mut self.toks, &self.tree, nodes, &mut self.values, identifiers)
                 && error.is_none_or(|x| p < x.1)
             {
                 error = Some((e, p));

@@ -144,9 +144,9 @@ use Stop::*;
 
 /// Appends the tokens of `src[start..end]`. After decoding, a backslash and `u` are ordinary characters.
 /// Whatever happens, end-of-file tokens follow, so the parser can run up to the place of an error.
-pub fn lex(src: &[u8], start: usize, end: usize, decoded: bool, toks: &mut Toks, names: &mut Names) -> Result<usize, Stop> {
+pub fn lex(src: &[u8], start: usize, end: usize, decoded: bool, toks: &mut Toks, names: &mut Names, identifiers: &[u8]) -> Result<usize, Stop> {
     toks.t.reserve((end - start) / 3 + 16);
-    let mut r = scan(src, start, end, if decoded { 0xff } else { b'u' }, toks, names);
+    let mut r = scan(src, start, end, if decoded { 0xff } else { b'u' }, toks, names, identifiers);
     if !decoded && r.is_err() && src[start..end].windows(2).any(|w| w == b"\\u") {
         r = Err(Decode)
     }
@@ -157,7 +157,7 @@ pub fn lex(src: &[u8], start: usize, end: usize, decoded: bool, toks: &mut Toks,
     r
 }
 
-fn scan(src: &[u8], start: usize, n: usize, u: u8, toks: &mut Toks, names: &mut Names) -> Result<usize, Stop> {
+fn scan(src: &[u8], start: usize, n: usize, u: u8, toks: &mut Toks, names: &mut Names, identifiers: &[u8]) -> Result<usize, Stop> {
     let mut open: Vec<u32> = Vec::with_capacity(64);
     let mut p = start;
     // The last answer of `run`.
@@ -167,7 +167,7 @@ fn scan(src: &[u8], start: usize, n: usize, u: u8, toks: &mut Toks, names: &mut 
         let c = class(b);
         if c & ID != 0 {
             if c & DIGIT != 0 {
-                match number(src, p) {
+                match number(src, p, identifiers) {
                     Ok((e, k)) => {
                         toks.push(k, p, 0);
                         p = e;
@@ -184,7 +184,7 @@ fn scan(src: &[u8], start: usize, n: usize, u: u8, toks: &mut Toks, names: &mut 
                     e = skip(src, e + 1, ID)
                 }
                 let id = if b >= 0x80 || src[p..e].iter().any(|b| *b >= 0x7f || *b < b' ') {
-                    names.id(foreign_name(src, p, e, &mut near)?)
+                    names.id(foreign_name(src, p, e, &mut near, identifiers)?)
                 } else {
                     names.intern(src, p, e)
                 };
@@ -244,7 +244,7 @@ fn scan(src: &[u8], start: usize, n: usize, u: u8, toks: &mut Toks, names: &mut 
             b',' => (COMMA, BAD, BAD),
             b'.' => {
                 if class(d) & DIGIT != 0 {
-                    let (e, k) = number(src, p)?;
+                    let (e, k) = number(src, p, identifiers)?;
                     toks.push(k, p, 0);
                     p = e;
                     continue;
@@ -339,13 +339,11 @@ pub fn utf8(s: &[u8], p: usize) -> (u32, usize) {
     }
 }
 
-/// Which characters from 128 on can be in a name; tools/Identifiers.java describes the format.
-static IDENTIFIERS: &[u8] = include_bytes!("identifiers.bin");
-
 /// The run of characters of one kind around `c`: its start, its end, and the kind.
-fn run(c: u32) -> (u32, u32, u8) {
+/// `identifiers` is the list that tools/Identifiers.java gives.
+fn run(c: u32, identifiers: &[u8]) -> (u32, u32, u8) {
     let (mut from, mut v, mut shift) = (128, 0u32, 0);
-    for b in IDENTIFIERS {
+    for b in identifiers {
         v |= (*b as u32 & 127) << shift;
         shift += 7;
         if *b < 128 {
@@ -361,13 +359,13 @@ fn run(c: u32) -> (u32, u32, u8) {
 
 /// A name with characters outside ASCII, or with control characters, without those that Java leaves out.
 #[inline(never)]
-fn foreign_name(src: &[u8], start: usize, end: usize, near: &mut (u32, u32, u8)) -> Result<Vec<u8>, Stop> {
+fn foreign_name(src: &[u8], start: usize, end: usize, near: &mut (u32, u32, u8), identifiers: &[u8]) -> Result<Vec<u8>, Stop> {
     let mut name = Vec::new();
     let mut p = start;
     while p < end {
         let (c, len) = utf8(src, p);
         if c >= 128 && !(near.0..near.1).contains(&c) {
-            *near = run(c)
+            *near = run(c, identifiers)
         }
         let first = name.is_empty();
         match near.2 {
@@ -482,9 +480,9 @@ fn character(src: &[u8], start: usize, n: usize, u: u8) -> Result<usize, Stop> {
 }
 
 /// Where the token that starts at `p` ends.
-pub fn token_end(src: &[u8], p: usize, kind: u8) -> usize {
+pub fn token_end(src: &[u8], p: usize, kind: u8, identifiers: &[u8]) -> usize {
     match kind {
-        INTLIT..=DOUBLELIT => number(src, p).map_or(p, |r| r.0),
+        INTLIT..=DOUBLELIT => number(src, p, identifiers).map_or(p, |r| r.0),
         CHARLIT => character(src, p, src.len(), 0xff).unwrap_or(p),
         STRLIT => string(src, p, src.len(), 0xff).unwrap_or(p),
         TEXTBLOCK => text_block(src, p, src.len(), 0xff).unwrap_or(p),
@@ -522,7 +520,7 @@ pub fn number_goes_on(text: &[u8], at: usize) -> bool {
 
 /// Finds the end and kind of a number. Its value is worked out later, in `literal`.
 #[inline(never)]
-fn number(src: &[u8], start: usize) -> Result<(usize, u8), Stop> {
+fn number(src: &[u8], start: usize, identifiers: &[u8]) -> Result<(usize, u8), Stop> {
     // Digits and underscores; an underscore must not come first or last.
     let digits = |from: usize, hex: bool| -> Result<usize, Stop> {
         let mut p = from;
@@ -534,7 +532,7 @@ fn number(src: &[u8], start: usize) -> Result<(usize, u8), Stop> {
                 break;
             }
         }
-        if at(src, p) >= 0x80 && run(utf8(src, p).0).2 == 3 {
+        if at(src, p) >= 0x80 && run(utf8(src, p).0, identifiers).2 == 3 {
             return Err(Bad(Error::ForeignDigit, p));
         }
         if p > from && at(src, from) == b'_' {

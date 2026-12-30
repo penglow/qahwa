@@ -15,6 +15,7 @@ use source::{File, Program};
 
 const KEYS: &[u8] = include_bytes!("src/error_keys.txt");
 const JDK: &[u8] = include_bytes!("src/jdk.bin");
+const IDENTIFIERS: &[u8] = include_bytes!("src/identifiers.bin");
 
 fn main() {
     println!("cargo:rerun-if-changed=../lib");
@@ -32,11 +33,11 @@ fn main() {
     let data = stored::Data {
         all: &[],
         jdk: JDK,
-        identifiers: &[],
+        identifiers: IDENTIFIERS,
         keys: KEYS,
     };
     let mut p = Program::read(&files, data);
     let library = store::store(&mut check::Checker::new(&mut p, 0));
-    let block = stored::join(&library, JDK, &[], KEYS);
+    let block = stored::join(&library, JDK, IDENTIFIERS, KEYS);
     std::fs::write(format!("{}/library.bin", std::env::var("OUT_DIR").unwrap()), pack::pack(&block)).unwrap();
 }

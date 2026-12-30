@@ -67,6 +67,7 @@ enum Paren {
 
 struct P<'a> {
     src: &'a [u8],
+    identifiers: &'a [u8],
     t: &'a mut Toks,
     b: &'a mut Tree,
     i: usize,
@@ -98,10 +99,11 @@ struct P<'a> {
 
 /// Parses the file whose tokens start at `first` and end at the end-of-file token `eof`. The tree gets one
 /// more `Unit`. The error, if any, is the first one, with its position, the last token read and the position of a trailing invalid yield diagnostic.
-pub fn parse(src: &[u8], t: &mut Toks, b: &mut Tree, first: usize, eof: usize) -> Option<(E, u32, usize, Option<u32>)> {
+pub fn parse(src: &[u8], identifiers: &[u8], t: &mut Toks, b: &mut Tree, first: usize, eof: usize) -> Option<(E, u32, usize, Option<u32>)> {
     let k = t.kind(first);
     let mut p = P {
         src,
+        identifiers,
         t,
         b,
         i: first,
@@ -163,7 +165,7 @@ impl P<'_> {
     #[inline(never)]
     fn missing(&mut self, e: E) {
         let at = if self.i > self.first {
-            token_end(self.src, self.t.pos(self.i - 1) as usize, self.t.kind(self.i - 1)) as u32
+            token_end(self.src, self.t.pos(self.i - 1) as usize, self.t.kind(self.i - 1), self.identifiers) as u32
         } else {
             self.t.pos(self.i)
         };
@@ -1125,7 +1127,7 @@ impl P<'_> {
                 self.bump();
                 kind = Receiver;
                 if varargs {
-                    let at = token_end(self.src, self.t.pos(this_tok) as usize, THIS) as u32;
+                    let at = token_end(self.src, self.t.pos(this_tok) as usize, THIS, self.identifiers) as u32;
                     return self.stop(E::VarargsAndReceiver, at);
                 }
                 if !first {
