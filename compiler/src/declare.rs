@@ -650,9 +650,7 @@ impl Checker<'_, '_> {
             self.twice(tok - 1);
         }
         if local && mods & (SEALED | OPEN) != 0 {
-            let mods_tok = (from..i)
-                .find(|k| self.kind(self.kids[*k]) == Mods)
-                .map_or(tok, |k| self.tok(self.kids[k]));
+            let mods_tok = (from..i).find(|k| self.kind(self.kids[*k]) == Mods).map_or(tok, |k| self.tok(self.kids[k]));
             if self.p.toks.kind(mods_tok) == IDENT && matches!(self.word(mods_tok), W_SEALED | W_NON) {
                 self.error(E::SealedLocal, mods_tok);
             } else {
@@ -1548,7 +1546,14 @@ impl Checker<'_, '_> {
         if x.library || x.implicit {
             return;
         }
-        let (tok, local, sort, flags, sup, n) = (x.tok, x.place.code != 0, x.sort, x.flags, x.sup, x.interfaces.len());
+        let (tok, sort, flags, sup, n) = (x.tok, x.sort, x.flags, x.sup, x.interfaces.len());
+        // A member of a local class counts as local too.
+        let (mut local, mut o) = (false, class);
+        while o != NONE {
+            let x = &self.classes[o as usize];
+            local |= x.place.code != 0;
+            o = x.outer
+        }
         let mut sealed_parent = false;
         for i in 0..n + 1 {
             let p = if i == 0 { sup } else { self.classes[class as usize].interfaces[i - 1] };
@@ -1574,7 +1579,7 @@ impl Checker<'_, '_> {
                 break;
             }
         }
-        if sort & IS_OPEN != 0 && !sealed_parent && !local {
+        if sort & IS_OPEN != 0 && !sealed_parent && self.classes[class as usize].place.code == 0 {
             self.error(E::NonSealedNoParent, tok - 1);
         }
     }
@@ -1841,8 +1846,8 @@ impl Checker<'_, '_> {
                                 flags |= ABS
                             }
                         } else {
-                            let all = [PUBLIC, PRIVATE, PROTECTED, STATIC, FINAL, ABSTRACT, NATIVE, SYNCHRONIZED, STRICTFP];
-                            self.allow(mods, &all, tok);
+                            let all = [PUBLIC, PRIVATE, PROTECTED, STATIC, FINAL, ABSTRACT, SYNCHRONIZED, STRICTFP, NATIVE];
+                            self.allow(mods, &all[..all.len() - self.is_record(class) as usize], tok);
                         }
                     }
                     let first = self.params.len();
