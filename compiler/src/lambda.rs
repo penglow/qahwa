@@ -6,7 +6,7 @@
 use crate::check::*;
 use crate::errors::Error as E;
 use crate::fold::*;
-use crate::generic::{ANY, EXTENDS};
+use crate::generic::{ANY, EXTENDS, find_u32, has_u32};
 use crate::infer::{Mark, Rel};
 use crate::literal::Value;
 use crate::resolve::{Fits, Held, Seen};
@@ -119,8 +119,10 @@ impl Checker<'_, '_> {
 
     /// The one method that a class which implements this interface has to have, or `NONE`.
     pub fn single(&mut self, class: u32) -> u32 {
-        if let Some(s) = self.g.singles.iter().find(|s| s.0 == class) {
-            return s.1;
+        for i in 0..self.g.singles.len() {
+            if self.g.singles[i].0 == class {
+                return self.g.singles[i].1;
+            }
         }
         self.read(class);
         let x = &self.classes[class as usize];
@@ -131,13 +133,17 @@ impl Checker<'_, '_> {
         let mut found: Vec<u32> = Vec::new();
         if x.flags & FACE != 0 || x.name == NONE && x.sup == OBJECT {
             let mut names = Vec::new();
-            for m in &self.methods {
-                if m.flags & ABS != 0 && self.above[class as usize].contains(&m.class) && !names.contains(&m.name) {
+            for i in 0..self.methods.len() {
+                let m = &self.methods[i];
+                if m.flags & ABS != 0 && has_u32(&self.above[class as usize], m.class) && !has_u32(&names, m.name) {
                     names.push(m.name)
                 }
             }
-            for name in names {
-                for m in self.methods_in(class, name, ERR) {
+            for ni in 0..names.len() {
+                let name = names[ni];
+                let methods = self.methods_in(class, name, ERR);
+                for mi in 0..methods.len() {
+                    let m = methods[mi];
                     if self.methods[m as usize].flags & ABS != 0 && !self.of_object(m, class) {
                         found.push(m)
                     }
@@ -145,11 +151,22 @@ impl Checker<'_, '_> {
             }
         }
         // Of several, one must be able to replace the others.
-        let one = found
-            .iter()
-            .copied()
-            .find(|m| found.iter().all(|o| m == o || self.same_signature(*m, *o, class) && self.result_fits(*m, *o, class)))
-            .unwrap_or(NONE);
+        let mut one = NONE;
+        for i in 0..found.len() {
+            let m = found[i];
+            let mut ok = true;
+            for j in 0..found.len() {
+                let o = found[j];
+                if !(m == o || self.same_signature(m, o, class) && self.result_fits(m, o, class)) {
+                    ok = false;
+                    break;
+                }
+            }
+            if ok {
+                one = m;
+                break;
+            }
+        }
         self.g.singles.push((class, one));
         one
     }
@@ -225,7 +242,7 @@ impl Checker<'_, '_> {
             }
             for j in 0..(to - from).min(s.params.1 - s.params.0) {
                 let (own, t) = (self.params[s.params.0 + j], self.params[from + j]);
-                if let Some(i) = self.args(this).iter().position(|v| *v == own) {
+                if let Some(i) = find_u32(self.args(this), own) {
                     if primitive(t) {
                         return None;
                     }
@@ -234,7 +251,14 @@ impl Checker<'_, '_> {
             }
         }
         let on = if wild { self.generic(class, &args) } else { t };
-        let bounded = self.classes[class as usize].params.iter().any(|v| self.g.vars[*v as usize].upper != T_OBJECT);
+        let mut bounded = false;
+        for i in 0..self.classes[class as usize].params.len() {
+            let v = self.classes[class as usize].params[i];
+            if self.g.vars[v as usize].upper != T_OBJECT {
+                bounded = true;
+                break;
+            }
+        }
         if wild && bounded && !self.is_open(on) && self.out_of_bounds(on).is_some() {
             return None;
         }
@@ -266,7 +290,13 @@ impl Checker<'_, '_> {
     pub fn lambda(&mut self, n: usize) -> Ty {
         let (list, body) = self.lambda_parts(n);
         let id = self.lambdas.len();
-        let target = self.targets.iter().find(|t| t.0 == n).map_or(T_MIXED, |t| t.1);
+        let mut target = T_MIXED;
+        for i in 0..self.targets.len() {
+            if self.targets[i].0 == n {
+                target = self.targets[i].1;
+                break;
+            }
+        }
         let block = self.kind(body) == Block;
         let written = self.written(n);
         let mut typed = None;
@@ -309,7 +339,10 @@ impl Checker<'_, '_> {
             // Where the type is known, `javac` compares each result with it when it comes to it.
             let ret = match target {
                 T_MIXED => T_MIXED,
-                t => self.function(t, typed).filter(|f| self.vars_in(f.m, f.on).is_empty()).map_or(T_MIXED, |f| f.ret),
+                t => match self.function(t, typed) {
+                    Some(f) if self.vars_in(f.m, f.on).is_empty() => f.ret,
+                    _ => T_MIXED,
+                },
             };
             self.lambdas[id].compared = ret != T_MIXED;
             self.lambda_body(id, &types, ret, false);
@@ -366,7 +399,13 @@ impl Checker<'_, '_> {
     /// Is the type of this parameter `var`?
     fn infers(&mut self, p: usize) -> bool {
         let (from, to) = self.open(p);
-        let yes = (from..to).any(|i| self.kind(self.kids[i]) == TyName && self.word(self.tok(self.kids[i])) == W_VAR);
+        let mut yes = false;
+        for i in from..to {
+            if self.kind(self.kids[i]) == TyName && self.word(self.tok(self.kids[i])) == W_VAR {
+                yes = true;
+                break;
+            }
+        }
         self.done(from);
         yes
     }
@@ -406,8 +445,12 @@ impl Checker<'_, '_> {
             if !self.same_types(from, f) {
                 return Fits::No;
             }
-            if f.ret != T_VOID && !results.into_iter().all(|r| self.gives(r, f.ret)) {
-                return Fits::No;
+            if f.ret != T_VOID {
+                for i in 0..results.len() {
+                    if !self.gives(results[i], f.ret) {
+                        return Fits::No;
+                    }
+                }
             }
         }
         Fits::Yes
@@ -424,11 +467,33 @@ impl Checker<'_, '_> {
             (Some(id), _) => {
                 let l = &self.lambdas[id];
                 let (typed, results) = (l.typed, l.results.clone());
-                let waits = |f: Option<Seen>, c: &mut Self| f.is_some_and(|f| results.into_iter().any(|r| c.waits_for_types(r, f.ret)));
-                typed.is_none() || waits(self.function(to, None), self)
+                if typed.is_none() {
+                    return true;
+                }
+                match self.function(to, None) {
+                    Some(f) => {
+                        for i in 0..results.len() {
+                            if self.waits_for_types(results[i], f.ret) {
+                                return true;
+                            }
+                        }
+                        false
+                    }
+                    None => false,
+                }
             }
             (_, Some(id)) => !self.is_exact(id),
-            _ => self.values_of(n).is_some_and(|parts| parts.into_iter().any(|p| self.waits_for_types(p, to))),
+            _ => match self.values_of(n) {
+                Some(parts) => {
+                    for i in 0..parts.len() {
+                        if self.waits_for_types(parts[i], to) {
+                            return true;
+                        }
+                    }
+                    false
+                }
+                None => false,
+            },
         }
     }
     /// Could the lambdas and references among the values of `n` be for `to`, by the number of their parameters and by
@@ -447,24 +512,53 @@ impl Checker<'_, '_> {
             return self.has_result(id, f);
         }
         if let Some(id) = self.ref_at(n) {
-            return self.function(to, None).is_some_and(|f| self.arity_fits(id, f.params.1 - f.params.0));
+            return match self.function(to, None) {
+                Some(f) => self.arity_fits(id, f.params.1 - f.params.0),
+                None => false,
+            };
         }
-        self.values_of(n).is_none_or(|parts| parts.into_iter().all(|p| self.has_form(p, to)))
+        match self.values_of(n) {
+            Some(parts) => {
+                for i in 0..parts.len() {
+                    if !self.has_form(parts[i], to) {
+                        return false;
+                    }
+                }
+                true
+            }
+            None => true,
+        }
     }
     /// The same as `risky` for what a lambda gives, if its body is checked.
     pub fn risky_result(&mut self, n: usize, to: Ty) -> bool {
-        let results = self.lambda_at(n).map_or(Vec::new(), |id| self.lambdas[id].results.clone());
-        !results.is_empty()
-            && self
-                .function(to, None)
-                .is_some_and(|f| f.ret != T_VOID && results.into_iter().any(|r| self.risky(r, f.ret)))
+        let results = match self.lambda_at(n) {
+            Some(id) => self.lambdas[id].results.clone(),
+            None => Vec::new(),
+        };
+        if results.is_empty() {
+            return false;
+        }
+        match self.function(to, None) {
+            Some(f) if f.ret != T_VOID => {
+                for i in 0..results.len() {
+                    if self.risky(results[i], f.ret) {
+                        return true;
+                    }
+                }
+                false
+            }
+            _ => false,
+        }
     }
     /// Are the types that a lambda names, from `from` on in `params`, those of the method?
     fn same_types(&mut self, from: usize, f: Seen) -> bool {
-        (0..f.params.1 - f.params.0).all(|i| {
+        for i in 0..f.params.1 - f.params.0 {
             let (a, b) = (self.params[from + i], self.params[f.params.0 + i]);
-            a == ERR || self.same(a, b)
-        }) && self.consistent()
+            if !(a == ERR || self.same(a, b)) {
+                return false;
+            }
+        }
+        self.consistent()
     }
     /// Can the result `n` be returned as a `to`?
     fn gives(&mut self, n: usize, to: Ty) -> bool {
@@ -474,7 +568,12 @@ impl Checker<'_, '_> {
     /// Is the interface `a` a better type for the argument `n` than `b`? Only a lambda with typed parameters can tell.
     pub fn better_function(&mut self, n: usize, a: Ty, b: Ty) -> bool {
         if let Some(parts) = self.values_of(n) {
-            return parts.into_iter().all(|p| self.better_function(p, a, b));
+            for i in 0..parts.len() {
+                if !self.better_function(parts[i], a, b) {
+                    return false;
+                }
+            }
+            return true;
         }
         let (id, reference) = (self.lambda_at(n), self.ref_at(n));
         if self.waits_for_types(n, a) || self.waits_for_types(n, b) || id.is_none() && reference.is_none() || self.open_var(a).is_some() || self.open_var(b).is_some() {
@@ -503,9 +602,32 @@ impl Checker<'_, '_> {
         let results = self.lambdas[id].results.clone();
         match (primitive(r), primitive(s)) {
             _ if r == T_VOID => false,
-            (true, false) => results.into_iter().all(|e| self.stands_alone(e) && primitive(self.ty[e])),
-            (false, true) => results.into_iter().all(|e| !(self.stands_alone(e) && primitive(self.ty[e]))),
-            (false, false) => results.into_iter().all(|e| self.better_function(e, r, s)),
+            (true, false) => {
+                for i in 0..results.len() {
+                    let e = results[i];
+                    if !(self.stands_alone(e) && primitive(self.ty[e])) {
+                        return false;
+                    }
+                }
+                true
+            }
+            (false, true) => {
+                for i in 0..results.len() {
+                    let e = results[i];
+                    if self.stands_alone(e) && primitive(self.ty[e]) {
+                        return false;
+                    }
+                }
+                true
+            }
+            (false, false) => {
+                for i in 0..results.len() {
+                    if !self.better_function(results[i], r, s) {
+                        return false;
+                    }
+                }
+                true
+            }
             _ => false,
         }
     }
@@ -543,7 +665,9 @@ impl Checker<'_, '_> {
             return !self.lambdas[id].misfit;
         }
         let mut ok = true;
-        for r in self.lambdas[id].results.clone() {
+        let results = self.lambdas[id].results.clone();
+        for ri in 0..results.len() {
+            let r = results[ri];
             if self.kind(r) == ReturnVoid {
                 if f.ret != T_VOID {
                     self.error(E::Incompatible, self.tok(r));
@@ -580,7 +704,13 @@ impl Checker<'_, '_> {
         if typed != known {
             // It finds this between the parameters and the body.
             let (at, from) = (self.pos(self.tok(n)), self.lambdas[id].errors.min(before));
-            let first = self.p.errors[from..before].iter().position(|e| e.1 > at).map_or(before, |i| from + i);
+            let mut first = before;
+            for i in from..before {
+                if self.p.errors[i].1 > at {
+                    first = i;
+                    break;
+                }
+            }
             let new = self.p.errors.len() - before;
             self.p.errors[first..].rotate_right(new)
         }
@@ -590,26 +720,51 @@ impl Checker<'_, '_> {
     }
     /// The checked exceptions of a body say what a type parameter after `throws` is. Are all others allowed?
     pub fn lambda_bounds(&mut self, f: Seen, thrown: Vec<Ty>) -> bool {
-        let (open, known): (Vec<Ty>, Vec<Ty>) = self.throws_on(f.m, f.on).into_iter().partition(|t| self.open_var(*t).is_some());
-        let open: Vec<u32> = open.into_iter().filter_map(|t| self.open_var(t)).collect();
+        let throws = self.throws_on(f.m, f.on);
+        let (mut open, mut known) = (Vec::new(), Vec::new());
+        for i in 0..throws.len() {
+            let t = throws[i];
+            if let Some(v) = self.open_var(t) { open.push(v) } else { known.push(t) }
+        }
         let mut any = false;
-        for t in thrown {
+        for i in 0..thrown.len() {
+            let t = thrown[i];
             let later = self.open_var(t).is_some();
-            if later || self.checked(t) && !known.iter().any(|k| self.assignable(t, *k)) {
+            let mut fits = later;
+            if !fits && self.checked(t) {
+                fits = true;
+                for j in 0..known.len() {
+                    if self.assignable(t, known[j]) {
+                        fits = false;
+                        break;
+                    }
+                }
+            }
+            if fits {
                 any |= !later;
-                for v in &open {
-                    self.bound(*v, Rel::Below, t);
+                for j in 0..open.len() {
+                    let v = open[j];
+                    self.bound(v, Rel::Below, t);
                 }
             }
         }
-        for v in &open {
-            self.g.vars[*v as usize].thrown |= !any
+        for i in 0..open.len() {
+            let v = open[i];
+            self.g.vars[v as usize].thrown |= !any
         }
         self.consistent();
         !any || !open.is_empty()
     }
     fn body_bounds(&mut self, id: usize, f: Seen) {
-        if self.throws_on(f.m, f.on).into_iter().any(|t| self.is_open(t)) {
+        let throws = self.throws_on(f.m, f.on);
+        let mut any = false;
+        for i in 0..throws.len() {
+            if self.is_open(throws[i]) {
+                any = true;
+                break;
+            }
+        }
+        if any {
             let thrown = thrown::body(self, self.lambdas[id].node);
             self.lambda_bounds(f, thrown);
         }
@@ -635,7 +790,9 @@ impl Checker<'_, '_> {
         let asking = core::mem::replace(&mut self.asking, NOWHERE);
         let deep = self.deep;
         self.lambdas[id].checked = true;
-        for (i, p) in self.lambda_params(n).into_iter().enumerate() {
+        let list = self.lambda_params(n);
+        for i in 0..list.len() {
+            let p = list[i];
             let leaf = p + 1 - self.p.tree.size(p);
             let fin = self.kind(leaf) == Mods && self.modifiers(self.tok(leaf)) >> FINAL & 1 != 0;
             self.local(p, params.get(i).copied().unwrap_or(ERR), PARAM | if fin { FIN } else { 0 });
@@ -730,8 +887,14 @@ impl Checker<'_, '_> {
     fn known_by_now(&mut self, t: Ty) -> Ty {
         let mut vars = Vec::new();
         self.mentions(t, &mut vars);
-        let found: Vec<(u32, Ty)> = vars.into_iter().filter_map(|v| self.found(v).map(|t| (v, t))).collect();
-        let (from, to): (Vec<u32>, Vec<Ty>) = found.into_iter().unzip();
+        let (mut from, mut to) = (Vec::new(), Vec::new());
+        for i in 0..vars.len() {
+            let v = vars[i];
+            if let Some(t) = self.found(v) {
+                from.push(v);
+                to.push(t);
+            }
+        }
         self.subst(t, &from, &to)
     }
     /// The type arguments that must be known before the body of a waiting lambda can be checked.
@@ -772,8 +935,9 @@ impl Checker<'_, '_> {
             }
         }
         if lambda {
-            for r in self.given_back(n) {
-                self.needs_for(r, f.ret, vars)
+            let back = self.given_back(n);
+            for i in 0..back.len() {
+                self.needs_for(back[i], f.ret, vars)
             }
         }
     }
@@ -792,12 +956,27 @@ impl Checker<'_, '_> {
         let (mut i, mut seen) = (0, alloc::vec![false; count]);
         while count > 1 && !core::mem::replace(&mut seen[i], true) {
             let all = self.leads_to(&needs[i]);
-            let gives = |j: &usize| {
+            let mut choice = None;
+            for j in 0..count {
+                if j == i {
+                    continue;
+                }
                 let mut own = Vec::new();
                 self.mentions(self.g.waits[first + j].to, &mut own);
-                own.iter().any(|v| all.contains(v) && !needs[*j].contains(v))
-            };
-            match (0..count).filter(|j| *j != i).find(gives) {
+                let mut gives = false;
+                for k in 0..own.len() {
+                    let v = own[k];
+                    if has_u32(&all, v) && !has_u32(&needs[j], v) {
+                        gives = true;
+                        break;
+                    }
+                }
+                if gives {
+                    choice = Some(j);
+                    break;
+                }
+            }
+            match choice {
                 Some(j) if seen[j] => return first,
                 Some(j) => i = j,
                 None => return first + i,
@@ -886,15 +1065,19 @@ impl Checker<'_, '_> {
                 None => self.lambda_body(id, &[], ERR, false),
             }
         } else {
-            for r in self.lambdas[id].results.clone() {
-                self.recover(r)
+            let results = self.lambdas[id].results.clone();
+            for i in 0..results.len() {
+                self.recover(results[i])
             }
         }
     }
     /// The same for all lambdas among the values of `n`.
     pub fn recover(&mut self, n: usize) {
         if let Some(parts) = self.values_of(n) {
-            return parts.into_iter().for_each(|p| self.recover(p));
+            for i in 0..parts.len() {
+                self.recover(parts[i])
+            }
+            return;
         }
         if let Some(id) = self.lambda_at(n) {
             self.recover_lambda(id)
@@ -908,24 +1091,56 @@ impl Checker<'_, '_> {
                 let (_, a, b) = self.arms(n);
                 self.holds_lambda(a) || self.holds_lambda(b)
             }
-            SwitchExpr if self.sym[n] != NONE => self.results(n).into_iter().any(|p| self.holds_lambda(p)),
+            SwitchExpr if self.sym[n] != NONE => {
+                let results = self.results(n);
+                for i in 0..results.len() {
+                    if self.holds_lambda(results[i]) {
+                        return true;
+                    }
+                }
+                false
+            }
             _ => false,
         }
     }
     /// With a bad argument, deferred lambdas inside calls are checked before the held errors are reported.
     pub fn recover_args(&mut self, held: &mut [Held], wrong: bool) {
-        for h in held {
+        for hi in 0..held.len() {
+            let h = &mut held[hi];
             let before = self.p.errors.len();
             let (a, from) = (h.arg, h.arg + 1 - self.p.tree.size(h.arg));
-            let inside = |w: &Wait| (from..=a).contains(&w.node);
-            let early = wrong && matches!(self.order, Order::NoFit) && h.errors.is_empty() && self.g.waits.iter().any(|w| w.call == a);
-            while let Some(i) = (0..self.g.waits.len()).find(|i| inside(&self.g.waits[*i])) {
+            let mut early = wrong && matches!(self.order, Order::NoFit) && h.errors.is_empty();
+            if early {
+                early = false;
+                for i in 0..self.g.waits.len() {
+                    if self.g.waits[i].call == a {
+                        early = true;
+                        break;
+                    }
+                }
+            }
+            loop {
+                let mut found = None;
+                for i in 0..self.g.waits.len() {
+                    let node = self.g.waits[i].node;
+                    if node >= from && node <= a {
+                        found = Some(i);
+                        break;
+                    }
+                }
+                let Some(i) = found else { break };
                 let w = self.g.waits.remove(i);
                 self.in_env(w.env, |c| c.recover(w.node))
             }
             self.recover(a);
             if !early {
-                h.errors.extend(self.p.errors.drain(before..))
+                let mut at = before;
+                while at < self.p.errors.len() {
+                    let e = self.p.errors[at];
+                    h.errors.push(e);
+                    at += 1;
+                }
+                self.p.errors.truncate(before);
             }
         }
     }
@@ -939,8 +1154,26 @@ impl Checker<'_, '_> {
         self.recover(n);
         // After the target ruled out the call, javac checks names in its deferred
         // lambdas without reporting clashes with their parameters.
-        if self.kind(n) == Call && self.p.errors[..before].contains(&(E::Incompatible, self.pos(self.tok(n - 1)))) {
-            self.p.errors.extract_if(before.., |e| e.0 == E::AlreadyDefined).for_each(drop);
+        let mut has = false;
+        if self.kind(n) == Call {
+            let at = self.pos(self.tok(n - 1));
+            for i in 0..before {
+                if self.p.errors[i] == (E::Incompatible, at) {
+                    has = true;
+                    break;
+                }
+            }
+        }
+        if has {
+            let mut kept = before;
+            for i in before..self.p.errors.len() {
+                let e = self.p.errors[i];
+                if e.0 != E::AlreadyDefined {
+                    self.p.errors[kept] = e;
+                    kept += 1;
+                }
+            }
+            self.p.errors.truncate(kept);
         }
         self.undo(mark);
         self.report_misfits()
@@ -967,8 +1200,26 @@ impl Checker<'_, '_> {
             self.mentions(self.ty[open], &mut given);
             let given = self.leads_to(&given);
             // `Object` says nothing.
-            let any = self.sym[n] != NONE && self.types_of(self.sym[n]).iter().all(|t| *t == T_OBJECT);
-            let outer = !any && self.leads_to(&asked).iter().any(|v| given.contains(v));
+            let mut any = self.sym[n] != NONE;
+            if any {
+                let types = self.types_of(self.sym[n]);
+                for i in 0..types.len() {
+                    if types[i] != T_OBJECT {
+                        any = false;
+                        break;
+                    }
+                }
+            }
+            let mut outer = false;
+            if !any {
+                let leads = self.leads_to(&asked);
+                for i in 0..leads.len() {
+                    if has_u32(&given, leads[i]) {
+                        outer = true;
+                        break;
+                    }
+                }
+            }
             if matches!(self.kind(n), Call | New) && (outer || !self.leaves_out(open)) {
                 self.misfits.push((E::CannotApply, n));
                 return;
@@ -1017,7 +1268,10 @@ impl Checker<'_, '_> {
         r
     }
     fn hide(&mut self, scope: &[u32]) {
-        for &s in scope.iter().rev() {
+        let mut i = scope.len();
+        while i > 0 {
+            i -= 1;
+            let s = scope[i];
             if s & FIELD != 0 {
                 self.classes[(s & !FIELD) as usize].place.code = NONE
             } else {
