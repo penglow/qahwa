@@ -149,7 +149,7 @@ Work resumed on 2026-12-30. Steps 7, 8, 11 and 12 are in progress.
 | 7 Dense form | studied: [F18](research/f18-dense-form.md). 291 KB of cold code become 119 KB, 6 KB less than planned, but the decoder of the trial has 6 KB instead of 1.5, and decoding and running take 1.1 ms instead of 0.8 if 40,000 instructions have to be decoded. To be built after 6 |
 | 8 Unpacking the library where needed | in work, branch `feature/lazy-library` |
 | 9 Less work | done. Later compilations take 1.97 ms, inside the 2.3 ms budget. The first takes 11.22 ms. The compiler shrank from 599,658 to 599,442 bytes. All 1,605 test programs gave the same output as before. |
-| 10 `BigInteger`, `BigDecimal` | Merged with `MathContext`, `RoundingMode`, scanner and formatting support. Five million random operations matched JDK 25, including exception messages. The build is 609,834 bytes. Independent review is in progress. |
+| 10 `BigInteger`, `BigDecimal` | Merged with `MathContext`, `RoundingMode`, scanner and formatting support. Five million random operations matched JDK 25, including exception messages. Independent review found failures for non-ASCII zero and decimal digits. Both are fixed and covered by JDK comparisons. The build is 609,832 bytes. |
 | 11 `java.util.regex` | in work, branch `feature/regex`. The tables for scripts, blocks and other properties take 18 KB in a first form, more than the 14 KB for all of regex; they are being made smaller |
 | 12 `java.time` without zones | in work, branch `feature/time-base`: the interfaces first, then the classes. The formatter follows when the interfaces are there |
 | 13 to 18 | not started; zones and the other calendars wait for the interfaces of 12 |
