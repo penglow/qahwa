@@ -150,6 +150,9 @@ def compiler_answers(pairs, command, directory):
             return pid, "not supported yet"
         if done.returncode == 0:
             return pid, "ok"
+        if done.returncode == 4:
+            # There is no `main` to start, but the program is right.
+            return pid, "ok"
         if done.returncode == 1:
             first = done.stderr.splitlines()[0] if done.stderr.splitlines() else ""
             m = re.match(r"^(\d+:\d+|-): (?:compiler\.err\.)?([\w.-]+)$", first.strip())

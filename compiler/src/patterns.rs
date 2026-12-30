@@ -282,7 +282,7 @@ impl Checker<'_, '_> {
             }
         }
         let mut work = 0;
-        let all = self.covers(rows, alloc::vec![self.ty[object]], &mut work);
+        let all = self.covers(rows, alloc::vec![self.ty[object]], ERR, &mut work);
         if work > WORK {
             self.todo("a switch that is this complex", n);
         }
@@ -292,12 +292,13 @@ impl Checker<'_, '_> {
     fn about(&self, p: usize) -> u32 {
         match self.kind(p) {
             TypePat | RecPat => self.base(self.ty[p]),
+            Name | FieldGet => self.fields[(self.sym[p] & !FIELD) as usize].class,
             _ => NONE,
         }
     }
     /// Do these rows of patterns fit every row of values of these types? The last pattern and type of each row come
-    /// first. `NOWHERE` stands for a pattern that fits everything.
-    fn covers(&mut self, rows: Vec<Vec<usize>>, mut types: Vec<Ty>, work: &mut u32) -> bool {
+    /// first. If the last type is one of a `mix`, the values are of all its types. `NOWHERE` stands for a pattern that fits everything.
+    fn covers(&mut self, rows: Vec<Vec<usize>>, mut types: Vec<Ty>, mix: Ty, work: &mut u32) -> bool {
         *work += rows.len() as u32 + 1;
         if *work > WORK || rows.is_empty() {
             return *work > WORK;
@@ -325,19 +326,19 @@ impl Checker<'_, '_> {
         };
         let left = whole(self, &rows, end);
         if left.len() == rows.len() || t < T_NULL {
-            return self.covers(left, types, work);
+            return self.covers(left, types, ERR, work);
         }
         if let Kind::Mix(c) = self.types[end as usize] {
             // One of the types is enough.
             return self.classes[c as usize].direct.clone().into_iter().any(|p| {
                 let mut types = types.clone();
                 types.push(p);
-                self.covers(rows.clone(), types, work)
+                self.covers(rows.clone(), types, end, work)
             });
         }
         let class = self.base(end);
         if class == NONE {
-            return self.covers(left, types, work);
+            return self.covers(left, types, ERR, work);
         }
         let last = |r: &Vec<usize>| r[r.len() - 1];
         if self.is_record(class)
@@ -367,7 +368,7 @@ impl Checker<'_, '_> {
                 }
                 inner.push(r)
             }
-            return self.covers(inner, types, work);
+            return self.covers(inner, types, ERR, work);
         }
         if self.is_enum(class) {
             let (from, to) = self.range(class);
@@ -388,13 +389,18 @@ impl Checker<'_, '_> {
                             left.push(r[..r.len() - 1].to_vec())
                         }
                     }
-                    self.covers(left, types.clone(), work)
+                    self.covers(left, types.clone(), ERR, work)
                 });
         }
-        if self.classes[class as usize].sort & IS_SEALED != 0 && self.has(class, ABS) {
+        // `javac` only looks into a sealed type if a pattern is about something below it.
+        let inside = |c: &Self, p: usize| {
+            let about = if p == NOWHERE { NONE } else { c.about(p) };
+            about != NONE && c.above[about as usize].contains(&class)
+        };
+        if self.classes[class as usize].sort & IS_SEALED != 0 && self.has(class, ABS) && rows.iter().any(|r| inside(self, last(r))) {
             for s in self.classes[class as usize].permits.clone() {
                 let below = self.kind_of(s, end);
-                if !self.castable(end, below) || !self.within_bounds(below) {
+                if !self.castable(if mix == ERR { end } else { mix }, below) || !self.within_bounds(below) {
                     continue;
                 }
                 let mut left = Vec::new();
@@ -402,20 +408,19 @@ impl Checker<'_, '_> {
                     let p = last(r);
                     let about = if p == NOWHERE { NONE } else { self.about(p) };
                     let near = |c: &Self, k: u32| c.above[s as usize].contains(&k) || c.above[k as usize].contains(&s) || !c.has(s, FIN);
-                    let constant = p != NOWHERE && matches!(self.kind(p), Name | FieldGet) && self.fields[(self.sym[p] & !FIELD) as usize].class == s;
-                    if fits(self, p, below) || constant || about != NONE && near(self, about) {
+                    if fits(self, p, below) || about != NONE && near(self, about) {
                         left.push(r.clone())
                     }
                 }
                 let mut types = types.clone();
                 types.push(below);
-                if !self.covers(left, types, work) {
+                if !self.covers(left, types, ERR, work) {
                     return false;
                 }
             }
             return true;
         }
-        self.covers(left, types, work)
+        self.covers(left, types, ERR, work)
     }
     /// Can the arguments of this type stand for the type parameters?
     fn within_bounds(&mut self, t: Ty) -> bool {
