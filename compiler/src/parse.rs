@@ -468,15 +468,19 @@ impl P<'_> {
     /// `sealed` or `non-sealed` used as a modifier; returns its length in tokens.
     fn sealed_ahead(&self) -> usize {
         let i = self.i;
+        let non = |at: usize| self.word_at(at, W_NON) && self.t.kind(at + 1) == MINUS && self.word_at(at + 2, W_SEALED) && self.t.pos(at + 2) == self.t.pos(at) + 4;
         let n = if self.word(W_SEALED) {
             1
-        } else if self.word(W_NON) && self.peek(1) == MINUS && self.word_at(i + 2, W_SEALED) && self.t.pos(i + 2) == self.t.pos(i) + 4 {
+        } else if non(i) {
             3
         } else {
             return 0;
         };
         let k = self.peek(n);
-        let next = matches!(k, CLASS | INTERFACE | ENUM) || FLAGS[k as usize] & MODIFIER != 0 || k == AT && n == 3;
+        let next = matches!(k, CLASS | INTERFACE | ENUM)
+            || FLAGS[k as usize] & MODIFIER != 0
+            || k == AT && n == 3
+            || k == IDENT && (self.word_at(i + n, W_SEALED) || non(i + n));
         if next { n } else { 0 }
     }
     fn record_ahead(&self) -> bool {
@@ -561,6 +565,12 @@ impl P<'_> {
                 if n == 0 {
                     break;
                 }
+                let bit = 1u64 << if self.word(W_SEALED) { 62 } else { 63 };
+                if seen & bit != 0 {
+                    let at = if self.word(W_SEALED) { self.i } else { self.i + 2 };
+                    return self.stop(E::RepeatedModifier, self.t.pos(at));
+                }
+                seen |= bit;
                 first = first.min(self.i);
                 for _ in 0..n {
                     self.bump()

@@ -1,0 +1,12 @@
+!final non-sealed class A {}  =>  1:18: illegal.combination.of.modifiers
+!sealed non-sealed class A {}  =>  1:19: illegal.combination.of.modifiers
+!sealed non-sealed interface I {}  =>  1:19: illegal.combination.of.modifiers
+!sealed non-sealed enum E { X }  =>  1:19: mod.not.allowed.here
+!abstract class A { strictfp abstract void m(); }  =>  1:46: illegal.combination.of.modifiers
+!interface I { strictfp void m(); }  =>  1:29: mod.not.allowed.here
+!interface I { strictfp default void m() {} }  =>  ok
+!interface I { strictfp static void m() {} }  =>  ok
+!class A { strictfp void m() {} }  =>  ok
+!sealed interface I permits B {} non-sealed class B implements I {}  =>  ok
+!sealed interface I permits B {} final class B implements I {}  =>  ok
+!class A { final non-sealed class B {} }  =>  1:31: illegal.combination.of.modifiers

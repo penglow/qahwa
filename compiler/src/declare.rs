@@ -453,7 +453,8 @@ impl Checker<'_, '_> {
             || both(&[STRICTFP], &[NATIVE])
             || both(&[DEFAULT], &[PRIVATE, STATIC])
             || both(&[FINAL], &[VOLATILE])
-            || all >> FINAL & 1 != 0 && all & SEALED != 0
+            || all >> FINAL & 1 != 0 && all & (SEALED | OPEN) != 0
+            || all & SEALED != 0 && all & OPEN != 0
         {
             self.error(E::ModifierPair, at);
         }
@@ -1932,6 +1933,9 @@ impl Checker<'_, '_> {
                             // A method is public unless it says private, and abstract without a word against it.
                             let implied = if mods >> PRIVATE & 1 == 0 { 1 << PUBLIC } else { 0 };
                             self.allow(mods | implied, &[PUBLIC, PRIVATE, STATIC, ABSTRACT, DEFAULT, STRICTFP], tok);
+                            if mods >> STRICTFP & 1 != 0 && flags & (PRIV | STAT | DEFAULTS) == 0 {
+                                self.error(E::ModifierHere, tok);
+                            }
                             if flags & PRIV == 0 {
                                 flags |= PUB
                             }
@@ -1941,6 +1945,9 @@ impl Checker<'_, '_> {
                         } else {
                             let all = [PUBLIC, PRIVATE, PROTECTED, STATIC, FINAL, ABSTRACT, SYNCHRONIZED, STRICTFP, NATIVE];
                             self.allow(mods, &all[..all.len() - self.is_record(class) as usize], tok);
+                            if mods >> ABSTRACT & 1 != 0 && mods >> STRICTFP & 1 != 0 {
+                                self.error(E::ModifierPair, tok);
+                            }
                         }
                     }
                     let first = self.params.len();
