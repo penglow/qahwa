@@ -732,24 +732,16 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
                 self.push(This, 0, from, ty, NONE);
             }
             O_SUPER => self.leaf(Super),
-            O_CALL | O_ON => {
+            O_CALL | O_ON | O_CALL_ANY => {
                 let m = self.method();
-                let mut object = ERR;
-                if op == O_ON {
+                let how = if op == O_CALL_ANY { self.r.number() } else { 0 };
+                let object = if op == O_ON || how & WITH_OBJECT != 0 {
                     self.code();
-                    object = self.ty(self.len())
-                }
-                self.args(self.params(m));
-                self.call(from, m, object, 0);
-            }
-            O_CALL_ANY => {
-                let (m, how) = (self.method(), self.r.number());
-                let mut object = ERR;
-                if how & WITH_OBJECT != 0 {
-                    self.code();
-                    object = self.ty(self.len())
-                }
-                self.args(how >> 3);
+                    self.ty(self.len())
+                } else {
+                    ERR
+                };
+                self.args(if op == O_CALL_ANY { how >> 3 } else { self.params(m) });
                 self.call(from, m, object, SPREAD * (how & 1) as u8 | EXACT * (how >> 1 & 1) as u8);
             }
             // `this(...)`, `super(...)`
