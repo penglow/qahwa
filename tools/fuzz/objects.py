@@ -48,6 +48,8 @@ class Program:
         self.count = 0
         self.nested = 0  # objects made for the constructors of other objects
         self.types = []
+        self.member_decls = {}
+        self.rec_q = self.enum_q = None
 
     def chance(self, p):
         return self.r.random() < p
@@ -99,6 +101,31 @@ class Program:
                     self.signatures.append((n, params, r.choice([self.type(), "void"])))
         for t in self.types:
             self.members(t)
+        self.member_types()
+
+    def member_types(self):
+        """A record and an enum declared as members of Main or a top-level class of the program."""
+        r = self.r
+        owners = ["Main"] + [t.name for t in self.classes if not t.outer]
+        rec_owner, enum_owner = r.choice(owners), r.choice(owners)
+        rec = "record Rec(int a, String b) { Rec { if (a < 0) a = -a; } int sum() { return a + b.length(); } }"
+        enum = "enum Pick { A, B, C; int code() { return ordinal() + 1; } }"
+        self.member_decls.setdefault(rec_owner, []).append(rec)
+        self.member_decls.setdefault(enum_owner, []).append(enum)
+        self.rec_q = f"{rec_owner}.Rec"
+        self.enum_q = f"{enum_owner}.Pick"
+
+    def member_use(self, scope):
+        """Statements that create and pattern match the member record and enum."""
+        r, lines = self.r, []
+        v = self.fresh("u")
+        a, s = r.randint(-5, 9), r.choice(['"ab"', '"x"', '"qrs"'])
+        lines += [f"{self.rec_q} {v} = new {self.rec_q}({a}, {s});",
+                  f'System.out.println({v} + " " + {v}.sum() + " " + switch ({v}) {{ case {self.rec_q}(int a, String b) -> a + b.length(); }});']
+        w = self.fresh("u")
+        lines += [f"{self.enum_q} {w} = {self.enum_q}.B;",
+                  f'System.out.println({w} + " " + {w}.code() + " " + switch ({w}) {{ case {self.enum_q}.A -> 1; case {self.enum_q}.B -> 2; case {self.enum_q}.C -> 3; }});']
+        return lines
 
     def type(self, depth=0):
         """Any type for a variable."""
@@ -576,6 +603,9 @@ class Program:
         r = self.r
         lines = []
         for _ in range(count):
+            if r.random() < 0.08:
+                lines += self.member_use(scope)
+                continue
             pick = r.random()
             if pick < 0.28:
                 t, n = self.type(), self.fresh()
@@ -727,13 +757,15 @@ class Program:
                 head += f" extends {t.sup.name}"
             if t.faces:
                 head += (" extends " if t.face else " implements ") + ", ".join(f.name for f in t.faces)
-            lines = [head + " {", *("    " + l for l in self.declare(t)), "}"]
+            body = self.declare(t) + self.member_decls.get(t.name, [])
+            lines = [head + " {", *("    " + l for l in body), "}"]
             if t.outer:
                 inner += ["static " + lines[0], *lines[1:]]
             else:
                 parts.append([self.outside(l) for l in lines])
         self.here, self.limit = None, 99
         body = self.block({"args": "String[]"} if self.chance(0.1) else {}, 2, r.randint(6, 14))
+        inner += self.member_decls.get("Main", [])
         main = ["class Main {", "    static int fuel = 300;", *("    " + l for l in inner),
                 "    static String cut(String s) {", "        return s.length() > 60 ? s.substring(s.length() - 40) : s;", "    }",
                 "    static int over(int x) {", "        return 1;", "    }", "    static int over(char x) {", "        return 2;", "    }",
