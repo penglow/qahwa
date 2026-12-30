@@ -442,7 +442,10 @@ impl P<'_> {
         }
     }
     /// In a case label: does a pattern start here, not a constant?
-    fn pattern_ahead(&mut self) -> bool {
+    fn pattern_ahead(&mut self, depth: u8) -> bool {
+        if depth == 0 {
+            return false;
+        }
         if self.k == FINAL || self.k == AT || self.k == UNDERSCORE {
             return true;
         }
@@ -463,7 +466,22 @@ impl P<'_> {
                 return true;
             }
         }
-        matches!(self.t.kind(self.after_dims(i)), IDENT | UNDERSCORE | LPAREN)
+        let j = self.after_dims(i);
+        match self.t.kind(j) {
+            IDENT | UNDERSCORE => true,
+            LPAREN => {
+                let k = self.t.kind(j + 1);
+                if k == RPAREN {
+                    return true;
+                }
+                let was = (self.i, self.k);
+                (self.i, self.k) = (j + 1, k);
+                let yes = self.pattern_ahead(depth - 1);
+                (self.i, self.k) = was;
+                yes
+            }
+            _ => false,
+        }
     }
     /// `sealed` or `non-sealed` used as a modifier; returns its length in tokens.
     fn sealed_ahead(&self) -> usize {
@@ -1864,7 +1882,7 @@ impl P<'_> {
                 self.bump();
             } else if self.k == UNDERSCORE && matches!(self.peek(1), ARROW | COLON) {
                 self.fail(E::UnderscoreUse)
-            } else if self.flag(MODIFIER) || self.pattern_ahead() {
+            } else if self.flag(MODIFIER) || self.pattern_ahead(32) {
                 self.pattern(false)
             } else {
                 self.expr()

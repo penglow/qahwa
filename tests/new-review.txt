@@ -96,3 +96,13 @@
 !class T { record Pair<X, Y>(X a, Y b) {} void f(Pair<? extends String, ? extends String> p) { if (p instanceof Pair(int a, int b)) { } } }  =>  1:117: prob.found.req
 !class T { record Pair<X, Y>(X a, Y b) {} void f(Pair<? super Integer, ? super Integer> p) { if (p instanceof Pair(int a, int b)) { } } }  =>  1:115: preview.feature.disabled.plural
 !class T { record Pair<X, Y>(X a, Y b) {} void f(Pair<? super String, ? super String> p) { if (p instanceof Pair(int a, int b)) { } } }  =>  1:113: preview.feature.disabled.plural
+!class T { record R(String a) {} int f(Object o) { return switch (o) { case R(null) -> 1; default -> 2; }; } }  =>  1:76: cant.resolve.location.args
+!class T { record R(Object a) {} int f(Object o) { return switch (o) { case R(null) -> 1; default -> 2; }; } }  =>  1:76: cant.resolve.location.args
+!class T { record R(int a) {} int f(Object o) { return switch (o) { case R(null) -> 1; default -> 2; }; } }  =>  1:73: cant.resolve.location.args
+!class T { record R(String a, int b) {} int f(Object o) { return switch (o) { case R(String s, null) -> 1; default -> 2; }; } }  =>  1:95: illegal.start.of.type
+!class T { record R(String a, String b) {} int f(Object o) { return switch (o) { case R(null, String s) -> 1; default -> 2; }; } }  =>  1:100: expected2
+!class T { record R(String a) {} boolean f(Object o) { return o instanceof R(null); } }  =>  1:77: illegal.start.of.type
+!class T { record R(String a) {} int f(Object o) { return switch (o) { case R(x) -> 1; default -> 2; }; } }  =>  1:78: cant.resolve.location
+!class T { record R(String a) {} int f(Object o) { return switch (o) { case R() -> 1; default -> 2; }; } }  =>  1:76: incorrect.number.of.nested.patterns
+!class T { record R(String a) {} int f(Object o) { return switch (o) { case R(1 + 2) -> 1; default -> 2; }; } }  =>  1:76: cant.resolve.location.args
+!class T { record R(String a) {} int f(Object o) { return switch (o) { case R(null, null) -> 1; default -> 2; }; } }  =>  1:76: cant.resolve.location.args
