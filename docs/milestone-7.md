@@ -67,6 +67,7 @@ Both tables are estimates. They are counted again after steps 4, 5, 7, 8 and eac
 | Limit | Why |
 |---:|---|
 | 616,000 | as at the end of milestone 6 |
+| 600,500 | error keys, names of the JDK and the identifier table are packed with the library: 615,078 became 599,601 |
 
 ## How the cold code works
 
