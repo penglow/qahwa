@@ -67,7 +67,7 @@ pub fn direct() -> Data {
         all: &[],
         jdk: include_bytes!("jdk.bin"),
         identifiers: include_bytes!("identifiers.bin"),
-        keys: include_bytes!("error_keys.txt"),
+        keys: errors::Error::KEYS.as_bytes(),
     }
 }
 

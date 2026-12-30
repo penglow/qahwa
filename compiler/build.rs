@@ -13,7 +13,7 @@ modules! {
 }
 use source::{File, Program};
 
-const KEYS: &[u8] = include_bytes!("src/error_keys.txt");
+const KEYS: &[u8] = errors::Error::KEYS.as_bytes();
 const JDK: &[u8] = include_bytes!("src/jdk.bin");
 const IDENTIFIERS: &[u8] = include_bytes!("src/identifiers.bin");
 
@@ -25,11 +25,6 @@ fn main() {
     let list = std::fs::read_to_string("../lib/files").unwrap();
     let texts: Vec<Vec<u8>> = list.lines().map(|f| std::fs::read(format!("../lib/{f}")).unwrap()).collect();
     let files: Vec<File> = list.lines().zip(&texts).map(|(name, text)| File { name: name.as_bytes(), text }).collect();
-    assert_eq!(
-        KEYS.iter().filter(|b| **b == b'\n').count(),
-        errors::Error::COUNT,
-        "error_keys.txt has one key for each Error"
-    );
     let data = stored::Data {
         all: &[],
         jdk: JDK,
