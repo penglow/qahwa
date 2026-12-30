@@ -503,6 +503,17 @@ impl Checker<'_, '_> {
     /// The type of `X.class`: `Class<X>`, with the box for a primitive and `Void` for `void`.
     fn class_literal(&mut self, n: usize) -> Ty {
         let c = n - 1;
+        let first = c + 1 - self.p.tree.size(c);
+        if (first..=c).any(|i| self.kind(i) == TyArgs) {
+            let mut leaf = c;
+            while self.kind(leaf) == TyArray {
+                leaf = self.p.tree.before_all(leaf)
+            }
+            if self.kind(c) == TyArray {
+                return self.error(E::StartOfExpr, self.tok(c));
+            }
+            return self.error(E::Expected, self.tok(n));
+        }
         let base = match self.kind(c) {
             Name => {
                 let tok = self.tok(c);

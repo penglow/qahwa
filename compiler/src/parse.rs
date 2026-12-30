@@ -1151,7 +1151,12 @@ impl P<'_> {
     // ---- types ----
 
     fn ty(&mut self) {
-        let restricted = self.restricted() && !matches!(self.peek(1), DOT | LT);
+        let mut j = self.i + 1;
+        while self.t.kind(j) == LBRACK && self.t.kind(j + 1) == RBRACK {
+            j += 2
+        }
+        let class_lit = (self.word(W_VAR) || self.word(W_YIELD)) && self.t.kind(j) == DOT && self.t.kind(j + 1) == CLASS;
+        let restricted = self.restricted() && !matches!(self.peek(1), DOT | LT) && !class_lit;
         self.any_ty();
         if restricted && self.err.is_none() {
             self.stop(E::RestrictedHere, self.t.pos(self.b.tok(self.b.len() - 1)))
