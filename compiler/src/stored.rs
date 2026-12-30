@@ -551,6 +551,10 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
     fn target(&mut self, kind: u8, from: usize, ty: Ty, sym: u32, parts: impl FnOnce(&mut Self)) {
         self.depth += 1;
         parts(self);
+        self.end_target(kind, from, ty, sym)
+    }
+    #[inline(never)]
+    fn end_target(&mut self, kind: u8, from: usize, ty: Ty, sym: u32) {
         self.depth -= 1;
         let n = self.push(kind, 0, from, ty, sym);
         for (jump, to) in core::mem::take(&mut self.jumps) {
