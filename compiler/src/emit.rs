@@ -1707,7 +1707,7 @@ impl Emitter<'_, '_, '_> {
         self.target(n, end, 0);
         let outer = core::mem::replace(&mut self.switch_ty, (n, ty));
         let depth = (self.scope.len(), self.places);
-        let mut cases = Vec::new();
+        let mut cases: Vec<(i32, u32)> = Vec::new();
         let mut default = None;
         let mut null = None;
         let mut texts = Vec::new();
@@ -1738,10 +1738,21 @@ impl Emitter<'_, '_, '_> {
                 rows.push(Row { label: *l, guard, to: i as u32 });
                 if own && self.c.is_constant(*l) {
                     let v = self.c.constant_number(self.c.sym[*l] & !FIELD);
-                    cases.insert(cases.partition_point(|c: &(i32, u32)| c.0 < v), (v, i as u32))
+                    let (mut lo, mut hi) = (0, cases.len());
+                    while lo < hi {
+                        let mid = lo + (hi - lo) / 2;
+                        if cases[mid].0 < v { lo = mid + 1 } else { hi = mid }
+                    }
+                    cases.insert(lo, (v, i as u32))
                 } else if let Some(Value::Int(v)) = self.c.value(*l) {
                     // The library's `sort` would add 9 KB to the compiler.
-                    cases.insert(cases.partition_point(|c| *c < (v, i as u32)), (v, i as u32))
+                    let key = (v, i as u32);
+                    let (mut lo, mut hi) = (0, cases.len());
+                    while lo < hi {
+                        let mid = lo + (hi - lo) / 2;
+                        if cases[mid] < key { lo = mid + 1 } else { hi = mid }
+                    }
+                    cases.insert(lo, key)
                 } else {
                     texts.push((*l, i as u32))
                 }
