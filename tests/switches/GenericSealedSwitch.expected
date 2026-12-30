@@ -1,6 +1,6 @@
 javac: ok
 exit: 0
-stdout: 88 bytes
+stdout: 70 bytes
 GA
 GC:text
 GB
@@ -12,6 +12,6 @@ GC:w
 GB
 GC:3.5
 GA
-GC:java.lang.Object@422417af
+GC:present
 is GC=true
 stderr: 0 bytes

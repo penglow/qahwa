@@ -53,7 +53,7 @@ class GenericSealedSwitch {
         System.out.println(numberSwitch(new GB()));
         System.out.println(numberSwitch(new GC<>(3.5)));
         System.out.println(superSwitch(new GA()));
-        System.out.println(superSwitch(new GC<>(new Object())));
+        System.out.println(superSwitch(new GC<>("present")));
         G<?> wild = new GC<>(new Object());
         System.out.println("is GC=" + (wild instanceof GC<?>));
     }
