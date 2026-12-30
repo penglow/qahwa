@@ -818,7 +818,7 @@ impl P<'_> {
                 self.missing(E::Expected)
             }
             let from = if m < self.b.len() { self.b.tok(m).min(t) } else { t };
-            if !(from..t).any(|i| self.word_at(i, W_SEALED) && self.t.kind(i - 1) != MINUS) {
+            if !(from..t).any(|i| self.word_at(i, W_SEALED) && (i == 0 || self.t.kind(i - 1) != MINUS)) {
                 self.fail(E::InvalidPermits)
             }
             self.types(Permits, COMMA)
