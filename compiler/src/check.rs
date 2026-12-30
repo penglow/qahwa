@@ -502,6 +502,8 @@ pub struct Checker<'p, 'a> {
     pub doubles: Vec<usize>,
     /// Has the program patterns?
     pub patterns: bool,
+    /// Was a declaration error of a record found, which hides all checking of bodies?
+    pub record_decl: bool,
 }
 
 pub fn is_binary(k: u8) -> bool {
@@ -589,6 +591,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             after: Vec::new(),
             doubles: Vec::new(),
             patterns: false,
+            record_decl: false,
         };
         // The library goes first, so that its classes have the first numbers.
         if library == files {
@@ -623,6 +626,9 @@ impl<'p, 'a> Checker<'p, 'a> {
                     c.late_imports(f);
                 }
             }
+        }
+        if c.record_decl {
+            return c;
         }
         c.noted = alloc::vec![false; c.classes.len()];
         for class in 0..c.classes.len() as u32 {
@@ -1112,6 +1118,9 @@ impl<'p, 'a> Checker<'p, 'a> {
             self.torn_params(self.classes[class as usize].node);
             self.validate_parts(self.classes[class as usize].node, &[TypeParams, Extends, Implements])
         }
+        if self.is_record(class) {
+            self.record_header_attr(class);
+        }
         let before = self.p.errors.len();
         self.owes(class);
         let whole = self.p.errors.len() == before;
@@ -1422,8 +1431,28 @@ impl<'p, 'a> Checker<'p, 'a> {
         self.done(from);
         all
     }
+    /// The errors of a record's component list that wait for attribution.
+    fn record_header_attr(&mut self, class: u32) {
+        let node = self.classes[class as usize].node;
+        let Some(params) = self.child_of(node, Params) else { return };
+        let mut all = Vec::new();
+        self.p.tree.children(params, &mut all);
+        for c in all {
+            let tok = self.tok(c);
+            if matches!(self.p.names.get(self.word(tok)), b"clone" | b"finalize" | b"getClass" | b"hashCode" | b"notify" | b"notifyAll" | b"toString" | b"wait") {
+                self.error(E::RecordComponentName, tok);
+            }
+            let mut kids = Vec::new();
+            self.p.tree.children(c, &mut kids);
+            for k in kids {
+                if self.kind(k) == TyVoid {
+                    self.error(E::VoidHere, self.tok(k));
+                }
+            }
+        }
+    }
     /// Does this declaration have a child of this kind?
-    fn child_of(&mut self, n: usize, kind: u8) -> Option<usize> {
+    pub fn child_of(&mut self, n: usize, kind: u8) -> Option<usize> {
         let (from, to) = self.open(n);
         let found = (from..to).map(|i| self.kids[i]).find(|c| self.kind(*c) == kind);
         self.done(from);

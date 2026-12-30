@@ -678,7 +678,7 @@ impl P<'_> {
                 return self.fail(E::MethodName);
             }
             self.bump();
-            self.params(false);
+            self.params(false, false);
             self.throws();
             if self.k == LBRACE {
                 self.block()
@@ -736,7 +736,7 @@ impl P<'_> {
         if self.k == IDENT && self.peek(1) == LPAREN {
             let t = self.i;
             self.bump();
-            self.params(false);
+            self.params(false, false);
             if !void {
                 self.dims()
             }
@@ -787,18 +787,18 @@ impl P<'_> {
         }
         let around = self.header;
         if kind == Record {
-            self.params(false);
+            self.params(false, true);
             self.header = self.b.len() - 1;
-            let first = self.header + 1 - self.b.size(self.header);
-            if let Some(n) = (first..self.header).find(|n| self.b.kind(*n) == Mods) {
-                self.stop(E::ComponentModifier, self.t.pos(self.b.tok(n)))
-            }
         }
         if self.k == EXTENDS && kind == Enum {
             self.missing(E::Expected)
         }
         if self.k == EXTENDS {
-            self.types(Extends, if kind == Interface { COMMA } else { EOF })
+            if kind == Record {
+                self.missing(E::Expected);
+            } else {
+                self.types(Extends, if kind == Interface { COMMA } else { EOF })
+            }
         }
         if self.k == IMPLEMENTS && kind != Interface {
             self.types(Implements, COMMA)
@@ -968,7 +968,7 @@ impl P<'_> {
         self.want(GT);
         self.node(TypeParams, t, m);
     }
-    fn params(&mut self, lambda: bool) {
+    fn params(&mut self, lambda: bool, components: bool) {
         let m = self.b.len();
         let t = self.i;
         self.want(LPAREN);
@@ -980,7 +980,11 @@ impl P<'_> {
             if lambda && self.k == IDENT && matches!(self.peek(1), COMMA | RPAREN) {
                 return self.stop(E::LambdaParameter, self.t.pos(t));
             }
-            self.only_final();
+            if components {
+                self.modifiers();
+            } else {
+                self.only_final();
+            }
             if self.k == VOID {
                 self.leaf(TyVoid);
                 self.bump();
@@ -2335,7 +2339,7 @@ impl P<'_> {
                 self.want(RPAREN);
                 self.node(Params, t, p);
             } else {
-                self.params(true)
+                self.params(true, false)
             }
         } else {
             self.leaf(Param);

@@ -1570,11 +1570,43 @@ impl Checker<'_, '_> {
 
     // ---- members ----
 
+    /// Declaration errors in the header of a record: modifier, old array syntax and misplaced varargs.
+    fn record_decl_header(&mut self, class: u32) {
+        let node = self.classes[class as usize].node;
+        let Some(params) = self.child_of(node, Params) else { return };
+        let mut all = Vec::new();
+        self.p.tree.children(params, &mut all);
+        for i in 0..all.len() {
+            let c = all[i];
+            if i > 0 && self.kind(all[i - 1]) == VarParam {
+                self.error(E::VariableLast, self.tok(all[i - 1]));
+                self.record_decl = true;
+            }
+            let mut kids = Vec::new();
+            self.p.tree.children(c, &mut kids);
+            for k in kids {
+                match self.kind(k) {
+                    Mods => {
+                        self.error(E::ComponentModifier, self.tok(k));
+                        self.record_decl = true
+                    }
+                    Dims => {
+                        self.error(E::RecordOldArray, self.tok(k));
+                        self.record_decl = true
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
     pub fn members(&mut self, class: u32) {
         let x = &self.classes[class as usize];
         let (nodes, file, library, implicit, node) = (x.body.clone(), x.file, x.library, x.implicit, x.node);
         let interface = self.has(class, FACE);
         self.env = Env { class, file, ..Env::default() };
+        if self.is_record(class) {
+            self.record_decl_header(class);
+        }
         let start = self.members.len();
         let oldest = self.methods.len();
         let mut constructor = interface;
@@ -1595,6 +1627,10 @@ impl Checker<'_, '_> {
             match self.kind(n) {
                 Init | StaticInit => {
                     let stat = self.kind(n) == StaticInit;
+                    if !stat && self.is_record(class) {
+                        self.error(E::RecordInit, self.tok(n));
+                        self.record_decl = true;
+                    }
                     self.members.push(Member::Init(n, stat))
                 }
                 EnumConst => {
@@ -1619,6 +1655,10 @@ impl Checker<'_, '_> {
                             flags |= PUB | STAT | FIN;
                         } else {
                             self.allow(mods, &[PUBLIC, PRIVATE, PROTECTED, STATIC, FINAL, TRANSIENT, VOLATILE], self.tok(v));
+                        }
+                        if self.is_record(class) && flags & STAT == 0 {
+                            self.error(E::RecordField, self.tok(v));
+                            self.record_decl = true;
                         }
                         self.field(class, v, ty, flags);
                     }
