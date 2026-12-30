@@ -450,7 +450,33 @@ class Program:
         e = self.change(scope, depth)
         return e and e[0] + ";"
 
+    def string_switch(self, scope, depth):
+        """A switch over a String that is sometimes null."""
+        sel = f'({self.boolean(scope, 1)[0]} ? null : "" + ({self.expr(scope, 1)[0]}))'
+        e1, e2, e3 = (self.number(scope, 1, "int")[0] for _ in range(3))
+        k = self.r.randrange(3)
+        if k == 0:
+            return f'(switch ({sel}) {{ case null -> {e1}; case "0", "1" -> {e2}; default -> {e3}; }})'
+        if k == 1:
+            return f'(switch ({sel}) {{ case null: yield {e1}; case "0": case "1": yield {e2}; default: yield {e3}; }})'
+        return f'(switch ({sel}) {{ case "0", "1" -> {e2}; case null, default -> {e1}; }})'
+
+    def local_types(self, scope):
+        """A local enum and record with a pattern match, declared where the block is."""
+        e, rec, v = self.fresh("E"), self.fresh("R"), self.fresh("v")
+        n1, n2 = self.r.randint(1, 9), self.r.randint(1, 9)
+        a = self.fit(self.expr(scope, 1, "int"), "int")[0] if self.chance(0.4) else str(self.r.randint(-4, 9))
+        s = self.r.choice(['"a"', '"bc"', '"xyz"'])
+        return [
+            f"enum {e} {{ X({n1}), Y({n2}); final int n; {e}(int n) {{ this.n = n; }} int twice() {{ return n * 2; }} }}",
+            f"record {rec}(int a, String b) {{ {rec} {{ if (a < 0) a = -a; }} int sum() {{ return a + b.length(); }} }}",
+            f"{rec} {v} = new {rec}({a}, {s});",
+            f"System.out.println({e}.X + \":\" + {e}.Y.twice() + \" \" + {v} + \" \" + switch ({v}) {{ case {rec}(int a, String b) -> a + b.length(); }} + \" \" + switch ({e}.Y) {{ case X -> 1; case Y -> 2; }});",
+        ]
+
     def show(self, scope, depth):
+        if self.chance(0.12):
+            return f"System.out.println({self.string_switch(scope, depth)});"
         out = self.r.choice(["System.out.println"] * 6 + ["System.out.print", "IO.println"])
         if self.chance(0.08):
             return f"{out}({self.r.choice(['"text"', '"a\\tb\\n"', '"é€😀"', '"\\u0041\\0"', '""', '"x" + 1 + 2L', '"" + (1 + 2) + \'c\' + 1.5f + true'])});"
@@ -622,7 +648,9 @@ class Program:
                 lines += self.loop(scope, depth)
             elif pick < 0.94:
                 lines += self.attempt(scope, depth)
-            elif pick < 0.98:
+            elif pick < 0.96:
+                lines += self.local_types(scope)
+            elif pick < 0.985:
                 lines += self.switch_statement(scope, depth)
             else:
                 label = self.fresh("l")
