@@ -47,8 +47,19 @@ impl Checker<'_, '_> {
     /// Which one of its enum the constant `f` is.
     pub fn constant_number(&self, f: u32) -> i32 {
         let class = self.fields[f as usize].class;
-        let before = self.fields[..f as usize].iter().rev().take_while(|v| v.class == class);
-        before.filter(|v| v.flags & CONSTANT != 0).count() as i32
+        let mut count = 0;
+        let mut i = f as usize;
+        while i > 0 {
+            i -= 1;
+            let v = &self.fields[i];
+            if v.class != class {
+                break;
+            }
+            if v.flags & CONSTANT != 0 {
+                count += 1
+            }
+        }
+        count
     }
 }
 
@@ -56,11 +67,25 @@ impl Emitter<'_, '_, '_> {
     /// The number of the constant that `n` gives, whose value is on the stack.
     pub fn ordinal(&mut self, n: usize) {
         let (class, name) = (self.c.enumeration, self.c.p.names.id(b"ordinal"));
-        if let Some(m) = self.c.methods.iter().position(|m| m.class == class && m.name == name) {
-            self.not_null(n, Act::Call(m as u32, self.c.ty[n]))
+        let mut method = None;
+        for m in 0..self.c.methods.len() {
+            if self.c.methods[m].class == class && self.c.methods[m].name == name {
+                method = Some(m as u32);
+                break;
+            }
         }
-        if let Some(f) = self.c.fields.iter().position(|f| f.class == class && f.name == name) {
-            self.get_field(f as u32)
+        if let Some(m) = method {
+            self.not_null(n, Act::Call(m, self.c.ty[n]))
+        }
+        let mut field = None;
+        for f in 0..self.c.fields.len() {
+            if self.c.fields[f].class == class && self.c.fields[f].name == name {
+                field = Some(f as u32);
+                break;
+            }
+        }
+        if let Some(f) = field {
+            self.get_field(f)
         }
     }
     fn new_place(&mut self, ty: Ty, places: &mut Vec<Place>) -> usize {
@@ -73,8 +98,11 @@ impl Emitter<'_, '_, '_> {
     fn components_of(&mut self, n: usize, at: usize, places: &mut Vec<Place>, before: &[Step], s: &mut Steps) {
         let class = self.c.base(self.c.ty[n]);
         let fields = self.c.components(class);
+        let parts = self.c.pattern_parts(n).1;
+        let count = fields.len().min(parts.len());
         let mut inner = Vec::new();
-        for (f, p) in fields.into_iter().zip(self.c.pattern_parts(n).1) {
+        for i in 0..count {
+            let (f, p) = (fields[i], parts[i]);
             let total = self.c.marks[p] & TOTAL != 0 && self.c.kind(p) != RecPat;
             let i = s.all.len();
             // Two rows share what they read only if both look at it.
@@ -92,7 +120,8 @@ impl Emitter<'_, '_, '_> {
                 _ => {}
             }
         }
-        for (p, to) in inner {
+        for i in 0..inner.len() {
+            let (p, to) = inner[i];
             self.components_of(p, to, places, before, s)
         }
     }
@@ -125,7 +154,12 @@ impl Emitter<'_, '_, '_> {
                 }
                 _ => s.push(Step::Equal(0, l), mark),
             }
-            common.push(before.iter().zip(&s.all).take_while(|(a, b)| a == b).count());
+            let mut same = 0;
+            let count = before.len().min(s.all.len());
+            while same < count && before[same] == s.all[same] {
+                same += 1
+            }
+            common.push(same);
             all.push(s)
         }
         for _ in 1..rows.len() {
@@ -135,13 +169,22 @@ impl Emitter<'_, '_, '_> {
         let label = self.depth + 1;
         // The records, as what they are.
         let mut records: Vec<(Step, u32, W)> = Vec::new();
-        for (i, (r, s)) in rows.iter().zip(&all).enumerate() {
+        let count = rows.len().min(all.len());
+        for i in 0..count {
+            let (r, s) = (&rows[i], &all[i]);
             if i > 0 {
                 self.end()
             }
-            for (j, step) in s.all.iter().enumerate().skip(common[i]) {
+            for j in common[i]..s.all.len() {
+                let step = &s.all[j];
                 self.mark = s.marks[j];
-                let next = (i + 1..rows.len()).find(|r| common[*r] <= j).map_or(other, |r| label - r as u32);
+                let mut next = other;
+                for k in i + 1..rows.len() {
+                    if common[k] <= j {
+                        next = label - k as u32;
+                        break;
+                    }
+                }
                 match *step {
                     Step::Is(at, t) => {
                         let p = places[at];
@@ -157,14 +200,20 @@ impl Emitter<'_, '_, '_> {
                             self.br(BR_IF, next)
                         }
                         if self.c.is_record(self.c.base(t)) {
-                            let i = records.iter().position(|r| r.0 == *step).unwrap_or(records.len());
-                            if i == records.len() {
+                            let mut at_record = records.len();
+                            for k in 0..records.len() {
+                                if records[k].0 == *step {
+                                    at_record = k;
+                                    break;
+                                }
+                            }
+                            if at_record == records.len() {
                                 let w = self.wasm(t);
                                 records.push((*step, self.take(w), w))
                             }
                             self.arg(LOCAL_GET, p.local);
                             self.known_cast(p, t);
-                            self.arg(LOCAL_SET, records[i].1)
+                            self.arg(LOCAL_SET, records[at_record].1)
                         }
                     }
                     Step::Equal(at, l) => {
@@ -192,18 +241,32 @@ impl Emitter<'_, '_, '_> {
                         self.br(BR_IF, next)
                     }
                     Step::Read(at, to, f, t) => {
-                        let record = records.iter().find(|r| r.0 == Step::Is(at, t)).map_or(0, |r| r.1);
+                        let mut record = 0;
+                        for k in 0..records.len() {
+                            if records[k].0 == Step::Is(at, t) {
+                                record = records[k].1;
+                                break;
+                            }
+                        }
                         self.component(f, record, places[to].local)
                     }
                 }
             }
-            for &(at, v) in &s.vars {
+            for i in 0..s.vars.len() {
+                let (at, v) = s.vars[i];
                 let (p, t) = (places[at], self.c.locals[v].ty);
-                if let Some(r) = records.iter().find(|r| r.0 == Step::Is(at, t) && s.all.contains(&r.0)) {
-                    self.arg(LOCAL_GET, r.1)
+                let mut found = None;
+                for k in 0..records.len() {
+                    if records[k].0 == Step::Is(at, t) && s.contains(records[k].0) {
+                        found = Some(records[k].1);
+                        break;
+                    }
+                }
+                if let Some(local) = found {
+                    self.arg(LOCAL_GET, local)
                 } else {
                     self.arg(LOCAL_GET, p.local);
-                    if s.all.contains(&Step::Is(at, t)) {
+                    if s.contains(Step::Is(at, t)) {
                         self.known_cast(p, t)
                     } else if !self.c.is_a(p.ty, t) {
                         self.recast(p.ty, t)
@@ -219,11 +282,12 @@ impl Emitter<'_, '_, '_> {
                 self.br(BR, r.to)
             }
         }
-        for p in places.drain(1..) {
+        for i in 1..places.len() {
+            let p = places[i];
             self.give(p.w, p.local)
         }
-        for (_, local, w) in records {
-            self.give(w, local)
+        for i in 0..records.len() {
+            self.give(records[i].2, records[i].1)
         }
     }
     /// The object on the stack, that of `p`, is a `t`: tells the engine.
@@ -238,16 +302,52 @@ impl Emitter<'_, '_, '_> {
     fn after_patterns(&self, tok: usize) -> usize {
         let nodes = self.c.code_of(self.root);
         let from = |n: usize| n + 1 - self.c.p.tree.size(n);
-        let n = nodes
-            .iter()
-            .copied()
-            .find(|n| self.c.kind(*n) == RecPat && self.c.tok(*n) == tok)
-            .unwrap_or(self.root);
-        let around = |b: &usize| self.c.kind(*b) == Block && from(*b) <= n && n < *b;
-        let body = nodes.iter().copied().find(|t| self.c.kind(*t) == Try && self.c.children(*t).iter().any(around));
-        let body = body.and_then(|t| self.c.children(t).into_iter().find(around)).unwrap_or(self.root);
+        let mut n = self.root;
+        for i in 0..nodes.len() {
+            let x = nodes[i];
+            if self.c.kind(x) == RecPat && self.c.tok(x) == tok {
+                n = x;
+                break;
+            }
+        }
+        let around = |b: usize| self.c.kind(b) == Block && from(b) <= n && n < b;
+        let mut body = None;
+        for i in 0..nodes.len() {
+            let t = nodes[i];
+            if self.c.kind(t) != Try {
+                continue;
+            }
+            let kids = self.c.children(t);
+            for j in 0..kids.len() {
+                if around(kids[j]) {
+                    body = Some(t);
+                    break;
+                }
+            }
+            if body.is_some() {
+                break;
+            }
+        }
+        let body = if let Some(t) = body {
+            let kids = self.c.children(t);
+            let mut found = None;
+            for j in 0..kids.len() {
+                if around(kids[j]) {
+                    found = Some(kids[j]);
+                    break;
+                }
+            }
+            found.unwrap_or(self.root)
+        } else {
+            self.root
+        };
         let (mut at, mut last) = (tok, NOWHERE);
-        for n in nodes.into_iter().filter(|n| *n <= body && *n >= from(body)) {
+        let low = from(body);
+        for i in 0..nodes.len() {
+            let n = nodes[i];
+            if n > body || n < low {
+                continue;
+            }
             let k = self.c.kind(n);
             if matches!(k, TypePat | RecPat) {
                 (at, last) = (self.c.tok(from(n)), n)
@@ -323,5 +423,13 @@ impl Steps {
     fn push(&mut self, s: Step, mark: usize) {
         self.all.push(s);
         self.marks.push(mark)
+    }
+    fn contains(&self, step: Step) -> bool {
+        for i in 0..self.all.len() {
+            if self.all[i] == step {
+                return true;
+            }
+        }
+        false
     }
 }
