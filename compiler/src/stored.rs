@@ -276,7 +276,7 @@ impl Checker<'_, '_> {
         for id in 0..count {
             let count = r.number();
             let direct = r.numbers(count as usize);
-            let mut all: Vec<u32> = Vec::with_capacity(direct.len());
+            let mut all: Vec<u32> = Vec::new();
             let mut sup = if id == OBJECT { NONE } else { OBJECT };
             for i in 0..direct.len() {
                 let c = self.base(direct[i]);
