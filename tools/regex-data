@@ -1,0 +1,4 @@
+#!/bin/sh
+# Writes lib/qahwa/RegexData.java: the tables of java.util.regex, from the answers of JDK 25. See tools/RegexData.java.
+cd "$(dirname "$0")/.."
+exec mise x java@temurin-25 -- java tools/RegexData.java
