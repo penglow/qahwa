@@ -147,6 +147,7 @@ impl Checker<'_, '_> {
 
     /// Adds a checked operator over everything since `from`.
     fn made_operator(&mut self, kind: u8, op: u8, from: usize, ty: Ty) {
+        #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
         let mut signs = self.stored.signs;
         #[cfg(not(target_arch = "wasm32"))]
         if signs == 0 {
