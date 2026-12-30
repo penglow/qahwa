@@ -97,6 +97,12 @@ The compiler has 587 KB; the finished one may have 650 KB ([decision 18](decisio
 
 All of these are guesses. **At the end of this milestone the limit is 630 KB (645,120 bytes);** `SIZE_LIMIT` in `tools/check` goes up step by step with the reason written here. Count after steps 4, 5, 8 and 10. If the parts so far took a quarter more than planned, look for savings before going on. The 20 KB left are for milestone 7 and the library of step 16, which probably needs more than that: **tell Abdullah with numbers, do not decide it.** Drop no feature of the language for size without asking.
 
+`SIZE_LIMIT` so far:
+
+| Limit | Why |
+|---:|---|
+| 612,000 | enums without `switch` take 4.1 KB; the rest is room for records |
+
 ## Risks
 
 | Risk | Plan |

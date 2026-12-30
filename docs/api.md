@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 215 classes, 2380 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 216 classes, 2388 members.
 
 ## java.io
 
@@ -455,6 +455,21 @@ static long doubleToRawLongBits(double)
 ```
 
 Not there yet: `TYPE`, `describeConstable`, `resolveConstantDesc`, `toHexString`
+
+### Enum
+
+```java
+String toString()
+final String name()
+final boolean equals(Object)
+final int compareTo(E)
+final int hashCode()
+final int ordinal()
+protected Enum(String, int)
+protected final Object clone()
+```
+
+Not there yet: `describeConstable`, `finalize`, `getDeclaringClass`, `valueOf`
 
 ### Error
 
