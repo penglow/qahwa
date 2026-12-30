@@ -19,7 +19,7 @@ struct Bits<'a> {
 }
 impl Bits<'_> {
     /// Puts at least 32 bits into `bits`. The packed form ends with enough zeros.
-    #[inline(always)]
+    #[inline(never)]
     fn fill(&mut self) {
         if self.count < 32
             && let Some((four, rest)) = self.all.split_first_chunk()
