@@ -38,7 +38,11 @@ fn main() {
             let input = read(&args[2]);
             let counts = read(&args[3]);
             let out = &args[4];
-            let mut opts = split::Options { limit: 5.0, all: false, report: false };
+            let mut opts = split::Options {
+                limit: 5.0,
+                all: false,
+                report: false,
+            };
             let mut i = 5;
             while i < args.len() {
                 match args[i].as_str() {

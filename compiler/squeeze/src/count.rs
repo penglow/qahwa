@@ -7,19 +7,31 @@ fn resets_want(op: u32) -> bool {
 }
 
 fn i32_const(v: i32) -> Node {
-    Node::Instr(Instr { op: 0x41, imm: Imm::I32(v), tag: 0 })
+    Node::Instr(Instr {
+        op: 0x41,
+        imm: Imm::I32(v),
+        tag: 0,
+    })
 }
 
 fn counter(id: u32, mem: u32) -> Vec<Node> {
     let addr = 4 * id;
     let load = Instr {
         op: 0x28,
-        imm: Imm::MemArg { align: 2, offset: addr, mem: Some(mem) },
+        imm: Imm::MemArg {
+            align: 2,
+            offset: addr,
+            mem: Some(mem),
+        },
         tag: 0,
     };
     let store = Instr {
         op: 0x36,
-        imm: Imm::MemArg { align: 2, offset: addr, mem: Some(mem) },
+        imm: Imm::MemArg {
+            align: 2,
+            offset: addr,
+            mem: Some(mem),
+        },
         tag: 0,
     };
     vec![
@@ -27,7 +39,11 @@ fn counter(id: u32, mem: u32) -> Vec<Node> {
         i32_const(0),
         Node::Instr(load),
         i32_const(1),
-        Node::Instr(Instr { op: 0x6a, imm: Imm::None, tag: 0 }),
+        Node::Instr(Instr {
+            op: 0x6a,
+            imm: Imm::None,
+            tag: 0,
+        }),
         Node::Instr(store),
     ]
 }

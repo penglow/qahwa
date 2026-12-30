@@ -20,6 +20,7 @@ GROUPS = [
         "failures": "tools/compare/failures",
         "layout": "cd compiler && ../tools/cargo fmt --check -- --config max_width=170",
         "unit tests": "cd compiler && ../tools/cargo test --quiet",
+        "squeeze": "cd compiler/squeeze && ../../tools/cargo test --quiet",
         "test runner": "python3 tests/selftest/selftest.py",
         "size": f"tools/sizes limit {SIZE_LIMIT}",
         "snippets": "tools/snippets check",

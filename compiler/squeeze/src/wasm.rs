@@ -97,8 +97,15 @@ pub enum Imm {
     I64(i64),
     F32(u32),
     F64(u64),
-    MemArg { align: u32, offset: u32, mem: Option<u32> },
-    BrTable { targets: Vec<u32>, default: u32 },
+    MemArg {
+        align: u32,
+        offset: u32,
+        mem: Option<u32>,
+    },
+    BrTable {
+        targets: Vec<u32>,
+        default: u32,
+    },
     SelectT(Vec<Vec<u8>>),
     /// Opcodes with the 0xfc prefix. `op` holds 0xfc00 + sub-opcode.
     Fc(Vec<u32>),
@@ -162,7 +169,10 @@ impl TypeEntry {
         for r in &results {
             write_valtype(&mut raw, r);
         }
-        TypeEntry { raw, func: Some(FuncType { params, results }) }
+        TypeEntry {
+            raw,
+            func: Some(FuncType { params, results }),
+        }
     }
 }
 
@@ -241,7 +251,10 @@ impl Module {
                         for _ in 0..nr {
                             results.push(read_valtype(payload, &mut p));
                         }
-                        types.push(TypeEntry { raw: payload[start..p].to_vec(), func: Some(FuncType { params, results }) });
+                        types.push(TypeEntry {
+                            raw: payload[start..p].to_vec(),
+                            func: Some(FuncType { params, results }),
+                        });
                     }
                     assert!(p == payload.len(), "trailing bytes in type section");
                     Sec::Types(types)
@@ -345,7 +358,11 @@ impl Module {
             };
             secs.push(sec);
         }
-        Module { secs, imported_func_types, imported_memories }
+        Module {
+            secs,
+            imported_func_types,
+            imported_memories,
+        }
     }
 
     pub fn encode(&self) -> Vec<u8> {
@@ -429,11 +446,7 @@ impl Module {
         }
         self.insert_section(5, Sec::Memories(Vec::new()));
         let at = self.secs.iter().position(|s| matches!(s, Sec::Memories(_))).unwrap();
-        if let Sec::Memories(m) = &mut self.secs[at] {
-            m
-        } else {
-            unreachable!()
-        }
+        if let Sec::Memories(m) = &mut self.secs[at] { m } else { unreachable!() }
     }
 
     pub fn exports_mut(&mut self) -> &mut Vec<Vec<u8>> {
@@ -446,11 +459,7 @@ impl Module {
         }
         self.insert_section(7, Sec::Exports(Vec::new()));
         let at = self.secs.iter().position(|s| matches!(s, Sec::Exports(_))).unwrap();
-        if let Sec::Exports(e) = &mut self.secs[at] {
-            e
-        } else {
-            unreachable!()
-        }
+        if let Sec::Exports(e) = &mut self.secs[at] { e } else { unreachable!() }
     }
 
     fn section_rank(id: u8) -> u8 {
@@ -511,11 +520,7 @@ impl Module {
             unreachable!();
         }
         self.secs.insert(0, Sec::Types(Vec::new()));
-        if let Sec::Types(t) = &mut self.secs[0] {
-            t
-        } else {
-            unreachable!()
-        }
+        if let Sec::Types(t) = &mut self.secs[0] { t } else { unreachable!() }
     }
 
     pub fn functions(&self) -> &[u32] {
@@ -537,11 +542,7 @@ impl Module {
         }
         self.secs.push(Sec::Functions(Vec::new()));
         let at = self.secs.len() - 1;
-        if let Sec::Functions(f) = &mut self.secs[at] {
-            f
-        } else {
-            unreachable!()
-        }
+        if let Sec::Functions(f) = &mut self.secs[at] { f } else { unreachable!() }
     }
 
     pub fn code_mut(&mut self) -> &mut Vec<Func> {
@@ -554,11 +555,7 @@ impl Module {
         }
         self.secs.push(Sec::Code(Vec::new()));
         let at = self.secs.len() - 1;
-        if let Sec::Code(c) = &mut self.secs[at] {
-            c
-        } else {
-            unreachable!()
-        }
+        if let Sec::Code(c) = &mut self.secs[at] { c } else { unreachable!() }
     }
 
     pub fn code(&self) -> &[Func] {
@@ -659,7 +656,15 @@ fn parse_seq(b: &[u8], pos: &mut usize, limit: usize, top: bool) -> (Vec<Node>, 
                 assert!(stop, "block without end");
                 None
             };
-            nodes.push(Node::Block(Block { op, ty, body, else_body, id: 0, start: 0, end: 0 }));
+            nodes.push(Node::Block(Block {
+                op,
+                ty,
+                body,
+                else_body,
+                id: 0,
+                start: 0,
+                end: 0,
+            }));
             continue;
         }
         nodes.push(Node::Instr(parse_instr(b, pos)));
@@ -731,7 +736,11 @@ fn parse_instr(b: &[u8], pos: &mut usize) -> Instr {
                 9 | 11 | 13 | 15 | 16 | 17 => args.push(read_u32(b, pos)),
                 _ => panic!("unknown opcode 0xfc {sub}"),
             }
-            return Instr { op: 0xfc00 + sub, imm: Imm::Fc(args), tag: 0 };
+            return Instr {
+                op: 0xfc00 + sub,
+                imm: Imm::Fc(args),
+                tag: 0,
+            };
         }
         0xfd => panic!("unknown opcode 0xfd (simd prefix)"),
         0xfe => panic!("unknown opcode 0xfe (atomic prefix)"),
@@ -805,12 +814,6 @@ fn encode_seq(out: &mut Vec<u8>, nodes: &[Node]) {
             }
         }
     }
-}
-
-pub fn instruction_bytes(ins: &Instr) -> usize {
-    let mut v = Vec::new();
-    encode_instr(&mut v, ins);
-    v.len()
 }
 
 pub fn seq_bytes(nodes: &[Node]) -> usize {

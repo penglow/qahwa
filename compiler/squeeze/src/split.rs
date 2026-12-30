@@ -179,7 +179,13 @@ impl<'a> Builder<'a> {
 
     fn push_tok(&mut self, kind: TokKind, block_id: Option<usize>, targets: Vec<usize>) -> usize {
         let idx = self.tokens.len();
-        self.tokens.push(Tok { kind, block_id, height_before: None, height_after: None, targets });
+        self.tokens.push(Tok {
+            kind,
+            block_id,
+            height_before: None,
+            height_after: None,
+            targets,
+        });
         idx
     }
 
@@ -303,25 +309,25 @@ fn simple_effect(ins: &Instr, module: &Module) -> (u32, u32) {
                 panic!("call_ref without type");
             }
         }
-        0x1a => (1, 0),           // drop
-        0x1b | 0x1c => (3, 1),    // select, select_t
+        0x1a => (1, 0),               // drop
+        0x1b | 0x1c => (3, 1),        // select, select_t
         0x20 | 0x23 | 0xd2 => (0, 1), // local.get, global.get, ref.func
         0x21 | 0x22 => (1, if op == 0x22 { 1 } else { 0 }),
-        0x24 => (1, 0),           // global.set
-        0x25 => (1, 1),           // table.get
-        0x26 => (2, 0),           // table.set
-        0x28..=0x35 => (1, 1),    // loads
-        0x36..=0x3e => (2, 0),    // stores
-        0x3f => (0, 1),           // memory.size
-        0x40 => (1, 1),           // memory.grow
-        0x41..=0x44 => (0, 1),    // constants
+        0x24 => (1, 0),        // global.set
+        0x25 => (1, 1),        // table.get
+        0x26 => (2, 0),        // table.set
+        0x28..=0x35 => (1, 1), // loads
+        0x36..=0x3e => (2, 0), // stores
+        0x3f => (0, 1),        // memory.size
+        0x40 => (1, 1),        // memory.grow
+        0x41..=0x44 => (0, 1), // constants
         0x45 | 0x50 => (1, 1),
         0x46..=0x4f | 0x51..=0x5a | 0x5b..=0x60 | 0x61..=0x66 => (2, 1),
         0x67..=0x69 | 0x79..=0x7b | 0x8b..=0x91 | 0x99..=0x9f | 0xa7..=0xc4 => (1, 1),
         0x6a..=0x78 | 0x7c..=0x8a | 0x92..=0x98 | 0xa0..=0xa6 => (2, 1),
-        0xd0 => (0, 1),           // ref.null
-        0xd1 | 0xd4 => (1, 1),    // ref.is_null, ref.as_non_null
-        0xd3 => (2, 1),           // ref.eq
+        0xd0 => (0, 1),        // ref.null
+        0xd1 | 0xd4 => (1, 1), // ref.is_null, ref.as_non_null
+        0xd3 => (2, 1),        // ref.eq
         _ => panic!("unhandled opcode 0x{op:02x} in stack effect"),
     }
 }
@@ -399,10 +405,7 @@ fn compute_heights(module: &Module, tokens: &mut [Tok], frames: &mut [FrameInfo]
                 let h_after = v.height + v.results_len as u32;
                 tok.height_after = if after { Some(h_after) } else { None };
                 if after {
-                    assert!(
-                        !reachable || h == h_after,
-                        "block {f} ends at height {h}, expected {h_after}"
-                    );
+                    assert!(!reachable || h == h_after, "block {f} ends at height {h}, expected {h_after}");
                     h = h_after;
                 }
             }
@@ -458,13 +461,7 @@ struct FunctionAnalysis {
 }
 
 impl FunctionAnalysis {
-    fn analyze(
-        module: &Module,
-        body: &mut Vec<Node>,
-        func_type_idx: u32,
-        local_types: Vec<Vec<u8>>,
-        cold: &[bool],
-    ) -> FunctionAnalysis {
+    fn analyze(module: &Module, body: &mut Vec<Node>, func_type_idx: u32, local_types: Vec<Vec<u8>>, cold: &[bool]) -> FunctionAnalysis {
         let ft = module.func_type_by_index(func_type_idx);
         let results = ft.results.clone();
         let mut b = Builder::new(module, results);
@@ -585,7 +582,14 @@ impl FunctionAnalysis {
             }
             hot_prefix[i + 1] = acc;
         }
-        FunctionAnalysis { tokens, frames, live_in, local_types, hot_prefix, nblocks }
+        FunctionAnalysis {
+            tokens,
+            frames,
+            live_in,
+            local_types,
+            hot_prefix,
+            nblocks,
+        }
     }
 
     fn subtree_cold(&self, start: usize, end: usize) -> bool {
@@ -646,7 +650,11 @@ fn find_ranges(nodes: &[Node], a: &FunctionAnalysis, frame_id: usize, is_arm: bo
         cold.push(a.subtree_cold(s, e));
     }
     if is_arm && cold.iter().all(|&c| c) && a.frames[frame_id].params.is_empty() {
-        return vec![Range { start: 0, end: n, whole_arm: true }];
+        return vec![Range {
+            start: 0,
+            end: n,
+            whole_arm: true,
+        }];
     }
     let mut ranges = Vec::new();
     let mut i = 0;
@@ -680,7 +688,11 @@ fn find_ranges(nodes: &[Node], a: &FunctionAnalysis, frame_id: usize, is_arm: bo
             }
         }
         if let (Some(s), Some(e)) = (start, last_end) {
-            ranges.push(Range { start: s, end: e, whole_arm: false });
+            ranges.push(Range {
+                start: s,
+                end: e,
+                whole_arm: false,
+            });
         }
         let _ = stop;
         i = j;
@@ -832,27 +844,51 @@ fn scan_exits(
 }
 
 fn local_get(slot: usize) -> Node {
-    Node::Instr(Instr { op: 0x20, imm: Imm::U32(slot as u32), tag: 0 })
+    Node::Instr(Instr {
+        op: 0x20,
+        imm: Imm::U32(slot as u32),
+        tag: 0,
+    })
 }
 
 fn local_set(slot: usize) -> Node {
-    Node::Instr(Instr { op: 0x21, imm: Imm::U32(slot as u32), tag: 0 })
+    Node::Instr(Instr {
+        op: 0x21,
+        imm: Imm::U32(slot as u32),
+        tag: 0,
+    })
 }
 
 fn i32_const(v: i32) -> Node {
-    Node::Instr(Instr { op: 0x41, imm: Imm::I32(v), tag: 0 })
+    Node::Instr(Instr {
+        op: 0x41,
+        imm: Imm::I32(v),
+        tag: 0,
+    })
 }
 
 fn br_node(depth: u32) -> Node {
-    Node::Instr(Instr { op: 0x0c, imm: Imm::U32(depth), tag: 0 })
+    Node::Instr(Instr {
+        op: 0x0c,
+        imm: Imm::U32(depth),
+        tag: 0,
+    })
 }
 
 fn return_node() -> Node {
-    Node::Instr(Instr { op: 0x0f, imm: Imm::None, tag: 0 })
+    Node::Instr(Instr {
+        op: 0x0f,
+        imm: Imm::None,
+        tag: 0,
+    })
 }
 
 fn unreachable_node() -> Node {
-    Node::Instr(Instr { op: 0x00, imm: Imm::None, tag: 0 })
+    Node::Instr(Instr {
+        op: 0x00,
+        imm: Imm::None,
+        tag: 0,
+    })
 }
 
 struct Tx<'m, 'a> {
@@ -961,7 +997,15 @@ impl<'m, 'a> Tx<'m, 'a> {
                             BlockType::Type(self.module.intern_type(st.clone(), st))
                         };
                         let body = self.tail_nodes(code, None);
-                        out.push(Node::Block(Block { op: 0x04, ty, body, else_body: Some(Vec::new()), id: 0, start: 0, end: 0 }));
+                        out.push(Node::Block(Block {
+                            op: 0x04,
+                            ty,
+                            body,
+                            else_body: Some(Vec::new()),
+                            id: 0,
+                            start: 0,
+                            end: 0,
+                        }));
                     }
                 }
             }
@@ -1024,10 +1068,25 @@ impl<'m, 'a> Tx<'m, 'a> {
                 let bt_default = depth_of(default_code);
                 let mut cur = vec![
                     local_get(idx_slot),
-                    Node::Instr(Instr { op: 0x0e, imm: Imm::BrTable { targets: bt_targets, default: bt_default }, tag: 0 }),
+                    Node::Instr(Instr {
+                        op: 0x0e,
+                        imm: Imm::BrTable {
+                            targets: bt_targets,
+                            default: bt_default,
+                        },
+                        tag: 0,
+                    }),
                 ];
                 for &code in &unique {
-                    let block = Node::Block(Block { op: 0x02, ty: BlockType::Empty, body: cur, else_body: None, id: 0, start: 0, end: 0 });
+                    let block = Node::Block(Block {
+                        op: 0x02,
+                        ty: BlockType::Empty,
+                        body: cur,
+                        else_body: None,
+                        id: 0,
+                        start: 0,
+                        end: 0,
+                    });
                     let action = self.tail_nodes(code, Some(&arg_slots));
                     let mut next = vec![block];
                     next.extend(action);
@@ -1041,19 +1100,17 @@ impl<'m, 'a> Tx<'m, 'a> {
     }
 }
 
-fn make_call_site(
-    new_index: u32,
-    plan: &ExitPlan,
-    params: &[usize],
-    result_locals: &[usize],
-    caller_total: usize,
-) -> (Vec<Node>, Vec<(u32, Vec<u8>)>) {
+fn make_call_site(new_index: u32, plan: &ExitPlan, params: &[usize], result_locals: &[usize], caller_total: usize) -> (Vec<Node>, Vec<(u32, Vec<u8>)>) {
     let mut nodes = Vec::new();
     let mut added_groups = Vec::new();
     for &p in params {
         nodes.push(local_get(p));
     }
-    nodes.push(Node::Instr(Instr { op: 0x10, imm: Imm::U32(new_index), tag: 0 }));
+    nodes.push(Node::Instr(Instr {
+        op: 0x10,
+        imm: Imm::U32(new_index),
+        tag: 0,
+    }));
     if plan.exits.len() == 1 {
         for &old in result_locals.iter().rev() {
             nodes.push(local_set(old));
@@ -1091,10 +1148,18 @@ fn make_call_site(
         }
         nodes.push(local_get(status_slot));
         if plan.exits.len() == 2 && code == 0 {
-            nodes.push(Node::Instr(Instr { op: 0x45, imm: Imm::None, tag: 0 }));
+            nodes.push(Node::Instr(Instr {
+                op: 0x45,
+                imm: Imm::None,
+                tag: 0,
+            }));
         } else {
             nodes.push(i32_const(code as i32));
-            nodes.push(Node::Instr(Instr { op: 0x46, imm: Imm::None, tag: 0 }));
+            nodes.push(Node::Instr(Instr {
+                op: 0x46,
+                imm: Imm::None,
+                tag: 0,
+            }));
         }
         let mut action = Vec::new();
         for &s in &temp_slots {
@@ -1106,7 +1171,15 @@ fn make_call_site(
             ExitKind::Fallthrough => action.push(br_node(0)),
             ExitKind::NoExit => action.push(unreachable_node()),
         }
-        nodes.push(Node::Block(Block { op: 0x04, ty: BlockType::Empty, body: action, else_body: None, id: 0, start: 0, end: 0 }));
+        nodes.push(Node::Block(Block {
+            op: 0x04,
+            ty: BlockType::Empty,
+            body: action,
+            else_body: None,
+            id: 0,
+            start: 0,
+            end: 0,
+        }));
     }
     for &s in &temp_slots {
         nodes.push(local_get(s));
@@ -1148,7 +1221,10 @@ impl<'a> Splitter<'a> {
         caller: &CallerState,
     ) -> Result<Pending, Reject> {
         let moved = seq_bytes(region);
-        let reject = |why: &str| Reject { why: why.to_string(), bytes: moved };
+        let reject = |why: &str| Reject {
+            why: why.to_string(),
+            bytes: moved,
+        };
         let (start_flat, _) = node_span(&region[0]);
         let (_, end_flat) = node_span(&region[region.len() - 1]);
         let nlocals = a.local_types.len();
@@ -1188,10 +1264,18 @@ impl<'a> Splitter<'a> {
         if fallthrough_exists {
             fallthrough_code = Some(exits.len());
             let st = if range.whole_arm { a.frames[frame_id].results.clone() } else { Vec::new() };
-            exits.push(Exit { kind: ExitKind::Fallthrough, stack_types: st, live_after: Vec::new() });
+            exits.push(Exit {
+                kind: ExitKind::Fallthrough,
+                stack_types: st,
+                live_after: Vec::new(),
+            });
         }
         if exits.is_empty() {
-            exits.push(Exit { kind: ExitKind::NoExit, stack_types: Vec::new(), live_after: Vec::new() });
+            exits.push(Exit {
+                kind: ExitKind::NoExit,
+                stack_types: Vec::new(),
+                live_after: Vec::new(),
+            });
         }
         let stack_types = exits[0].stack_types.clone();
         if exits.iter().any(|e| e.stack_types != stack_types) {
@@ -1395,17 +1479,17 @@ impl<'a> Splitter<'a> {
         if !self.opts.all && (moved as f64) * (1.0 - KEPT) <= added as f64 {
             return Err(reject("does not pay"));
         }
-        Ok(Pending { call_nodes, new_func, new_type, added_groups, moved, added })
+        Ok(Pending {
+            call_nodes,
+            new_func,
+            new_type,
+            added_groups,
+            moved,
+            added,
+        })
     }
 
-    fn process_single(
-        &mut self,
-        node: Node,
-        a: &FunctionAnalysis,
-        outer_frames: &[usize],
-        caller: &mut CallerState,
-        row: &mut Row,
-    ) -> Node {
+    fn process_single(&mut self, node: Node, a: &FunctionAnalysis, outer_frames: &[usize], caller: &mut CallerState, row: &mut Row) -> Node {
         match node {
             Node::Instr(_) => node,
             Node::Block(mut b) => {
@@ -1487,7 +1571,10 @@ impl<'a> Splitter<'a> {
     fn process_function(&mut self, fi: usize, block_offset: usize) -> (usize, Option<Row>) {
         let ftype_idx = self.module.functions()[fi];
         let ft = self.module.func_type_by_index(ftype_idx).clone();
-        let empty = Func { locals: Vec::new(), body: Vec::new() };
+        let empty = Func {
+            locals: Vec::new(),
+            body: Vec::new(),
+        };
         let mut func = std::mem::replace(&mut self.module.code_mut()[fi], empty);
         let mut local_types = ft.params.clone();
         for (count, t) in &func.locals {
@@ -1500,9 +1587,15 @@ impl<'a> Splitter<'a> {
             let cold_slice = &self.cold[block_offset..];
             let a = FunctionAnalysis::analyze(self.module, &mut func.body, ftype_idx, local_types.clone(), cold_slice);
             nfuncs_blocks = a.nblocks;
-            let mut caller = CallerState { locals: func.locals, total: local_types.len() };
+            let mut caller = CallerState {
+                locals: func.locals,
+                total: local_types.len(),
+            };
             let body = std::mem::take(&mut func.body);
-            let mut row = Row { func: (self.module.imported_func_types.len() + fi) as u32, ..Default::default() };
+            let mut row = Row {
+                func: (self.module.imported_func_types.len() + fi) as u32,
+                ..Default::default()
+            };
             let outer = vec![0usize];
             let newbody = self.process_nodes(body, &a, 0, false, &outer, &mut caller, &mut row);
             func.locals = caller.locals;
@@ -1605,7 +1698,11 @@ fs.writeFileSync(process.argv[3], b);
         assert_eq!(Counts::parse(&counts).nblocks, nblocks);
 
         // Hot blocks ran once; limit 0 makes only never-run blocks cold.
-        let opts = Options { limit: 0.0, all: false, report: false };
+        let opts = Options {
+            limit: 0.0,
+            all: false,
+            report: false,
+        };
         let (split_bytes, report) = split_bytes(&wasm, &counts, &opts);
         assert!(report.rows.iter().any(|r| r.regions > 0), "{name}: no cold region was split");
         let split_path = dir.join("split.wasm");
