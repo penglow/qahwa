@@ -76,6 +76,14 @@ impl<'a> Reader<'a> {
     fn number(&mut self) -> u32 {
         self.long() as u32
     }
+    #[inline(never)]
+    fn numbers(&mut self, count: usize) -> Vec<u32> {
+        let mut values = Vec::with_capacity(count);
+        for _ in 0..count {
+            values.push(self.number())
+        }
+        values
+    }
     /// A number with a sign, which is its lowest bit.
     fn signed(&mut self) -> i64 {
         let v = self.long();
@@ -192,17 +200,11 @@ impl Checker<'_, '_> {
                 1 => _ = self.wild((rest & 3) as u8, rest >> 2),
                 2 => {
                     let count = self.classes[rest as usize].params.len();
-                    let mut args = Vec::with_capacity(count);
-                    for _ in 0..count {
-                        args.push(r.number())
-                    }
+                    let args = r.numbers(count);
                     self.generic(rest, &args);
                 }
                 _ => {
-                    let mut parts = Vec::with_capacity(rest as usize);
-                    for _ in 0..rest {
-                        parts.push(r.number())
-                    }
+                    let parts = r.numbers(rest as usize);
                     self.made(Kind::Mix(0), &parts);
                 }
             }
@@ -212,10 +214,7 @@ impl Checker<'_, '_> {
         }
         for id in 0..count {
             let count = r.number();
-            let mut direct = Vec::with_capacity(count as usize);
-            for _ in 0..count {
-                direct.push(r.number())
-            }
+            let direct = r.numbers(count as usize);
             let mut all: Vec<u32> = Vec::with_capacity(direct.len());
             let mut sup = if id == OBJECT { NONE } else { OBJECT };
             for i in 0..direct.len() {
@@ -334,11 +333,7 @@ impl Checker<'_, '_> {
                 }
                 if count & 2 != 0 {
                     let count = r.number();
-                    let mut list = Vec::new();
-                    for _ in 0..count {
-                        list.push(r.number())
-                    }
-                    throws = list
+                    throws = r.numbers(count as usize)
                 }
             }
             let name = r.number();
