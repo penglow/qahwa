@@ -1,2 +1,2 @@
-/* jls: 9.1.4-310 */ package p; public sealed interface I permits q.C {} | package q; public final class C implements p.I {}  =>  1:47: class.in.unnamed.module.cant.extend.sealed.in.diff.package
+/* jls: 9.1.4-310 */ package p; public sealed interface I permits q.C {} | package q; public final class C implements p.I {}  =>  1:68: class.in.unnamed.module.cant.extend.sealed.in.diff.package
 /* jls: 9.1.4-310 */ package p; public sealed interface I permits p.C {} | package p; public final class C implements I {}  =>  ok
