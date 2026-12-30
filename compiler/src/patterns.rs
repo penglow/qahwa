@@ -254,7 +254,7 @@ impl Checker<'_, '_> {
     /// Checks a constant or pattern of a `switch` over a `t` that is not a number or text, or is an enum.
     pub fn label(&mut self, l: usize, t: Ty, seen: &mut Vec<i32>) -> bool {
         let class = self.base(t);
-        let own = self.is_enum(class);
+        let own = matches!(self.types[t as usize], Kind::Class(c) if self.is_enum(c));
         if own {
             self.read(class)
         }
@@ -308,7 +308,8 @@ impl Checker<'_, '_> {
                 self.error_at(e, l);
                 return false;
             }
-            if !self.castable(t, of) {
+            let target = self.capture(t);
+            if !self.subtype(of, target) {
                 self.error_at(E::Incompatible, l);
                 return false;
             }

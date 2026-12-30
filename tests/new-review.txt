@@ -65,3 +65,13 @@
 !class T { sealed interface S<U> permits A, B {} final class A<U> implements S<U> {} class C implements Comparable<Integer> { public int compareTo(Integer o) { return 0; } } final class B<U extends C> implements S<U> {} int f(S<? extends Comparable<String>> s) { return switch (s) { case A<?> x -> 1; }; } }  =>  ok
 !class T { sealed interface S<U> permits A, B {} final class A<U> implements S<U> {} final class F implements Comparable<F> { public int compareTo(F o) { return 0; } } final class G implements Comparable<G> { public int compareTo(G o) { return 0; } } final class B<U extends F> implements S<U> {} int f(S<? extends G> s) { return switch (s) { case A<?> x -> 1; }; } }  =>  ok
 !class T { sealed interface S<U> permits A, B {} final class A<U> implements S<U> {} final class F implements Runnable { public void run() {} } final class G implements Runnable { public void run() {} } final class B<U extends F> implements S<U> {} int f(S<? extends G> s) { return switch (s) { case A<?> x -> 1; }; } }  =>  1:288: not.exhaustive
+!class T { enum E { X { void m() { switch (this) { case X -> {} } } }; abstract void m(); } }  =>  1:56: prob.found.req
+!class T { enum E { X { void m() { switch (this) { case E.X -> {} } } }; abstract void m(); } }  =>  1:57: prob.found.req
+!class T { enum E { X { void m() { switch (this) { case E e -> {} } } }; abstract void m(); } }  =>  ok
+!class T { enum E { X { void m() { switch ((E) this) { case X -> {} } } }; abstract void m(); } }  =>  ok
+!enum E { X, Y; <U extends E> int m(U u) { return switch (u) { case X -> 1; default -> 2; }; } }  =>  1:68: prob.found.req
+!enum E { X, Y; int m(Object o) { return switch (o) { case X -> 1; default -> 2; }; } }  =>  ok
+!enum E { X, Y; int m(Enum<?> e) { return switch (e) { case E.X -> 1; default -> 2; }; } }  =>  1:61: prob.found.req
+!enum E { X, Y; int m(Enum<E> e) { return switch (e) { case E.X -> 1; default -> 2; }; } }  =>  ok
+!enum E { X, Y; int m(Comparable<E> c) { return switch (c) { case E.X -> 1; default -> 2; }; } }  =>  ok
+!enum E { X, Y; int m(CharSequence s) { return switch (s) { case E.X -> 1; default -> 2; }; } }  =>  1:66: prob.found.req
