@@ -136,7 +136,7 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 
 The [plan](milestone-7.md) is written. The measurements are in [F17](research/f17-cold-code.md).
 
-Work resumed on 2026-12-30. Steps 2, 7, 8 and 10 to 12 are in progress.
+Work resumed on 2026-12-30. Steps 2, 7, 8, 11 and 12 are in progress.
 
 | Step | State |
 |---|---|
@@ -149,7 +149,7 @@ Work resumed on 2026-12-30. Steps 2, 7, 8 and 10 to 12 are in progress.
 | 7 Dense form | studied: [F18](research/f18-dense-form.md). 291 KB of cold code become 119 KB, 6 KB less than planned, but the decoder of the trial has 6 KB instead of 1.5, and decoding and running take 1.1 ms instead of 0.8 if 40,000 instructions have to be decoded. To be built after 6 |
 | 8 Unpacking the library where needed | in work, branch `feature/lazy-library` |
 | 9 Less work | done. Later compilations take 1.97 ms, inside the 2.3 ms budget. The first takes 11.22 ms. The compiler shrank from 599,658 to 599,442 bytes. All 1,605 test programs gave the same output as before. |
-| 10 `BigInteger`, `BigDecimal` | in work, branch `feature/big-numbers` |
+| 10 `BigInteger`, `BigDecimal` | Merged with `MathContext`, `RoundingMode`, scanner and formatting support. Five million random operations matched JDK 25, including exception messages. The build is 609,834 bytes. Independent review is in progress. |
 | 11 `java.util.regex` | in work, branch `feature/regex`. The tables for scripts, blocks and other properties take 18 KB in a first form, more than the 14 KB for all of regex; they are being made smaller |
 | 12 `java.time` without zones | in work, branch `feature/time-base`: the interfaces first, then the classes. The formatter follows when the interfaces are there |
 | 13 to 18 | not started; zones and the other calendars wait for the interfaces of 12 |
@@ -161,6 +161,8 @@ Work resumed on 2026-12-30. Steps 2, 7, 8 and 10 to 12 are in progress.
 - [Decisions](decisions.md).
 
 ## Known problems
+
+- `BigInteger.parallelMultiply` runs sequentially. The random comparison uses nonpositive certainty and 100 for `isProbablePrime` because low positive certainty can give different answers on repeated JDK runs.
 
 - Lines of the JDK's own code in a stack trace are printed for the lists, maps and sets, `Arrays`, `Collections`, `Objects`, comparators, the boxes' and `String`'s `compareTo`, `String.valueOf` and `join`, printing an object, `charAt`, `substring`, `subSequence`, `StringBuilder`'s `charAt`, `setCharAt` and `deleteCharAt`, `parseInt`, `parseLong`, `parseDouble` and the same for the other boxes, `valueOf` of a text, and `arraycopy`. In the other methods they are missing; the exception, its message and the program's own lines are right.
 - The JDK's own lines inside a stream (`java.util.stream`, and the classes that split a collection) are not in a stack trace. The exception, its message and the lines of the program are.
