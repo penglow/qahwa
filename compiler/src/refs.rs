@@ -137,14 +137,19 @@ impl Checker<'_, '_> {
     pub fn arity_fits(&self, id: usize, count: usize) -> bool {
         let r = &self.refs[id];
         // There is no method behind `int[]::new`.
-        r.all.is_empty() && count == 1
-            || r.all.iter().any(|m| {
-                let x = &self.methods[*m as usize];
-                let own = x.params.1 - x.params.0;
-                let fits = |n: usize| n == own || x.flags & VARIABLE != 0 && n + 1 >= own;
-                let inst = x.flags & STAT == 0 && !r.new;
-                if inst && r.stat { count > 0 && fits(count - 1) } else { fits(count) }
-            })
+        if r.all.is_empty() {
+            return count == 1;
+        }
+        for &m in &r.all {
+            let x = &self.methods[m as usize];
+            let own = x.params.1 - x.params.0;
+            let fits = |n: usize| n == own || x.flags & VARIABLE != 0 && n + 1 >= own;
+            let inst = x.flags & STAT == 0 && !r.new;
+            if if inst && r.stat { count > 0 && fits(count - 1) } else { fits(count) } {
+                return true;
+            }
+        }
+        false
     }
     /// Does a reference fit the parameter `to` of a method, as far as this counts for the choice?
     pub fn accepts_ref(&mut self, id: usize, to: Ty) -> Fits {
@@ -168,7 +173,10 @@ impl Checker<'_, '_> {
     fn find_for_ref(&mut self, id: usize, f: Seen) -> bool {
         let r = &self.refs[id];
         let (on, stat, new, site, all) = (r.on, r.stat, r.new, r.site, r.all.clone());
-        let args: Vec<usize> = self.params[f.params.0..f.params.1].iter().map(|t| TYPED | *t as usize).collect();
+        let mut args = Vec::with_capacity(f.params.1 - f.params.0);
+        for i in f.params.0..f.params.1 {
+            args.push(TYPED | self.params[i] as usize)
+        }
         if new && matches!(self.types[on as usize], Kind::Array(_)) {
             return args.len() == 1 && self.accepts(args[0], T_INT) != Fits::No && (f.ret == T_VOID || self.agrees(on, f.ret) != Fits::No);
         }
@@ -188,7 +196,15 @@ impl Checker<'_, '_> {
         };
         if self.methods[all[0] as usize].name == self.words.clone && matches!(self.types[on as usize], Kind::Array(_)) {
             // An array's own `clone` is public.
-            let fits = args.len() == usize::from(stat) && args.iter().all(|a| self.accepts(*a, on) != Fits::No);
+            let mut fits = args.len() == usize::from(stat);
+            if fits {
+                for &a in &args {
+                    if self.accepts(a, on) == Fits::No {
+                        fits = false;
+                        break;
+                    }
+                }
+            }
             self.refs[id].found = Some((self.seen_method(all[0], on), stat, false));
             return fits && (f.ret == T_VOID || self.agrees(on, f.ret) != Fits::No);
         }
@@ -226,9 +242,10 @@ impl Checker<'_, '_> {
         }
         let Some((s, spread)) = one else { return false };
         self.begin(s);
-        for (i, a) in args[usize::from(unbound)..].iter().enumerate() {
+        let rest = &args[usize::from(unbound)..];
+        for i in 0..rest.len() {
             let to = self.parameter(s.asks, i, spread);
-            if self.accepts(*a, to) == Fits::No {
+            if self.accepts(rest[i], to) == Fits::No {
                 return false;
             }
         }
