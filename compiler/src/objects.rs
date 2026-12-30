@@ -1193,19 +1193,20 @@ impl Emitter<'_, '_, '_> {
             let g = self.field(f);
             return self.arg(GLOBAL_GET, g);
         }
+        let owner = self.owner(n);
         if let Some(v) = constant {
-            if let Some(q) = self.owner(n)
+            if let Some(q) = owner
                 && !self.c.never_null(q)
             {
                 self.value(q);
                 self.not_null(q, Act::Known);
                 self.op(DROP);
-            } else if let Some(q) = self.owner(n) {
+            } else if let Some(q) = owner {
                 self.effect(q)
             }
             return self.constant(v);
         }
-        match self.owner(n) {
+        match owner {
             None => self.own_or_outer(self.this_of(n), false),
             Some(q) => {
                 self.value(q);
