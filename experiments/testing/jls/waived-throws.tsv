@@ -1,0 +1,83 @@
+4.2.2-400	Lead-in sentence before list items 4.2.2-400-A to -C; states no checkable behaviour of its own.
+4.2.2-400-C	OutOfMemoryError from boxing during ++/-- depends on exhausted host heap and cannot be triggered deterministically in a quick test.
+4.2.4-400	Lead-in sentence before list items 4.2.4-400-A and -B; states no checkable behaviour of its own.
+4.2.4-400-B	OutOfMemoryError from boxing during ++/-- depends on exhausted host heap and cannot be triggered deterministically in a quick test.
+5.1.6.3-300-B-B-A	An object's run-time class R is always a class, never an interface, so this case cannot occur in a Java program.
+5.1.6.3-300-B-B-B	An object's run-time class R is always a class, never an interface, so this case cannot occur in a Java program.
+5.1.6.3-300-B-B-C	An object's run-time class R is always a class, never an interface, so this case cannot occur in a Java program.
+5.1.7-400	OutOfMemoryError while allocating a wrapper for boxing depends on exhausted host heap and cannot be triggered deterministically in a quick test.
+5.2-500-B	OutOfMemoryError while allocating a wrapper for boxing depends on exhausted host heap and cannot be triggered deterministically in a quick test.
+5.3-500-B	OutOfMemoryError while allocating a wrapper for boxing depends on exhausted host heap and cannot be triggered deterministically in a quick test.
+5.7-150#1	JDK 25 does not throw ClassCastException from a testing context: instanceof and pattern switch simply do not match; that behaviour is tested in 14.30.2-200-B and 15.20.2-200-C-B.
+8.1.4-530	ClassCircularityError from loading circular class files; javac rejects circular inheritance at compile time and loading class files from elsewhere is left out on purpose.
+9.1.3-430	ClassCircularityError from loading circular class files; javac rejects circular inheritance at compile time and loading class files from elsewhere is left out on purpose.
+10.6-300#3	An array initializer's length equals the number of source elements, so its own array allocation cannot reach the JVM array-size limit in a quick program without exhausting the heap.
+11-120	Introductory description of the exception mechanism; its checkable parts are tested in 15.6-200-H and 11.3-100.
+11-130	Defines the points where an exception is thrown and caught; states no checkable behaviour of its own (transfer is tested in 11.3-100 and 11.3-210#1).
+11-180	Monitor release when synchronized code completes abruptly is only observable from another thread, and threads are left out on purpose.
+11.1.1-120-A.1#1	Directness of the superclass link RuntimeException -> Exception is only observable through Class.getSuperclass (reflection is left out); the subclass relation is tested in 11.1.1-120-A.1#2.
+11.1.2-100	Lead-in sentence before the four reasons for throwing an exception; states no checkable behaviour of its own.
+11.1.3-110#2	Asynchronous exceptions and threads are left out on purpose, so no asynchronous VirtualMachineError can be observed.
+11.1.3-120	Asynchronous exceptions and threads are left out on purpose, so the bounded delay before an asynchronous exception cannot be observed.
+11.2-200	Definition of 'can throw' used by 11.2.3; its rules are the cases in 11.2.1 and 11.2.2, tested through javac snippets.
+11.3-300-B#1	ThreadGroup.uncaughtException requires a custom ThreadGroup and the thread API, which are left out on purpose.
+12.1.1-100#3	Error while loading binary class data; loading classes from class files is left out on purpose.
+12.1.2-110#3	VerifyError from verifying a binary class file; loading class files from another compiler is left out on purpose.
+12.1.2-160#1	Resolution errors in pre-existing binaries and their timing are outside a source compiler.
+12.1.2-160#3	Error timing for incorrect symbolic references in pre-existing binaries is outside a source compiler.
+12.2.1-120	Class loading errors from binary class data; loading classes at run time is left out on purpose.
+12.2.1-120-A	ClassCircularityError from circular class files; loading class files from elsewhere is left out on purpose.
+12.2.1-120-B	ClassFormatError from malformed class files; loading class files from another compiler is left out on purpose.
+12.2.1-120-C	NoClassDefFoundError when a class loader finds no definition; loading classes at run time is left out on purpose (the failed-initialization case is tested in 12.4.2-300-E#2).
+12.2.1-130	OutOfMemoryError while loading a class from binary data requires exhausting the heap; loading class files is also left out on purpose.
+12.3-210	Choice of when linkage happens for pre-existing binaries is outside a source compiler.
+12.3-230	OutOfMemoryError during linking of binary classes requires exhausting the heap and is outside a source compiler.
+12.3.1-110	VerifyError from verifying binary class files is outside a source compiler.
+12.3.1-110-A#1	VerifyError from verifying binary class files is outside a source compiler.
+12.3.3-120#1	Resolution errors that arise from pre-existing binaries are outside a source compiler.
+12.3.3-120#2	Resolution errors that arise from pre-existing binaries are outside a source compiler.
+12.3.3-120#3	Use of symbolic references in pre-existing binaries is outside a source compiler.
+12.3.3-120-A	IllegalAccessError from a pre-existing binary linking to changed access is outside a source compiler.
+12.3.3-120-B	InstantiationError from a pre-existing binary whose target became abstract or an interface is outside a source compiler.
+12.3.3-120-C	NoSuchFieldError from a pre-existing binary referencing a deleted field is outside a source compiler.
+12.3.3-120-D	NoSuchMethodError from a pre-existing binary referencing a deleted method is outside a source compiler.
+12.4.2-300-K#3	Requires OutOfMemoryError while creating the ExceptionInInitializerError, which depends on exhausted host heap and is not deterministic.
+12.5-210#1	OutOfMemoryError allocating a fixed-size object depends on exhausted host heap and cannot be triggered deterministically in a quick test.
+12.6-310	Finalization is disabled by default in JDK 25, so an uncaught exception during finalization cannot occur in these tests.
+12.8-110#1	Thread termination and uncaught exception handlers; threads are left out on purpose.
+13	All chapter 13 rows concern binary compatibility of pre-existing binaries or class files made by another compiler (or module changes); loading such binaries/modules is outside a source compiler.
+14.10	Assertions are disabled because tools/tests runs java without -ea, so the enabled-assert behaviour of these rows cannot be observed.
+14.11.3-200-B-B	An enhanced switch must be exhaustive at compile time, so no switch label applying at run time only arises after a binary change of an enum or sealed type (pre-existing binaries); MatchException from abrupt pattern matching is tested in 14.30.2-200-D.1#2.
+14.12-320-A-B	Pointer sentence ('see 14.12.1'); its cases are tested by 14.12.1-100-A, -B, -C-B and -D.
+14.12.1-100-C	Lead-in sentence ('then there is a choice:'); its case 14.12.1-100-C-B is tested.
+14.13-300-B	Pointer sentence ('see 14.13.1'); its cases are tested by 14.13.1-100-A to -D.
+14.13.1-100-C	Lead-in sentence ('then there is a choice:'); its case 14.13.1-100-C-B is tested.
+14.14.1.2-100-B-B	Pointer sentence ('see 14.14.1.3'); its cases are tested by 14.14.1.3-100-A to -D.
+14.14.1.3-100-C	Lead-in sentence ('then there is a choice:'); its case 14.14.1.3-100-C-B is tested.
+14.20.1-100-B	Lead-in sentence ('then there is a choice:'); its cases 14.20.1-100-B-A-B and -B-B are tested.
+14.20.2-100-B	Lead-in sentence ('then there is a choice:'); its cases under 14.20.2-100-B-A and -B-B are tested.
+14.20.3.1-400-B	Lead-in sentence ('then:'); its cases 14.20.3.1-400-B-A and -B-B are tested.
+14.20.3.1-500-A	Lead-in sentence ('then:'); its cases 14.20.3.1-500-A-A and -A-B are tested.
+14.20.3.1-500-B	Lead-in sentence ('then:'); its cases 14.20.3.1-500-B-A and -B-B are tested.
+15.6-200	Lead-in sentence before the list of predefined operators that throw run-time exceptions; its items are handled separately.
+15.6-200-A	Only its array-creation case can be made to fail deterministically (tested in 15.10.2-100-B-C#2 and 15.10.2-200#1); the other allocations have source-determined sizes and would need the heap exhausted.
+15.6-200-I	OutOfMemoryError from boxing conversion at a store, call or increment requires exhausted host heap and cannot be triggered deterministically in a quick test.
+15.6-200-K	An enhanced switch must be exhaustive at compile time, so no switch label applying at run time only arises after a binary change of an enum or sealed type (pre-existing binaries); MatchException from abrupt pattern matching is tested in 14.30.2-200-D.1#2.
+15.6-400#1	Terminology sentence applying 'complete abruptly' to statements, repeating 14.1-120 which is tested.
+15.9.4-120#2	OutOfMemoryError allocating a fixed-size object depends on exhausted host heap and cannot be triggered deterministically in a quick test.
+15.12.4.3-300#2	NoSuchMethodError during resolution requires pre-existing binaries whose classes changed; outside a source compiler.
+15.12.4.3-400	IllegalAccessError during resolution of a method in pre-existing binaries is outside a source compiler.
+15.12.4.3-500#2	IncompatibleClassChangeError when a pre-existing binary no longer implements an interface is outside a source compiler.
+15.12.4.4-200-B-A#3	AbstractMethodError from dynamic lookup in pre-existing binaries is outside a source compiler.
+15.12.4.4-200-B-B#5	WrongMethodTypeException arises from MethodHandle.invokeExact, and method handles/reflection are left out on purpose.
+15.12.4.4-400-A	AbstractMethodError from dynamic lookup in pre-existing binaries is outside a source compiler.
+15.12.4.4-400-B	IncompatibleClassChangeError from conflicting default methods in pre-existing binaries is outside a source compiler.
+15.12.4.4-400-C	IllegalAccessError from invoking a non-public interface method in pre-existing binaries is outside a source compiler.
+15.13.3-210#2	OutOfMemoryError allocating a method reference instance depends on exhausted host heap and cannot be triggered deterministically in a quick test.
+15.26.1-500-A#2	The left-hand operand reaching this rule is a local variable or parameter (field and array accesses are 15.26.1-300 and -400), whose evaluation cannot complete abruptly.
+15.26.2-400-F-B.1#2	String concatenation in += can complete abruptly only with OutOfMemoryError, which depends on exhausted host heap.
+15.27.4-200#2	OutOfMemoryError allocating a lambda instance depends on exhausted host heap and cannot be triggered deterministically in a quick test.
+15.28.2-200-B-B	A switch expression must be exhaustive at compile time, so no switch label applying at run time only arises after a binary change of an enum or sealed type (pre-existing binaries); MatchException from abrupt pattern matching is tested in 14.30.2-200-D.1#2.
+15.28.2-300	Lead-in sentence ('handled as follows:'); its cases 15.28.2-300-A, -B and -C are tested.
+15.29-110	Definition of constant expression used by other rules; states no checkable behaviour of its own.
+14.11.3-300	Lead-in sentence ("handled as follows:"); its cases 14.11.3-300-A and -300-B are tested.
