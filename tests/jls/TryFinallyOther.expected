@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 122 bytes
+finally
+outside V
+finally throws S
+outside S
+finally ran
+other 1
+finally ran
+return preserved 1
+caught S overrides return
+stderr: 0 bytes

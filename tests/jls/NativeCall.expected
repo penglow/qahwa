@@ -1,0 +1,6 @@
+javac: ok
+exit: 0
+stdout: 73 bytes
+native declaration UnsatisfiedLinkError
+native link UnsatisfiedLinkError
+stderr: 0 bytes

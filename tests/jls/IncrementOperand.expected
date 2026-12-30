@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 102 bytes
+postfix inc index value=5
+postfix dec index value=5
+prefix inc index value=5
+prefix dec index value=5
+stderr: 0 bytes

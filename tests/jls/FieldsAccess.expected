@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 110 bytes
+static field primary
+instance field primary
+null primary NullPointerException
+field null NullPointerException
+stderr: 0 bytes

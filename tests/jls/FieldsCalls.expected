@@ -1,15 +1,11 @@
 javac: ok
 exit: 0
-stdout: 289 bytes
-static field primary
-instance field primary
-null primary NullPointerException
+stdout: 169 bytes
 primary target
 a b argument arg
 null qualifier NullPointerException
 qualifier qualifier
 a b argument arg
+call null NullPointerException
 null target NullPointerException
-native declaration UnsatisfiedLinkError
-native link UnsatisfiedLinkError
 stderr: 0 bytes

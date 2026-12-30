@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 95 bytes
+expression 1 condition
+unboxing 2 NullPointerException
+condition calls=0
+i=3
+inner=3
+caught do
+stderr: 0 bytes

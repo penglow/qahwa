@@ -1,6 +1,6 @@
 javac: ok
 exit: 0
-stdout: 273 bytes
+stdout: 171 bytes
 caught boom
 a caught boom
 left caught left
@@ -8,8 +8,4 @@ left right divide ArithmeticException
 left right remainder ArithmeticException
 left abrupt IllegalStateException
 a b caught arg
-postfix inc index value=5
-postfix dec index value=5
-prefix inc index value=5
-prefix dec index value=5
 stderr: 0 bytes
