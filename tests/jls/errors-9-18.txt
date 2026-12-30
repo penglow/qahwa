@@ -523,3 +523,13 @@
 !/* jls: 15.9.2-200-B-A-B */\npackage p;\nimport p.P.S;\nclass B { void m() { new S() {}; } }\nclass P { class S {} }  =>  4:22: encl.class.required
 !/* jls: 15.9.3-120-B.9-A */\nclass G<T> { G(T x) {} }\nclass B { void m(java.util.List<?> l) { l.forEach(x -> { G<?> g = new G<>(x) {}; }); } }  =>  ok
 !/* jls: 15.13.1-200-A-D.2 */\nclass B { java.util.function.Supplier<String> s = Object.super::toString; }  =>  2:57: not.encl.class
+/* jls: 16-120 */ int x; int y = x;  =>  2:34: var.might.not.have.been.initialized
+!/* jls: 16-120 */\nclass B { final int x; B() {} int m() { return x; } }  =>  2:29: var.might.not.have.been.initialized
+/* jls: 16-120 */ int x = 1; int y = x;  =>  ok
+/* jls: 16-220 */ final int x; x = 1; x = 2;  =>  2:39: var.might.already.be.assigned
+!/* jls: 16-220 */\nclass B { final int x; B() { x = 1; x = 2; } }  =>  2:37: var.might.already.be.assigned
+!/* jls: 16-225 */\nclass B { final int x; B() { this.x = 1; this(1); } B(int a) { this.x = 2; } }  =>  2:46: var.might.already.be.assigned
+!/* jls: 16-225 */\nclass B { final int x; B() { x = 1; this(1); } B(int a) { x = 2; } }  =>  2:41: var.might.already.be.assigned
+!/* jls: 16-225 */\nclass B { final int x; B() { this(this.x = 2); } B(int a) {} }  =>  2:34: var.might.already.be.assigned
+!/* jls: 16-230#1, 16-230#2 */\nclass B { void m(Object o) { if (o instanceof String s) { s.length(); } } }  =>  ok
+!/* jls: 18.5.2.2-100-D.2 */\nclass B { <T extends Number> T id(T x) { return x; } Object o = id("x"); }  =>  2:65: cant.apply.symbol
