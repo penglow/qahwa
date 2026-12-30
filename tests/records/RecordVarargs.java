@@ -76,7 +76,7 @@ class RecordVarargs {
         System.out.println(a3.xs().length);
         WithArray wa = new WithArray(7, 8, 9);
         System.out.println(wa.data().length + " " + wa.data()[2]);
-        Named n = new Named("Ada", "Bob");
+        Named n = new Named("red", "blue");
         System.out.println(n.count() + " " + n.at(0) + " " + n.at(1) + " " + n.at(5));
         Object o = n;
         if (o instanceof Named(String[] names)) {

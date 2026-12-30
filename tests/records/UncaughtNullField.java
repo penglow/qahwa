@@ -24,17 +24,17 @@ class UncaughtNullField {
     }
 
     public static void main(String[] args) {
-        Person a = create("Ada", "engineer");
-        Person b = create("Bob", "teacher");
+        Person a = create("alpha", "engineer");
+        Person b = create("beta", "teacher");
         System.out.println(a);
         System.out.println(b);
         System.out.println(a.nameLength() + b.nameLength());
         System.out.println(a.roleLength() + b.roleLength());
         System.out.println(a.display());
-        System.out.println(b.renamed("Robert"));
-        System.out.println(a.equals(create("Ada", "engineer")));
+        System.out.println(b.renamed("gamma"));
+        System.out.println(a.equals(create("alpha", "engineer")));
         System.out.println(a.equals(b));
-        Person nullRole = create("Cleo", null);
+        Person nullRole = create("delta", null);
         System.out.println(nullRole.display());
         Person nullName = create(null, "artist");
         System.out.println(nullName.display());

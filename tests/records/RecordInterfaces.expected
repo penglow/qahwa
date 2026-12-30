@@ -1,7 +1,7 @@
 javac: ok
 exit: 0
-stdout: 187 bytes
-Ada hello Ada Person[name=Ada] true true
+stdout: 193 bytes
+alpha hello alpha Person[name=alpha] true true
 4 8 Bag[size=4] true true
 3 6 mine
 true true

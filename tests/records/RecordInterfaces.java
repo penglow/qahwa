@@ -70,8 +70,8 @@ class RecordInterfaces {
     }
 
     public static void main(String[] args) {
-        Person p = new Person("Ada");
-        System.out.println(p.name() + " " + p.greeting() + " " + p + " " + p.equals(new Person("Ada")) + " " + (p.hashCode() == "Ada".hashCode()));
+        Person p = new Person("alpha");
+        System.out.println(p.name() + " " + p.greeting() + " " + p + " " + p.equals(new Person("alpha")) + " " + (p.hashCode() == "alpha".hashCode()));
         Bag b = new Bag(4);
         System.out.println(b.size() + " " + b.twice() + " " + b + " " + b.equals(new Bag(4)) + " " + (b.hashCode() == 4));
         Both both = new Both(3, "mine");

@@ -1,6 +1,6 @@
 javac: ok
 exit: 0
-stdout: 135 bytes
+stdout: 136 bytes
 0 2 3
 1 2
 false
@@ -14,7 +14,7 @@ only 0
 [101]
 0
 3 9
-2 Ada Bob -
+2 red blue -
 pattern names 2
 pattern var length 2
 false

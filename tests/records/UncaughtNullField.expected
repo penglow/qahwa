@@ -1,15 +1,15 @@
 javac: ok
 exit: 1
-stdout: 199 bytes
-Person[name=Ada, role=engineer]
-Person[name=Bob, role=teacher]
-6
+stdout: 204 bytes
+Person[name=alpha, role=engineer]
+Person[name=beta, role=teacher]
+9
 15
-Ada (engineer)
-Person[name=Robert, role=teacher]
+alpha (engineer)
+Person[name=gamma, role=teacher]
 true
 false
-Cleo (null)
+delta (null)
 null (artist)
 about to read the name of the unnamed person
 stderr: 239 bytes
