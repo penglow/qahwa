@@ -365,7 +365,7 @@ import java.lang.annotation.*; @Retention(RetentionPolicy.RUNTIME) @Target({Elem
 !class T { { class L { L(T T.this) {} } } }  =>  ok
 !class T { static class S { class In { In(T T.this) {} } } }  =>  1:45: non-static.cant.be.ref
 !class T { static class S { class In { In(S S.this) {} } } }  =>  ok
-!class T { class A { static { class L { L(A A.this) {} } } } }  =>  1:45: non-static.cant.be.ref
+!class T { class B { static { class L { L(B B.this) {} } } } }  =>  1:45: non-static.cant.be.ref
 !class T { static { class L { L(L L.this) {} } } }  =>  1:32: incorrect.constructor.receiver.type
 !@interface Ann { int value(); int x(); } @Ann(1, x = 2) class T {}  =>  1:47: annotation.value.must.be.name.value
 !@interface Ann { int value(); int x(); } @Ann(value = 1, 2) class T {}  =>  1:58: annotation.value.must.be.name.value
@@ -382,3 +382,14 @@ import java.lang.annotation.*; @Retention(RetentionPolicy.RUNTIME) @Target({Elem
 !@interface Ann { int value(); } @Ann(Nope) class T {}  =>  1:38: cant.resolve
 !@interface Ann { int value(); } @Ann(T.X) class T { static final int X = 1; }  =>  ok
 !@interface Ann { int value(); } class T { @Ann(X) int f; static final int X = 1; }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m() throws @Ann Exception {} }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m() throws @Ann Exception, @Ann Error {} }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T extends @Ann Object implements @Ann Runnable { public void run() {} }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m(Object o) { boolean b = o instanceof @Ann String; } }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m(Object o) { if (o instanceof @Ann String s) {} } }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m() { java.util.function.Supplier<Object> s = @Ann Object::new; } }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m() { java.util.function.IntFunction<String[]> f = @Ann String[]::new; } }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m() { java.util.function.Function<String, Integer> f = @Ann String::length; } }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.FIELD) @interface Ann {} class T { void m() throws @Ann Exception {} }  =>  1:103: annotation.type.not.applicable.to.type
+!import java.lang.annotation.*; @Target(ElementType.TYPE) @interface Ann {} class T extends @Ann Object {}  =>  1:92: annotation.type.not.applicable.to.type
+!import java.lang.annotation.*; @Target(ElementType.FIELD) @interface Ann {} class T { void m(Object o) { boolean b = o instanceof @Ann String; } }  =>  1:131: annotation.type.not.applicable.to.type

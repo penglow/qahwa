@@ -643,8 +643,10 @@ impl Checker<'_, '_> {
                 }
             }
             InstanceOf => {
-                let _ = self.notes_of(n, crate::notes::T_TYPE_POS, true);
-                let q = self.p.tree.before(n - 1);
+                self.type_notes(n);
+                let (from, _) = self.open(n);
+                let q = self.kids[from];
+                self.done(from);
                 let t = self.known(q);
                 self.binds = Default::default();
                 if self.is_pattern(n - 1) {

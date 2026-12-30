@@ -45,8 +45,13 @@ impl Checker<'_, '_> {
     /// Reads a reference as far as nothing about its target is needed.
     pub fn reference(&mut self, n: usize) -> Ty {
         let new = self.kind(n) == NewRef;
+        self.type_notes(n);
         let (from, to) = self.open(n);
-        let (q, given) = (self.kids[from], if to - from > 1 { self.kids[to - 1] } else { NOWHERE });
+        let mut i = from;
+        while i < to && self.kind(self.kids[i]) == Anno {
+            i += 1;
+        }
+        let (q, given) = (self.kids[i], if to - i > 1 { self.kids[to - 1] } else { NOWHERE });
         self.done(from);
         let (on, stat) = if matches!(self.kind(q), TyPrim | TyArray | TyName | TyQual | TyArgs) {
             let t = self.type_of(q);

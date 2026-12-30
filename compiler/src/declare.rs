@@ -1504,11 +1504,18 @@ impl Checker<'_, '_> {
                 if !matches!(k, Extends | Implements) {
                     continue;
                 }
+                let env = self.header_env(class, true);
+                let env = core::mem::replace(&mut self.env, env);
+                self.type_notes(c);
+                self.env = env;
                 let (a, b) = self.open(c);
                 for j in a..b {
+                    let n = self.kids[j];
+                    if self.kind(n) == Anno {
+                        continue;
+                    }
                     let env = self.header_env(class, true);
                     let env = core::mem::replace(&mut self.env, env);
-                    let n = self.kids[j];
                     let before = self.p.errors.len();
                     if self.kind(n) == TyArgs {
                         // What it is counts before its arguments.
@@ -2019,8 +2026,12 @@ impl Checker<'_, '_> {
                                         self.error(E::AnnotationThrows, at);
                                     }
                                 }
+                                self.type_notes(c);
                                 for t in a..b {
                                     let t = self.kids[t];
+                                    if self.kind(t) == Anno {
+                                        continue;
+                                    }
                                     // Only here, `record`, `sealed` and `permits` are names like any other.
                                     let plain = self.kind(t) == TyName && !matches!(self.word(self.tok(t)), W_VAR | W_YIELD);
                                     if plain {
