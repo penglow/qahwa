@@ -12,6 +12,8 @@ Measured on 2026-12-30 with Temurin 25.0.5.1+2.0.LTS (`javac -XDrawDiagnostics`,
 
 ## Size and skipped checks
 
+**Later:** the savings elsewhere made room, so all the checks in this table were added on 2026-12-30, for about 5 KB. All 409 lines of `tests/new-annotations.txt` give `javac`'s first error. What follows is the state after the first version.
+
 The compiler wasm is **647,698 bytes** (base 641,714; **+5,984**, limit +6,000). An earlier full implementation was 653,776 bytes (+12,062). To meet the limit, checks whose key cost more than about 150 bytes were left out; the lines remain in `tests/new-annotations.txt`. They are:
 
 | Rule | Snippet lines | Key |

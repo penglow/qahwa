@@ -110,6 +110,21 @@ All of these are guesses. **At the end of this milestone the limit is 630 KB (64
 | 643,000 | valid programs that were refused, copies of subclasses of the collections, and 42 names of missing overloads, so that they are "not supported yet" and not an error: 1.5 KB; 0.9 KB of room |
 | 650,000 | annotation interfaces, the checks of their use and receiver parameters: 6 KB; 25 rules about errors of all kinds: 1.5 KB |
 | 616,000 | more checks of annotations and receivers: 1.7 KB; less 37 KB, because the rest of the checker and the linker are written with plain loops too, and two large functions are no longer copied into each caller; 2 KB of room |
+| 616,000 | unchanged: the last checks of annotations 3.3 KB, repairs after the reviews and the random programs 2.6 KB, less 4.9 KB of small savings; 1 KB of room |
+
+**What the parts took**, against the plan above. The sizes come from the steps, so they are right to about a KB:
+
+| Part | Plan | Took |
+|---|---:|---:|
+| Enums, `switch` on enums, sealed types, patterns, exhaustiveness | 25 KB | 33 KB |
+| Records | 7 KB | 11 KB |
+| Small parts and mixed types; two thirds of it are the rules of annotations | 6 KB | 16 KB |
+| Library | 5 KB | 4 KB |
+| What tests and reviews found | 6 KB | 6 KB |
+| Savings | -5 to -8 KB | -56 KB |
+| **The compiler** | **630 KB** | **601 KB** (615,078 bytes) |
+
+The errors were the expensive half: knowing what a wrong program is called costs more than compiling the right one. The savings came from writing the checker, the linker and the emitter with plain loops (see [the design](design.md), "Size budget").
 
 ## Risks
 

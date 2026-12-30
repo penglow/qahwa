@@ -97,6 +97,7 @@ From [F14, annotations](research/f14-annotations.md), in `notes.rs`:
 - One routine checks all annotations of a declaration or a type: the names and types of the values, that they are constants, what is missing, what is given twice, and whether the annotation may stand there. The places are bits of a number, and so is what `@Target` allows.
 - The annotations of the library (`@Override`, `@Target` and the others) are real classes, but the stored library has no annotations. What theirs would say is a small table in `notes.rs`, in the order of `lib/files`.
 - A receiver parameter (`void m(A this)`) is checked and then left out.
+- The value of an annotation can need a member that has not been entered yet. Then the check is done again when all members are there (`late_notes`), and only its second answer counts.
 
 ### Errors
 
@@ -161,7 +162,8 @@ The cast cannot fail: only `Circle` was ever created among the shapes, and a val
 - **A class object of an enum** gets its constants from `Mem.constants`: for the class number of an enum it calls that enum's `values()`, so the enum starts as it does for any call, and for every other class it gives null. The compiler writes that choice from the enums that have class numbers, and the linker makes their `values()` reachable when the built-in is used.
 - **A record** is written out by the parser: its fields, accessors and constructor become ordinary nodes, and `made.rs` adds `equals`, `hashCode` and `toString` as checked trees that call small helpers in `Record`. The last component is compared first, like in the JDK.
 - **A `switch` on an enum** reads the number and uses a jump table.
-- **A `switch` with patterns** (`matching.rs`) is a list of rows. Each row is a list of steps: test a value for a type, read a component. A row begins with the steps it has in common with the row before; their results are kept in locals. If a step fails, the code goes on at the next row that does not have this step in common. So every row is written once, and accessors run as often and in the same order as with `javac`. The variables get their values after the last step.
+- **A `switch` with patterns** (`matching.rs`) is a list of rows. Each row is a list of steps: test a value for a type, read a component. A row begins with the steps it has in common with the row before; their results are kept in locals. If a step fails, the code goes on at the next row that does not have this step in common. So every row is written once, and accessors run as often and in the same order as with `javac`. The variables get their values after the last step, except a component that only has a name: it is read right into its variable. Before a cast the code looks for null first, so that the engine tests the type only once.
+- **The simple name** of a class is the end of its name; a table by class number has its length. A local class in the value of a field has its whole name there, as in the JDK.
 - **A sealed type** is only a rule for the checker: which classes may extend it, which casts can never work and which cases a `switch` needs.
 - A component is read straight from its field unless the program wrote the accessor. What such an accessor throws comes back inside a `MatchException`.
 
@@ -387,7 +389,7 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 
 | # | Risk | Earliest test |
 |---|---|---|
-| 1 | The finished compiler does not fit in 650 KB. After milestone 6 it has about 600 with the whole language; what is left depends on how much more of Java's library comes | The size check, after every step |
+| 1 | The finished compiler does not fit in 650 KB. After milestone 6 it has 601 with the whole language. The everyday parts of regular expressions, big numbers and dates take about 30 more, all of their members 47 to 69 ([trials](research/f15-library-trials.md)) | The size check, after every step |
 | 2 | The checker is wrong in rare mixes of overloads, generics and lambdas | Milestone 3: the traces of A1 and A2 as tests, then generated programs against `javac` |
 | 3 | Writing library methods from trees is too slow in a cold run | Measured for 100 methods: 0.27 ms cold ([E10](research/e10-emitting-from-trees.md)). Again in milestone 2, with real classes, inlining and numbering |
 | 4 | Checking is slow under Liftoff | Milestone 1: time every pass in both builds from the first working program |
