@@ -110,15 +110,18 @@ impl Checker<'_, '_> {
         s.push(b'.');
         s.extend_from_slice(self.p.names.get(x.name));
         s.push(b'(');
+        self.show_params(&mut s, m, false);
+        s.extend_from_slice(b")'");
+        s
+    }
+    fn show_params(&self, s: &mut Vec<u8>, m: u32, full: bool) {
         let types = self.types_of(m).to_vec();
         for i in 0..types.len() {
             if i > 0 {
                 s.extend_from_slice(b", ")
             }
-            self.type_name(&mut s, types[i], false)
+            self.type_name(s, types[i], full)
         }
-        s.extend_from_slice(b")'");
-        s
     }
     fn shown_class(&self, class: u32) -> Vec<u8> {
         let mut s = Vec::new();
@@ -139,13 +142,7 @@ impl Checker<'_, '_> {
         s.push(b'.');
         s.extend_from_slice(self.p.names.get(x.name));
         s.push(b'(');
-        let types = self.types_of(m).to_vec();
-        for i in 0..types.len() {
-            if i > 0 {
-                s.extend_from_slice(b", ")
-            }
-            self.type_name(&mut s, types[i], true);
-        }
+        self.show_params(&mut s, m, true);
         s.push(b')');
         s
     }
@@ -160,11 +157,7 @@ impl Checker<'_, '_> {
     }
     /// The class that the name or the `super` at `n` stands for.
     fn site_at(&self, n: usize) -> Option<u32> {
-        let (mut lo, mut hi) = (0, self.sites.len());
-        while lo < hi {
-            let mid = lo + (hi - lo) / 2;
-            if self.sites[mid].0 < n { lo = mid + 1 } else { hi = mid }
-        }
+        let lo = self.site_index(n);
         if lo < self.sites.len() && self.sites[lo].0 == n {
             Some(self.sites[lo].1)
         } else {

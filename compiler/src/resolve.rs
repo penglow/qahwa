@@ -409,6 +409,32 @@ impl Checker<'_, '_> {
     fn nameless(&self, n: usize, place: Place) -> bool {
         n != NOWHERE && !matches!(self.kind(n), Name | FieldGet) && matches!(place, Place::Value(t) if matches!(self.types[t as usize], Kind::Mix(_)))
     }
+    fn place_named(&mut self, n: usize, named: Named, package: bool) -> Place {
+        match named {
+            Named::Class(c) => Place::Class(c),
+            Named::Var(v) => self.class_of(self.g.vars[v as usize].ty),
+            Named::Later => Place::Later,
+            Named::Wrong(e) => Place::Value(self.error(e, self.tok(n))),
+            Named::None if package => Place::Package(self.word(self.tok(n))),
+            Named::None => Place::Value(self.error(self.unknown(self.env.class), self.tok(n))),
+        }
+    }
+    pub fn site_index(&self, n: usize) -> usize {
+        let (mut lo, mut hi) = (0, self.sites.len());
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2;
+            if self.sites[mid].0 < n { lo = mid + 1 } else { hi = mid }
+        }
+        lo
+    }
+    fn thrown_index(&self, n: usize) -> usize {
+        let (mut lo, mut hi) = (0, self.thrown.len());
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2;
+            if self.thrown[mid].0 < n { lo = mid + 1 } else { hi = mid }
+        }
+        lo
+    }
     /// What `n`, which stands before a dot, means. If `package`, it may be a package.
     pub fn site(&mut self, n: usize, package: bool) -> Place {
         let place = match self.kind(n) {
@@ -421,14 +447,10 @@ impl Checker<'_, '_> {
                     self.ty[n] = t;
                     Place::Value(t)
                 }
-                None => match self.find_class(self.word(self.tok(n))) {
-                    Named::Class(c) => Place::Class(c),
-                    Named::Var(v) => self.class_of(self.g.vars[v as usize].ty),
-                    Named::Later => Place::Later,
-                    Named::Wrong(e) => Place::Value(self.error(e, self.tok(n))),
-                    Named::None if package => Place::Package(self.word(self.tok(n))),
-                    Named::None => Place::Value(self.error(self.unknown(self.env.class), self.tok(n))),
-                },
+                None => {
+                    let named = self.find_class(self.word(self.tok(n)));
+                    self.place_named(n, named, package)
+                }
             },
             FieldGet => {
                 self.deep += 1;
@@ -450,11 +472,7 @@ impl Checker<'_, '_> {
         };
         if let Place::Class(c) | Place::Super(c) = place {
             // For messages about null.
-            let (mut lo, mut hi) = (0, self.sites.len());
-            while lo < hi {
-                let mid = lo + (hi - lo) / 2;
-                if self.sites[mid].0 < n { lo = mid + 1 } else { hi = mid }
-            }
+            let lo = self.site_index(n);
             self.sites.insert(lo, (n, c))
         }
         match place {
@@ -475,14 +493,10 @@ impl Checker<'_, '_> {
     pub fn type_site(&mut self, n: usize, package: bool) -> Place {
         let place = match self.kind(n) {
             _ if self.deep > 500 => return self.site(n, package),
-            Name => match self.find_class(self.word(self.tok(n))) {
-                Named::Class(c) => Place::Class(c),
-                Named::Var(v) => self.class_of(self.g.vars[v as usize].ty),
-                Named::Later => Place::Later,
-                Named::Wrong(e) => Place::Value(self.error(e, self.tok(n))),
-                Named::None if package => Place::Package(self.word(self.tok(n))),
-                Named::None => Place::Value(self.error(self.unknown(self.env.class), self.tok(n))),
-            },
+            Name => {
+                let named = self.find_class(self.word(self.tok(n)));
+                self.place_named(n, named, package)
+            }
             FieldGet => {
                 self.deep += 1;
                 let before = self.type_site(n - 1, true);
@@ -1199,11 +1213,7 @@ impl Checker<'_, '_> {
                         self.marks[n] |= RAW
                     } else {
                         m.gives = self.erased(m.gives);
-                        let (mut lo, mut hi) = (0, self.thrown.len());
-                        while lo < hi {
-                            let mid = lo + (hi - lo) / 2;
-                            if self.thrown[mid].0 < n { lo = mid + 1 } else { hi = mid }
-                        }
+                        let lo = self.thrown_index(n);
                         if lo < self.thrown.len() && self.thrown[lo].0 == n {
                             for j in 0..self.thrown[lo].1.len() {
                                 self.thrown[lo].1[j] = self.erased(self.thrown[lo].1[j])
@@ -1293,11 +1303,7 @@ impl Checker<'_, '_> {
             let other = self.throws_on(m, s.on);
             all = self.both_thrown(&all, &other)
         }
-        let (mut lo, mut hi) = (0, self.thrown.len());
-        while lo < hi {
-            let mid = lo + (hi - lo) / 2;
-            if self.thrown[mid].0 < n { lo = mid + 1 } else { hi = mid }
-        }
+        let lo = self.thrown_index(n);
         self.thrown.insert(lo, (n, all))
     }
     /// What a method throws, with its type arguments.
