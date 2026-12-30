@@ -122,8 +122,8 @@ impl Checker<'_, '_> {
         self.add_node(class, ArrayInit, from, all, NONE);
         let (list, name) = (self.fields.len() as u32, self.p.names.id(b"$VALUES"));
         let node = self.add_node(class, VarDecl, from, ERR, list | FIELD);
-        self.grow(name);
-        self.enter_field(Var {
+        // Kept out of `field_of` so user code may declare and not see `$VALUES`.
+        self.fields.push(Var {
             name,
             ty: all,
             flags: PRIV | STAT | FIN | HAS_INIT,
@@ -131,6 +131,7 @@ impl Checker<'_, '_> {
             class,
             ..Var::default()
         });
+        self.members.push(Member::Field(list));
         let (values, value_of) = (self.p.names.id(b"values"), self.p.names.id(b"valueOf"));
         let copy = self.library_method(OBJECT, b"clone");
         let own = |c: &mut Self| {

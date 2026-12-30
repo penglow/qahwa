@@ -37,3 +37,14 @@
 !class T { sealed interface S<U> permits A1, A2 {} final class A1<U> implements S<java.util.List<java.util.List<U>>> {} final class A2 implements S<Integer> {} boolean f(S<java.util.List<java.util.List<String>>> s) { return s instanceof A1<? extends CharSequence>; } }  =>  ok
 !class T { sealed interface S<U> permits A1, A2 {} final class A1<U> implements S<java.util.List<U>> {} final class A2 implements S<Integer> {} boolean f(S<?> s) { return s instanceof A1<String>; } }  =>  1:171: instanceof.reifiable.not.safe
 !class T { sealed interface S<U> permits A1, A2 {} final class A1<K, V> implements S<java.util.Map<K, V>> {} final class A2 implements S<Integer> {} boolean f(S<java.util.Map<String, ?>> s) { return s instanceof A1<String, ?>; } }  =>  1:199: prob.found.req
+!enum E { X; static int $VALUES; }  =>  ok
+!enum E { X; static E[] $VALUES; }  =>  ok
+!enum E { X; int $VALUES; }  =>  ok
+!enum E { X; private static final E[] $VALUES = {}; }  =>  ok
+!enum E { X; static int $VALUES = 1; int f() { return $VALUES; } }  =>  ok
+!enum E { X; static E[] $values() { return null; } }  =>  ok
+!enum E { X; int $values() { return 1; } }  =>  ok
+!enum E { X; static E[] f() { return $VALUES; } }  =>  1:37: cant.resolve.location
+!enum E { X; static E[] f() { return $values(); } }  =>  1:37: cant.resolve.location.args
+!enum E { X; static final int $VALUES = 1; static E[] f() { return E.values(); } }  =>  ok
+!enum E { X; int $VALUES; E() { this.$VALUES = 1; } }  =>  ok
