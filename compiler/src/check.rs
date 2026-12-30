@@ -2397,7 +2397,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             }
             self.done(a);
         }
-        if object == T_VOID && self.p.errors.len() == before {
+        if object == T_VOID && !labels.is_empty() && self.p.errors.len() == before {
             self.error(E::UnaryOperator, at);
         }
         if text && self.p.errors.len() == before {
