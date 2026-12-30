@@ -220,6 +220,8 @@ errors! {
     AnnotationMustBeAnnotation "annotation.value.must.be.annotation";
     AnnotationNotValidForType "annotation.not.valid.for.type";
     AnnotationMustBeNameValue "annotation.value.must.be.name.value";
+    EnumConstantRequired "enum.annotation.must.be.enum.constant";
+    ExpressionNotAllowable "expression.not.allowable.as.annotation.value";
     DuplicateMemberValue "duplicate.annotation.member.value";
     RepeatedTarget "repeated.annotation.target";
     AnnotationDeclHere "annotation.decl.not.allowed.here";

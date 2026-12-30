@@ -367,6 +367,13 @@ impl Checker<'_, '_> {
         let c = self.class_of_ty(t);
         c != NONE && self.is_annotation(c)
     }
+    fn enum_const(&self, n: usize) -> bool {
+        matches!(self.kind(n), Name | NameLv | FieldGet)
+            && self
+                .sym
+                .get(n)
+                .is_some_and(|s| s & crate::check::FIELD != 0 && self.fields[(s & !crate::check::FIELD) as usize].flags & CONSTANT != 0)
+    }
     fn check_value(&mut self, n: usize, ty: Ty) {
         if ty == ERR {
             return;
@@ -414,13 +421,27 @@ impl Checker<'_, '_> {
             self.error_at(E::AnnotationMustBeAnnotation, n);
             return;
         }
+        let start = n + 1 - self.p.tree.size(n);
+        let mut i = start;
+        while i <= n {
+            if matches!(
+                self.kind(i),
+                Call | New | NewArray | Assign | AssignOp | PreInc | PostInc | Index | InstanceOf | Lambda | MethodRef | NewRef | SwitchExpr | This | Super
+            ) {
+                self.error_at(E::ExpressionNotAllowable, n);
+                return;
+            }
+            i += 1;
+        }
         let _ = self.known(n);
         if self.ty[n] == ERR || !self.fit(n, ty) {
             return;
         }
         let e = if self.is_class_ty(ty) {
             if kind == ClassLit { None } else { Some(E::AttributeMustBeConstant) }
-        } else if !matches!(self.types.get(ty as usize), Some(Kind::Class(c)) if self.is_enum(*c)) && self.value(n).is_none() {
+        } else if matches!(self.types.get(ty as usize), Some(Kind::Class(c)) if self.is_enum(*c)) {
+            if self.enum_const(n) { None } else { Some(E::EnumConstantRequired) }
+        } else if self.value(n).is_none() {
             Some(E::AttributeMustBeConstant)
         } else {
             None
