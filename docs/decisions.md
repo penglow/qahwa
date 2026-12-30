@@ -168,3 +168,9 @@ One entry per decision, newest last. An entry is never rewritten; a later entry 
 - **Choice:** in the WebAssembly build, code that runs only a few times in an ordinary compilation is stored in a dense form of our own and run by a small interpreter inside the compiler. A tool does that after `wasm-opt`, guided by counts from ordinary programs. The sources and the native build stay as they are. If the interpreter turns out too slow or too large, this is taken back.
 - **Alternatives:** only small savings in the sources, which gave 56 KB in milestone 6 and are largely used up; packing the whole module and letting the host unpack it, which would only hide the size and make the start slower; asking hosts for an engine flag, against decision 11.
 - **Reason:** nothing else that was measured comes near the 150 KB and 4 ms that decision 23 needs. [F17](research/f17-cold-code.md)
+
+## 25. The data of the time zones comes with the compiler (2026-12-30)
+
+- **Choice:** the rules, ids and names of all zones are stored in the compiler, as JDK 25 has them. They get into a program only if it can ask for a zone.
+- **Alternatives:** the host's `Intl`, which costs no bytes; a file of its own that the user provides.
+- **Reason:** `Intl` tells only the offset at a moment. It has no standard offsets and no rules, 29 of 604 zones differ from the JDK, and finding the changes of one zone takes about 30 ms. [F16](research/f16-time-zone-data.md)

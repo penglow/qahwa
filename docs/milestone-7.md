@@ -47,10 +47,10 @@ After this milestone Qahwa has `java.math`, `java.util.regex` and `java.time` wh
 | Interpreter and its tables | | 8,000 | guess |
 | Stored library of today | 126,000 | 112,000 | denser form; `xz` reaches 111,000 |
 | The four libraries | | 60,000 | 47 to 69 KB by the trials, less the denser form |
-| Data of the time zones | | 15,000 | guess until step 2 |
+| Data of the time zones and their names | | 24,000 | measured in a first form: 26,000 for rules and ids, 15,000 for display names ([F16](research/f16-time-zone-data.md)); a second round looks for a denser one |
 | Other constants | 37,000 | 19,000 | what `gzip` makes of them |
 | Rest of the file | 2,000 | 2,000 | |
-| **Together** | **615,000** | **506,000** | 6 KB of room, which is little |
+| **Together** | **615,000** | **515,000** | 3 KB **over** the goal, to be found in the other parts |
 
 | First compilation, ms | Now | Goal |
 |---|---:|---:|

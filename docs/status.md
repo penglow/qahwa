@@ -139,7 +139,7 @@ The [plan](milestone-7.md) is written. The measurements are in [F17](research/f1
 | Step | State |
 |---|---|
 | 1 Measure and plan | done: of the first compilation 6.8 ms are the engine compiling our code, 1.3 unpacking, 2.9 our work. Two thirds of the code run at most 5 times per compilation. Storing them densely and interpreting them brings both goals into reach by estimate, with little room |
-| 2 Data of the time zones | in work, branch `docs/zone-data` |
+| 2 Data of the time zones | measured: [F16](research/f16-time-zone-data.md). The host's `Intl` can never be exact, so the data comes with the compiler: 26 KB for rules and ids, about 15 for display names, more than planned. A denser form is in work |
 | 3 Order of static initializers | in work, branch `fix/library-initializers`: the build itself will refuse a wrong order |
 | 4 Other constants | in work, branch `feature/pack-constants` |
 | 5 Splitting | in work, branch `feature/squeeze-split` |
