@@ -774,17 +774,17 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
                 self.many(count);
                 self.push(ArrayInit, 0, from, ty, NONE);
             }
-            O_UNARY..O_COUNT => {
-                self.code();
-                let sign = [PLUS, MINUS, BANG, TILDE][nth(O_UNARY) as usize];
-                let ty = self.ty(self.len());
-                self.push(Unary, sign, from, if ty == T_BOOL { ty } else { promote(ty) }, NONE);
-            }
-            O_COUNT..O_BINARY => {
+            O_UNARY..O_BINARY => {
                 self.code();
                 let ty = self.ty(self.len());
-                let kind = if nth(O_COUNT) < 2 { PreInc } else { PostInc };
-                self.push(kind, PLUSPLUS + nth(O_COUNT) % 2, from, ty, NONE);
+                let (kind, sign, ty) = if op < O_COUNT {
+                    let sign = [PLUS, MINUS, BANG, TILDE][nth(O_UNARY) as usize];
+                    (Unary, sign, if ty == T_BOOL { ty } else { promote(ty) })
+                } else {
+                    let kind = if nth(O_COUNT) < 2 { PreInc } else { PostInc };
+                    (kind, PLUSPLUS + nth(O_COUNT) % 2, ty)
+                };
+                self.push(kind, sign, from, ty, NONE);
             }
             O_BINARY..O_ASSIGN => {
                 let sign = PLUS + nth(O_BINARY);
