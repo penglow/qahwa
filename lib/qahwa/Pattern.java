@@ -5,7 +5,7 @@ package qahwa;
 class Pattern {
     static final int CHAR = 0, ANY = 1, KIND = 2, CLASS = 3, SPLIT = 4, LAZY = 5, JUMP = 6, BEGIN = 7, END = 8, WORD = 9, NOT_WORD = 10;
     // Looking ahead, not ahead, back, not back: the argument leads to the code behind it.
-    static final int LOOK = 11, DONE = 15;
+    static final int LOOK = 11, DONE = 15, MARK = 16;
 
     final Chars text;
     final int end;
@@ -17,10 +17,23 @@ class Pattern {
     // Can something match a character of two units, or half of one? Then no match starts inside of a pair that did not
     // match.
     boolean wide;
+    boolean marks, fold;
+    // Where the groups of the last match start and end, and what they were before each backtracking step.
+    int[] capStart, capEnd, undo, backLog, touched;
+    int undoN, touch;
 
     Pattern(Chars text, int end) {
+        this(text, end, false);
+    }
+
+    Pattern(Chars text, int end, boolean marks) {
         this.text = text;
         this.end = end;
+        this.marks = marks;
+        while (end - at >= 4 && Mem.get(text, at) == '(' && Mem.get(text, at + 1) == '?' && Mem.get(text, at + 2) == 'i' && Mem.get(text, at + 3) == ')') {
+            fold = true;
+            at += 4;
+        }
         choice();
         if (at < end) refuse();
         add(DONE, 0);
@@ -30,6 +43,22 @@ class Pattern {
                 splits++;
             }
         }
+        if (marks) {
+            capStart = new int[groups + 1];
+            capEnd = new int[groups + 1];
+            backLog = new int[16];
+        }
+    }
+
+    // Does a replacement name a numbered group other than the whole match?
+    static boolean refer(String by) {
+        for (int i = 0; i < by.length(); i++) {
+            if (by.charAt(i) != '$' || i + 1 == by.length()) continue;
+            char c = by.charAt(i + 1);
+            if (c >= '1' && c <= '9') return true;
+            if (c == '0' && i + 2 < by.length() && by.charAt(i + 2) >= '0' && by.charAt(i + 2) <= '9') return true;
+        }
+        return false;
     }
 
     void refuse() {
@@ -95,7 +124,7 @@ class Pattern {
         int start = size;
         int c = point();
         if (c == '(') {
-            int look = -1;
+            int look = -1, g = 0;
             if (take('?')) {
                 boolean back = take('<');
                 if (take('=')) look = 0;
@@ -104,14 +133,16 @@ class Pattern {
                 if (back) look += 2;
             } else {
                 groups++;
+                g = groups;
             }
             if (look >= 0) add(LOOK + look, 0);
+            else if (marks) add(MARK, g);
             choice();
             if (!take(')')) refuse();
             if (look >= 0) {
                 add(DONE, 0);
                 code[start + 1] = size - start;
-            }
+            } else if (marks) add(MARK, -g);
         } else if (c == '[') {
             add(CLASS, at);
             in(-1);
@@ -124,6 +155,22 @@ class Pattern {
         } else if (c == '\\') {
             c = point();
             if (c == 'b' || c == 'B') add(c == 'b' ? WORD : NOT_WORD, 0);
+            else if (c == 'Q') {
+                boolean any = false;
+                while (at < end) {
+                    if (peek() == '\\' && at + 1 < end && Mem.get(text, at + 1) == 'E') {
+                        at += 2;
+                        break;
+                    }
+                    start = size;
+                    add(CHAR, point());
+                    any = true;
+                }
+                if (!any) return;
+            } else if (c == 'R') lineBreak();
+            else if (c == 'A') add(BEGIN, 0);
+            else if (c == 'z') add(END, 2);
+            else if (c == 'Z') add(END, 0);
             else if (kind(c)) {
                 add(KIND, c);
                 wide |= c < 'a';
@@ -191,10 +238,30 @@ class Pattern {
         size += n;
     }
 
+    // \r\n, or a single line break: the first branch can be given up for the second on backtracking.
+    void lineBreak() {
+        int start = size;
+        add(CHAR, '\r');
+        add(CHAR, '\n');
+        put(start, SPLIT, size + 6 - start);
+        add(JUMP, 0);
+        int jump = size - 3;
+        add(KIND, 'v');
+        code[jump + 1] = size - jump;
+    }
+
     // Is `\c` a kind of characters?
     static boolean kind(int c) {
         c |= 32;
-        return c == 'd' || c == 's' || c == 'w';
+        return c == 'd' || c == 's' || c == 'w' || c == 'h' || c == 'v';
+    }
+
+    static boolean horizontal(int c) {
+        return c == ' ' || c == '\t' || c == 0xA0 || c == 0x1680 || c == 0x180E || c >= 0x2000 && c <= 0x200A || c == 0x202F || c == 0x205F || c == 0x3000;
+    }
+
+    static boolean vertical(int c) {
+        return c >= 0x0A && c <= 0x0D || c == 0x85 || c == 0x2028 || c == 0x2029;
     }
 
     // The character that `\c` means.
@@ -230,14 +297,21 @@ class Pattern {
     static boolean isKind(int kind, int c) {
         boolean is = kind == 'd' || kind == 'D' ? c >= '0' && c <= '9'
             : kind == 's' || kind == 'S' ? c == ' ' || c >= 9 && c <= 13
+            : kind == 'h' || kind == 'H' ? horizontal(c)
+            : kind == 'v' || kind == 'V' ? vertical(c)
             : c < 128 && (c == '_' || Character.isLetterOrDigit(c));
         return is == (kind >= 'a');
+    }
+
+    static boolean same(int a, int b) {
+        return a == b || (a | 32) == (b | 32) && (a | 32) >= 'a' && (a | 32) <= 'z';
     }
 
     // Reads a class whose `[` was just taken, and says whether `c` is in it.
     boolean in(int c) {
         boolean not = take('^'), is = false;
         wide |= not;
+        int d = fold && (c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z') ? c ^ 32 : c;
         int first = at;
         while (at == first || peek() != ']') {
             int low = point();
@@ -259,7 +333,7 @@ class Pattern {
                 if (high == '\\') high = escape(point());
                 if (high < low) refuse();
             }
-            is |= c >= low && c <= high;
+            is |= c >= low && c <= high || d != c && d >= low && d <= high;
         }
         at++;
         return is != not;
@@ -280,10 +354,51 @@ class Pattern {
         return i >= 0 && i < length && isKind('w', Mem.get(string, i));
     }
 
+    void save(int g) {
+        if (undo == null) undo = new int[48];
+        else if (undoN * 3 + 3 > undo.length) {
+            int[] a = new int[2 * undo.length];
+            for (int i = 0; i < undoN * 3; i++) a[i] = undo[i];
+            undo = a;
+        }
+        undo[undoN * 3] = g;
+        undo[undoN * 3 + 1] = capStart[g];
+        undo[undoN * 3 + 2] = capEnd[g];
+        undoN++;
+    }
+
+    void rollback(int n) {
+        while (undoN > n) {
+            undoN--;
+            int k = undoN * 3, g = undo[k];
+            capStart[g] = undo[k + 1];
+            capEnd[g] = undo[k + 2];
+        }
+    }
+
+    // A lookaround's captures stay when its inner match worked, even if what follows fails.
+    void commit(int n) {
+        if (undoN == n) return;
+        if (touched == null) touched = new int[groups + 1];
+        if (++touch == 0) {
+            for (int i = 0; i < touched.length; i++) touched[i] = 0;
+            touch = 1;
+        }
+        for (int j = n; j < undoN; j++) touched[undo[j * 3]] = touch;
+        for (int k = 0; k < n; k++) {
+            int g = undo[k * 3];
+            if (touched[g] == touch) {
+                undo[k * 3 + 1] = capStart[g];
+                undo[k * 3 + 2] = capEnd[g];
+            }
+        }
+        undoN = n;
+    }
+
     // Where a match that starts at `i` ends, or -1. `seen` notes which split was tried at which place: trying it again
     // cannot succeed, or it is a loop that did not get further. `must` is where the match has to end, or -1.
     int match(int p, int i, boolean[] seen, int must) {
-        int bottom = depth;
+        int bottom = depth, logBottom = undoN;
         while (true) {
             int what = code[p], x = code[p + 1];
             boolean ok = true;
@@ -293,7 +408,7 @@ class Pattern {
                     int c = Mem.get(string, i);
                     if (c >>> 10 == 54) c = Text.codePoint(string, i, length);
                     if (what == CHAR) {
-                        ok = c == x;
+                        ok = c == x || fold && same(c, x);
                     } else if (what == ANY) {
                         ok = !line(c);
                     } else if (what == KIND) {
@@ -319,9 +434,15 @@ class Pattern {
                         int[] a = new int[2 * back.length];
                         for (int j = 0; j < depth; j++) a[j] = back[j];
                         back = a;
+                        if (capStart != null) {
+                            int[] l = new int[a.length / 2];
+                            for (int j = 0; j < (depth >> 1); j++) l[j] = backLog[j];
+                            backLog = l;
+                        }
                     }
                     back[depth] = what == SPLIT ? p + x : p + 3;
                     back[depth + 1] = i;
+                    if (capStart != null) backLog[depth >> 1] = undoN;
                     depth += 2;
                     p += what == SPLIT ? 3 : x;
                 }
@@ -336,15 +457,32 @@ class Pattern {
             } else {
                 if (what == BEGIN) ok = i == 0;
                 else if (what == END) {
-                    ok = i == length || i == length - 1 && line(Mem.get(string, i)) && !(i > 0 && Mem.get(string, i) == '\n' && Mem.get(string, i - 1) == '\r') || i == length - 2 && Mem.get(string, i) == '\r' && Mem.get(string, i + 1) == '\n';
+                    ok = x == 2 ? i == length
+                        : i == length || i == length - 1 && line(Mem.get(string, i)) && !(i > 0 && Mem.get(string, i) == '\n' && Mem.get(string, i - 1) == '\r') || i == length - 2 && Mem.get(string, i) == '\r' && Mem.get(string, i + 1) == '\n';
                     ended |= ok;
                 }
                 else if (what == WORD || what == NOT_WORD) ok = word(i - 1) != word(i) == (what == WORD);
+                else if (what == MARK) {
+                    if (capStart != null) {
+                        int g = x;
+                        if (g > 0) {
+                            save(g);
+                            capStart[g] = i;
+                            capEnd[g] = -1;
+                        } else {
+                            g = -g;
+                            save(g);
+                            capEnd[g] = i;
+                        }
+                    }
+                }
                 else {
                     int kind = what - LOOK;
                     boolean found = false;
                     for (int from = i; from >= 0 && !found; from--) {
+                        int before = undoN;
                         found = match(p + 3, from, table(), kind < 2 ? -1 : i) >= 0;
+                        if (found && capStart != null) commit(before);
                         if (kind < 2) break;
                     }
                     ok = found == ((kind & 1) == 0);
@@ -353,10 +491,14 @@ class Pattern {
                 p += 3;
             }
             if (!ok) {
-                if (depth == bottom) return -1;
+                if (depth == bottom) {
+                    if (capStart != null) rollback(logBottom);
+                    return -1;
+                }
                 depth -= 2;
                 p = back[depth];
                 i = back[depth + 1];
+                if (capStart != null) rollback(backLog[depth >> 1]);
             }
         }
     }
@@ -409,8 +551,17 @@ class Pattern {
         length = s.length;
         StringBuilder b = null;
         int from = 0, start = 0;
+        boolean fresh = true;
         boolean[] seen = table();
         while (start <= length) {
+            if (capStart != null && fresh) {
+                for (int i = 1; i <= groups; i++) {
+                    capStart[i] = -1;
+                    capEnd[i] = -1;
+                }
+                undoN = 0;
+                fresh = false;
+            }
             int stop = match(0, start, seen, -1);
             if (stop < 0) {
                 start += wide && start < length && Text.codePoint(string, start, length) > 0xFFFF ? 2 : 1;
@@ -423,6 +574,7 @@ class Pattern {
             if (!all) break;
             start = stop == start ? start + 1 : stop;
             for (int i = stop * splits; i < (reach + 1) * splits; i++) seen[i] = false;
+            fresh = true;
         }
         return b == null ? s : b.append(s, from, length).toString();
     }
@@ -438,14 +590,21 @@ class Pattern {
             } else if (c == '$') {
                 if (++i == n) Fail.argument("Illegal group reference: group index is missing");
                 c = by.charAt(i);
-                if (c == '{' || c > '0' && c <= '9') Fail.later("the groups of a regular expression in a replacement");
-                if (c != '0') Fail.argument("Illegal group reference");
+                if (c == '{') Fail.later("the groups of a regular expression in a replacement");
+                if (c < '0' || c > '9') Fail.argument("Illegal group reference");
+                int ref = c - '0';
                 // More digits belong to the number as long as there is such a group.
-                while (i + 1 < n && (c = by.charAt(i + 1)) >= '0' && c <= '0' + groups && c <= '9') {
-                    if (c != '0') Fail.later("the groups of a regular expression in a replacement");
+                while (i + 1 < n) {
+                    char d = by.charAt(i + 1);
+                    if (d < '0' || d > '9') break;
+                    int next = ref * 10 + d - '0';
+                    if (next > groups) break;
+                    ref = next;
                     i++;
                 }
-                b.append(s, start, stop);
+                if (ref > groups) Fail.bounds("No group " + ref);
+                if (ref == 0) b.append(s, start, stop);
+                else if (capStart[ref] >= 0) b.append(s, capStart[ref], capEnd[ref]);
             } else {
                 b.append(c);
             }

@@ -448,8 +448,11 @@ public final class String implements java.io.Serializable, Comparable<String>, C
     }
 
     private static Pattern pattern(String regex) {
+        return pattern(regex, null);
+    }
+    private static Pattern pattern(String regex, String by) {
         if (regex == null) Fail.nothing("Cannot invoke \"String.isEmpty()\" because \"this.pattern\" is null");
-        return new Pattern(regex.text(), regex.length);
+        return new Pattern(regex.text(), regex.length, by != null && Pattern.refer(by));
     }
     public boolean matches(String regex) {
         Pattern p = pattern(regex);
@@ -458,10 +461,10 @@ public final class String implements java.io.Serializable, Comparable<String>, C
         return p.match(0, 0, p.table(), length) >= 0;
     }
     public String replaceAll(String regex, String replacement) {
-        return pattern(regex).replace(this, replacement, true);
+        return pattern(regex, replacement).replace(this, replacement, true);
     }
     public String replaceFirst(String regex, String replacement) {
-        Pattern p = pattern(regex);
+        Pattern p = pattern(regex, replacement);
         if (replacement == null) Fail.nothing("replacement");
         return p.replace(this, replacement, false);
     }

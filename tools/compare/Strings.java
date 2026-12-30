@@ -5,7 +5,7 @@
  */
 class Strings {
     static long state;
-    static long[] sums = new long[120];
+    static long[] sums = new long[128];
 
     static int random(int n) {
         state = state * 6364136223846793005L + 1442695040888963407L;
@@ -79,6 +79,29 @@ class Strings {
         "(?<!a)b", "[-a]", "[a\\-z]", "a+?b*", "\\t|\\n", "(|a)*b"
     };
 
+    static final String[] GROUPS = {
+        "(a)(b)", "(a|b)+", "(a(b)?)+", "(a*)*", "(a)?b", "(a)|(b)", "(?=(a))a?", "((a)|(b))*", "(ab|a)(b?)", "(a|aa)+", "(a|aa)+?",
+        "((a)*)*", "(a?)+", "(a|)*", "(a|ab)*?", "((a)(b))", "()", "(?<=(a))b", "(?!(x))a?", "([a-c])(x?)", "(\\R)", "(\\R)(\\R)",
+        "(\\R|a)+", "(a)(b)?(?=(a?))", "(?i)(a)(B)", "(?i)([a-c]+)", "([^a-z]*)(.*)"
+    };
+
+    static final String[] REPLACEMENTS = {
+        "$1", "$2", "<$1:$2>", "$12", "$21", "$01", "$001", "$0$0", "\\$1", "\\\\$1", "x$1y", "$1\\$2", "$3", "$9", "$", "\\", "$x",
+        "$2$1", "$08", "$12$21", "a$1", "$000", "\\q$1", "$1$2$0", "$012"
+    };
+
+    static final String[] BREAKS = {
+        "\\R", "\\R\\R", "\\R+", "\\R*", "\\R+?", "\\R??", "(\\R)", "\\R?\\R", "^\\R", "\\R$", "\\R|a", "(?:(\\R)|a)+", "\\Q\\R\\E", "\\R\\n", "\\r\\R"
+    };
+
+    static String repl(String s, String re, String by, boolean all) {
+        try {
+            return all ? s.replaceAll(re, by) : s.replaceFirst(re, by);
+        } catch (RuntimeException e) {
+            return e.getClass().getName() + ": " + e.getMessage();
+        }
+    }
+
     static void test(String s, String t) {
         one = s;
         two = t;
@@ -135,6 +158,14 @@ class Strings {
         add(31, s.split(pattern));
         add(31, s.replaceAll(pattern, "<$0>") + s.replaceFirst(pattern, "") + s.matches(pattern));
         add(32, s.split(pattern, random(5) - 1));
+        String group = GROUPS[random(GROUPS.length)], by = REPLACEMENTS[random(REPLACEMENTS.length)];
+        add(120, repl(s, group, by, true));
+        add(121, repl(s, group, by, false));
+        String brk = BREAKS[random(BREAKS.length)];
+        add(122, repl(s, brk, "<$0>", true));
+        add(123, repl(s, brk, "[$0]", false));
+        add(124, s.split(brk));
+        add(125, s.matches(brk) ? 1L : 0L);
         add(33, s.startsWith(part));
         add(34, s.startsWith(part, any));
         add(35, s.strip());

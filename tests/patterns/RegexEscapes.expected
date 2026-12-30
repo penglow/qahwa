@@ -1,0 +1,511 @@
+javac: ok
+exit: 0
+stdout: 20869 bytes
+all "\u000a" /"\u005cR"/ "X": "X"
+first "\u000a" /"\u005cR"/ "X": "X"
+matches "\u000a" /"\u005cR"/: true
+matches "\u000a\u000a" /"\u005cR\u005cR"/: true
+all "\u000d" /"\u005cR"/ "X": "X"
+first "\u000d" /"\u005cR"/ "X": "X"
+matches "\u000d" /"\u005cR"/: true
+matches "\u000d\u000d" /"\u005cR\u005cR"/: true
+all "\u000d\u000a" /"\u005cR"/ "X": "X"
+first "\u000d\u000a" /"\u005cR"/ "X": "X"
+matches "\u000d\u000a" /"\u005cR"/: true
+matches "\u000d\u000a\u000d\u000a" /"\u005cR\u005cR"/: true
+all "\u000b" /"\u005cR"/ "X": "X"
+first "\u000b" /"\u005cR"/ "X": "X"
+matches "\u000b" /"\u005cR"/: true
+matches "\u000b\u000b" /"\u005cR\u005cR"/: true
+all "\u000c" /"\u005cR"/ "X": "X"
+first "\u000c" /"\u005cR"/ "X": "X"
+matches "\u000c" /"\u005cR"/: true
+matches "\u000c\u000c" /"\u005cR\u005cR"/: true
+all "\u0085" /"\u005cR"/ "X": "X"
+first "\u0085" /"\u005cR"/ "X": "X"
+matches "\u0085" /"\u005cR"/: true
+matches "\u0085\u0085" /"\u005cR\u005cR"/: true
+all "\u2028" /"\u005cR"/ "X": "X"
+first "\u2028" /"\u005cR"/ "X": "X"
+matches "\u2028" /"\u005cR"/: true
+matches "\u2028\u2028" /"\u005cR\u005cR"/: true
+all "\u2029" /"\u005cR"/ "X": "X"
+first "\u2029" /"\u005cR"/ "X": "X"
+matches "\u2029" /"\u005cR"/: true
+matches "\u2029\u2029" /"\u005cR\u005cR"/: true
+all "a\u000d\u000ab\u000dc\u000ad\u0085e\u2028f\u2029g" /"\u005cR"/ "|": "a|b|c|d|e|f|g"
+first "a\u000d\u000ab\u000dc\u000ad\u0085e\u2028f\u2029g" /"\u005cR"/ "|": "a|b\u000dc\u000ad\u0085e\u2028f\u2029g"
+all "\u000d\u000a" /"\u005cR\u005cR"/ "X": "X"
+first "\u000d\u000a" /"\u005cR\u005cR"/ "X": "X"
+all "\u000d\u000a\u000a" /"\u005cR\u005cR"/ "X": "X"
+first "\u000d\u000a\u000a" /"\u005cR\u005cR"/ "X": "X"
+all "\u000a\u000d\u000a" /"\u005cR\u005cR"/ "X": "X"
+first "\u000a\u000d\u000a" /"\u005cR\u005cR"/ "X": "X"
+all "\u000d\u000a\u000d\u000a" /"\u005cR\u005cR"/ "X": "X"
+first "\u000d\u000a\u000d\u000a" /"\u005cR\u005cR"/ "X": "X"
+all "\u000d\u000a" /"\u005cR+"/ "X": "X"
+first "\u000d\u000a" /"\u005cR+"/ "X": "X"
+all "\u000d\u000ax" /"\u005cR*"/ "X": "XXxX"
+first "\u000d\u000ax" /"\u005cR*"/ "X": "Xx"
+all "\u000d\u000a" /"\u005cR$"/ "X": "X"
+first "\u000d\u000a" /"\u005cR$"/ "X": "X"
+all "\u000d\u000a" /"^\u005cR"/ "X": "X"
+first "\u000d\u000a" /"^\u005cR"/ "X": "X"
+all "\u000d\u000a" /"(\u005cR)\u005cR"/ "<$1>": "<\u000d>"
+first "\u000d\u000a" /"(\u005cR)\u005cR"/ "<$1>": "<\u000d>"
+all "\u000d\u000a" /"\u005cR(\u005cR)"/ "<$1>": "<\u000a>"
+first "\u000d\u000a" /"\u005cR(\u005cR)"/ "<$1>": "<\u000a>"
+all "\u000d\u000a\u000a" /"(\u005cR)(\u005cR)?"/ "<$1:$2>": "<\u000d\u000a:\u000a>"
+first "\u000d\u000a\u000a" /"(\u005cR)(\u005cR)?"/ "<$1:$2>": "<\u000d\u000a:\u000a>"
+matches "\u000d\u000a" /"\u005cR\u005cR"/: true
+all "a b\u0009c\u00a0d\u1680e\u180ef\u2000g\u200ah\u202fi\u205fj\u3000k" /"\u005ch"/ "|": "a|b|c|d|e|f|g|h|i|j|k"
+first "a b\u0009c\u00a0d\u1680e\u180ef\u2000g\u200ah\u202fi\u205fj\u3000k" /"\u005ch"/ "|": "a|b\u0009c\u00a0d\u1680e\u180ef\u2000g\u200ah\u202fi\u205fj\u3000k"
+all "a b\u0009c\u00a0d\u1680e\u180ef\u2000g\u200ah\u202fi\u205fj\u3000k" /"\u005cH"/ "|": "| |\u0009|\u00a0|\u1680|\u180e|\u2000|\u200a|\u202f|\u205f|\u3000|"
+first "a b\u0009c\u00a0d\u1680e\u180ef\u2000g\u200ah\u202fi\u205fj\u3000k" /"\u005cH"/ "|": "| b\u0009c\u00a0d\u1680e\u180ef\u2000g\u200ah\u202fi\u205fj\u3000k"
+all "a\u000ab\u000bc\u000cd\u000de\u0085f\u2028g\u2029h" /"\u005cv"/ "|": "a|b|c|d|e|f|g|h"
+first "a\u000ab\u000bc\u000cd\u000de\u0085f\u2028g\u2029h" /"\u005cv"/ "|": "a|b\u000bc\u000cd\u000de\u0085f\u2028g\u2029h"
+all "a\u000ab\u000bc\u000cd\u000de\u0085f\u2028g\u2029h" /"\u005cV"/ "|": "|\u000a|\u000b|\u000c|\u000d|\u0085|\u2028|\u2029|"
+first "a\u000ab\u000bc\u000cd\u000de\u0085f\u2028g\u2029h" /"\u005cV"/ "|": "|\u000ab\u000bc\u000cd\u000de\u0085f\u2028g\u2029h"
+matches "\u2003" /"\u005ch"/: true
+matches "\u2028" /"\u005cv"/: true
+matches "\u2003" /"\u005cH"/: false
+matches "\u2028" /"\u005cV"/: false
+matches "\u2003" /"[\u005ch]"/: true
+matches "\u2028" /"[\u005cv]"/: true
+matches "\u2003" /"[^\u005ch]"/: false
+matches "\u2028" /"[^\u005cv]"/: false
+all "a b\u0009c\u00a0d" /"\u005ch+"/ "|": "a|b|c|d"
+first "a b\u0009c\u00a0d" /"\u005ch+"/ "|": "a|b\u0009c\u00a0d"
+all "a\u000ab\u2028c" /"\u005cv+"/ "|": "a|b|c"
+first "a\u000ab\u2028c" /"\u005cv+"/ "|": "a|b\u2028c"
+all "a\u000ab\u000dc" /"[\u005cv]"/ "|": "a|b|c"
+first "a\u000ab\u000dc" /"[\u005cv]"/ "|": "a|b\u000dc"
+all "a+b.c[d]e*f?g(h)i{j}k|l\u005cm^n$o" /"\u005cQ+b.c[d]e*f?g(h)i{j}k|l\u005cm^n$o\u005cE"/ "<$0>": "a<+b.c[d]e*f?g(h)i{j}k|l\u005cm^n$o>"
+first "a+b.c[d]e*f?g(h)i{j}k|l\u005cm^n$o" /"\u005cQ+b.c[d]e*f?g(h)i{j}k|l\u005cm^n$o\u005cE"/ "<$0>": "a<+b.c[d]e*f?g(h)i{j}k|l\u005cm^n$o>"
+all "a.bb" /"\u005cQa.b\u005cE+"/ "<$0>": "<a.bb>"
+first "a.bb" /"\u005cQa.b\u005cE+"/ "<$0>": "<a.bb>"
+all "abbb" /"\u005cQab\u005cE+"/ "<$0>": "<abbb>"
+first "abbb" /"\u005cQab\u005cE+"/ "<$0>": "<abbb>"
+all "abab" /"\u005cQab\u005cE+"/ "<$0>": "<ab><ab>"
+first "abab" /"\u005cQab\u005cE+"/ "<$0>": "<ab>ab"
+all "(a)b" /"\u005cQ(a)\u005cE(b)"/ "<$1>": "<b>"
+first "(a)b" /"\u005cQ(a)\u005cE(b)"/ "<$1>": "<b>"
+all "a+b" /"\u005cQ+\u005cE"/ "X": "aXb"
+first "a+b" /"\u005cQ+\u005cE"/ "X": "aXb"
+all "abc" /"\u005cQabc"/ "X": "X"
+first "abc" /"\u005cQabc"/ "X": "X"
+all "abc" /"\u005cQ\u005cE"/ "X": "XaXbXcX"
+first "abc" /"\u005cQ\u005cE"/ "X": "Xabc"
+matches "" /"\u005cQ\u005cE"/: true
+matches "a.b" /"\u005cQa.b\u005cE"/: true
+matches "axb" /"\u005cQa.b\u005cE"/: false
+matches "a%b" /"\u005cQa%b\u005cE"/: true
+matches "\u00e9" /"\u005cQ\u00e9\u005cE"/: true
+all "a" /"\u005cAa"/ "<$0>": "<a>"
+first "a" /"\u005cAa"/ "<$0>": "<a>"
+all "a" /"a\u005cz"/ "<$0>": "<a>"
+first "a" /"a\u005cz"/ "<$0>": "<a>"
+all "a" /"a\u005cZ"/ "<$0>": "<a>"
+first "a" /"a\u005cZ"/ "<$0>": "<a>"
+all "a" /"\u005cz"/ "<$0>": "a<>"
+first "a" /"\u005cz"/ "<$0>": "a<>"
+all "a" /"\u005cZ"/ "<$0>": "a<>"
+first "a" /"\u005cZ"/ "<$0>": "a<>"
+all "a" /"\u005cA"/ "<$0>": "<>a"
+first "a" /"\u005cA"/ "<$0>": "<>a"
+all "a\u000a" /"\u005cAa"/ "<$0>": "<a>\u000a"
+first "a\u000a" /"\u005cAa"/ "<$0>": "<a>\u000a"
+all "a\u000a" /"a\u005cz"/ "<$0>": "a\u000a"
+first "a\u000a" /"a\u005cz"/ "<$0>": "a\u000a"
+all "a\u000a" /"a\u005cZ"/ "<$0>": "<a>\u000a"
+first "a\u000a" /"a\u005cZ"/ "<$0>": "<a>\u000a"
+all "a\u000a" /"\u005cz"/ "<$0>": "a\u000a<>"
+first "a\u000a" /"\u005cz"/ "<$0>": "a\u000a<>"
+all "a\u000a" /"\u005cZ"/ "<$0>": "a<>\u000a<>"
+first "a\u000a" /"\u005cZ"/ "<$0>": "a<>\u000a"
+all "a\u000a" /"\u005cA"/ "<$0>": "<>a\u000a"
+first "a\u000a" /"\u005cA"/ "<$0>": "<>a\u000a"
+all "a\u000d" /"\u005cAa"/ "<$0>": "<a>\u000d"
+first "a\u000d" /"\u005cAa"/ "<$0>": "<a>\u000d"
+all "a\u000d" /"a\u005cz"/ "<$0>": "a\u000d"
+first "a\u000d" /"a\u005cz"/ "<$0>": "a\u000d"
+all "a\u000d" /"a\u005cZ"/ "<$0>": "<a>\u000d"
+first "a\u000d" /"a\u005cZ"/ "<$0>": "<a>\u000d"
+all "a\u000d" /"\u005cz"/ "<$0>": "a\u000d<>"
+first "a\u000d" /"\u005cz"/ "<$0>": "a\u000d<>"
+all "a\u000d" /"\u005cZ"/ "<$0>": "a<>\u000d<>"
+first "a\u000d" /"\u005cZ"/ "<$0>": "a<>\u000d"
+all "a\u000d" /"\u005cA"/ "<$0>": "<>a\u000d"
+first "a\u000d" /"\u005cA"/ "<$0>": "<>a\u000d"
+all "a\u000d\u000a" /"\u005cAa"/ "<$0>": "<a>\u000d\u000a"
+first "a\u000d\u000a" /"\u005cAa"/ "<$0>": "<a>\u000d\u000a"
+all "a\u000d\u000a" /"a\u005cz"/ "<$0>": "a\u000d\u000a"
+first "a\u000d\u000a" /"a\u005cz"/ "<$0>": "a\u000d\u000a"
+all "a\u000d\u000a" /"a\u005cZ"/ "<$0>": "<a>\u000d\u000a"
+first "a\u000d\u000a" /"a\u005cZ"/ "<$0>": "<a>\u000d\u000a"
+all "a\u000d\u000a" /"\u005cz"/ "<$0>": "a\u000d\u000a<>"
+first "a\u000d\u000a" /"\u005cz"/ "<$0>": "a\u000d\u000a<>"
+all "a\u000d\u000a" /"\u005cZ"/ "<$0>": "a<>\u000d\u000a<>"
+first "a\u000d\u000a" /"\u005cZ"/ "<$0>": "a<>\u000d\u000a"
+all "a\u000d\u000a" /"\u005cA"/ "<$0>": "<>a\u000d\u000a"
+first "a\u000d\u000a" /"\u005cA"/ "<$0>": "<>a\u000d\u000a"
+all "a\u0085" /"\u005cAa"/ "<$0>": "<a>\u0085"
+first "a\u0085" /"\u005cAa"/ "<$0>": "<a>\u0085"
+all "a\u0085" /"a\u005cz"/ "<$0>": "a\u0085"
+first "a\u0085" /"a\u005cz"/ "<$0>": "a\u0085"
+all "a\u0085" /"a\u005cZ"/ "<$0>": "<a>\u0085"
+first "a\u0085" /"a\u005cZ"/ "<$0>": "<a>\u0085"
+all "a\u0085" /"\u005cz"/ "<$0>": "a\u0085<>"
+first "a\u0085" /"\u005cz"/ "<$0>": "a\u0085<>"
+all "a\u0085" /"\u005cZ"/ "<$0>": "a<>\u0085<>"
+first "a\u0085" /"\u005cZ"/ "<$0>": "a<>\u0085"
+all "a\u0085" /"\u005cA"/ "<$0>": "<>a\u0085"
+first "a\u0085" /"\u005cA"/ "<$0>": "<>a\u0085"
+all "a\u2028" /"\u005cAa"/ "<$0>": "<a>\u2028"
+first "a\u2028" /"\u005cAa"/ "<$0>": "<a>\u2028"
+all "a\u2028" /"a\u005cz"/ "<$0>": "a\u2028"
+first "a\u2028" /"a\u005cz"/ "<$0>": "a\u2028"
+all "a\u2028" /"a\u005cZ"/ "<$0>": "<a>\u2028"
+first "a\u2028" /"a\u005cZ"/ "<$0>": "<a>\u2028"
+all "a\u2028" /"\u005cz"/ "<$0>": "a\u2028<>"
+first "a\u2028" /"\u005cz"/ "<$0>": "a\u2028<>"
+all "a\u2028" /"\u005cZ"/ "<$0>": "a<>\u2028<>"
+first "a\u2028" /"\u005cZ"/ "<$0>": "a<>\u2028"
+all "a\u2028" /"\u005cA"/ "<$0>": "<>a\u2028"
+first "a\u2028" /"\u005cA"/ "<$0>": "<>a\u2028"
+all "a\u2029" /"\u005cAa"/ "<$0>": "<a>\u2029"
+first "a\u2029" /"\u005cAa"/ "<$0>": "<a>\u2029"
+all "a\u2029" /"a\u005cz"/ "<$0>": "a\u2029"
+first "a\u2029" /"a\u005cz"/ "<$0>": "a\u2029"
+all "a\u2029" /"a\u005cZ"/ "<$0>": "<a>\u2029"
+first "a\u2029" /"a\u005cZ"/ "<$0>": "<a>\u2029"
+all "a\u2029" /"\u005cz"/ "<$0>": "a\u2029<>"
+first "a\u2029" /"\u005cz"/ "<$0>": "a\u2029<>"
+all "a\u2029" /"\u005cZ"/ "<$0>": "a<>\u2029<>"
+first "a\u2029" /"\u005cZ"/ "<$0>": "a<>\u2029"
+all "a\u2029" /"\u005cA"/ "<$0>": "<>a\u2029"
+first "a\u2029" /"\u005cA"/ "<$0>": "<>a\u2029"
+all "a\u000a\u000a" /"\u005cAa"/ "<$0>": "<a>\u000a\u000a"
+first "a\u000a\u000a" /"\u005cAa"/ "<$0>": "<a>\u000a\u000a"
+all "a\u000a\u000a" /"a\u005cz"/ "<$0>": "a\u000a\u000a"
+first "a\u000a\u000a" /"a\u005cz"/ "<$0>": "a\u000a\u000a"
+all "a\u000a\u000a" /"a\u005cZ"/ "<$0>": "a\u000a\u000a"
+first "a\u000a\u000a" /"a\u005cZ"/ "<$0>": "a\u000a\u000a"
+all "a\u000a\u000a" /"\u005cz"/ "<$0>": "a\u000a\u000a<>"
+first "a\u000a\u000a" /"\u005cz"/ "<$0>": "a\u000a\u000a<>"
+all "a\u000a\u000a" /"\u005cZ"/ "<$0>": "a\u000a<>\u000a<>"
+first "a\u000a\u000a" /"\u005cZ"/ "<$0>": "a\u000a<>\u000a"
+all "a\u000a\u000a" /"\u005cA"/ "<$0>": "<>a\u000a\u000a"
+first "a\u000a\u000a" /"\u005cA"/ "<$0>": "<>a\u000a\u000a"
+all "" /"\u005cAa"/ "<$0>": ""
+first "" /"\u005cAa"/ "<$0>": ""
+all "" /"a\u005cz"/ "<$0>": ""
+first "" /"a\u005cz"/ "<$0>": ""
+all "" /"a\u005cZ"/ "<$0>": ""
+first "" /"a\u005cZ"/ "<$0>": ""
+all "" /"\u005cz"/ "<$0>": "<>"
+first "" /"\u005cz"/ "<$0>": "<>"
+all "" /"\u005cZ"/ "<$0>": "<>"
+first "" /"\u005cZ"/ "<$0>": "<>"
+all "" /"\u005cA"/ "<$0>": "<>"
+first "" /"\u005cA"/ "<$0>": "<>"
+all "ab" /"\u005cAa"/ "<$0>": "<a>b"
+first "ab" /"\u005cAa"/ "<$0>": "<a>b"
+all "ab" /"a\u005cz"/ "<$0>": "ab"
+first "ab" /"a\u005cz"/ "<$0>": "ab"
+all "ab" /"a\u005cZ"/ "<$0>": "ab"
+first "ab" /"a\u005cZ"/ "<$0>": "ab"
+all "ab" /"\u005cz"/ "<$0>": "ab<>"
+first "ab" /"\u005cz"/ "<$0>": "ab<>"
+all "ab" /"\u005cZ"/ "<$0>": "ab<>"
+first "ab" /"\u005cZ"/ "<$0>": "ab<>"
+all "ab" /"\u005cA"/ "<$0>": "<>ab"
+first "ab" /"\u005cA"/ "<$0>": "<>ab"
+matches "a" /"(?i)a"/: true
+matches "A" /"(?i)a"/: true
+matches "B" /"(?i)a"/: false
+matches "b" /"(?i)a"/: false
+matches "z" /"(?i)a"/: false
+matches "Z" /"(?i)a"/: false
+matches "_" /"(?i)a"/: false
+matches "[" /"(?i)a"/: false
+matches "\u00c4" /"(?i)a"/: false
+matches "\u00e4" /"(?i)a"/: false
+matches "aB" /"(?i)a"/: false
+matches "AB" /"(?i)a"/: false
+matches "ab" /"(?i)a"/: false
+matches "1" /"(?i)a"/: false
+matches "" /"(?i)a"/: false
+matches "x" /"(?i)a"/: false
+matches "a" /"(?i)A"/: true
+matches "A" /"(?i)A"/: true
+matches "B" /"(?i)A"/: false
+matches "b" /"(?i)A"/: false
+matches "z" /"(?i)A"/: false
+matches "Z" /"(?i)A"/: false
+matches "_" /"(?i)A"/: false
+matches "[" /"(?i)A"/: false
+matches "\u00c4" /"(?i)A"/: false
+matches "\u00e4" /"(?i)A"/: false
+matches "aB" /"(?i)A"/: false
+matches "AB" /"(?i)A"/: false
+matches "ab" /"(?i)A"/: false
+matches "1" /"(?i)A"/: false
+matches "" /"(?i)A"/: false
+matches "x" /"(?i)A"/: false
+matches "a" /"(?i)ab"/: false
+matches "A" /"(?i)ab"/: false
+matches "B" /"(?i)ab"/: false
+matches "b" /"(?i)ab"/: false
+matches "z" /"(?i)ab"/: false
+matches "Z" /"(?i)ab"/: false
+matches "_" /"(?i)ab"/: false
+matches "[" /"(?i)ab"/: false
+matches "\u00c4" /"(?i)ab"/: false
+matches "\u00e4" /"(?i)ab"/: false
+matches "aB" /"(?i)ab"/: true
+matches "AB" /"(?i)ab"/: true
+matches "ab" /"(?i)ab"/: true
+matches "1" /"(?i)ab"/: false
+matches "" /"(?i)ab"/: false
+matches "x" /"(?i)ab"/: false
+matches "a" /"(?i)[a-c]"/: true
+matches "A" /"(?i)[a-c]"/: true
+matches "B" /"(?i)[a-c]"/: true
+matches "b" /"(?i)[a-c]"/: true
+matches "z" /"(?i)[a-c]"/: false
+matches "Z" /"(?i)[a-c]"/: false
+matches "_" /"(?i)[a-c]"/: false
+matches "[" /"(?i)[a-c]"/: false
+matches "\u00c4" /"(?i)[a-c]"/: false
+matches "\u00e4" /"(?i)[a-c]"/: false
+matches "aB" /"(?i)[a-c]"/: false
+matches "AB" /"(?i)[a-c]"/: false
+matches "ab" /"(?i)[a-c]"/: false
+matches "1" /"(?i)[a-c]"/: false
+matches "" /"(?i)[a-c]"/: false
+matches "x" /"(?i)[a-c]"/: false
+matches "a" /"(?i)[A-C]"/: true
+matches "A" /"(?i)[A-C]"/: true
+matches "B" /"(?i)[A-C]"/: true
+matches "b" /"(?i)[A-C]"/: true
+matches "z" /"(?i)[A-C]"/: false
+matches "Z" /"(?i)[A-C]"/: false
+matches "_" /"(?i)[A-C]"/: false
+matches "[" /"(?i)[A-C]"/: false
+matches "\u00c4" /"(?i)[A-C]"/: false
+matches "\u00e4" /"(?i)[A-C]"/: false
+matches "aB" /"(?i)[A-C]"/: false
+matches "AB" /"(?i)[A-C]"/: false
+matches "ab" /"(?i)[A-C]"/: false
+matches "1" /"(?i)[A-C]"/: false
+matches "" /"(?i)[A-C]"/: false
+matches "x" /"(?i)[A-C]"/: false
+matches "a" /"(?i)[^a]"/: false
+matches "A" /"(?i)[^a]"/: false
+matches "B" /"(?i)[^a]"/: true
+matches "b" /"(?i)[^a]"/: true
+matches "z" /"(?i)[^a]"/: true
+matches "Z" /"(?i)[^a]"/: true
+matches "_" /"(?i)[^a]"/: true
+matches "[" /"(?i)[^a]"/: true
+matches "\u00c4" /"(?i)[^a]"/: true
+matches "\u00e4" /"(?i)[^a]"/: true
+matches "aB" /"(?i)[^a]"/: false
+matches "AB" /"(?i)[^a]"/: false
+matches "ab" /"(?i)[^a]"/: false
+matches "1" /"(?i)[^a]"/: true
+matches "" /"(?i)[^a]"/: false
+matches "x" /"(?i)[^a]"/: true
+matches "a" /"(?i)[a-z]+"/: true
+matches "A" /"(?i)[a-z]+"/: true
+matches "B" /"(?i)[a-z]+"/: true
+matches "b" /"(?i)[a-z]+"/: true
+matches "z" /"(?i)[a-z]+"/: true
+matches "Z" /"(?i)[a-z]+"/: true
+matches "_" /"(?i)[a-z]+"/: false
+matches "[" /"(?i)[a-z]+"/: false
+matches "\u00c4" /"(?i)[a-z]+"/: false
+matches "\u00e4" /"(?i)[a-z]+"/: false
+matches "aB" /"(?i)[a-z]+"/: true
+matches "AB" /"(?i)[a-z]+"/: true
+matches "ab" /"(?i)[a-z]+"/: true
+matches "1" /"(?i)[a-z]+"/: false
+matches "" /"(?i)[a-z]+"/: false
+matches "x" /"(?i)[a-z]+"/: true
+matches "a" /"(?i)[A-Z]+"/: true
+matches "A" /"(?i)[A-Z]+"/: true
+matches "B" /"(?i)[A-Z]+"/: true
+matches "b" /"(?i)[A-Z]+"/: true
+matches "z" /"(?i)[A-Z]+"/: true
+matches "Z" /"(?i)[A-Z]+"/: true
+matches "_" /"(?i)[A-Z]+"/: false
+matches "[" /"(?i)[A-Z]+"/: false
+matches "\u00c4" /"(?i)[A-Z]+"/: false
+matches "\u00e4" /"(?i)[A-Z]+"/: false
+matches "aB" /"(?i)[A-Z]+"/: true
+matches "AB" /"(?i)[A-Z]+"/: true
+matches "ab" /"(?i)[A-Z]+"/: true
+matches "1" /"(?i)[A-Z]+"/: false
+matches "" /"(?i)[A-Z]+"/: false
+matches "x" /"(?i)[A-Z]+"/: true
+matches "a" /"(?i)\u005cw"/: true
+matches "A" /"(?i)\u005cw"/: true
+matches "B" /"(?i)\u005cw"/: true
+matches "b" /"(?i)\u005cw"/: true
+matches "z" /"(?i)\u005cw"/: true
+matches "Z" /"(?i)\u005cw"/: true
+matches "_" /"(?i)\u005cw"/: true
+matches "[" /"(?i)\u005cw"/: false
+matches "\u00c4" /"(?i)\u005cw"/: false
+matches "\u00e4" /"(?i)\u005cw"/: false
+matches "aB" /"(?i)\u005cw"/: false
+matches "AB" /"(?i)\u005cw"/: false
+matches "ab" /"(?i)\u005cw"/: false
+matches "1" /"(?i)\u005cw"/: true
+matches "" /"(?i)\u005cw"/: false
+matches "x" /"(?i)\u005cw"/: true
+matches "a" /"(?i)\u005cW"/: false
+matches "A" /"(?i)\u005cW"/: false
+matches "B" /"(?i)\u005cW"/: false
+matches "b" /"(?i)\u005cW"/: false
+matches "z" /"(?i)\u005cW"/: false
+matches "Z" /"(?i)\u005cW"/: false
+matches "_" /"(?i)\u005cW"/: false
+matches "[" /"(?i)\u005cW"/: true
+matches "\u00c4" /"(?i)\u005cW"/: true
+matches "\u00e4" /"(?i)\u005cW"/: true
+matches "aB" /"(?i)\u005cW"/: false
+matches "AB" /"(?i)\u005cW"/: false
+matches "ab" /"(?i)\u005cW"/: false
+matches "1" /"(?i)\u005cW"/: false
+matches "" /"(?i)\u005cW"/: false
+matches "x" /"(?i)\u005cW"/: false
+matches "a" /"(?i)\u005cbA\u005cb"/: true
+matches "A" /"(?i)\u005cbA\u005cb"/: true
+matches "B" /"(?i)\u005cbA\u005cb"/: false
+matches "b" /"(?i)\u005cbA\u005cb"/: false
+matches "z" /"(?i)\u005cbA\u005cb"/: false
+matches "Z" /"(?i)\u005cbA\u005cb"/: false
+matches "_" /"(?i)\u005cbA\u005cb"/: false
+matches "[" /"(?i)\u005cbA\u005cb"/: false
+matches "\u00c4" /"(?i)\u005cbA\u005cb"/: false
+matches "\u00e4" /"(?i)\u005cbA\u005cb"/: false
+matches "aB" /"(?i)\u005cbA\u005cb"/: false
+matches "AB" /"(?i)\u005cbA\u005cb"/: false
+matches "ab" /"(?i)\u005cbA\u005cb"/: false
+matches "1" /"(?i)\u005cbA\u005cb"/: false
+matches "" /"(?i)\u005cbA\u005cb"/: false
+matches "x" /"(?i)\u005cbA\u005cb"/: false
+matches "a" /"(?i)(a)"/: true
+matches "A" /"(?i)(a)"/: true
+matches "B" /"(?i)(a)"/: false
+matches "b" /"(?i)(a)"/: false
+matches "z" /"(?i)(a)"/: false
+matches "Z" /"(?i)(a)"/: false
+matches "_" /"(?i)(a)"/: false
+matches "[" /"(?i)(a)"/: false
+matches "\u00c4" /"(?i)(a)"/: false
+matches "\u00e4" /"(?i)(a)"/: false
+matches "aB" /"(?i)(a)"/: false
+matches "AB" /"(?i)(a)"/: false
+matches "ab" /"(?i)(a)"/: false
+matches "1" /"(?i)(a)"/: false
+matches "" /"(?i)(a)"/: false
+matches "x" /"(?i)(a)"/: false
+matches "a" /"(?i)a|b"/: true
+matches "A" /"(?i)a|b"/: true
+matches "B" /"(?i)a|b"/: true
+matches "b" /"(?i)a|b"/: true
+matches "z" /"(?i)a|b"/: false
+matches "Z" /"(?i)a|b"/: false
+matches "_" /"(?i)a|b"/: false
+matches "[" /"(?i)a|b"/: false
+matches "\u00c4" /"(?i)a|b"/: false
+matches "\u00e4" /"(?i)a|b"/: false
+matches "aB" /"(?i)a|b"/: false
+matches "AB" /"(?i)a|b"/: false
+matches "ab" /"(?i)a|b"/: false
+matches "1" /"(?i)a|b"/: false
+matches "" /"(?i)a|b"/: false
+matches "x" /"(?i)a|b"/: false
+matches "a" /"(?i)\u005cQa\u005cE"/: true
+matches "A" /"(?i)\u005cQa\u005cE"/: true
+matches "B" /"(?i)\u005cQa\u005cE"/: false
+matches "b" /"(?i)\u005cQa\u005cE"/: false
+matches "z" /"(?i)\u005cQa\u005cE"/: false
+matches "Z" /"(?i)\u005cQa\u005cE"/: false
+matches "_" /"(?i)\u005cQa\u005cE"/: false
+matches "[" /"(?i)\u005cQa\u005cE"/: false
+matches "\u00c4" /"(?i)\u005cQa\u005cE"/: false
+matches "\u00e4" /"(?i)\u005cQa\u005cE"/: false
+matches "aB" /"(?i)\u005cQa\u005cE"/: false
+matches "AB" /"(?i)\u005cQa\u005cE"/: false
+matches "ab" /"(?i)\u005cQa\u005cE"/: false
+matches "1" /"(?i)\u005cQa\u005cE"/: false
+matches "" /"(?i)\u005cQa\u005cE"/: false
+matches "x" /"(?i)\u005cQa\u005cE"/: false
+matches "a" /"(?i)a{2}"/: false
+matches "A" /"(?i)a{2}"/: false
+matches "B" /"(?i)a{2}"/: false
+matches "b" /"(?i)a{2}"/: false
+matches "z" /"(?i)a{2}"/: false
+matches "Z" /"(?i)a{2}"/: false
+matches "_" /"(?i)a{2}"/: false
+matches "[" /"(?i)a{2}"/: false
+matches "\u00c4" /"(?i)a{2}"/: false
+matches "\u00e4" /"(?i)a{2}"/: false
+matches "aB" /"(?i)a{2}"/: false
+matches "AB" /"(?i)a{2}"/: false
+matches "ab" /"(?i)a{2}"/: false
+matches "1" /"(?i)a{2}"/: false
+matches "" /"(?i)a{2}"/: false
+matches "x" /"(?i)a{2}"/: false
+matches "a" /"(?i)\u005cu0061"/: true
+matches "A" /"(?i)\u005cu0061"/: true
+matches "B" /"(?i)\u005cu0061"/: false
+matches "b" /"(?i)\u005cu0061"/: false
+matches "z" /"(?i)\u005cu0061"/: false
+matches "Z" /"(?i)\u005cu0061"/: false
+matches "_" /"(?i)\u005cu0061"/: false
+matches "[" /"(?i)\u005cu0061"/: false
+matches "\u00c4" /"(?i)\u005cu0061"/: false
+matches "\u00e4" /"(?i)\u005cu0061"/: false
+matches "aB" /"(?i)\u005cu0061"/: false
+matches "AB" /"(?i)\u005cu0061"/: false
+matches "ab" /"(?i)\u005cu0061"/: false
+matches "1" /"(?i)\u005cu0061"/: false
+matches "" /"(?i)\u005cu0061"/: false
+matches "x" /"(?i)\u005cu0061"/: false
+matches "a" /"(?i)"/: false
+matches "A" /"(?i)"/: false
+matches "B" /"(?i)"/: false
+matches "b" /"(?i)"/: false
+matches "z" /"(?i)"/: false
+matches "Z" /"(?i)"/: false
+matches "_" /"(?i)"/: false
+matches "[" /"(?i)"/: false
+matches "\u00c4" /"(?i)"/: false
+matches "\u00e4" /"(?i)"/: false
+matches "aB" /"(?i)"/: false
+matches "AB" /"(?i)"/: false
+matches "ab" /"(?i)"/: false
+matches "1" /"(?i)"/: false
+matches "" /"(?i)"/: true
+matches "x" /"(?i)"/: false
+all "aAbB" /"(?i)(a)(b)"/ "<$1:$2>": "a<A:b>B"
+first "aAbB" /"(?i)(a)(b)"/ "<$1:$2>": "a<A:b>B"
+all "aAbB" /"(?i)[^a]"/ "-": "aA--"
+first "aAbB" /"(?i)[^a]"/ "-": "aA-B"
+all "aAbB" /"(?i)\u005cQab\u005cE"/ "-": "a-B"
+first "aAbB" /"(?i)\u005cQab\u005cE"/ "-": "a-B"
+all "aA" /"(?i)a"/ "X": "XX"
+first "aA" /"(?i)a"/ "X": "XA"
+matches "\u00c4" /"(?i)\u00e4"/: false
+matches "a" /"(?i)[A-Z]"/: true
+matches "A" /"(?i)[a-z]"/: true
+matches "A" /"(?i)[Z-a]"/: true
+matches "B" /"(?i)[^Z-a]"/: true
+matches "b" /"(?i)[\u005cx41-\u005cx43]"/: true
+group flag: "XX"
+stderr: 0 bytes
