@@ -687,9 +687,10 @@ impl P<'_> {
             }
             return self.node(Ctor, t, m);
         }
-        if ctx == Ctx::Record && self.k == IDENT && self.peek(1) == LBRACE {
+        if ctx == Ctx::Record && self.k == IDENT && matches!(self.peek(1), LBRACE | THROWS) {
             let t = self.i;
             self.bump();
+            self.throws();
             self.b.copy(self.header);
             self.block();
             // At its end it gives the fields their values.

@@ -335,6 +335,8 @@ pub struct Env {
     pub header: bool,
     /// In a constructor.
     pub ctor: bool,
+    /// The name of a compact constructor's record, or 0.
+    pub compact: usize,
     /// In a constructor up to the end of its `this(...)` or `super(...)`: there is no object yet.
     pub early: bool,
     /// That call.
@@ -1279,6 +1281,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         let (class, node, body, ret, flags, params) = (x.class, x.node, x.body, x.ret, x.flags, x.params);
         let ctor = x.name == self.words.init;
+        let compact = if node != NOWHERE && self.kind(node) == CompactCtor { self.tok(node) } else { 0 };
         let code = self.new_code();
         self.env = Env {
             class,
@@ -1287,6 +1290,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             stat: flags & STAT != 0,
             ret: Some(ret),
             ctor,
+            compact,
             vars: self.methods[m as usize].vars.clone(),
             ..Env::default()
         };
@@ -1305,6 +1309,20 @@ impl<'p, 'a> Checker<'p, 'a> {
             list.into_iter().for_each(|l| self.void_params(l))
         }
         if !ctor {
+            if written && self.is_accessor(m) {
+                let x = &self.methods[m as usize];
+                let (aflags, empty, throws, ret, name) = (x.flags, x.vars.is_empty(), x.throws.is_empty(), x.ret, x.name);
+                let mut cty = ERR;
+                for f in self.components(class) {
+                    let v = &self.fields[f as usize];
+                    if v.name == name {
+                        cty = v.ty
+                    }
+                }
+                if aflags & PUB == 0 || aflags & STAT != 0 || !empty || !throws || ret != cty {
+                    self.error(E::InvalidAccessor, self.tok(node));
+                }
+            }
             self.clashes(m);
             if (self.is_enum(class) || self.is_enum(self.classes[class as usize].sup))
                 && params.1 == params.0
@@ -1327,6 +1345,9 @@ impl<'p, 'a> Checker<'p, 'a> {
                 if t != ERR && !self.throwable(t) {
                     self.error(E::Incompatible, self.type_place(n));
                 }
+            }
+            if ctor && self.is_record(class) {
+                self.record_ctor(m);
             }
         }
         if !ctor {
@@ -1400,6 +1421,109 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         self.done(from);
         all
+    }
+    /// Does this declaration have a child of this kind?
+    fn child_of(&mut self, n: usize, kind: u8) -> Option<usize> {
+        let (from, to) = self.open(n);
+        let found = (from..to).map(|i| self.kids[i]).find(|c| self.kind(*c) == kind);
+        self.done(from);
+        found
+    }
+    /// Is the last component of this record a variable arity one?
+    fn record_varargs(&mut self, class: u32) -> bool {
+        let Some(params) = self.child_of(self.classes[class as usize].node, Params) else { return false };
+        let mut all = Vec::new();
+        self.p.tree.children(params, &mut all);
+        all.last().is_some_and(|p| self.kind(*p) == VarParam)
+    }
+    /// The rules for constructors of a record: which are canonical, and what each must do.
+    fn record_ctor(&mut self, m: u32) {
+        let x = &self.methods[m as usize];
+        let (class, node, flags, params, vars, throws, body) = (x.class, x.node, x.flags, x.params, x.vars.clone(), x.throws.clone(), x.body);
+        let tok = self.tok(node);
+        let compact = self.kind(node) == CompactCtor;
+        let mut call = None;
+        if let Some(b) = body {
+            let (a, z) = self.open(b);
+            for i in a..z {
+                let k = self.kids[i];
+                if self.kind(k) == ExprStmt && self.is_constructor_call(k - 1) {
+                    call = Some(k - 1);
+                    break;
+                }
+            }
+            self.done(a);
+        }
+        let fields = self.components(class);
+        let n = params.1 - params.0;
+        let mut canonical = compact || n == fields.len();
+        if canonical && !compact {
+            for i in 0..n {
+                if self.erased(self.params[params.0 + i]) != self.erased(self.fields[fields[i] as usize].ty) {
+                    canonical = false;
+                    break;
+                }
+            }
+        }
+        if !canonical {
+            if !call.is_some_and(|c| self.p.toks.kind(self.tok(c)) == THIS) {
+                self.error(E::NonCanonical, tok);
+            }
+            return;
+        }
+        let rank = |f: u16| match f & (PUB | PROT | PRIV) {
+            PUB => 3,
+            PROT => 2,
+            PRIV => 0,
+            _ => 1,
+        };
+        if rank(flags) < rank(self.classes[class as usize].flags) {
+            self.error(E::InvalidCanonical, tok);
+            return;
+        }
+        if !vars.is_empty() {
+            self.error(E::InvalidCanonical, tok);
+            return;
+        }
+        if compact {
+            if !throws.is_empty() {
+                let at = self.child_of(node, Throws).map_or(tok, |t| self.tok(t));
+                self.error(E::InvalidCanonical, at);
+            } else if call.is_some() {
+                self.error(E::InvalidCanonical, tok);
+            }
+            return;
+        }
+        if call.is_some() {
+            self.error(E::InvalidCanonical, tok);
+            return;
+        }
+        let mut ps = Vec::new();
+        if let Some(p) = self.child_of(node, Params) {
+            self.p.tree.children(p, &mut ps);
+        }
+        for i in 0..n.min(ps.len()) {
+            if self.params[params.0 + i] != self.fields[fields[i] as usize].ty {
+                self.error(E::InvalidCanonical, self.tok(ps[i]));
+            }
+        }
+        if (flags & VARIABLE != 0) != self.record_varargs(class) {
+            if let Some(p) = ps.last() {
+                self.error(E::InvalidCanonical, self.tok(*p));
+            }
+        }
+        let mut names = n == ps.len();
+        for i in 0..n.min(ps.len()) {
+            if self.word(self.tok(ps[i])) != self.fields[fields[i] as usize].name {
+                names = false;
+            }
+        }
+        if !names {
+            self.error(E::InvalidCanonical, tok);
+        }
+        if !throws.is_empty() {
+            self.error(E::InvalidCanonical, tok);
+        }
     }
     /// The body of a constructor. Its `this(...)` or `super(...)` can only be one of the statements.
     fn constructor(&mut self, m: u32, body: usize) {
@@ -1740,6 +1864,9 @@ impl<'p, 'a> Checker<'p, 'a> {
                 if self.env.lambda != 0 && !inside {
                     self.lambda_result(if k == Return { n - 1 } else { n });
                     return Vec::new();
+                }
+                if self.env.compact != 0 && self.env.lambda == 0 {
+                    _ = self.error(E::InvalidCanonical, self.env.compact);
                 }
                 if self.env.early {
                     self.error(E::EarlyReturn, self.tok(n));

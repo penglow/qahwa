@@ -51,6 +51,15 @@ errors! {
     MixedCases "switch.mixing.case.types";
     RepeatedModifier "repeated.modifier";
     ComponentModifier "record.cant.declare.field.modifiers";
+    RecordField "record.cannot.declare.instance.fields";
+    RecordInit "instance.initializer.not.allowed.in.records";
+    RecordComponentName "illegal.record.component.name";
+    RecordOldArray "record.component.and.old.array.syntax";
+    RecordPatternAnno "record.patterns.annotations.not.allowed";
+    InvalidSuperRecord "invalid.supertype.record";
+    InvalidCanonical "invalid.canonical.constructor.in.record";
+    NonCanonical "non.canonical.constructor.invoke.another.constructor";
+    InvalidAccessor "invalid.accessor.method.in.record";
     MethodName "invalid.meth.decl.ret.type.req";
     ArrayDimension "array.dimension.missing";
     VariableNotAllowed "variable.not.allowed";

@@ -1171,7 +1171,14 @@ impl Checker<'_, '_> {
         // counts by its simple name or as `this.x`, where its own class sets up its fields.
         let own = named || self.kind(n - 1) == This && self.p.tree.size(n - 1) == 1;
         let place = (self.env.init || self.env.ctor) && v.class == self.env.class && (v.flags & STAT != 0) == self.env.stat;
-        let blank = v.flags & HAS_INIT == 0 && if s & FIELD == 0 { v.code == self.env.code } else { own && place };
+        let compact = self.env.compact != 0
+            && self.kind(n) == FieldGet
+            && self.kind(n - 1) == This
+            && self.p.toks.kind(self.tok(n - 1)) == THIS
+            && s & FIELD != 0
+            && v.class == self.env.class
+            && v.flags & STAT == 0;
+        let blank = v.flags & HAS_INIT == 0 && if s & FIELD == 0 { v.code == self.env.code } else { own && place && !compact };
         if v.flags & FIN != 0 && !blank {
             let resource = s & FIELD == 0 && v.flags & RESOURCE != 0;
             self.error_at(if resource { E::ResourceAssigned } else { E::AssignFinal }, n);
