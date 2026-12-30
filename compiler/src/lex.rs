@@ -481,11 +481,6 @@ fn character(src: &[u8], start: usize, n: usize, u: u8) -> Result<usize, Stop> {
     if at(src, q) == b'\'' { Ok(q + 1) } else { Err(Bad(Error::UnclosedChar, start)) }
 }
 
-/// `javac` counts the place of a wrong digit without underscores and without `0b`.
-fn digits_before(src: &[u8], from: usize, to: usize) -> usize {
-    src[from..to].iter().filter(|b| **b != b'_').count()
-}
-
 /// Where the token that starts at `p` ends.
 pub fn token_end(src: &[u8], p: usize, kind: u8) -> usize {
     match kind {
@@ -561,8 +556,15 @@ fn number(src: &[u8], start: usize) -> Result<(usize, u8), Stop> {
     p = digits(p, hex)?;
     let whole = p > from;
     if bin {
-        if let Some(i) = src[from..p].iter().position(|b| *b > b'1' && *b != b'_') {
-            return Err(Bad(Error::BinaryDigit, start + digits_before(src, from, from + i)));
+        // `javac` counts the place of a wrong digit without underscores and without `0b`.
+        let mut before = 0;
+        for i in from..p {
+            if src[i] > b'1' && src[i] != b'_' {
+                return Err(Bad(Error::BinaryDigit, start + before));
+            }
+            if src[i] != b'_' {
+                before += 1
+            }
         }
         if !whole {
             return Err(Bad(Error::BinaryNumber, start));
@@ -600,12 +602,16 @@ fn number(src: &[u8], start: usize) -> Result<(usize, u8), Stop> {
         _ if float => return Ok((p, DOUBLELIT)),
         _ => {}
     }
-    if zero
-        && !hex
-        && !bin
-        && let Some(i) = src[from..p].iter().position(|b| *b > b'7' && *b != b'_')
-    {
-        return Err(Bad(Error::OctalDigit, start + digits_before(src, from, from + i)));
+    if zero && !hex && !bin {
+        let mut before = 0;
+        for i in from..p {
+            if src[i] > b'7' && src[i] != b'_' {
+                return Err(Bad(Error::OctalDigit, start + before));
+            }
+            if src[i] != b'_' {
+                before += 1
+            }
+        }
     }
     Ok(if at(src, p) | 32 == b'l' { (p + 1, LONGLIT) } else { (p, INTLIT) })
 }
