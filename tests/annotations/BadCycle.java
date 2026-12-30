@@ -1,0 +1,3 @@
+@interface BadCycle {
+    BadCycle value();
+}

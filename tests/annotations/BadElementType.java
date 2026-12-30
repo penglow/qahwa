@@ -1,0 +1,3 @@
+@interface BadElementType {
+    Object value();
+}
