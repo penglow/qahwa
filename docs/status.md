@@ -1,6 +1,6 @@
 # Status
 
-**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestones 2 and 3 are built and reviewed too. The hour of random programs that was left in both is done once, at the end of the project ([decision 20](decisions.md)). Milestone 4, exceptions, lambdas and hash maps, is built and reviewed ([its plan](milestone-4.md)). Milestone 5, streams, formatting, input and the rest of the everyday library, is built and reviewed too ([its plan](milestone-5.md)). **Next: milestone 6**, enums, records, sealed classes and patterns. This page is updated after every step.
+**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestones 2 and 3 are built and reviewed too. The hour of random programs that was left in both is done once, at the end of the project ([decision 20](decisions.md)). Milestone 4, exceptions, lambdas and hash maps, is built and reviewed ([its plan](milestone-4.md)). Milestone 5, streams, formatting, input and the rest of the everyday library, is built and reviewed too ([its plan](milestone-5.md)). **Now: milestone 6**, enums, records, sealed types, patterns and the rest of the language ([its plan](milestone-6.md)); no step is done yet. This page is updated after every step.
 
 ## Milestone 1
 

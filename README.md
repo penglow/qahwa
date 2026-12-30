@@ -9,7 +9,7 @@ It can compile programs with classes, interfaces, generics, inner classes, array
 - `docs/reviews/`: what reviewers found wrong with the design, kept as future tests
 - `docs/embedding.md`: how another project uses the compiler, with `examples/`
 - `docs/decisions.md`: what was decided, and why
-- `docs/milestone-1.md`, `docs/milestone-2.md`, `docs/milestone-3.md`, `docs/milestone-4.md`, `docs/milestone-5.md`: the plans of the milestones
+- `docs/milestone-1.md`, `docs/milestone-2.md`, `docs/milestone-3.md`, `docs/milestone-4.md`, `docs/milestone-5.md`, `docs/milestone-6.md`: the plans of the milestones
 - `compiler/`: the compiler; `lib/`: the Java library that goes into each program; `host/`: runs both in JavaScript
 - `tests/`, `tools/`: tests, and the tools that check the compiler
 - `experiments/`: small programs behind the measurements, each with a command to repeat it
