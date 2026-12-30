@@ -504,6 +504,8 @@ pub struct Checker<'p, 'a> {
     pub patterns: bool,
     /// Was a declaration error of a record found, which hides all checking of bodies?
     pub record_decl: bool,
+    /// The record pattern of each pattern variable, by variable.
+    pub pat_owners: Vec<(u32, u32)>,
 }
 
 pub fn is_binary(k: u8) -> bool {
@@ -592,6 +594,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             doubles: Vec::new(),
             patterns: false,
             record_decl: false,
+            pat_owners: Vec::new(),
         };
         // The library goes first, so that its classes have the first numbers.
         if library == files {
@@ -1617,7 +1620,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         self.env.scope.push(id);
     }
     /// Declares the variable of the pattern `n`. Where it can be used is up to the code around it.
-    pub fn bind(&mut self, n: usize, ty: Ty, flags: u16) {
+    pub fn bind(&mut self, n: usize, ty: Ty, flags: u16, owner: u32) {
         let tok = self.tok(n);
         if self.p.toks.kind(tok) != IDENT {
             return;
@@ -1630,7 +1633,20 @@ impl<'p, 'a> Checker<'p, 'a> {
             } else {
                 self.twice(tok)
             }
+        } else if let Some(&v) = self.binds[1].iter().rev().find(|v| self.locals[**v as usize].name == self.locals[id as usize].name) {
+            let prev = self.pat_owners.iter().rev().find(|x| x.0 == v).map_or(NONE, |x| x.1);
+            let inside = owner == prev
+                || owner != NONE
+                    && prev != NONE
+                    && (prev as usize) >= (owner as usize) + 1 - self.p.tree.size(owner as usize)
+                    && (prev as usize) <= owner as usize;
+            if inside {
+                self.error(E::BindingExists, tok);
+            } else {
+                self.error(E::AlreadyDefined, tok);
+            }
         }
+        self.pat_owners.push((id, owner));
         self.binds[1].push(id);
         self.patterns = true
     }
@@ -2322,7 +2338,7 @@ impl<'p, 'a> Checker<'p, 'a> {
                         if j == a + 1 {
                             self.binds = Default::default()
                         }
-                        self.pattern(l, object, false, None);
+                        self.pattern(l, object, false, None, NONE);
                         labels.push((l, false))
                     }
                     _ if other => {

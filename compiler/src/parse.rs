@@ -1770,6 +1770,10 @@ impl P<'_> {
         if self.k == UNDERSCORE {
             self.leaf(AnyPat);
             self.bump();
+        } else if nested && self.k == FINAL && self.peek(1) == UNDERSCORE {
+            self.bump();
+            self.leaf(AnyPat);
+            self.bump();
         } else {
             let m = self.b.len();
             self.only_final();
@@ -1790,6 +1794,9 @@ impl P<'_> {
                 self.pattern(true);
                 if !self.eat(COMMA) {
                     break;
+                }
+                if self.k == RPAREN {
+                    self.fail(E::StartOfType)
                 }
             }
             self.want(RPAREN);

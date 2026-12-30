@@ -51,10 +51,21 @@ impl Checker<'_, '_> {
         let m = self.own_method(class, name, (0, 0));
         (m != NONE && self.kind(self.methods[m as usize].node) != RecGet).then_some(m)
     }
+    /// The first token of a type.
+    fn type_start(&self, r: usize) -> usize {
+        let mut all = Vec::new();
+        self.p.tree.children(r, &mut all);
+        for c in all {
+            if !matches!(self.kind(c), Anno | Mods) {
+                return self.type_start(c);
+            }
+        }
+        self.tok(r)
+    }
     /// Checks the pattern `n` for a value of type `t`. Its variables are added to those that are there if a condition
     /// is true. `inside` a record a pattern can say `var` or nothing. `at` is where an error about the types is, if not
-    /// at the pattern.
-    pub fn pattern(&mut self, n: usize, t: Ty, inside: bool, at: Option<usize>) {
+    /// at the pattern. `owner` is the record pattern around it, if any.
+    pub fn pattern(&mut self, n: usize, t: Ty, inside: bool, at: Option<usize>, owner: u32) {
         if self.kind(n) == AnyPat {
             self.ty[n] = t;
             self.marks[n] |= TOTAL;
@@ -63,6 +74,30 @@ impl Checker<'_, '_> {
         let (r, parts) = self.pattern_parts(n);
         let first = n + 1 - self.p.tree.size(n);
         let fin = self.kind(first) == Mods && self.modifiers(self.tok(first)) >> FINAL & 1 != 0;
+        if self.kind(n) == RecPat {
+            let mut kids = Vec::new();
+            self.p.tree.children(n, &mut kids);
+            let mut found = false;
+            for k in kids {
+                match self.kind(k) {
+                    Mods => {}
+                    Anno if !found => _ = self.error(E::RecordPatternAnno, self.tok(k)),
+                    _ if !found => {
+                        found = true;
+                        let start = k + 1 - self.p.tree.size(k);
+                        for i in start..=k {
+                            if self.kind(i) == Anno {
+                                _ = self.error(E::RecordPatternAnno, self.tok(i));
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            if fin {
+                _ = self.error(E::ModifierHere, self.tok(first));
+            }
+        }
         let infer = inside && self.kind(r) == TyName && self.word(self.tok(r)) == W_VAR;
         let mut to = if infer {
             self.upward(t)
@@ -75,32 +110,43 @@ impl Checker<'_, '_> {
         if self.kind(n) == RecPat && to != ERR {
             to = self.record_type(to, t);
         }
-        if !(inside && t < T_NULL && t == to) {
-            // As it is written: arguments that are left out need no test, and neither does `?`.
-            self.fits_test(t, written, r, at)
-        }
         self.ty[n] = to;
         if self.kind(n) == TypePat {
+            self.bind(n, to, if fin { FIN } else { 0 }, owner);
+            if !(inside && t < T_NULL && t == to) {
+                self.fits_test(t, to, r, at);
+            }
             if t == to || t > T_NULL && to > T_NULL && self.all_are(t, to) {
                 self.marks[n] |= TOTAL
             }
-            return self.bind(n, to, if fin { FIN } else { 0 });
+            return;
         }
         let class = self.base(to);
-        if to != ERR && !self.is_record(class) {
-            self.error(E::NoRecord, self.type_place(r));
-            to = ERR
-        }
-        let fields = if to == ERR { Vec::new() } else { self.components(class) };
-        if to != ERR && fields.len() != parts.len() {
-            self.error(E::PatternCount, self.type_place(r));
+        let mut fields = Vec::new();
+        let mut count = false;
+        let mut solved = to;
+        if solved != ERR {
+            if !self.is_record(class) {
+                _ = self.error(E::NoRecord, self.type_start(r));
+                solved = ERR;
+            } else {
+                fields = self.components(class);
+                count = fields.len() != parts.len();
+            }
         }
         for (i, p) in parts.into_iter().enumerate() {
             let t = match fields.get(i) {
-                Some(f) => self.seen(self.fields[*f as usize].ty, class, to),
+                Some(f) => self.seen(self.fields[*f as usize].ty, class, solved),
                 None => ERR,
             };
-            self.pattern(p, t, true, None)
+            self.pattern(p, t, true, None, n as u32);
+        }
+        if count {
+            _ = self.error(E::PatternCount, self.type_start(r));
+        }
+        if solved != ERR && !(inside && t < T_NULL && t == to) {
+            // As it is written: arguments that are left out need no test, and neither does `?`.
+            self.fits_test(t, written, r, at);
         }
     }
     /// Reports a test whether a `t` is a `to`, the type at `r`, that makes no sense.
@@ -108,12 +154,17 @@ impl Checker<'_, '_> {
         if t == ERR || to == ERR {
             return;
         }
-        if t >= T_NULL && to < T_NULL {
-            self.error(E::Preview, self.type_place(r));
-            return;
-        }
-        let e = if t < T_NULL {
-            if t == T_VOID { E::StartOfType } else { E::Preview }
+        let e = if t == T_VOID {
+            E::StartOfType
+        } else if t < T_NULL || to < T_NULL {
+            let ok = if t < T_NULL && to < T_NULL {
+                t == to || numeric(t) && numeric(to)
+            } else if t < T_NULL {
+                self.subtype(boxed(t), to)
+            } else {
+                (T_BYTE..=T_BOOL).any(|p| widens(p, to) && self.subtype(boxed(p), t))
+            };
+            if ok { E::Preview } else { E::Incompatible }
         } else if !self.castable(t, to) {
             E::Incompatible
         } else if !self.reifiable(to) && !self.safe(t, to) {
@@ -122,9 +173,10 @@ impl Checker<'_, '_> {
             return;
         };
         match at {
+            _ if t >= T_NULL && to < T_NULL => _ = self.error(e, self.type_start(r)),
             Some(q) if t < T_NULL => _ = self.error_at(e, q),
             Some(q) => self.error_before(e, q),
-            None => _ = self.error(e, self.type_place(r)),
+            None => _ = self.error(e, self.type_start(r)),
         }
     }
     /// Is every object of type `t` one of type `to`, as far as that can be seen at run time?

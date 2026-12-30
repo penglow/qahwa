@@ -466,7 +466,7 @@ impl Checker<'_, '_> {
                 let t = self.known(q);
                 self.binds = Default::default();
                 if self.is_pattern(n - 1) {
-                    self.pattern(n - 1, t, false, Some(q))
+                    self.pattern(n - 1, t, false, Some(q), NONE)
                 } else {
                     let to = self.type_of(n - 1);
                     self.validate(n - 1);
