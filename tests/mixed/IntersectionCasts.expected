@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 350 bytes
+xaxb
+xb
+first class IntersectionCasts$Y cannot be cast to class IntersectionCasts$B (IntersectionCasts$Y and IntersectionCasts$B are in unnamed module of loader 'app')
+second class IntersectionCasts$W cannot be cast to class IntersectionCasts$A (IntersectionCasts$W and IntersectionCasts$A are in unnamed module of loader 'app')
+null
+false
+true
+true
+stderr: 0 bytes

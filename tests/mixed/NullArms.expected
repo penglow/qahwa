@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 88 bytes
+null
+xa
+null
+null
+null
+1
+null
+npe2 Cannot invoke "NullArms$A.a()" because "bad" is null
+stderr: 0 bytes

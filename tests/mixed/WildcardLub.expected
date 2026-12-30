@@ -1,0 +1,10 @@
+javac: ok
+exit: 1
+stdout: 17 bytes
+1 String
+0
+0
+Cat
+stderr: 119 bytes
+Exception in thread "main" java.lang.ArrayStoreException: WildcardLub$Animal
+	at WildcardLub.main(WildcardLub.java:19)

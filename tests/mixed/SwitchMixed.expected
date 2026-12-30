@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 44 bytes
+xaxb X
+xa
+Axa
+Axa
+yayb Y
+ya
+Aya
+Aya
+xa
+true
+stderr: 0 bytes

@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 75 bytes
+[1, a] Integer
+circleboxy
+circle boxy
+circle,square
+1,a
+1 v
+2 round
+Circle
+stderr: 0 bytes

@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 62 bytes
+caught A
+outer A
+caught B
+outer B
+caught SubA
+outer A
+none
+ok
+stderr: 0 bytes

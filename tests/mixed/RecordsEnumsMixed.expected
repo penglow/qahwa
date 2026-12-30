@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 50 bytes
+r1 R
+small10
+r
+r true
+R[label=a, size=1]
+C2
+SMALL
+stderr: 0 bytes

@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 63 bytes
+duck walks swims@3 2 base2
+duck/3 duck 3
+named duck walks
+Duck
+stderr: 0 bytes

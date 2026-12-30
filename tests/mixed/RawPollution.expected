@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 747 bytes
+xaxb
+raw class RawPollution$W cannot be cast to class RawPollution$B (RawPollution$W and RawPollution$B are in unnamed module of loader 'app')
+take class RawPollution$W cannot be cast to class RawPollution$B (RawPollution$W and RawPollution$B are in unnamed module of loader 'app')
+get class RawPollution$W cannot be cast to class RawPollution$B (RawPollution$W and RawPollution$B are in unnamed module of loader 'app')
+list class RawPollution$W cannot be cast to class java.lang.String (RawPollution$W is in unnamed module of loader 'app'; java.lang.String is in module java.base of loader 'bootstrap')
+xa
+list2 class RawPollution$W cannot be cast to class RawPollution$X (RawPollution$W and RawPollution$X are in unnamed module of loader 'app')
+stderr: 0 bytes

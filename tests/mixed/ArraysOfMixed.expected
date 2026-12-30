@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 202 bytes
+[LArraysOfMixed$A; 2
+xayb
+2
+[LArraysOfMixed$Base; pa
+wa
+cc class ArraysOfMixed$W cannot be cast to class ArraysOfMixed$B (ArraysOfMixed$W and ArraysOfMixed$B are in unnamed module of loader 'app')
+2 wa
+stderr: 0 bytes
