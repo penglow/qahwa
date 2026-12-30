@@ -1,0 +1,20 @@
+javac: ok
+exit: 0
+stdout: 359 bytes
+[]a] [, , b[c^d-, , b]
+[^]a] [a], , , , , , aa]
+[]] [a, b[c^d-aab]
+[^]] [, ]]
+[]-a] [, , b[c, d-, , b]
+[]\[] [a, b, c^d-aab]
+[] refused
+[^] refused
+(?<=a+) [a, ]b[c^d-a, a, b]
+(?<!a*)b [a]b[c^d-aab]
+(?<=a{1,}) [a, ]b[c^d-a, a, b]
+(?<=(a|b+)c) [a]b[c^d-aab]
+(?<=a{1,2}) [a, ]b[c^d-a, a, b]
+(?<=a?)b [a], [c^d-aa]
+(?<=a)b+ [a]b[c^d-aa]
+(?=a+) [a]b[c^d-, a, ab]
+stderr: 0 bytes

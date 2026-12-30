@@ -241,7 +241,7 @@ class Pattern {
         int first = at;
         while (at == first || peek() != ']') {
             int low = point();
-            if (low == '[' || low == '&' && peek() == '&' || low == ']') refuse();
+            if (low == '[' || low == '&' && peek() == '&') refuse();
             if (low == '\\') {
                 low = point();
                 if (kind(low)) {
