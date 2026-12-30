@@ -2,7 +2,7 @@
 use crate::check::*;
 use crate::errors::Error as E;
 use crate::fold::*;
-use crate::generic::{ANY, find_u32};
+use crate::generic::{ANY, find_u32, has_u32};
 use crate::tok::*;
 use crate::tree::*;
 use alloc::vec::Vec;
@@ -241,7 +241,7 @@ impl Checker<'_, '_> {
                     }
                 }
                 Kind::Var(v) => ends.push(self.g.vars[v as usize].upper),
-                Kind::Of(c, _) if self.above[class as usize].contains(&c) => {
+                Kind::Of(c, _) if has_u32(&self.above[class as usize], c) => {
                     let t = self.capture(t);
                     let from = self.super_type(own, c);
                     let from = self.args(from).to_vec();
@@ -623,7 +623,7 @@ impl Checker<'_, '_> {
         // `javac` only looks into a sealed type if a pattern is about something below it.
         let inside = |c: &Self, p: usize| {
             let about = if p == NOWHERE { NONE } else { c.about(p) };
-            about != NONE && c.above[about as usize].contains(&class)
+            about != NONE && has_u32(&c.above[about as usize], class)
         };
         if self.classes[class as usize].sort & IS_SEALED != 0 && self.has(class, ABS) {
             let mut any_inside = false;
@@ -646,7 +646,7 @@ impl Checker<'_, '_> {
                         let r = &rows[ri];
                         let p = last(r);
                         let about = if p == NOWHERE { NONE } else { self.about(p) };
-                        let near = |c: &Self, k: u32| c.above[s as usize].contains(&k) || c.above[k as usize].contains(&s) || !c.has(s, FIN);
+                        let near = |c: &Self, k: u32| has_u32(&c.above[s as usize], k) || has_u32(&c.above[k as usize], s) || !c.has(s, FIN);
                         if fits(self, p, below) || about != NONE && near(self, about) {
                             left.push(r.clone())
                         }

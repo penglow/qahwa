@@ -3,7 +3,7 @@
 use crate::check::*;
 use crate::emit::*;
 use crate::fold::*;
-use crate::generic::{T_CLONEABLE, has_u32};
+use crate::generic::{T_CLONEABLE, has_pair, has_u32};
 use crate::link::{Func, HOST, Need, Target, all_initializers, initializers, instance_fields, may_not_fit, may_throw, text_method};
 use crate::literal::Value;
 use crate::tok::{BOOLEAN, BYTE, CHAR, DOUBLE, EQ, FLOAT, INT, LONG, MINUS, NE, PERCENT, PLUS, PLUSPLUS, SHORT, SLASH, VOID};
@@ -175,7 +175,7 @@ impl Checker<'_, '_> {
     fn call_type(&self, n: usize, class: u32) -> Ty {
         let owner = self.methods[self.sym[n] as usize].class;
         let on = match self.qualifier_of(n) {
-            None if self.above[self.level(n).unwrap_or(class) as usize].contains(&owner) => self.level(n).unwrap_or(class),
+            None if has_u32(&self.above[self.level(n).unwrap_or(class) as usize], owner) => self.level(n).unwrap_or(class),
             Some(q) if self.is_value(q) => return self.ty[q],
             Some(q) => self.site_at(q).unwrap_or(owner),
             None => owner,
@@ -257,7 +257,7 @@ impl Checker<'_, '_> {
     }
     /// The class through which the code of `class` names the static field `n` of the class `of`.
     fn named_class(&self, n: usize, of: u32, mut class: u32) -> u32 {
-        let below = |c: u32| self.above[c as usize].contains(&of);
+        let below = |c: u32| has_u32(&self.above[c as usize], of);
         if self.kind(n) == FieldGet {
             return self.class_type(self.ty[n - 1]).or_else(|| self.site_at(n - 1)).unwrap_or(of);
         }
@@ -320,7 +320,7 @@ impl Checker<'_, '_> {
                     return None;
                 }
                 if s & FIELD == 0 {
-                    if self.locals[s as usize].class == class || self.inside.contains(&s) {
+                    if self.locals[s as usize].class == class || has_u32(&self.inside, s) {
                         return Some(name(s).to_vec());
                     }
                     if self.making != NONE {
@@ -1247,7 +1247,7 @@ impl Emitter<'_, '_, '_> {
     }
     /// Is this a variable of a method around the class?
     pub fn is_captured(&self, v: u32) -> bool {
-        self.c.locals[v as usize].class != self.class && !self.c.inside.contains(&v)
+        self.c.locals[v as usize].class != self.class && !has_u32(&self.c.inside, v)
     }
     /// The value of a local variable, which can be in a hidden field.
     pub fn variable(&mut self, v: u32) {
@@ -1415,7 +1415,7 @@ impl Emitter<'_, '_, '_> {
         let w = if small.is_some() { self.own_type(to) } else { self.this_type(to) };
         let lowest = |class: u32| self.l.lowest[self.c.classes[class as usize].ty as usize];
         let (on, class) = (lowest(on), lowest(self.c.methods[to as usize].class));
-        if (small.is_some() || !self.l.indirect[to as usize]) && on != NONE && (class == NONE || !self.c.above[on as usize].contains(&class)) {
+        if (small.is_some() || !self.l.indirect[to as usize]) && on != NONE && (class == NONE || !has_u32(&self.c.above[on as usize], class)) {
             self.gc(REF_CAST, &[w & !(REF | SOLID)]);
         }
         if let Some(value) = small {
@@ -2061,7 +2061,7 @@ impl Emitter<'_, '_, '_> {
             data
         });
         let names = (self.c.sym[a], self.c.sym[n - 1]);
-        if self.c.kind(a) == Name && self.c.kind(n - 1) == Name && self.fits.contains(&names) {
+        if self.c.kind(a) == Name && self.c.kind(n - 1) == Name && has_pair(&self.fits, names.0, names.1) {
             self.op(DROP);
             return data;
         }

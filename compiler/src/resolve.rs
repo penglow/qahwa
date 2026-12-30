@@ -149,7 +149,7 @@ impl Checker<'_, '_> {
         }
         let mut c = here;
         while flags & PROT != 0 && c != NONE {
-            if self.above[c as usize].contains(&class) && (flags & STAT != 0 || site == NONE || self.above[site as usize].contains(&c)) {
+            if has_u32(&self.above[c as usize], class) && (flags & STAT != 0 || site == NONE || has_u32(&self.above[site as usize], c)) {
                 return true;
             }
             c = self.classes[c as usize].outer
@@ -724,7 +724,7 @@ impl Checker<'_, '_> {
             Place::Class(c) => self.classes[c as usize].ty,
             Place::Super(c) => {
                 let mut l = self.here();
-                while l.class != NONE && !self.above[l.class as usize].contains(&c) {
+                while l.class != NONE && !has_u32(&self.above[l.class as usize], c) {
                     l = self.outward(l)
                 }
                 let here = self.this_type(if l.class == NONE { self.env.class } else { l.class });
@@ -1588,7 +1588,7 @@ impl Checker<'_, '_> {
     /// Is the class of one method below that of the other?
     fn over(&self, a: u32, b: u32) -> bool {
         let (a, b) = (self.methods[a as usize].class, self.methods[b as usize].class);
-        a != b && self.above[a as usize].contains(&b)
+        a != b && has_u32(&self.above[a as usize], b)
     }
     /// The value `n` of an argument and its type while `javac` looks for the method, if it is another one then: in
     /// `f(new C<>() { ... }.m())` it knows only `C.m` and not the one in the braces.
@@ -1867,7 +1867,7 @@ impl Checker<'_, '_> {
             let x = &self.methods[m as usize];
             let inherited = x.class == site
                 || !(x.class == OBJECT && x.flags & PUB == 0 && self.has(site, FACE))
-                    && self.above[site as usize].contains(&x.class)
+                    && has_u32(&self.above[site as usize], x.class)
                     && x.flags & PRIV == 0
                     && !(x.flags & STAT != 0 && self.has(x.class, FACE))
                     && self.passes(x.flags, x.class, site)

@@ -6,7 +6,7 @@
 use crate::check::*;
 use crate::closures::Closure;
 use crate::fold::*;
-use crate::generic::{T_CLONEABLE, T_SERIALIZABLE, has_u32};
+use crate::generic::{T_CLONEABLE, T_SERIALIZABLE, has_pair, has_u32};
 use crate::literal::Value;
 use crate::names::Names;
 use crate::patterns::NEEDS_ALL;
@@ -874,7 +874,7 @@ impl Linker<'_, '_, '_> {
     }
     /// There are objects of this type.
     pub fn created(&mut self, t: Ty) {
-        if self.created.contains(&t) {
+        if has_u32(&self.created, t) {
             return;
         }
         self.created.push(t);
@@ -890,7 +890,7 @@ impl Linker<'_, '_, '_> {
     fn meet(&mut self, t: Ty, i: usize) {
         let (m, class) = self.calls[i];
         let c = self.c.class_type(t).unwrap_or(OBJECT);
-        if self.c.above[c as usize].contains(&class) {
+        if has_u32(&self.c.above[c as usize], class) {
             let m = self.landing(c, m);
             if m != NONE {
                 self.met.push((i as u32, t, m));
@@ -919,9 +919,9 @@ impl Linker<'_, '_, '_> {
             return to;
         }
         // It is in the class of the method, or in the first one below that also has `m` above it.
-        if !self.c.above[on as usize].contains(&wanted) {
+        if !has_u32(&self.c.above[on as usize], wanted) {
             let mut k = class;
-            while k != NONE && self.c.above[k as usize].contains(&wanted) {
+            while k != NONE && has_u32(&self.c.above[k as usize], wanted) {
                 on = k;
                 k = self.c.classes[k as usize].sup
             }
@@ -951,7 +951,7 @@ impl Linker<'_, '_, '_> {
         // That of a lambda is in the interface, if the method there replaces `m`.
         let face = self.l.of_closure(on).map_or(on, |k| {
             let c = self.c.methods[self.l.closures[k].of as usize].class;
-            if c != wanted && self.c.above[c as usize].contains(&wanted) { c } else { NONE }
+            if c != wanted && has_u32(&self.c.above[c as usize], wanted) { c } else { NONE }
         });
         self.c.methods.push(bridge);
         self.l.method.push(NONE);
@@ -1089,7 +1089,7 @@ impl Linker<'_, '_, '_> {
         }
     }
     fn test(&mut self, t: Ty) {
-        if !self.tests.contains(&t) {
+        if !has_u32(&self.tests, t) {
             self.tests.push(t)
         }
     }
@@ -1107,7 +1107,7 @@ impl Linker<'_, '_, '_> {
         }
     }
     fn store(&mut self, array: Ty, value: Ty) {
-        if self.c.element(array) > T_NULL && !self.stores.contains(&(array, value)) {
+        if self.c.element(array) > T_NULL && !has_pair(&self.stores, array, value) {
             self.stores.push((array, value))
         }
     }
@@ -1222,7 +1222,7 @@ impl Linker<'_, '_, '_> {
                     }
                 }
                 ClassLit if s != NONE && s != ERR => {
-                    if !self.l.literals.contains(&s) {
+                    if !has_u32(&self.l.literals, s) {
                         self.l.literals.push(s)
                     }
                     self.need(Need::ClassOf);

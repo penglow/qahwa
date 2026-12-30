@@ -2,6 +2,7 @@
 use crate::check::*;
 use crate::errors::Error as E;
 use crate::fold::*;
+use crate::generic::has_u32;
 use crate::literal::{Value, modified_len, utf16_len};
 use crate::resolve::{Fits, Given, Place, Seen};
 use crate::tok::*;
@@ -321,7 +322,7 @@ impl Checker<'_, '_> {
     fn gives_own(&self, m: u32) -> bool {
         self.methods.get(m as usize).is_some_and(|m| {
             let ret = m.full.map_or(m.ret, |f| f.1);
-            matches!(self.types[ret as usize], Kind::Var(v) if m.vars.contains(&v))
+            matches!(self.types[ret as usize], Kind::Var(v) if has_u32(&m.vars, v))
         })
     }
     /// The condition, and the two values.

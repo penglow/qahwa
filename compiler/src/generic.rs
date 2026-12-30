@@ -44,6 +44,15 @@ pub(crate) fn has_u32(xs: &[u32], x: u32) -> bool {
     }
     false
 }
+/// Whether `xs` has the pair `(a, b)`.
+pub(crate) fn has_pair(xs: &[(u32, u32)], a: u32, b: u32) -> bool {
+    for i in 0..xs.len() {
+        if xs[i].0 == a && xs[i].1 == b {
+            return true;
+        }
+    }
+    false
+}
 
 /// How many questions can be nested, how many a single one can lead to, and all together.
 const NESTED: usize = 100;
@@ -220,7 +229,7 @@ impl Checker<'_, '_> {
         if args.is_empty() {
             return self.classes[class as usize].ty;
         }
-        if args.contains(&ERR) {
+        if has_u32(&args, ERR) {
             return ERR;
         }
         let mut args = args.to_vec();
@@ -267,7 +276,7 @@ impl Checker<'_, '_> {
                 core::slice::from_ref(p)
             };
             for &q in inner {
-                if !all.contains(&q) && (q != T_OBJECT || parts.len() == 1) {
+                if !has_u32(&all, q) && (q != T_OBJECT || parts.len() == 1) {
                     all.push(q)
                 }
             }
@@ -725,9 +734,9 @@ impl Checker<'_, '_> {
         let (Kind::Of(..), Kind::Of(c, _)) = (self.types[t as usize], self.types[to as usize]) else {
             return false;
         };
-        let below = self.above[self.base(t) as usize].contains(&c);
+        let below = has_u32(&self.above[self.base(t) as usize], c);
         let c = if below { c } else { self.base(t) };
-        if from == t || !self.above[self.base(to) as usize].contains(&c) {
+        if from == t || !has_u32(&self.above[self.base(to) as usize], c) {
             return false;
         }
         let plain = self.uncaptured(t, false);
@@ -754,7 +763,7 @@ impl Checker<'_, '_> {
             Kind::Wild(mode, of) => (mode, of),
             _ => (EXTENDS, a),
         };
-        if matches!(self.types[of as usize], Kind::Var(v) if self.g.leaving.contains(&v)) {
+        if matches!(self.types[of as usize], Kind::Var(v) if has_u32(&self.g.leaving, v)) {
             return any;
         }
         if mode == SUPER {
@@ -784,7 +793,7 @@ impl Checker<'_, '_> {
             return t;
         }
         match self.types[t as usize] {
-            Kind::Var(v) if self.g.vars[v as usize].lower != T_NULL && !self.g.leaving.contains(&v) => {
+            Kind::Var(v) if self.g.vars[v as usize].lower != T_NULL && !has_u32(&self.g.leaving, v) => {
                 self.g.leaving.push(v);
                 let of = self.downward(self.g.vars[v as usize].lower);
                 self.g.leaving.pop();
@@ -808,7 +817,7 @@ impl Checker<'_, '_> {
         match (self.types[a as usize], self.types[b as usize]) {
             (_, Kind::Class(OBJECT)) => true,
             (Kind::Array(_), _) if b == T_SERIALIZABLE || b == T_CLONEABLE => true,
-            (Kind::Class(a), Kind::Class(b)) => self.above[a as usize].contains(&b),
+            (Kind::Class(a), Kind::Class(b)) => has_u32(&self.above[a as usize], b),
             (Kind::Array(a), Kind::Array(b)) => self.is_a(a, b),
             _ => false,
         }
@@ -843,10 +852,10 @@ impl Checker<'_, '_> {
         match (self.types[a as usize], self.types[b as usize]) {
             (_, Kind::Class(OBJECT)) => true,
             (Kind::Array(_), _) if b == T_SERIALIZABLE || b == T_CLONEABLE => true,
-            (Kind::Class(a), Kind::Class(b)) => self.above[a as usize].contains(&b),
+            (Kind::Class(a), Kind::Class(b)) => has_u32(&self.above[a as usize], b),
             (Kind::Array(a), Kind::Array(b)) => self.subtype(a, b),
             // A question that needs its own answer has none.
-            _ if self.g.open.contains(&(a, b)) => false,
+            _ if has_pair(&self.g.open, a, b) => false,
             _ => {
                 if !self.step() {
                     return true;
@@ -1274,7 +1283,7 @@ impl Checker<'_, '_> {
     /// Two types of one class, as one with wildcards.
     fn joined(&mut self, a: Ty, b: Ty) -> Ty {
         // The same pair again would never end. `javac` writes `?` there.
-        let again = self.g.joining.contains(&(a, b)) || self.g.joining.len() >= 32;
+        let again = has_pair(&self.g.joining, a, b) || self.g.joining.len() >= 32;
         self.g.joining.push((a, b));
         let (x, y) = (self.args(a).to_vec(), self.args(b).to_vec());
         let params = self.classes[self.base(a) as usize].params.clone();
@@ -1318,7 +1327,7 @@ impl Checker<'_, '_> {
         if a <= T_NULL || b <= T_NULL || a == T_MIXED || b == T_MIXED {
             return false;
         }
-        if self.g.open.contains(&(b, a)) || !self.step() {
+        if has_pair(&self.g.open, b, a) || !self.step() {
             return true;
         }
         self.g.open.push((b, a));
@@ -1355,8 +1364,8 @@ impl Checker<'_, '_> {
             (_, Kind::Array(_)) => self.subtype(b, a),
             _ => {
                 let (x, y) = (self.base(a), self.base(b));
-                let related = self.above[x as usize].contains(&y) || self.above[y as usize].contains(&x);
-                if self.above[x as usize].contains(&y) {
+                let related = has_u32(&self.above[x as usize], y) || has_u32(&self.above[y as usize], x);
+                if has_u32(&self.above[x as usize], y) {
                     !self.never(a, b)
                 } else if related {
                     !self.never(b, a)
@@ -1374,7 +1383,7 @@ impl Checker<'_, '_> {
         }
         *work -= 1;
         let (x, y) = (self.base(a), self.base(b));
-        if self.above[x as usize].contains(&y) || self.above[y as usize].contains(&x) {
+        if has_u32(&self.above[x as usize], y) || has_u32(&self.above[y as usize], x) {
             return true;
         }
         if !(self.has(x, FACE) || self.has(y, FACE)) || self.has(x, FIN) || self.has(y, FIN) || self.is_enum(x) || self.is_enum(y) || self.apart_above(a, b) {
@@ -1430,7 +1439,7 @@ impl Checker<'_, '_> {
         let (x, y) = (self.base(a), self.base(b));
         for i in 0..self.above[x as usize].len() {
             let c = self.above[x as usize][i];
-            if self.classes[c as usize].params.is_empty() || !self.above[y as usize].contains(&c) {
+            if self.classes[c as usize].params.is_empty() || !has_u32(&self.above[y as usize], c) {
                 continue;
             }
             let (s, t) = (self.super_type(a, c), self.super_type(b, c));
@@ -1488,7 +1497,7 @@ impl Checker<'_, '_> {
         match self.types[a as usize] {
             Kind::Var(v) => {
                 let upper = self.g.vars[v as usize].upper;
-                let of = if self.g.leaving.contains(&v) || self.subst(upper, &[v], &[T_OBJECT]) != upper {
+                let of = if has_u32(&self.g.leaving, v) || self.subst(upper, &[v], &[T_OBJECT]) != upper {
                     self.erased(a)
                 } else {
                     self.g.leaving.push(v);

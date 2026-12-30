@@ -587,7 +587,7 @@ impl Checker<'_, '_> {
         if f.params.1 - f.params.0 != g.params.1 - g.params.0 {
             return false;
         }
-        if self.above[self.base(a) as usize].contains(&self.base(b)) || self.above[self.base(b) as usize].contains(&self.base(a)) {
+        if has_u32(&self.above[self.base(a) as usize], self.base(b)) || has_u32(&self.above[self.base(b) as usize], self.base(a)) {
             return false;
         }
         if !self.same_types(f.params.0, g) {
