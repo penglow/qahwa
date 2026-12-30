@@ -942,13 +942,9 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
                 let n = self.push([Break, Continue, Yield][(op - O_BREAK) as usize], 0, from, ERR, NONE);
                 self.jumps.push((n, to))
             }
-            O_RETURN => {
+            O_RETURN | O_THROW => {
                 self.code();
-                self.push(Return, 0, from, ERR, NONE);
-            }
-            O_THROW => {
-                self.code();
-                self.push(Throw, 0, from, ERR, NONE);
+                self.push(if op == O_RETURN { Return } else { Throw }, 0, from, ERR, NONE);
             }
             O_TRY => {
                 let shape = self.r.number();
