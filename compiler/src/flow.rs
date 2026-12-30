@@ -131,24 +131,24 @@ fn fall_labels(c: &mut Checker, labels: &[usize], mut falls: bool) {
             have = true;
             (var, count, second, any, mixed) = (None, 0, None, false, false);
         }
-        match c.pat_info(l) {
-            Some((at, has)) => {
-                if count == 1 {
-                    second = Some(at)
+        let (at, has) = c.pat_info(l);
+        if at == 0 {
+            mixed = true
+        } else {
+            if count == 1 {
+                second = Some(at)
+            }
+            count += 1;
+            if has {
+                if falls {
+                    c.error(E::FlowToPattern, at);
+                    falls = false;
                 }
-                count += 1;
-                if has {
-                    if falls {
-                        c.error(E::FlowToPattern, at);
-                        falls = false;
-                    }
-                    any = true;
-                    if var.is_none() {
-                        var = Some(at)
-                    }
+                any = true;
+                if var.is_none() {
+                    var = Some(at)
                 }
             }
-            None => mixed = true,
         }
     }
     if have {

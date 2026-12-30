@@ -128,9 +128,9 @@ impl Checker<'_, '_> {
         }
     }
     /// A pattern's type token, and whether it declares a variable.
-    pub fn pat_info(&self, p: usize) -> Option<(usize, bool)> {
+    pub fn pat_info(&self, p: usize) -> (usize, bool) {
         if !self.is_pattern(p) {
-            return None;
+            return (0, false);
         }
         let start = p + 1 - self.p.tree.size(p);
         let mut has = false;
@@ -139,7 +139,7 @@ impl Checker<'_, '_> {
                 has = true;
             }
         }
-        Some((self.tok(start), has))
+        (self.tok(start), has)
     }
     /// Reports a test whether a `t` is a `to`, the type at `r`, that makes no sense.
     pub fn fits_test(&mut self, t: Ty, to: Ty, r: usize, at: Option<usize>) {

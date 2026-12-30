@@ -2287,11 +2287,8 @@ impl<'p, 'a> Checker<'p, 'a> {
                         combo |= 1;
                     } else if k != CaseDefault {
                         if combo & 1 != 0 {
-                            let at = match self.pat_info(l) {
-                                Some((at, _)) => at,
-                                None => place(&self.p.tree, l),
-                            };
-                            self.error(E::InvalidCaseCombination, at);
+                            let (at, _) = self.pat_info(l);
+                            self.error(E::InvalidCaseCombination, if at != 0 { at } else { place(&self.p.tree, l) });
                         }
                         combo |= 2;
                     }
