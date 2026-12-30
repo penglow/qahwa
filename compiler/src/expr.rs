@@ -978,7 +978,7 @@ impl Checker<'_, '_> {
         let mut body = Vec::new();
         self.p.tree.children(b, &mut body);
         let interface = self.has(above, FACE);
-        if self.classes[above as usize].sort & IS_SEALED != 0 {
+        if !self.is_enum(above) && self.classes[above as usize].sort & IS_SEALED != 0 {
             self.error(E::LocalExtendSealed, self.tok(b));
         }
         if self.has(above, FIN) {
