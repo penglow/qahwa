@@ -45,19 +45,40 @@ impl Emitter<'_, '_, '_> {
     pub fn exit(&mut self, x: Exit, value: Option<W>) {
         let target = match x {
             Exit::Return => 0,
-            Exit::Jump(node, _) => match self.targets.iter().rposition(|t| t.node == node) {
-                Some(i) => i,
-                None => return,
-            },
+            Exit::Jump(node, _) => {
+                let mut found = None;
+                let mut i = self.targets.len();
+                while i > 0 {
+                    i -= 1;
+                    if self.targets[i].node == node {
+                        found = Some(i);
+                        break;
+                    }
+                }
+                match found {
+                    Some(i) => i,
+                    None => return,
+                }
+            }
         };
         if self.guards.last().is_some_and(|g| x == Exit::Return || target < g.targets)
             && let Some(mut g) = self.guards.pop()
         {
-            let i = g.exits.iter().position(|e| e.0 == x).unwrap_or_else(|| {
-                let local = value.map(|w| (w, self.take(w)));
-                g.exits.push((x, local));
-                g.exits.len() - 1
-            });
+            let mut found = None;
+            for i in 0..g.exits.len() {
+                if g.exits[i].0 == x {
+                    found = Some(i);
+                    break;
+                }
+            }
+            let i = match found {
+                Some(i) => i,
+                None => {
+                    let local = value.map(|w| (w, self.take(w)));
+                    g.exits.push((x, local));
+                    g.exits.len() - 1
+                }
+            };
             if let Some((_, local)) = g.exits[i].1 {
                 self.arg(LOCAL_SET, local)
             }
@@ -109,7 +130,10 @@ impl Emitter<'_, '_, '_> {
             self.int(1);
             self.arg(LOCAL_SET, way)
         }
-        let exits = self.guards.pop().map_or(Vec::new(), |g| g.exits);
+        let exits = match self.guards.pop() {
+            Some(g) => g.exits,
+            None => Vec::new(),
+        };
         self.end();
         last(self, error.map(|e| (way, e)));
         if ends {
@@ -129,8 +153,10 @@ impl Emitter<'_, '_, '_> {
             }
         }
         self.give(I32, way);
-        for (w, local) in exits.into_iter().filter_map(|e| e.1) {
-            self.give(w, local)
+        for i in 0..exits.len() {
+            if let Some((w, local)) = exits[i].1 {
+                self.give(w, local)
+            }
         }
         if let Some(error) = error {
             let w = self.thrown();
@@ -145,7 +171,13 @@ impl Emitter<'_, '_, '_> {
     }
     /// The body of a `try` and its `catch` clauses.
     fn catches(&mut self, n: usize, parts: &[usize]) {
-        let first = parts.iter().position(|k| self.c.kind(*k) == Catch).unwrap_or(parts.len());
+        let mut first = parts.len();
+        for i in 0..parts.len() {
+            if self.c.kind(parts[i]) == Catch {
+                first = i;
+                break;
+            }
+        }
         if first == parts.len() || !self.l.throws {
             return self.guarded(self.c.tok(n), &parts[..first]);
         }
@@ -161,13 +193,28 @@ impl Emitter<'_, '_, '_> {
             let p = self.c.p.tree.before(k - 1);
             let mut types = self.c.caught_types(p);
             // Those of which there are no objects need no code.
-            types.retain(|t| self.l.lowest[*t as usize] != NONE);
-            all = types.iter().any(|t| self.c.is_a(throwable, *t));
+            let mut kept = 0;
+            for i in 0..types.len() {
+                let t = types[i];
+                if self.l.lowest[t as usize] != NONE {
+                    types[kept] = t;
+                    kept += 1;
+                }
+            }
+            types.truncate(kept);
+            all = false;
+            for &t in &types {
+                if self.c.is_a(throwable, t) {
+                    all = true;
+                    break;
+                }
+            }
             if types.is_empty() {
                 continue;
             }
             if !all {
-                for (i, t) in types.into_iter().enumerate() {
+                for i in 0..types.len() {
+                    let t = types[i];
                     self.arg(LOCAL_GET, error);
                     self.is_of(t);
                     if i > 0 {
