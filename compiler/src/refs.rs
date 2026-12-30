@@ -283,6 +283,9 @@ impl Checker<'_, '_> {
     /// Gives a reference its type, or lets it wait. Returns false after an error.
     pub fn fit_ref(&mut self, id: usize, to: Ty) -> bool {
         let n = self.refs[id].node;
+        if let Some(e) = self.denied_type(to) {
+            self.error_at(e, n);
+        }
         self.ty[n] = to;
         if self.refs[id].exact && self.open_var(to).is_none() {
             return self.fit_ref_now(id, to);

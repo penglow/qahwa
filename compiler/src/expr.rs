@@ -1000,6 +1000,20 @@ impl Checker<'_, '_> {
             self.error(E::FinalClass, self.type_place(self.p.tree.before(self.args_of(n))));
         }
         if self.diamond(n) != NOWHERE
+            && let Some(e) = self.denied_type(t)
+        {
+            let mut at = self.tok(n);
+            let mut j = n + 1;
+            while j < self.p.tree.len() {
+                if self.kind(j) == Call && j + 1 - self.p.tree.size(j) <= n {
+                    at = self.tok(j) + 1;
+                    break;
+                }
+                j += 1;
+            }
+            self.error(e, at);
+        }
+        if self.diamond(n) != NOWHERE
             && self
                 .args(t)
                 .iter()

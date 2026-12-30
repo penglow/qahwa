@@ -71,3 +71,14 @@ int x = switch (1) { default -> { yield 1; } };  =>  ok
 !class G<T> { void m() {} } class B { java.util.function.Consumer<G<String>> c = G<String>::m; }  =>  ok
 !class G<T> { static void m() {} } class B { java.util.function.IntConsumer c = G<String>::m; }  =>  1:80: prob.found.req
 !class O { static class G<U> { static void m() {} } }\nclass B { Runnable r = O.G<String>::m; }  =>  2:27: invalid.mref
+!class B { private interface F { void run(); } static void use(F f) {} }\nclass C { void m() { B.use(() -> {}); } }  =>  2:28: report.access
+!class B { private interface F { void run(); } static void use(F f) {} }\nclass C { void m() { B.use(this::n); } void n() {} }  =>  2:28: report.access
+!class B { private interface F { void run(); } static void use(F f) {} }\nclass C { void m() { B.use(C::s); } static void s() {} }  =>  2:28: report.access
+!class G<T> {}\nclass P { private static class Q {} static void use(G<Q> g) {} }\nclass C { void m() { P.use(new G<>() {}); } }  =>  3:27: report.access
+!class B { interface F { void run(); } static void use(F f) {} }\nclass C { void m() { B.use(() -> {}); } }  =>  ok
+!class B { private interface F { void run(); } static void use(F f) {} static void m() { use(() -> {}); } }  =>  ok
+!class B { private static class Q {} interface F<T> { void run(T t); } static void use(F<Q> f) {} }\nclass C { void m() { B.use(x -> {}); } }  =>  2:28: report.access
+!class G<T> {}\nclass P { private static class Q {} static void use(G<Q> g) {} }\nclass C { void m() { P.use(new G<>()); } }  =>  ok
+!class B { interface F { void run(); } static void use(F f) {} }\nclass C { void m() { B.use(() -> {}); } }  =>  ok
+!class B { private interface F { void run(); } static void use(F f) {} }\nclass C { void m() { B.use((Runnable r) -> {}); } }  =>  2:23: cant.apply.symbol
+!class G<T> {} class P { private static class Q {} static class R<T> {} static void use(R<G<Q>> g) {} }\nclass C { void m() { P.use(new P.R<>() {}); } }  =>  2:27: report.access

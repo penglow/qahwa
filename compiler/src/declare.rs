@@ -124,6 +124,52 @@ impl Checker<'_, '_> {
         text.extend_from_slice(self.p.names.get(name));
         self.p.names.id(&text)
     }
+    /// The error if class `c` is not accessible from the current class.
+    pub fn denied_class(&self, mut c: u32) -> Option<E> {
+        let here = self.env.class;
+        let pkg = match self.classes.get(here as usize) {
+            Some(x) => x.package,
+            None => self.imports.get(self.env.file).map_or(NONE, |i| i.package),
+        };
+        loop {
+            let x = &self.classes[c as usize];
+            if x.library {
+                return None;
+            }
+            let ok = if x.outer == NONE {
+                x.flags & PUB != 0 || x.package == pkg
+            } else {
+                self.accessible(x.flags, x.outer, NONE)
+            };
+            if !ok {
+                return Some(denied(x.flags));
+            }
+            if x.outer == NONE {
+                return None;
+            }
+            c = x.outer;
+        }
+    }
+    /// The error if a type that the program cannot name is not accessible here.
+    pub fn denied_type(&self, t: Ty) -> Option<E> {
+        match self.types.get(t as usize)? {
+            Kind::Array(of) | Kind::Wild(_, of) => self.denied_type(*of),
+            Kind::Class(c) | Kind::Of(c, _) | Kind::Mix(c) => {
+                if let Some(e) = self.denied_class(*c) {
+                    return Some(e);
+                }
+                if matches!(self.types[t as usize], Kind::Of(..)) {
+                    for &a in self.args(t) {
+                        if let Some(e) = self.denied_type(a) {
+                            return Some(e);
+                        }
+                    }
+                }
+                None
+            }
+            _ => None,
+        }
+    }
     fn others(&self, package: u32) -> Option<&'static [u8]> {
         jdk(&[b"+", self.p.names.get(package)].concat())
     }
