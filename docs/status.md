@@ -136,6 +136,8 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 
 The [plan](milestone-7.md) is written. The measurements are in [F17](research/f17-cold-code.md).
 
+**Paused on 2026-12-30 by Abdullah,** because the usage limits of the agents are used up. Steps 2 and 8 to 12 are half done, each on its branch in its own worktree, partly not committed; look at `git worktree list` and at `git status` there before anything else. `main` builds.
+
 | Step | State |
 |---|---|
 | 1 Measure and plan | done: of the first compilation 6.8 ms are the engine compiling our code, 1.3 unpacking, 2.9 our work. Two thirds of the code run at most 5 times per compilation. Storing them densely and interpreting them brings both goals into reach by estimate, with little room |
