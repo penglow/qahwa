@@ -1995,6 +1995,17 @@ impl Checker<'_, '_> {
                             Block => body = Some(c),
                             Throws => {
                                 let (a, b) = self.open(c);
+                                if annot && !self.classes[class as usize].library {
+                                    let mut j = a;
+                                    while j < b && !crate::notes::is_type(self.kind(self.kids[j])) {
+                                        j += 1;
+                                    }
+                                    if j < b {
+                                        let first = self.kids[j];
+                                        let at = if self.kind(first) == TyQual { self.tok(first) - 1 } else { self.tok(first) };
+                                        self.error(E::AnnotationThrows, at);
+                                    }
+                                }
                                 for t in a..b {
                                     let t = self.kids[t];
                                     // Only here, `record`, `sealed` and `permits` are names like any other.

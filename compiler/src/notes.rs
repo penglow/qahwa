@@ -472,6 +472,24 @@ impl Checker<'_, '_> {
             }
         }
     }
+    fn clash(&mut self, class: u32, m: u32, node: usize) {
+        let name = self.methods[m as usize].name;
+        let annotation = self.annotation_class();
+        self.read(OBJECT);
+        if annotation != NONE {
+            self.read(annotation);
+        }
+        let mut o = self.method_of[name as usize];
+        while o != NONE {
+            let x = &self.methods[o as usize];
+            let (c, next) = (x.class, x.next);
+            if o != m && (c == OBJECT || c == annotation) && x.flags & (PUB | PROT) != 0 && x.flags & FIN == 0 && self.same_signature(m, o, class) {
+                self.error(E::AnnotationMemberClash, self.tok(node));
+                return;
+            }
+            o = next;
+        }
+    }
     pub fn annotation_element(&mut self, m: u32) {
         let class = self.methods[m as usize].class;
         let node = self.methods[m as usize].node;
@@ -479,6 +497,7 @@ impl Checker<'_, '_> {
             return;
         }
         let ret = self.methods[m as usize].ret;
+        let mut bad = false;
         if ret != ERR {
             let ok = match self.types.get(ret as usize) {
                 Some(Kind::Array(of)) => !matches!(self.types.get(*of as usize), Some(Kind::Array(_))) && self.valid_elem(*of),
@@ -488,10 +507,11 @@ impl Checker<'_, '_> {
                 let root = self.type_child(node);
                 let at = self.type_place_of(root);
                 self.error(E::InvalidAnnotationMemberType, at);
-                return;
+                bad = true;
             }
         }
-        if self.kind(node) == AnnoMethod && node > 0 {
+        self.clash(class, m, node);
+        if !bad && self.kind(node) == AnnoMethod && node > 0 {
             let def = node - 1;
             if self.kind(def) != Block {
                 self.check_value(def, ret);
