@@ -1,6 +1,6 @@
 # Status
 
-**Stage:** the design is approved. Milestone 1 is built and reviewed, and every review finding has a fix and a test; see [its plan](milestone-1.md). Milestones 2 and 3 are built and reviewed too. The hour of random programs that was left in both is done once, at the end of the project ([decision 20](decisions.md)). Milestone 4, exceptions, lambdas and hash maps, is built and reviewed ([its plan](milestone-4.md)). Milestone 5, streams, formatting, input and the rest of the everyday library, is built and reviewed too ([its plan](milestone-5.md)). **Now: milestone 6**, enums, records, sealed types, patterns and the rest of the language ([its plan](milestone-6.md)); no step is done yet. This page is updated after every step.
+**Stage:** milestones 1 to 6 are built and reviewed: the whole language of Java 25 except threads, and the everyday library. The long runs of random programs are done once, at the end of the project ([decision 20](decisions.md)). **Now: milestone 7**, four whole libraries, 500 KB and 7 ms ([its plan](milestone-7.md)). This page is updated after every step.
 
 ## Milestone 1
 
@@ -131,6 +131,25 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 | 14 Speed and size | done: [speed.md](speed.md). A first compilation takes 11.4 ms, as long as milestone 5's compiler takes on the same machine at the same time (11.2), **still above the target of 9**; later ones 2.4 (target 3). Of 31 benchmarks we are faster than TeaVM on 21, among them all three with enums, records and patterns. TeaVM is faster on Exceptions, Mandelbrot and PrintDoubles (where its output is wrong) and slightly on Digits. The compiler has 601 KB (615,078 bytes) |
 | 15 Review | done by agents who had not written it. Checker: 1,023 programs (`tests/review-checker-*.txt`). Generated code and library: 80 programs (`tests/review-code`). All serious findings are fixed, each with a test: among them `case null` with only a `default` besides, how often accessors run, and annotations whose values come later. What is left is under "Known problems" |
 | 16 Library of the next milestone | done: [trials](research/f15-library-trials.md) of `java.util.regex`, `BigInteger`, `BigDecimal` and `java.time`. Their everyday parts take about 30 KB, so the finished compiler would have about 645,000 of 665,600 bytes. Every member of all four does not fit. [api.md](api.md) has 236 classes and 2,476 members, all the same as the JDK's |
+
+## Milestone 7
+
+The [plan](milestone-7.md) is written. The measurements are in [F17](research/f17-cold-code.md).
+
+| Step | State |
+|---|---|
+| 1 Measure and plan | done: of the first compilation 6.8 ms are the engine compiling our code, 1.3 unpacking, 2.9 our work. Two thirds of the code run at most 5 times per compilation. Storing them densely and interpreting them brings both goals into reach by estimate, with little room |
+| 2 Data of the time zones | in work, branch `docs/zone-data` |
+| 3 Order of static initializers | in work, branch `fix/library-initializers`: the build itself will refuse a wrong order |
+| 4 Other constants | in work, branch `feature/pack-constants` |
+| 5 Splitting | in work, branch `feature/squeeze-split` |
+| 6 Interpreter | waits for 5 and for the study of the dense form |
+| 7 Dense form | the study is in work, branch `docs/dense-form` |
+| 8 Unpacking the library where needed | waits for 4 |
+| 9 Less work | in work, branch `feature/less-work` |
+| 10 `BigInteger`, `BigDecimal` | in work, branch `feature/big-numbers` |
+| 11 `java.util.regex` | in work, branch `feature/regex` |
+| 12 to 18 | not started; 12 needs a design of the classes of `java.time` first |
 
 ## Done before
 
