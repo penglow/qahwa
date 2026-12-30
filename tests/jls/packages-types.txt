@@ -1,0 +1,14 @@
+package a; public class A { protected interface F { void run(); } protected static void use(F f) {} } | package b; public class B extends a.A { void m() { use(() -> {}); use(this::k); a.A.use(() -> {}); } void k() {} }  =>  ok
+package a; public class A { protected interface F { void run(); } protected static void use(F f) {} } | package b; public class B extends a.A { class I { void m() { use(() -> {}); } } void m() { new Object() { void z() { use(() -> {}); } }; } }  =>  ok
+package a; public class A { protected interface F { void run(); } public static void use(F f) {} } | package b; public class B { void m() { a.A.use(() -> {}); } }  =>  1:48: report.access
+package a; public class A { interface F { void run(); } public static void use(F f) {} } | package b; public class B { void m() { a.A.use(() -> {}); } }  =>  1:48: not.def.public.cant.access
+package a; interface F { void run(); } | package a; public class A { public static void use(F f) {} } | package b; public class B { void m() { a.A.use(() -> {}); } }  =>  1:48: not.def.public.cant.access
+package a; interface F { void run(); } | package a; public class A { public static void use(F f) {} public void v(F... f) {} } | package a; public class B { void m() { A.use(() -> {}); new A().v(); new A().v(() -> {}); } }  =>  ok
+package a; class P {} | package a; public class A { public static void v(P... p) {} } | package b; public class B { void m() { a.A.v(); } }  =>  1:45: cant.apply.symbol
+package a; public class A { protected static class P {} public static void v(P... p) {} } | package b; public class B extends a.A { void m() { v(); v(new P[0]); } }  =>  ok
+package a; public class A { protected static class P { public P() {} } protected A(P... p) {} } | package b; public class B extends a.A { B() { super(); } B(int i) { super(new P()); } }  =>  ok
+package a; public class A { protected static class P { } protected A(P... p) {} } | package b; public class B extends a.A { }  =>  ok
+package a; public class A { static class P { } protected A(P... p) {} } | package b; public class B extends a.A { }  =>  1:19: cant.apply.symbol
+package a; class P {} | package a; public class A<T> { public static A<P> make() { return null; } public void each(java.util.function.Consumer<T> c) {} } | package b; public class B { void m() { a.A.make().each(x -> {}); } }  =>  1:56: not.def.public.cant.access
+package a; class P {} | package a; public class A<T> { public static java.util.List<P> make() { return null; } } | package b; public class B { void m() { a.A.make().forEach(x -> {}); a.A.make().stream().map(x -> 1).toList(); var l = a.A.make(); l.sort(null); for (var x : l) {} } }  =>  1:59: not.def.public.cant.access
+package a; class P { public int f() { return 1; } } | package a; public class A extends P { } | package b; public class B { java.util.function.ToIntFunction<a.A> g = a.A::f; int k = new a.A().f(); }  =>  ok

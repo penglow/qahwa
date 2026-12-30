@@ -100,3 +100,20 @@ int x = switch (1) { default -> { yield 1; } };  =>  ok
 !class A { int module; void module() {} void m() { module(); } }  =>  ok
 !interface module { int module = 1; }  =>  ok
 !class A { void m() { int module = 1; module++; } }  =>  ok
+!sealed sealed interface I permits B {} final class B implements I {}  =>  1:8: repeated.modifier
+!sealed interface I permits B {} non-sealed non-sealed class B implements I {}  =>  1:48: repeated.modifier
+!class A { private class P {} void m() { java.util.List<P> l = new java.util.ArrayList<>(); l.forEach(x -> {}); class L { private class Q {} void v(Q... q) {} } new L().v(); } }  =>  ok
+!class A { private record R(int x) {} static void f(java.util.List<R> l) { l.stream().map(R::x).toList(); l.sort(java.util.Comparator.comparing(r -> r.x)); } }\nclass C {}  =>  ok
+!class A { private static class N<T> { private T v; } class M { void m(N<N<String>> n) { java.util.function.Supplier<N<String>> s = () -> n.v; } } }  =>  ok
+!class A { <T extends Comparable<T>> T max(java.util.List<T> l) { return l.stream().max((a, b) -> a.compareTo(b)).get(); } }  =>  ok
+!class A { enum E { X { void f() { v(); } }; void f() {} private static class P {} void v(P... p) {} } }  =>  ok
+!class A { int f(int k) { return switch (k) { case 1 -> { Runnable r = new Runnable() { int z; { z = switch (3) { case 3: yield 4; default: yield 5; }; } public void run() {} }; yield 2; } default -> 3; }; } }  =>  ok
+!class A { static int s; static class B extends A { class C { int m() { return B.super.hashCode() + A.s; } } } }  =>  ok
+!interface J { default int k() { return 1; } } class A implements J { int m() { return J.super.k(); } java.util.function.IntSupplier s = J.super::k; }  =>  ok
+!strictfp class A { strictfp int m() { return 1; } static strictfp void s() {} }\nstrictfp interface I { private strictfp void p() {} }  =>  ok
+!abstract strictfp class A { }\nabstract strictfp interface I { }  =>  ok
+for (var x : new int[2][3]) { for (var y : x) {} }  =>  ok
+!record module(int x) {}\nclass A { module m = new module(1); module open; module f() { return m; } }  =>  ok
+!int open; void module() { open = 1; } void main() { module(); }  =>  ok
+java.util.function.Function<Integer, int[]> f = int[]::new; java.util.function.Supplier<java.util.Map<String, Integer>> g = java.util.HashMap<String, Integer>::new;  =>  ok
+!class A<T> { static <U> int c(U u) { return 1; } java.util.function.ToIntFunction<String> f = A::c, g = A::<String>c; }  =>  ok
