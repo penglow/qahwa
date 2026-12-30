@@ -1,0 +1,22 @@
+javac: ok
+exit: 1
+stdout: 404 bytes
+deck built: 20 cards
+suits: [CLUBS, DIAMONDS, HEARTS, SPADES]
+ranks: [TWO, FIVE, EIGHT, JACK, ACE]
+round 1: [8D, AD] (30) vs [5S, JD] (18)
+  north takes it
+round 2: [2S, 8H] (11) vs [2H, 5C] (8)
+  north takes it
+round 3: [JH, JS] (25) vs [5D, AH] (27)
+  south takes it
+round 4: [8S, AC] (28) vs [2D, JC] (15)
+  north takes it
+round 5: [5H, 8C] (14) vs [2C, AS] (22)
+  south takes it
+remaining in deck: 0
+stderr: 234 bytes
+Exception in thread "main" CrashCardGame$EmptyDeckException: no cards left for east
+	at CrashCardGame$Deck.draw(CrashCardGame.java:112)
+	at CrashCardGame.dealHand(CrashCardGame.java:125)
+	at CrashCardGame.main(CrashCardGame.java:166)

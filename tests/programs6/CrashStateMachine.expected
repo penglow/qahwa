@@ -1,0 +1,13 @@
+javac: ok
+exit: 1
+stdout: 247 bytes
+states: [NEW, RUNNING, PAUSED, DONE]
+event 1: start by scheduler while new
+event 2: pause: waiting for input while running
+event 3: resume: input ready while paused
+event 4: finish with code 0 while running
+event 5: resume: should fail while done
+stderr: 199 bytes
+Exception in thread "main" java.lang.IllegalStateException: cannot resume while done
+	at CrashStateMachine.transition(CrashStateMachine.java:56)
+	at CrashStateMachine.main(CrashStateMachine.java:83)

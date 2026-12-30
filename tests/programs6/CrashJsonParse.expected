@@ -1,0 +1,16 @@
+javac: ok
+exit: 1
+stdout: 166 bytes
+parsed: {"name":"harbor","count":3,"tags":["a","b"],"ok":true}
+fields: 4
+  name = "harbor"
+  count = 3
+  tags = ["a","b"]
+  ok = true
+now parsing the second document
+stderr: 318 bytes
+Exception in thread "main" CrashJsonParse$JsonSyntaxException: expected ',' or '}' at 18
+	at CrashJsonParse$Parser.parseObject(CrashJsonParse.java:191)
+	at CrashJsonParse$Parser.parseValue(CrashJsonParse.java:76)
+	at CrashJsonParse$Parser.parse(CrashJsonParse.java:44)
+	at CrashJsonParse.main(CrashJsonParse.java:241)

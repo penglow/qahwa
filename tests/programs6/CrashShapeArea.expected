@@ -1,0 +1,32 @@
+javac: ok
+exit: 1
+stdout: 950 bytes
+shape types: Shape, Circle, Rect
+summer collection:
+  circle                                 12.57
+  rectangle                              12.00
+  square                                 16.00
+  compound of circle and rectangle        9.07
+  big circle                            452.39
+summer total 502.02
+autumn collection:
+  circle                                 12.57
+  rectangle                              12.00
+  square                                 16.00
+  compound of circle and rectangle        9.07
+  big circle                            452.39
+  compound of circle and square           9.79
+autumn total 511.81
+null kind: none
+checking the new circle
+  circle                                 12.57
+  rectangle                              12.00
+  square                                 16.00
+  compound of circle and rectangle        9.07
+  big circle                            452.39
+  compound of circle and square           9.79
+stderr: 251 bytes
+Exception in thread "main" CrashShapeArea$InvalidShapeException: circle radius must be positive: -3.0
+	at CrashShapeArea.area(CrashShapeArea.java:40)
+	at CrashShapeArea.totalArea(CrashShapeArea.java:68)
+	at CrashShapeArea.main(CrashShapeArea.java:93)

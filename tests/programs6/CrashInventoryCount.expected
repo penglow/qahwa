@@ -1,0 +1,26 @@
+javac: ok
+exit: 1
+stdout: 1091 bytes
+category classes: Category, Batch
+sku      name           category units   age status 
+DRY100   rice sack      DRY         40    30 ok     
+DRY101   flour box      DRY         25   200 damaged
+CLD200   milk crate     COLD        12     4 ok     
+CLD201   cheese wheel   COLD         8    20 expired
+FRZ300   pea bag        FROZEN      30    60 ok     
+FRZ301   ice pack       FROZEN      15   100 damaged
+FRM400   apple bin      FARM        50     3 ok     
+FRM401   leafy tray     FARM        18     7 expired
+
+  DRY      batches=2 units= 65 usable= 40 fragile=false
+  COLD     batches=2 units= 20 usable= 12 fragile=true
+  FROZEN   batches=2 units= 45 usable= 30 fragile=false
+  FARM     batches=2 units= 68 usable= 50 fragile=true
+most usable first: [Report[category=FARM, batches=2, units=68, usable=50, fragile=true], Report[category=DRY, batches=2, units=65, usable=40, fragile=false], Report[category=FROZEN, batches=2, units=45, usable=30, fragile=false], Report[category=COLD, batches=2, units=20, usable=12, fragile=true]]
+usable 132 of 198
+damaged batches: 2
+computing loss index
+stderr: 189 bytes
+Exception in thread "main" java.lang.ArithmeticException: / by zero
+	at CrashInventoryCount.lossRate(CrashInventoryCount.java:84)
+	at CrashInventoryCount.main(CrashInventoryCount.java:119)

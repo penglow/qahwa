@@ -1,0 +1,15 @@
+javac: ok
+exit: 1
+stdout: 289 bytes
+network nodes: [A, B, C, D, E, X, Y]
+zones: [NORTH, CENTER, SOUTH]
+  A to B: A -> B (6 min)
+  A to C: A -> C (2 min)
+  A to D: A -> C -> D (11 min)
+  A to E: A -> C -> D -> E (15 min)
+minutes from A: {A=0, B=6, C=2, D=11, E=15, X=-1, Y=-1}
+from X: {A=-1, B=-1, C=-1, D=-1, E=-1, X=0, Y=7}
+stderr: 180 bytes
+Exception in thread "main" CrashDijkstra$NoPathException: no path from A to Q
+	at CrashDijkstra$Network.route(CrashDijkstra.java:83)
+	at CrashDijkstra.main(CrashDijkstra.java:134)

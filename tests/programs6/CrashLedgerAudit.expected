@@ -1,0 +1,29 @@
+javac: ok
+exit: 1
+stdout: 839 bytes
+accounts:
+  101 cash       ASSET              asset (debit)
+  110 receivables ASSET              asset (debit)
+  201 payables   LIABILITY          liability (credit)
+  401 sales      INCOME             income (credit)
+  501 rent       EXPENSE            expense (debit)
+postings:
+   1. 101      250000 ASSET        opening cash
+   2. 401      250000 INCOME       opening equity
+   3. 501       45000 EXPENSE      monthly rent
+   4. 101      -45000 ASSET        rent payment
+   5. 110       80000 ASSET        invoice 14
+   6. 401       80000 INCOME       invoice 14 revenue
+   7. 101       30000 ASSET        invoice 14 partial
+balances: {101=235000, 110=80000, 201=0, 401=-330000, 501=45000}
+totals by kind: {ASSET=315000, LIABILITY=0, INCOME=330000, EXPENSE=45000}
+posting failed: unknown account 999
+starting audit
+trial balance: 30000
+stderr: 433 bytes
+Exception in thread "main" CrashLedgerAudit$AuditException: ledger out of balance by 30000
+	at CrashLedgerAudit$Ledger.audit(CrashLedgerAudit.java:129)
+	at CrashLedgerAudit.main(CrashLedgerAudit.java:156)
+Caused by: java.lang.IllegalStateException: last posting: Posting[account=Account[code=101, title=cash, kind=ASSET], cents=30000, memo=invoice 14 partial]
+	at CrashLedgerAudit$Ledger.audit(CrashLedgerAudit.java:128)
+	... 1 more
