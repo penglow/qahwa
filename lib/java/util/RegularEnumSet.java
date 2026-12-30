@@ -20,6 +20,18 @@ final class RegularEnumSet<E extends Enum<E>> extends EnumSet<E> {
         bits[i >>> 6] |= 1L << i;
         return true;
     }
+    public boolean contains(Object o) {
+        if (!(o instanceof Enum)) return false;
+        Enum e = (Enum) o;
+        int i = e.ordinal();
+        return e.getDeclaringClass() == elementType && (bits[i >>> 6] & (1L << i)) != 0;
+    }
+    public boolean remove(Object o) {
+        if (!contains(o)) return false;
+        int i = ((Enum) o).ordinal();
+        bits[i >>> 6] &= ~(1L << i);
+        return true;
+    }
     public Iterator<E> iterator() {
         return new It<E>(this);
     }
