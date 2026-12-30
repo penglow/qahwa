@@ -1928,10 +1928,9 @@ impl Checker<'_, '_> {
         }
         // Leave out those that another one replaces. With type arguments, or without the ones they need, both can
         // be there with different parameters.
-        let mut left = all.clone();
-        let mut kept = 0;
-        for i in 0..left.len() {
-            let m = left[i];
+        let mut left = Vec::new();
+        for i in 0..all.len() {
+            let m = all[i];
             let mx = &self.methods[m as usize];
             let (a, mflags) = (mx.class, mx.flags);
             let a_face = self.has(a, FACE);
@@ -1957,11 +1956,9 @@ impl Checker<'_, '_> {
                 }
             }
             if !remove {
-                left[kept] = m;
-                kept += 1;
+                left.push(m);
             }
         }
-        left.truncate(kept);
         left
     }
     /// Does `a` still replace `b` in the type `on`?
