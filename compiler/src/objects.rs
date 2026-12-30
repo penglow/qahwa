@@ -344,7 +344,7 @@ impl Checker<'_, '_> {
                             }
                         }
                         let place = outer + self.types_of(self.making).len() + before + 1;
-                        return Some([b"<parameter", &crate::num::integer(place as i64)[..], b">"].concat());
+                        return Some(join3(b"<parameter", &crate::num::integer(place as i64), b">"));
                     }
                     let mut text = if deep > 1 { b"this.val$".to_vec() } else { b"val$".to_vec() };
                     text.extend_from_slice(name(s));
@@ -441,12 +441,16 @@ enum Hidden {
     /// The switch, including its cases.
     Text(usize),
 }
+fn join3(a: &[u8], b: &[u8], c: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(a.len() + b.len() + c.len());
+    out.extend_from_slice(a);
+    out.extend_from_slice(b);
+    out.extend_from_slice(c);
+    out
+}
 /// How the JVM names a variable that has no name in the source.
 fn unnamed(place: u32) -> Vec<u8> {
-    let mut name = b"<local".to_vec();
-    name.extend_from_slice(&crate::num::integer(place as i64));
-    name.push(b'>');
-    name
+    join3(b"<local", &crate::num::integer(place as i64), b">")
 }
 /// The UTF-16 units of a text in UTF-8, in which half a character has its own form.
 fn units(text: &[u8]) -> Vec<u16> {
@@ -654,7 +658,12 @@ impl Emitter<'_, '_, '_> {
                     let mid = lo + (hi - lo) / 2;
                     if all[mid].0 <= hash { lo = mid + 1 } else { hi = mid }
                 }
-                all.insert(lo, (hash, text, group));
+                let mut j = all.len();
+                all.push((hash, text, group));
+                while j > lo {
+                    all.swap(j, j - 1);
+                    j -= 1;
+                }
             }
         }
         let w = self.wasm(T_STRING);
@@ -773,9 +782,7 @@ impl Emitter<'_, '_, '_> {
     }
     /// The same for a variable that has no name in the source.
     fn null_place(&mut self, action: &[u8], place: &[u8]) {
-        let mut reason = b" because \"".to_vec();
-        reason.extend_from_slice(place);
-        reason.extend_from_slice(b"\" is null");
+        let reason = join3(b" because \"", place, b"\" is null");
         self.null_exit(action, &reason);
     }
     /// The name of a hidden variable. In a lambda the JVM knows the one that `javac` gives it.
@@ -800,7 +807,7 @@ impl Emitter<'_, '_, '_> {
                         _ => {}
                     }
                 }
-                [b"s", &crate::num::integer(count)[..], b"$"].concat()
+                join3(b"s", &crate::num::integer(count), b"$")
             }
         }
     }
@@ -829,31 +836,23 @@ impl Emitter<'_, '_, '_> {
             }
             self.solid.push((s, self.depth));
         }
-        let quoted = |start: &str, name: &[u8]| {
-            let mut a = start.as_bytes().to_vec();
-            a.extend_from_slice(name);
-            a.push(b'"');
-            a
-        };
-        let on_array = |start: &str, t: Ty| {
-            let mut a = start.as_bytes().to_vec();
-            a.extend_from_slice(match t {
-                T_BYTE | T_BOOL => b"byte/boolean",
-                T_NULL.. => b"object",
+        let on_array = |start: &[u8], t: Ty| {
+            let kind = match t {
+                T_BYTE | T_BOOL => b"byte/boolean".as_slice(),
+                T_NULL.. => b"object".as_slice(),
                 _ => self.c.basic(t),
-            });
-            a.extend_from_slice(b" array");
-            a
+            };
+            join3(start, kind, b" array")
         };
         let action = match act {
-            Act::Read(f) => quoted("Cannot read field \"", self.c.p.names.get(self.c.fields[f as usize].name)),
-            Act::Assign(f) => quoted("Cannot assign field \"", self.c.p.names.get(self.c.fields[f as usize].name)),
-            Act::Load(t) => on_array("Cannot load from ", t),
-            Act::Store(t) => on_array("Cannot store to ", t),
+            Act::Read(f) => join3(b"Cannot read field \"", self.c.p.names.get(self.c.fields[f as usize].name), b"\""),
+            Act::Assign(f) => join3(b"Cannot assign field \"", self.c.p.names.get(self.c.fields[f as usize].name), b"\""),
+            Act::Load(t) => on_array(b"Cannot load from ", t),
+            Act::Store(t) => on_array(b"Cannot store to ", t),
             Act::Throw => b"Cannot throw exception".to_vec(),
             Act::Length => b"Cannot read the array length".to_vec(),
-            Act::Call(m, on) => quoted("Cannot invoke \"", &self.c.shown_method(m, on)),
-            Act::Unbox(t) => quoted("Cannot invoke \"", &self.c.shown_unboxing(t)),
+            Act::Call(m, on) => join3(b"Cannot invoke \"", &self.c.shown_method(m, on), b"\""),
+            Act::Unbox(t) => join3(b"Cannot invoke \"", &self.c.shown_unboxing(t), b"\""),
             Act::Known => return self.null_exit(b"", b""),
             Act::Sync => b"Cannot enter synchronized block".to_vec(),
         };
@@ -1890,7 +1889,7 @@ impl Emitter<'_, '_, '_> {
             let f = self.l.find(Func::Array(t, sizes.len() as u32));
             return self.call(f);
         }
-        if matches!(self.c.value(sizes[0] - 1), Some(Value::Int(n)) if (0..=self.longest(t)).contains(&n)) {
+        if matches!(self.c.value(sizes[0] - 1), Some(Value::Int(n)) if n >= 0 && n <= self.longest(t)) {
             return self.new_array(t);
         }
         let size = self.take(I32);
@@ -2172,7 +2171,7 @@ impl Emitter<'_, '_, '_> {
             end = self.open(BLOCK, EMPTY);
             top = self.open(LOOP, EMPTY);
             self.arg(LOCAL_GET, r.1);
-            let action = [b"Cannot invoke \"", &self.c.shown_method(more.0, on)[..], b"\""].concat();
+            let action = join3(b"Cannot invoke \"", &self.c.shown_method(more.0, on), b"\"");
             let place = self.hidden(depth.1, Hidden::Iterator);
             self.null_place(&action, &place);
             self.dispatch(more.0, ITERATOR);
@@ -2215,9 +2214,13 @@ impl Emitter<'_, '_, '_> {
                 b" because the return value of \"java.util.Iterator.next()\" is null".to_vec()
             } else {
                 let (array, index) = (self.hidden(depth.1, Hidden::Array), self.hidden(depth.1 + 2, Hidden::Iterator));
-                [b" because \"", &array[..], b"[", &index, b"]\" is null"].concat()
+                let mut place = array;
+                place.push(b'[');
+                place.extend_from_slice(&index);
+                place.push(b']');
+                join3(b" because \"", &place, b"\" is null")
             };
-            let action = [b"Cannot invoke \"", &self.c.shown_unboxing(element)[..], b"\""].concat();
+            let action = join3(b"Cannot invoke \"", &self.c.shown_unboxing(element), b"\"");
             self.null_exit(&action, &reason);
             self.contents(element);
             self.convert(unboxed(element), ty)
