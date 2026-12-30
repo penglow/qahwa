@@ -1,0 +1,535 @@
+!record R(final int x) {}  =>  1:10: record.cant.declare.field.modifiers
+!class O { record R(private int x) {} }  =>  1:20: record.cant.declare.field.modifiers
+!class O { record R(static int x) {} }  =>  1:20: record.cant.declare.field.modifiers
+!class T { void m() { record R(transient int x) {} } }  =>  1:31: record.cant.declare.field.modifiers
+!class T { void m() { record R(final int x) {} } }  =>  1:31: record.cant.declare.field.modifiers
+!class O { record R<T>(volatile int x) {} }  =>  1:23: record.cant.declare.field.modifiers
+!record R(final int x) { int y; }  =>  1:10: record.cant.declare.field.modifiers
+!record R(int x) { int y; }  =>  1:23: record.cannot.declare.instance.fields
+!record R(int x) { String name = "a"; }  =>  1:26: record.cannot.declare.instance.fields
+!record R(int x) { private int y; }  =>  1:31: record.cannot.declare.instance.fields
+!record R<T>(T x) { T y; }  =>  1:22: record.cannot.declare.instance.fields
+!class O { record R(int x) { int y; } }  =>  1:33: record.cannot.declare.instance.fields
+!class T { void m() { record R(int x) { int y; } } }  =>  1:44: record.cannot.declare.instance.fields
+!record R(int x) { int y; } class T { int f() { return "s"; } }  =>  1:23: record.cannot.declare.instance.fields
+!record R(int x) { { } }  =>  1:19: instance.initializer.not.allowed.in.records
+!record R(int x) { { int y = 1; } }  =>  1:19: instance.initializer.not.allowed.in.records
+!class O { record R(int x) { { System.out.println(x); } } }  =>  1:29: instance.initializer.not.allowed.in.records
+!class T { void m() { record R(int x) { { int y = 0; } } } }  =>  1:40: instance.initializer.not.allowed.in.records
+!record R<T>(T x) { { T y = x; } }  =>  1:20: instance.initializer.not.allowed.in.records
+!record R(int x) { { } } class T { int f() { return "s"; } }  =>  1:19: instance.initializer.not.allowed.in.records
+!record R(int clone) {}  =>  1:14: illegal.record.component.name
+!record R(int finalize) {}  =>  1:14: illegal.record.component.name
+!class O { record R(int getClass) {} }  =>  1:24: illegal.record.component.name
+!class O { record R(int hashCode) {} }  =>  1:24: illegal.record.component.name
+!class T { void m() { record R(int notify) {} } }  =>  1:35: illegal.record.component.name
+!class T { void m() { record R(int notifyAll) {} } }  =>  1:35: illegal.record.component.name
+!record R<T>(int toString) {}  =>  1:17: illegal.record.component.name
+!record R<T>(int wait) {}  =>  1:17: illegal.record.component.name
+!record R(int wait) { int f() { return "s"; } }  =>  1:14: illegal.record.component.name
+!record R(int... xs, int y) {}  =>  1:17: varargs.must.be.last
+!record R(int... a, long... b) {}  =>  1:17: varargs.must.be.last
+!class O { record R(String... xs, int y) {} }  =>  1:30: varargs.must.be.last
+!class T { void m() { record R(int... xs, int y) {} } }  =>  1:38: varargs.must.be.last
+!record R<T>(T... xs, int y) {}  =>  1:18: varargs.must.be.last
+!record O(int a) { record R(int... xs, int y) {} }  =>  1:35: varargs.must.be.last
+!record R(int... xs, int y) {} class T { int f() { return "s"; } }  =>  1:17: varargs.must.be.last
+!record R(int x[]) {}  =>  1:15: record.component.and.old.array.syntax
+!record R(int[] x[][]) {}  =>  1:17: record.component.and.old.array.syntax
+!class O { record R(String s[]) {} }  =>  1:28: record.component.and.old.array.syntax
+!class T { void m() { record R(int a[]) {} } }  =>  1:36: record.component.and.old.array.syntax
+!record R<T>(T x[]) {}  =>  1:16: record.component.and.old.array.syntax
+!record R(int x[]) {} class T { int f() { return "s"; } }  =>  1:15: record.component.and.old.array.syntax
+!class record {}  =>  1:7: restricted.type.not.allowed
+!record record() {}  =>  1:8: restricted.type.not.allowed
+!class O { class record {} }  =>  1:17: restricted.type.not.allowed
+!class O { record record(int x) {} }  =>  1:18: restricted.type.not.allowed
+!class T { void m() { record record(int x) {} } }  =>  1:29: restricted.type.not.allowed
+!interface record {}  =>  1:11: restricted.type.not.allowed
+!record record<T>(T x) {}  =>  1:8: restricted.type.not.allowed
+Object o = new Object(); boolean b = o instanceof var x;  =>  2:51: restricted.type.not.allowed.here
+Object o = new Object(); boolean b = o instanceof final var x;  =>  2:57: restricted.type.not.allowed.here
+!record R(var x) {}  =>  1:10: restricted.type.not.allowed.here
+!class O { record R(var x) {} }  =>  1:20: restricted.type.not.allowed.here
+!class T { void m() { record R(var x) {} } }  =>  1:31: restricted.type.not.allowed.here
+!record R<T>(var x) {}  =>  1:13: restricted.type.not.allowed.here
+!record R(var x) { int y; }  =>  1:10: restricted.type.not.allowed.here
+!class T { void m() { record R(var x) { R { return; } } } }  =>  1:31: restricted.type.not.allowed.here
+!record R(int _) {}  =>  1:14: use.of.underscore.not.allowed.non.variable
+!record R(_ x) {}  =>  1:10: use.of.underscore.not.allowed.non.variable
+Object o = new Object(); boolean b = o instanceof _;  =>  2:51: use.of.underscore.not.allowed.non.variable
+Object o = new Object(); boolean b = o instanceof final _;  =>  2:57: use.of.underscore.not.allowed.non.variable
+!record P(int x, int y) {} class T { int f(Object o) { if (o instanceof P(int _, int y)) return _; return 0; } }  =>  1:96: use.of.underscore.not.allowed.non.variable
+!class O { record R(String _) {} }  =>  1:27: use.of.underscore.not.allowed.non.variable
+!record R(int _) { int y; }  =>  1:14: use.of.underscore.not.allowed.non.variable
+!abstract record R(int x) {}  =>  1:10: mod.not.allowed.here
+!native record R(int x) {}  =>  1:8: mod.not.allowed.here
+!synchronized record R(int x) {}  =>  1:14: mod.not.allowed.here
+!transient record R(int x) {}  =>  1:11: mod.not.allowed.here
+!volatile record R(int x) {}  =>  1:10: mod.not.allowed.here
+!static record R(int x) {}  =>  1:8: mod.not.allowed.here
+!protected record R(int x) {}  =>  1:11: mod.not.allowed.here
+!private record R(int x) {}  =>  1:9: mod.not.allowed.here
+!record R(int x) { native void m(); }  =>  1:31: mod.not.allowed.here
+!record P(int x) {} class T { boolean f(Object o) { return o instanceof final P(int x); } }  =>  1:72: mod.not.allowed.here
+!class T { void m() { abstract record R(int x) {} } }  =>  1:31: mod.not.allowed.here
+!record R(int x) { native void m(); } class S { int f() { return "s"; } }  =>  1:31: mod.not.allowed.here
+!final final record R(int x) {}  =>  1:7: repeated.modifier
+!public public record A(int x) {}  =>  1:8: repeated.modifier
+!class O { static static record R(int x) {} }  =>  1:18: repeated.modifier
+!final final record R<T>(T x) {}  =>  1:7: repeated.modifier
+!class T { void m() { final final record R(int x) {} } }  =>  1:28: repeated.modifier
+!strictfp strictfp record R(int x) {}  =>  1:10: repeated.modifier
+!class O { public public record R(int x) {} }  =>  1:18: repeated.modifier
+!sealed record R(int x) {}  =>  1:1: class.method.or.field.expected
+!public sealed record A(int x) {}  =>  1:8: class.method.or.field.expected
+!non-sealed record R(int x) {}  =>  1:1: class.method.or.field.expected
+!public non-sealed record A(int x) {}  =>  1:8: class.method.or.field.expected
+!sealed record R(int x) permits R {}  =>  1:1: class.method.or.field.expected
+!non-sealed record R() {}  =>  1:1: class.method.or.field.expected
+!record R {}  =>  1:9: expected
+!record R(int x) extends Object {}  =>  1:16: expected
+!record R(int x) extends Record {}  =>  1:16: expected
+!record P(int x) {}\nrecord Q(int y) extends P {}  =>  2:16: expected
+!class O { record R(int x) extends Object {} }  =>  1:26: expected
+!class T { void m() { record R(int x) extends Object {} } }  =>  1:37: expected
+!record R<T>(T x) extends Object {}  =>  1:17: expected
+!record R(int x) extends Object {} class T { int f() { return "s"; } }  =>  1:16: expected
+!class T { void m() { public record R(int x) {} } }  =>  1:22: illegal.start.of.expr
+!class T { void m() { protected record R(int x) {} } }  =>  1:22: illegal.start.of.expr
+!class T { void m() { private record R(int x) {} } }  =>  1:22: illegal.start.of.expr
+!class T { void m() { static record R(int x) {} } }  =>  1:22: illegal.start.of.expr
+!class T { static { public record R(int x) {} } }  =>  1:20: illegal.start.of.expr
+!class T { T() { static record R(int x) {} } }  =>  1:17: illegal.start.of.expr
+!class T { void m() { public record R(int x) {} } } class S { int f() { return "s"; } }  =>  1:22: illegal.start.of.expr
+!record R(int x,) {}  =>  1:16: illegal.start.of.type
+!record R(int x, ) {}  =>  1:17: illegal.start.of.type
+!record R(int x,, int y) {}  =>  1:16: illegal.start.of.type
+!record R(int,) {}  =>  1:13: expected
+!record P(int x) {}\nclass T { boolean f(Object o) { return o instanceof P(int x,); } }  =>  2:61: illegal.start.of.type
+!record Box<T>(T v) {}\nclass T { boolean f(Object o) { return o instanceof Box<>(var s); } }  =>  2:57: illegal.start.of.type
+!record R(void x) {}  =>  1:10: void.not.allowed.here
+!class O { record R(void x) {} }  =>  1:20: void.not.allowed.here
+!class T { void m() { record R(void x) {} } }  =>  1:31: void.not.allowed.here
+!record R<T>(void x) {}  =>  1:13: void.not.allowed.here
+!interface I { record R(void x) {} }  =>  1:24: void.not.allowed.here
+!record R(void x) {} class T { int f() { return "s"; } }  =>  1:10: void.not.allowed.here
+!record R(int this) {}  =>  1:14: this.as.identifier
+!class O { record R(int this) {} }  =>  1:24: this.as.identifier
+!class T { void m() { record R(int this) {} } }  =>  1:35: this.as.identifier
+!record R<T>(T this) {}  =>  1:15: this.as.identifier
+!class T { int this; }  =>  1:15: this.as.identifier
+!class T { int this; int f() { return "s"; } }  =>  1:15: this.as.identifier
+!record R(int x, int x) {}  =>  1:21: already.defined
+!class O { record R(int x, String x) {} }  =>  1:34: already.defined
+!class T { void m() { record R(int x) { R {} R {} } } }  =>  1:45: already.defined
+!record R<T>(T x) { R(T x) { this.x = x; } R(T y) { this.x = y; } }  =>  1:43: already.defined
+!record R(int x) { public int x() { return x; } public int x() { return 0; } }  =>  1:59: already.defined
+!record R(int x) { R() { this(0); } R() { this(1); } }  =>  1:36: already.defined
+!record P(int x) {}\nclass T { boolean f(Object o, int x) { return o instanceof P(int x); } }  =>  2:66: already.defined
+!record I(int x) {}\nrecord O(I a, I b) {}\nclass T { boolean f(Object o) { return o instanceof O(I(int x), I(int x)); } }  =>  3:71: already.defined
+!record P(int x) {}\nclass T { boolean f(Object o) { int x = 1; return o instanceof P(int x); } }  =>  2:70: already.defined
+!record R<T>(T x) { void m() {} void m() {} }  =>  1:37: already.defined
+!record R(int x, int x) { int f() { return "s"; } }  =>  1:21: already.defined
+!record R(int x) { Q(int x) { this.x = x; } }  =>  1:19: invalid.meth.decl.ret.type.req
+!class O { record R(int x) { Q(int x) { this.x = x; } } }  =>  1:29: invalid.meth.decl.ret.type.req
+!class T { void m() { record R(int x) { Q(int x) { this.x = x; } } } }  =>  1:40: invalid.meth.decl.ret.type.req
+!record R<T>(T x) { Q(T x) { this.x = x; } }  =>  1:20: invalid.meth.decl.ret.type.req
+!class T { int x; Q(int x) { this.x = x; } }  =>  1:18: invalid.meth.decl.ret.type.req
+!record R(int x) { Q(int x) { } int f() { return "s"; } }  =>  1:19: invalid.meth.decl.ret.type.req
+!record R(int x) { public void wait() {} }  =>  1:31: override.meth
+!record R(int x) { public void notify() {} }  =>  1:31: override.meth
+!record R(int x) { public void notifyAll() {} }  =>  1:31: override.meth
+!record R(int x) { public void wait(long ms) {} }  =>  1:31: override.meth
+!class O { record R(int x) { public void wait() {} } }  =>  1:41: override.meth
+!class T { void m() { record R(int x) { public void notify() {} } } }  =>  1:52: override.meth
+!class T { public void wait() {} }  =>  1:23: override.meth
+!record R(int x) { public void wait() {} int f() { return "s"; } }  =>  1:31: override.meth
+!record R(int x) { abstract void m(); }  =>  1:1: does.not.override.abstract
+!class O { record R(int x) { abstract void m(); } }  =>  1:11: does.not.override.abstract
+!class T { void m() { record R(int x) { abstract void m(); } } }  =>  1:22: does.not.override.abstract
+!record R<T>(T x) { abstract T m(); }  =>  1:1: does.not.override.abstract
+!interface I { int z(); }\nrecord R(int x) implements I {}  =>  2:1: does.not.override.abstract
+!interface I { long x(); }\nrecord R(int x) implements I {}  =>  2:1: does.not.override.abstract
+!interface I { String name(); }\nrecord R(int x) implements I {} class T { int f() { return "s"; } }  =>  2:1: does.not.override.abstract
+!import java.lang.annotation.*;\n@Target(ElementType.TYPE) @interface X {}\nrecord R(@X int x) {}  =>  3:10: annotation.type.not.applicable
+!import java.lang.annotation.*;\n@Target(ElementType.LOCAL_VARIABLE) @interface X {}\nrecord R(@X int x) {}  =>  3:10: annotation.type.not.applicable
+!import java.lang.annotation.*;\n@Target(ElementType.CONSTRUCTOR) @interface X {}\nrecord R(@X int x) {}  =>  3:10: annotation.type.not.applicable
+!import java.lang.annotation.*;\n@Target(ElementType.TYPE_PARAMETER) @interface X {}\nrecord R(@X int x) {}  =>  3:10: annotation.type.not.applicable
+!import java.lang.annotation.*;\n@Target(ElementType.PACKAGE) @interface X {}\nrecord R(@X int x) {}  =>  3:10: annotation.type.not.applicable
+!import java.lang.annotation.*;\n@Target(ElementType.METHOD) @interface X {}\n@X record R(int x) {}  =>  3:1: annotation.type.not.applicable
+!record R(int x) { @Override R { } }  =>  1:19: annotation.type.not.applicable
+!import java.lang.annotation.*;\n@Target(ElementType.FIELD) @interface X {}\nrecord R(int x) { R(@X int x) { this.x = x; } }  =>  3:21: annotation.type.not.applicable
+!record R(@SafeVarargs int x) {}  =>  1:10: varargs.invalid.trustme.anno
+!record R(@SafeVarargs int... xs) {}  =>  1:10: varargs.invalid.trustme.anno
+!record R<T>(@SafeVarargs T... xs) {}  =>  1:13: varargs.invalid.trustme.anno
+!record R<T>(T y) { @SafeVarargs R(T y) { this.y = y; } }  =>  1:33: varargs.invalid.trustme.anno
+!record R<T>(T y) { @SafeVarargs R { } }  =>  1:33: varargs.invalid.trustme.anno
+!class O { record R(@SafeVarargs int x) {} }  =>  1:20: varargs.invalid.trustme.anno
+!class T { void m() { record R(@SafeVarargs int... xs) {} } }  =>  1:31: varargs.invalid.trustme.anno
+!record R<T>(T x) { @SafeVarargs R { } }  =>  1:33: varargs.invalid.trustme.anno
+!@interface X {}\nrecord R(@X @X int x) {}  =>  2:13: duplicate.annotation.missing.container
+!@interface X {}\nclass O { record R(@X @X String s) {} }  =>  2:23: duplicate.annotation.missing.container
+!@interface X {}\nclass T { void m() { record R(@X @X int x) {} } }  =>  2:34: duplicate.annotation.missing.container
+!@interface X {}\nrecord R<T>(@X @X T x) {}  =>  2:16: duplicate.annotation.missing.container
+!@interface X {}\nrecord R(int x) { R(@X @X int x) { this.x = x; } }  =>  2:24: duplicate.annotation.missing.container
+!@interface X {}\n@X @X record R(int x) {}  =>  2:4: duplicate.annotation.missing.container
+!@interface X {}\nrecord R(int x) { @X @X R { } }  =>  2:22: duplicate.annotation.missing.container
+!@interface X {}\nrecord R(@X @X int x) { int f() { return "s"; } }  =>  2:13: duplicate.annotation.missing.container
+!public record A(int x) { A(int x) { this.x = x; } }  =>  1:29: invalid.canonical.constructor.in.record
+!record R(int x) { private R(int x) { this.x = x; } }  =>  1:27: invalid.canonical.constructor.in.record
+!class O { protected record R(int x) { R(int x) { this.x = x; } } }  =>  1:39: invalid.canonical.constructor.in.record
+!record R(int x) { R(int x) throws Exception { this.x = x; } }  =>  1:19: invalid.canonical.constructor.in.record
+!record R(int x) { R throws Exception { } }  =>  1:21: invalid.canonical.constructor.in.record
+!record R(int x) { <T> R(int x) { this.x = x; } }  =>  1:23: invalid.canonical.constructor.in.record
+!record R(int x) { R(int value) { this.x = value; } }  =>  1:19: invalid.canonical.constructor.in.record
+!record R(int... xs) { R(int[] xs) { this.xs = xs; } }  =>  1:31: invalid.canonical.constructor.in.record
+!record R(int[] xs) { R(int... xs) { this.xs = xs; } }  =>  1:31: invalid.canonical.constructor.in.record
+!record R(int x) { R { if (x < 0) return; } }  =>  1:19: invalid.canonical.constructor.in.record
+!record R(int x) { R { this(x); } }  =>  1:19: invalid.canonical.constructor.in.record
+!record R(int x) { R { super(); } }  =>  1:19: invalid.canonical.constructor.in.record
+!record R<T>(T x) { R(Object x) { this.x = (T) x; } }  =>  1:29: invalid.canonical.constructor.in.record
+!class T { void m() { record R(int x) { R(int x) throws Exception { this.x = x; } } } }  =>  1:40: invalid.canonical.constructor.in.record
+!record R(int x) { R() { } }  =>  1:19: non.canonical.constructor.invoke.another.constructor
+!record R(int x) { R(long y) { this.x = (int) y; } }  =>  1:19: non.canonical.constructor.invoke.another.constructor
+!class O { record R(int x) { R(String s) { this.x = 0; } } }  =>  1:29: non.canonical.constructor.invoke.another.constructor
+!class T { void m() { record R(int x) { R() { } } } }  =>  1:40: non.canonical.constructor.invoke.another.constructor
+!record R<T>(T x) { R() { this.x = null; } }  =>  1:20: non.canonical.constructor.invoke.another.constructor
+!record R(int x) { R(int x, int y) { super(); } }  =>  1:19: non.canonical.constructor.invoke.another.constructor
+!record R(int x) { R() { } int f() { return "s"; } }  =>  1:19: non.canonical.constructor.invoke.another.constructor
+!record R(int x, int y) { R(int x) { this.y = x; } }  =>  1:26: non.canonical.constructor.invoke.another.constructor
+!record R(int x) { int x() { return x; } }  =>  1:23: invalid.accessor.method.in.record
+!record R(int x) { protected int x() { return x; } }  =>  1:33: invalid.accessor.method.in.record
+!record R(int x) { private int x() { return x; } }  =>  1:31: invalid.accessor.method.in.record
+!record R(int x) { public String x() { return ""; } }  =>  1:33: invalid.accessor.method.in.record
+!record R(Number n) { public Integer n() { return 0; } }  =>  1:37: invalid.accessor.method.in.record
+!record R(int x) { public int x() throws Exception { return x; } }  =>  1:30: invalid.accessor.method.in.record
+!record R(int x) { public static int x() { return 0; } }  =>  1:37: invalid.accessor.method.in.record
+!record R(int x) { public <T> int x() { return x; } }  =>  1:34: invalid.accessor.method.in.record
+!record R(int x) { public void x() { } }  =>  1:31: invalid.accessor.method.in.record
+!record R(Object[] x) { public String[] x() { return null; } }  =>  1:40: invalid.accessor.method.in.record
+!class O { record R(int x) { int x() { return x; } } }  =>  1:33: invalid.accessor.method.in.record
+!class T { void m() { record R(int x) { private int x() { return x; } } } }  =>  1:52: invalid.accessor.method.in.record
+!record Box<T>(T v) { public Object v() { return v; } }  =>  1:36: invalid.accessor.method.in.record
+!record R(int x) { int x() { return x; } int f() { return "s"; } }  =>  1:23: invalid.accessor.method.in.record
+!class O { private record P(int x) {} }\nclass T { int f(O.P p) { return p.x; } }  =>  2:18: report.access
+!class O { private record P(int x) {} }\nclass T { void f(O.P p) { p.x = 1; } }  =>  2:19: report.access
+!class O { private record P(int x) {} }\nclass T { O.P p; }  =>  2:12: report.access
+!class O { private record P(int x) {} }\nclass T { Object f() { return new O.P(1); } }  =>  2:36: report.access
+!class O { private record P(int x) {} }\nclass T { boolean f(Object o) { return o instanceof O.P(int x); } }  =>  2:54: report.access
+!class O { private record P(int x) {} }\nclass T { Object f(O.P p) { return p; } }  =>  2:21: report.access
+!record P(int x) {}\nclass T { int f(P p) { return p.x; } }  =>  2:32: report.access
+!class C extends Record {}  =>  1:1: invalid.supertype.record
+!class O { class C extends Record {} }  =>  1:11: invalid.supertype.record
+!class T { void m() { class C extends Record {} } }  =>  1:22: invalid.supertype.record
+!class C<T> extends Record {}  =>  1:1: invalid.supertype.record
+!class C extends Record { public boolean equals(Object o) { return false; } }  =>  1:1: invalid.supertype.record
+!class C extends Record {} class T { int f() { return "s"; } }  =>  1:1: invalid.supertype.record
+!record R(int x) { R { this.x = x; } }  =>  1:27: cant.assign.val.to.var
+!record R(int x) { void m() { this.x = 1; } }  =>  1:34: cant.assign.val.to.var
+!class O { record R(int x) {} static class S { void m(R r) { r.x = 1; } } }  =>  1:62: cant.assign.val.to.var
+!record P(int x) {}\nclass T { void m(Object o) { if (o instanceof P(final int x)) x = 3; } }  =>  2:63: cant.assign.val.to.var
+!class T { void m(Object o) { if (o instanceof final String s) s = "y"; } }  =>  1:63: cant.assign.val.to.var
+!record R(int x) { R { this.x += 1; } }  =>  1:27: cant.assign.val.to.var
+!record R(int x) { void m(int v) { this.x = v; } }  =>  1:39: cant.assign.val.to.var
+!record R(int x) { public int x() { x = 1; return x; } }  =>  1:36: cant.assign.val.to.var
+!record R(int x) { R(int x) { this.x = x; this.x = x; } }  =>  1:46: var.might.already.be.assigned
+!record R(int x) { R(int x) { if (x > 0) this.x = x; this.x = x; } }  =>  1:57: var.might.already.be.assigned
+!record R(int x, int y) { R(int x) { this(x, 0); this.y = 5; } }  =>  1:53: var.might.already.be.assigned
+!record R<T>(T v) { R(T a, T b) { this(a); this.v = b; } }  =>  1:47: var.might.already.be.assigned
+!class O { record R(int x) { R(int x) { this.x = x; this.x = x; } } }  =>  1:56: var.might.already.be.assigned
+!class T { void m() { record R(int x) { R(int x) { this.x = x; this.x = x; } } } }  =>  1:67: var.might.already.be.assigned
+!record R(int x) { R(int x) { } }  =>  1:30: var.might.not.have.been.initialized
+!record R(int x) { R(int x) { if (x > 0) this.x = x; } }  =>  1:53: var.might.not.have.been.initialized
+!record R(int x) { R { int y = this.x; } }  =>  1:35: var.might.not.have.been.initialized
+!record R(int x, int y) { R(int x, int y) { this.x = x; int z = this.y; this.y = y; } }  =>  1:68: var.might.not.have.been.initialized
+!record R<T>(T x) { R(T x) { } }  =>  1:29: var.might.not.have.been.initialized
+!class O { record R(int x) { R(int x) { } } }  =>  1:40: var.might.not.have.been.initialized
+!class T { void m() { record R(int x) { R(int x) { } } } }  =>  1:51: var.might.not.have.been.initialized
+!record R(int x) { R(int x) { } } class T { int f() { return "s"; } }  =>  1:30: var.might.not.have.been.initialized
+!record R(int x) {}\nclass T { Object f() { return new R(); } }  =>  2:31: cant.apply.symbol
+!record R(int x) {}\nclass T { Object f() { return new R(1, 2); } }  =>  2:31: cant.apply.symbol
+!record R(int x) {}\nclass T { Object f() { return new R("s"); } }  =>  2:31: cant.apply.symbol
+!record E() {}\nclass T { Object f() { return new E(1); } }  =>  2:31: cant.apply.symbol
+!record B<T>(T v) {}\nclass T { Object f() { return new B<String>(); } }  =>  2:31: cant.apply.symbol
+!class O { record R(int x) {} Object f() { return new R(); } }  =>  1:50: cant.apply.symbol
+!record R(int x) {}\nclass T { Object f() { return new R(); } int g() { return "s"; } }  =>  2:31: cant.apply.symbol
+!record R(int x) { R(int x, int y) { this(); } }  =>  1:37: cant.apply.symbols
+!record R(int x) { R(int x, int y) { this("x"); } }  =>  1:37: cant.apply.symbols
+!record R(int x) { R(int x, int y) { this(x, y, true); } }  =>  1:37: cant.apply.symbols
+!class O { record R(int x) { R(int a, int b) { this(); } } }  =>  1:47: cant.apply.symbols
+!class T { void m() { record R(int x) { R(int a, int b) { this(1, 2, 3); } } } }  =>  1:58: cant.apply.symbols
+!record R<T>(T x) { R(T a, T b) { this(); } }  =>  1:34: cant.apply.symbols
+!record R(int x, int y) { R(int x) { this(x); } }  =>  1:37: recursive.ctor.invocation
+!record R(int x, int y) { R() { this(); } }  =>  1:32: recursive.ctor.invocation
+!record R(int x, int y) { R(int x) { this(x + 1); } }  =>  1:37: recursive.ctor.invocation
+!class O { record R(int x, int y) { R(int x) { this(x); } } }  =>  1:47: recursive.ctor.invocation
+!class T { void m() { record R(int x, int y) { R(int x) { this(x); } } } }  =>  1:58: recursive.ctor.invocation
+!record R<T>(T x, T y) { R(T x) { this(x); } }  =>  1:34: recursive.ctor.invocation
+!record R(int x, int y) { R(int x) { this(x); } int f() { return "s"; } }  =>  1:65: prob.found.req
+!record R(int x, int y) { R(int x) { this(x, 0); this(1, 2); } }  =>  1:53: redundant.superclass.init
+!record R(int x, int y) { R(int x) { this(x, 0); super(); } }  =>  1:54: redundant.superclass.init
+!class O { record R(int x, int y) { R(int x) { this(x, 0); this(1, 2); } } }  =>  1:63: redundant.superclass.init
+!class T { void m() { record R(int x, int y) { R(int x) { this(x, 0); this(1, 2); } } } }  =>  1:74: redundant.superclass.init
+!record R<T>(T x) { R(T x, T y) { this(x); this(y); } }  =>  1:47: redundant.superclass.init
+!record R(int x, int y) { R(int x) { int z = this.hashCode(); this(x, 0); } }  =>  1:45: cant.ref.before.ctor.called
+!record R(int x, int y) { R(int x) { int z = this.x(); this(x, 0); } }  =>  1:45: cant.ref.before.ctor.called
+!record R(int x, int y) { R(int x) { int z = this.x; this(x, 0); } }  =>  1:45: cant.ref.before.ctor.called
+!record R(int x, int y) { R(int x) { String s = this.toString(); this(x, 0); } }  =>  1:48: cant.ref.before.ctor.called
+!class O { record R(int x, int y) { R(int x) { int z = this.hashCode(); this(x, 0); } } }  =>  1:55: cant.ref.before.ctor.called
+!class T { void m() { record R(int x, int y) { R(int x) { this.x(); this(x, 0); } } } }  =>  1:58: cant.ref.before.ctor.called
+!record R<T>(T x, T y) { R(T x) { int z = this.hashCode(); this(x, null); } }  =>  1:42: cant.ref.before.ctor.called
+!record P(int x, int y) {}\nclass T { boolean f(Object o) { return o instanceof P(int x); } }  =>  2:53: incorrect.number.of.nested.patterns
+!record P(int x, int y) {}\nclass T { boolean f(Object o) { return o instanceof P(int x, int y, int z); } }  =>  2:53: incorrect.number.of.nested.patterns
+!record P(int x, int y) {}\nclass T { boolean f(Object o) { return o instanceof P(); } }  =>  2:53: incorrect.number.of.nested.patterns
+record P(int a, int b) {} Object o = new P(1, 2); boolean r = o instanceof P(var a);  =>  2:76: incorrect.number.of.nested.patterns
+!record I(int x) {}\nrecord O(I i) {}\nclass T { boolean f(Object o) { return o instanceof O(I(int x, int y)); } }  =>  3:55: incorrect.number.of.nested.patterns
+!record Box<T>(T v) {}\nclass T { boolean f(Object o) { return o instanceof Box(); } }  =>  2:53: incorrect.number.of.nested.patterns
+!record Box<T>(T v) {}\nclass T { boolean f(Object o) { return o instanceof Box(var a, var b); } }  =>  2:53: incorrect.number.of.nested.patterns
+!record P(int x, int y) {}\nclass T { boolean f(Object o) { return o instanceof P(int x) && o != null; } }  =>  2:53: incorrect.number.of.nested.patterns
+!class O { record P(int x) {} boolean f(Object o) { return o instanceof P(int a, int b); } }  =>  1:72: incorrect.number.of.nested.patterns
+!class T { boolean f(Object o) { return o instanceof String(int x); } }  =>  1:53: deconstruction.pattern.only.records
+!class C { int x; }\nclass T { boolean f(Object o) { return o instanceof C(int x); } }  =>  2:53: deconstruction.pattern.only.records
+!interface I {}\nclass T { boolean f(Object o) { return o instanceof I(int x); } }  =>  2:53: deconstruction.pattern.only.records
+!enum E { X }\nclass T { boolean f(Object o) { return o instanceof E(int x); } }  =>  2:53: deconstruction.pattern.only.records
+!record P(int x) {}\nclass T { boolean f(Object o) { return o instanceof P[](int x); } }  =>  2:53: deconstruction.pattern.only.records
+!class T { boolean f(Object o) { return o instanceof int(int x); } }  =>  1:53: deconstruction.pattern.only.records
+!class T<X> { boolean f(X x) { return x instanceof X(int a); } }  =>  1:51: deconstruction.pattern.only.records
+!record O(Object i) {}\nclass T { boolean f(Object o) { return o instanceof O(String(int x)); } }  =>  2:55: deconstruction.pattern.only.records
+!class O { static class C { int x; } }\nclass T { boolean f(Object o) { return o instanceof O.C(int x); } }  =>  2:53: deconstruction.pattern.only.records
+!class T { boolean f(Object o) { return o instanceof String(int x) && (1 == "s"); } }  =>  1:53: deconstruction.pattern.only.records
+!record P(int x, int y) {}\nclass T { boolean f(Object o) { return o instanceof P(int x, int x); } }  =>  2:66: match.binding.exists
+!record I(int x, int y) {}\nrecord O(I a) {}\nclass T { boolean f(Object o) { return o instanceof O(I(int x, int x)); } }  =>  3:68: match.binding.exists
+!record P3(int x, int y, int z) {}\nclass T { boolean f(Object o) { return o instanceof P3(int x, int y, int x); } }  =>  2:74: match.binding.exists
+!record B2<T>(T a, T b) {}\nclass T { boolean f(Object o) { return o instanceof B2(var x, var x); } }  =>  2:67: match.binding.exists
+!class O { record P(String a, int b) {} }\nclass T { boolean f(Object o) { return o instanceof O.P(String x, int x); } }  =>  2:71: match.binding.exists
+!record P(String a, int b) {}\nclass T { boolean f(Object o) { return o instanceof P(String x, String x); } }  =>  2:72: match.binding.exists
+!record P(int a, String b, Integer c) {}\nclass T { boolean f(Object o) { return o instanceof P(int x, String x, Integer z); } }  =>  2:69: match.binding.exists
+!record P(int x) {}\nclass T { boolean f(Object o) { return o instanceof @Deprecated P(int x); } }  =>  2:53: record.patterns.annotations.not.allowed
+!record I(int x) {}\nrecord O(I i) {}\nclass T { boolean f(Object o) { return o instanceof O(@Deprecated I(int x)); } }  =>  3:55: record.patterns.annotations.not.allowed
+!import java.lang.annotation.*;\n@Target(ElementType.TYPE_USE) @interface M {}\nrecord B<T>(T v) {}\nclass T { boolean f(B<String> b) { return b instanceof B<@M String>(var s); } }  =>  4:58: record.patterns.annotations.not.allowed
+!class O { record P(int x) {} }\nclass T { boolean f(Object o) { return o instanceof @Deprecated O.P(int x); } }  =>  2:53: record.patterns.annotations.not.allowed
+!record P(int x) {}\nclass T { boolean f(Object o) { return o instanceof @Deprecated P(int x) && o != null; } }  =>  2:53: record.patterns.annotations.not.allowed
+!record I(int x) {}\nrecord O(Object i) {}\nclass T { boolean f(Object o) { return o instanceof O(@Deprecated I(int x)); } }  =>  3:55: record.patterns.annotations.not.allowed
+!record P(int x) {}\nclass T { boolean f(Object o) { return o instanceof P(Integer x); } }  =>  2:55: preview.feature.disabled.plural
+!record P(int x) {}\nclass T { boolean f(Object o) { return o instanceof P(long x); } }  =>  2:55: preview.feature.disabled.plural
+!record P(int x) {}\nclass T { boolean f(Object o) { return o instanceof P(Object x); } }  =>  2:55: preview.feature.disabled.plural
+!record P(int x) {}\nclass T { boolean f(Object o) { return o instanceof P(Number x); } }  =>  2:55: preview.feature.disabled.plural
+!record P(Integer x) {}\nclass T { boolean f(Object o) { return o instanceof P(int x); } }  =>  2:55: preview.feature.disabled.plural
+!record P(Integer x) {}\nclass T { boolean f(Object o) { return o instanceof P(long x); } }  =>  2:55: preview.feature.disabled.plural
+!record P(Object x) {}\nclass T { boolean f(Object o) { return o instanceof P(int x); } }  =>  2:55: preview.feature.disabled.plural
+!record P(long x) {}\nclass T { boolean f(Object o) { return o instanceof P(int x); } }  =>  2:55: preview.feature.disabled.plural
+!record P(char x) {}\nclass T { boolean f(Object o) { return o instanceof P(int x); } }  =>  2:55: preview.feature.disabled.plural
+!record P(double x) {}\nclass T { boolean f(Object o) { return o instanceof P(float x); } }  =>  2:55: preview.feature.disabled.plural
+int i = 1; boolean b = i instanceof int x;  =>  2:24: preview.feature.disabled.plural
+Object o = "x"; boolean b = o instanceof int x;  =>  2:42: preview.feature.disabled.plural
+!class T { void m() { record P(int x) {} Object o = new P(1); boolean b = o instanceof P(Integer x); } }  =>  1:89: preview.feature.disabled.plural
+!record P(int x) {}\nclass T { boolean f(Object o) { return o instanceof P(Integer x, Integer y); } }  =>  2:55: preview.feature.disabled.plural
+!record Box<T>(T v) {}\nclass T { boolean f(Object o) { return o instanceof Box<String>(var s); } }  =>  2:40: instanceof.reifiable.not.safe
+!record Box<T>(T v) {}\nclass T { boolean f(Box b) { return b instanceof Box<String>(var s); } }  =>  2:37: instanceof.reifiable.not.safe
+!record Box<T>(T v) {}\nclass T { boolean f(Box<?> b) { return b instanceof Box<? extends Number>(var s); } }  =>  2:40: instanceof.reifiable.not.safe
+!record Box<T>(T v) {}\nclass T { boolean f(Object o) { return o instanceof Box<String>(String s); } }  =>  2:40: instanceof.reifiable.not.safe
+!record Box<T>(T v) {}\nclass T { boolean f(Object o) { return o instanceof Box<? extends Number>(Number n); } }  =>  2:40: instanceof.reifiable.not.safe
+!record Box<T>(T v) {}\nclass T { boolean f(Object o) { return o instanceof Box(Box<String>(var s)); } }  =>  2:57: instanceof.reifiable.not.safe
+!record Box<T>(T v) {}\nclass T { boolean f(Object o) { return o instanceof Box<String>(var s) && o != null; } }  =>  2:40: instanceof.reifiable.not.safe
+!record P(int x) {}\nclass T { boolean f(String s) { return s instanceof P(int x); } }  =>  2:40: prob.found.req
+!record P(int x) {}\nclass T { boolean f(Integer i) { return i instanceof P(int x); } }  =>  2:41: prob.found.req
+!record Box<T>(T v) {}\nclass T { boolean f(Box<String> b) { return b instanceof Box<Integer>(var s); } }  =>  2:45: prob.found.req
+!record Box<T>(T v) {}\nclass T { boolean f(Box<String> b) { return b instanceof Box<Integer>(String s); } }  =>  2:71: prob.found.req
+!record P(int x) {}\nclass T { boolean f(Object o) { return o instanceof P(String s); } }  =>  2:55: prob.found.req
+!record P(String s) {}\nclass T { boolean f(Object o) { return o instanceof P(Integer i); } }  =>  2:55: prob.found.req
+!record P(int x) {}\nclass T<X extends Runnable> { boolean f(X x) { return x instanceof P(int a); } }  =>  2:55: prob.found.req
+!interface I {}\ninterface J {}\nrecord R(int x) implements I {}\nclass T { boolean f(J j) { return j instanceof R(int x); } }  =>  4:35: prob.found.req
+!record P(int x) {}\nclass T { boolean f(int[] a) { return a instanceof P(int x); } }  =>  2:39: prob.found.req
+!record R(int x) {}\nclass T { boolean f(String s) { return s instanceof R; } }  =>  2:40: prob.found.req
+!record Box<T>(T v) {}\nclass T { boolean f(Box<Box<String>> b) { return b instanceof Box<String>(Box<String>(String s)); } }  =>  2:75: prob.found.req
+!record O(String s) {}\nclass T { boolean f(Object o) { return o instanceof O(Integer i); } }  =>  2:55: prob.found.req
+!class T { boolean f(Object o) { return o instanceof Nope(int x); } }  =>  1:53: cant.resolve.location
+!record P(String s) {}\nclass T { boolean f(Object o) { return o instanceof P(Nope x); } }  =>  2:55: cant.resolve.location
+!record O(Object i) {}\nclass T { boolean f(Object o) { return o instanceof O(Nope(int x)); } }  =>  2:55: cant.resolve.location
+!record R(Unknown x) {}  =>  1:10: cant.resolve.location
+!record P(String s) {}\nclass T { boolean f(Object o) { return o instanceof P(Unknown x); } }  =>  2:55: cant.resolve.location
+!class O { record P(int x) {} }\nclass T { boolean f(Object o) { return o instanceof O.Nope(int x); } }  =>  2:54: cant.resolve.location
+!record N<T extends Number>(T v) {}\nclass T { N<String> f; }  =>  2:13: not.within.bounds
+!record N<T extends Number>(T v) {}\nclass T { void f(N<String> n) {} }  =>  2:20: not.within.bounds
+!record N<T extends Number>(T v) {}\nclass T { N<String> f() { return null; } }  =>  2:13: not.within.bounds
+!record N<T extends Number>(T v) {}\nclass T { Object f() { return new N<String>("x"); } }  =>  2:37: not.within.bounds
+!record N<T extends Number>(T v) {}\nclass T { boolean f(N<?> n) { return n instanceof N<String>(var v); } }  =>  2:53: not.within.bounds
+!record N<T extends Number>(T v) {}\nclass T { void m() { N<String> n = null; } }  =>  2:24: not.within.bounds
+!record R(int x) {}\nclass T { boolean f(Object o) { return o instanceof R<String>(int x); } }  =>  2:54: type.doesnt.take.params
+!record R(int x) {}\nclass O { boolean f(Object o) { return o instanceof R<String>(int x); } }  =>  2:54: type.doesnt.take.params
+!record R(int x) {}\ninterface I { default boolean f(Object o) { return o instanceof R<String>(int x); } }  =>  2:66: type.doesnt.take.params
+!record R(int x) {}\nclass T { boolean f(Object o) { return o instanceof R<String>(int x) && o != null; } }  =>  2:54: type.doesnt.take.params
+!record O(Object i) {}\nrecord R(int x) {}\nclass T { boolean f(Object o) { return o instanceof O(R<String>(int x)); } }  =>  3:56: type.doesnt.take.params
+!record R(int x) {}\nclass T<U> { boolean f(U u, Object o) { return o instanceof R<U>(int x); } }  =>  2:62: type.doesnt.take.params
+!record P(int x) { int a; }\nrecord Q(int y) { int b; }  =>  1:23: record.cannot.declare.instance.fields
+!record P(int x) { { } }\nrecord Q(int y) { { int z = 1; } }  =>  1:19: instance.initializer.not.allowed.in.records
+!record R(int clone, int finalize) {}  =>  1:14: illegal.record.component.name
+!record P(int... a, int b) {}\nrecord Q(int... c, int d) {}  =>  1:17: varargs.must.be.last
+!record P(int a[]) {}\nrecord Q(int b[]) {}  =>  1:15: record.component.and.old.array.syntax
+!class record {}\nclass O { record record() {} }  =>  1:7: restricted.type.not.allowed
+!record R(int x) { native void m(); native void n(); }  =>  1:31: mod.not.allowed.here
+!record P(void x) {}\nrecord Q(void y) {}  =>  1:10: void.not.allowed.here
+!record P(int this) {}\nrecord Q(int this) {}  =>  1:14: this.as.identifier
+!import java.lang.annotation.*;\n@Target(ElementType.TYPE) @interface X {}\nrecord R(@X int x) { int f() { return "s"; } }  =>  3:10: annotation.type.not.applicable
+!record R(int x) { void m() { this.x = 1; String s = 2; } }  =>  1:34: cant.assign.val.to.var
+!record R(int x) { R(int x, int y) { this(); } }\nclass T { int f() { return "s"; } }  =>  1:37: cant.apply.symbols
+!sealed record R<T>(T x) {}  =>  1:1: class.method.or.field.expected
+!sealed record R(int x) {}\nclass T { int f() { return "s"; } }  =>  1:1: class.method.or.field.expected
+!non-sealed record R(int x) {}\nclass T { int f() { return "s"; } }  =>  1:1: class.method.or.field.expected
+!class T { void m() { record R(int x,) {} } }  =>  1:37: illegal.start.of.type
+!record R(int x,) {}\nclass T { int f() { return "s"; } }  =>  1:16: illegal.start.of.type
+!record R(int x) { Q(int x) {} }\nclass T { int f() { return "s"; } }  =>  1:19: invalid.meth.decl.ret.type.req
+!record R(int x, int y) { R(int x) { this(x); } }\nclass T { int f() { return "s"; } }  =>  1:37: recursive.ctor.invocation
+!record R(int x, int y) { R(int x) { this(x, 0); this(1, 2); } }\nclass T { int f() { return "s"; } }  =>  1:53: redundant.superclass.init
+!record R(int x) { R(int x) { this.x = x; this.x = x; } }\nclass T { int f() { return "s"; } }  =>  1:46: var.might.already.be.assigned
+!record N<T extends Number>(T v) {}\nclass O { class S { N<String> f; } }  =>  2:23: not.within.bounds
+!record P(int x) {}\nclass T { void m() { boolean b = new Object() instanceof @Deprecated P(int x); } }  =>  2:58: record.patterns.annotations.not.allowed
+!class T { void m() { record P(int x) {} boolean b = new Object() instanceof Q(int x); } }  =>  1:77: cant.resolve.location
+!record R(int x) {}\nclass C extends R {}  =>  2:17: cant.inherit.from.final
+!record R(int x) {}\nclass O { class C extends R {} }  =>  2:27: cant.inherit.from.final
+!record R(int x) {}\nclass T { void m() { class C extends R {} } }  =>  2:38: cant.inherit.from.final
+!record R<T>(T x) {}\nclass C extends R<String> {}  =>  2:17: cant.inherit.from.final
+!record R(int x) {}\nclass T { Object f() { return new R(1) {}; } }  =>  2:35: cant.inherit.from.final
+!record R(int x) {}\nclass C extends R {}\nclass T { int f() { return "s"; } }  =>  2:17: cant.inherit.from.final
+!record R<T extends U, U extends T>(T x) {}  =>  1:10: cyclic.inheritance
+!class O { record R<T extends U, U extends T>(T x) {} }  =>  1:20: cyclic.inheritance
+!class T { void m() { record R<T extends U, U extends T>(T x) {} } }  =>  1:31: cyclic.inheritance
+!record R<T extends U, U extends V, V extends T>(T x) {}  =>  1:10: cyclic.inheritance
+!record R<T extends U, U extends T>(T x) { int f() { return "s"; } }  =>  1:10: cyclic.inheritance
+!final record R(int x) {}  =>  ok
+!class O { static record R(int x) {} }  =>  ok
+!strictfp record R(int x) {}  =>  ok
+!record Empty() {}  =>  ok
+!class T { void m() { record R(int x) {} } }  =>  ok
+!interface I { record R(int x) {} }  =>  ok
+!record O(int x) { record I(String s) {} }  =>  ok
+!class T { void m(int x) { record R(int y) { int f() { return y; } } } }  =>  ok
+!record R(int record) {}  =>  ok
+!record R(int var, int yield, int when, int permits, int module) {}  =>  ok
+!record R(int x) { void record() {} int record(int y) { return y; } }  =>  ok
+!record R<T>(T T) {}  =>  ok
+!class T {} record R<T>(T x) { T get() { return x; } }  =>  ok
+!record Node(String name, Node next) {}  =>  ok
+!record P(Q q) {}\nrecord Q(P p) {}  =>  ok
+!record R(int x) { Runnable r() { return new Runnable() { public void run() { System.out.println(x); } }; } }  =>  ok
+!record R(int... xs) {}  =>  ok
+!record R(int x, String... rest) {}  =>  ok
+!record R(@Deprecated int x) {}  =>  ok
+!record R(int x, String s) { public String s() { return s; } public int x() { return x; } }  =>  ok
+!record R(int x) { public int x() { return this.x; } }  =>  ok
+!record R(int x) { public int x() { return this.hashCode(); } }  =>  ok
+!record R(int x) { public synchronized int x() { return x; } }  =>  ok
+!record R(int x) { public int x(int y) { return y; } }  =>  ok
+!record Box<T>(T v) { public T v() { return v; } }  =>  ok
+!record R(int... xs) { public int[] xs() { return xs; } }  =>  ok
+!record R(int x) { public int hashCode(int y) { return y; } }  =>  ok
+!record R(int x) { public boolean equals(R other) { return x == other.x; } }  =>  ok
+!record R(int x) { public boolean equals(Object o) { return true; } }  =>  ok
+!record R(int x) { public int hashCode() { return 7; } }  =>  ok
+!record R(int x) { public String toString() { return "R"; } }  =>  ok
+!import java.lang.annotation.*;\n@Target(ElementType.RECORD_COMPONENT) @interface X {}\nrecord R(@X int x) {}  =>  ok
+!import java.lang.annotation.*;\n@Target(ElementType.FIELD) @interface X {}\nrecord R(@X int x) {}  =>  ok
+!import java.lang.annotation.*;\n@Target(ElementType.METHOD) @interface X {}\nrecord R(@X int x) {}  =>  ok
+!import java.lang.annotation.*;\n@Target(ElementType.PARAMETER) @interface X {}\nrecord R(@X int x) {}  =>  ok
+!import java.lang.annotation.*;\n@Target(ElementType.TYPE) @interface X {}\n@X record R(int x) {}  =>  ok
+!@Deprecated record R(int x) {}  =>  ok
+!record R(int x) { @Deprecated R { } }  =>  ok
+!record R<T>(T... xs) { @SafeVarargs R { } }  =>  ok
+!record R<T>(T... xs) { @SafeVarargs R(T... xs) { this.xs = xs; } }  =>  ok
+!class O { record R(int x) { class Inner { int f() { return x; } } } }  =>  ok
+!record R(int x) { record S(int y) { int sum(R r) { return r.x() + y; } } }  =>  ok
+!class T { record R(int x) {} R make() { return new R(1); } }  =>  ok
+!record R(int x) { R { if (x < 0) x = -x; } }  =>  ok
+!record R(int x, int y) { R { x = y; y = x + y; } }  =>  ok
+!record R(int x) { R(int x) { this.x = x; } }  =>  ok
+!record R(int x) { R() { this(0); } }  =>  ok
+!record R(int x) { public R(int x) { this.x = x; } }  =>  ok
+!class O { private record R(int x) { private R(int x) { this.x = x; } } }  =>  ok
+!class O { protected record R(int x) { public R(int x) { this.x = x; } } }  =>  ok
+!record R(int x) { R(final int x) { this.x = x; } }  =>  ok
+!record R(int x) { R(int x) { this.x = x; return; } }  =>  ok
+!record R(int x) { R(int x) { if (x < 0) throw new IllegalArgumentException(); this.x = x; } }  =>  ok
+!record R(int x) { R(int x) { throw new IllegalArgumentException(); } }  =>  ok
+!record R(int x) { R { throw new IllegalArgumentException(); } }  =>  ok
+!record R(int x) { R { int y = this.hashCode(); } }  =>  ok
+!record R(int x) { R { int y = this.x(); } }  =>  ok
+!record R(int x) { R { see(this); } static void see(R r) { } }  =>  ok
+!record R(int x, int y) { R(int x) { System.out.println("before"); this(x, 0); } }  =>  ok
+!record R(int... xs) { R { xs = new int[] { 1 }; } }  =>  ok
+!record R(int... xs) { R(int... xs) { this.xs = xs; } }  =>  ok
+!record R(int x) { R(int x, int y) { this(x); } }  =>  ok
+!record R() { R(int x) { this(); } }  =>  ok
+!record Box<T>(T v) { Box(T v) { this.v = v; } }  =>  ok
+!record Box<T>(T v) { Box { if (v == null) v = v; } }  =>  ok
+!record R(int x) { public R { } }  =>  ok
+!interface I { default int x() { return 9; } }\nrecord R(int x) implements I {}  =>  ok
+!interface I { Object x(); }\nrecord R(String x) implements I {}  =>  ok
+!interface I { default int x() { return 1; } }\ninterface J { default int x() { return 2; } }\nrecord R(int x) implements I, J {}  =>  ok
+!interface I { int x(); }\nrecord R(int x) implements I { public int x() { return x * 2; } }  =>  ok
+!record P(int x, int y) {}\nclass T { boolean f(Object o) { return o instanceof P(int x, int y); } }  =>  ok
+!record P(int x, int y) {}\nclass T { boolean f(Object o) { return o instanceof P(final int x, final var y); } }  =>  ok
+!record P(int x, int y) {}\nclass T { boolean f(Object o) { return o instanceof P(final _, _); } }  =>  ok
+!record P(int x, int y) {}\nclass T { boolean f(Object o) { return o instanceof P(_, _); } }  =>  ok
+!record P(int x, int y) {}\nclass T { boolean f(Object o) { return o instanceof P(var _, var _); } }  =>  ok
+!record P(int x, int y) {}\nclass T { boolean f(Record r) { return r instanceof P(int x, int y); } }  =>  ok
+!record P(int x, int y) {}\nclass T { boolean f() { return null instanceof P(var x, var y); } }  =>  ok
+!record P(int x, int y) {}\nclass T { boolean f(P p) { return p instanceof P(var x, var y); } }  =>  ok
+!record P(int x, int y) {}\nclass T { boolean f(Object o) { return o instanceof P(int x, int y) && x + y > 0; } }  =>  ok
+!record P(int x, int y) {}\nclass T { boolean f(Object o) { return !(o instanceof P(int x, int y)) || x > 0; } }  =>  ok
+!record P(int x, int y) {}\nclass T { int f(Object o) { return o instanceof P(var x, var y) ? x + y : 0; } }  =>  ok
+!record P(int x, int y) {}\nclass T { int f(Object o) { while (o instanceof P(var x, var y)) { return x + y; } return 0; } }  =>  ok
+!record P(int x, int y) {}\nclass T { int x; boolean f(Object o) { return o instanceof P(int x, int y) && x > 0; } }  =>  ok
+!record P(int x, int y) {}\nclass T { int f(Object o) { if (o instanceof P(int x, int y)) return x; return 0; } }  =>  ok
+!record P(int x, int y) {}\nclass T { int f(Object o) { if (o instanceof P(int x, int y)) return x; int x = 2; return x; } }  =>  ok
+!record Box<T>(T v) {}\nclass T { boolean f(Box<String> b) { return b instanceof Box(var s) && s.length() > 0; } }  =>  ok
+!record Box<T>(T v) {}\nclass T { boolean f(Box<Object> b) { return b instanceof Box(String s) && s.length() > 0; } }  =>  ok
+!record Box<T>(T v) {}\nclass T { boolean f(Box<? extends Number> b) { return b instanceof Box(var n) && n.intValue() > 0; } }  =>  ok
+!record Box<T>(T v) {}\nclass T { boolean f(Box<? super Integer> b) { return b instanceof Box(Object o); } }  =>  ok
+!record Box<T>(T v) {}\nclass T { boolean f(Box b) { return b instanceof Box(var s); } }  =>  ok
+!record Box<T>(T v) {}\nclass T<X extends Box<String>> { boolean f(X x) { return x instanceof Box(var s) && s.length() > 0; } }  =>  ok
+!record Box<T>(T v) {}\nclass T<X extends Box<Number>> { Number f(X x) { if (x instanceof Box(var s)) return s; return null; } }  =>  ok
+!record N<T extends Number>(T v) {}\nclass T { boolean f(Object o) { return o instanceof N(var n) && n.intValue() > 0; } }  =>  ok
+!record Box<T>(T v) {}\nclass T { boolean f(Box<Box<String>> b) { return b instanceof Box(Box(var s)) && s.length() > 0; } }  =>  ok
+!record Box<T>(T v) {}\nclass T { boolean f(Box<String[]> b) { return b instanceof Box(var a) && a.length > 0; } }  =>  ok
+!record Box<T>(T v) {} record Pair<A, B>(A a, B b) {}\nclass T { boolean f(Pair<Box<String>, Integer> p) { return p instanceof Pair(Box(var s), var i) && s.length() > 0; } }  =>  ok
+!record P(String s) {}\nclass T { boolean f(Object o) { return o instanceof P(CharSequence c); } }  =>  ok
+!record P(Object o) {}\nclass T { boolean f(Object x) { return x instanceof P(String s); } }  =>  ok
+!record P(Integer i) {}\nclass T { boolean f(Object o) { return o instanceof P(Number n); } }  =>  ok
+!record P(String s) {}\nclass T { boolean f(Object o) { return o instanceof P(java.io.Serializable x); } }  =>  ok
+!record P(int x) {}\nclass T { boolean f(Object o) { return o instanceof P(int x); } }  =>  ok
+!record P(int x) {}\nclass T { boolean f(Object o) { return o instanceof P(var x) && x > 0; } }  =>  ok
+!record P(int x) {}\nclass T { boolean f(Object o) { return o instanceof P(_); } }  =>  ok
+!interface I {} record R(int x) implements I {}\nclass T { boolean f(I i) { return i instanceof R(int x); } }  =>  ok
+!record R(int x) {}\nclass T { boolean f(Object o) { return o instanceof R; } }  =>  ok
+!record P(String s) {}\nclass T { boolean f(Object o) { return o instanceof P(@Deprecated String s); } }  =>  ok
+!record P(int x, int y) {}\nclass T { boolean f(Object o) { return o instanceof P(var x, _) && x > 0; } }  =>  ok
+!record E() {}\nclass T { boolean f(Object o) { return o instanceof E(); } }  =>  ok
+!record P(int x) { public int x() { return x + 1; } }\nclass T { boolean f(Object o) { return o instanceof P(int v) && v == 2; } }  =>  ok
+!record Box<T>(T v) { public T v() { return v; } }\nclass T { boolean f(Box<String> b) { return b instanceof Box(var s) && s.length() > 0; } }  =>  ok
+!record P<T>(T v) {}\nclass T { boolean f(P<? extends Number> p) { return p instanceof P(var n) && n.intValue() > 0; } }  =>  ok
+!record P(int x, int y) {}\nclass T { java.util.function.Predicate<Object> pr = x -> x instanceof P(var a, var b); }  =>  ok
+!record P(int x) {}\nclass T { T(Object o) { if (o instanceof P(int x)) System.out.println(x); } }  =>  ok
+!record P(int x) {}\ninterface I { default int f(Object o) { return o instanceof P(int x) ? x : 0; } }  =>  ok
+!record P(int x) {}\nrecord R(int a) { boolean f(Object o) { return o instanceof P(int x) && x > a; } }  =>  ok
+!record Box<T>(T v) { static <U> Box<U> of(U u) { return new Box<>(u); } }  =>  ok
+!record R<T extends Comparable<T>>(T v) {}  =>  ok
+!record R<T extends R<T>>(T v) {}  =>  ok
+!record R(int x) { static final R ZERO = new R(0); }  =>  ok
+!class T { <U> void m(U u) { record R(int x) {} } }  =>  ok
+!record R(int x) { public class Inner { int f() { return x; } } }  =>  ok
+!interface I { record R(int x) {} } class T implements I { Object f() { return new R(1); } }  =>  ok
+!record R(int[] xs) { R(int[] xs) { this.xs = xs; } }  =>  ok
+!record R(String s) { R() { this("default"); } }  =>  ok
+!class O { private record R(int x) { public R(int x) { this.x = x; } } }  =>  ok
+!record R(int x) { R(int x) { if (x > 0) { this.x = x; } else { this.x = -x; } } }  =>  ok
+!record R(int x) { R(int x, int y) { this(x); int z = y + 1; } }  =>  ok
+!record R(int x) { public static R of(int x) { return new R(x); } }  =>  ok
+!record R(int x) { public String toString() { return "R:" + x; } public int hashCode() { return x; } }  =>  ok
+!record R(int x) { public boolean equals(Object o) { return o instanceof R r && r.x == x; } }  =>  ok
+!record R(int x) { int m() { return x; } }  =>  ok
+!record R(int x) { static { int y = 1; } }  =>  ok
+!record R(int x) { static final int Y = 2; }  =>  ok
+!interface I { default int x() { return 1; } } record R(int x) implements I { public int x() { return x + 1; } }  =>  ok
+!interface I { Object x(); } record R(String x) implements I {}  =>  ok
+!record R(int x) implements Runnable { public void run() {} }  =>  ok
