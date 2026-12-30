@@ -130,7 +130,9 @@ class Api {
                 // The methods of the JDK's lambdas, which stack traces name.
                 if (m.contains("lambda$")) continue;
                 if (m.startsWith("later ")) {
-                    if (!left.containsKey(m.substring(6))) differs(c.getName(), "not in the JDK: " + m);
+                    // Its result may be a type that is not there yet either, written as Object, and it cannot be abstract.
+                    var start = m.substring(6).replaceAll(" : .*", " : ");
+                    if (left.keySet().stream().noneMatch(k -> k.replaceFirst("^abstract ", "").startsWith(start))) differs(c.getName(), "not in the JDK: " + m);
                     continue;
                 }
                 Member real2 = left.remove(m);

@@ -106,4 +106,18 @@ public final class Spliterators {
             return characteristics;
         }
     }
+    public static native <T> Spliterator<T> spliterator(Object[] a, int characteristics);
+    public static native <T> Spliterator<T> spliterator(Object[] a, int from, int to, int characteristics);
+    public static native Object spliterator(int[] a, int characteristics);
+    public static native Object spliterator(int[] a, int from, int to, int characteristics);
+    public static native Object spliterator(PrimitiveIterator.OfInt i, long size, int characteristics);
+    public static native Object spliteratorUnknownSize(PrimitiveIterator.OfInt i, int characteristics);
+    public static native Object spliterator(long[] a, int characteristics);
+    public static native Object spliterator(long[] a, int from, int to, int characteristics);
+    public static native Object spliterator(PrimitiveIterator.OfLong i, long size, int characteristics);
+    public static native Object spliteratorUnknownSize(PrimitiveIterator.OfLong i, int characteristics);
+    public static native Object spliterator(double[] a, int characteristics);
+    public static native Object spliterator(double[] a, int from, int to, int characteristics);
+    public static native Object spliterator(PrimitiveIterator.OfDouble i, long size, int characteristics);
+    public static native Object spliteratorUnknownSize(PrimitiveIterator.OfDouble i, int characteristics);
 }

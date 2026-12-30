@@ -130,4 +130,5 @@ public interface RandomGenerator {
         Fail.later("RandomGenerator.nextGaussian of other generators than Random");
         return 0;
     }
+    native default double nextGaussian(double mean, double stddev);
 }

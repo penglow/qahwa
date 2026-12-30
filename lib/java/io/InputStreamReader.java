@@ -258,4 +258,5 @@ public class InputStreamReader extends Reader {
         closed = true;
         in.close();
     }
+    public native int read(java.nio.CharBuffer target) throws IOException;
 }

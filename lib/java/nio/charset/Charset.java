@@ -77,4 +77,6 @@ public abstract class Charset implements Comparable<Charset> {
             return kind;
         }
     }
+    public native String displayName(java.util.Locale locale);
+    public static native Charset forName(String name, Charset fallback);
 }

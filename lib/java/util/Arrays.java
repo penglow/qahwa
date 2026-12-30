@@ -547,31 +547,6 @@ public final class Arrays {
 
     // ---- objects ----
 
-    // ---- compare, mismatch, range equals ----
-
-    public static int compare(int[] a, int[] b) {
-        int n = Math.min(a.length, b.length);
-        for (int i = 0; i < n; i++) {
-            if (a[i] != b[i]) return a[i] < b[i] ? -1 : 1;
-        }
-        return Integer.compare(a.length, b.length);
-    }
-    public static int mismatch(Object[] a, Object[] b) {
-        int n = Math.min(a.length, b.length);
-        for (int i = 0; i < n; i++) {
-            if (!Objects.equals(a[i], b[i])) return i;
-        }
-        return a.length == b.length ? -1 : n;
-    }
-    public static boolean equals(int[] a, int aFromIndex, int aToIndex, int[] b, int bFromIndex, int bToIndex) {
-        rangeCheck(a.length, aFromIndex, aToIndex);
-        rangeCheck(b.length, bFromIndex, bToIndex);
-        int n = aToIndex - aFromIndex, m = bToIndex - bFromIndex;
-        if (n != m) return false;
-        for (int i = 0; i < n; i++) if (a[aFromIndex + i] != b[bFromIndex + i]) return false;
-        return true;
-    }
-
     public static <T> List<T> asList(T... a) {
         return new ArrayList<T>(a); //@4181
     }
@@ -943,4 +918,15 @@ public final class Arrays {
     public static DoubleStream stream(double[] array, int startInclusive, int endExclusive) {
         return new Doubles(new Source.DoubleArray(Objects.requireNonNull(array), startInclusive, endExclusive));
     }
+    public static native boolean equals(boolean[] a, int from, int to, boolean[] b, int fromB, int toB);
+    public static native boolean equals(byte[] a, int from, int to, byte[] b, int fromB, int toB);
+    public static native boolean equals(Object[] a, int from, int to, Object[] b, int fromB, int toB);
+    public static native boolean equals(float[] a, int from, int to, float[] b, int fromB, int toB);
+    public static native boolean equals(double[] a, int from, int to, double[] b, int fromB, int toB);
+    public static native boolean equals(int[] a, int from, int to, int[] b, int fromB, int toB);
+    public static native boolean equals(char[] a, int from, int to, char[] b, int fromB, int toB);
+    public static native boolean equals(long[] a, int from, int to, long[] b, int fromB, int toB);
+    public static native boolean equals(short[] a, int from, int to, short[] b, int fromB, int toB);
+    public static native <T> boolean equals(T[] a, T[] b, Comparator<? super T> c);
+    public static native <T> boolean equals(T[] a, int from, int to, T[] b, int fromB, int toB, Comparator<? super T> c);
 }

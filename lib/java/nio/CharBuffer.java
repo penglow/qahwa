@@ -59,4 +59,12 @@ public abstract class CharBuffer extends Buffer {
             return data[position++];
         }
     }
+    public native char get(int index);
+    public native CharBuffer get(int index, char[] dst);
+    public native CharBuffer get(int index, char[] dst, int offset, int length);
+    public native CharBuffer put(CharBuffer src);
+    public native CharBuffer put(int index, char c);
+    public native CharBuffer put(int index, char[] src);
+    public native CharBuffer put(int index, char[] src, int offset, int length);
+    public native CharBuffer put(int index, CharBuffer src, int offset, int length);
 }

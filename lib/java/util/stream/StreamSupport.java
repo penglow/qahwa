@@ -49,4 +49,5 @@ public final class StreamSupport {
             spliterator.forEachRemaining(to);
         }
     }
+    public static native <T> Stream<T> stream(java.util.function.Supplier<? extends Spliterator<T>> supplier, int characteristics, boolean parallel);
 }

@@ -17,4 +17,5 @@ public abstract class Buffer {
     public final boolean hasRemaining() {
         return position < limit;
     }
+    public native Buffer position(int to);
 }

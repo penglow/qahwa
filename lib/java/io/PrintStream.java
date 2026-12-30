@@ -141,4 +141,5 @@ public class PrintStream {
     public native void write(byte[] a);
     public native void write(byte[] a, int b, int c);
     public native void write(int a);
+    public native PrintStream(String a, java.nio.charset.Charset b) { }
 }

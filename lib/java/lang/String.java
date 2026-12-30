@@ -622,4 +622,5 @@ public final class String implements java.io.Serializable, Comparable<String>, C
     public Stream<String> lines() {
         return new Ref<String>(new Source.Lines(this));
     }
+    public native void getBytes(int srcBegin, int srcEnd, byte[] dst, int dstBegin);
 }

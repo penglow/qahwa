@@ -84,4 +84,5 @@ public abstract class InputStream implements Closeable {
     public void reset() throws IOException {
         throw new IOException("mark/reset not supported");
     }
+    public native int readNBytes(byte[] b, int off, int len) throws IOException;
 }
