@@ -1145,8 +1145,9 @@ impl Linker<'_, '_, '_> {
         }
         self.l.lowest[T_OBJECT as usize] = OBJECT;
         let whole = |t: usize| match self.l.lowest[t] {
+            _ if self.c.class_type(t as Ty).is_none() => false,
             NONE => true,
-            k => objects[t] == objects[self.c.classes[k as usize].ty as usize] && self.c.class_type(t as Ty).is_some(),
+            k => objects[t] == objects[self.c.classes[k as usize].ty as usize],
         };
         self.l.whole = (0..count).map(whole).collect();
     }

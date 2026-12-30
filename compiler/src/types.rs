@@ -76,8 +76,9 @@ impl Types {
     /// The struct of a value of the type `t`, a class, interface or array.
     pub fn heap(&mut self, c: &Checker, t: Ty) -> u32 {
         match (self.lowest.get(t as usize), c.types.get(t as usize)) {
-            (Some(&NONE), _) => NOTHING,
+            // Also if none of this type is created: `T[]` can be `A[]` for the method and `B[]` for its caller.
             (_, Some(Kind::Array(of))) => self.array(c, storage(*of)),
+            (Some(&NONE), _) => NOTHING,
             (Some(&k), _) => self.class(c, k),
             _ => self.class(c, OBJECT),
         }
