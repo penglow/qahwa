@@ -930,7 +930,13 @@ impl Checker<'_, '_> {
         }
         // The class or package that is named, without the last part for one static member.
         let (stop, member) = if k == ImportStatic { (dot, self.word(end - 1)) } else { (end, NONE) };
+        let before = self.p.errors.len();
         let found = self.qualified(t, stop);
+        if k == ImportStar && matches!(found, Named::Wrong(E::NotPublic)) {
+            self.p.errors.truncate(before);
+            self.imports[file].late.push((dot, NONE, NONE));
+            return;
+        }
         match (k, found) {
             (ImportStar, Named::None) => {
                 if self.package_exists(whole) {
@@ -969,7 +975,9 @@ impl Checker<'_, '_> {
             _ => {
                 let at = if stop > t + 1 { stop - 2 } else { t };
                 let before = self.dotted(t, at);
-                let e = if at > t && !self.package_exists(before) {
+                let e = if matches!(k, ImportStatic | ImportStaticStar) && at == t {
+                    E::ResolveType
+                } else if at > t && !self.package_exists(before) {
                     E::DoesNotExist
                 } else {
                     E::CannotResolve

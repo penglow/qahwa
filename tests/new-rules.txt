@@ -82,3 +82,11 @@ int x = switch (1) { default -> { yield 1; } };  =>  ok
 !class B { interface F { void run(); } static void use(F f) {} }\nclass C { void m() { B.use(() -> {}); } }  =>  ok
 !class B { private interface F { void run(); } static void use(F f) {} }\nclass C { void m() { B.use((Runnable r) -> {}); } }  =>  2:23: cant.apply.symbol
 !class G<T> {} class P { private static class Q {} static class R<T> {} static void use(R<G<Q>> g) {} }\nclass C { void m() { P.use(new P.R<>() {}); } }  =>  2:27: report.access
+!import static P.x;\nclass P { static int x; }\nclass Q {}  =>  1:15: cant.resolve
+!import static P.*;\nclass P { static int x; }\nclass Q {}  =>  1:15: cant.resolve
+!import static P.x;\nclass Q {}  =>  1:15: cant.resolve
+!import static java.lang.Math.max;\nclass A { int x = max(1, 2); }  =>  ok
+!import static java.lang.Math.abs;\nclass A { int x = abs(-1); }  =>  ok
+!import static java.lang.Math.nope;\nclass A {}  =>  1:1: cant.resolve.location
+!import p.O.*;\nclass B {}  =>  1:9: doesnt.exist
+!import java.util.*;\nclass A { List<String> l; }  =>  ok
