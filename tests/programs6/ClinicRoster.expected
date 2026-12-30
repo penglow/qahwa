@@ -1,0 +1,37 @@
+javac: ok
+exit: 0
+stdout: 1360 bytes
+  booked mira Mon 09:00 (general, 20 min)
+  rejected: conflict with mira at Mon 09:00
+  booked jules Tue 10:30 (urgent, 30 min)
+  closed/error: clinic closed on Sun
+  booked sara Wed 08:45 (general, 20 min)
+  rejected: conflict with sara at Wed 08:45
+  booked lina Thu 13:00 (urgent, 30 min)
+  booked mira Fri 07:30 (follow-up, 15 min)
+  booked tavi Sat 12:00 (general, 20 min)
+  booked jules Mon 15:20 (follow-up, 15 min)
+  rejected: conflict with jules at Tue 10:30
+
+confirmed schedule:
+day   start   end       patient     mins type
+Mon   09:00   09:20     mira          20 general
+Mon   15:20   15:35     jules         15 follow-up
+Tue   10:30   11:00     jules         30 urgent
+Wed   08:45   09:05     sara          20 general
+Thu   13:00   13:30     lina          30 urgent
+Fri   07:30   07:45     mira          15 follow-up
+Sat   12:00   12:20     tavi          20 general
+
+general    count=3 revenue=18000 minutes=20
+follow-up  count=2 revenue=8000 minutes=15
+urgent     count=2 revenue=18000 minutes=30
+total appointments=7 revenue=$440.00
+visits by patient: {lina=1, jules=2, tavi=1, sara=1, mira=2}
+busiest day: MON (2)
+rejected visits: 4 of 11
+first booking: booked mira Mon 09:00 (general, 20 min)
+last booking: rejected: conflict with jules at Tue 10:30
+days open: Mon, Tue, Wed, Thu, Fri, Sat
+valueOf compare: 2, sunday open=false, weekend=true
+stderr: 0 bytes

@@ -1,0 +1,33 @@
+javac: ok
+exit: 0
+stdout: 1151 bytes
+Gradebook report
+================
+student  scores            average grade points
+mira     [92, 88, 95, 90]    91.25     A   4.0
+tavi     [78, 82, 80, 75]    78.75     C   2.0
+jules    [65, 70, 58, 72]    66.25     D   1.0
+noor     [100, 94, 91, 96]   95.25     A   4.0
+sara     [88, 79, 84, 90]    85.25     B   3.0
+omar     [55, 62, 48, 60]    56.25     F   0.0
+lina     [70, 74, 68, 76]    72.00     C   2.0
+class average: 77.86
+top student: omar with 56.25 (best 62, worst 48)
+lowest average: noor 95.25
+groups by grade: {F=[omar], D=[jules], C=[tavi, lina], B=[sara], A=[mira, noor]}
+passing: 6 of 7 (85.7%)
+
+notes:
+   1. mira earned an A with [92, 88, 95, 90] (excellent)
+   2. tavi passes at C (fair)
+   3. jules passes at D (passing)
+   4. noor earned an A with [100, 94, 91, 96] (excellent)
+   5. sara passes at B (good)
+   6. omar is on probation: needs 4 points to reach D
+   7. lina passes at C (fair)
+probation notes: 1
+ranked averages: noor=95.25, mira=91.25, sara=85.25, tavi=78.75, lina=72.00, jules=66.25, omar=56.25
+spread histogram: {7=2, 8=1, 9=1, 11=1, 14=2}
+letter grades: [A, B, C, D, F]
+valueOf compare: -2, valueOf points 3.0
+stderr: 0 bytes

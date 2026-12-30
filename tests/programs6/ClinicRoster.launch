@@ -1,0 +1,228 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Scanner;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+
+public class Main {
+    enum Day {
+        MON("Mon", true),
+        TUE("Tue", true),
+        WED("Wed", true),
+        THU("Thu", true),
+        FRI("Fri", true),
+        SAT("Sat", true),
+        SUN("Sun", false);
+
+        final String label;
+        final boolean open;
+
+        Day(String label, boolean open) {
+            this.label = label;
+            this.open = open;
+        }
+
+        boolean weekend() {
+            return this == SAT || this == SUN;
+        }
+    }
+
+    enum VisitType {
+        GENERAL("general", 20, 6000),
+        FOLLOWUP("follow-up", 15, 4000),
+        URGENT("urgent", 30, 9000);
+
+        final String label;
+        final int minutes;
+        final int cents;
+
+        VisitType(String label, int minutes, int cents) {
+            this.label = label;
+            this.minutes = minutes;
+            this.cents = cents;
+        }
+
+        int end(int startMinute) {
+            return startMinute + minutes;
+        }
+    }
+
+    record Slot(Day day, int minute) implements Comparable<Slot> {
+        Slot {
+            if (minute < 0 || minute >= 24 * 60) {
+                throw new IllegalArgumentException("bad minute " + minute);
+            }
+        }
+
+        @Override
+        public int compareTo(Slot other) {
+            int byDay = Integer.compare(day.ordinal(), other.day.ordinal());
+            return byDay != 0 ? byDay : Integer.compare(minute, other.minute);
+        }
+
+        String time() {
+            return String.format("%02d:%02d", minute / 60, minute % 60);
+        }
+
+        String render() {
+            return day.label + " " + time();
+        }
+    }
+
+    record Appointment(Slot slot, String patient, VisitType type) {
+        Appointment {
+            if (patient == null || patient.isBlank()) {
+                throw new IllegalArgumentException("patient required");
+            }
+        }
+
+        int endMinute() {
+            return type.end(slot.minute());
+        }
+
+        boolean overlaps(Appointment other) {
+            return slot.day() == other.slot().day()
+                    && slot.minute() < other.endMinute()
+                    && other.slot().minute() < endMinute();
+        }
+    }
+
+    sealed interface BookingResult permits Booked, Rejected {
+    }
+
+    record Booked(Appointment appointment) implements BookingResult {
+    }
+
+    record Rejected(String reason) implements BookingResult {
+    }
+
+    static BookingResult book(Slot slot, String patient, VisitType type, List<Appointment> schedule) {
+        if (!slot.day().open) {
+            return new Rejected("clinic closed on " + slot.day().label);
+        }
+        Appointment candidate = new Appointment(slot, patient, type);
+        for (Appointment existing : schedule) {
+            if (existing.overlaps(candidate)) {
+                return new Rejected("conflict with " + existing.patient() + " at " + existing.slot().render());
+            }
+        }
+        return new Booked(candidate);
+    }
+
+    static int parseTime(String text) {
+        String[] parts = text.split(":");
+        return Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
+    }
+
+    static String describe(BookingResult result) {
+        return switch (result) {
+            case Booked(Appointment(Slot(Day day, var minute), var patient, VisitType type)) ->
+                    "booked " + patient + " " + day.label + " " + String.format("%02d:%02d", minute / 60, minute % 60)
+                            + " (" + type.label + ", " + type.minutes + " min)";
+            case Rejected(var reason) when reason.startsWith("conflict") -> "rejected: " + reason;
+            case Rejected(var reason) -> "closed/error: " + reason;
+        };
+    }
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        int count = scanner.hasNextInt() ? scanner.nextInt() : 0;
+        List<Appointment> schedule = new ArrayList<>();
+        List<String> log = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            String dayName = scanner.next();
+            String timeText = scanner.next();
+            String patient = scanner.next();
+            String typeName = scanner.next();
+            Day day = Day.valueOf(dayName);
+            VisitType type = VisitType.valueOf(typeName);
+            Slot slot = new Slot(day, parseTime(timeText));
+            BookingResult result = book(slot, patient, type, schedule);
+            if (result instanceof Booked booked) {
+                schedule.add(booked.appointment());
+            }
+            String line = describe(result);
+            log.add(line);
+            System.out.println("  " + line);
+        }
+        scanner.close();
+        if (schedule.isEmpty()) {
+            System.out.println("no appointments booked");
+            return;
+        }
+
+        System.out.println();
+        System.out.println("confirmed schedule:");
+        System.out.printf("%-5s %-7s %-9s %-10s %5s %s%n", "day", "start", "end", "patient", "mins", "type");
+        Map<Day, TreeSet<Slot>> byDay = new TreeMap<>();
+        for (Appointment appointment : schedule) {
+            Slot slot = appointment.slot();
+            byDay.computeIfAbsent(slot.day(), key -> new TreeSet<>()).add(slot);
+        }
+        for (Map.Entry<Day, TreeSet<Slot>> entry : byDay.entrySet()) {
+            for (Slot slot : entry.getValue()) {
+                Appointment appointment = schedule.stream()
+                        .filter(a -> a.slot().equals(slot))
+                        .findFirst()
+                        .orElseThrow();
+                System.out.printf("%-5s %-7s %-9s %-10s %5d %s%n",
+                        slot.day().label, slot.time(), String.format("%02d:%02d",
+                                appointment.endMinute() / 60, appointment.endMinute() % 60),
+                        appointment.patient(), appointment.type().minutes, appointment.type().label);
+            }
+        }
+
+        Map<VisitType, Integer> revenueByType = new LinkedHashMap<>();
+        Map<VisitType, Long> countByType = new LinkedHashMap<>();
+        for (VisitType type : VisitType.values()) {
+            revenueByType.put(type, 0);
+            countByType.put(type, 0L);
+        }
+        for (Appointment appointment : schedule) {
+            revenueByType.merge(appointment.type(), appointment.type().cents, Integer::sum);
+            countByType.merge(appointment.type(), 1L, Long::sum);
+        }
+        System.out.println();
+        for (VisitType type : VisitType.values()) {
+            System.out.printf("%-10s count=%d revenue=%d minutes=%d%n",
+                    type.label, countByType.get(type), revenueByType.get(type), type.minutes);
+        }
+        int totalRevenue = revenueByType.values().stream().mapToInt(Integer::intValue).sum();
+        System.out.printf("total appointments=%d revenue=$%d.%02d%n",
+                schedule.size(), totalRevenue / 100, totalRevenue % 100);
+        Map<String, Long> byPatient = schedule.stream()
+                .collect(Collectors.groupingBy(Appointment::patient, Collectors.counting()));
+        System.out.println("visits by patient: " + byPatient);
+        Optional<Day> busiest = byDay.entrySet().stream()
+                .max((a, b) -> Integer.compare(a.getValue().size(), b.getValue().size()))
+                .map(Map.Entry::getKey);
+        System.out.println("busiest day: " + busiest.map(d -> d + " (" + byDay.get(d).size() + ")").orElse("none"));
+        long rejected = log.stream().filter(line -> line.startsWith("rejected") || line.startsWith("closed")).count();
+        System.out.println("rejected visits: " + rejected + " of " + log.size());
+        System.out.println("first booking: " + log.get(0));
+        System.out.println("last booking: " + log.get(log.size() - 1));
+        System.out.println("days open: " + List.of(Day.values()).stream().filter(d -> d.open).map(d -> d.label)
+                .collect(Collectors.joining(", ")));
+        System.out.println("valueOf compare: " + VisitType.valueOf("URGENT").compareTo(VisitType.GENERAL)
+                + ", sunday open=" + Day.SUN.open + ", weekend=" + Day.SAT.weekend());
+    }
+}
+== input
+11
+MON 09:00 mira GENERAL
+MON 09:15 tavi FOLLOWUP
+TUE 10:30 jules URGENT
+SUN 11:00 noor GENERAL
+WED 08:45 sara GENERAL
+WED 09:00 omar FOLLOWUP
+THU 13:00 lina URGENT
+FRI 07:30 mira FOLLOWUP
+SAT 12:00 tavi GENERAL
+MON 15:20 jules FOLLOWUP
+TUE 10:40 sara GENERAL

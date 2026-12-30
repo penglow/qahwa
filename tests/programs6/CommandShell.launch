@@ -1,0 +1,151 @@
+main: Main
+== Main.java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+public class Main {
+    sealed interface Command permits Put, Get, Del, Keys, Count, Quit, Unknown {
+    }
+
+    record Put(String key, String value) implements Command {
+    }
+
+    record Get(String key) implements Command {
+    }
+
+    record Del(String key) implements Command {
+    }
+
+    record Keys() implements Command {
+    }
+
+    record Count() implements Command {
+    }
+
+    record Quit() implements Command {
+    }
+
+    record Unknown(String line) implements Command {
+    }
+
+    record LineResult(String command, String output) {
+    }
+
+    static Command parse(String line) {
+        String trimmed = line.strip();
+        if (trimmed.isEmpty()) {
+            return new Unknown(line);
+        }
+        String[] parts = trimmed.split("\\s+");
+        String name = parts[0].toLowerCase();
+        return switch (name) {
+            case "put" -> {
+                if (parts.length < 3) {
+                    yield new Unknown(line);
+                }
+                StringBuilder value = new StringBuilder(parts[2]);
+                for (int i = 3; i < parts.length; i++) {
+                    value.append(' ').append(parts[i]);
+                }
+                yield new Put(parts[1], value.toString());
+            }
+            case "get" -> parts.length == 2 ? new Get(parts[1]) : new Unknown(line);
+            case "del" -> parts.length == 2 ? new Del(parts[1]) : new Unknown(line);
+            case "keys" -> new Keys();
+            case "count" -> new Count();
+            case "quit", "exit" -> new Quit();
+            default -> new Unknown(line);
+        };
+    }
+
+    static String execute(Command command, Map<String, String> store) {
+        return switch (command) {
+            case Put(var key, var value) -> {
+                String old = store.put(key, value);
+                yield old == null ? "stored " + key + "=" + value : "replaced " + key + ": " + old + " -> " + value;
+            }
+            case Get(var key) -> store.getOrDefault(key, "<missing>");
+            case Del(var key) -> store.remove(key) == null ? "<missing>" : "removed " + key;
+            case Keys k -> store.isEmpty() ? "<empty>" : String.join(", ", store.keySet());
+            case Count c -> Integer.toString(store.size());
+            case Quit q -> "bye";
+            case Unknown(var line) -> "unknown command: " + line.strip();
+        };
+    }
+
+    public static void main(String[] args) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        Map<String, String> store = new TreeMap<>();
+        List<LineResult> history = new ArrayList<>();
+        String line;
+        int lineNumber = 0;
+        boolean quitting = false;
+        System.out.println("Command shell ready");
+        while (!quitting && (line = reader.readLine()) != null) {
+            lineNumber++;
+            Command command = parse(line);
+            String output = execute(command, store);
+            history.add(new LineResult(line.strip(), output));
+            System.out.printf("%2d> %s%n", lineNumber, output);
+            if (command instanceof Quit) {
+                quitting = true;
+            }
+        }
+        reader.close();
+        System.out.println("lines read: " + lineNumber + ", commands recorded: " + history.size());
+        System.out.println("final store (" + store.size() + " keys):");
+        for (Map.Entry<String, String> entry : store.entrySet()) {
+            System.out.printf("  %-8s %s%n", entry.getKey(), entry.getValue());
+        }
+        List<String> failures = new ArrayList<>();
+        for (LineResult result : history) {
+            if (result.output().startsWith("unknown") || result.output().equals("<missing>")) {
+                failures.add(result.command() + " -> " + result.output());
+            }
+        }
+        System.out.println("failed commands (" + failures.size() + "):");
+        for (String failure : failures) {
+            System.out.println("  " + failure);
+        }
+        long mutating = history.stream()
+                .filter(r -> r.command().startsWith("put") || r.command().startsWith("del"))
+                .count();
+        System.out.println("mutating commands: " + mutating);
+        if (!history.isEmpty()) {
+            LineResult last = history.get(history.size() - 1);
+            System.out.println("last command: " + last.command() + " -> " + last.output());
+        }
+        System.out.println("keys sorted: " + store.keySet());
+        System.out.println("command types: " + List.of(
+                new Put("a", "b").getClass().getSimpleName(),
+                new Get("a").getClass().getSimpleName(),
+                new Quit().getClass().getSimpleName()));
+        var builder = new StringBuilder();
+        for (String key : store.keySet()) {
+            builder.append(key).append('=').append(store.get(key)).append(';');
+        }
+        System.out.println("snapshot: " + builder);
+    }
+}
+== input
+put color blue
+put size large
+get color
+put color green
+keys
+count
+get shape
+del size
+del missing
+put city harbor town
+unknown thing
+get city
+  put spaced value with spaces
+keys
+quit
+get color

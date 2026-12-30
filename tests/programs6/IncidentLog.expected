@@ -1,0 +1,41 @@
+javac: ok
+exit: 0
+stdout: 1709 bytes
+Incident log
+============
+no  code     severity  due   action
+1   P2   high       10  open outage bridge for checkout
+      from: OUTAGE checkout 25 120
+2   P2   high       20  scale search immediately
+      from: SLOW search 3.5 15
+3   P1   critical   30  block login and audit sessions
+      from: ALERT login high 35
+4   P4   low        40  announce maintenance for billing
+      from: MAINT billing 90 true
+5   P1   critical   50  page on-call for profile
+      from: OUTAGE profile 60 80
+6   P3   medium     60  review alerts from gateway
+      from: ALERT gateway low 4
+7   P2   high       70  stop unplanned work on network
+      from: MAINT network 20 false
+8   P3   medium     80  watch reports latency
+      from: SLOW reports 1.6 40
+9   P1   critical   90  page on-call for checkout
+      from: OUTAGE checkout 12 520
+
+responses: 9
+  LOW       [LOW]     count=1 response=240 min urgent=false
+  MEDIUM    [MEDIUM]  count=2 response=120 min urgent=false
+  HIGH      [HIGH]    count=3 response= 30 min urgent=true
+  CRITICAL  [CRITICAL] count=3 response=  5 min urgent=true
+due minute total: 450, last response due: 90
+most urgent: P1   critical  due  30  block login and audit sessions
+critical actions: [block login and audit sessions, page on-call for checkout, page on-call for profile]
+service mentions: {ALERT:gateway=1, ALERT:login=1, MAINT:billing=1, MAINT:network=1, OUTAGE:checkout=2, OUTAGE:profile=1, SLOW:reports=1, SLOW:search=1}
+parse error: unknown incident line: UNKNOWN x 1
+code sequence: P2 -> P2 -> P1 -> P4 -> P1 -> P3 -> P2 -> P3 -> P1
+customers affected: 720
+severities: [LOW, MEDIUM, HIGH, CRITICAL]
+valueOf compare: 2, critical rank 4
+counts: low:1 medium:2 high:3 critical:3
+stderr: 0 bytes

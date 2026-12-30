@@ -1,0 +1,34 @@
+javac: ok
+exit: 0
+stdout: 752 bytes
+Command shell ready
+ 1> stored color=blue
+ 2> stored size=large
+ 3> blue
+ 4> replaced color: blue -> green
+ 5> color, size
+ 6> 2
+ 7> <missing>
+ 8> removed size
+ 9> <missing>
+10> stored city=harbor town
+11> unknown command: unknown thing
+12> harbor town
+13> stored spaced=value with spaces
+14> city, color, spaced
+15> bye
+lines read: 15, commands recorded: 15
+final store (3 keys):
+  city     harbor town
+  color    green
+  spaced   value with spaces
+failed commands (3):
+  get shape -> <missing>
+  del missing -> <missing>
+  unknown thing -> unknown command: unknown thing
+mutating commands: 7
+last command: quit -> bye
+keys sorted: [city, color, spaced]
+command types: [Put, Get, Quit]
+snapshot: city=harbor town;color=green;spaced=value with spaces;
+stderr: 0 bytes

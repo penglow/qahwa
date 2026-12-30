@@ -1,0 +1,27 @@
+javac: ok
+exit: 0
+stdout: 892 bytes
+Quiz engine
+===========
+answer with '-' to skip
+no  question                           topic     outcome                    points
+1   What is 7 * 8?                     math      correct                        10
+2   Which river runs through this harbor? geography correct                        10
+3   What keyword starts a record?      code      correct                        15
+4   What is 144 / 12?                  math      wrong                           0
+5   What keyword opens a text block?   code      correct                        15
+score: 50 of 60 (83.3%)
+correct answers: 4 of 5
+points by topic: {math=10, geography=10, code=30}
+skipped: 0, wrong: 1
+
+feedback:
+  1. correct, +10
+  2. correct, +10
+  3. excellent! +15 for code
+  4. wrong: '11' is not the answer
+  5. excellent! +15 for code
+review these: [What is 144 / 12?]
+result band: gold
+topics: [MATH, GEOGRAPHY, CODE]
+stderr: 0 bytes

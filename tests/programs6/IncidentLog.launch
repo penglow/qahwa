@@ -1,0 +1,200 @@
+main: Main
+== Incident.java
+public sealed interface Incident permits Outage, Slowdown, SecurityAlert, Maintenance {
+}
+
+record Outage(String service, int minutes, int customers) implements Incident {
+    Outage {
+        if (minutes <= 0 || customers < 0) {
+            throw new IllegalArgumentException("bad outage");
+        }
+    }
+}
+
+record Slowdown(String service, double factor, int minutes) implements Incident {
+    Slowdown {
+        if (factor <= 1.0 || minutes <= 0) {
+            throw new IllegalArgumentException("bad slowdown");
+        }
+    }
+}
+
+record SecurityAlert(String source, String level, int attempts) implements Incident {
+    SecurityAlert {
+        if (attempts <= 0) {
+            throw new IllegalArgumentException("bad alert");
+        }
+    }
+}
+
+record Maintenance(String system, int minutes, boolean planned) implements Incident {
+    Maintenance {
+        if (minutes <= 0) {
+            throw new IllegalArgumentException("bad maintenance");
+        }
+    }
+}
+
+record Report(int index, String line, Incident incident) {
+}
+== Main.java
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+public class Main {
+    enum Severity {
+        LOW(1, 240, "low"),
+        MEDIUM(2, 120, "medium"),
+        HIGH(3, 30, "high"),
+        CRITICAL(4, 5, "critical");
+
+        final int rank;
+        final int responseMinutes;
+        final String label;
+
+        Severity(int rank, int responseMinutes, String label) {
+            this.rank = rank;
+            this.responseMinutes = responseMinutes;
+            this.label = label;
+        }
+
+        boolean urgent() {
+            return rank >= 3;
+        }
+
+        String badge() {
+            return "[" + label.toUpperCase() + "]";
+        }
+    }
+
+    record Response(String code, Severity severity, int dueMinute, String action) {
+        String render() {
+            return String.format("%-4s %-9s due %3d  %s", code, severity.label, dueMinute, action);
+        }
+    }
+
+    static List<Report> parse(String text) {
+        List<Report> reports = new ArrayList<>();
+        int index = 1;
+        for (String line : text.lines().toList()) {
+            if (line.isBlank()) {
+                continue;
+            }
+            String[] parts = line.strip().split(" ");
+            Incident incident = switch (parts[0]) {
+                case "OUTAGE" -> new Outage(parts[1], Integer.parseInt(parts[2]), Integer.parseInt(parts[3]));
+                case "SLOW" -> new Slowdown(parts[1], Double.parseDouble(parts[2]), Integer.parseInt(parts[3]));
+                case "ALERT" -> new SecurityAlert(parts[1], parts[2], Integer.parseInt(parts[3]));
+                case "MAINT" -> new Maintenance(parts[1], Integer.parseInt(parts[2]), Boolean.parseBoolean(parts[3]));
+                default -> throw new IllegalArgumentException("unknown incident line: " + line);
+            };
+            reports.add(new Report(index++, line, incident));
+        }
+        return reports;
+    }
+
+    static Response respond(Report report) {
+        int minute = report.index() * 10;
+        return switch (report) {
+            case Report(var i, var line, Outage(var service, var minutes, var customers))
+                    when customers >= 400 || minutes >= 45 ->
+                    new Response("P1", Severity.CRITICAL, minute, "page on-call for " + service);
+            case Report(var i, var line, Outage(var service, var minutes, var customers)) ->
+                    new Response("P2", Severity.HIGH, minute, "open outage bridge for " + service);
+            case Report(var i, var line, Slowdown(var service, var factor, var minutes))
+                    when factor >= 3.0 ->
+                    new Response("P2", Severity.HIGH, minute, "scale " + service + " immediately");
+            case Report(var i, var line, Slowdown(var service, var factor, var minutes)) ->
+                    new Response("P3", Severity.MEDIUM, minute, "watch " + service + " latency");
+            case Report(var i, var line, SecurityAlert(var source, var level, var attempts))
+                    when level.equals("high") && attempts >= 20 ->
+                    new Response("P1", Severity.CRITICAL, minute, "block " + source + " and audit sessions");
+            case Report(var i, var line, SecurityAlert(var source, var level, var attempts)) ->
+                    new Response("P3", Severity.MEDIUM, minute, "review alerts from " + source);
+            case Report(var i, var line, Maintenance(var system, var minutes, var planned))
+                    when planned ->
+                    new Response("P4", Severity.LOW, minute, "announce maintenance for " + system);
+            case Report(var i, var line, Maintenance(var system, var minutes, var planned)) ->
+                    new Response("P2", Severity.HIGH, minute, "stop unplanned work on " + system);
+        };
+    }
+
+    public static void main(String[] args) {
+        String log = """
+                OUTAGE checkout 25 120
+                SLOW search 3.5 15
+                ALERT login high 35
+                MAINT billing 90 true
+                OUTAGE profile 60 80
+                ALERT gateway low 4
+                MAINT network 20 false
+                SLOW reports 1.6 40
+                OUTAGE checkout 12 520""";
+        List<Report> reports = parse(log);
+        System.out.println("""
+                Incident log
+                ============""");
+        System.out.printf("%-3s %-8s %-9s %-5s %s%n", "no", "code", "severity", "due", "action");
+        Map<Severity, Integer> countBySeverity = new LinkedHashMap<>();
+        Map<String, Integer> countByService = new TreeMap<>();
+        List<Response> responses = new ArrayList<>();
+        int minute = 0;
+        for (Report report : reports) {
+            Response response = respond(report);
+            responses.add(response);
+            countBySeverity.merge(response.severity(), 1, Integer::sum);
+            String[] parts = report.line().strip().split(" ");
+            countByService.merge(parts[0] + ":" + parts[1], 1, Integer::sum);
+            System.out.printf("%-3d %-4s %-9s %3d  %s%n",
+                    report.index(), response.code(), response.severity().label, response.dueMinute(), response.action());
+            System.out.println("      from: " + report.line().strip());
+            minute = response.dueMinute();
+        }
+        System.out.println();
+        System.out.println("responses: " + responses.size());
+        for (Severity severity : Severity.values()) {
+            System.out.printf("  %-9s %-9s count=%d response=%3d min urgent=%s%n",
+                    severity, severity.badge(), countBySeverity.getOrDefault(severity, 0),
+                    severity.responseMinutes, severity.urgent());
+        }
+        int dueTotal = responses.stream().mapToInt(Response::dueMinute).sum();
+        System.out.println("due minute total: " + dueTotal + ", last response due: " + minute);
+        Response mostUrgent = responses.stream()
+                .max(Comparator.comparingInt(r -> r.severity().rank))
+                .orElseThrow();
+        System.out.println("most urgent: " + mostUrgent.render());
+        List<String> criticalActions = responses.stream()
+                .filter(r -> r.severity() == Severity.CRITICAL)
+                .map(Response::action)
+                .sorted()
+                .toList();
+        System.out.println("critical actions: " + criticalActions);
+        System.out.println("service mentions: " + countByService);
+        try {
+            parse("UNKNOWN x 1");
+        } catch (IllegalArgumentException e) {
+            System.out.println("parse error: " + e.getMessage());
+        }
+        List<String> codeSequence = responses.stream().map(Response::code).toList();
+        System.out.println("code sequence: " + String.join(" -> ", codeSequence));
+        int affectedCustomers = reports.stream()
+                .map(Report::incident)
+                .filter(incident -> incident instanceof Outage)
+                .mapToInt(incident -> ((Outage) incident).customers())
+                .sum();
+        System.out.println("customers affected: " + affectedCustomers);
+        System.out.println("severities: " + List.of(Severity.values()));
+        System.out.println("valueOf compare: " + Severity.valueOf("HIGH").compareTo(Severity.LOW)
+                + ", critical rank " + Severity.CRITICAL.rank);
+        var builder = new StringBuilder();
+        for (Severity severity : Severity.values()) {
+            builder.append(severity.label).append(':')
+                    .append(countBySeverity.getOrDefault(severity, 0)).append(' ');
+        }
+        System.out.println("counts: " + builder.toString().trim());
+    }
+}

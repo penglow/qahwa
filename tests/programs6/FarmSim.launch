@@ -1,0 +1,250 @@
+main: Main
+== Crop.java
+public enum Crop {
+    WHEAT(120, 4, 3, 2, "wheat"),
+    CARROT(80, 3, 2, 5, "carrot"),
+    TOMATO(150, 5, 4, 4, "tomato"),
+    PUMPKIN(220, 7, 6, 8, "pumpkin");
+
+    final int seedCost;
+    final int growDays;
+    final int yieldPerPlot;
+    final int basePrice;
+    final String label;
+
+    Crop(int seedCost, int growDays, int yieldPerPlot, int basePrice, String label) {
+        this.seedCost = seedCost;
+        this.growDays = growDays;
+        this.yieldPerPlot = yieldPerPlot;
+        this.basePrice = basePrice;
+        this.label = label;
+    }
+
+    int revenue(int plots) {
+        return plots * yieldPerPlot * basePrice;
+    }
+
+    int cost(int plots) {
+        return plots * seedCost;
+    }
+
+    boolean fast() {
+        return growDays <= 4;
+    }
+
+    String describe() {
+        return label + " (" + growDays + "d, seed " + seedCost + ", yield " + yieldPerPlot + ")";
+    }
+}
+== Weather.java
+public enum Weather {
+    SUNNY(2, 0, 20),
+    CLOUDY(1, 0, 0),
+    RAIN(2, 1, 0),
+    STORM(0, 1, 30);
+
+    final int growth;
+    final int water;
+    final int damageChance;
+
+    Weather(int growth, int water, int damageChance) {
+        this.growth = growth;
+        this.water = water;
+        this.damageChance = damageChance;
+    }
+
+    boolean wet() {
+        return water > 0;
+    }
+
+    String label() {
+        return name().toLowerCase();
+    }
+}
+== Farm.java
+import java.util.ArrayList;
+import java.util.List;
+
+public class Farm {
+    static class Plot {
+        final int id;
+        final Crop crop;
+        int growth;
+        int water;
+        boolean harvested;
+        int plantedDay;
+
+        Plot(int id, Crop crop, int plantedDay) {
+            this.id = id;
+            this.crop = crop;
+            this.plantedDay = plantedDay;
+        }
+
+        boolean ready() {
+            return growth >= crop.growDays;
+        }
+    }
+
+    final List<Plot> plots = new ArrayList<>();
+    final List<String> events = new ArrayList<>();
+    int day;
+    int harvestedPlots;
+    int totalRevenue;
+    int totalCost;
+
+    void plant(int id, Crop crop, int startDay) {
+        Plot plot = new Plot(id, crop, startDay);
+        plots.add(plot);
+        totalCost += crop.seedCost;
+        events.add("day " + day + ": planted " + crop.label + " in plot " + id);
+    }
+
+    void advance(Weather weather) {
+        day++;
+        StringBuilder grown = new StringBuilder();
+        for (Plot plot : plots) {
+            if (plot.harvested) {
+                continue;
+            }
+            if (weather.wet()) {
+                plot.water++;
+            }
+            int boost = weather.growth + (weather.wet() && plot.water >= 2 ? 1 : 0);
+            plot.growth += boost;
+            if (plot.ready()) {
+                plot.harvested = true;
+                harvestedPlots++;
+                int revenue = plot.crop.yieldPerPlot * plot.crop.basePrice;
+                totalRevenue += revenue;
+                events.add("day " + day + ": harvested " + plot.crop.label + " from plot " + plot.id
+                        + " for " + revenue);
+                grown.append(" ").append(plot.id);
+            }
+        }
+        if (grown.length() > 0) {
+            System.out.println("  harvested plots:" + grown);
+        }
+    }
+
+    long remaining() {
+        return plots.stream().filter(p -> !p.harvested).count();
+    }
+
+    int expectedNext() {
+        int best = 0;
+        for (Plot plot : plots) {
+            if (!plot.harvested) {
+                int left = Math.max(0, plot.crop.growDays - plot.growth);
+                if (best == 0 || left < best) {
+                    best = left;
+                }
+            }
+        }
+        return best;
+    }
+}
+== Main.java
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+
+public class Main {
+    public static void main(String[] args) {
+        Random random = new Random(2026);
+        Farm farm = new Farm();
+        farm.plant(1, Crop.WHEAT, 0);
+        farm.plant(2, Crop.WHEAT, 0);
+        farm.plant(3, Crop.CARROT, 0);
+        farm.plant(4, Crop.TOMATO, 1);
+        farm.plant(5, Crop.PUMPKIN, 2);
+        farm.plant(6, Crop.CARROT, 4);
+        System.out.println("""
+                Farm simulation
+                ===============""");
+        System.out.println("crops: " + List.of(Crop.values()));
+        System.out.println("weather types: " + List.of(Weather.values()));
+
+        Map<Weather, Integer> weatherCounts = new LinkedHashMap<>();
+        for (Weather weather : Weather.values()) {
+            weatherCounts.put(weather, 0);
+        }
+        int stormDamage = 0;
+        for (int step = 0; step < 20; step++) {
+            Weather weather;
+            int roll = random.nextInt(10);
+            if (roll < 4) {
+                weather = Weather.SUNNY;
+            } else if (roll < 7) {
+                weather = Weather.CLOUDY;
+            } else if (roll < 9) {
+                weather = Weather.RAIN;
+            } else {
+                weather = Weather.STORM;
+            }
+            weatherCounts.merge(weather, 1, Integer::sum);
+            System.out.println("day " + (farm.day + 1) + " weather=" + weather.label()
+                    + " growth=" + weather.growth + " water=" + weather.water);
+            if (weather == Weather.STORM && random.nextInt(100) < weather.damageChance) {
+                stormDamage++;
+                System.out.println("  storm damages a shelter");
+            }
+            farm.advance(weather);
+            if (farm.day == 5 || farm.day == 10 || farm.day == 15 || farm.day == 20) {
+                System.out.println("  checkpoint day " + farm.day + ": harvested=" + farm.harvestedPlots
+                        + " remaining=" + farm.remaining() + " next ready in " + farm.expectedNext() + "d");
+            }
+        }
+
+        System.out.println();
+        System.out.println("weather counts: " + weatherCounts);
+        System.out.println("storm damage events: " + stormDamage);
+        System.out.printf("revenue=%d cost=%d profit=%d%n", farm.totalRevenue, farm.totalCost,
+                farm.totalRevenue - farm.totalCost);
+        Map<Crop, Integer> harvestedByCrop = new LinkedHashMap<>();
+        Map<Crop, Integer> plantedByCrop = new LinkedHashMap<>();
+        for (Crop crop : Crop.values()) {
+            harvestedByCrop.put(crop, 0);
+            plantedByCrop.put(crop, 0);
+        }
+        for (Farm.Plot plot : farm.plots) {
+            plantedByCrop.merge(plot.crop, 1, Integer::sum);
+            if (plot.harvested) {
+                harvestedByCrop.merge(plot.crop, 1, Integer::sum);
+            }
+        }
+        System.out.println();
+        System.out.printf("%-9s %-7s %-9s %-8s %-9s %s%n",
+                "crop", "planted", "harvested", "growth", "yield", "fast");
+        for (Crop crop : Crop.values()) {
+            System.out.printf("%-9s %-7d %-9d %-8d %-9d %s%n",
+                    crop.label, plantedByCrop.get(crop), harvestedByCrop.get(crop),
+                    crop.growDays, crop.yieldPerPlot, crop.fast());
+        }
+        System.out.println("plot details:");
+        for (Farm.Plot plot : farm.plots) {
+            System.out.printf("  plot %d %-8s planted=%d growth=%d water=%d harvested=%s%n",
+                    plot.id, plot.crop.label, plot.plantedDay, plot.growth, plot.water, plot.harvested);
+        }
+        System.out.println("events:");
+        for (String event : farm.events) {
+            System.out.println("  " + event);
+        }
+        if (!farm.events.isEmpty()) {
+            System.out.println("first event: " + farm.events.get(0));
+            System.out.println("last event: " + farm.events.get(farm.events.size() - 1));
+        }
+        String summary = farm.plots.stream()
+                .filter(p -> p.harvested)
+                .map(p -> p.crop.label + "#" + p.id)
+                .reduce("", (a, b) -> a.isEmpty() ? b : a + "," + b);
+        System.out.println("harvested plot list: " + summary);
+        System.out.println("valueOf compare: " + Crop.valueOf("WHEAT").compareTo(Crop.PUMPKIN)
+                + ", weather ordinal rain=" + Weather.RAIN.ordinal());
+        System.out.println("all plots: " + farm.plots.size() + ", total profit per crop:");
+        for (Crop crop : Crop.values()) {
+            int plots = plantedByCrop.get(crop);
+            System.out.println("  " + crop.label + ": " + (crop.revenue(plots) - crop.cost(plots)) + " expected");
+        }
+    }
+}

@@ -1,0 +1,296 @@
+main: shop.Main
+== shop/model/Category.java
+package shop.model;
+public enum Category {
+    BOOKS("books", 500),
+    TOOLS("tools", 1900),
+    FOOD("food", 700),
+    DIGITAL("digital", 0);
+    final String label;
+    final int taxBasisPoints;
+    Category(String label, int taxBasisPoints) {
+        this.label = label;
+        this.taxBasisPoints = taxBasisPoints;
+    }
+    public String label() {
+        return label;
+    }
+    public int tax(int cents) {
+        return cents * taxBasisPoints / 10000;
+    }
+    public boolean taxed() {
+        return taxBasisPoints > 0;
+    }
+}
+== shop/model/Item.java
+package shop.model;
+public record Item(String sku, String name, Category category, int unitCents, int quantity) {
+    public Item {
+        if (sku == null || sku.length() < 3) {
+            throw new IllegalArgumentException("bad sku " + sku);
+        }
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("item needs a name");
+        }
+        if (category == null) {
+            throw new IllegalArgumentException("item needs a category");
+        }
+        if (unitCents <= 0 || quantity <= 0) {
+            throw new IllegalArgumentException("price and quantity must be positive");
+        }
+    }
+    public int lineCents() {
+        return unitCents * quantity;
+    }
+    public String render() {
+        return String.format("%-6s %-16s %-8s %3d x %5.2f = %6.2f",
+                sku, name, category.label(), quantity, unitCents / 100.0, lineCents() / 100.0);
+    }
+}
+== shop/model/Order.java
+package shop.model;
+import java.util.List;
+public record Order(String id, String customer, List<Item> items) {
+    public Order {
+        if (id == null || id.isBlank()) {
+            throw new IllegalArgumentException("order needs an id");
+        }
+        if (customer == null || customer.isBlank()) {
+            throw new IllegalArgumentException("order needs a customer");
+        }
+        if (items.isEmpty()) {
+            throw new IllegalArgumentException("order needs items");
+        }
+        items = List.copyOf(items);
+    }
+    public int subtotalCents() {
+        int total = 0;
+        for (Item item : items) {
+            total += item.lineCents();
+        }
+        return total;
+    }
+    public int quantityOf(Category category) {
+        int total = 0;
+        for (Item item : items) {
+            if (item.category() == category) {
+                total += item.quantity();
+            }
+        }
+        return total;
+    }
+    public int centsOf(Category category) {
+        int total = 0;
+        for (Item item : items) {
+            if (item.category() == category) {
+                total += item.lineCents();
+            }
+        }
+        return total;
+    }
+}
+== shop/pricing/Discount.java
+package shop.pricing;
+import shop.model.Category;
+public sealed interface Discount permits Discount.PercentOff, Discount.BulkDeal, Discount.Flat {
+    record PercentOff(int percent, int capCents) implements Discount {
+        public PercentOff {
+            if (percent <= 0 || percent > 100) {
+                throw new IllegalArgumentException("bad percent " + percent);
+            }
+            if (capCents < 0) {
+                throw new IllegalArgumentException("bad cap");
+            }
+        }
+    }
+    record BulkDeal(Category category, int minQuantity, int percent) implements Discount {
+        public BulkDeal {
+            if (minQuantity <= 0 || percent <= 0) {
+                throw new IllegalArgumentException("bad bulk deal");
+            }
+        }
+    }
+    record Flat(int cents, int minimumSubtotalCents) implements Discount {
+        public Flat {
+            if (cents <= 0 || minimumSubtotalCents < 0) {
+                throw new IllegalArgumentException("bad flat discount");
+            }
+        }
+    }
+}
+== shop/pricing/Offer.java
+package shop.pricing;
+public record Offer(String code, Discount discount) {
+    public Offer {
+        if (code == null || code.isBlank()) {
+            throw new IllegalArgumentException("offer needs a code");
+        }
+        if (discount == null) {
+            throw new IllegalArgumentException("offer needs a discount");
+        }
+    }
+}
+== shop/pricing/Pricer.java
+package shop.pricing;
+import java.util.ArrayList;
+import java.util.List;
+import shop.model.Category;
+import shop.model.Item;
+import shop.model.Order;
+public class Pricer {
+    public record Receipt(String orderId, String customer, int subtotal, int discount, int shipping, int tax,
+            int total, List<String> notes) {
+        public Receipt {
+            notes = List.copyOf(notes);
+        }
+    }
+    public static int discountFor(Order order, Offer offer) {
+        return switch (offer) {
+            case Offer(var code, Discount.PercentOff(var percent, var cap)) ->
+                    Math.min(order.subtotalCents() * percent / 100, cap);
+            case Offer(var code, Discount.BulkDeal(var category, var minQuantity, var percent)) -> {
+                int quantity = order.quantityOf(category);
+                if (quantity < minQuantity) {
+                    yield 0;
+                }
+                yield order.centsOf(category) * percent / 100;
+            }
+            case Offer(var code, Discount.Flat(var cents, var minimum)) ->
+                    order.subtotalCents() >= minimum ? cents : 0;
+        };
+    }
+    public static String explain(Order order, Offer offer) {
+        return switch (offer) {
+            case Offer(var code, Discount.PercentOff(var percent, var cap)) ->
+                    code + ": " + percent + "% off, capped at " + money(cap);
+            case Offer(var code, Discount.BulkDeal(var category, var minQuantity, var percent))
+                    when order.quantityOf(category) < minQuantity ->
+                    code + ": needs " + minQuantity + " " + category.label() + " items, has "
+                            + order.quantityOf(category);
+            case Offer(var code, Discount.BulkDeal(var category, var minQuantity, var percent)) ->
+                    code + ": bulk " + percent + "% off " + category.label();
+            case Offer(var code, Discount.Flat(var cents, var minimum)) ->
+                    code + ": " + money(cents) + " off orders over " + money(minimum);
+        };
+    }
+    public static Receipt price(Order order, List<Offer> offers) {
+        int subtotal = order.subtotalCents();
+        int discount = 0;
+        List<String> notes = new ArrayList<>();
+        for (Offer offer : offers) {
+            int amount = discountFor(order, offer);
+            notes.add(explain(order, offer) + " -> " + money(amount));
+            discount += amount;
+        }
+        discount = Math.min(discount, subtotal);
+        int shipping = subtotal >= 15000 || order.centsOf(Category.DIGITAL) > 0 ? 0 : 495;
+        int tax = 0;
+        for (Item item : order.items()) {
+            tax += item.category().tax(item.lineCents());
+        }
+        int total = subtotal - discount + shipping + tax;
+        return new Receipt(order.id(), order.customer(), subtotal, discount, shipping, tax, total, notes);
+    }
+    public static String money(int cents) {
+        return String.format("$%d.%02d", cents / 100, Math.abs(cents % 100));
+    }
+}
+== shop/Main.java
+package shop;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+import shop.model.Category;
+import shop.model.Item;
+import shop.model.Order;
+import shop.pricing.Discount;
+import shop.pricing.Offer;
+import shop.pricing.Pricer;
+public class Main {
+    static void printOrder(Order order, List<Offer> offers) {
+        System.out.println("order " + order.id() + " for " + order.customer());
+        for (Item item : order.items()) {
+            System.out.println("  " + item.render());
+        }
+        Pricer.Receipt receipt = Pricer.price(order, offers);
+        for (String note : receipt.notes()) {
+            System.out.println("  offer " + note);
+        }
+        System.out.println(String.format(
+                "  subtotal %s  discount -%s  shipping %s  tax %s  total %s",
+                Pricer.money(receipt.subtotal()), Pricer.money(receipt.discount()),
+                Pricer.money(receipt.shipping()), Pricer.money(receipt.tax()),
+                Pricer.money(receipt.total())));
+    }
+    public static void main(String[] args) {
+        List<Item> firstItems = new ArrayList<>(List.of(
+                new Item("BK101", "field notes", Category.BOOKS, 1299, 2),
+                new Item("TL202", "hand drill", Category.TOOLS, 4599, 1),
+                new Item("FD303", "coffee tin", Category.FOOD, 875, 3),
+                new Item("DG404", "map pack", Category.DIGITAL, 1500, 1)));
+        Order first = new Order("ORD-1", "mira", firstItems);
+        List<Item> secondItems = List.of(
+                new Item("BK111", "short stories", Category.BOOKS, 950, 4),
+                new Item("BK112", "pocket atlas", Category.BOOKS, 1400, 2),
+                new Item("FD310", "oat bars", Category.FOOD, 320, 5));
+        Order second = new Order("ORD-2", "tavi", secondItems);
+        List<Offer> offers = new ArrayList<>(List.of(
+                new Offer("WELCOME10", new Discount.PercentOff(10, 1200)),
+                new Offer("BOOKS20", new Discount.BulkDeal(Category.BOOKS, 5, 20)),
+                new Offer("TOOLS15", new Discount.BulkDeal(Category.TOOLS, 2, 15)),
+                new Offer("BIG5", new Discount.Flat(500, 8000))));
+        try {
+            offers.add(new Offer("BAD", new Discount.PercentOff(150, 500)));
+        } catch (IllegalArgumentException e) {
+            System.out.println("rejected offer: " + e.getMessage());
+        }
+        try {
+            new Order("ORD-3", "noor", List.of());
+        } catch (IllegalArgumentException e) {
+            System.out.println("rejected order: " + e.getMessage());
+        }
+        System.out.println("""
+                Order service
+                =============""");
+        printOrder(first, offers);
+        System.out.println();
+        printOrder(second, offers);
+        System.out.println();
+        Map<String, Integer> categoryTotals = new TreeMap<>();
+        for (Category category : Category.values()) {
+            categoryTotals.put(category.label(), 0);
+        }
+        for (Order order : List.of(first, second)) {
+            for (Category category : Category.values()) {
+                categoryTotals.merge(category.label(), order.centsOf(category), Integer::sum);
+            }
+        }
+        System.out.println("category revenue cents: " + categoryTotals);
+        Map<Category, Long> unitsByCategory = List.of(first, second).stream()
+                .flatMap(order -> order.items().stream())
+                .collect(Collectors.groupingBy(Item::category,
+                        () -> new TreeMap<>(Comparator.comparing(Category::ordinal)),
+                        Collectors.summingLong(Item::quantity)));
+        System.out.println("units by category: " + unitsByCategory);
+        List<Item> allItems = List.of(first, second).stream()
+                .flatMap(order -> order.items().stream())
+                .collect(Collectors.toList());
+        Item priciest = allItems.stream().max(Comparator.comparingInt(Item::unitCents)).orElseThrow();
+        Item cheapest = allItems.stream().min(Comparator.comparingInt(Item::unitCents)).orElseThrow();
+        System.out.println("priciest: " + priciest.name() + " " + Pricer.money(priciest.unitCents())
+                + ", cheapest: " + cheapest.name() + " " + Pricer.money(cheapest.unitCents()));
+        int taxTotal = allItems.stream().mapToInt(item -> item.category().tax(item.lineCents())).sum();
+        System.out.println("tax collected: " + Pricer.money(taxTotal));
+        Map<String, Long> byTax = allItems.stream()
+                .collect(Collectors.groupingBy(item -> item.category().taxed() ? "taxed" : "exempt",
+                        Collectors.counting()));
+        System.out.println("categories: " + List.of(Category.values()));
+        System.out.println("valueOf compare: " + Category.valueOf("TOOLS").compareTo(Category.BOOKS)
+                + ", digital taxed=" + Category.DIGITAL.taxed());
+        long overThreshold = allItems.stream().filter(item -> item.lineCents() >= 3000).count();
+    }
+}

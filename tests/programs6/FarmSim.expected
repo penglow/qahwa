@@ -1,0 +1,74 @@
+javac: ok
+exit: 0
+stdout: 2759 bytes
+Farm simulation
+===============
+crops: [WHEAT, CARROT, TOMATO, PUMPKIN]
+weather types: [SUNNY, CLOUDY, RAIN, STORM]
+day 1 weather=storm growth=0 water=1
+day 2 weather=rain growth=2 water=1
+  harvested plots: 3 6
+day 3 weather=sunny growth=2 water=0
+  harvested plots: 1 2 4
+day 4 weather=storm growth=0 water=1
+day 5 weather=sunny growth=2 water=0
+  harvested plots: 5
+  checkpoint day 5: harvested=6 remaining=0 next ready in 0d
+day 6 weather=cloudy growth=1 water=0
+day 7 weather=cloudy growth=1 water=0
+day 8 weather=rain growth=2 water=1
+day 9 weather=storm growth=0 water=1
+day 10 weather=sunny growth=2 water=0
+  checkpoint day 10: harvested=6 remaining=0 next ready in 0d
+day 11 weather=sunny growth=2 water=0
+day 12 weather=cloudy growth=1 water=0
+day 13 weather=cloudy growth=1 water=0
+day 14 weather=sunny growth=2 water=0
+day 15 weather=sunny growth=2 water=0
+  checkpoint day 15: harvested=6 remaining=0 next ready in 0d
+day 16 weather=sunny growth=2 water=0
+day 17 weather=rain growth=2 water=1
+day 18 weather=sunny growth=2 water=0
+day 19 weather=cloudy growth=1 water=0
+day 20 weather=rain growth=2 water=1
+  checkpoint day 20: harvested=6 remaining=0 next ready in 0d
+
+weather counts: {SUNNY=8, CLOUDY=5, RAIN=4, STORM=3}
+storm damage events: 0
+revenue=96 cost=770 profit=-674
+
+crop      planted harvested growth   yield     fast
+wheat     2       2         4        3         true
+carrot    2       2         3        2         true
+tomato    1       1         5        4         false
+pumpkin   1       1         7        6         false
+plot details:
+  plot 1 wheat    planted=0 growth=5 water=2 harvested=true
+  plot 2 wheat    planted=0 growth=5 water=2 harvested=true
+  plot 3 carrot   planted=0 growth=3 water=2 harvested=true
+  plot 4 tomato   planted=1 growth=5 water=2 harvested=true
+  plot 5 pumpkin  planted=2 growth=8 water=3 harvested=true
+  plot 6 carrot   planted=4 growth=3 water=2 harvested=true
+events:
+  day 0: planted wheat in plot 1
+  day 0: planted wheat in plot 2
+  day 0: planted carrot in plot 3
+  day 0: planted tomato in plot 4
+  day 0: planted pumpkin in plot 5
+  day 0: planted carrot in plot 6
+  day 2: harvested carrot from plot 3 for 10
+  day 2: harvested carrot from plot 6 for 10
+  day 3: harvested wheat from plot 1 for 6
+  day 3: harvested wheat from plot 2 for 6
+  day 3: harvested tomato from plot 4 for 16
+  day 5: harvested pumpkin from plot 5 for 48
+first event: day 0: planted wheat in plot 1
+last event: day 5: harvested pumpkin from plot 5 for 48
+harvested plot list: wheat#1,wheat#2,carrot#3,tomato#4,pumpkin#5,carrot#6
+valueOf compare: -3, weather ordinal rain=2
+all plots: 6, total profit per crop:
+  wheat: -228 expected
+  carrot: -140 expected
+  tomato: -134 expected
+  pumpkin: -172 expected
+stderr: 0 bytes

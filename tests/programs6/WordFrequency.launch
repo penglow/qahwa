@@ -1,0 +1,175 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Scanner;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+public class Main {
+    enum SizeBucket {
+        SHORT(1, 4, "short"),
+        MEDIUM(5, 7, "medium"),
+        LONG(8, Integer.MAX_VALUE, "long");
+
+        final int min;
+        final int max;
+        final String label;
+
+        SizeBucket(int min, int max, String label) {
+            this.min = min;
+            this.max = max;
+            this.label = label;
+        }
+
+        static SizeBucket of(int length) {
+            for (SizeBucket bucket : values()) {
+                if (length >= bucket.min && length <= bucket.max) {
+                    return bucket;
+                }
+            }
+            return SHORT;
+        }
+
+        String range() {
+            return min + "-" + (max == Integer.MAX_VALUE ? "up" : max);
+        }
+    }
+
+    record WordCount(String word, int count, int length) implements Comparable<WordCount> {
+        WordCount(String word, int count) {
+            this(word, count, word.length());
+        }
+
+        @Override
+        public int compareTo(WordCount other) {
+            int byCount = Integer.compare(other.count, count);
+            return byCount != 0 ? byCount : word.compareTo(other.word);
+        }
+
+        String bar(int width) {
+            int length = Math.max(1, count * width / 12);
+            return "#".repeat(Math.min(width, length));
+        }
+    }
+
+    static String normalize(String token) {
+        StringBuilder sb = new StringBuilder();
+        for (char ch : token.toCharArray()) {
+            if (Character.isLetterOrDigit(ch)) {
+                sb.append(Character.toLowerCase(ch));
+            }
+        }
+        return sb.toString();
+    }
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        Map<String, Integer> counts = new TreeMap<>();
+        List<String> order = new ArrayList<>();
+        int rawTokens = 0;
+        int totalChars = 0;
+        while (scanner.hasNext()) {
+            String raw = scanner.next();
+            rawTokens++;
+            String word = normalize(raw);
+            if (word.isEmpty()) {
+                continue;
+            }
+            totalChars += word.length();
+            counts.merge(word, 1, Integer::sum);
+            order.add(word);
+        }
+        scanner.close();
+
+        String header = """
+                Text statistics
+                ===============""" + "\n";
+        System.out.println(header);
+        System.out.println("raw tokens: " + rawTokens);
+        System.out.println("unique words: " + counts.size());
+        System.out.println("normalized tokens: " + order.size());
+        System.out.println("total letters: " + totalChars);
+        if (counts.isEmpty()) {
+            System.out.println("no words to analyze");
+            return;
+        }
+        double averageLength = (double) totalChars / order.size();
+        System.out.printf("average length: %.2f%n", averageLength);
+
+        List<WordCount> ranked = counts.entrySet().stream()
+                .map(entry -> new WordCount(entry.getKey(), entry.getValue()))
+                .sorted()
+                .collect(Collectors.toList());
+        System.out.println();
+        System.out.println("top words:");
+        System.out.printf("  %-4s %-12s %4s %4s %s%n", "rank", "word", "cnt", "len", "chart");
+        for (int i = 0; i < Math.min(10, ranked.size()); i++) {
+            WordCount wc = ranked.get(i);
+            System.out.printf("  %-4d %-12s %4d %4d %s%n", i + 1, wc.word(), wc.count(), wc.length(),
+                    wc.bar(16));
+        }
+
+        Map<SizeBucket, Integer> tokensByBucket = new TreeMap<>();
+        Map<SizeBucket, Integer> uniqueByBucket = new TreeMap<>();
+        for (SizeBucket bucket : SizeBucket.values()) {
+            tokensByBucket.put(bucket, 0);
+            uniqueByBucket.put(bucket, 0);
+        }
+        for (String word : order) {
+            tokensByBucket.merge(SizeBucket.of(word.length()), 1, Integer::sum);
+        }
+        for (String word : counts.keySet()) {
+            uniqueByBucket.merge(SizeBucket.of(word.length()), 1, Integer::sum);
+        }
+        System.out.println();
+        System.out.println("word length buckets:");
+        for (SizeBucket bucket : SizeBucket.values()) {
+            System.out.printf("  %-6s %-5s tokens=%3d unique=%2d%n",
+                    bucket, bucket.range(), tokensByBucket.get(bucket), uniqueByBucket.get(bucket));
+        }
+
+        Map<Character, Integer> starts = new TreeMap<>();
+        for (String word : order) {
+            starts.merge(word.charAt(0), 1, Integer::sum);
+        }
+        System.out.println("first letters: " + starts);
+        List<String> longest = order.stream()
+                .distinct()
+                .sorted(Comparator.comparingInt(String::length).reversed().thenComparing(Comparator.naturalOrder()))
+                .limit(3)
+                .collect(Collectors.toList());
+        System.out.println("longest distinct words: " + longest);
+        List<String> rare = counts.entrySet().stream()
+                .filter(entry -> entry.getValue() == 1)
+                .map(Map.Entry::getKey)
+                .sorted()
+                .collect(Collectors.toList());
+        System.out.println("seen once (" + rare.size() + "): " + rare);
+        String repeated = order.stream()
+                .filter(word -> counts.get(word) > 1)
+                .distinct()
+                .sorted()
+                .collect(Collectors.joining(", "));
+        System.out.println("repeated words: " + repeated);
+        List<WordCount> copy = new ArrayList<>(ranked);
+        Collections.reverse(copy);
+        System.out.println("least common first: " + copy.get(0).word() + ", " + copy.get(0).count());
+        System.out.println("bucket valueOf: " + SizeBucket.valueOf("LONG").compareTo(SizeBucket.SHORT)
+                + ", median token: " + ranked.get(ranked.size() / 2).word());
+    }
+}
+== input
+The harbor wakes early. The boats leave
+the dock before sunrise, and the gulls
+follow them out to sea. A quiet harbor
+is a busy harbor; each boat carries
+nets, rope, lanterns, and a small radio.
+The morning catches silver on the water,
+then the wind turns west and the harbor
+settles into its steady afternoon rhythm.
+Each crew counts the catch twice; the
+harbor counts every boat that returns.

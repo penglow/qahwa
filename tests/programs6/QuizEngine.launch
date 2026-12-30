@@ -1,0 +1,178 @@
+main: quiz.Main
+== quiz/Question.java
+package quiz;
+
+public record Question(String prompt, String answer, int points, Topic topic) {
+    public enum Topic {
+        MATH("math"),
+        GEOGRAPHY("geography"),
+        CODE("code");
+
+        final String label;
+
+        Topic(String label) {
+            this.label = label;
+        }
+
+        public String label() {
+            return label;
+        }
+    }
+
+    public Question {
+        if (prompt == null || prompt.isBlank()) {
+            throw new IllegalArgumentException("question needs a prompt");
+        }
+        if (answer == null || answer.isBlank()) {
+            throw new IllegalArgumentException("question needs an answer");
+        }
+        if (points <= 0) {
+            throw new IllegalArgumentException("points must be positive");
+        }
+        if (topic == null) {
+            throw new IllegalArgumentException("topic required");
+        }
+    }
+
+    public Outcome check(String given) {
+        if (given == null || given.isBlank() || given.strip().equals("-")) {
+            return new Outcome.Skipped();
+        }
+        String clean = given.strip();
+        if (clean.equalsIgnoreCase(answer)) {
+            return new Outcome.Correct(points);
+        }
+        return new Outcome.Wrong(clean);
+    }
+}
+== quiz/Outcome.java
+package quiz;
+
+public sealed interface Outcome permits Outcome.Correct, Outcome.Wrong, Outcome.Skipped {
+    record Correct(int points) implements Outcome {
+    }
+
+    record Wrong(String given) implements Outcome {
+    }
+
+    record Skipped() implements Outcome {
+    }
+}
+== quiz/Quiz.java
+package quiz;
+
+import java.util.List;
+
+public class Quiz {
+    public static final List<Question> QUESTIONS = List.of(
+            new Question("What is 7 * 8?", "56", 10, Question.Topic.MATH),
+            new Question("Which river runs through this harbor?", "north", 10, Question.Topic.GEOGRAPHY),
+            new Question("What keyword starts a record?", "record", 15, Question.Topic.CODE),
+            new Question("What is 144 / 12?", "12", 10, Question.Topic.MATH),
+            new Question("What keyword opens a text block?", "triple quote", 15, Question.Topic.CODE));
+
+    public static String feedback(Outcome outcome, Question question) {
+        return switch (outcome) {
+            case Outcome.Correct(var points) when points >= 15 ->
+                    "excellent! +" + points + " for " + question.topic().label();
+            case Outcome.Correct(var points) ->
+                    "correct, +" + points;
+            case Outcome.Wrong(var given) ->
+                    "wrong: '" + given + "' is not the answer";
+            case Outcome.Skipped s -> "skipped";
+        };
+    }
+
+    public static int earned(Outcome outcome) {
+        return switch (outcome) {
+            case Outcome.Correct(var points) -> points;
+            case Outcome.Wrong w -> 0;
+            case Outcome.Skipped s -> 0;
+        };
+    }
+}
+== quiz/Main.java
+package quiz;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        List<String> given = new ArrayList<>();
+        while (scanner.hasNextLine()) {
+            given.add(scanner.nextLine());
+        }
+        scanner.close();
+
+        List<Question> questions = Quiz.QUESTIONS;
+        System.out.println("""
+                Quiz engine
+                ===========
+                answer with '-' to skip""");
+        System.out.printf("%-3s %-34s %-9s %-26s %6s%n",
+                "no", "question", "topic", "outcome", "points");
+        int total = 0;
+        int max = 0;
+        List<Outcome> outcomes = new ArrayList<>();
+        Map<String, Integer> byTopic = new LinkedHashMap<>();
+        for (Question.Topic topic : Question.Topic.values()) {
+            byTopic.put(topic.label(), 0);
+        }
+        int correct = 0;
+        for (int i = 0; i < questions.size(); i++) {
+            Question question = questions.get(i);
+            String answer = i < given.size() ? given.get(i) : "";
+            Outcome outcome = question.check(answer);
+            outcomes.add(outcome);
+            total += Quiz.earned(outcome);
+            max += question.points();
+            if (outcome instanceof Outcome.Correct) {
+                correct++;
+                byTopic.merge(question.topic().label(), question.points(), Integer::sum);
+            }
+            System.out.printf("%-3d %-34s %-9s %-26s %6d%n",
+                    i + 1, question.prompt(), question.topic().label(),
+                    summary(outcome), Quiz.earned(outcome));
+        }
+        System.out.printf("score: %d of %d (%.1f%%)%n", total, max, 100.0 * total / max);
+        System.out.println("correct answers: " + correct + " of " + questions.size());
+        System.out.println("points by topic: " + byTopic);
+        long skipped = outcomes.stream().filter(o -> o instanceof Outcome.Skipped).count();
+        long wrong = outcomes.stream().filter(o -> o instanceof Outcome.Wrong).count();
+        System.out.println("skipped: " + skipped + ", wrong: " + wrong);
+        System.out.println();
+        System.out.println("feedback:");
+        for (int i = 0; i < questions.size(); i++) {
+            System.out.printf("  %d. %s%n", i + 1, Quiz.feedback(outcomes.get(i), questions.get(i)));
+        }
+        List<String> missed = new ArrayList<>();
+        for (int i = 0; i < outcomes.size(); i++) {
+            if (!(outcomes.get(i) instanceof Outcome.Correct)) {
+                missed.add(questions.get(i).prompt());
+            }
+        }
+        System.out.println("review these: " + missed);
+        String band = total >= 45 ? "gold" : total >= 30 ? "silver" : "practice";
+        System.out.println("result band: " + band);
+        System.out.println("topics: " + List.of(Question.Topic.values()));
+    }
+
+    static String summary(Outcome outcome) {
+        return switch (outcome) {
+            case Outcome.Correct c -> "correct";
+            case Outcome.Wrong w -> "wrong";
+            case Outcome.Skipped s -> "skipped";
+        };
+    }
+}
+== input
+56
+north
+record
+11
+triple quote

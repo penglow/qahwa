@@ -1,0 +1,184 @@
+main: Main
+== Main.java
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Scanner;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+public class Main {
+    enum LetterGrade {
+        A(90.0, 4.0, "excellent"),
+        B(80.0, 3.0, "good"),
+        C(70.0, 2.0, "fair"),
+        D(60.0, 1.0, "passing"),
+        F(0.0, 0.0, "needs work");
+
+        final double minimum;
+        final double points;
+        final String comment;
+
+        LetterGrade(double minimum, double points, String comment) {
+            this.minimum = minimum;
+            this.points = points;
+            this.comment = comment;
+        }
+
+        static LetterGrade fromAverage(double average) {
+            for (LetterGrade grade : values()) {
+                if (average >= grade.minimum) {
+                    return grade;
+                }
+            }
+            return F;
+        }
+    }
+
+    record Student(String name, List<Integer> scores) implements Comparable<Student> {
+        Student {
+            if (name == null || name.isBlank()) {
+                throw new IllegalArgumentException("student name required");
+            }
+            if (scores.isEmpty()) {
+                throw new IllegalArgumentException("scores required for " + name);
+            }
+            for (int score : scores) {
+                if (score < 0 || score > 100) {
+                    throw new IllegalArgumentException("score out of range: " + score);
+                }
+            }
+            scores = List.copyOf(scores);
+        }
+
+        double average() {
+            int sum = 0;
+            for (int score : scores) {
+                sum += score;
+            }
+            return (double) sum / scores.size();
+        }
+
+        int best() {
+            return scores.stream().mapToInt(Integer::intValue).max().orElse(0);
+        }
+
+        int worst() {
+            return scores.stream().mapToInt(Integer::intValue).min().orElse(0);
+        }
+
+        @Override
+        public int compareTo(Student other) {
+            int byAverage = Double.compare(other.average(), average());
+            return byAverage != 0 ? byAverage : name.compareTo(other.name);
+        }
+    }
+
+    sealed interface Note permits Pass, Probation {
+    }
+
+    record Pass(Student student, LetterGrade grade) implements Note {
+    }
+
+    record Probation(Student student, LetterGrade grade, int missingPoints) implements Note {
+    }
+
+    static String render(Note note) {
+        return switch (note) {
+            case Pass(Student(var name, var scores), var grade) when grade == LetterGrade.A ->
+                    name + " earned an A with " + scores + " (" + grade.comment + ")";
+            case Pass(var student, var grade) ->
+                    student.name() + " passes at " + grade + " (" + grade.comment + ")";
+            case Probation(var student, var grade, var missing) ->
+                    student.name() + " is on probation: needs " + missing + " points to reach D";
+        };
+    }
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        int count = scanner.hasNextInt() ? scanner.nextInt() : 0;
+        List<Student> students = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            String name = scanner.next();
+            int first = scanner.nextInt();
+            int second = scanner.nextInt();
+            int third = scanner.nextInt();
+            int fourth = scanner.nextInt();
+            students.add(new Student(name, List.of(first, second, third, fourth)));
+        }
+        scanner.close();
+        if (students.isEmpty()) {
+            System.out.println("no students in input");
+            return;
+        }
+
+        System.out.println("Gradebook report");
+        System.out.println("================");
+        System.out.printf("%-8s %-17s %7s %5s %-5s%n", "student", "scores", "average", "grade", "points");
+        for (Student student : students) {
+            LetterGrade grade = LetterGrade.fromAverage(student.average());
+            System.out.printf("%-8s %-17s %7.2f %5s %5.1f%n",
+                    student.name(), student.scores().toString(), student.average(), grade, grade.points);
+        }
+
+        double classAverage = students.stream().mapToDouble(Student::average).average().orElse(0.0);
+        System.out.printf("class average: %.2f%n", classAverage);
+        Student best = students.stream().max(Comparator.naturalOrder()).orElseThrow();
+        Student worst = students.stream().min(Comparator.naturalOrder()).orElseThrow();
+        System.out.println("top student: " + best.name() + " with " + String.format("%.2f", best.average())
+                + " (best " + best.best() + ", worst " + best.worst() + ")");
+        System.out.println("lowest average: " + worst.name() + " " + String.format("%.2f", worst.average()));
+
+        Map<LetterGrade, List<String>> byGrade = students.stream()
+                .collect(Collectors.groupingBy(s -> LetterGrade.fromAverage(s.average()),
+                        () -> new TreeMap<LetterGrade, List<String>>(Comparator.reverseOrder()),
+                        Collectors.mapping(Student::name, Collectors.toList())));
+        System.out.println("groups by grade: " + byGrade);
+
+        long passes = students.stream().filter(s -> LetterGrade.fromAverage(s.average()) != LetterGrade.F).count();
+        System.out.println("passing: " + passes + " of " + students.size()
+                + String.format(" (%.1f%%)", 100.0 * passes / students.size()));
+
+        List<Note> notes = new ArrayList<>();
+        for (Student student : students) {
+            LetterGrade grade = LetterGrade.fromAverage(student.average());
+            if (grade == LetterGrade.F) {
+                notes.add(new Probation(student, grade, (int) Math.ceil(60.0 - student.average())));
+            } else {
+                notes.add(new Pass(student, grade));
+            }
+        }
+        System.out.println();
+        System.out.println("notes:");
+        int number = 1;
+        for (Note note : notes) {
+            System.out.printf("  %2d. %s%n", number++, render(note));
+        }
+        long probationCount = notes.stream().filter(n -> n instanceof Probation).count();
+        System.out.println("probation notes: " + probationCount);
+        Map<String, Double> averages = new LinkedHashMap<>();
+        students.stream().sorted().forEach(student -> averages.put(student.name(), student.average()));
+        System.out.println("ranked averages: " + averages.entrySet().stream()
+                .map(e -> e.getKey() + "=" + String.format("%.2f", e.getValue()))
+                .collect(Collectors.joining(", ")));
+        Map<Integer, Long> scoreSpread = new TreeMap<>();
+        for (Student student : students) {
+            scoreSpread.merge(student.best() - student.worst(), 1L, Long::sum);
+        }
+        System.out.println("spread histogram: " + scoreSpread);
+        System.out.println("letter grades: " + List.of(LetterGrade.values()));
+        System.out.println("valueOf compare: " + LetterGrade.valueOf("A").compareTo(LetterGrade.C)
+                + ", valueOf points " + LetterGrade.valueOf("B").points);
+    }
+}
+== input
+7
+mira 92 88 95 90
+tavi 78 82 80 75
+jules 65 70 58 72
+noor 100 94 91 96
+sara 88 79 84 90
+omar 55 62 48 60
+lina 70 74 68 76

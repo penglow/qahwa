@@ -1,0 +1,36 @@
+javac: ok
+exit: 0
+stdout: 1254 bytes
+Text statistics
+===============
+
+raw tokens: 70
+unique words: 50
+normalized tokens: 70
+total letters: 313
+average length: 4.47
+
+top words:
+  rank word          cnt  len chart
+  1    the            10    3 #############
+  2    harbor          5    6 ######
+  3    a               3    1 ####
+  4    and             3    3 ####
+  5    boat            2    4 ##
+  6    counts          2    6 ##
+  7    each            2    4 ##
+  8    afternoon       1    9 #
+  9    before          1    6 #
+  10   boats           1    5 #
+
+word length buckets:
+  SHORT  1-4   tokens= 37 unique=22
+  MEDIUM 5-7   tokens= 31 unique=26
+  LONG   8-up  tokens=  2 unique= 2
+first letters: {a=7, b=5, c=6, d=1, e=4, f=1, g=1, h=5, i=3, l=2, m=1, n=1, o=2, q=1, r=4, s=6, t=16, w=4}
+longest distinct words: [afternoon, lanterns, carries]
+seen once (43): [afternoon, before, boats, busy, carries, catch, catches, crew, dock, early, every, follow, gulls, into, is, its, lanterns, leave, morning, nets, on, out, quiet, radio, returns, rhythm, rope, sea, settles, silver, small, steady, sunrise, that, them, then, to, turns, twice, wakes, water, west, wind]
+repeated words: a, and, boat, counts, each, harbor, the
+least common first: wind, 1
+bucket valueOf: 2, median token: morning
+stderr: 0 bytes
