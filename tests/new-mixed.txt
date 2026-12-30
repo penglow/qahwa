@@ -1,0 +1,247 @@
+boolean f = true; var x = f ? "a" : "b";  =>  ok
+boolean f = true; var x = f ? 1 : 2;  =>  ok
+boolean f = true; var x = f ? 1 : 2.0;  =>  ok
+boolean f = true; var x = f ? 'a' : 1;  =>  ok
+boolean f = true; var x = f ? (byte) 1 : 2;  =>  ok
+boolean f = true; var x = f ? null : "a";  =>  ok
+boolean f = true; var x = f ? null : 1;  =>  ok
+boolean f = true; Object o = f ? 1 : "a";  =>  ok
+boolean f = true; java.io.Serializable s = f ? 1 : "a";  =>  ok
+boolean f = true; System.out.println((f ? 1 : "s") instanceof java.io.Serializable);  =>  ok
+boolean f = true; int x = f ? 1 : (Integer) 2;  =>  ok
+boolean f = true; double x = f ? 1 : 2.0f;  =>  ok
+boolean f = true; long x = f ? 1 : 2L;  =>  ok
+boolean f = true; char x = f ? 'a' : 98;  =>  ok
+boolean f = true; Boolean b = f ? true : false;  =>  ok
+boolean f = true; Object o = f ? new int[0] : new String[0];  =>  ok
+boolean f = true; int x = f ? null : 1;  =>  ok
+boolean f = true; Integer x = f ? null : 1;  =>  ok
+boolean f = true; Object o = f ? (String) null : new Object();  =>  ok
+boolean f = true; Object o = f ? 1 : true;  =>  ok
+boolean f = true; Object o = f ? (byte) 1 : 2.0f;  =>  ok
+boolean f = true; var x = f ? 1 : 2; x = 3;  =>  ok
+boolean f = true; Object a = f ? 1 : 2; Object b = f ? 1L : 2.0;  =>  ok
+boolean f = true; System.out.println(f ? 1 : 2.0);  =>  ok
+boolean f = true; System.out.println(f ? 'a' : "s");  =>  ok
+boolean f = true; System.out.println(f ? null : false);  =>  ok
+!interface I1 { String m(); } interface I2 { int n(); } class X implements I1, I2 { public String m(){return "x";} public int n(){return 1;} } class Y implements I1, I2 { public String m(){return "y";} public int n(){return 2;} } class A { void f(boolean b) { var x = b ? new X() : new Y(); String s = x.m(); int n = x.n(); } }  =>  ok
+!interface I1 { String m(); } interface I2 { int n(); } class X implements I1, I2 { public String m(){return "x";} public int n(){return 1;} } class Y implements I1, I2 { public String m(){return "y";} public int n(){return 2;} } class A { String f(boolean b) { I1 x = b ? new X() : new Y(); return x.m(); } }  =>  ok
+!interface I1 { default String m(){return "i1";} } interface I2 { default String n(){return "i2";} } class X implements I1, I2 {} class Y implements I1, I2 {} class A { void f(boolean b) { var x = b ? new X() : new Y(); String s = x.m() + x.n(); } }  =>  ok
+!interface I1 { String m(); } interface I2 { String n(); } class X implements I1, I2 { public String m(){return "x";} public String n(){return "xn";} } class Y implements I1, I2 { public String m(){return "y";} public String n(){return "yn";} } class A { void f(boolean b) { System.out.println((b ? new X() : new Y()).m()); } }  =>  ok
+!interface I1 { String m(); } interface I2 { String n(); } class X implements I1, I2 { public String m(){return "x";} public String n(){return "xn";} } class Y implements I1, I2 { public String m(){return "y";} public String n(){return "yn";} } class A { String f(boolean b) { var x = b ? new X() : new Y(); return x.getClass().getName(); } }  =>  ok
+!interface I1 { String m(); } interface I2 { String n(); } class X implements I1, I2 { public String m(){return "x";} public String n(){return "xn";} } class A { void f(boolean b) { var x = b ? new X() : (I1 & I2) new X(); String s = x.m() + x.n(); } }  =>  ok
+!interface I1 { default String m(){return "m";} } interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { void f(boolean b) { var x = b ? new X() : new Y(); String s = x.m(); } }  =>  ok
+!interface I1 { String m(); } interface I2 { String n(); } class X implements I1, I2 { public String m(){return "x";} public String n(){return "xn";} } class Y implements I1, I2 { public String m(){return "y";} public String n(){return "yn";} } class A { String f(boolean b) { var x = b ? new X() : new Y(); return switch (1) { case 0 -> x.m(); default -> x.n(); }; } }  =>  ok
+!interface I1 { String m(); } interface I2 { String n(); } class X implements I1, I2 { public String m(){return "x";} public String n(){return "xn";} } class Y implements I1, I2 { public String m(){return "y";} public String n(){return "yn";} } class A { void f(boolean b) { var x = b ? new X() : new Y(); System.out.println(x.equals(x) + "" + (x.hashCode() == x.hashCode())); } }  =>  ok
+!interface I1 {} interface I2 {} class A { void f(Object o) { var x = (I1 & I2) o; } }  =>  ok
+!interface I1 {} interface I2 {} class A { Object f(Object o) { return (I1 & I2) o; } }  =>  ok
+!interface I1 {} interface I2 {} class A { void f(I1 o) { var x = (I1 & I2) o; } }  =>  ok
+!interface I1 {} interface I2 {} class A { void f(I1 o) { I2 x = (I1 & I2) o; } }  =>  ok
+!interface I1 {} interface I2 {} class A { void f(I2 o) { var x = (I1 & I2) o; } }  =>  ok
+!interface I1 { String m(); } interface I2 { int n(); } class X implements I1, I2 { public String m(){return "x";} public int n(){return 1;} } class A { void f(Object o) { var x = (I1 & I2) o; String s = x.m(); int n = x.n(); } }  =>  ok
+!interface I1 { String m(); } interface I2 { int n(); } class X implements I1, I2 { public String m(){return "x";} public int n(){return 1;} } class A { void f(Object o) { var x = (I1 & I2) o; System.out.println(x); } }  =>  ok
+!interface I1 {} interface I2 {} class A { void f(Object o) { var x = (I1 & I2) o; System.out.println(x.toString()); } }  =>  ok
+!interface I1 { String m(); } interface I2 { String n(); } class X implements I1, I2 { public String m(){return "x";} public String n(){return "y";} } class A { void f(X x) { var y = (I1 & I2) x; } }  =>  ok
+!interface I1 {} interface I2 {} class A { void f(Object o) { var x = (I1 & I2) (o instanceof I1 ? o : null); } }  =>  ok
+!interface F { String run(); } class A { void f() { F r = () -> "x"; String s = r.run(); } }  =>  ok
+!interface F { String run(); } interface G { default String g() { return "g"; } } class A { void f() { var r = (F & G) () -> "x"; String s = r.run() + r.g(); } }  =>  ok
+!interface F { String run(); } class A { void f() { var r = (F & java.io.Serializable) () -> "x"; } }  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { void f() { java.util.function.Supplier<I1> s = X::new; } }  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { void f() { java.util.function.Supplier<Object> s = X::new; } }  =>  ok
+!interface I { String m(); } class A { void f() { java.util.function.Function<I, String> g = I::m; } }  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 { public String toString(){return "x";} } class A { <T extends I1 & I2> T id(T t){return t;} void f() { var x = id(new X()); java.util.function.Supplier<String> s = x::toString; } }  =>  ok
+!interface F { String run(); } class A { <T extends F> String call(T t) { return t.run(); } void f() { String s = call(() -> "x"); } }  =>  ok
+var l = java.util.List.of(1, "a");  =>  ok
+var l = java.util.List.of("a", 1);  =>  ok
+var l = java.util.Arrays.asList(1, "a");  =>  ok
+var m = java.util.Map.of("a", 1, "b", "c");  =>  ok
+var s = java.util.Set.of(1, "a");  =>  ok
+var o = java.util.Optional.of(true ? 1 : "a");  =>  ok
+var l = java.util.List.of(1, 2.0, "a");  =>  ok
+var s = java.util.stream.Stream.of(1, "a").sorted();  =>  ok
+var a = new java.util.ArrayList<>(java.util.List.of());  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { <T> T id(T t) { return t; } void f(boolean b) { var x = id(b ? new X() : new Y()); x.toString(); } }  =>  ok
+!interface I1 { String a(); } interface I2 { String b(); } class X implements I1, I2 { public String a(){return "";} public String b(){return "";} } class Y implements I1, I2 { public String a(){return "";} public String b(){return "";} } class A { <T extends I1 & I2> T id(T t) { return t; } void f(boolean b) { var x = id(b ? new X() : new Y()); String s = x.a() + x.b(); } }  =>  ok
+!interface I1 {} interface I2 {} class A { <T extends I1 & I2> void take(T t) { } <U extends I1 & I2> void f(U u) { take(u); } }  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { <T extends I1 & I2> java.util.List<T> list(T... xs) { return java.util.List.of(xs); } void f() { var l = list(new X(), new X()); } }  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { <T extends I1 & I2> java.util.List<T> list(T a, T b) { return java.util.List.of(a, b); } void f(boolean b) { var l = list(b ? new X() : new Y(), new X()); } }  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { <T extends I1 & I2> T[] arr(T... xs) { return xs; } void f() { var a = arr(new X(), new Y()); } }  =>  ok
+!interface I1 {} class X implements I1 {} class Y implements I1 {} class A { @SafeVarargs static <T extends I1> T[] arr(T... xs) { return xs; } void f() { I1[] a = arr(new X(), new Y()); } }  =>  ok
+!interface I1 {} class X implements I1 {} class Y implements I1 {} class A { @SafeVarargs static <T extends I1> T[] arr(T... xs) { return xs; } void f() { var a = arr(new X(), new Y()); System.out.println(a.getClass().getName()); } }  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { static <T> java.util.List<T> list(T... xs) { return java.util.List.of(xs); } void f() { var l = list(new X(), new Y()); Object o = l; } }  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { static <T> java.util.List<T> list(T... xs) { return java.util.List.of(xs); } void f() { var l = list(new X(), new Y()); String s = l.get(0).toString(); } }  =>  ok
+!class A { void f(boolean b) { var a = b ? new String[0] : new Integer[0]; Object[] o = a; } }  =>  ok
+!interface I {} class X implements I {} class A { void f(boolean b) { var a = b ? new X[0] : new X[0]; I[] i = a; } }  =>  ok
+!interface I {} class X implements I {} class Y implements I {} class A { void f(boolean b) { var a = b ? new X[0] : new Y[0]; I[] i = a; } }  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { void f(boolean b) { Object[] a = b ? new X[0] : new Y[0]; } }  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { void f(boolean b) { I1[] a = b ? new X[0] : new Y[0]; } }  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { void f(boolean b) { var a = new I1[] { new X(), new Y() }; } }  =>  ok
+!interface I {} record R(int x) implements I {} record S(int y) implements I {} class A { void f(boolean b) { var x = b ? new R(1) : new S(2); Object o = x; } }  =>  ok
+!interface I {} record R(int x) implements I {} record S(int y) implements I {} class A { void f(boolean b) { var x = b ? new R(1) : new S(2); I i = x; } }  =>  ok
+!interface I { String m(); } enum E implements I { A { public String m(){return "a";} }, B { public String m(){return "b";} } } class A { void f(boolean b) { var x = b ? E.A : E.B; String s = x.m(); } }  =>  ok
+!enum E { A, B } class A { void f(boolean b) { var x = b ? E.A : E.B; String s = x.name(); } }  =>  ok
+!record R(int x) {} class A { void f(boolean b) { var x = b ? new R(1) : new R(2); int n = x.x(); } }  =>  ok
+!class A { void f() { try { int x = 1; } catch (RuntimeException | Error e) { System.out.println(e); } } }  =>  ok
+!class A { void f() throws Exception { try { throw new java.io.IOException(); } catch (java.io.IOException | IllegalStateException e) { throw e; } } }  =>  ok
+!class A { static class E1 extends Exception {} static class E2 extends Exception {} void f() throws E1, E2 { try { if (System.nanoTime()==0) throw new E1(); else throw new E2(); } catch (E1 | E2 e) { throw e; } } }  =>  ok
+!interface I { String m(); } class A { void f(java.util.List l) { Object o = l.get(0); } }  =>  ok
+!interface I {} class A { void f(java.util.List l) { I i = (I) l.get(0); } }  =>  ok
+!interface I1 {} interface I2 {} class A { Object f(Object o) { return (I1 & I2) o; } }  =>  ok
+!interface I {} class A { void f() { Object o = new Object(); if (o instanceof I i) System.out.println(i); } }  =>  ok
+!interface I {} class A { void f(java.util.List<I> l) { for (I i : l) System.out.println(i); } }  =>  ok
+int k = 0; var v = switch (k) { case 0 -> 1; default -> "s"; };  =>  ok
+Object o = "x"; int n = switch (o) { case String s -> 1; default -> 2; };  =>  ok
+int k = 0; Object o = switch (k) { case 0 -> new int[0]; default -> new long[0]; };  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { int f(boolean b, int k) { return switch (k) { case 0 -> (b ? new X() : new Y()).hashCode(); default -> 2; }; } }  =>  ok
+!interface I1 {} interface I2 {} sealed interface S permits X, Y {} final class X implements S, I1, I2 {} final class Y implements S, I1, I2 {} class A { String f(S s) { var m = (I1 & I2) s; return m.toString(); } }  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { Object f(boolean b) { return switch (b ? 1 : 0) { case 0 -> new X(); default -> new Y(); }; } }  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { void f(boolean b) { var x = b ? new X() : new Y(); if (x instanceof I1 i) System.out.println(i); } }  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { void f() { I1 a = new X(); I2 b = (I2) a; Object o = b; } }  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { void f() { Object o = new X(); I2 b = (I2) o; } }  =>  ok
+!interface I { void close(); } class X implements I { public void close() {} } class A { void f(boolean b) { var x = b ? new X() : new X(); x.close(); } }  =>  ok
+!interface I extends AutoCloseable { void close(); } class X implements I { public void close() {} } class Y implements I { public void close() {} } class A { void f(boolean b) { var x = b ? new X() : new Y(); try (x) { } } }  =>  ok
+!interface I {} class A { <T extends Number & I> T f(T t) { return t; } }  =>  ok
+!final class C implements I {} interface I {} class A { void f(C o) { var x = (C & I) o; } }  =>  ok
+!interface I1 { String m(); } interface I2 { int n(); } class X implements I1, I2 { public String m(){return "x";} public int n(){return 1;} } class A { <T extends I1 & I2> T id(T t){return t;} void f() { var x = id(new X()); int n = x.m().length(); } }  =>  ok
+!interface I1 {} interface I2 {} class A { void f(I1 o) { var x = (I2) o; } }  =>  ok
+!interface I {} class X {} class A { void f(X o) { var x = (I) o; } }  =>  ok
+!interface I1 { String m(); } interface I2 { String m(); } class A { void f(Object o) { var x = (I1 & I2) o; x.m(); } }  =>  ok
+!interface I1 {} interface I2 {} class A { void f() { Object o = (I1 & I2) (I1) null; } }  =>  ok
+!interface F { String run(); } interface G { default String g(){return "g";} } class A { void f() { G r = (F & G) () -> "x"; } }  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { @SafeVarargs static <T extends I1> T[] arr(T... xs) { return xs; } void f() { I2[] a = arr(new X(), new Y()); } }  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { int f(boolean b) { return switch (b ? new X() : new X()) { case X x when x == null -> 1; default -> 0; }; } }  =>  ok
+!class A { static class E1 extends Exception {} static class E2 extends Exception {} void f() throws E1, E2 { try { if (System.nanoTime()==0) throw new E1(); else throw new E2(); } catch (E1 | E2 e) { } } }  =>  ok
+!class A { static class E1 extends Throwable {} static class E2 extends Throwable {} void f() throws E1, E2 { try { if (System.nanoTime()==0) throw new E1(); else throw new E2(); } catch (E1 | E2 e) { throw e; } } }  =>  ok
+!class A { static class E1 extends Exception {} void f() { try { throw new E1(); } catch (final E1 | RuntimeException e) { } } }  =>  ok
+!interface I {} class A { void f(java.util.List l) { I i = (I) l.get(0); String s = (String) l.get(0); } }  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { void f(boolean b) { var x = b ? new X() : new X(); x = null; } }  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { void f(boolean b) { var x = b ? new X() : new X(); switch (x) { case X y -> {} } } }  =>  ok
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { void f(boolean b) { var x = b ? new X() : new X(); java.util.List<I1> l = java.util.List.of(x); } }  =>  ok
+boolean f = true; var x = f ? 1 : "s"; if (x == "s") {}  =>  ok
+boolean f = true; var x = f ? 1 : "s"; boolean b = x instanceof String;  =>  ok
+boolean f = true; var x = f ? 1 : "s"; x.getClass();  =>  ok
+var c = java.util.Comparator.comparing(x -> x);  =>  2:39: prob.found.req
+!interface I { int m(); } record R(int x) implements I { public int m(){return x;} } record S(int y) implements I { public int m(){return y;} } class A { void f(boolean b) { var x = b ? new R(1) : new S(2); int n = x.x(); } }  =>  1:219: cant.resolve.location.args
+!interface I {} record R(int x) implements I {} class A { void f(boolean b) { var x = b ? new R(1) : (I & java.io.Serializable) new R(2); } }  =>  1:131: prob.found.req
+!class A { void f() { try { throw new IllegalArgumentException(); } catch (IllegalArgumentException | RuntimeException e) { } } }  =>  1:105: multicatch.types.must.be.disjoint
+!class A { static class E1 extends Exception {} static class E2 extends Exception {} void f() { try { if (System.nanoTime()==0) throw new E1(); } catch (E1 | E2 e) { throw new RuntimeException(e); } } }  =>  1:161: except.never.thrown.in.try
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { void f(boolean b) { var x = b ? new X() : new X(); x = (I1 & I2) x; } }  =>  1:130: prob.found.req
+!interface I1 {} interface I2 {} class A { java.util.List<I1 & I2> x; }  =>  1:64: expected2
+!interface I1 {} interface I2 {} class A { I1 & I2 x; }  =>  1:48: expected
+!interface I1 {} interface I2 {} class A { void f() { Object o = new (I1 & I2)(); } }  =>  1:71: expected
+!interface I1 {} interface I2 {} class A { void f() { Object o = (I1 & I2).class; } }  =>  1:78: expected
+!interface I1 {} interface I2 {} class A { void f(Object o) { I1[] a = (I1 & I2)[0]; } }  =>  1:75: cant.resolve.location
+!interface I1 {} interface I2 {} class A { void f(Object o) { var a = new (I1 & I2)[0]; } }  =>  1:76: expected
+!interface I1 {} interface I2 {} class A { void f() { java.util.List<? extends I1 & I2> x; } }  =>  1:85: expected2
+!interface I1 {} interface I2 {} class A { void f() { java.util.List<? super I1 & I2> x; } }  =>  1:83: expected2
+!class C {} class D {} class A { void f(Object o) { var x = (C & D) o; } }  =>  1:68: intf.expected.here
+!class C {} class D {} class A { <T extends C & D> void f(T t) {} }  =>  1:51: intf.expected.here
+!interface I1 {} class C {} class A { <T extends I1 & C> void f(T t) {} }  =>  1:57: intf.expected.here
+!interface I {} class A { <T extends I & I> void f(T t) {} }  =>  1:44: repeated.interface
+!interface I {} class A { <T extends Object & I & I> void f(T t) {} }  =>  1:53: repeated.interface
+!interface I {} class A { <T extends I, U extends T & I> void f(T t) {} }  =>  1:57: type.var.may.not.be.followed.by.other.bounds
+!interface I1 {} interface I2 {} class A { void f(Object o) { var x = (I1 & Object) o; } }  =>  1:79: intf.expected.here
+!class A { void f(Object o) { var x = (int & Integer) o; } }  =>  1:42: type.found.req
+!interface I {} class A { void f(Object o) { var x = (I & int) o; } }  =>  1:61: type.found.req
+!interface I1 {} interface I2 {} class A { void f() { var x = (I1 & I2) () -> null; } }  =>  1:75: prob.found.req
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { <T extends I1 & I2> T id(T t) { return t; } void f(boolean b) { var x = id(b ? new X() : "s"); } }  =>  1:147: cant.apply.symbol
+!interface I1 {} interface I2 {} class A { void f() { java.util.List<I1 & I2> l = java.util.List.of(); } }  =>  1:75: expected2
+!interface I {} class X implements I {} class A { <T extends I> void f() { var x = new T(); } }  =>  1:90: type.found.req
+!interface I {} class A { <T extends I> void f() { T[] a = new T[1]; } }  =>  1:62: generic.array.creation
+!interface I {} class A { <T extends I> void f(T a, T b) { var x = new T[] {a, b}; } }  =>  1:70: generic.array.creation
+!interface I {} class A { <T> void f() { T t = new T(); } }  =>  1:54: type.found.req
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { <T extends I1 & I2> T id(T t){return t;} void f() { var x = id(new X()); String s = x.missing(); } }  =>  1:160: cant.resolve.location.args
+!interface I1 {} interface I2 {} class A { <T extends I1 & I2> void f(T t) { String s = t.missing(); } }  =>  1:92: cant.resolve.location.args
+!interface I1 {} interface I2 {} class A { <T extends I1 & I2> void f(T t) { t.toString(1); } }  =>  1:81: cant.apply.symbol
+boolean f = true; String s = f ? 1 : "s";  =>  2:34: prob.found.req
+boolean f = true; int x = f ? 1 : 2.0;  =>  2:29: prob.found.req
+boolean f = true; byte b = f ? 1 : 2;  =>  2:30: prob.found.req
+boolean f = true; boolean x = f ? 1 : 2;  =>  2:33: prob.found.req
+boolean f = true; var x = f ? null : null;  =>  2:23: cant.infer.local.var.type
+boolean f = true; String s = f ? null : 1;  =>  2:32: prob.found.req
+boolean f = true; Integer i = f ? 1 : "s";  =>  2:39: prob.found.req
+boolean f = true; String s = f ? new Object() : "x";  =>  2:34: prob.found.req
+boolean f = true; var x = f ? () -> 1 : () -> "a";  =>  2:23: cant.infer.local.var.type
+boolean f = true; var x = f ? (Runnable) () -> {} : () -> {};  =>  2:23: cant.infer.local.var.type
+boolean f = true; var x = f ? 1 : () -> 1;  =>  2:23: cant.infer.local.var.type
+boolean f = true; var x = f ? new int[0] : new String[0]; x[0] = 1;  =>  2:60: array.req.but.found
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { void f(boolean b) { var x = b ? new X() : new Y(); System.out.println(x.c()); } }  =>  1:175: cant.resolve.location.args
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { String f(Object o) { return "o"; } String f(I1 a) { return "1"; } String f(I2 b) { return "2"; } void g(boolean b) { System.out.println(f(b ? new X() : new Y())); } }  =>  1:240: ref.ambiguous
+boolean f = true; var x = f ? 1 : "s"; x.compareTo("t");  =>  2:41: cant.apply.symbol
+boolean f = true; var x = f ? 1 : "s"; x.compareTo(1);  =>  2:41: cant.apply.symbol
+boolean f = true; var x = f ? 1 : "s"; x = x + 1;  =>  2:46: operator.cant.be.applied.1
+boolean f = true; var x = f ? 1 : "s"; String s = x;  =>  2:51: prob.found.req
+boolean f = true; var x = f ? 1 : "s"; int n = x;  =>  2:48: prob.found.req
+!final class C {} interface I {} class A { void f(C o) { var x = (I) o; } }  =>  1:72: prob.found.req
+!interface I1 { String m(); } interface I2 { int m(); } class A { void f(Object o) { var x = (I1 & I2) o; } }  =>  1:96: types.incompatible
+!interface I1 {} interface I2 {} class A { void f(String s) { var x = (I1 & I2) s; } }  =>  1:83: prob.found.req
+!interface I1 {} interface I2 {} class A { void f(Object o) { var x = (I1 & I2) o; int n = x; } }  =>  1:94: prob.found.req
+!interface I1 {} interface I2 {} class A { void f(Object o) { var x = (I1 & I2) 1; } }  =>  1:83: prob.found.req
+!interface I1 {} interface I2 {} class A { void f(Object o) { var x = (I1 & I2) true; } }  =>  1:83: prob.found.req
+!interface I1 {} interface I2 {} class A { void f(Object o) { var x = (I1 & I2) -> o; } }  =>  1:76: expected
+!interface I1 {} class A { void f(Object o) { var x = (I1 & Object & I1) o; } }  =>  1:63: intf.expected.here
+!interface I1 { String m(); } interface I2 { int n(); } class X implements I1, I2 { public String m(){return "x";} public int n(){return 1;} } class Y implements I1, I2 { public String m(){return "y";} public int n(){return 2;} } class A { void f(boolean b) { var x = b ? new X() : new Y(); x.c(); } }  =>  1:295: cant.resolve.location.args
+!interface I1 { String m(); } interface I2 { int n(); } class X implements I1, I2 { public String m(){return "x";} public int n(){return 1;} } class Y implements I1, I2 { public String m(){return "y";} public int n(){return 2;} } class A { void f(boolean b) { var x = b ? new X() : new Y(); String z = x.n(); } }  =>  1:308: prob.found.req
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { void f(boolean b) { var x = b ? new X() : new Y(); x.clone(); } }  =>  1:156: report.access
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { void f(boolean b) { var x = b ? new X() : new Y(); x.length; } }  =>  1:156: not.stmt
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { void f(boolean b) { var x = b ? new X() : new Y(); System.out.println(x.nope); } }  =>  1:175: cant.resolve.location
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { void f(boolean b) { var x = b ? new X() : new Y(); x = 1; } }  =>  1:159: prob.found.req
+!interface I1 { String m(); } interface I2 { String n(); } class X implements I1, I2 { public String m(){return "x";} public String n(){return "xn";} } class Y implements I1, I2 { public String m(){return "y";} public String n(){return "yn";} } class A { void f(boolean b) { var x = b ? new X() : new Y(); x.m(1); } }  =>  1:310: cant.apply.symbol
+!interface I1 { String m(); } interface I2 { String n(); } class X implements I1, I2 { public String m(){return "x";} public String n(){return "xn";} } class Y implements I1, I2 { public String m(){return "y";} public String n(){return "yn";} } class A { void f(boolean b) { var x = b ? new X() : new Y(); for (int i : x) {} } }  =>  1:322: foreach.not.applicable.to.type
+!interface I1 { String m(); } interface I2 { String n(); } class A { void f() { var x = (I1 & I2) () -> "x"; } }  =>  1:101: prob.found.req
+!interface F { String run(); } interface G { String g(); } class A { void f() { var x = (F & G) () -> "x"; } }  =>  1:99: prob.found.req
+!interface F { String run(); } class A { void f() { F r = (F & Object) () -> "x"; } }  =>  1:66: intf.expected.here
+!interface F { String run(); } interface G { String run2(); } class A { void f() { F r = (F & G) () -> "x"; } }  =>  1:100: prob.found.req
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { void f() { java.util.function.Supplier<String> s = X::new; } }  =>  1:126: prob.found.req
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { void f() { X x = () -> {}; } }  =>  1:92: prob.found.req
+!interface F { String run(); } class A { void f() { var x = F::run; } }  =>  1:59: cant.infer.local.var.type
+!interface F { String run(); } class A { void f() { F x = this::nope; } }  =>  1:61: invalid.mref
+!interface F { String run(); } class A { void f() { F x = (F & Number) () -> "x"; } }  =>  1:66: intf.expected.here
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { @SafeVarargs static <T extends I1 & I2> T[] arr(T... xs) { return xs; } void f() { var a = arr(new X(), new Y()); a[0] = new Object(); } }  =>  1:225: prob.found.req
+!interface I1 {} class X implements I1 {} class A { void f() { I1[][] a = new I1[1]; } }  =>  1:77: prob.found.req
+!interface I1 {} interface I2 {} class A { void f() { var a = new (I1 & I2)[1]; } }  =>  1:68: expected
+!interface I1 {} interface I2 {} class A { void f() { Object a = new I1 & I2[1]; } }  =>  1:75: expected2
+!interface I1 {} interface I2 {} class A { void f(boolean b) { I2[] a = b ? new I1[0] : new I1[0]; } }  =>  1:79: prob.found.req
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { void f(boolean b) { var a = b ? new X[0] : new I1[0]; X[] s = a; } }  =>  1:137: prob.found.req
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { void f(boolean b) { var a = b ? new X[0] : new X[0]; I1[][] s = a; } }  =>  1:139: prob.found.req
+!interface I1 {} interface I2 {} class A { void f() { I1[] a = new I1[] { new Object() }; } }  =>  1:77: prob.found.req
+!interface I1 {} interface I2 {} class A { void f() { I1[] a = new I2[0]; } }  =>  1:66: prob.found.req
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class Y implements I1, I2 {} class A { int f(boolean b) { return switch (b ? new X() : new Y()) { case X x -> 1; case Y y -> 2; }; } }  =>  1:130: not.exhaustive
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { int f(boolean b) { return switch (b ? new X() : new X()) { case String s -> 1; default -> 0; }; } }  =>  1:139: prob.found.req
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { int f(boolean b) { return switch (b ? new X() : new X()) { case 1 -> 1; default -> 0; }; } }  =>  1:139: prob.found.req
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { int f(boolean b) { return switch (b ? new X() : new X()) { case Object o -> 1; case X x -> 2; }; } }  =>  1:159: duplicate.unconditional.pattern
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { int f(boolean b) { return switch (b ? new X() : new X()) { case X x -> 1; case Object o -> 2; default -> 0; }; } }  =>  1:154: duplicate.unconditional.pattern
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { int f(boolean b) { return switch (b ? new X() : new X()) { case X x -> 1; default -> "s"; }; } }  =>  1:149: unconditional.pattern.and.default
+int k = 0; var v = switch (k) { case 0 -> 1; default -> "s"; }; v.intValue();  =>  2:66: cant.resolve.location.args
+boolean f = true; var v = f ? 1 : "s"; switch (v) { case String s -> System.out.println(s); }  =>  2:40: not.exhaustive.statement
+!class A { static class E1 extends Exception {} static class E2 extends E1 {} void f() { try { throw new E2(); } catch (E1 | E2 e) { } } }  =>  1:128: multicatch.types.must.be.disjoint
+!class A { static class E1 extends Exception {} void f() { try { throw new E1(); } catch (E1 | String e) { } } }  =>  1:98: prob.found.req
+!class A { static class E1 extends Exception {} void f() { try { throw new E1(); } catch (E1 | E1 e) { e = null; } } }  =>  1:98: multicatch.types.must.be.disjoint
+!class A { static class E1 extends Exception {} void f() { try { throw new E1(); } catch (E1 | RuntimeException e) { e = null; } } }  =>  1:120: multicatch.parameter.may.not.be.assigned
+!interface I1 {} interface I2 {} class A { void f() { try { int x = 1; } catch (I1 & I2 e) { } } }  =>  1:85: expected
+!class A { static class E1 extends Exception {} void f() { try { throw new E1(); } catch (Exception | E1 e) { } } }  =>  1:105: multicatch.types.must.be.disjoint
+!interface I { String m(); } class A { void f(java.util.List l) { String s = l.get(0); } }  =>  1:85: prob.found.req
+!interface I {} class A { void f() { Object o = new Object(); I i = (I) o; String s = (String) i; } }  =>  1:98: prob.found.req
+!interface I {} class A { void f(boolean b) { var x = b ? new Object() : new Object(); I i = x; } }  =>  1:96: prob.found.req
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { void f(boolean b) { var x = b ? new X() : new X(); System.out.println(x.missing()); } }  =>  1:146: cant.resolve.location.args
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { void f(boolean b) { var x = b ? new X() : new X(); x = new I1() {}; } }  =>  1:130: prob.found.req
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { void f(boolean b) { var x = b ? new X() : new X(); if (x == 1) {} } }  =>  1:132: operator.cant.be.applied.1
+boolean f = true; var x = f ? 1 : "s"; x.wait();  =>  2:46: unreported.exception.need.to.catch.or.throw
+!interface I1 {} interface I2 {} class A { I1 & I2 f() { return null; } }  =>  1:48: expected
+!interface I1 {} interface I2 {} class A { void f(Object o) { boolean b = o instanceof I1 & I2; } }  =>  1:95: cant.resolve.location
+!interface I1 {} interface I2 {} class A { void f(Object o) { var x = (I1 & I2[]) o; } }  =>  1:81: type.found.req
+!interface I1 {} interface I2 {} class A { void f() { var x = (I1 & I2) null; } }  =>  ok
+!final class C {} interface I {} class A { <T extends C & I> void f(T t) {} }  =>  ok
+!class A { <T extends String & Runnable> void f(T t) {} }  =>  ok
+!interface I1 {} interface I2 {} class A { void f(Object o) { var x = (I1 & I1) o; } }  =>  1:79: repeated.interface
+!interface I1 {} interface I2 {} class A { void f(Object o) { var x = (I1 & I2 & I1) o; } }  =>  1:84: repeated.interface
+!interface I {} class A { void f() { var x = (I) -> 1; } }  =>  1:44: cant.infer.local.var.type
+!interface I1 {} interface I2 {} class X implements I1 {} class Y implements I2 {} class A { <T extends I1 & I2> T pick(T a, T b) { return a; } void f() { var x = pick(new X(), new Y()); } }  =>  1:166: cant.apply.symbol
+!interface I {} class X implements I {} class A { <T extends I> T[] f() { return new T[0]; } }  =>  1:84: generic.array.creation
+!interface I1 { String m(); } interface I2 { int n(); } class X implements I1, I2 { public String m(){return "x";} public int n(){return 1;} } class A { <T extends I1 & I2> T id(T t){return t;} void f() { var x = id(new X()); String s = x.n(); } }  =>  1:243: prob.found.req
+!interface I1 {} interface I2 {} class X implements I1, I2 {} class A { <T extends I1 & I2> T id(T t){return t;} void f() { Object o = id(new X()); } }  =>  ok
+boolean f = true; int x = f ? 1 : "s";  =>  2:35: prob.found.req
+boolean f = true; char c = f ? 'a' : 100000;  =>  2:30: prob.found.req
+boolean f = true; int x = f ? 1 : true;  =>  2:29: prob.found.req
+boolean f = true; int[] a = f ? new int[0] : new long[0];  =>  2:46: prob.found.req
+boolean f = true; java.util.List<String> l = f ? java.util.List.of("a") : java.util.List.of(1);  =>  2:92: prob.found.req
