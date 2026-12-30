@@ -53,6 +53,15 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
         return (int) s;
     }
 
+    private int resultScale(long s) {
+        if (signum() != 0) return checkScale(s);
+        return (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, s));
+    }
+
+    private void checkDivisor(BigDecimal divisor) {
+        if (divisor.signum() == 0) Fail.arithmetic(signum() == 0 ? "Division undefined" : "Division by zero");
+    }
+
     private static RoundingMode oldMode(int roundingMode) {
         if (roundingMode < 0 || roundingMode > 7) Fail.argument("Invalid rounding mode");
         return RoundingMode.valueOf(roundingMode);
@@ -355,7 +364,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
     }
 
     public BigDecimal multiply(BigDecimal multiplicand) {
-        int ns = checkScale((long) scale + multiplicand.scale);
+        int ns = resultScale((long) scale + multiplicand.scale);
         return new BigDecimal(intVal.multiply(multiplicand.intVal), ns);
     }
 
@@ -365,8 +374,8 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
     }
 
     public BigDecimal divide(BigDecimal divisor) {
-        if (divisor.signum() == 0) Fail.arithmetic("Division by zero");
-        int prefScale = checkScale((long) scale - divisor.scale);
+        checkDivisor(divisor);
+        int prefScale = resultScale((long) scale - divisor.scale);
         if (signum() == 0) return new BigDecimal(BigInteger.ZERO, prefScale);
         BigInteger u = intVal.abs(), v = divisor.intVal.abs();
         BigInteger g = u.gcd(v);
@@ -426,8 +435,8 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
 
     public BigDecimal divide(BigDecimal divisor, MathContext mc) {
         if (mc.precision == 0) return divide(divisor);
-        int prefScale = checkScale((long) scale - divisor.scale);
-        if (divisor.signum() == 0) Fail.arithmetic("Division by zero");
+        int prefScale = resultScale((long) scale - divisor.scale);
+        checkDivisor(divisor);
         if (signum() == 0) return new BigDecimal(BigInteger.ZERO, prefScale);
         int p = mc.precision;
         int extra = p + divisor.precision() - precision();
@@ -462,8 +471,8 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
     }
 
     public BigDecimal divideToIntegralValue(BigDecimal divisor) {
-        int prefScale = checkScale((long) scale - divisor.scale);
-        if (divisor.signum() == 0) Fail.arithmetic("Division by zero");
+        int prefScale = resultScale((long) scale - divisor.scale);
+        checkDivisor(divisor);
         if (abs().compareTo(divisor.abs()) < 0) return new BigDecimal(BigInteger.ZERO, prefScale);
         if (signum() == 0) return new BigDecimal(BigInteger.ZERO, prefScale);
         BigDecimal q = divide(divisor, 0, RoundingMode.DOWN);
@@ -575,7 +584,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
 
     public BigDecimal pow(int n) {
         if (n < 0 || n > 999999999) Fail.arithmetic("Invalid operation");
-        return new BigDecimal(intVal.pow(n), checkScale((long) scale * n));
+        return new BigDecimal(intVal.pow(n), resultScale((long) scale * n));
     }
 
     public BigDecimal pow(int n, MathContext mc) {
@@ -627,19 +636,19 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
     }
 
     public BigDecimal movePointLeft(int n) {
-        int ns = checkScale((long) scale + n);
+        int ns = resultScale((long) scale + n);
         BigDecimal num = new BigDecimal(intVal, ns);
         return ns < 0 ? num.setScale(0, RoundingMode.UNNECESSARY) : num;
     }
 
     public BigDecimal movePointRight(int n) {
-        int ns = checkScale((long) scale - n);
+        int ns = resultScale((long) scale - n);
         BigDecimal num = new BigDecimal(intVal, ns);
         return ns < 0 ? num.setScale(0, RoundingMode.UNNECESSARY) : num;
     }
 
     public BigDecimal scaleByPowerOfTen(int n) {
-        return new BigDecimal(intVal, checkScale((long) scale - n));
+        return new BigDecimal(intVal, resultScale((long) scale - n));
     }
 
     public int compareTo(BigDecimal val) {

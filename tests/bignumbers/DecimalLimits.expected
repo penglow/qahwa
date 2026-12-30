@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 91 bytes
+Division undefined
+Division undefined
+Division undefined
+2147483647
+-2147483648
+2147483647
+stderr: 0 bytes
