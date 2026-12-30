@@ -140,7 +140,7 @@ The [plan](milestone-7.md) is written. The measurements are in [F17](research/f1
 |---|---|
 | 1 Measure and plan | done: of the first compilation 6.8 ms are the engine compiling our code, 1.3 unpacking, 2.9 our work. Two thirds of the code run at most 5 times per compilation. Storing them densely and interpreting them brings both goals into reach by estimate, with little room |
 | 2 Data of the time zones | measured: [F16](research/f16-time-zone-data.md). The host's `Intl` can never be exact, so the data comes with the compiler: 26 KB for rules and ids, about 15 for display names, more than planned. A denser form is in work |
-| 3 Order of static initializers | in work, branch `fix/library-initializers`: the build itself will refuse a wrong order. The linker did not run the initializers in the order of the list either; that is being repaired |
+| 3 Order of static initializers | done: the build refuses an initializer that can read a field which gets its value later, and names the calls between them; a finished program runs them in the order of `lib/files` |
 | 4 Other constants | done: 615,078 became 599,601 bytes. Unpacking takes 0.1 ms longer until step 8 |
 | 5 Splitting | in work, branch `feature/squeeze-split` |
 | 6 Interpreter | waits for 5 and for the study of the dense form |
