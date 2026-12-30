@@ -69,10 +69,42 @@ impl Names {
     }
     #[inline(never)]
     fn id_of(&mut self, word: &[u8]) -> u32 {
-        let mut padded = Vec::with_capacity(word.len() + 8);
-        padded.extend_from_slice(word);
-        padded.resize(word.len() + 8, 0);
-        self.intern(&padded, 0, word.len())
+        let len = word.len();
+        let (mut head, mut tail) = (0u64, 0u64);
+        if len <= 8 {
+            let mut i = 0;
+            while i < len {
+                head |= (word[i] as u64) << (i * 8);
+                i += 1
+            }
+        } else {
+            head = rd8(word, 0);
+            tail = rd8(word, len - 8)
+        }
+        let mut h = mix(head) ^ tail.rotate_left(23) ^ len as u64;
+        let mut q = 8;
+        while q + 8 < len {
+            h = mix(h) ^ rd8(word, q);
+            q += 8
+        }
+        let hash = mix(h) as u32;
+        let mask = self.table.len() - 1;
+        let mut i = hash as usize & mask;
+        loop {
+            let t = self.table.get(i).copied().unwrap_or(0);
+            if t == 0 {
+                return self.insert(word, 0, len, head, tail, hash, i);
+            }
+            if let Some(e) = self.ents.get(t as usize - 1)
+                && e.head == head
+                && e.tail == tail
+                && e.len == len as u32
+                && (len <= 16 || self.same(e, word, 0))
+            {
+                return t - 1;
+            }
+            i = (i + 1) & mask
+        }
     }
     pub fn get(&self, id: u32) -> &[u8] {
         match self.ents.get(id as usize) {
