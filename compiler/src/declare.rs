@@ -9,8 +9,8 @@ use crate::tree::*;
 use alloc::vec::Vec;
 
 /// The bits for `sealed` and `non-sealed` among those for other modifiers.
-const SEALED: u64 = 1 << 62;
-const OPEN: u64 = 1 << 63;
+pub const SEALED: u64 = 1 << 62;
+pub const OPEN: u64 = 1 << 63;
 
 /// Names of the real JDK, for "not supported yet"; tools/JdkNames.java describes the format.
 static JDK: &[u8] = include_bytes!("jdk.bin");
@@ -131,6 +131,7 @@ impl Checker<'_, '_> {
         let k = *self.types.get(t as usize)?;
         let c = match k {
             Kind::Class(c) | Kind::Of(c, _) | Kind::Mix(c) => c,
+            Kind::Wild(_, t) => return self.denied_type(t),
             _ => return None,
         };
         let x = &self.classes[c as usize];

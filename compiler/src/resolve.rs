@@ -973,7 +973,8 @@ impl Checker<'_, '_> {
                         } else {
                             E::CannotApply
                         };
-                        self.error(e, self.tok(n) + usize::from(self.kind(n) != New));
+                        let at = if n == NOWHERE { tok } else { self.tok(n) + usize::from(self.kind(n) != New) };
+                        self.error(e, at);
                         return None;
                     }
                 }

@@ -476,7 +476,10 @@ impl P<'_> {
             return 0;
         };
         let k = self.peek(n);
-        let next = matches!(k, CLASS | INTERFACE | ENUM) || FLAGS[k as usize] & MODIFIER != 0 || k == AT && n == 3 || k == IDENT && self.word_at(i + n, W_NON);
+        let next = matches!(k, CLASS | INTERFACE | ENUM)
+            || FLAGS[k as usize] & MODIFIER != 0
+            || k == AT && n == 3
+            || k == IDENT && matches!(self.t.val(i + n), W_NON | W_SEALED);
         if next { n } else { 0 }
     }
     fn record_ahead(&self) -> bool {
@@ -567,9 +570,16 @@ impl P<'_> {
                     break;
                 }
                 first = first.min(self.i);
-                for _ in 0..n {
+                // `javac` puts the error at the word `sealed` of `non-sealed`.
+                for _ in 1..n {
                     self.bump()
                 }
+                let bit = if n == 1 { crate::declare::SEALED } else { crate::declare::OPEN };
+                if seen & bit != 0 {
+                    return self.fail(E::RepeatedModifier);
+                }
+                seen |= bit;
+                self.bump()
             } else {
                 break;
             }
