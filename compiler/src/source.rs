@@ -73,11 +73,7 @@ impl Lines<'_, '_> {
         let (mut lo, mut hi) = (0, starts.len());
         while lo < hi {
             let mid = lo + (hi - lo) / 2;
-            if starts[mid] <= target {
-                lo = mid + 1
-            } else {
-                hi = mid
-            }
+            if starts[mid] <= target { lo = mid + 1 } else { hi = mid }
         }
         lo as u32
     }
