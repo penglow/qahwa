@@ -426,7 +426,7 @@ impl Checker<'_, '_> {
         let id = self.classes.len() as u32;
         c.ty = self.new_type(Kind::Class(id));
         self.classes.push(c);
-        self.above.push(alloc::vec![id]);
+        self.above.push(Vec::new());
         id
     }
     /// The modifiers from token `t` on, as bits by token kind.
