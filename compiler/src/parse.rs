@@ -885,6 +885,17 @@ impl P<'_> {
         let t = self.i;
         self.bump();
         loop {
+            if kind == Permits {
+                // Only names, without type arguments.
+                let mut i = 0;
+                while self.peek(i) == IDENT && self.peek(i + 1) == DOT {
+                    i += 2
+                }
+                if self.peek(i) != IDENT || matches!(self.peek(i + 1), LT | LBRACK) {
+                    self.i += i + (self.peek(i) == IDENT) as usize;
+                    self.missing(E::Expected)
+                }
+            }
             self.ty();
             if sep == EOF || !self.eat(sep) {
                 break;
@@ -1328,24 +1339,24 @@ impl P<'_> {
         let paren = self.t.kind(t) == LPAREN && self.t.val(t) as usize + 1 == self.i;
         if (!ok || paren) && self.err.is_none() {
             let folded = if paren { 0 } else { self.str_concat(self.b.len() - 1) };
-            let at = if paren { t } else if folded != 0 { folded } else { self.place(self.b.len() - 1) };
+            let at = if paren {
+                t
+            } else if folded != 0 {
+                folded
+            } else {
+                self.place(self.b.len() - 1)
+            };
             return self.stop(E::NotStmt, self.t.pos(at));
         }
         self.node(ExprStmt, t, m);
     }
     /// The first token of a fold of string literals with `+`, or 0.
-    fn str_concat(&self, n: usize) -> usize {
-        if self.b.kind(n) == LitStr && self.b.open_paren(n).is_none() {
-            return self.b.tok(n);
+    fn str_concat(&self, mut n: usize) -> usize {
+        let text = |n: usize| self.b.kind(n) == LitStr && self.b.open_paren(n).is_none();
+        while self.b.kind(n) == Binary && self.t.kind(self.b.tok(n)) == PLUS && text(n - 1) {
+            n = self.b.before(n - 1)
         }
-        if self.b.kind(n) == Binary && self.t.kind(self.b.tok(n)) == PLUS {
-            let r = self.str_concat(n - 1);
-            let l = self.str_concat(self.b.before(n - 1));
-            if r != 0 && l != 0 {
-                return l;
-            }
-        }
-        0
+        if text(n) { self.b.tok(n) } else { 0 }
     }
     /// The token `javac` points at for an expression.
     fn place(&self, n: usize) -> usize {
