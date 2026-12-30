@@ -235,17 +235,22 @@ impl Checker<'_, '_> {
         if has_u32(&args, ERR) {
             return ERR;
         }
-        let mut args = args.to_vec();
+        let mut changed = false;
+        let mut v: Vec<Ty> = Vec::new();
         for i in 0..args.len() {
             let a = args[i];
             // Above `Object`, or above what the parameter may be at most, there is nothing else.
             if let Kind::Wild(SUPER, of) = self.types[a as usize]
                 && self.classes[class as usize].params.get(i).is_some_and(|v| self.g.vars[*v as usize].upper == of)
             {
-                args[i] = of
+                if !changed {
+                    changed = true;
+                    v.extend_from_slice(args)
+                }
+                v[i] = of
             }
         }
-        self.made(Kind::Of(class, 0), &args)
+        self.made(Kind::Of(class, 0), if changed { &v } else { args })
     }
     pub fn wild(&mut self, mode: u8, of: Ty) -> Ty {
         // A wildcard in the place of a variable inside a wildcard.
