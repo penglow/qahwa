@@ -244,6 +244,15 @@ impl Checker<'_, '_> {
             one = one.filter(|s| !is_static(self, &s.0))
         }
         let Some((s, spread)) = one else { return false };
+        if self.refs[id].stat && !self.refs[id].new && matches!(self.types[on as usize], Kind::Of(..)) && self.methods[s.m as usize].flags & STAT != 0 {
+            let n = self.refs[id].node;
+            let (from, _) = self.open(n);
+            let q = self.kids[from];
+            self.done(from);
+            let at = self.qual_place(q);
+            self.error(E::InvalidRef, at);
+            return true;
+        }
         self.begin(s);
         let rest = &args[usize::from(unbound)..];
         for i in 0..rest.len() {

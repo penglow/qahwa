@@ -61,3 +61,13 @@ int x = switch (1) { default -> { yield 1; } };  =>  ok
 !abstract class B { private static class P {} public abstract void m(P... x); }\nclass C { void n(B b) { b.m(); } }  =>  2:28: cant.apply.symbol
 !class B { private static class P {} public void m(P[]... x) {} }\nclass C { void n(B b) { b.m(); } }  =>  2:28: cant.apply.symbol
 !class B { private static class P {} public void m(P... x) {} }\nclass C extends B { void n() { m(); } }  =>  2:33: cant.apply.symbol
+!class G<T> { static void m() {} } class B { Runnable r = G<String>::m; }  =>  1:59: invalid.mref
+!class G<T> { static void m() {} } class B { Runnable r = G::m; }  =>  ok
+!class G<T> { static void m() {} } class B { Runnable r = G::<String>m; }  =>  ok
+!class G<T> { static void m() {} } class B { Runnable r = G<String>::<Integer>m; }  =>  1:59: invalid.mref
+!class G<T> { static void m() {} } class B { java.util.function.Supplier<Object> s = G<String>::m; }  =>  1:86: invalid.mref
+!class G<T> { static void m() {} } class B { Runnable r = G<?>::m; }  =>  1:59: invalid.mref
+!interface I<T> { static void m() {} } class B { Runnable r = I<String>::m; }  =>  1:63: invalid.mref
+!class G<T> { void m() {} } class B { java.util.function.Consumer<G<String>> c = G<String>::m; }  =>  ok
+!class G<T> { static void m() {} } class B { java.util.function.IntConsumer c = G<String>::m; }  =>  1:80: prob.found.req
+!class O { static class G<U> { static void m() {} } }\nclass B { Runnable r = O.G<String>::m; }  =>  2:27: invalid.mref
