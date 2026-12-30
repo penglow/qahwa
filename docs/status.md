@@ -136,12 +136,12 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 
 The [plan](milestone-7.md) is written. The measurements are in [F17](research/f17-cold-code.md).
 
-Work resumed on 2026-12-30. Steps 2, 7, 8, 11 and 12 are in progress.
+Work resumed on 2026-12-30. Steps 7, 8, 11 and 12 are in progress.
 
 | Step | State |
 |---|---|
 | 1 Measure and plan | done: of the first compilation 6.8 ms are the engine compiling our code, 1.3 unpacking, 2.9 our work. Two thirds of the code run at most 5 times per compilation. Storing them densely and interpreting them brings both goals into reach by estimate, with little room |
-| 2 Data of the time zones | measured: [F16](research/f16-time-zone-data.md). The host's `Intl` can never be exact, so the data comes with the compiler: 26 KB for rules and ids, about 15 for display names, more than planned. A denser form is in work |
+| 2 Data of the time zones | [F16](research/f16-time-zone-data.md) verified 604 zones, US and ROOT names and calendar data in 19,279 bytes packed, or 19,782 with an index. The Java decoder is still an estimate. Step 13 adds the data to the compiler. |
 | 3 Order of static initializers | done: the build refuses an initializer that can read a field which gets its value later, and names the calls between them; a finished program runs them in the order of `lib/files` |
 | 4 Other constants | done: 615,078 became 599,601 bytes. Unpacking takes 0.1 ms longer until step 8 |
 | 5 Splitting | the tool `compiler/squeeze` works and is merged, but not used by default: `SQUEEZE=1 tools/build`. The output is the same as that of the native build, also with everything split off. The first compilation gets about 2.7 ms faster, the module 23 KB larger until step 7. **Not good enough yet:** 220 KB are in functions that are cold as a whole, 90 KB of cold code are still inside hot functions. With this split the finished compiler would be about 57 KB over the budget. Next: hand many values over through memory, regions with different stacks and with `br_table`, and a higher limit for cold code (up to 10 runs cost hardly any time) |
