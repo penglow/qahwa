@@ -880,33 +880,46 @@ impl P<'_> {
         let t = self.i;
         self.want(LBRACE);
         if kind == Enum {
-            while self.k == IDENT || self.k == AT {
-                let c = self.b.len();
-                self.annotations();
-                let n = self.i;
-                self.want(IDENT);
-                // The constant is a field with the value `new E(...) { ... }`.
-                let v = self.b.len();
-                self.b.leaf(TyOwn, n);
-                if self.k == LPAREN {
-                    self.args()
-                } else {
-                    self.b.leaf(Args, n)
+            if self.k == COMMA {
+                self.bump();
+                if self.k != RBRACE {
+                    self.want_or(SEMI, E::Expected2)
                 }
-                if self.k == LBRACE {
-                    let around = core::mem::replace(&mut self.class, u32::MAX);
-                    self.body(Class);
-                    self.class = around
+            } else {
+                if !matches!(self.k, IDENT | AT | RBRACE | SEMI) {
+                    return self.fail(E::EnumConstantExpected);
                 }
-                self.node(New, n, v);
-                self.node(VarDecl, n, v);
-                self.node(EnumConst, n, c);
-                if !self.eat(COMMA) {
-                    break;
+                while self.k == IDENT || self.k == AT {
+                    let c = self.b.len();
+                    self.annotations();
+                    let n = self.i;
+                    self.want(IDENT);
+                    // The constant is a field with the value `new E(...) { ... }`.
+                    let v = self.b.len();
+                    self.b.leaf(TyOwn, n);
+                    if self.k == LPAREN {
+                        self.args()
+                    } else {
+                        self.b.leaf(Args, n)
+                    }
+                    if self.k == LBRACE {
+                        let around = core::mem::replace(&mut self.class, u32::MAX);
+                        self.body(Class);
+                        self.class = around
+                    }
+                    self.node(New, n, v);
+                    self.node(VarDecl, n, v);
+                    self.node(EnumConst, n, c);
+                    if !self.eat(COMMA) {
+                        break;
+                    }
+                    if !matches!(self.k, IDENT | AT | RBRACE | SEMI) {
+                        return self.fail(E::EnumConstantExpected);
+                    }
                 }
-            }
-            if self.k != RBRACE {
-                self.want_or(SEMI, E::Expected3)
+                if self.k != RBRACE {
+                    self.want_or(SEMI, E::Expected3)
+                }
             }
         }
         let ctx = match kind {

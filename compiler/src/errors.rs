@@ -192,6 +192,7 @@ errors! {
     CannotCreate "abstract.cant.be.instantiated";
     CannotCreateEnum "enum.cant.be.instantiated";
     EnumCantBeGeneric "enum.cant.be.generic";
+    EnumConstantExpected "enum.constant.expected";
     EnumNoFinalize "enum.no.finalize";
     AbstractCall "abstract.cant.be.accessed.directly";
     StaticInterfaceCall "illegal.static.intf.meth.call";
