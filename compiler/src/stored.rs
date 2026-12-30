@@ -250,6 +250,7 @@ impl Checker<'_, '_> {
             }
             self.classes[id].params = params
         }
+        let mut scratch: Vec<u32> = Vec::new();
         for _ in 0..r.number() {
             let first = r.number();
             let rest = first >> 2;
@@ -258,12 +259,14 @@ impl Checker<'_, '_> {
                 1 => _ = self.wild((rest & 3) as u8, rest >> 2),
                 2 => {
                     let count = self.classes[rest as usize].params.len();
-                    let args = r.numbers(count);
-                    self.generic(rest, &args);
+                    scratch.clear();
+                    r.numbers_into(count, &mut scratch);
+                    self.generic(rest, &scratch);
                 }
                 _ => {
-                    let parts = r.numbers(rest as usize);
-                    self.made(Kind::Mix(0), &parts);
+                    scratch.clear();
+                    r.numbers_into(rest as usize, &mut scratch);
+                    self.made(Kind::Mix(0), &scratch);
                 }
             }
         }
