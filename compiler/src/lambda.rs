@@ -267,7 +267,10 @@ impl Checker<'_, '_> {
     }
     /// The method that a lambda or reference with a type stands for.
     pub fn stands_for(&mut self, n: usize) -> Option<Seen> {
-        let typed = self.lambda_at(n).and_then(|id| self.lambdas[id].typed);
+        let typed = match self.lambda_at(n) {
+            Some(id) => self.lambdas[id].typed,
+            None => None,
+        };
         let to = self.function_of(n).to;
         self.function(to, typed)
     }
@@ -581,7 +584,10 @@ impl Checker<'_, '_> {
         if self.waits_for_types(n, a) || self.waits_for_types(n, b) || id.is_none() && reference.is_none() || self.open_var(a).is_some() || self.open_var(b).is_some() {
             return false;
         }
-        let typed = id.and_then(|id| self.lambdas[id].typed);
+        let typed = match id {
+            Some(i) => self.lambdas[i].typed,
+            None => None,
+        };
         let (Some(f), Some(g)) = (self.function(a, typed), self.function(b, typed)) else {
             return false;
         };
@@ -599,7 +605,11 @@ impl Checker<'_, '_> {
             return true;
         }
         let Some(id) = id else {
-            return r != T_VOID && reference.is_some_and(|id| self.better_ref(id, r, s));
+            return r != T_VOID
+                && match reference {
+                    Some(id) => self.better_ref(id, r, s),
+                    None => false,
+                };
         };
         let results = self.lambdas[id].results.clone();
         match (primitive(r), primitive(s)) {
@@ -652,8 +662,15 @@ impl Checker<'_, '_> {
     }
     pub fn wait(&mut self, node: usize, to: Ty) {
         // The lambda around it may be left by now.
-        let env = self.lambda_at(node).and_then(|id| self.lambdas[id].env.take());
-        let (env, call) = (env.unwrap_or_else(|| self.env.clone()), self.asking);
+        let env = match self.lambda_at(node) {
+            Some(id) => self.lambdas[id].env.take(),
+            None => None,
+        };
+        let env = match env {
+            Some(env) => env,
+            None => self.env.clone(),
+        };
+        let call = self.asking;
         self.g.waits.push(Wait { node, to, first: to, env, call })
     }
     /// Compares a lambda whose body is checked with its type.
@@ -797,7 +814,8 @@ impl Checker<'_, '_> {
             let p = list[i];
             let leaf = p + 1 - self.p.tree.size(p);
             let fin = self.kind(leaf) == Mods && self.modifiers(self.tok(leaf)) >> FINAL & 1 != 0;
-            self.local(p, params.get(i).copied().unwrap_or(ERR), PARAM | if fin { FIN } else { 0 });
+            let t = if i < params.len() { params[i] } else { ERR };
+            self.local(p, t, PARAM | if fin { FIN } else { 0 });
         }
         if self.lambdas[id].typed.is_some() {
             self.void_params(self.lambda_parts(n).0)
@@ -927,9 +945,16 @@ impl Checker<'_, '_> {
             return;
         }
         let known = if lambda {
-            self.written(n) && !self.lambda_at(n).is_some_and(|id| self.lambdas[id].joins)
+            let mut joins = false;
+            if let Some(id) = self.lambda_at(n) {
+                joins = self.lambdas[id].joins;
+            }
+            self.written(n) && !joins
         } else {
-            self.ref_at(n).is_some_and(|id| self.is_exact(id))
+            match self.ref_at(n) {
+                Some(id) => self.is_exact(id),
+                None => false,
+            }
         };
         if !known {
             for p in f.params.0..f.params.1 {
@@ -1044,7 +1069,17 @@ impl Checker<'_, '_> {
             Some(f) if c.lambda_params(n).len() < f.params.1 - f.params.0 && c.vars_in(f.m, f.on).is_empty() => Some(f),
             _ => None,
         };
-        let Some(f) = self.function_for(id, to).or_else(|| if quiet { None } else { few(self) }) else {
+        let found = match self.function_for(id, to) {
+            Some(f) => Some(f),
+            None => {
+                if quiet {
+                    None
+                } else {
+                    few(self)
+                }
+            }
+        };
+        let Some(f) = found else {
             if quiet {
                 self.recover_lambda(id);
                 return false;

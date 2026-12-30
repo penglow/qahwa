@@ -183,7 +183,11 @@ impl Checker<'_, '_> {
     /// The same, but only a field with the flags `need` counts.
     pub fn find_field(&mut self, class: u32, name: u32, site: u32, need: u16) -> Found {
         self.read(class);
-        let first = self.field_of.get(name as usize).copied().unwrap_or(NONE);
+        let first = if (name as usize) < self.field_of.len() {
+            self.field_of[name as usize]
+        } else {
+            NONE
+        };
         if first == NONE {
             return Found::None;
         }
@@ -395,11 +399,14 @@ impl Checker<'_, '_> {
         Some(t)
     }
     pub fn name(&mut self, n: usize) -> Ty {
-        self.variable_named(n).unwrap_or_else(|| self.error(self.unknown(self.env.class), self.tok(n)))
+        match self.variable_named(n) {
+            Some(t) => t,
+            None => self.error(self.unknown(self.env.class), self.tok(n)),
+        }
     }
     /// The error for a name that `class` does not have: the message has no place for a class without a name.
     pub fn unknown(&self, class: u32) -> E {
-        if self.classes.get(class as usize).is_some_and(|c| c.name == self.words.empty) {
+        if (class as usize) < self.classes.len() && self.classes[class as usize].name == self.words.empty {
             E::ResolveType
         } else {
             E::CannotResolve
@@ -885,7 +892,10 @@ impl Checker<'_, '_> {
             _ if self.ty[n] == T_VOID && !matches!(self.kind(n), Cond | SwitchExpr) => Some(n),
             Cond => {
                 let (_, a, b) = self.arms(n);
-                self.void_part(a).or_else(|| self.void_part(b))
+                match self.void_part(a) {
+                    Some(x) => Some(x),
+                    None => self.void_part(b),
+                }
             }
             SwitchExpr => {
                 let results = self.results(n);
@@ -1147,9 +1157,15 @@ impl Checker<'_, '_> {
                     for j in 0..parts.len() {
                         let p = parts[j];
                         let t = self.ty[p];
-                        if !self.holds_lambda(p) && self.is_open(t) && self.open_var(t).is_none_or(|v| self.g.vars[v as usize].lower == T_NULL) {
-                            open = true;
-                            break;
+                        if !self.holds_lambda(p) && self.is_open(t) {
+                            let null = match self.open_var(t) {
+                                Some(v) => self.g.vars[v as usize].lower == T_NULL,
+                                None => true,
+                            };
+                            if null {
+                                open = true;
+                                break;
+                            }
                         }
                     }
                     if raw || self.risky(a, t) {
@@ -1448,7 +1464,13 @@ impl Checker<'_, '_> {
                 Kind::Array(of) => of,
                 _ => ERR,
             },
-            _ => p.get(i).copied().unwrap_or(ERR),
+            _ => {
+                if i < p.len() {
+                    p[i]
+                } else {
+                    ERR
+                }
+            }
         }
     }
     /// Does an argument fit a parameter? Constants are not narrowed here.
@@ -1865,14 +1887,18 @@ impl Checker<'_, '_> {
                 }
             }
         }
-        Pick::Many(open.get(1).copied().unwrap_or(open[0]))
+        Pick::Many(if open.len() > 1 { open[1] } else { open[0] })
     }
     /// The methods with a name that `site` has or inherits. Static ones of interfaces are not inherited.
     /// `on` is the type of the value, if there is one.
     pub fn methods_in(&mut self, site: u32, name: u32, on: Ty) -> Vec<u32> {
         let mut all = Vec::new();
         self.read(site);
-        let mut m = self.method_of.get(name as usize).copied().unwrap_or(NONE);
+        let mut m = if (name as usize) < self.method_of.len() {
+            self.method_of[name as usize]
+        } else {
+            NONE
+        };
         while m != NONE {
             let x = &self.methods[m as usize];
             let inherited = x.class == site

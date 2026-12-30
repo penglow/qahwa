@@ -206,7 +206,10 @@ impl Checker<'_, '_> {
                 };
                 Some((self.op(n) == EQ) == yes)
             }
-            Unary => self.always(n - 1).map(|x| !x),
+            Unary => match self.always(n - 1) {
+                Some(x) => Some(!x),
+                None => None,
+            },
             And | Or => {
                 // One false part decides `&&`, one true part decides `||`.
                 let mut all = true;
@@ -252,7 +255,14 @@ impl Checker<'_, '_> {
     fn named_class(&self, n: usize, of: u32, mut class: u32) -> u32 {
         let below = |c: u32| has_u32(&self.above[c as usize], of);
         if self.kind(n) == FieldGet {
-            return self.class_type(self.ty[n - 1]).or_else(|| self.site_at(n - 1)).unwrap_or(of);
+            let got = match self.class_type(self.ty[n - 1]) {
+                Some(c) => Some(c),
+                None => self.site_at(n - 1),
+            };
+            return match got {
+                Some(c) => c,
+                None => of,
+            };
         }
         while class != NONE && !below(class) {
             class = self.classes[class as usize].outer
@@ -370,9 +380,10 @@ impl Checker<'_, '_> {
                 text.extend_from_slice(name(s));
                 return Some(text);
             }
-            Index => self
-                .describe(self.p.tree.before(n - 1), class, deep - 1, hidden)
-                .unwrap_or_else(|| b"<array>".to_vec()),
+            Index => match self.describe(self.p.tree.before(n - 1), class, deep - 1, hidden) {
+                Some(t) => t,
+                None => b"<array>".to_vec(),
+            },
             Call => return Some(self.shown_method(self.sym[n], self.call_type(n, class))),
             Cast if self.ty[n - 1] >= T_NULL && !is_box(self.ty[n - 1]) => return Some(self.shown_unboxing(boxed(self.ty[n]))),
             Cast if self.ty[n] == unboxed(self.ty[n - 1]) || self.ty[n] == T_INT && unboxed(self.ty[n - 1]) < T_INT => {
@@ -399,7 +410,10 @@ impl Checker<'_, '_> {
             _ => return None,
         };
         text.push(b'[');
-        text.extend_from_slice(&self.describe_number(n - 1, class, deep, hidden).unwrap_or_else(|| b"...".to_vec()));
+        match self.describe_number(n - 1, class, deep, hidden) {
+            Some(d) => text.extend_from_slice(&d),
+            None => text.extend_from_slice(b"..."),
+        }
         text.push(b']');
         Some(text)
     }
@@ -1350,7 +1364,10 @@ impl Emitter<'_, '_, '_> {
         let m = self.c.sym[n];
         let args = self.children(n - 1);
         let target = self.c.target(n, self.class);
-        let mut q = self.c.qualifier_of(n).filter(|q| self.c.is_value(*q) && self.c.kind(*q) != Super);
+        let mut q = match self.c.qualifier_of(n) {
+            Some(q) if self.c.is_value(q) && self.c.kind(q) != Super => Some(q),
+            _ => None,
+        };
         if self.c.is_constructor_call(n) && self.c.methods[m as usize].class != self.class {
             self.supers(self.c.methods[m as usize].class, q.take())
         }
@@ -1400,7 +1417,10 @@ impl Emitter<'_, '_, '_> {
             self.not_null(q, Act::Call(m, self.c.ty[q]));
         } else {
             // `Outer.super.m()`
-            let at = self.c.qualifier_of(n).filter(|q| self.c.kind(*q) == Super).unwrap_or(n);
+            let at = match self.c.qualifier_of(n) {
+                Some(q) if self.c.kind(q) == Super => q,
+                _ => n,
+            };
             self.own_or_outer(at, true);
             on = self.c.level(at).unwrap_or(on)
         }
@@ -1488,7 +1508,7 @@ impl Emitter<'_, '_, '_> {
         }
         let outer = (self.class, self.this, self.mark);
         self.class = class;
-        self.this = locals.last().copied().unwrap_or(0);
+        self.this = if locals.is_empty() { 0 } else { locals[locals.len() - 1] };
         self.value_as(value, ret);
         (self.class, self.this, self.mark) = outer;
         let count = types.len().min(locals.len());
@@ -2071,13 +2091,16 @@ impl Emitter<'_, '_, '_> {
             self.arg(LOCAL_GET, r)
         }
         self.not_null(a, if store { Act::Store(of) } else { Act::Load(of) });
-        let data = raw.unwrap_or_else(|| {
-            self.raw(t);
-            let r = self.raw_type(t);
-            let data = self.take(r);
-            self.arg(LOCAL_TEE, data);
-            data
-        });
+        let data = match raw {
+            Some(r) => r,
+            None => {
+                self.raw(t);
+                let r = self.raw_type(t);
+                let data = self.take(r);
+                self.arg(LOCAL_TEE, data);
+                data
+            }
+        };
         let names = (self.c.sym[a], self.c.sym[n - 1]);
         if self.c.kind(a) == Name && self.c.kind(n - 1) == Name && has_pair(&self.fits, names.0, names.1) {
             self.op(DROP);
@@ -2356,7 +2379,10 @@ impl Emitter<'_, '_, '_> {
             // Unlike `=`, this reads first.
             let hidden = if is_box(ty) {
                 match owner {
-                    Some(q) => self.hide(q).map(|p| (q, p)),
+                    Some(q) => match self.hide(q) {
+                        Some(p) => Some((q, p)),
+                        None => None,
+                    },
                     None => None,
                 }
             } else {
@@ -2587,7 +2613,7 @@ impl Emitter<'_, '_, '_> {
                 }
                 Kind::Array(of) => {
                     b |= 2;
-                    let n = self.l.number.get(of as usize).copied().unwrap_or(NONE);
+                    let n = if (of as usize) < self.l.number.len() { self.l.number[of as usize] } else { NONE };
                     if n != NONE {
                         b |= (n + 1) << 5
                     }
@@ -2702,7 +2728,12 @@ impl Emitter<'_, '_, '_> {
             b"store8" => self.code.extend_from_slice(&[I32_STORE8, 0, 0]),
             b"store32" => self.code.extend_from_slice(&[I32_STORE, 2, 0]),
             b"copy" if count == 3 => self.code.extend_from_slice(&[0xfc, 10, 0, 0]),
-            b"copy" if first.and_then(|t| self.c.class_type(t)) == Some(self.c.chars) => {
+            b"copy"
+                if match first {
+                    Some(t) => self.c.class_type(t),
+                    None => None,
+                } == Some(self.c.chars) =>
+            {
                 let r = self.s.types.raw(1);
                 self.gc(ARRAY_COPY, &[r, r])
             }

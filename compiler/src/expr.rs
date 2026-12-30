@@ -313,10 +313,9 @@ impl Checker<'_, '_> {
     }
     /// Is the result of the method `m` one of its own type parameters?
     fn gives_own(&self, m: u32) -> bool {
-        self.methods.get(m as usize).is_some_and(|m| {
-            let ret = m.full.map_or(m.ret, |f| f.1);
-            matches!(self.types[ret as usize], Kind::Var(v) if has_u32(&m.vars, v))
-        })
+        let Some(m) = self.methods.get(m as usize) else { return false };
+        let ret = m.full.map_or(m.ret, |f| f.1);
+        matches!(self.types[ret as usize], Kind::Var(v) if has_u32(&m.vars, v))
     }
     /// The condition, and the two values.
     pub fn arms(&self, n: usize) -> (usize, usize, usize) {
@@ -899,7 +898,7 @@ impl Checker<'_, '_> {
             while j < nodes.len() && self.kind(nodes[j]) == Anno {
                 j += 1;
             }
-            nodes.get(j).is_some_and(|k| self.kind(*k) != Args)
+            j < nodes.len() && self.kind(nodes[j]) != Args
         } {
             given = nodes[i];
             i += 1;
@@ -910,7 +909,7 @@ impl Checker<'_, '_> {
         let (Some(&ty), Some(&args)) = (nodes.get(i), nodes.get(i + 1)) else {
             return self.todo("this expression", n);
         };
-        let body = nodes.get(i + 2).copied();
+        let body = if i + 2 < nodes.len() { Some(nodes[i + 2]) } else { None };
         let diamond = self.kind(ty) == TyArgs && self.kind(ty - 1) == Diamond;
         let mut t = match outer {
             Some(q) => {
@@ -1013,7 +1012,7 @@ impl Checker<'_, '_> {
         let (from, to) = self.open(n);
         let parts = self.kids[from..to].to_vec();
         self.done(from);
-        let (name, body) = (parts.first().copied().unwrap_or(n), self.kind(new - 1) == Body);
+        let (name, body) = (if parts.is_empty() { n } else { parts[0] }, self.kind(new - 1) == Body);
         let tok = self.tok(name);
         if on == ERR {
             return ERR;
@@ -1101,7 +1100,7 @@ impl Checker<'_, '_> {
         }
         if body && self.has(c, FACE) {
             if !args.is_empty() || wrong {
-                self.error_before(E::InterfaceArguments, args.first().copied().unwrap_or(n));
+                self.error_before(E::InterfaceArguments, if args.is_empty() { n } else { args[0] });
                 return ERR;
             }
             if !given.types.is_empty() {
@@ -1114,7 +1113,10 @@ impl Checker<'_, '_> {
         let found = if body && self.has(c, FACE) {
             self.interface_type(n, &mut t, given.diamond)
         } else {
-            self.find_constructor(t, args, self.constant_init_tok(n), n, &given).map(|s| s.gives)
+            match self.find_constructor(t, args, self.constant_init_tok(n), n, &given) {
+                Some(s) => Some(s.gives),
+                None => None,
+            }
         };
         self.p.errors.truncate(before);
         if wrong && given.diamond {

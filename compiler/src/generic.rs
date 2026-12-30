@@ -160,10 +160,13 @@ impl Checker<'_, '_> {
             self.stop()
         }
         if let Kind::Var(v) = k {
-            info.marks = match self.g.vars.get(v as usize).map(|v| v.name) {
-                Some(NONE) => VARIES | CAPTURED,
-                Some(LEFT_OUT) => VARIES | OPEN,
-                _ => VARIES,
+            info.marks = match self.g.vars.get(v as usize) {
+                Some(x) => match x.name {
+                    NONE => VARIES | CAPTURED,
+                    LEFT_OUT => VARIES | OPEN,
+                    _ => VARIES,
+                },
+                None => VARIES,
             }
         }
         if matches!(k, Kind::Of(..) | Kind::Var(_) | Kind::Mix(_)) {
@@ -348,7 +351,7 @@ impl Checker<'_, '_> {
     /// Does it have a generic class above it twice, with different arguments? A raw type has none.
     pub fn torn(&self, t: Ty) -> bool {
         let t = self.end_of(t);
-        self.classes.get(self.base(t) as usize).is_some_and(|x| x.torn) && !self.is_raw(t)
+        (self.base(t) as usize) < self.classes.len() && self.classes[self.base(t) as usize].torn && !self.is_raw(t)
     }
     /// Does this type change when it is erased?
     pub fn is_generic(&self, t: Ty) -> bool {
@@ -369,7 +372,7 @@ impl Checker<'_, '_> {
     }
     /// The type that is left at run time.
     pub fn erased(&mut self, t: Ty) -> Ty {
-        if self.g.info.get(t as usize).is_none_or(|i| i.marks & GENERIC == 0) {
+        if (t as usize) >= self.g.info.len() || self.g.info[t as usize].marks & GENERIC == 0 {
             return t;
         }
         match self.types.get(t as usize) {
@@ -454,7 +457,11 @@ impl Checker<'_, '_> {
             Kind::Var(v) => self.super_type(self.g.vars[v as usize].upper, class),
             _ if self.is_raw(t) => self.classes[class as usize].ty,
             _ => {
-                let s = self.classes[c as usize].supers.get(at).copied().unwrap_or(self.classes[class as usize].ty);
+                let s = if at < self.classes[c as usize].supers.len() {
+                    self.classes[c as usize].supers[at]
+                } else {
+                    self.classes[class as usize].ty
+                };
                 let args = self.args(t).to_vec();
                 let params = if args.is_empty() { Vec::new() } else { self.classes[c as usize].params.clone() };
                 self.subst(s, &params, &args)

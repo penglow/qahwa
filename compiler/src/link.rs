@@ -476,7 +476,12 @@ impl Checker<'_, '_> {
         }
         let p = self.types_of(self.sym[n]);
         let list = self.ty[self.args_of(n)];
-        p.last().map(|t| (p.len() - 1, if list == ERR { *t } else { list }))
+        if p.is_empty() {
+            None
+        } else {
+            let t = p[p.len() - 1];
+            Some((p.len() - 1, if list == ERR { t } else { list }))
+        }
     }
 }
 
@@ -614,7 +619,7 @@ impl Linker<'_, '_, '_> {
                     self.scan(v.node - 1);
                     continue;
                 }
-                let Some(f) = self.l.funcs.get(next).copied() else { break };
+                let f = if next < self.l.funcs.len() { self.l.funcs[next] } else { break };
                 next += 1;
                 match f {
                     Func::Method(m) => self.body(m),
@@ -720,7 +725,11 @@ impl Linker<'_, '_, '_> {
                 }
                 self.method(s)
             }
-            if call.is_none_or(|n| self.c.methods.get(self.c.sym[n] as usize).is_none_or(|x| x.class != class)) {
+            let missed = match call {
+                None => true,
+                Some(n) => (self.c.sym[n] as usize) >= self.c.methods.len() || self.c.methods[self.c.sym[n] as usize].class != class,
+            };
+            if missed {
                 self.members(class, false)
             }
         }
@@ -774,7 +783,11 @@ impl Linker<'_, '_, '_> {
                     self.c.method(m)
                 }
                 let x = &self.c.methods[m as usize];
-                if x.flags & LATER != 0 || x.body.is_some_and(|b| self.c.p.tree.size(b) > 2) {
+                let big = match x.body {
+                    Some(b) => self.c.p.tree.size(b) > 2,
+                    None => false,
+                };
+                if x.flags & LATER != 0 || big {
                     return false;
                 }
             }
@@ -787,7 +800,11 @@ impl Linker<'_, '_, '_> {
         self.c.method(m);
         let x = &self.c.methods[m as usize];
         let (class, sup, call, body) = (x.class, x.sup, x.call, x.body);
-        if call.is_some() || sup.is_some_and(|s| !self.plain(self.c.methods[s as usize].class)) {
+        let plain = match sup {
+            Some(s) => self.plain(self.c.methods[s as usize].class),
+            None => true,
+        };
+        if call.is_some() || !plain {
             return false;
         }
         let c = &*self.c;
@@ -1577,7 +1594,7 @@ impl Linker<'_, '_, '_> {
             let mut distinct: Vec<u32> = Vec::new();
             for i in 0..row.len() {
                 let (number, to) = row[i];
-                if groups.last().is_none_or(|g| g.1 != to) {
+                if groups.is_empty() || groups[groups.len() - 1].1 != to {
                     groups.push((number, to))
                 }
                 if !has_u32(&distinct, to) {
