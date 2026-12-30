@@ -8,9 +8,7 @@ use crate::parse::place;
 use crate::patterns::{HAS_ALL, NEEDS_ALL};
 use crate::tok::*;
 use crate::tree::*;
-use alloc::collections::BinaryHeap;
 use alloc::vec::Vec;
-use core::cmp::Reverse;
 
 pub fn class(c: &mut Checker, class: u32) {
     alive(c, class);
@@ -18,20 +16,40 @@ pub fn class(c: &mut Checker, class: u32) {
     crate::thrown::class(c, class);
     // At last, the variables that a class uses inside a method, and resources.
     let changed = |c: &Checker, n: usize| c.sym[n] != NONE && c.var(c.sym[n]).flags & CHANGED != 0;
-    all.extend(core::mem::take(&mut c.held).into_iter().filter(|n| changed(c, *n)).map(|n| (n, true)));
-    for n in core::mem::take(&mut c.closed) {
+    let held = core::mem::take(&mut c.held);
+    for i in 0..held.len() {
+        let n = held[i];
+        if changed(c, n) {
+            all.push((n, true))
+        }
+    }
+    let closed = core::mem::take(&mut c.closed);
+    for i in 0..closed.len() {
+        let n = closed[i];
         let s = c.sym[n];
         if s != NONE && c.var(s).flags & FIN == 0 && (s & FIELD != 0 || changed(c, n)) {
             all.push((n, false))
         }
     }
     // In order. The library's `sort` would add 3 KB to the compiler.
-    let mut all: BinaryHeap<_> = all.into_iter().map(Reverse).collect();
-    while let Some(Reverse((n, held))) = all.pop() {
+    let mut i = 1;
+    while i < all.len() {
+        let x = all[i];
+        let mut j = i;
+        while j > 0 && all[j - 1] > x {
+            all[j] = all[j - 1];
+            j -= 1;
+        }
+        all[j] = x;
+        i += 1;
+    }
+    for i in 0..all.len() {
+        let (n, held) = all[i];
         c.error_at(if held { E::NotFinal } else { E::ResourceNotFinal }, n);
     }
-    for n in core::mem::take(&mut c.guard_errors) {
-        c.error_at(E::CannotAssignGuard, n);
+    let guard_errors = core::mem::take(&mut c.guard_errors);
+    for i in 0..guard_errors.len() {
+        c.error_at(E::CannotAssignGuard, guard_errors[i]);
     }
 }
 /// Can the code after this block run? The block may be one that is not checked yet.
@@ -106,7 +124,11 @@ fn assigned(c: &mut Checker, class: u32) -> Vec<(usize, bool)> {
         tried: Vec::new(),
     };
     a.class(class);
-    a.written.into_iter().map(|n| (n, true)).collect()
+    let mut out = Vec::with_capacity(a.written.len());
+    for i in 0..a.written.len() {
+        out.push((a.written[i], true))
+    }
+    out
 }
 
 /// Reports the labels of the `switch` `n` with variables of patterns that other code or labels run into.
@@ -115,11 +137,21 @@ pub fn falls(c: &mut Checker, n: usize) {
     let mut before: Option<Vec<usize>> = None;
     // These come after the errors inside one `case`.
     let mut late = Vec::new();
-    for case in children(c, n).into_iter().skip(2) {
+    let cases = children(c, n);
+    for ci in 2..cases.len() {
+        let case = cases[ci];
         let mut parts = children(c, case);
-        let mark = parts.iter().position(|x| c.kind(*x) == CaseMark).unwrap_or(0);
+        let mark = find_kind(c, &parts, CaseMark);
         let body = parts.split_off(mark);
-        parts.retain(|l| c.kind(*l) != Guard);
+        let mut kept = 0;
+        for i in 0..parts.len() {
+            let l = parts[i];
+            if c.kind(l) != Guard {
+                parts[kept] = l;
+                kept += 1;
+            }
+        }
+        parts.truncate(kept);
         let mut i = 0;
         while i < parts.len() {
             // One `case`: its labels have commas between them.
@@ -137,13 +169,33 @@ pub fn falls(c: &mut Checker, n: usize) {
             }
             let one = &parts[from..i];
             let k = c.kind(one[0]);
-            let bad = match c.is_pattern(one[0]) {
-                true if first.is_some() => one.get(1),
-                true => one.iter().find(|l| !c.is_pattern(**l)),
-                _ if k == LitNull => one.get(1).filter(|l| c.kind(**l) != CaseDefault),
-                _ => one[1..].iter().find(|l| c.is_pattern(**l) || c.kind(**l) == LitNull),
+            let bad = if c.is_pattern(one[0]) {
+                if first.is_some() {
+                    one.get(1).copied()
+                } else {
+                    let mut bad = None;
+                    for j in 0..one.len() {
+                        if !c.is_pattern(one[j]) {
+                            bad = Some(one[j]);
+                            break;
+                        }
+                    }
+                    bad
+                }
+            } else if k == LitNull {
+                if one.len() > 1 && c.kind(one[1]) != CaseDefault { Some(one[1]) } else { None }
+            } else {
+                let mut bad = None;
+                for j in 1..one.len() {
+                    let l = one[j];
+                    if c.is_pattern(l) || c.kind(l) == LitNull {
+                        bad = Some(l);
+                        break;
+                    }
+                }
+                bad
             };
-            if let Some(&l) = bad {
+            if let Some(l) = bad {
                 let at = if c.is_pattern(l) { c.pat_info(l).0 } else { place(&c.p.tree, l) };
                 c.error(
                     if c.is_pattern(one[0]) && first.is_some() {
@@ -166,7 +218,10 @@ pub fn falls(c: &mut Checker, n: usize) {
         }
         before = (c.kind(case) != CaseArrow).then_some(body)
     }
-    late.into_iter().for_each(|(e, at)| _ = c.error(e, at))
+    for i in 0..late.len() {
+        let (e, at) = late[i];
+        _ = c.error(e, at)
+    }
 }
 /// Can the code after these statements of the `switch` `n` run?
 fn runs_on(c: &mut Checker, n: usize, body: &[usize]) -> bool {
@@ -201,6 +256,14 @@ fn children(c: &Checker, n: usize) -> Vec<usize> {
     let mut v = Vec::new();
     c.p.tree.children(n, &mut v);
     v
+}
+fn find_kind(c: &Checker, nodes: &[usize], kind: u8) -> usize {
+    for i in 0..nodes.len() {
+        if c.kind(nodes[i]) == kind {
+            return i;
+        }
+    }
+    0
 }
 
 /// `Told`: an error was already reported here, so say nothing more.
@@ -255,8 +318,8 @@ impl Alive<'_, '_, '_> {
         }
     }
     fn stats(&mut self, nodes: &[usize]) {
-        for n in nodes {
-            self.stat(*n)
+        for i in 0..nodes.len() {
+            self.stat(nodes[i])
         }
     }
     fn stat(&mut self, n: usize) {
@@ -267,7 +330,17 @@ impl Alive<'_, '_, '_> {
         // What the compiler adds to a short constructor of a record is no error, but does not run either.
         if self.alive == Life::No && !(k == ExprStmt && self.c.kind(n - 1) == Assign && self.c.p.toks.kind(self.c.tok(n - 1)) == IDENT) {
             let at = match k {
-                LocalVar => children(self.c, n).into_iter().find(|v| self.c.kind(*v) == VarDecl).unwrap_or(n),
+                LocalVar => {
+                    let kids = children(self.c, n);
+                    let mut at = n;
+                    for i in 0..kids.len() {
+                        if self.c.kind(kids[i]) == VarDecl {
+                            at = kids[i];
+                            break;
+                        }
+                    }
+                    at
+                }
                 _ => n,
             };
             let tok = if k == LocalClass { self.c.tok(n - 1) - 1 } else { self.c.tok(at) };
@@ -360,12 +433,30 @@ impl Alive<'_, '_, '_> {
             Switch => k == Break && label == NONE,
             _ => k != Yield && label == NONE,
         };
-        let found = self.targets.iter().rev().map(|t| t.0).find(|t| fits(*t)).unwrap_or(NOWHERE);
+        let mut found = NOWHERE;
+        let mut i = self.targets.len();
+        while i > 0 {
+            i -= 1;
+            let t = self.targets[i].0;
+            if fits(t) {
+                found = t;
+                break;
+            }
+        }
         if k == Continue && label != NONE { found.wrapping_sub(1) } else { found }
     }
     fn reach(&mut self, target: usize, again: bool) {
-        if let Some(t) = self.targets.iter_mut().rev().find(|t| t.0 == target) {
-            if again { t.2 = true } else { t.1 = true }
+        let mut i = self.targets.len();
+        while i > 0 {
+            i -= 1;
+            if self.targets[i].0 == target {
+                if again {
+                    self.targets[i].2 = true
+                } else {
+                    self.targets[i].1 = true
+                }
+                break;
+            }
         }
     }
     /// The end of the innermost target: a `break` to it makes the code after it reachable.
@@ -381,7 +472,7 @@ impl Alive<'_, '_, '_> {
     }
     fn repeat(&mut self, n: usize, k: u8) {
         let kids = children(self.c, n);
-        let mark = kids.iter().position(|x| self.c.kind(*x) == LoopMark).unwrap_or(0);
+        let mark = find_kind(self.c, &kids, LoopMark);
         self.stats(&kids[..mark]);
         let (a, b) = (kids[mark + 1], kids[mark + 3]);
         self.targets.push((n, false, false));
@@ -411,11 +502,13 @@ impl Alive<'_, '_, '_> {
         let kids = children(self.c, n);
         self.expr(kids[0]);
         self.targets.push((n, false, false));
-        for (i, c) in kids[2..].iter().enumerate() {
+        for ci in 2..kids.len() {
+            let i = ci - 2;
+            let c = kids[ci];
             self.alive = Life::Yes;
-            let parts = children(self.c, *c);
-            let mark = parts.iter().position(|x| self.c.kind(*x) == CaseMark).unwrap_or(0);
-            let arrow = self.c.kind(*c) == CaseArrow;
+            let parts = children(self.c, c);
+            let mark = find_kind(self.c, &parts, CaseMark);
+            let arrow = self.c.kind(c) == CaseArrow;
             let body = &parts[mark + 1..];
             self.stats(body);
             if statement {
@@ -476,7 +569,10 @@ impl Alive<'_, '_, '_> {
                 self.c.sym[n] = 0;
                 return;
             }
-            for (t, j) in self.targets.iter_mut().zip(jumps) {
+            let count = self.targets.len().min(jumps.len());
+            for i in 0..count {
+                let j = jumps[i];
+                let t = &mut self.targets[i];
                 (t.1, t.2) = (t.1 | j.1, t.2 | j.2)
             }
         }
@@ -504,7 +600,10 @@ impl Alive<'_, '_, '_> {
                 i = i + 1 - self.c.p.tree.size(i);
             }
         }
-        for s in found.into_iter().rev() {
+        let mut i = found.len();
+        while i > 0 {
+            i -= 1;
+            let s = found[i];
             match self.c.kind(s) {
                 Lambda => self.lambda(s),
                 Body if self.c.sym[s] == NONE => {}
@@ -519,10 +618,36 @@ impl Alive<'_, '_, '_> {
 /// only). Code that cannot run has all bits set, so that it never spoils a meeting of paths.
 type State = Vec<[u64; 2]>;
 fn meet(a: &mut State, b: &State) {
-    for (x, y) in a.iter_mut().zip(b) {
+    let count = a.len().min(b.len());
+    for i in 0..count {
+        let y = b[i];
+        let x = &mut a[i];
         x[0] &= y[0];
         x[1] &= y[1];
     }
+}
+fn from_start(a: &mut State, start: &State) {
+    let count = a.len().min(start.len());
+    for i in 0..count {
+        let y = start[i];
+        let x = &mut a[i];
+        *x = [y[0], x[1] & y[1]];
+    }
+}
+fn with_second(a: &State, second: &[u64]) -> State {
+    let count = a.len().min(second.len());
+    let mut out = Vec::with_capacity(count);
+    for i in 0..count {
+        out.push([a[i][0], second[i]]);
+    }
+    out
+}
+fn second_bits(a: &State) -> Vec<u64> {
+    let mut out = Vec::with_capacity(a.len());
+    for i in 0..a.len() {
+        out.push(a[i][1]);
+    }
+    out
 }
 struct Target {
     node: usize,
@@ -562,15 +687,25 @@ impl Assigned<'_, '_, '_> {
         let members = members(self.c, class);
         self.statics(&members);
         // A constructor that is not written down is the last member, but it goes first.
-        let hidden = members
-            .iter()
-            .rposition(|m| matches!(m, Member::Method(m) if self.c.methods[*m as usize].body.is_none() && self.c.methods[*m as usize].name == self.c.words.init));
-        let last = hidden.unwrap_or(members.len());
-        for m in members[last..].iter().chain(&members[..last]) {
-            self.method(*m, &members)
+        let mut last = members.len();
+        let mut i = members.len();
+        while i > 0 {
+            i -= 1;
+            if let Member::Method(m) = members[i]
+                && self.c.methods[m as usize].body.is_none()
+                && self.c.methods[m as usize].name == self.c.words.init
+            {
+                last = i;
+                break;
+            }
         }
-        for m in members {
-            if let Member::Class(inner) = m {
+        let first = members.len() - last;
+        for i in 0..members.len() {
+            let idx = if i < first { last + i } else { i - first };
+            self.method(members[idx], &members)
+        }
+        for i in 0..members.len() {
+            if let Member::Class(inner) = members[i] {
                 self.class(inner)
             }
         }
@@ -614,17 +749,19 @@ impl Assigned<'_, '_, '_> {
     }
     /// The initializers and blocks in order.
     fn initializers(&self, members: &[Member], stat: bool) -> Vec<usize> {
-        members
-            .iter()
-            .filter_map(|m| match *m {
-                Member::Init(n, s) if s == stat => Some(n - 1),
-                Member::Field(f) if is_static(self.c, f) == stat && self.c.fields[f as usize].flags & HAS_INIT != 0 => Some(self.c.fields[f as usize].node - 1),
-                _ => None,
-            })
-            .collect()
+        let mut out = Vec::new();
+        for i in 0..members.len() {
+            match members[i] {
+                Member::Init(n, s) if s == stat => out.push(n - 1),
+                Member::Field(f) if is_static(self.c, f) == stat && self.c.fields[f as usize].flags & HAS_INIT != 0 => out.push(self.c.fields[f as usize].node - 1),
+                _ => {}
+            }
+        }
+        out
     }
     fn run(&mut self, nodes: &[usize]) {
-        for &n in nodes {
+        for i in 0..nodes.len() {
+            let n = nodes[i];
             if self.c.kind(n) == Block { self.stat(n) } else { self.expr(n) }
         }
     }
@@ -645,8 +782,8 @@ impl Assigned<'_, '_, '_> {
         let nodes = self.initializers(members, true);
         let first = self.base + blank.len() as u32;
         let mut width = first;
-        for n in &nodes {
-            width = width.max(self.places(*n, first));
+        for i in 0..nodes.len() {
+            width = width.max(self.places(nodes[i], first));
         }
         self.start(blank.len(), width);
         self.run(&nodes);
@@ -691,21 +828,26 @@ impl Assigned<'_, '_, '_> {
         if let Some(b) = body {
             self.stat(b)
         }
-        for f in &blank {
-            let v = &self.c.fields[*f as usize];
+        for i in 0..blank.len() {
+            let f = blank[i];
+            let v = &self.c.fields[f as usize];
             let (tok, slot) = (v.tok, v.slot);
             match body {
                 Some(b) => self.read(slot, closing(self.c, self.c.tok(b)), E::Unassigned),
                 None => self.read(slot, tok, E::UnassignedDefault),
             }
         }
-        for (state, tok) in core::mem::take(&mut self.exits) {
+        let mut exits = core::mem::take(&mut self.exits);
+        for i in 0..exits.len() {
+            let (state, tok) = (core::mem::take(&mut exits[i].0), exits[i].1);
             self.state = state;
-            for f in &blank {
-                self.read(self.c.fields[*f as usize].slot, tok, E::Unassigned)
+            for j in 0..blank.len() {
+                let f = blank[j];
+                self.read(self.c.fields[f as usize].slot, tok, E::Unassigned)
             }
         }
-        for f in blank {
+        for i in 0..blank.len() {
+            let f = blank[i];
             self.c.fields[f as usize].slot = NONE
         }
         self.sees = sees
@@ -824,8 +966,8 @@ impl Assigned<'_, '_, '_> {
         }
     }
     fn stats(&mut self, nodes: &[usize]) {
-        for n in nodes {
-            self.stat(*n)
+        for i in 0..nodes.len() {
+            self.stat(nodes[i])
         }
     }
     fn stat(&mut self, n: usize) {
@@ -837,7 +979,9 @@ impl Assigned<'_, '_, '_> {
                 self.stats(&kids)
             }
             LocalVar => {
-                for v in children(self.c, n) {
+                let kids = children(self.c, n);
+                for i in 0..kids.len() {
+                    let v = kids[i];
                     if self.c.kind(v) == VarDecl {
                         self.declare(v)
                     }
@@ -872,8 +1016,14 @@ impl Assigned<'_, '_, '_> {
             Try => self.tries(n),
             Break | Continue => {
                 let to = self.c.sym[n] as usize;
-                if let Some(t) = self.targets.iter_mut().rev().find(|t| t.node == to) {
-                    meet(if k == Break { &mut t.end } else { &mut t.again }, &self.state)
+                let mut i = self.targets.len();
+                while i > 0 {
+                    i -= 1;
+                    if self.targets[i].node == to {
+                        let t = &mut self.targets[i];
+                        meet(if k == Break { &mut t.end } else { &mut t.again }, &self.state);
+                        break;
+                    }
                 }
                 self.dead();
             }
@@ -916,16 +1066,17 @@ impl Assigned<'_, '_, '_> {
             }
             self.expr(v)
         }
-        for ((w, s), a) in self.state.iter_mut().zip(&saved).zip(&after) {
-            w[0] = s[0];
-            w[1] = a[1]
+        let count = self.state.len().min(saved.len()).min(after.len());
+        for i in 0..count {
+            self.state[i][0] = saved[i][0];
+            self.state[i][1] = after[i][1];
         }
     }
     fn tries(&mut self, n: usize) {
         let kids = children(self.c, n);
         let last = self.c.kind(n - 1) == Finally;
         let start = self.state.clone();
-        let tried = core::mem::replace(&mut self.tried, start.iter().map(|w| w[1]).collect());
+        let tried = core::mem::replace(&mut self.tried, second_bits(&start));
         // With a `finally`, what leaves the statement is kept apart until that has run.
         let full = self.full();
         let mut jumps = Vec::new();
@@ -949,7 +1100,7 @@ impl Assigned<'_, '_, '_> {
                 kind => {
                     if kind == Catch {
                         let free = caught.get_or_insert_with(|| self.tried.clone());
-                        self.state = start.iter().zip(free).map(|(w, t)| [w[0], *t]).collect();
+                        self.state = with_second(&start, free);
                         let v = &self.c.locals[self.c.sym[self.c.p.tree.before(k - 1)] as usize];
                         let (slot, bit) = (v.slot as usize / 64, 1 << (v.slot % 64));
                         self.state[slot][0] |= bit;
@@ -957,8 +1108,9 @@ impl Assigned<'_, '_, '_> {
                         self.stat(k - 1)
                     } else {
                         self.stat(k);
-                        for (t, w) in self.tried.iter_mut().zip(&self.state) {
-                            *t &= w[1]
+                        let count = self.tried.len().min(self.state.len());
+                        for i in 0..count {
+                            self.tried[i] &= self.state[i][1]
                         }
                     }
                     meet(&mut end, &self.state)
@@ -967,17 +1119,23 @@ impl Assigned<'_, '_, '_> {
         }
         if last {
             let mut left = self.exits.split_off(exits);
-            for (t, (end, again, when)) in self.targets.iter_mut().zip(&mut jumps) {
+            let count = self.targets.len().min(jumps.len());
+            for i in 0..count {
+                let t = &mut self.targets[i];
+                let (end, again, when) = &mut jumps[i];
                 core::mem::swap(&mut t.end, end);
                 core::mem::swap(&mut t.again, again);
                 core::mem::swap(&mut t.when, when)
             }
-            self.state = start.iter().zip(&self.tried).map(|(w, t)| [w[0], *t]).collect();
+            self.state = with_second(&start, &self.tried);
             self.stat(n - 2);
             if self.c.sym[n] == NONE {
                 let done = self.state.clone();
                 let after = |s: &mut State| {
-                    for (w, d) in s.iter_mut().zip(&done) {
+                    let count = s.len().min(done.len());
+                    for i in 0..count {
+                        let d = done[i];
+                        let w = &mut s[i];
                         *w = [w[0] | d[0], w[1] & d[1]]
                     }
                 };
@@ -987,7 +1145,14 @@ impl Assigned<'_, '_, '_> {
                         meet(to, &from)
                     }
                 };
-                for (t, (end, again, when)) in self.targets.iter_mut().zip(jumps) {
+                let count = self.targets.len().min(jumps.len());
+                for i in 0..count {
+                    let (end, again, when) = (
+                        core::mem::replace(&mut jumps[i].0, Vec::new()),
+                        core::mem::replace(&mut jumps[i].1, Vec::new()),
+                        jumps[i].2.take(),
+                    );
+                    let t = &mut self.targets[i];
                     join(&mut t.end, end);
                     join(&mut t.again, again);
                     if let (Some(to), Some(from)) = (&mut t.when, when) {
@@ -995,8 +1160,12 @@ impl Assigned<'_, '_, '_> {
                         join(&mut to.1, from.1)
                     }
                 }
-                left.iter_mut().for_each(|e| after(&mut e.0));
-                self.exits.extend(left);
+                for i in 0..left.len() {
+                    after(&mut left[i].0)
+                }
+                for i in 0..left.len() {
+                    self.exits.push((core::mem::take(&mut left[i].0), left[i].1))
+                }
                 after(&mut end);
                 self.state = end
             }
@@ -1004,8 +1173,9 @@ impl Assigned<'_, '_, '_> {
             self.state = end
         }
         let inside = core::mem::replace(&mut self.tried, tried);
-        for ((t, i), w) in self.tried.iter_mut().zip(inside).zip(&self.state) {
-            *t &= i & w[1]
+        let count = self.tried.len().min(inside.len()).min(self.state.len());
+        for i in 0..count {
+            self.tried[i] &= inside[i] & self.state[i][1]
         }
     }
     fn declare(&mut self, v: usize) {
@@ -1025,7 +1195,7 @@ impl Assigned<'_, '_, '_> {
     }
     fn repeat(&mut self, n: usize, k: u8) {
         let kids = children(self.c, n);
-        let mark = kids.iter().position(|x| self.c.kind(*x) == LoopMark).unwrap_or(0);
+        let mark = find_kind(self.c, &kids, LoopMark);
         let (a, b) = (kids[mark + 1], kids[mark + 3]);
         if k == ForEach {
             self.expr(a);
@@ -1063,13 +1233,18 @@ impl Assigned<'_, '_, '_> {
                 }
             }
             // A final variable that was free before the loop and set inside is met again by the next round.
-            let set = entry.iter().zip(&self.state).any(|(x, y)| x[1] & !y[1] != 0);
+            let mut set = false;
+            let count = entry.len().min(self.state.len());
+            for i in 0..count {
+                if entry[i][1] & !self.state[i][1] != 0 {
+                    set = true;
+                    break;
+                }
+            }
             if self.again || !set || self.c.p.errors.len() != errors {
                 break;
             }
-            for (x, y) in self.state.iter_mut().zip(entry) {
-                *x = [y[0], y[1] & x[1]]
-            }
+            from_start(&mut self.state, &entry);
             self.again = true;
         }
         self.again = outer;
@@ -1087,16 +1262,28 @@ impl Assigned<'_, '_, '_> {
     fn give(&mut self, switch: usize, n: usize) {
         if self.c.ty[switch] == T_BOOL {
             let (t, f) = self.cond(n);
-            if let Some(w) = self.targets.iter_mut().rev().find(|t| t.node == switch).and_then(|t| t.when.as_mut()) {
-                meet(&mut w.0, &t);
-                meet(&mut w.1, &f);
+            let mut i = self.targets.len();
+            while i > 0 {
+                i -= 1;
+                if self.targets[i].node == switch {
+                    if let Some(w) = self.targets[i].when.as_mut() {
+                        meet(&mut w.0, &t);
+                        meet(&mut w.1, &f);
+                    }
+                    break;
+                }
             }
             // `cond` took the state; a dead state still needs the right width for the arms after this one.
             self.state = t;
         } else {
             self.expr(n);
-            if let Some(t) = self.targets.iter_mut().rev().find(|t| t.node == switch) {
-                meet(&mut t.end, &self.state)
+            let mut i = self.targets.len();
+            while i > 0 {
+                i -= 1;
+                if self.targets[i].node == switch {
+                    meet(&mut self.targets[i].end, &self.state);
+                    break;
+                }
             }
         }
         self.dead();
@@ -1122,21 +1309,21 @@ impl Assigned<'_, '_, '_> {
             t.when = Some((full.clone(), full))
         }
         let mut start = self.state.clone();
-        for &c in &kids[2..] {
-            for (x, y) in self.state.iter_mut().zip(&start) {
-                *x = [y[0], x[1] & y[1]]
-            }
+        for ci in 2..kids.len() {
+            let c = kids[ci];
+            from_start(&mut self.state, &start);
             let parts = children(self.c, c);
-            let mark = parts.iter().position(|x| self.c.kind(*x) == CaseMark).unwrap_or(0);
-            for l in &parts[..mark] {
-                match self.c.kind(*l) {
+            let mark = find_kind(self.c, &parts, CaseMark);
+            for li in 0..mark {
+                let l = parts[li];
+                match self.c.kind(l) {
                     CaseDefault => {}
-                    TypePat | RecPat | AnyPat => self.pattern(*l),
+                    TypePat | RecPat | AnyPat => self.pattern(l),
                     Guard => {
-                        let (yes, _) = self.cond(*l - 1);
+                        let (yes, _) = self.cond(l - 1);
                         self.state = yes
                     }
-                    _ => self.expr(*l),
+                    _ => self.expr(l),
                 }
             }
             if self.c.kind(c) == CaseArrow {
@@ -1154,11 +1341,14 @@ impl Assigned<'_, '_, '_> {
             self.stats(&parts[mark + 1..]);
             // A variable of this group can be used in later ones, but its initializer did not run there.
             let mut now = core::mem::replace(&mut self.state, start);
-            for &s in &parts[mark + 1..] {
+            for si in mark + 1..parts.len() {
+                let s = parts[si];
                 if self.c.kind(s) != LocalVar {
                     continue;
                 }
-                for v in children(self.c, s) {
+                let vars = children(self.c, s);
+                for vi in 0..vars.len() {
+                    let v = vars[vi];
                     if self.c.kind(v) == VarDecl {
                         let x = &self.c.locals[self.c.sym[v] as usize];
                         self.fresh(x.slot, x.flags)
@@ -1169,9 +1359,7 @@ impl Assigned<'_, '_, '_> {
             start = now;
         }
         if statement && !self.c.complete(n) {
-            for (x, y) in self.state.iter_mut().zip(&start) {
-                *x = [y[0], x[1] & y[1]]
-            }
+            from_start(&mut self.state, &start);
         }
         if statement {
             self.arrive();
@@ -1217,8 +1405,10 @@ impl Assigned<'_, '_, '_> {
         if self.c.cst[n] != 0 {
             let mut names = Vec::new();
             self.names(n, &mut names);
-            for x in names.into_iter().rev() {
-                self.expr(x)
+            let mut i = names.len();
+            while i > 0 {
+                i -= 1;
+                self.expr(names[i])
             }
             return;
         }
@@ -1250,8 +1440,10 @@ impl Assigned<'_, '_, '_> {
                     m = self.c.left(m);
                 }
                 self.expr(m);
-                for r in rights.into_iter().rev() {
-                    self.expr(r)
+                let mut i = rights.len();
+                while i > 0 {
+                    i -= 1;
+                    self.expr(rights[i])
                 }
             }
             And | Or => self.merge(n),
@@ -1273,7 +1465,9 @@ impl Assigned<'_, '_, '_> {
                 self.pattern(n - 1)
             }
             _ => {
-                for c in children(self.c, n) {
+                let kids = children(self.c, n);
+                for i in 0..kids.len() {
+                    let c = kids[i];
                     if self.c.kind(c) == Body { self.stat(c) } else { self.expr(c) }
                 }
                 if self.c.is_constructor_call(n) {
@@ -1310,7 +1504,10 @@ impl Assigned<'_, '_, '_> {
                     m = self.c.left(m);
                 }
                 let (mut t, mut f) = self.cond(m);
-                for m in chain.into_iter().rev() {
+                let mut ci = chain.len();
+                while ci > 0 {
+                    ci -= 1;
+                    let m = chain[ci];
                     if self.c.kind(m) == And {
                         self.state = t;
                         let (t2, f2) = self.cond(m - 1);
