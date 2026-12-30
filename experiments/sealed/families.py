@@ -331,7 +331,7 @@ def compiler_answers(programs, command, directory):
             return pid, "timeout"
         if done.returncode == 2:
             return pid, "not supported yet"
-        if done.returncode == 0:
+        if done.returncode in (0, 4):
             return pid, "ok"
         if done.returncode == 4:
             # There is no `main` to start, but the program is right.

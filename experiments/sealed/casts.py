@@ -6,7 +6,7 @@
 
 Without --compiler, prints one line for every pair `(T) s` and `s instanceof T` with javac's
 answer: `ok` or `line:column: key`.  With --compiler, runs `COMMAND compile FILE.java OUT.wasm`
-(exit 0 accepted, 1 rejected with stderr lines `line:column: key`, 2 not supported) for every
+(exit 0 or 4 accepted, 1 rejected with stderr lines `line:column: key`, 2 not supported) for every
 pair and prints the pairs whose answer differs from javac's.
 """
 import argparse
@@ -148,7 +148,7 @@ def compiler_answers(pairs, command, directory):
             return pid, "timeout"
         if done.returncode == 2:
             return pid, "not supported yet"
-        if done.returncode == 0:
+        if done.returncode in (0, 4):
             return pid, "ok"
         if done.returncode == 4:
             # There is no `main` to start, but the program is right.
