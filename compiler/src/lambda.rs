@@ -1294,19 +1294,28 @@ impl Checker<'_, '_> {
 
     /// Does something as if the code were at the place that `env` describes.
     pub fn in_env<R>(&mut self, env: Env, act: impl FnOnce(&mut Self) -> R) -> R {
+        let (around, moved) = self.swap_env(env);
+        let r = act(self);
+        self.restore_env(around, moved);
+        r
+    }
+    #[inline(never)]
+    fn swap_env(&mut self, env: Env) -> (Env, bool) {
         let around = core::mem::replace(&mut self.env, env);
         let moved = self.env.scope != around.scope;
         if moved {
             self.hide(&around.scope);
             self.show_again()
         }
-        let r = act(self);
+        (around, moved)
+    }
+    #[inline(never)]
+    fn restore_env(&mut self, around: Env, moved: bool) {
         let env = core::mem::replace(&mut self.env, around);
         if moved {
             self.hide(&env.scope);
             self.show_again()
         }
-        r
     }
     fn hide(&mut self, scope: &[u32]) {
         let mut i = scope.len();
