@@ -156,25 +156,33 @@ public class EnumMap<K extends Enum<K>, V> extends AbstractMap<K, V> implements 
             this.map = map;
             this.index = index;
         }
+        void check() {
+            if (removed) throw new IllegalStateException("Entry was removed");
+        }
         public Object getKey() {
+            check();
             return map.keyUniverse[index];
         }
         public Object getValue() {
+            check();
             return mask(map.vals[index]);
         }
         public Object setValue(Object v) {
-            if (removed) throw new IllegalStateException("Entry was removed");
+            check();
             Object old = map.vals[index];
             map.vals[index] = v == null ? NULL : v;
             return mask(old);
         }
         public boolean equals(Object o) {
+            if (removed) return o == this;
             return o instanceof Map.Entry && Objects.equals(getKey(), ((Map.Entry) o).getKey()) && Objects.equals(getValue(), ((Map.Entry) o).getValue());
         }
         public int hashCode() {
+            if (removed) return super.hashCode();
             return Objects.hashCode(getKey()) ^ Objects.hashCode(getValue());
         }
         public String toString() {
+            if (removed) return super.toString();
             return AbstractMap.text(getKey(), getValue());
         }
     }
