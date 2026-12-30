@@ -53,14 +53,7 @@ impl Checker<'_, '_> {
     }
     /// The first token of a type.
     fn type_start(&self, r: usize) -> usize {
-        let mut all = Vec::new();
-        self.p.tree.children(r, &mut all);
-        for c in all {
-            if !matches!(self.kind(c), Anno | Mods) {
-                return self.type_start(c);
-            }
-        }
-        self.tok(r)
+        self.tok(r + 1 - self.p.tree.size(r))
     }
     /// Checks the pattern `n` for a value of type `t`. Its variables are added to those that are there if a condition
     /// is true. `inside` a record a pattern can say `var` or nothing. `at` is where an error about the types is, if not
@@ -75,23 +68,9 @@ impl Checker<'_, '_> {
         let first = n + 1 - self.p.tree.size(n);
         let fin = self.kind(first) == Mods && self.modifiers(self.tok(first)) >> FINAL & 1 != 0;
         if self.kind(n) == RecPat {
-            let mut kids = Vec::new();
-            self.p.tree.children(n, &mut kids);
-            let mut found = false;
-            for k in kids {
-                match self.kind(k) {
-                    Mods => {}
-                    Anno if !found => _ = self.error(E::RecordPatternAnno, self.tok(k)),
-                    _ if !found => {
-                        found = true;
-                        let start = k + 1 - self.p.tree.size(k);
-                        for i in start..=k {
-                            if self.kind(i) == Anno {
-                                _ = self.error(E::RecordPatternAnno, self.tok(i));
-                            }
-                        }
-                    }
-                    _ => {}
+            for i in first..=r {
+                if self.kind(i) == Anno {
+                    _ = self.error(E::RecordPatternAnno, self.tok(i));
                 }
             }
             if fin {
@@ -124,11 +103,10 @@ impl Checker<'_, '_> {
         let class = self.base(to);
         let mut fields = Vec::new();
         let mut count = false;
-        let mut solved = to;
-        if solved != ERR {
+        if to != ERR {
             if !self.is_record(class) {
                 _ = self.error(E::NoRecord, self.type_start(r));
-                solved = ERR;
+                to = ERR;
             } else {
                 fields = self.components(class);
                 count = fields.len() != parts.len();
@@ -136,7 +114,7 @@ impl Checker<'_, '_> {
         }
         for (i, p) in parts.into_iter().enumerate() {
             let t = match fields.get(i) {
-                Some(f) => self.seen(self.fields[*f as usize].ty, class, solved),
+                Some(f) => self.seen(self.fields[*f as usize].ty, class, to),
                 None => ERR,
             };
             self.pattern(p, t, true, None, n as u32);
@@ -144,7 +122,7 @@ impl Checker<'_, '_> {
         if count {
             _ = self.error(E::PatternCount, self.type_start(r));
         }
-        if solved != ERR && !(inside && t < T_NULL && t == to) {
+        if to != ERR && !(inside && t < T_NULL && t == to) {
             // As it is written: arguments that are left out need no test, and neither does `?`.
             self.fits_test(t, written, r, at);
         }
@@ -156,13 +134,19 @@ impl Checker<'_, '_> {
         }
         let e = if t == T_VOID {
             E::StartOfType
+        } else if at.is_some() && t < T_NULL {
+            E::Preview
         } else if t < T_NULL || to < T_NULL {
             let ok = if t < T_NULL && to < T_NULL {
                 t == to || numeric(t) && numeric(to)
             } else if t < T_NULL {
                 self.subtype(boxed(t), to)
             } else {
-                (T_BYTE..=T_BOOL).any(|p| widens(p, to) && self.subtype(boxed(p), t))
+                let mut p = T_BYTE;
+                while p <= T_BOOL && !(widens(p, to) && self.subtype(boxed(p), t)) {
+                    p += 1;
+                }
+                p <= T_BOOL
             };
             if ok { E::Preview } else { E::Incompatible }
         } else if !self.castable(t, to) {

@@ -1572,34 +1572,41 @@ impl Checker<'_, '_> {
 
     // ---- members ----
 
-    /// Declaration errors in the header of a record: modifier, old array syntax and misplaced varargs.
+    /// Errors in the header of a record: declaration ones now, attribution ones when the class is checked.
     fn record_decl_header(&mut self, class: u32) {
         let node = self.classes[class as usize].node;
         let Some(params) = self.child_of(node, Params) else { return };
-        let mut all = Vec::new();
-        self.p.tree.children(params, &mut all);
-        for i in 0..all.len() {
-            let c = all[i];
-            if i > 0 && self.kind(all[i - 1]) == VarParam {
-                self.error(E::VariableLast, self.tok(all[i - 1]));
+        let (a, b) = self.open(params);
+        for i in a..b {
+            let c = self.kids[i];
+            if i > a && self.kind(self.kids[i - 1]) == VarParam {
+                self.error(E::VariableLast, self.tok(self.kids[i - 1]));
                 self.record_decl = true;
             }
-            let mut kids = Vec::new();
-            self.p.tree.children(c, &mut kids);
-            for k in kids {
+            let tok = self.tok(c);
+            if matches!(
+                self.p.names.get(self.word(tok)),
+                b"clone" | b"finalize" | b"getClass" | b"hashCode" | b"notify" | b"notifyAll" | b"toString" | b"wait"
+            ) {
+                let at = self.pos(tok);
+                self.classes[class as usize].errors.push((E::RecordComponentName, at));
+            }
+            for k in c + 1 - self.p.tree.size(c)..=c {
                 match self.kind(k) {
-                    Mods => {
-                        self.error(E::ComponentModifier, self.tok(k));
-                        self.record_decl = true
+                    Mods | Dims => {
+                        let e = if self.kind(k) == Mods { E::ComponentModifier } else { E::RecordOldArray };
+                        self.error(e, self.tok(k));
+                        self.record_decl = true;
                     }
-                    Dims => {
-                        self.error(E::RecordOldArray, self.tok(k));
-                        self.record_decl = true
+                    TyVoid => {
+                        let at = self.pos(self.tok(k));
+                        self.classes[class as usize].errors.push((E::VoidHere, at));
                     }
                     _ => {}
                 }
             }
         }
+        self.done(a);
     }
     pub fn members(&mut self, class: u32) {
         let x = &self.classes[class as usize];
@@ -1685,6 +1692,9 @@ impl Checker<'_, '_> {
                         (self.words.init, T_VOID, self.classes[class as usize].flags & (PUB | PROT | PRIV))
                     };
                     let variable = self.param_types(self.kids[to - 2], k == RecCtor);
+                    if variable {
+                        self.classes[class as usize].flags |= VARIABLE;
+                    }
                     constructor = true;
                     let params = (first, self.params.len());
                     if self.own_method(class, name, params) == NONE {
@@ -2344,18 +2354,12 @@ impl Checker<'_, '_> {
     }
     /// Reports at `at` what is wrong with `m` as a replacement of `other`.
     fn check_override(&mut self, m: u32, other: u32, at: usize, site: u32) -> bool {
-        let rank = |f: u16| match f & (PUB | PROT | PRIV) {
-            PUB => 3,
-            PROT => 2,
-            PRIV => 0,
-            _ => 1,
-        };
         let (a, b) = (self.methods[m as usize].flags, self.methods[other as usize].flags);
         let e = if a & STAT != 0 && b & STAT == 0 {
             E::OverrideStatic
         } else if b & FIN != 0 || a & STAT == 0 && b & STAT != 0 {
             E::OverrideMethod
-        } else if rank(a) < rank(b) {
+        } else if access_rank(a) < access_rank(b) {
             E::OverrideAccess
         } else if !self.result_fits(m, other, site) {
             E::OverrideResult

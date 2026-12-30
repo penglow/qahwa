@@ -504,12 +504,19 @@ pub struct Checker<'p, 'a> {
     pub patterns: bool,
     /// Was a declaration error of a record found, which hides all checking of bodies?
     pub record_decl: bool,
-    /// The record pattern of each pattern variable, by variable.
-    pub pat_owners: Vec<(u32, u32)>,
 }
 
 pub fn is_binary(k: u8) -> bool {
     matches!(k, Binary | BinShr | BinUshr | BinGe | And | Or)
+}
+/// The strength of an access: private, package, protected or public.
+pub fn access_rank(f: u16) -> u8 {
+    match f & (PUB | PROT | PRIV) {
+        PUB => 3,
+        PROT => 2,
+        PRIV => 0,
+        _ => 1,
+    }
 }
 pub fn plain(t: Ty) -> bool {
     primitive(t) || t == T_STRING
@@ -594,7 +601,6 @@ impl<'p, 'a> Checker<'p, 'a> {
             doubles: Vec::new(),
             patterns: false,
             record_decl: false,
-            pat_owners: Vec::new(),
         };
         // The library goes first, so that its classes have the first numbers.
         if library == files {
@@ -1121,9 +1127,6 @@ impl<'p, 'a> Checker<'p, 'a> {
             self.torn_params(self.classes[class as usize].node);
             self.validate_parts(self.classes[class as usize].node, &[TypeParams, Extends, Implements])
         }
-        if self.is_record(class) {
-            self.record_header_attr(class);
-        }
         let before = self.p.errors.len();
         self.owes(class);
         let whole = self.p.errors.len() == before;
@@ -1358,9 +1361,6 @@ impl<'p, 'a> Checker<'p, 'a> {
                     self.error(E::Incompatible, self.type_place(n));
                 }
             }
-            if ctor && self.is_record(class) {
-                self.record_ctor(m);
-            }
         }
         if !ctor {
             if !self.classes[class as usize].library {
@@ -1434,29 +1434,6 @@ impl<'p, 'a> Checker<'p, 'a> {
         self.done(from);
         all
     }
-    /// The errors of a record's component list that wait for attribution.
-    fn record_header_attr(&mut self, class: u32) {
-        let node = self.classes[class as usize].node;
-        let Some(params) = self.child_of(node, Params) else { return };
-        let mut all = Vec::new();
-        self.p.tree.children(params, &mut all);
-        for c in all {
-            let tok = self.tok(c);
-            if matches!(
-                self.p.names.get(self.word(tok)),
-                b"clone" | b"finalize" | b"getClass" | b"hashCode" | b"notify" | b"notifyAll" | b"toString" | b"wait"
-            ) {
-                self.error(E::RecordComponentName, tok);
-            }
-            let mut kids = Vec::new();
-            self.p.tree.children(c, &mut kids);
-            for k in kids {
-                if self.kind(k) == TyVoid {
-                    self.error(E::VoidHere, self.tok(k));
-                }
-            }
-        }
-    }
     /// Does this declaration have a child of this kind?
     pub fn child_of(&mut self, n: usize, kind: u8) -> Option<usize> {
         let (from, to) = self.open(n);
@@ -1464,33 +1441,14 @@ impl<'p, 'a> Checker<'p, 'a> {
         self.done(from);
         found
     }
-    /// Is the last component of this record a variable arity one?
-    fn record_varargs(&mut self, class: u32) -> bool {
-        let Some(params) = self.child_of(self.classes[class as usize].node, Params) else {
-            return false;
-        };
-        let mut all = Vec::new();
-        self.p.tree.children(params, &mut all);
-        all.last().is_some_and(|p| self.kind(*p) == VarParam)
-    }
     /// The rules for constructors of a record: which are canonical, and what each must do.
     fn record_ctor(&mut self, m: u32) {
         let x = &self.methods[m as usize];
-        let (class, node, flags, params, vars, throws, body) = (x.class, x.node, x.flags, x.params, x.vars.clone(), x.throws.clone(), x.body);
+        let (class, node, flags, params) = (x.class, x.node, x.flags, x.params);
+        let (vars, throws) = (x.vars.is_empty(), x.throws.is_empty());
+        let call = x.call;
         let tok = self.tok(node);
         let compact = self.kind(node) == CompactCtor;
-        let mut call = None;
-        if let Some(b) = body {
-            let (a, z) = self.open(b);
-            for i in a..z {
-                let k = self.kids[i];
-                if self.kind(k) == ExprStmt && self.is_constructor_call(k - 1) {
-                    call = Some(k - 1);
-                    break;
-                }
-            }
-            self.done(a);
-        }
         let fields = self.components(class);
         let n = params.1 - params.0;
         let mut canonical = compact || n == fields.len();
@@ -1508,26 +1466,14 @@ impl<'p, 'a> Checker<'p, 'a> {
             }
             return;
         }
-        let rank = |f: u16| match f & (PUB | PROT | PRIV) {
-            PUB => 3,
-            PROT => 2,
-            PRIV => 0,
-            _ => 1,
-        };
-        if rank(flags) < rank(self.classes[class as usize].flags) {
-            self.error(E::InvalidCanonical, tok);
-            return;
-        }
-        if !vars.is_empty() {
+        if access_rank(flags) < access_rank(self.classes[class as usize].flags) || !vars {
             self.error(E::InvalidCanonical, tok);
             return;
         }
         if compact {
-            if !throws.is_empty() {
-                let at = self.child_of(node, Throws).map_or(tok, |t| self.tok(t));
+            if !throws || call.is_some() {
+                let at = if !throws { self.child_of(node, Throws).map_or(tok, |t| self.tok(t)) } else { tok };
                 self.error(E::InvalidCanonical, at);
-            } else if call.is_some() {
-                self.error(E::InvalidCanonical, tok);
             }
             return;
         }
@@ -1535,30 +1481,27 @@ impl<'p, 'a> Checker<'p, 'a> {
             self.error(E::InvalidCanonical, tok);
             return;
         }
-        let mut ps = Vec::new();
+        let mut names = true;
         if let Some(p) = self.child_of(node, Params) {
-            self.p.tree.children(p, &mut ps);
-        }
-        for i in 0..n.min(ps.len()) {
-            if self.params[params.0 + i] != self.fields[fields[i] as usize].ty {
-                self.error(E::InvalidCanonical, self.tok(ps[i]));
+            let (a, b) = self.open(p);
+            let pc = b - a;
+            names = n == pc;
+            for i in 0..n.min(pc) {
+                let pn = self.kids[a + i];
+                let f = fields[i] as usize;
+                if self.params[params.0 + i] != self.fields[f].ty {
+                    self.error(E::InvalidCanonical, self.tok(pn));
+                }
+                if self.word(self.tok(pn)) != self.fields[f].name {
+                    names = false;
+                }
             }
-        }
-        if (flags & VARIABLE != 0) != self.record_varargs(class) {
-            if let Some(p) = ps.last() {
-                self.error(E::InvalidCanonical, self.tok(*p));
+            if (flags & VARIABLE != 0) != (self.classes[class as usize].flags & VARIABLE != 0) {
+                self.error(E::InvalidCanonical, self.tok(self.kids[b - 1]));
             }
+            self.done(a);
         }
-        let mut names = n == ps.len();
-        for i in 0..n.min(ps.len()) {
-            if self.word(self.tok(ps[i])) != self.fields[fields[i] as usize].name {
-                names = false;
-            }
-        }
-        if !names {
-            self.error(E::InvalidCanonical, tok);
-        }
-        if !throws.is_empty() {
+        if !names || !throws {
             self.error(E::InvalidCanonical, tok);
         }
     }
@@ -1574,6 +1517,9 @@ impl<'p, 'a> Checker<'p, 'a> {
             }
         }
         self.methods[m as usize].call = self.env.call;
+        if self.is_record(self.methods[m as usize].class) {
+            self.record_ctor(m);
+        }
         if self.env.call.is_none() && !self.code_in(body).into_iter().any(|n| self.is_constructor_call(n)) {
             self.first_constructor(m, self.tok(body));
         }
@@ -1639,16 +1585,14 @@ impl<'p, 'a> Checker<'p, 'a> {
                 self.twice(tok)
             }
         } else if let Some(&v) = self.binds[1].iter().rev().find(|v| self.locals[**v as usize].name == self.locals[id as usize].name) {
-            let prev = self.pat_owners.iter().rev().find(|x| x.0 == v).map_or(NONE, |x| x.1);
-            let inside = owner == prev
-                || owner != NONE && prev != NONE && (prev as usize) >= (owner as usize) + 1 - self.p.tree.size(owner as usize) && (prev as usize) <= owner as usize;
+            let pn = self.locals[v as usize].node;
+            let inside = owner != NONE && pn >= (owner as usize) + 1 - self.p.tree.size(owner as usize) && pn <= owner as usize;
             if inside {
                 self.error(E::BindingExists, tok);
             } else {
                 self.error(E::AlreadyDefined, tok);
             }
         }
-        self.pat_owners.push((id, owner));
         self.binds[1].push(id);
         self.patterns = true
     }
