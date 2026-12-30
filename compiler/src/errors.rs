@@ -194,6 +194,7 @@ errors! {
     EnumCantBeGeneric "enum.cant.be.generic";
     EnumConstantExpected "enum.constant.expected";
     EnumNoFinalize "enum.no.finalize";
+    IllegalEnumStaticRef "illegal.enum.static.ref";
     AbstractCall "abstract.cant.be.accessed.directly";
     StaticInterfaceCall "illegal.static.intf.meth.call";
     CallInConstructor "call.must.only.appear.in.ctor";

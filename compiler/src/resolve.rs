@@ -332,6 +332,24 @@ impl Checker<'_, '_> {
         };
         (n + 1 - self.p.tree.size(n)..=n).rev().all(|x| part(self.kind(x)))
     }
+    /// Reports a static field of the enum that a constructor or instance initializer of the enum reads.
+    fn enum_static(&mut self, f: u32, tok: usize) {
+        let v = &self.fields[f as usize];
+        if v.flags & STAT == 0 || v.cst != 0 || !(self.env.ctor || self.env.init && !self.env.stat) {
+            return;
+        }
+        let here = self.env.class;
+        let class = if self.is_enum(here) {
+            here
+        } else if self.classes[here as usize].name == self.words.empty && self.is_enum(self.classes[here as usize].sup) {
+            self.classes[here as usize].sup
+        } else {
+            return;
+        };
+        if v.class == class {
+            self.error(E::IllegalEnumStaticRef, tok);
+        }
+    }
     /// The type of a field. A constant must know its value before it is used.
     fn use_field(&mut self, f: u32) -> Ty {
         let v = &self.fields[f as usize];
@@ -353,8 +371,10 @@ impl Checker<'_, '_> {
         self.sym[n] = s;
         let t = if s & FIELD != 0 {
             let site = core::mem::replace(&mut self.ty[n], ERR);
-            let t = self.use_field(s & !FIELD);
-            self.seen(t, self.fields[(s & !FIELD) as usize].class, site)
+            let f = s & !FIELD;
+            let t = self.use_field(f);
+            self.enum_static(f, self.tok(n));
+            self.seen(t, self.fields[f as usize].class, site)
         } else {
             let l = &self.locals[s as usize];
             if l.flags & PENDING != 0 {
@@ -624,6 +644,7 @@ impl Checker<'_, '_> {
                 }
                 self.sym[n] = f | FIELD;
                 let t = self.use_field(f);
+                self.enum_static(f, tok);
                 let on = self.site_type(before);
                 let t = self.seen(t, self.fields[f as usize].class, on);
                 // Only a name, not the field of a value, is a constant.
