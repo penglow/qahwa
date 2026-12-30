@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Compile and run single programs with the JDK and with Qahwa, and show where they differ.
+
+    tools/compare/program PATH...
+
+A path is a .java file, whose name is that of its main class, or a folder of them. For a wrong program all errors are
+compared (line, column, key), else what it prints, its error output and its exit status. A few lines of input are given.
+A line of the program that Qahwa does not support yet is reported and left out for both.
+"""
+import pathlib, re, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+QAHWAC = str(ROOT / "tools/qahwac")
+INPUT = b"one two\n3x 4\n"
+SHOWN = 12
+
+
+def run(*command):
+    try:
+        return subprocess.run(command, input=INPUT, capture_output=True, timeout=30)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(command, -1, b"", b"more than 30 seconds")
+
+
+def lines(done):
+    return done.stdout.decode(errors="replace").split("\n") + done.stderr.decode(errors="replace").split("\n") + [f"exit status {done.returncode}"]
+
+
+def compare(path, java):
+    report = []
+    with tempfile.TemporaryDirectory() as d:
+        source, copy = path.read_text().split("\n"), pathlib.Path(d, path.name)
+        while True:
+            copy.write_text("\n".join(source))
+            ours = run(QAHWAC, "compile", copy, f"{d}/out.wasm")
+            later = {int(n) for n in re.findall(rb"^(\d+):\d+: not supported yet", ours.stderr, re.M)}
+            if not later or all(not source[n - 1] for n in later):
+                break
+            for n in sorted(later):
+                report.append(f"not supported yet, line {n}: {source[n - 1].strip()[:100]}")
+                source[n - 1] = ""
+        theirs = run(f"{java}/bin/javac", "-g", "-XDrawDiagnostics", "-Xlint:none", "-d", d, copy)
+        if report and theirs.returncode:
+            return report  # what is left out was needed
+        if theirs.returncode or ours.returncode:
+            a = [f"{at}: {key}" for at, key in re.findall(r"^\S+?\.java:(\d+:\d+): compiler\.err\.([\w.-]+)", (theirs.stdout + theirs.stderr).decode(errors="replace"), re.M)]
+            b = ours.stderr.decode(errors="replace").replace("compiler.err.", "").strip().split("\n") if ours.returncode else []
+            b = [re.sub(r"^\S+\.java:", "", line) for line in b]
+            if a != b:
+                report.append(f"javac: {', '.join(a) or 'ok'}")
+                report.append(f"ours:  {', '.join(b) or 'ok'}")
+            return report
+        a = lines(run(f"{java}/bin/java", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8", "-cp", d, path.stem))
+        b = lines(run(QAHWAC, "run", f"{d}/out.wasm"))
+        differ = [(i, x, y) for i, (x, y) in enumerate(zip(a, b)) if x != y]
+        for i, x, y in differ[:SHOWN]:
+            report += [f"line {i + 1} java: {x[:250]}", f"line {i + 1} ours: {y[:250]}"]
+        if differ or len(a) != len(b):
+            report.append(f"{len(a)} lines from java, {len(b)} from ours, {len(differ)} differ")
+    return report
+
+
+def main():
+    paths = [f for p in map(pathlib.Path, sys.argv[1:]) for f in (sorted(p.glob("*.java")) if p.is_dir() else [p])]
+    java = subprocess.run(["mise", "where", "java@temurin-25"], capture_output=True, text=True, check=True).stdout.strip()
+    bad = 0
+    with ThreadPoolExecutor(4) as pool:
+        for path, report in zip(paths, pool.map(lambda path: compare(path, java), paths)):
+            bad += bool(report)
+            if report:
+                print(f"{path.name}\n    " + "\n    ".join(report))
+    print(f"{len(paths)} programs, {bad} differ")
+    return bad > 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

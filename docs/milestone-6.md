@@ -24,7 +24,7 @@ Each step ends with a command that proves it. Everything from the earlier milest
 
 | # | Step | Done when |
 |---|---|---|
-| 1 | Research and tests first. Answer the questions below in one note (F14). Then write `tests/enums`, `tests/records`, `tests/sealed` and `tests/switches`, and about 1,500 small programs, at least half of them wrong. Put the two scripts that compare a single program with the JDK (`one.py`, `errs.sh`, see "Tools") into `tools/compare` | recorded from the JDK; `RULES.md` in each folder has a test or a named gap for every rule of JLS 8.1.1.2, 8.1.6, 8.9, 8.10, 9.1.1.4, 9.6, 14.10, 14.11, 14.19, 14.30, 15.8.2, 15.20.2 and 15.28 |
+| 1 | Research and tests first. Answer the questions below in one note (F14). Then write `tests/enums`, `tests/records`, `tests/sealed` and `tests/switches`, and about 1,500 small programs, at least half of them wrong. Put a script that compares a single program with the JDK into `tools/compare` | recorded from the JDK; `RULES.md` in each folder has a test or a named gap for every rule of JLS 8.1.1.2, 8.1.6, 8.9, 8.10, 9.1.1.4, 9.6, 14.10, 14.11, 14.19, 14.30, 15.8.2, 15.20.2 and 15.28 |
 | 2 | Small parts: `X.class`, `assert`, `synchronized`, `native`, receiver parameters, annotation types and the checks of their use, `clone()` | their tests and snippets agree; no "not supported yet" is left for them |
 | 3 | Enums, without `switch` | `tests/enums` passes except the programs with `switch`; the messages of `valueOf` and failures inside initializers are the JDK's |
 | 4 | `switch` on enums, both forms, exhaustive without `default` | `tests/enums` passes; `EnumDays` and `EnumStateMachine` pass |
@@ -110,5 +110,5 @@ All of these are guesses. **At the end of this milestone the limit is 630 KB (64
 
 ## Tools
 
-- A quick look at one program: `one.py FILE.java` compiles and runs it with both and shows the lines that differ; `errs.sh` compares all errors of the small programs in a folder. Until step 1 moves them they are in the scratch folder named in the first message of the thread.
+- A quick look at programs: `tools/compare/program FILE.java...` (or a folder) compiles and runs each with both. It shows the lines that differ, or all errors if one of them refuses the program.
 - `tools/tests record|check`, `tools/snippets record|check`, `tools/compare/*`, `tools/fuzz/*` and `tools/check`, as in the earlier milestones.
