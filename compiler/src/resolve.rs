@@ -406,7 +406,7 @@ impl Checker<'_, '_> {
     }
     /// The error for a name that `class` does not have: the message has no place for a class without a name.
     pub fn unknown(&self, class: u32) -> E {
-        if (class as usize) < self.classes.len() && self.classes[class as usize].name == self.words.empty {
+        if class == NONE || (class as usize) < self.classes.len() && self.classes[class as usize].name == self.words.empty {
             E::ResolveType
         } else {
             E::CannotResolve

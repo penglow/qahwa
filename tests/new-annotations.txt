@@ -374,3 +374,11 @@ import java.lang.annotation.*; @Retention(RetentionPolicy.RUNTIME) @Target({Elem
 !@interface Ann { int value(); int x() default 0; } @Ann(1, x = 2) class T {}  =>  1:57: annotation.value.must.be.name.value
 !@interface Ann { int a(); int b(); } @Ann(1, b = 2) class T {}  =>  1:43: annotation.value.must.be.name.value
 !@interface Ann { int a(); int b(); } @Ann(a = 1, 2) class T {}  =>  1:50: annotation.value.must.be.name.value
+!@interface Ann { int value(); } @Ann(X) class T { static int X = 1; }  =>  1:38: cant.resolve
+!@interface Ann { int value(); } @Ann(X) class T { static final int X = 1; }  =>  1:38: cant.resolve
+!@interface Ann { int value(); } @Ann(X) class T { static final Integer X = 1; }  =>  1:38: cant.resolve
+!@interface Ann { Class<?> value(); } @Ann(C) class T { static final Class<?> C = String.class; }  =>  1:43: cant.resolve
+!@interface Ann { String value(); } @Ann(K) class T { static final String K = "hi"; }  =>  1:41: cant.resolve
+!@interface Ann { int value(); } @Ann(Nope) class T {}  =>  1:38: cant.resolve
+!@interface Ann { int value(); } @Ann(T.X) class T { static final int X = 1; }  =>  ok
+!@interface Ann { int value(); } class T { @Ann(X) int f; static final int X = 1; }  =>  ok
