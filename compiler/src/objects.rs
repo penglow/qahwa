@@ -1832,11 +1832,19 @@ impl Emitter<'_, '_, '_> {
     }
     /// Makes a Java array of type `t` around what `raw` puts on the stack.
     pub fn around(&mut self, t: Ty, raw: impl FnOnce(&mut Self, u32)) {
+        let (s, r) = self.start_array(t);
+        raw(self, r);
+        self.end_array(s)
+    }
+    #[inline(never)]
+    fn start_array(&mut self, t: Ty) -> (Store, u32) {
         let s = storage(self.c.element(t));
         self.int(self.l.number[t as usize] as i32);
         self.int(0);
-        let r = self.s.types.raw(s);
-        raw(self, r);
+        (s, self.s.types.raw(s))
+    }
+    #[inline(never)]
+    fn end_array(&mut self, s: Store) {
         let a = self.s.types.array(self.c, s);
         self.gc(STRUCT_NEW, &[a]);
     }
