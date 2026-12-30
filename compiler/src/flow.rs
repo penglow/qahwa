@@ -54,29 +54,27 @@ pub fn class(c: &mut Checker, class: u32) {
 }
 /// Can the code after this block run? The block may be one that is not checked yet.
 pub fn completes(c: &mut Checker, block: usize) -> bool {
+    probe(c, None, core::slice::from_ref(&block)).0 != Life::No
+}
+/// Does a `break` in `body` leave the statement `n`?
+pub fn leaves(c: &mut Checker, n: usize, body: usize) -> bool {
+    probe(c, Some(n), core::slice::from_ref(&body)).1
+}
+#[inline(never)]
+fn probe(c: &mut Checker, target: Option<usize>, body: &[usize]) -> (Life, bool) {
     let errors = c.p.errors.len();
     let mut a = Alive {
         c,
         alive: Life::Yes,
         targets: Vec::new(),
     };
-    a.stat(block);
-    let alive = a.alive;
+    if let Some(n) = target {
+        a.targets.push((n, false, false));
+    }
+    a.stats(body);
+    let out = (a.alive, a.targets.first().is_some_and(|x| x.1));
     c.p.errors.truncate(errors);
-    alive != Life::No
-}
-/// Does a `break` in `body` leave the statement `n`?
-pub fn leaves(c: &mut Checker, n: usize, body: usize) -> bool {
-    let errors = c.p.errors.len();
-    let mut a = Alive {
-        c,
-        alive: Life::Yes,
-        targets: alloc::vec![(n, false, false)],
-    };
-    a.stat(body);
-    let left = a.targets[0].1;
-    c.p.errors.truncate(errors);
-    left
+    out
 }
 fn members(c: &Checker, class: u32) -> Vec<Member> {
     let (from, to) = c.classes[class as usize].members;
@@ -225,16 +223,7 @@ pub fn falls(c: &mut Checker, n: usize) {
 }
 /// Can the code after these statements of the `switch` `n` run?
 fn runs_on(c: &mut Checker, n: usize, body: &[usize]) -> bool {
-    let errors = c.p.errors.len();
-    let mut a = Alive {
-        c,
-        alive: Life::Yes,
-        targets: alloc::vec![(n, false, false)],
-    };
-    a.stats(&body[1..]);
-    let alive = a.alive;
-    c.p.errors.truncate(errors);
-    alive != Life::No
+    probe(c, Some(n), &body[1..]).0 != Life::No
 }
 fn is_static(c: &Checker, f: u32) -> bool {
     c.fields[f as usize].flags & STAT != 0
