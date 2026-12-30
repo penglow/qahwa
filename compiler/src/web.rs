@@ -155,9 +155,9 @@ extern "C" fn compile_files(input: *const u8, len: usize) -> *const u8 {
         }
     };
     let mut result = Vec::with_capacity(8 + out.len());
-    result.extend(status.to_le_bytes());
-    result.extend((out.len() as u32).to_le_bytes());
-    result.extend(out);
+    result.extend_from_slice(&status.to_le_bytes());
+    result.extend_from_slice(&(out.len() as u32).to_le_bytes());
+    result.extend_from_slice(&out);
     result.leak().as_ptr()
 }
 
