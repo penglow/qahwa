@@ -1012,7 +1012,9 @@ impl Checker<'_, '_> {
         let ok = act(self);
         let new = core::mem::replace(&mut self.p.errors, before);
         if ok {
-            self.p.errors.extend(new)
+            for i in 0..new.len() {
+                self.p.errors.push(new[i])
+            }
         }
         ok
     }
@@ -1037,9 +1039,9 @@ impl Checker<'_, '_> {
             // After an error.
             return true;
         }
-        let few = |c: &mut Self| {
-            c.function(to, None)
-                .filter(|f| c.lambda_params(n).len() < f.params.1 - f.params.0 && c.vars_in(f.m, f.on).is_empty())
+        let few = |c: &mut Self| match c.function(to, None) {
+            Some(f) if c.lambda_params(n).len() < f.params.1 - f.params.0 && c.vars_in(f.m, f.on).is_empty() => Some(f),
+            _ => None,
         };
         let Some(f) = self.function_for(id, to).or_else(|| if quiet { None } else { few(self) }) else {
             if quiet {

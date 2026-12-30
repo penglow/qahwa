@@ -85,9 +85,9 @@ fn members(c: &Checker, class: u32) -> Vec<Member> {
 /// Classes inside come first here, and last in `assigned`.
 fn alive(c: &mut Checker, class: u32) {
     let members = members(c, class);
-    for m in &members {
-        if let Member::Class(inner) = m {
-            alive(c, *inner)
+    for i in 0..members.len() {
+        if let Member::Class(inner) = members[i] {
+            alive(c, inner)
         }
     }
     let mut a = Alive {
@@ -97,12 +97,12 @@ fn alive(c: &mut Checker, class: u32) {
     };
     // Static initializers, then the others, then methods.
     for stat in [true, false] {
-        for m in &members {
-            a.initializer(*m, stat)
+        for i in 0..members.len() {
+            a.initializer(members[i], stat)
         }
     }
-    for m in &members {
-        a.method(*m)
+    for i in 0..members.len() {
+        a.method(members[i])
     }
 }
 /// Returns where a class gives a variable of the method around it a value.
@@ -547,7 +547,8 @@ impl Alive<'_, '_, '_> {
         let kids = children(self.c, n);
         let before = self.targets.clone();
         let mut end = Life::No;
-        for &k in &kids {
+        for i in 0..kids.len() {
+            let k = kids[i];
             match self.c.kind(k) {
                 Resource => self.expr(k),
                 Finally => {}
@@ -1060,8 +1061,8 @@ impl Assigned<'_, '_, '_> {
         let after = self.state.clone();
         if let Some(v) = value {
             if known(self.c, cond) == Some(true) {
-                for w in &mut self.state {
-                    w[0] = !0
+                for i in 0..self.state.len() {
+                    self.state[i][0] = !0
                 }
             }
             self.expr(v)
@@ -1082,17 +1083,19 @@ impl Assigned<'_, '_, '_> {
         let mut jumps = Vec::new();
         let exits = self.exits.len();
         if last {
-            for t in &mut self.targets {
-                let when = t
-                    .when
-                    .as_mut()
-                    .map(|(a, b)| (core::mem::replace(a, full.clone()), core::mem::replace(b, full.clone())));
+            for i in 0..self.targets.len() {
+                let t = &mut self.targets[i];
+                let when = match t.when.as_mut() {
+                    Some((a, b)) => Some((core::mem::replace(a, full.clone()), core::mem::replace(b, full.clone()))),
+                    None => None,
+                };
                 jumps.push((core::mem::replace(&mut t.end, full.clone()), core::mem::replace(&mut t.again, full.clone()), when))
             }
         }
         let mut end = full.clone();
         let mut caught = None;
-        for &k in &kids {
+        for i in 0..kids.len() {
+            let k = kids[i];
             match self.c.kind(k) {
                 Resource if self.c.kind(k - 1) == LocalVar => self.stat(k - 1),
                 Resource => self.expr(k - 1),

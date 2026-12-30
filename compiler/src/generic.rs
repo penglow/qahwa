@@ -408,7 +408,8 @@ impl Checker<'_, '_> {
         }
     }
     fn each(&mut self, mut all: Vec<Ty>, from: &[u32], to: &[Ty]) -> Vec<Ty> {
-        for t in &mut all {
+        for i in 0..all.len() {
+            let t = &mut all[i];
             *t = self.subst(*t, from, to)
         }
         all
@@ -1485,7 +1486,8 @@ impl Checker<'_, '_> {
     fn without_variables(&mut self, t: Ty) -> Ty {
         let Kind::Of(c, _) = self.types[t as usize] else { return t };
         let mut args = self.args(t).to_vec();
-        for a in &mut args {
+        for i in 0..args.len() {
+            let a = &mut args[i];
             *a = self.loose_argument(*a)
         }
         self.generic(c, &args)

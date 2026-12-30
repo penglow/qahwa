@@ -1102,8 +1102,12 @@ impl Checker<'_, '_> {
                             Some(more) => {
                                 let rest = parts.split_off(k + 1);
                                 parts.pop();
-                                parts.extend(more);
-                                parts.extend(rest);
+                                for i in 0..more.len() {
+                                    parts.push(more[i])
+                                }
+                                for i in 0..rest.len() {
+                                    parts.push(rest[i])
+                                }
                             }
                             None => k += 1,
                         }
@@ -2153,8 +2157,8 @@ impl Checker<'_, '_> {
             return T_VOID;
         }
         let settled = self.settle(picked, args, at, n, &given);
-        for &tok in &given.basic {
-            self.error(E::TypeNeeded, tok);
+        for i in 0..given.basic.len() {
+            self.error(E::TypeNeeded, given.basic[i]);
         }
         let Some(Seen { mut m, gives: mut ret, .. }) = settled else {
             return ERR;

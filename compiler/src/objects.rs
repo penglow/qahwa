@@ -293,7 +293,7 @@ impl Checker<'_, '_> {
             levels += 1;
             next = self.classes[next as usize].outer
         }
-        text.extend(crate::num::integer(levels));
+        text.extend_from_slice(&crate::num::integer(levels));
         Some(text)
     }
     /// The code that makes `n`, as the JVM describes it in the message about a null, with at most `deep`
@@ -302,8 +302,8 @@ impl Checker<'_, '_> {
         if deep == 0 {
             return None;
         }
-        if let Some((_, place)) = hidden.iter().find(|h| h.0 == n) {
-            return Some(unnamed(*place));
+        if let Some(place) = hidden_place(hidden, n) {
+            return Some(unnamed(place));
         }
         let n = self.source_of(n);
         if let Some(Value::Int(v)) = self.value(n) {
@@ -412,11 +412,19 @@ impl Checker<'_, '_> {
     }
     /// The same for a value that is used as a number.
     fn describe_number(&self, n: usize, class: u32, deep: u32, hidden: &[(usize, u32)]) -> Option<Vec<u8>> {
-        if is_box(self.ty[n]) && !hidden.iter().any(|h| h.0 == n) {
+        if is_box(self.ty[n]) && hidden_place(hidden, n).is_none() {
             return Some(self.shown_unboxing(self.ty[n]));
         }
         self.describe(n, class, deep, hidden)
     }
+}
+fn hidden_place(hidden: &[(usize, u32)], n: usize) -> Option<u32> {
+    for i in 0..hidden.len() {
+        if hidden[i].0 == n {
+            return Some(hidden[i].1);
+        }
+    }
+    None
 }
 /// A variable that `javac` adds.
 enum Hidden {
@@ -429,7 +437,7 @@ enum Hidden {
 /// How the JVM names a variable that has no name in the source.
 fn unnamed(place: u32) -> Vec<u8> {
     let mut name = b"<local".to_vec();
-    name.extend(crate::num::integer(place as i64));
+    name.extend_from_slice(&crate::num::integer(place as i64));
     name.push(b'>');
     name
 }
@@ -483,8 +491,8 @@ impl Emitter<'_, '_, '_> {
     /// The parameters of a method, then its object, and its result.
     pub fn signature(&mut self, m: u32) -> (Vec<W>, Vec<W>) {
         let mut params: Vec<W> = self.c.types_of(m).to_vec();
-        for p in &mut params {
-            *p = self.wasm(*p)
+        for i in 0..params.len() {
+            params[i] = self.wasm(params[i])
         }
         let x = &self.c.methods[m as usize];
         let (stat, ret) = (x.flags & STAT != 0, x.ret);
@@ -799,7 +807,14 @@ impl Emitter<'_, '_, '_> {
         }
         let s = self.c.sym[n] as usize;
         if self.c.kind(n) == Name && self.fixed.get(s) == Some(&true) && !self.is_captured(s as u32) {
-            if self.solid.iter().any(|v| v.0 == s) {
+            let mut solid = false;
+            for i in 0..self.solid.len() {
+                if self.solid[i].0 == s {
+                    solid = true;
+                    break;
+                }
+            }
+            if solid {
                 if matches!(act, Act::Call(..)) {
                     self.op(REF_AS_NON_NULL)
                 }
@@ -839,7 +854,7 @@ impl Emitter<'_, '_, '_> {
         if let Some(d) = self.c.describe(n, self.class, 5, &self.hidden) {
             let src = self.c.source_of(n);
             let call = self.c.kind(src) == Call || self.c.kind(src) == FieldGet && self.c.kind(src - 1) == Super && self.c.p.tree.size(src - 1) > 1;
-            reason.extend_from_slice(if !self.hidden.iter().any(|h| h.0 == n) && call {
+            reason.extend_from_slice(if hidden_place(&self.hidden, n).is_none() && call {
                 b" because the return value of \""
             } else {
                 b" because \""
@@ -1503,9 +1518,12 @@ impl Emitter<'_, '_, '_> {
     }
     /// Calls the method that `m` means for the object on the stack.
     pub fn dispatch(&mut self, m: u32, class: u32) {
-        let Some((groups, offset)) = self.l.reached(m, class).map(|r| (r.groups.clone(), r.offset)) else {
-            self.c.todo("this combination", self.mark.min(self.c.p.tree.len() - 1));
-            return;
+        let (groups, offset) = match self.l.reached(m, class) {
+            Some(r) => (r.groups.clone(), r.offset),
+            None => {
+                self.c.todo("this combination", self.mark.min(self.c.p.tree.len() - 1));
+                return;
+            }
         };
         if groups.is_empty() {
             // There is no object that this could be called on.
@@ -2344,7 +2362,14 @@ impl Emitter<'_, '_, '_> {
             }
         } else {
             // Unlike `=`, this reads first.
-            let hidden = owner.filter(|_| is_box(ty)).and_then(|q| self.hide(q).map(|p| (q, p)));
+            let hidden = if is_box(ty) {
+                match owner {
+                    Some(q) => self.hide(q).map(|p| (q, p)),
+                    None => None,
+                }
+            } else {
+                None
+            };
             let object = match owner {
                 None if self.c.level(self.this_of(l)).is_none() => Held::Local(self.this),
                 None => {
@@ -2356,7 +2381,9 @@ impl Emitter<'_, '_, '_> {
                 }
                 Some(q) => self.hold(q, right),
             };
-            self.hidden.extend(hidden);
+            if let Some(h) = hidden {
+                self.hidden.push(h)
+            }
             self.changes_box(l);
             self.held(object);
             if let Some(q) = owner {
@@ -2418,7 +2445,9 @@ impl Emitter<'_, '_, '_> {
                 None if raw.is_none() => self.value(a),
                 None => {}
             }
-            self.hidden.extend(hidden.map(|p| (a, p)));
+            if let Some(p) = hidden {
+                self.hidden.push((a, p))
+            }
             if hides {
                 self.mark = self.box_mark(a)
             }
@@ -2432,7 +2461,9 @@ impl Emitter<'_, '_, '_> {
             }
             let index_mark = self.mark;
             index = self.hold_index(i, right);
-            self.hidden.extend(hidden.map(|p| (i, p)));
+            if let Some(p) = hidden {
+                self.hidden.push((i, p))
+            }
             if !is_box(self.c.ty[i]) {
                 self.changes_box(l);
             } else if hides {
@@ -2657,8 +2688,9 @@ impl Emitter<'_, '_, '_> {
         let mut table = Vec::new();
         for k in 0..self.l.order.len() + self.l.literals.len() {
             let t = self.l.ty_at(k);
-            for o in &self.l.order {
-                table.push(self.c.is_a(*o, t) as u8)
+            for i in 0..self.l.order.len() {
+                let o = self.l.order[i];
+                table.push(self.c.is_a(o, t) as u8)
             }
         }
         let at = CONSTANTS + self.s.data.len() as u32;
