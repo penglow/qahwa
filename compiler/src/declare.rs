@@ -1511,6 +1511,8 @@ impl Checker<'_, '_> {
                         } else if k == Implements || interface {
                             if f & FACE == 0 {
                                 self.kind_above(s, true, n)
+                            } else if annot && k == Extends {
+                                self.error(E::AnnotationExtends, self.type_place(n));
                             } else if interfaces.contains(&s) {
                                 self.error(E::RepeatedInterface, place);
                             } else {

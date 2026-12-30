@@ -12,7 +12,7 @@ Measured on 2026-12-30 with Temurin 25.0.5.1+2.0.LTS (`javac -XDrawDiagnostics`,
 
 ## Size and skipped checks
 
-The compiler wasm is **647,633 bytes** (base 641,714; **+5,919**, limit +6,000). An earlier full implementation was 653,776 bytes (+12,062). To meet the limit, checks whose key cost more than about 150 bytes were left out; the lines remain in `tests/new-annotations.txt`. They are:
+The compiler wasm is **647,698 bytes** (base 641,714; **+5,984**, limit +6,000). An earlier full implementation was 653,776 bytes (+12,062). To meet the limit, checks whose key cost more than about 150 bytes were left out; the lines remain in `tests/new-annotations.txt`. They are:
 
 | Rule | Snippet lines | Key |
 |---|---|---|
@@ -22,7 +22,7 @@ The compiler wasm is **647,633 bytes** (base 641,714; **+5,919**, limit +6,000).
 | repeated `@Target` constant | 155-160 | `repeated.annotation.target` |
 | annotation expression not allowable as a value | 110-114, 146 | `expression.not.allowable.as.annotation.value` |
 | annotation element clashes with `Object`/`Annotation` methods | 42-46 | `intf.annotation.member.clash` |
-| annotation element `throws` / annotation interface `extends` | 17-21, 32, 34, 35 | `throws.not.allowed.in.intf.annotation`, `cant.extend.intf.annotation` |
+| annotation element `throws` | 17-21 | `throws.not.allowed.in.intf.annotation` |
 | annotation type uses in nested type positions, receiver target and type inadmissibility | 73-76, 78-82 | `annotation.type.not.applicable.to.type`, `type.annotation.inadmissible` |
 | non-constant enum value | 145, 147-149 | `enum.annotation.must.be.enum.constant` |
 | constructor receiver type/name and top-level constructor receiver | 216, 218-224 | `incorrect.constructor.receiver.name`, `receiver.parameter.not.applicable.constructor.toplevel.class`, `not.encl.class` |

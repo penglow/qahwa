@@ -220,6 +220,7 @@ errors! {
     AnnotationNotValidForType "annotation.not.valid.for.type";
     AnnotationMustBeNameValue "annotation.value.must.be.name.value";
     AnnotationDeclHere "annotation.decl.not.allowed.here";
+    AnnotationExtends "cant.extend.intf.annotation";
     AnnotationTypeParams "intf.annotation.cant.have.type.params";
     AnnotationMembersParams "intf.annotation.members.cant.have.params";
     AnnotationMembersTypeParams "intf.annotation.members.cant.have.type.params";
