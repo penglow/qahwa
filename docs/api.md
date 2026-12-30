@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 220 classes, 2443 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 220 classes, 2444 members.
 
 ## java.io
 
