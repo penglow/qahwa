@@ -1,0 +1,503 @@
+Object o = ""; int r = switch (o) { case String s -> 1; };  =>  2:24: not.exhaustive
+String s = ""; int r = switch (s) { case "a" -> 1; };  =>  2:24: not.exhaustive
+int x = 0; int r = switch (x) { case 1 -> 1; };  =>  2:20: not.exhaustive
+Integer x = 0; int r = switch (x) { case 1 -> 1; case 2 -> 2; };  =>  2:24: not.exhaustive
+Object o = null; int r = switch (o) { case null -> 1; };  =>  2:26: not.exhaustive
+int r = switch (null) { case null -> 1; };  =>  2:9: not.exhaustive
+Object o = ""; int r = switch (o) { case Integer i -> 1; };  =>  2:24: not.exhaustive
+String s = ""; int r = switch (s) { case String x when x.isEmpty() -> 1; };  =>  2:24: not.exhaustive
+Object o = ""; int r = switch (o) { case String s when s.isEmpty() -> 1; };  =>  2:24: not.exhaustive
+Boolean b = true; int r = switch (b) { case Boolean x when x -> 1; };  =>  2:27: not.exhaustive
+Long l = 1L; int r = switch (l) { case Long x when x > 0 -> 1; };  =>  2:22: not.exhaustive
+!enum E { A, B } class A { int f(E e) { return switch (e) { case A -> 1; }; } }  =>  1:53: not.exhaustive
+!sealed interface S permits B, C {} final class B implements S {} final class C implements S {} class A { int f(S s) { return switch (s) { case B b -> 1; }; } }  =>  1:129: not.exhaustive
+!record R(int x) {} class A { int f(Object o) { return switch (o) { case R(int x) -> x; }; } }  =>  1:58: not.exhaustive
+!sealed class S permits B, C {} final class B extends S {} final class C extends S {} class A { int f(S s) { return switch (s) { case B b -> 1; case C c -> 2; }; } }  =>  1:119: not.exhaustive
+!sealed interface G<T> permits GA, GC {} final class GA implements G<String> {} record GC<X>(X x) implements G<X> {} class A { int f(G<String> g) { return switch (g) { case GC(var x) -> 1; }; } }  =>  1:158: not.exhaustive
+!sealed interface G<T> permits GA, GB {} final class GA implements G<String> {} final class GB implements G<Integer> {} class A { int f(G<Integer> g) { return switch (g) { case GB b -> 1; }; } }  =>  ok
+!sealed interface G<T> permits GA, GB, GC {} final class GA implements G<String> {} final class GB implements G<Integer> {} record GC<X>(X x) implements G<X> {} class A { int f(G<?> g) { return switch (g) { case GA a -> 1; case GC(var x) -> 2; }; } }  =>  1:197: not.exhaustive
+!sealed interface G<T> permits GA, GB, GC {} final class GA implements G<String> {} final class GB implements G<Integer> {} record GC<X>(X x) implements G<X> {} class A { int f(G<? extends Number> g) { return switch (g) { case GB b -> 1; }; } }  =>  1:212: not.exhaustive
+!sealed interface G<T> permits GA, GB, GC {} final class GA implements G<String> {} final class GB implements G<Integer> {} record GC<X>(X x) implements G<X> {} class A { int f(G<? super String> g) { return switch (g) { case GC(var x) -> 2; }; } }  =>  1:210: not.exhaustive
+Object o = ""; switch (o) { case String s -> {} }  =>  2:16: not.exhaustive.statement
+Object o = null; switch (o) { case null -> {} }  =>  2:18: not.exhaustive.statement
+String s = ""; switch (s) { case null -> {} case "a" -> {} }  =>  2:16: not.exhaustive.statement
+Object o = ""; switch (o) { case String s: break; }  =>  2:16: not.exhaustive.statement
+Integer i = 0; switch (i) { case null -> {} case 1 -> {} }  =>  2:16: not.exhaustive.statement
+Object o = ""; switch (o) { case String s: System.out.println(s); }  =>  2:16: not.exhaustive.statement
+Object o = "x"; switch (o) { }  =>  2:17: not.exhaustive.statement
+!sealed interface S permits B, C {} final class B implements S {} final class C implements S {} class A { void f(S s) { switch (s) { case B b -> {} } } }  =>  1:123: not.exhaustive.statement
+!sealed interface S permits B, C {} final class B implements S {} final class C implements S {} class A { void f(S s) { switch (s) { case B b: break; } } }  =>  1:123: not.exhaustive.statement
+!sealed class S permits B, C {} final class B extends S {} final class C extends S {} class A { void f(S s) { switch (s) { case B b -> {} case C c -> {} } } }  =>  1:113: not.exhaustive.statement
+!sealed interface G<T> permits GA, GB, GC {} final class GA implements G<String> {} final class GB implements G<Integer> {} record GC<X>(X x) implements G<X> {} class A { void f(G<Integer> g) { switch (g) { case GB b -> {} } } }  =>  1:197: not.exhaustive.statement
+!record R(int x) {} class A { void f(Object o) { switch (o) { case R(int x) -> {} } } }  =>  1:52: not.exhaustive.statement
+!sealed interface S permits E, B {} enum E implements S { A, C } final class B implements S {} class A { void f(S s) { switch (s) { case E.A -> {} case B b -> {} } } }  =>  1:125: not.exhaustive.statement
+Object o = ""; switch (o) { case String s when s.isEmpty() -> {} }  =>  2:16: not.exhaustive.statement
+Object o = ""; int r = switch (o) { case Number n -> 1; case Integer i -> 2; default -> 0; };  =>  2:62: pattern.dominated
+Object o = ""; int r = switch (o) { case Object x -> 1; case String s -> 2; };  =>  2:62: pattern.dominated
+Object o = ""; int r = switch (o) { case String s -> 1; case String t -> 2; default -> 0; };  =>  2:62: pattern.dominated
+Object o = ""; int r = switch (o) { case String s -> 1; case String t when t.isEmpty() -> 2; default -> 0; };  =>  2:62: pattern.dominated
+Object o = ""; int r = switch (o) { case Number n when true -> 1; case Integer i -> 2; default -> 0; };  =>  2:72: pattern.dominated
+Integer x = 0; int r = switch (x) { case Integer i -> 1; case 42 -> 2; };  =>  2:63: pattern.dominated
+Integer x = 0; int r = switch (x) { case Number n -> 1; case 42 -> 2; };  =>  2:62: pattern.dominated
+Character c = 'a'; int r = switch (c) { case Character x -> 1; case 'a' -> 2; };  =>  2:69: pattern.dominated
+!enum E { A, B } class A { int f(E e) { return switch (e) { case E x -> 1; case A -> 2; }; } }  =>  1:86: pattern.dominated
+!sealed interface S permits B {} final class B implements S {} class A { int f(S s) { return switch (s) { case S x -> 1; case B b -> 2; }; } }  =>  1:129: pattern.dominated
+!sealed interface S permits B {} final class B implements S {} class A { int f(S s) { return switch (s) { case S x when true -> 1; case B b -> 2; }; } }  =>  1:139: pattern.dominated
+!record R(Object a) {} class A { int f(R r) { return switch (r) { case R(Object x) -> 1; case R(String s) -> 2; }; } }  =>  1:97: pattern.dominated
+!record R(Object a) {} class A { int f(Object o) { return switch (o) { case R r -> 1; case R(Object x) -> 2; default -> 0; }; } }  =>  1:94: pattern.dominated
+!record R(int x) {} class A { int f(Object o) { return switch (o) { case Object x -> 1; case R r -> 2; }; } }  =>  1:96: pattern.dominated
+Object o = ""; int r = switch (o) { case String s -> 1; case String s2 when s2.isEmpty() -> 2; default -> 0; };  =>  2:62: pattern.dominated
+Object o = ""; int r = switch (o) { default -> 0; case String s -> 1; };  =>  2:56: pattern.dominated
+Object o = null; int r = switch (o) { default -> 0; case null -> 1; };  =>  2:58: pattern.dominated
+Object o = ""; int r = switch (o) { case null, default -> 0; case String s -> 1; };  =>  2:67: pattern.dominated
+Object o = ""; int r = switch (o) { case Number n -> 1; case Integer _, String _ -> 2; default -> 0; };  =>  2:62: pattern.dominated
+Object o = ""; int r = switch (o) { case Number _, Integer _ -> 1; default -> 0; };  =>  2:52: pattern.dominated
+Object o = ""; int r = switch (o) { case CharSequence c -> 1; case String s -> 2; default -> 0; };  =>  2:68: pattern.dominated
+Object o = ""; int r = switch (o) { case java.util.Collection<?> c -> 1; case java.util.List<?> l -> 2; default -> 0; };  =>  2:79: pattern.dominated
+!sealed interface S permits E {} enum E implements S { A, B } class A { int f(S s) { return switch (s) { case E e -> 1; case E.A -> 2; }; } }  =>  1:131: pattern.dominated
+!sealed interface S permits A2, B2 {} final class A2 implements S {} final class B2 implements S {} class A { int f(S s) { return switch (s) { case S x -> 1; case A2 a when true -> 2; }; } }  =>  1:166: pattern.dominated
+Object o = ""; int r = switch (o) { case String s when s.isEmpty() -> 1; case String s when true -> 2; case String t -> 3; default -> 0; };  =>  2:109: pattern.dominated
+Integer i = 0; int r = switch (i) { case Integer a when a > 0 -> 1; case Integer a -> 2; case 1 -> 3; };  =>  2:95: pattern.dominated
+Object o = ""; int r = switch (o) { case Number n -> 1; case Integer i -> 2; case Double d -> 3; default -> 0; };  =>  2:62: pattern.dominated
+Object o = ""; int r = switch (o) { case Number n -> 1; default -> 0; case Integer i -> 2; };  =>  2:76: pattern.dominated
+Object o = ""; int r = switch (o) { case String s -> 1; case Integer i -> 2; case String t -> 3; default -> 0; };  =>  2:83: pattern.dominated
+String s = ""; int r = switch (s) { case String x -> 1; default -> 0; };  =>  2:57: unconditional.pattern.and.default
+Object o = ""; int r = switch (o) { case Object x -> 1; default -> 0; };  =>  2:57: unconditional.pattern.and.default
+Integer i = 1; int r = switch (i) { case Integer x -> 1; default -> 0; };  =>  2:58: unconditional.pattern.and.default
+Character c = 'a'; int r = switch (c) { case Character x -> 1; default -> 0; };  =>  2:64: unconditional.pattern.and.default
+Object o = ""; int r = switch (o) { case Object x when true -> 1; default -> 0; };  =>  2:67: unconditional.pattern.and.default
+String s = ""; int r = switch (s) { case String x when true -> 1; default -> 0; };  =>  2:67: unconditional.pattern.and.default
+Object o = ""; int r = switch (o) { case Object x -> 1; case null, default -> 0; };  =>  2:68: unconditional.pattern.and.default
+!sealed interface S permits B {} final class B implements S {} class A { int f(S s) { return switch (s) { case S x -> 1; default -> 0; }; } }  =>  1:124: unconditional.pattern.and.default
+Long l = 1L; int r = switch (l) { case Long x -> 1; default -> 0; };  =>  2:53: unconditional.pattern.and.default
+Boolean b = true; int r = switch (b) { case Boolean x -> 1; default -> 0; };  =>  2:61: unconditional.pattern.and.default
+int[] a = {}; int r = switch (a) { case int[] b -> 1; default -> 0; };  =>  2:55: unconditional.pattern.and.default
+String s = ""; int r = switch (s) { case String x -> 1; case null -> 2; default -> 3; };  =>  2:73: unconditional.pattern.and.default
+Object o = ""; int r = switch (o) { case Object x -> 1; default -> 2; };  =>  2:57: unconditional.pattern.and.default
+Short s = 1; int r = switch (s) { case Short x -> 1; default -> 0; };  =>  2:54: unconditional.pattern.and.default
+Byte b = 1; int r = switch (b) { case Byte x -> 1; default -> 0; };  =>  2:52: unconditional.pattern.and.default
+!class A<T> { int f(T t) { return switch (t) { case Object x -> 1; default -> 0; }; } }  =>  1:70: unconditional.pattern.and.default
+!sealed interface S permits E {} enum E implements S { A } class A { int f(S s) { return switch (s) { case E e -> 1; default -> 0; }; } }  =>  ok
+String s = ""; int r = switch (s) { case String a -> 1; case String b -> 2; };  =>  2:62: duplicate.unconditional.pattern
+Object o = ""; int r = switch (o) { case Object a -> 1; case Object b -> 2; };  =>  2:62: duplicate.unconditional.pattern
+Integer i = 1; int r = switch (i) { case Integer a -> 1; case Integer b -> 2; };  =>  2:63: duplicate.unconditional.pattern
+Character c = 'a'; int r = switch (c) { case Character a -> 1; case Character b -> 2; };  =>  2:69: duplicate.unconditional.pattern
+Long l = 1L; int r = switch (l) { case Long a -> 1; case Long b -> 2; };  =>  2:58: duplicate.unconditional.pattern
+!sealed interface S permits B {} final class B implements S {} class A { int f(S s) { return switch (s) { case S a -> 1; case S b -> 2; }; } }  =>  1:129: duplicate.unconditional.pattern
+!class A<T> { int f(T t) { return switch (t) { case Object a -> 1; case Object b -> 2; }; } }  =>  1:75: duplicate.unconditional.pattern
+Object o = ""; int r = switch (o) { case Object a when true -> 1; case Object b -> 2; };  =>  2:72: duplicate.unconditional.pattern
+String s = ""; int r = switch (s) { case String a when true -> 1; case String b -> 2; };  =>  2:72: duplicate.unconditional.pattern
+int[] a = {}; int r = switch (a) { case int[] x -> 1; case int[] y -> 2; };  =>  2:60: duplicate.unconditional.pattern
+Object o = ""; int r = switch (o) { case Object a -> 1; case Object b when true -> 2; };  =>  2:62: duplicate.unconditional.pattern
+!record R(int x) {} class A { int f(R r) { return switch (r) { case R a -> 1; case R b -> 2; }; } }  =>  1:86: duplicate.unconditional.pattern
+!class A<T extends Number> { int f(T t) { return switch (t) { case Number a -> 1; case Number b -> 2; }; } }  =>  1:90: duplicate.unconditional.pattern
+Object o = ""; int r = switch (o) { case Object a -> 1; case Object b -> 2; default -> 0; };  =>  2:62: duplicate.unconditional.pattern
+String s = ""; int r = switch (s) { case String a -> 1; case String b -> 2; default -> 0; };  =>  2:62: duplicate.unconditional.pattern
+int x = 1; int r = switch (x) { case 1 -> 1; case 1 -> 2; default -> 0; };  =>  2:46: duplicate.case.label
+String s = "a"; int r = switch (s) { case "a" -> 1; case "a" -> 2; default -> 0; };  =>  2:53: duplicate.case.label
+char c = 'a'; int r = switch (c) { case 'a' -> 1; case 97 -> 2; default -> 0; };  =>  2:51: duplicate.case.label
+Character c = 'a'; int r = switch (c) { case 'a' -> 1; case 97 -> 2; default -> 0; };  =>  2:56: duplicate.case.label
+Integer x = 1; int r = switch (x) { case 1 -> 1; case 1 -> 2; default -> 0; };  =>  2:50: duplicate.case.label
+Object o = null; int r = switch (o) { case null -> 1; case null -> 2; default -> 0; };  =>  2:60: duplicate.case.label
+Object o = null; int r = switch (o) { case null -> 1; case null, default -> 2; };  =>  2:60: duplicate.case.label
+Object o = null; int r = switch (o) { case null, default -> 1; case null -> 2; };  =>  2:69: duplicate.case.label
+!enum E { A, B } class A { int f(E e) { return switch (e) { case A -> 1; case E.A -> 2; case B -> 3; }; } }  =>  1:87: duplicate.case.label
+!enum E { A, B } class A { int f(E e) { return switch (e) { case A -> 1; case A -> 2; default -> 0; }; } }  =>  1:87: duplicate.case.label
+int x = 1; int r = switch (x) { case 1, 2 -> 1; case 2, 3 -> 2; default -> 0; };  =>  2:49: duplicate.case.label
+int x = 1; int r = switch (x) { case 1, 1 -> 1; default -> 0; };  =>  2:33: duplicate.case.label
+String s = "a"; int r = switch (s) { case "a", "b" -> 1; case "b" -> 2; default -> 0; };  =>  2:58: duplicate.case.label
+Object o = null; int r = switch (o) { case null, default -> 1; case null, default -> 2; };  =>  2:69: duplicate.case.label
+Short s = 1; int r = switch (s) { case 1 -> 1; case 1 -> 2; default -> 0; };  =>  2:48: duplicate.case.label
+Byte b = 1; int r = switch (b) { case 1 -> 1; case 1 -> 2; default -> 0; };  =>  2:47: duplicate.case.label
+int x = 1; int r = switch (x) { default -> 0; default -> 1; };  =>  2:47: duplicate.default.label
+Object o = ""; int r = switch (o) { default -> 0; default -> 1; };  =>  2:51: duplicate.default.label
+String s = ""; int r = switch (s) { default -> 0; default -> 1; };  =>  2:51: duplicate.default.label
+int x = 1; int r = switch (x) { case 1 -> 1; default -> 0; default -> 2; };  =>  2:60: duplicate.default.label
+Object o = null; int r = switch (o) { case null, default -> 0; default -> 1; };  =>  2:64: duplicate.default.label
+Object o = null; int r = switch (o) { case null -> 0; default -> 1; default -> 2; };  =>  2:69: duplicate.default.label
+int x = 1; int r = switch (x) { default -> 0; case 1 -> 1; default -> 2; };  =>  2:60: duplicate.default.label
+Object o = ""; int r = switch (o) { default -> 0; case String s -> 1; default -> 2; };  =>  2:71: duplicate.default.label
+String s = ""; int r = switch (s) { case "a" -> 1; default -> 0; default -> 2; };  =>  2:66: duplicate.default.label
+Object o = "a"; int r = switch (o) { case "a" -> 1; default -> 0; };  =>  2:43: constant.label.not.compatible
+Object o = 1; int r = switch (o) { case 1 -> 1; default -> 0; };  =>  2:41: constant.label.not.compatible
+int x = 1; int r = switch (x) { case "a" -> 1; default -> 0; };  =>  2:38: prob.found.req
+char c = 'a'; int r = switch (c) { case "a" -> 1; default -> 0; };  =>  2:41: prob.found.req
+String s = "a"; int r = switch (s) { case 1 -> 1; default -> 0; };  =>  2:43: prob.found.req
+Object o = "a"; int r = switch (o) { case 'a' -> 1; default -> 0; };  =>  2:43: constant.label.not.compatible
+int x = 1; int r = switch (x) { case 1L -> 1; default -> 0; };  =>  2:38: prob.found.req
+int x = 1; int r = switch (x) { case 1.0 -> 1; default -> 0; };  =>  2:38: prob.found.req
+String s = "a"; int r = switch (s) { case 'a' -> 1; default -> 0; };  =>  2:43: prob.found.req
+Object o = 1; int r = switch (o) { case 'a' -> 1; default -> 0; };  =>  2:41: constant.label.not.compatible
+char c = 'a'; int r = switch (c) { case true -> 1; default -> 0; };  =>  2:41: prob.found.req
+String s = "a"; int r = switch (s) { case "a", 1 -> 1; default -> 0; };  =>  2:48: prob.found.req
+Object o = "a"; int r = switch (o) { case 'a', 'b' -> 1; default -> 0; };  =>  2:43: constant.label.not.compatible
+Object o = ""; int r = switch (o) { case String s when false -> 1; default -> 0; };  =>  2:56: guard.has.constant.expression.false
+Object o = ""; int r = switch (o) { case String s when 1 > 2 -> 1; default -> 0; };  =>  2:58: guard.has.constant.expression.false
+Object o = ""; int r = switch (o) { case String s when !true -> 1; default -> 0; };  =>  2:56: guard.has.constant.expression.false
+Object o = ""; int r = switch (o) { case String s when (false) -> 1; default -> 0; };  =>  2:56: guard.has.constant.expression.false
+Object o = ""; int r = switch (o) { case String s when false && true -> 1; default -> 0; };  =>  2:62: guard.has.constant.expression.false
+!class A { static final boolean F = false; int f(Object o) { return switch (o) { case String s when F -> 1; default -> 0; }; } }  =>  1:103: guard.has.constant.expression.false
+!interface C { boolean F = false; } class A { int f(Object o) { return switch (o) { case String s when C.F -> 1; default -> 0; }; } }  =>  1:107: guard.has.constant.expression.false
+Object o = ""; int r = switch (o) { case String s when 2 * 2 == 5 -> 1; default -> 0; };  =>  2:62: guard.has.constant.expression.false
+Object o = ""; int r = switch (o) { case String s when 'a' == 'b' -> 1; default -> 0; };  =>  2:60: guard.has.constant.expression.false
+Object o = ""; int r = switch (o) { case String s when true ? false : false -> 1; default -> 0; };  =>  2:61: guard.has.constant.expression.false
+Integer x = 1; int r = switch (x) { case Integer i when x > 5 -> 1; default -> 0; };  =>  ok
+Object o = null; int r = switch (o) { case null when true -> 1; default -> 0; };  =>  2:49: guard.not.allowed
+Object o = null; int r = switch (o) { case null, default when true -> 1; };  =>  2:58: guard.not.allowed
+Object o = null; int r = switch (o) { case null when o != null -> 1; default -> 0; };  =>  2:49: guard.not.allowed
+Object o = null; int r = switch (o) { case null, default when o == null -> 1; };  =>  2:58: guard.not.allowed
+Object o = null; int r = switch (o) { case null when 1 == 1 -> 1; case null, default when false -> 2; };  =>  2:49: guard.not.allowed
+Object o = null; int r = 0; switch (o) { case null when true: r = 1; break; default: r = 2; }  =>  2:52: guard.not.allowed
+String s = null; int r = switch (s) { case null when s == null -> 1; default -> 0; };  =>  2:49: guard.not.allowed
+Object o = null; int r = switch (o) { case null when true -> 1; case null, default -> 2; };  =>  2:49: guard.not.allowed
+int k = 0; Object o = ""; int r = switch (o) { case String s when (k = 1) > 0 -> 1; default -> 0; };  =>  2:68: cannot.assign.not.declared.guard
+!class A { int f(Object o, int k) { return switch (o) { case String s when (k = 1) > 0 -> 1; default -> 0; }; } }  =>  1:79: cannot.assign.not.declared.guard
+!class A { int k; int f(Object o) { return switch (o) { case String s when (k = 1) > 0 -> 1; default -> 0; }; } }  =>  1:79: cannot.assign.not.declared.guard
+!class A { int k; int f(Object o) { return switch (o) { case String s when (this.k = 1) > 0 -> 1; default -> 0; }; } }  =>  1:83: cannot.assign.not.declared.guard
+!class A { static int k; int f(Object o) { return switch (o) { case String s when (k = 1) > 0 -> 1; default -> 0; }; } }  =>  1:86: cannot.assign.not.declared.guard
+!class A { int k; int f(Object o, A other) { return switch (o) { case String s when (other.k = 1) > 0 -> 1; default -> 0; }; } }  =>  1:96: cannot.assign.not.declared.guard
+!class A { int k; int f(Object o) { return switch (o) { case String s when k++ > 0 -> 1; default -> 0; }; } }  =>  1:78: cannot.assign.not.declared.guard
+!class A { int k; int f(Object o) { return switch (o) { case String s when (k += 1) > 0 -> 1; default -> 0; }; } }  =>  1:79: cannot.assign.not.declared.guard
+!class A { int f(Object o) { try { throw new RuntimeException(); } catch (RuntimeException e) { return switch (o) { case String s when (e = null) != null -> 1; default -> 0; }; } } }  =>  1:139: cannot.assign.not.declared.guard
+!class A { static int k; int f(Object o) { return switch (o) { case String s when (A.k = 1) > 0 -> 1; default -> 0; }; } }  =>  1:90: cannot.assign.not.declared.guard
+!class A { int k; int f(Object o) { return switch (o) { case String s when k-- > 0 -> 1; default -> 0; }; } }  =>  1:78: cannot.assign.not.declared.guard
+!class A { int k; int f(Object o) { return switch (o) { case String s when (k = 2) > 1 -> 1; default -> 0; }; } }  =>  1:79: cannot.assign.not.declared.guard
+int k = 0; Object o = ""; int r = switch (o) { case String s when k > 0 -> 1; default -> 0; }; k = 1;  =>  2:67: cant.ref.non.effectively.final.var
+!class A { int f(Object o, int k) { int r = switch (o) { case String s when k > 0 -> 1; default -> 0; }; k++; return r; } }  =>  1:79: cant.ref.non.effectively.final.var
+int k = 1; k += 2; Object o = ""; int r = switch (o) { case String s when k > 0 -> 1; default -> 0; };  =>  2:75: cant.ref.non.effectively.final.var
+!class A { int f(Object o) { try { throw new RuntimeException(); } catch (RuntimeException e) { int r = switch (o) { case String s when e != null -> 1; default -> 0; }; e = null; return r; } } }  =>  1:139: cant.ref.non.effectively.final.var
+!class A { void f(String[] args) { for (String word : args) { int r = switch ((Object) word) { case String t when word.isEmpty() -> 1; default -> 0; }; System.out.println(r); } } }  =>  ok
+int r = 0; for (int i = 0; i < 2; i++) { r = switch ((Object) "x") { case String s when i > 0 -> 1; default -> 0; }; }  =>  2:89: cant.ref.non.effectively.final.var
+!class A { int f(Object o) { final int k = 1; int r = switch (o) { case String s when k > 0 -> 1; default -> 0; }; k = 2; return r; } }  =>  1:118: cant.assign.val.to.var
+int k = 0; Object o = ""; int r = switch (o) { case String s when (k = k + 1) > 0 -> 1; default -> 0; };  =>  2:72: cant.ref.non.effectively.final.var
+!class A { int f(Object o) { int k = 0; int r = switch (o) { case String s when k < 0 -> 1; default -> 0; }; if (o == null) k = 1; return r + k; } }  =>  1:83: cant.ref.non.effectively.final.var
+Object o = ""; final int k; int r = switch (o) { case String s when k > 0 -> 1; default -> 0; };  =>  2:69: var.might.not.have.been.initialized
+int x; Object o = ""; switch (o) { case String s -> x = 1; default -> {} } System.out.println(x);  =>  2:95: var.might.not.have.been.initialized
+int x; Object o = ""; switch (o) { case String s: x = 1; break; default: break; } System.out.println(x);  =>  2:102: var.might.not.have.been.initialized
+int x; Object o = ""; int y = switch (o) { case String s -> { x = 1; yield 1; } default -> 2; }; System.out.println(x);  =>  2:117: var.might.not.have.been.initialized
+int x; Object o = ""; int y = switch (o) { case String s -> { int z; yield z; } default -> 0; };  =>  2:76: var.might.not.have.been.initialized
+!class A { int f(Object o) { final int k; return switch (o) { case String s when k > 0 -> 1; default -> 0; }; } }  =>  1:84: var.might.not.have.been.initialized
+boolean b; Object o = ""; boolean r = switch (o) { case String s -> (b = true); default -> false; }; if (b) System.out.println(r);  =>  2:106: var.might.not.have.been.initialized
+int x; Object o = ""; int y = switch (o) { case String s -> 1; default -> { x = 2; yield 2; } }; System.out.println(x);  =>  2:117: var.might.not.have.been.initialized
+int x; Object o = ""; switch (o) { case String s -> x = 1; case Integer i -> x = 2; } System.out.println(x);  =>  2:23: not.exhaustive.statement
+int x; Object o = ""; if (o != null) { switch (o) { case String s -> x = 1; default -> {} } } System.out.println(x);  =>  2:114: var.might.not.have.been.initialized
+!sealed interface S permits B, C {} final class B implements S {} final class C implements S {} class A { int f(S s) { int x; switch (s) { case B b -> x = 1; case C c -> {} } return x; } }  =>  1:185: var.might.not.have.been.initialized
+int x; Object o = ""; int y = switch (o) { case String s: x = 1; yield 1; default: yield 2; }; System.out.println(x);  =>  2:115: var.might.not.have.been.initialized
+int x; int y = switch (2) { case 1: x = 1; yield 1; default: yield 2; }; System.out.println(x);  =>  2:93: var.might.not.have.been.initialized
+Object o = ""; switch (o) { case String s: System.out.println(s); case Integer i: System.out.println(i); break; default: break; }  =>  2:72: flows.through.to.pattern
+Object o = ""; switch (o) { case null: System.out.println(); case String s: System.out.println(s); break; default: break; }  =>  2:67: flows.through.to.pattern
+Object o = ""; switch (o) { case String s: int n = s.length(); case Integer i: break; default: break; }  =>  2:69: flows.through.to.pattern
+Object o = ""; switch (o) { case String s: if (s.isEmpty()) break; case Integer i: break; default: break; }  =>  2:73: flows.through.to.pattern
+Object o = ""; switch (o) { case String s: break; case Integer i: System.out.println(i); case Double d: break; default: break; }  =>  2:95: flows.through.to.pattern
+Object o = ""; switch (o) { case String s: System.out.println(s); case null: System.out.println(); default: break; }  =>  ok
+Object o = ""; switch (o) { case String s when s.isEmpty(): break; case Integer i: break; default: break; }  =>  ok
+!sealed interface S permits B, C {} final class B implements S {} final class C implements S {} class A { void f(S s) { switch (s) { case B b: System.out.println(b); case C c: break; } } }  =>  1:174: flows.through.to.pattern
+Object o = "x"; switch (o) { case String s: { System.out.println(s); } case Integer i: break; default: break; }  =>  2:77: flows.through.to.pattern
+Object o = ""; switch (o) { case String s: case Integer _: break; default: break; }  =>  2:34: flows.through.from.pattern
+Object o = ""; switch (o) { case Integer i: case String _: break; default: break; }  =>  2:34: flows.through.from.pattern
+Object o = ""; switch (o) { case String s: case Integer i: System.out.println("x"); break; default: break; }  =>  2:34: flows.through.from.pattern
+Object o = ""; int r = switch (o) { case String s: case Integer _: yield 1; default: yield 0; };  =>  2:42: flows.through.from.pattern
+Object o = ""; switch (o) { case null: case String s: System.out.println("x"); break; default: break; }  =>  2:45: flows.through.to.pattern
+Object o = ""; switch (o) { case String s: case null: break; default: break; }  =>  2:34: flows.through.from.pattern
+!sealed interface S permits B, C {} final class B implements S {} final class C implements S {} class A { void f(S s) { switch (s) { case B b: case C _: break; } } }  =>  1:141: flows.through.from.pattern
+Object o = ""; int r = switch (o) { case String s, Integer _ -> 1; default -> 0; };  =>  2:52: flows.through.from.pattern
+Object o = ""; switch (o) { case String _, Integer i: break; default: break; }  =>  2:44: flows.through.from.pattern
+Object o = ""; switch (o) { case String s: case Integer i: break; default: break; }  =>  2:34: flows.through.from.pattern
+Object o = ""; int r = switch (o) { case String s: case null: yield 1; default: yield 0; };  =>  2:42: flows.through.from.pattern
+Object o = ""; int r = switch (o) { case String s when 1 -> 1; default -> 0; };  =>  2:56: prob.found.req
+Object o = ""; int r = switch (o) { case String s when "x" -> 1; default -> 0; };  =>  2:56: prob.found.req
+Object o = ""; int r = switch (o) { case String s when 'a' -> 1; default -> 0; };  =>  2:56: prob.found.req
+Object o = ""; int r = switch (o) { case String s when null -> 1; default -> 0; };  =>  2:56: prob.found.req
+Object o = ""; int r = switch (o) { case String s when 1.5 -> 1; default -> 0; };  =>  2:56: prob.found.req
+Integer x = 1; int r = switch (x) { case String s -> 1; default -> 0; };  =>  2:42: prob.found.req
+String s = ""; int r = switch (s) { case Integer i -> 1; default -> 0; };  =>  2:42: prob.found.req
+Integer x = 1; int r = switch (x) { case String s -> 1; case Integer i -> 2; };  =>  2:42: prob.found.req
+!enum E { A } class A { int f(String s) { return switch (s) { case E.A -> 1; default -> 0; }; } }  =>  1:74: prob.found.req
+!enum E { A } enum F { B } class A { int f(E e) { return switch (e) { case F.B -> 1; default -> 0; }; } }  =>  1:82: prob.found.req
+int x = 1; String s = switch (x) { case 1 -> 1; default -> "a"; };  =>  2:46: prob.found.req
+int x = 1; java.util.List<String> l = switch (x) { case 1 -> "a"; default -> "b"; };  =>  2:62: prob.found.req
+int x = 1; int r = switch (x) { case 1 -> System.out.println(); default -> 0; };  =>  2:61: prob.found.req
+!record R(int x) {} class A { int f(Object o) { return switch (o) { case R(String s) -> 1; default -> 0; }; } }  =>  1:78: prob.found.req
+Object o = ""; int r = switch (o) { case String s when 1L -> 1; default -> 0; };  =>  2:56: prob.found.req
+char c = 'a'; int r = switch (c) { case String s -> 1; default -> 0; };  =>  2:41: prob.found.req
+!sealed interface S permits B {} final class B implements S {} class A { int f(S s) { return switch (s) { case String x -> 1; case B b -> 2; }; } }  =>  1:114: prob.found.req
+Object o = ""; int r = switch (o) { case String s when new Object() -> 1; default -> 0; };  =>  2:56: prob.found.req
+String s = ""; int r = switch (s) { case null -> 1; case Integer i -> 2; default -> 0; };  =>  2:58: prob.found.req
+!sealed interface G<T> permits GA, GB {} final class GA implements G<String> {} final class GB implements G<Integer> {} class A { int f(G<String> g) { return switch (g) { case GB b -> 1; case GA a -> 2; }; } }  =>  1:179: prob.found.req
+Integer x = 1; int r = switch (x) { case Long l -> 1; default -> 0; };  =>  2:42: prob.found.req
+Object o = 1; int r = switch (o) { case String s -> 1; case Double d -> 2; default -> 0; };  =>  ok
+!record R(int x) {} class A { int f(Object o) { return switch (o) { case R(Integer i) -> 1; default -> 0; }; } }  =>  1:78: preview.feature.disabled.plural
+Object o = ""; int r = switch (o) { case String s when s -> 1; default -> 0; };  =>  2:56: prob.found.req
+Object o = null; int r = switch (o) { case String s when o instanceof String -> 1; default -> 0; };  =>  ok
+!enum E { A } class A { int f(Object o) { return switch (o) { case E e -> 1; case String s -> 2; default -> 0; }; } }  =>  ok
+Object o = null; int r = switch (o) { case java.util.List<String> l -> 1; default -> 0; };  =>  2:44: instanceof.reifiable.not.safe
+Object o = null; int r = switch (o) { case java.util.Map<String, Integer> m -> 1; default -> 0; };  =>  2:44: instanceof.reifiable.not.safe
+java.util.List<String> ls = null; int r = switch (ls) { case java.util.ArrayList<String> a -> 1; default -> 0; };  =>  ok
+Object o = null; int r = switch (o) { case java.util.List<String> l when l.isEmpty() -> 1; default -> 0; };  =>  2:44: instanceof.reifiable.not.safe
+Object o = null; switch (o) { case java.util.Set<String> s -> System.out.println(s); default -> System.out.println(); }  =>  2:36: instanceof.reifiable.not.safe
+Object o = null; int r = switch (o) { case java.util.List<java.util.List<String>> l -> 1; default -> 0; };  =>  2:44: instanceof.reifiable.not.safe
+!class A<T> { int f(Object o) { return switch (o) { case java.util.List<T> l -> 1; default -> 0; }; } }  =>  1:60: instanceof.reifiable.not.safe
+Object o = null; int r = switch (o) { case java.util.Map.Entry<String, String> e -> 1; default -> 0; };  =>  2:44: instanceof.reifiable.not.safe
+!record R(int x) {} class A { int f(Object o) { return switch (o) { case R() -> 1; default -> 0; }; } }  =>  1:76: incorrect.number.of.nested.patterns
+!record R(int x) {} class A { int f(Object o) { return switch (o) { case R(int x, int y) -> 1; default -> 0; }; } }  =>  1:76: incorrect.number.of.nested.patterns
+!record R(int x, int y) {} class A { int f(Object o) { return switch (o) { case R(int x) -> 1; default -> 0; }; } }  =>  1:83: incorrect.number.of.nested.patterns
+!record R(int x, int y) {} class A { int f(Object o) { return switch (o) { case R(int x, int y, int z) -> 1; default -> 0; }; } }  =>  1:83: incorrect.number.of.nested.patterns
+!record P(int x) {} record R(P p) {} class A { int f(Object o) { return switch (o) { case R(P(int x, int y)) -> 1; default -> 0; }; } }  =>  1:95: incorrect.number.of.nested.patterns
+!record R<T>(T x) {} class A { int f(Object o) { return switch (o) { case R<String>(String x, String y) -> 1; default -> 0; }; } }  =>  1:77: incorrect.number.of.nested.patterns
+!record R(int x) {} class A { void f(Object o) { switch (o) { case R(int x, int y) -> {} default -> {} } } }  =>  1:70: incorrect.number.of.nested.patterns
+!record E() {} class A { int f(Object o) { return switch (o) { case E(int x) -> 1; default -> 0; }; } }  =>  1:71: incorrect.number.of.nested.patterns
+Object o = null; int r = switch (o) { case String(Object x) -> 1; default -> 0; };  =>  2:44: deconstruction.pattern.only.records
+Object o = null; int r = switch (o) { case Integer(int x) -> 1; default -> 0; };  =>  2:44: deconstruction.pattern.only.records
+!class C {} class A { int f(Object o) { return switch (o) { case C(int x) -> 1; default -> 0; }; } }  =>  1:68: deconstruction.pattern.only.records
+!interface I {} class A { int f(Object o) { return switch (o) { case I(int x) -> 1; default -> 0; }; } }  =>  1:72: deconstruction.pattern.only.records
+!enum E { X } class A { int f(Object o) { return switch (o) { case E(Object x) -> 1; default -> 0; }; } }  =>  1:70: deconstruction.pattern.only.records
+Object o = null; int r = switch (o) { case String() -> 1; default -> 0; };  =>  2:44: deconstruction.pattern.only.records
+String s = null; int r = switch (s) { case String(Object x) -> 1; default -> 0; };  =>  2:44: deconstruction.pattern.only.records
+!record R(Object x) {} class A { int f(Object o) { return switch (o) { case R(String(Object y)) -> 1; default -> 0; }; } }  =>  1:81: deconstruction.pattern.only.records
+!sealed interface S permits C {} final class C implements S {} class A { int f(S s) { return switch (s) { case C(int x) -> 1; }; } }  =>  1:114: deconstruction.pattern.only.records
+!record R(int x, int y) {} class A { int f(Object o) { return switch (o) { case R(int x, int x) -> 1; default -> 0; }; } }  =>  1:96: match.binding.exists
+!record R(Object x, Object y) {} class A { int f(Object o) { return switch (o) { case R(String a, Integer a) -> 1; default -> 0; }; } }  =>  1:109: match.binding.exists
+!record R(int x, Object y) {} class A { int f(Object o) { return switch (o) { case R(int a, String a) -> 1; default -> 0; }; } }  =>  1:102: match.binding.exists
+!record R<T>(T x, T y) {} class A { int f(R<String> r) { return switch (r) { case R<String>(String a, String a) -> 1; }; } }  =>  1:112: match.binding.exists
+!record R(int x, int y) {} class A { void f(Object o) { switch (o) { case R(int a, int a) -> {} default -> {} } } }  =>  1:90: match.binding.exists
+!record N(int x, int y) {} record R(N n) {} class A { int f(Object o) { return switch (o) { case R(N(int a, int a)) -> 1; default -> 0; }; } }  =>  1:115: match.binding.exists
+!record R(int x, int y) {} class A { void f(Object o) { switch (o) { case R(int x, int x): break; default: break; } } }  =>  1:90: match.binding.exists
+!record R(Object x, Object y) {} class A { int f(Object o) { return switch (o) { case R(var a, var a) -> 1; default -> 0; }; } }  =>  1:102: match.binding.exists
+!class A { int f(Object o, int x) { return switch (o) { case Integer x -> 1; default -> 0; }; } }  =>  1:72: already.defined
+!class A { int f(Object o) { int x = 1; return switch (o) { case Integer x -> 1; default -> 0; }; } }  =>  1:76: already.defined
+Object o = ""; int r = switch (o) { case String s -> { int s = 1; yield s; } default -> 0; };  =>  2:60: already.defined
+!record N(int x) {} record R(N a, N b) {} class A { int f(Object o) { return switch (o) { case R(N(int x), N(int x)) -> 1; default -> 0; }; } }  =>  1:116: already.defined
+String s = ""; int r = switch ((Object) s) { case String s -> 1; default -> 0; };  =>  2:58: already.defined
+!class A { int f(Object o, String s) { return switch (o) { case String s when s.isEmpty() -> 1; default -> 0; }; } }  =>  1:74: already.defined
+Object o = ""; int r = switch (o) { case String s -> ((java.util.function.Function<String, Integer>) s -> s.length()).apply(s); default -> 0; };  =>  2:102: already.defined
+!record N(int x) {} record R(N n, int x) {} class A { int f(Object o) { return switch (o) { case R(N(int x), int x) -> 1; default -> 0; }; } }  =>  1:116: match.binding.exists
+!class A { void f(Object o) { String[] args = {}; int r = switch (o) { case String[] args -> 1; default -> 0; }; } }  =>  1:88: already.defined
+Object o = ""; int r = switch (o) { case _ -> 1; };  =>  2:42: use.of.underscore.not.allowed.non.variable
+Object o = ""; int r = switch (o) { case _ -> 1; default -> 0; };  =>  2:42: use.of.underscore.not.allowed.non.variable
+Object o = ""; switch (o) { case _ -> System.out.println(); default -> {} }  =>  2:34: use.of.underscore.not.allowed.non.variable
+Integer i = 1; int r = switch (i) { case _ -> 1; default -> 0; };  =>  2:42: use.of.underscore.not.allowed.non.variable
+Object o = ""; int r = switch (o) { case String _, _ -> 1; default -> 0; };  =>  2:52: use.of.underscore.not.allowed.non.variable
+!sealed interface S permits B {} final class B implements S {} class A { int f(S s) { return switch (s) { case _ -> 1; }; } }  =>  1:114: use.of.underscore.not.allowed.non.variable
+Object o = ""; boolean b = switch (o) { case _ -> true; default -> false; };  =>  2:46: use.of.underscore.not.allowed.non.variable
+Object o = ""; switch (o) { case _: break; default: break; }  =>  2:34: use.of.underscore.not.allowed.non.variable
+Object o = ""; int r = switch (o) { case var x -> 1; default -> 0; };  =>  2:42: restricted.type.not.allowed.here
+String s = ""; int r = switch (s) { case var x -> 1; };  =>  2:42: restricted.type.not.allowed.here
+Object o = ""; int r = switch (o) { case var x when true -> 1; default -> 0; };  =>  2:42: restricted.type.not.allowed.here
+Object o = ""; switch (o) { case var x -> {} default -> {} }  =>  2:34: restricted.type.not.allowed.here
+!sealed interface S permits B {} final class B implements S {} class A { int f(S s) { return switch (s) { case var x -> 1; }; } }  =>  1:114: restricted.type.not.allowed.here
+Integer i = 1; int r = switch (i) { case var x -> 1; };  =>  2:42: restricted.type.not.allowed.here
+!record R(Object x) {} class A { int f(R r) { return switch (r) { case R(var x) -> 1; }; } }  =>  ok
+Object o = ""; int r = switch (o) { case var _ -> 1; default -> 0; };  =>  2:42: restricted.type.not.allowed.here
+int x = 1; int r = switch (x) { case 1: yield 1; default: System.out.println(); };  =>  2:81: switch.expression.completes.normally
+int x = 1; int r = switch (x) { case 1: yield 1; default: yield 2; case 2: yield 3; };  =>  ok
+int x = 1; int r = switch (x) { case 1: yield 1; default: int y = 2; };  =>  2:70: switch.expression.completes.normally
+int x = 1; int r = switch (x) { case 1: { yield 1; } default: { } };  =>  2:67: switch.expression.completes.normally
+int x = 1; int r = switch (x) { case 1: yield 1; case 2: };  =>  2:58: switch.expression.completes.normally
+int x = 1; int r = switch (x) { case 1: yield 1; default: if (x > 0) yield 2; };  =>  2:79: switch.expression.completes.normally
+Object o = ""; int r = switch (o) { case String s: yield s.length(); default: int n = s; };  =>  2:87: cant.resolve.location
+!sealed interface S permits B {} final class B implements S {} class A { int f(S s) { return switch (s) { case B b: yield 1; default: System.out.println(); }; } }  =>  1:159: switch.expression.completes.normally
+int x = 1; int r = switch (x) { case 1 -> { System.out.println(); } default -> 0; };  =>  2:67: rule.completes.normally
+int x = 1; int r = switch (x) { case 1 -> { } default -> 0; };  =>  2:45: rule.completes.normally
+Object o = ""; int r = switch (o) { case String s -> { s.length(); } default -> 0; };  =>  2:68: rule.completes.normally
+int x = 1; int r = switch (x) { case 1 -> { if (x > 0) { } } default -> 0; };  =>  2:60: rule.completes.normally
+int x = 1; int r = switch (x) { case 1 -> { int y = 2; } default -> 0; };  =>  2:56: rule.completes.normally
+!sealed interface S permits B {} final class B implements S {} class A { int f(S s) { return switch (s) { case B b -> { System.out.println(b); } }; } }  =>  1:96: switch.expression.no.result.expressions
+Object o = null; int r = switch (o) { case null -> { } default -> 0; };  =>  2:54: rule.completes.normally
+int x = 1; int r = switch (x) { case 1 -> { try { } finally { } } default -> 0; };  =>  2:65: rule.completes.normally
+int x = 1; int r = switch (x) { default -> throw new RuntimeException(); };  =>  2:20: switch.expression.no.result.expressions
+int x = 1; int r = switch (x) { case 1 -> throw new RuntimeException(); default -> throw new IllegalStateException(); };  =>  2:20: switch.expression.no.result.expressions
+int x = 1; int r = switch (x) { case 1: throw new RuntimeException(); default: throw new IllegalArgumentException(); };  =>  2:20: switch.expression.no.result.expressions
+Object o = ""; int r = switch (o) { case String s -> throw new RuntimeException(); default -> throw new RuntimeException(); };  =>  2:24: switch.expression.no.result.expressions
+int x = 1; int r = switch (x) { case 1 -> { throw new RuntimeException(); } default -> { throw new IllegalStateException(); } };  =>  2:20: switch.expression.no.result.expressions
+!sealed interface S permits B, C {} final class B implements S {} final class C implements S {} class A { int f(S s) { return switch (s) { case B b -> throw new RuntimeException(); case C c -> throw new RuntimeException(); }; } }  =>  1:129: switch.expression.no.result.expressions
+int x = 1; int r = switch (x) { case 1 -> throw new RuntimeException(); case 2 -> throw new RuntimeException(); default -> throw new RuntimeException(); };  =>  2:20: switch.expression.no.result.expressions
+String s = ""; int r = switch (s) { default -> throw new IllegalStateException("x"); };  =>  2:24: switch.expression.no.result.expressions
+int x = 1; int r = switch (x) { };  =>  2:20: switch.expression.empty
+String s = ""; int r = switch (s) { };  =>  2:24: switch.expression.empty
+Integer i = 1; int r = switch (i) { };  =>  2:24: switch.expression.empty
+Object o = ""; int r = switch (o) { };  =>  2:24: switch.expression.empty
+!enum E { A } class A { int f(E e) { return switch (e) { }; } }  =>  1:50: switch.expression.empty
+!sealed interface S permits B {} final class B implements S {} class A { int f(S s) { return switch (s) { }; } }  =>  1:96: switch.expression.empty
+Character c = 'a'; int r = switch (c) { };  =>  2:28: switch.expression.empty
+int x = 1; int r = switch (x) { case 1 -> { break; } default -> 0; };  =>  2:45: break.outside.switch.expression
+int x = 1; int r = switch (x) { case 1: break; default: yield 0; };  =>  2:41: break.outside.switch.expression
+int x = 1; int r = switch (x) { case 1: { break; } default: yield 0; };  =>  2:43: break.outside.switch.expression
+int x = 1; int r = switch (x) { case 1 -> { if (x > 0) break; yield 1; } default -> 0; };  =>  2:56: break.outside.switch.expression
+!sealed interface S permits B {} final class B implements S {} class A { int f(S s) { return switch (s) { case B b -> { break; } }; } }  =>  1:123: break.outside.switch.expression
+int x = 1; int r = switch (x) { default -> { break; } };  =>  2:46: break.outside.switch.expression
+int x = 1; int r = switch (x) { case 1: if (x > 0) break; yield 1; default: yield 0; };  =>  2:52: break.outside.switch.expression
+yield 1;  =>  2:1: no.switch.expression
+int x = 1; switch (x) { case 1 -> { yield 1; } default -> {} }  =>  2:37: no.switch.expression
+int x = 1; switch (x) { case 1: yield 1; default: break; }  =>  2:33: no.switch.expression
+!class A { void f(int x) { switch (x) { default: yield 1; } } }  =>  1:52: no.switch.expression
+!sealed interface S permits B {} final class B implements S {} class A { void f(S s) { switch (s) { case B b -> { yield 1; } } } }  =>  1:117: no.switch.expression
+int x = 1; switch (x) { default -> { if (x > 0) yield 1; } }  =>  2:49: no.switch.expression
+int x = 1; Runnable r = () -> { yield 1; };  =>  2:33: no.switch.expression
+!class A { int f(int x) { switch (x) { case 1 -> { int y = switch (2) { default -> 3; }; yield y; } default -> {} } } }  =>  1:92: no.switch.expression
+int x = 1; switch (x) { case 1 -> 1 + 2; default -> {} }  =>  2:37: not.stmt
+int x = 1; switch (x) { case 1 -> x + 1; default -> {} }  =>  2:37: not.stmt
+int x = 1; switch (x) { case 1 -> "a" + "b"; default -> {} }  =>  2:35: not.stmt
+int x = 1; switch (x) { case 1 -> x == 1; default -> {} }  =>  2:37: not.stmt
+Object o = ""; switch (o) { case String s -> s.length() + 1; default -> {} }  =>  2:57: not.stmt
+int x = 1; switch (x) { case 1 -> (x); default -> {} }  =>  2:35: not.stmt
+int x = 1; switch (x) { case 1 -> 1; default -> {} }  =>  2:35: not.stmt
+int x = 1; switch (x) { case 1 -> x++; default -> {} }  =>  ok
+int x = 1; switch (x) { case 1 -> new Object(); default -> {} }  =>  ok
+int x = 1; switch (x) { case 1 -> x = 2; default -> {} }  =>  ok
+!sealed interface S permits B {} final class B implements S {} class A { int f(S s) { switch (s) { case B b -> { return 1; } } System.out.println("after"); return 0; } }  =>  1:130: unreachable.stmt
+!sealed interface S permits B {} final class B implements S {} class A { void f(S s) { switch (s) { case B b -> { throw new RuntimeException(); } } System.out.println("after"); } }  =>  1:151: unreachable.stmt
+!sealed interface S permits B {} final class B implements S {} class A { int f(S s) { switch (s) { case B b: return 1; } System.out.println("after"); return 0; } }  =>  1:124: unreachable.stmt
+!class A { int f(int x) { switch (x) { case 1: return 1; default: return 0; } System.out.println("after"); return 2; } }  =>  1:81: unreachable.stmt
+!sealed interface S permits B, C {} final class B implements S {} final class C implements S {} class A { int f(S s) { switch (s) { case B b -> { return 1; } case C c -> { return 2; } } return 0; } }  =>  1:189: unreachable.stmt
+!sealed interface S permits B {} final class B implements S {} class A { void f(S s) { switch (s) { case B b -> { throw new RuntimeException(); } } int x = 1; } }  =>  1:155: unreachable.stmt
+!class A { void f(int x) { switch (x) { default -> { throw new RuntimeException(); } } System.out.println(); } }  =>  1:90: unreachable.stmt
+!enum E { A } class A { int f(E e) { switch (e) { case A -> { return 1; } } System.out.println(); return 2; } }  =>  ok
+!sealed interface S permits B {} final class B implements S {} class A { int f(S s) { switch (s) { case B b -> { break; } } } }  =>  1:127: missing.ret.stmt
+!sealed interface S permits B, C {} final class B implements S {} final class C implements S {} class A { int f(S s) { switch (s) { case B b -> { break; } case C c -> { break; } } } }  =>  1:183: missing.ret.stmt
+!sealed interface S permits B {} final class B implements S {} class A { int f(S s) { switch (s) { case B b: break; } } }  =>  1:121: missing.ret.stmt
+!enum E { A } class A { int f(E e) { switch (e) { case A -> System.out.println("a"); } } }  =>  1:96: missing.ret.stmt
+!class A { int f(int x) { switch (x) { case 1 -> { return 1; } } } }  =>  1:68: missing.ret.stmt
+!class A { int f(int x) { switch (x) { default -> {} } } }  =>  1:58: missing.ret.stmt
+!class A { int f(int x) { switch (x) { case 1: return 1; default: System.out.println(); } } }  =>  1:93: missing.ret.stmt
+!sealed interface S permits B {} final class B implements S {} class A { int f(S s) { switch (s) { case B b -> {} } } }  =>  1:119: missing.ret.stmt
+!enum E { A, B } class A { int f(E e) { switch (e) { case A -> { break; } default -> { break; } } } }  =>  1:107: missing.ret.stmt
+Object o = ""; int r = switch (o) { case String s -> s.length(); default -> s.length(); };  =>  2:77: cant.resolve.location
+Object o = ""; int r = switch (o) { case String s -> s.length(); default -> 0; }; int n = s.length();  =>  2:91: cant.resolve.location
+Object o = ""; int r = switch (o) { case String s -> 1; case Integer i when s.isEmpty() -> 2; default -> 0; };  =>  2:77: cant.resolve.location
+Object o = ""; int r = switch (o) { case String s when i > 0 -> 1; case Integer i -> 2; default -> 0; };  =>  2:56: cant.resolve.location
+!sealed interface S permits E {} enum E implements S { A, B } class A { int f(S s) { return switch (s) { case A -> 1; case B -> 2; }; } }  =>  1:116: prob.found.req
+!enum E { A } class A { int f(E e) { return switch (e) { case E.NO -> 1; default -> 0; }; } }  =>  1:69: cant.resolve.location
+Object o = ""; int r = 0; switch (o) { case String s: r = s.length(); break; default: break; } int n = s.length();  =>  2:104: cant.resolve.location
+Object o = ""; int r = switch (o) { case String s -> { int y = 1; yield y; } default -> 0; }; System.out.println(y);  =>  2:114: cant.resolve.location
+Object o = ""; switch (o) { case String s: break; case Integer i: System.out.println(s); break; default: break; }  =>  2:86: cant.resolve.location
+Object o = ""; int r = switch (o) { case String s when s.isEmpty() -> 1; default -> 0; }; s.length();  =>  2:91: cant.resolve.location
+Object o = ""; int r = switch (o) { case String s -> 1; default -> 0; }; if (s instanceof String) { }  =>  2:78: cant.resolve.location
+Object o = ""; int r = switch (o) { case final String s -> { s = "x"; yield 1; } default -> 0; };  =>  2:62: cant.assign.val.to.var
+Object o = ""; int r = switch (o) { case final String s -> { s += "x"; yield 1; } default -> 0; };  =>  2:62: cant.assign.val.to.var
+Object o = ""; int r = switch (o) { case final int[] a -> { a = new int[0]; yield 1; } default -> 0; };  =>  2:61: cant.assign.val.to.var
+!sealed interface S permits B {} final class B implements S {} class A { int f(S s) { return switch (s) { case final B b -> { b = null; yield 1; } }; } }  =>  1:129: cant.assign.val.to.var
+Object o = 1; int r = switch (o) { case final Integer i -> { i = 2; yield i; } default -> 0; };  =>  2:62: cant.assign.val.to.var
+Object o = ""; switch (o) { case final String s: s = "x"; break; default: break; }  =>  2:50: cant.assign.val.to.var
+Object o = ""; int r = switch (o) { case final String s -> { s = s.trim(); yield s.length(); } default -> 0; };  =>  2:62: cant.assign.val.to.var
+Object o = ""; int r = switch (o) { case final String s -> { s++; yield 1; } default -> 0; };  =>  2:62: cant.assign.val.to.var
+!record R(int x) {} class A { int f(Object o) { return switch (o) { case @Deprecated R(int x) -> x; default -> 0; }; } }  =>  1:76: record.patterns.annotations.not.allowed
+!record R(int x) {} class A { void f(Object o) { switch (o) { case @Deprecated R(int x) -> {} default -> {} } } }  =>  1:70: record.patterns.annotations.not.allowed
+!record N(int x) {} record R(Object x) {} class A { int f(Object o) { return switch (o) { case R(@Deprecated N(int x)) -> x; default -> 0; }; } }  =>  1:100: record.patterns.annotations.not.allowed
+!record R<T>(T x) {} class A { int f(Object o) { return switch (o) { case @Deprecated R<String>(String x) -> 1; default -> 0; }; } }  =>  1:77: record.patterns.annotations.not.allowed
+!record R(int x) {} class A { int f(R r) { return switch (r) { case @Deprecated R(int x) -> x; }; } }  =>  1:71: record.patterns.annotations.not.allowed
+!record R(int x) {} class A { int f(Object o) { return switch (o) { case @Deprecated @SuppressWarnings("x") R(int x) -> x; default -> 0; }; } }  =>  1:76: record.patterns.annotations.not.allowed
+!record R(int x) {} class A { int f(Object o) { return switch (o) { case R(@Deprecated int x) -> x; default -> 0; }; } }  =>  ok
+!record N(int x) {} record R(N n) {} class A { int f(Object o) { return switch (o) { case R(@Deprecated N(int x)) -> x; default -> 0; }; } }  =>  1:95: record.patterns.annotations.not.allowed
+Object o = null; int r = switch (o) { case int x -> 1; default -> 0; };  =>  2:44: preview.feature.disabled.plural
+int x = 1; int r = switch (x) { case int y -> 1; default -> 0; };  =>  2:38: preview.feature.disabled.plural
+long x = 1; int r = switch (x) { default -> 0; };  =>  2:28: preview.feature.disabled.plural
+boolean b = true; int r = switch (b) { default -> 0; };  =>  2:34: preview.feature.disabled.plural
+float f = 1; int r = switch (f) { default -> 0; };  =>  2:29: preview.feature.disabled.plural
+double d = 1; int r = switch (d) { default -> 0; };  =>  2:30: preview.feature.disabled.plural
+Long l = 1L; int r = switch (l) { case 1L -> 1; default -> 0; };  =>  2:40: preview.feature.disabled.plural
+Boolean b = true; int r = switch (b) { case true -> 1; default -> 0; };  =>  2:45: preview.feature.disabled.plural
+Double d = 1.0; int r = switch (d) { case 1.0 -> 1; default -> 0; };  =>  2:43: preview.feature.disabled.plural
+Float f = 1f; int r = switch (f) { case 1f -> 1; default -> 0; };  =>  2:41: preview.feature.disabled.plural
+char c = 'a'; int r = switch (c) { case int x -> 1; default -> 0; };  =>  2:41: preview.feature.disabled.plural
+Object o = null; boolean b = switch (o) { case double d -> true; default -> false; };  =>  2:48: preview.feature.disabled.plural
+Object o = null; int r = switch (o) { case boolean b -> 1; default -> 0; };  =>  2:44: preview.feature.disabled.plural
+Integer i = 1; int r = switch (i) { case long x -> 1; default -> 0; };  =>  2:42: preview.feature.disabled.plural
+int x = 1; int r = switch (x) { case default -> 0; };  =>  2:38: default.label.not.allowed
+Object o = ""; int r = switch (o) { case default -> 0; };  =>  2:42: default.label.not.allowed
+int x = 1; switch (x) { case default -> {} }  =>  2:30: default.label.not.allowed
+int x = 1; int r = switch (x) { case 1, default -> 0; };  =>  2:41: default.label.not.allowed
+int x = 1; int r = switch (x) { case default, 1 -> 0; };  =>  2:38: default.label.not.allowed
+String s = ""; int r = switch (s) { case default -> 0; };  =>  2:42: default.label.not.allowed
+Object o = ""; int r = switch (o) { case Nope.A -> 1; default -> 0; };  =>  2:46: doesnt.exist
+int x = 1; int r = switch (x) { case Nope.A -> 1; default -> 0; };  =>  2:42: doesnt.exist
+!enum E { A } class A { int f(E e) { return switch (e) { case Nope.X -> 1; default -> 0; }; } }  =>  1:72: doesnt.exist
+Object o = ""; switch (o) { case Unknown.CONST: break; default: break; }  =>  2:41: doesnt.exist
+Object o = ""; int r = switch (o) { case java.util.Nope.X -> 1; default -> 0; };  =>  2:56: doesnt.exist
+String s = ""; int r = switch (s) { case Nope.A -> 1; default -> 0; };  =>  2:46: doesnt.exist
+!enum E { A, B } class A { int f(E e) { return switch (e) { case E.A when true -> 1; case E.B -> 2; }; } }  =>  1:82: expected2
+!enum E { A, B } class A { int f(E e) { return switch (e) { case A when true -> 1; case B -> 2; }; } }  =>  1:80: expected2
+!sealed interface S permits E {} enum E implements S { A, B } class A { int f(S s) { return switch (s) { case E.A when true -> 1; case E.B -> 2; }; } }  =>  1:127: expected2
+!enum E { A, B } class A { void f(E e) { switch (e) { case E.A when true: break; case E.B: break; } } }  =>  1:76: expected2
+!enum E { A } class A { int f(E e) { return switch (e) { case E.A when e == E.A -> 1; }; } }  =>  1:79: expected2
+!sealed interface S permits E {} enum E implements S { A } class A { int f(S s) { return switch (s) { case E.A when s != null -> 1; }; } }  =>  1:124: expected2
+Object o = ""; int r = switch (o) { case String s when -> 1; default -> 0; };  =>  2:56: illegal.start.of.expr
+Object o = ""; int r = switch (o) { case String s when {} -> 1; default -> 0; };  =>  2:56: illegal.start.of.expr
+Object o = ""; int r = switch (o) { case String s when if -> 1; default -> 0; };  =>  2:56: illegal.start.of.expr
+Object o = ""; int r = switch (o) { case String s when ) -> 1; default -> 0; };  =>  2:56: illegal.start.of.expr
+!sealed interface S permits B {} final class B implements S {} class A { int f(S s) { return switch (s) { case B b when -> 1; }; } }  =>  1:123: illegal.start.of.expr
+!class A { void g() {} int f() { return switch (g()) { default -> 0; }; } }  =>  1:50: operator.cant.be.applied
+!class A { void g() {} void f() { switch (g()) { default -> {} } } }  =>  1:44: operator.cant.be.applied
+!class A { void g() {} int f() { return switch (g()) { case null, default -> 0; }; } }  =>  1:63: prob.found.req
+!class A { void g(int x) {} int f() { return switch (g(1)) { default -> 0; }; } }  =>  1:55: operator.cant.be.applied
+!class A { void g() {} int f() { switch (g()) { default: return 0; } } }  =>  1:43: operator.cant.be.applied
+!class A { void g() {} void f() { switch (g()) { default: break; } } }  =>  1:44: operator.cant.be.applied
+int x = 1; int r = switch (x) { default -> 0; case 1 -> 1; };  =>  ok
+String s = ""; int r = switch (s) { default -> 0; case "a" -> 1; };  =>  ok
+Object o = ""; int r = switch (o) { case String s when s.isEmpty() -> 1; case String s -> 2; default -> 0; };  =>  ok
+Object o = ""; int r = switch (o) { case Integer i when i > 0 -> 1; case Integer i -> 2; default -> 0; };  =>  ok
+Object o = ""; int r = switch (o) { case Object x -> 1; case null -> 2; };  =>  ok
+Object o = ""; int r = switch (o) { case String s -> 1; case null -> 2; default -> 0; };  =>  ok
+Object o = null; int r = switch (o) { case null -> 1; default -> 2; };  =>  ok
+Object o = null; int r = switch (o) { case null, default -> 3; };  =>  ok
+String s = ""; int r = switch (s) { case String x when true -> 1; };  =>  ok
+Object o = ""; int r = switch (o) { case String s when true -> 1; default -> 0; };  =>  ok
+!sealed interface S permits B {} final class B implements S {} class A { int f(S s) { return switch (s) { case B b when true -> 1; }; } }  =>  ok
+!sealed interface S permits B {} final class B implements S {} class A { int f(S s) { return switch (s) { case S x -> 1; case null -> 2; }; } }  =>  ok
+Object o = ""; int r = switch (o) { case Object x when true -> 1; };  =>  ok
+Object o = ""; int r = switch (o) { case Number n when n.hashCode() > 0 -> 1; case Integer i -> 2; default -> 0; };  =>  ok
+Object o = ""; int r = switch (o) { case Integer _, String _ -> 1; default -> 0; };  =>  ok
+Object o = ""; int r = switch (o) { case Integer _, String _ when true -> 1; default -> 0; };  =>  ok
+Object o = ""; int r = switch (o) { case Integer i -> 1; case String s -> 2; default -> 0; };  =>  ok
+Object o = ""; int r = switch (o) { case String s when s.length() > 10 -> 1; case String s when s.length() < 10 -> 2; case String s -> 3; default -> 0; };  =>  ok
+Object o = ""; int r = switch (o) { case String s when s.length() > 0 -> 1; case String s when s.length() > 5 -> 2; default -> 0; };  =>  ok
+Object o = ""; int r = switch (o) { case _ when o != null -> 1; default -> 0; };  =>  ok
+Object o = null; int r = switch (o) { case _ when o != null -> 1; default -> 0; };  =>  ok
+int[] a = { 0 }; Object o = ""; int r = switch (o) { case String s when (a[0] = s.length()) > 0 -> 1; default -> 0; };  =>  ok
+final int k = 1; Object o = ""; int r = switch (o) { case String s when k > 0 -> 1; default -> 0; };  =>  ok
+int k = 1; Object o = ""; int r = switch (o) { case String s when k > 0 -> 1; default -> 0; };  =>  ok
+final int k; k = 1; Object o = ""; int r = switch (o) { case String s when k > 0 -> 1; default -> 0; };  =>  ok
+Object o = ""; int r = switch (o) { case String s -> { s = "x"; yield s.length(); } default -> 0; };  =>  ok
+Object o = new int[1]; int r = switch (o) { case int[] a -> { a[0] = 1; yield a[0]; } default -> 0; };  =>  ok
+int x; Object o = ""; switch (o) { case String s -> x = 1; default -> x = 2; } System.out.println(x);  =>  ok
+int x; Object o = ""; switch (o) { case String s: x = 1; break; default: x = 2; } System.out.println(x);  =>  ok
+int x; Object o = ""; int y = switch (o) { case String s -> { x = 1; yield 1; } default -> { x = 2; yield 2; } }; System.out.println(x + y);  =>  ok
+boolean b; Object o = ""; boolean r = switch (o) { case String s -> (b = true); default -> (b = false); }; System.out.println(b && r);  =>  ok
+Integer i = 1; int r = switch (i) { case 1 -> 1; case Integer x -> 2; };  =>  ok
+Character c = 'a'; int r = switch (c) { case 'a' -> 1; case Character x -> 2; };  =>  ok
+Object o = ""; int r = switch (o) { case String s -> 1; case Integer i -> 2; case null -> 3; case Object x -> 4; };  =>  ok
+Object o = ""; switch (o) { case String s -> System.out.println(s); case Integer i -> System.out.println(i); default -> {} }  =>  ok
+Object o = ""; switch (o) { case String s: System.out.println(s); break; case Integer i: System.out.println(i); break; default: break; }  =>  ok
+Object o = ""; switch (o) { case String s: System.out.println(s); default: break; }  =>  ok
+int x = 1; switch (x) { case 1: System.out.println(1); case 2: System.out.println(2); break; default: System.out.println(0); }  =>  ok
+int x = 1; int r = switch (x) { case 1: case 2: yield 12; default: yield 0; };  =>  ok
+int x = 1; int r = switch (x) { case 1: int y = 2; yield y; default: yield 0; };  =>  ok
+int x = 1; int r = switch (x) { case 1 -> { yield 10; } default -> { yield 20; } };  =>  ok
+int x = 1; int r = switch (x) { case 1: yield 1; default: ; };  =>  2:61: switch.expression.completes.normally
+Object o = null; int r = switch (o) { case null -> 1; case String s -> 2; default -> 3; };  =>  ok
+Object o = null; int r = switch (o) { case null -> 1; case String s -> 2; case Object x -> 3; };  =>  ok
+String s = "a"; int r = switch (s) { case "a" -> 1; case "b", "c" -> 2; default -> 3; };  =>  ok
+int x = 1; int r = switch (x) { case 1 -> 1; case 2 -> 2; default -> 3; case 4 -> 4; };  =>  ok
+String s = "a"; int r = switch (s) { default -> 0; case "a" -> 1; case "b" -> 2; };  =>  ok
+!enum E { A, B } class A { int f(E e) { return switch (e) { case A -> 1; case B -> 2; }; } }  =>  ok
+!enum E { A, B } class A { int f(E e) { return switch (e) { case E.A -> 1; case E.B -> 2; }; } }  =>  ok
+!enum E { A, B } class A { int f(E e) { return switch (e) { case A, B -> 1; }; } }  =>  ok
+!enum E { A, B } class A { int f(E e) { return switch (e) { default -> 0; case A -> 1; case B -> 2; }; } }  =>  ok
+!enum E { A, B } class A { void f(E e) { switch (e) { case A: System.out.println(1); break; } } }  =>  ok
+!enum E { A, B } class A { void f(E e) { switch (e) { case A -> System.out.println(1); } } }  =>  ok
+!sealed interface S permits E {} enum E implements S { A, B } class A { int f(S s) { return switch (s) { case E.A -> 1; case E.B -> 2; }; } }  =>  ok
+!sealed interface S permits E, B {} enum E implements S { A, C } final class B implements S {} class A { int f(S s) { return switch (s) { case E.A -> 1; case E.C -> 2; case B b -> 3; }; } }  =>  ok
+!sealed interface S permits E {} enum E implements S { A, B } class A { int f(S s) { return switch (s) { case E e -> 1; }; } }  =>  ok
+!sealed interface S permits E {} enum E implements S { A, B } class A { int f(S s) { return switch (s) { case E e when true -> 1; }; } }  =>  ok
+!sealed interface S permits E, B {} enum E implements S { A, C } final class B implements S {} class A { int f(S s) { return switch (s) { case E e -> 1; case B b -> 2; }; } }  =>  ok
+!sealed interface S permits B, C {} final class B implements S {} final class C implements S {} class A { int f(S s) { return switch (s) { case B b -> 1; case C c -> 2; }; } }  =>  ok
+!sealed interface S permits B, C {} final class B implements S {} final class C implements S {} class A { void f(S s) { switch (s) { case B b -> {} case C c -> {} } } }  =>  ok
+!sealed abstract class S permits B {} final class B extends S {} class A { int f(S s) { return switch (s) { case B b -> 1; }; } }  =>  ok
+!sealed class S permits B {} final class B extends S {} class A { int f(S s) { return switch (s) { case S x -> 1; }; } }  =>  ok
+!sealed class S permits B, C {} final class B extends S {} final class C extends S {} class A { int f(S s) { return switch (s) { case S x -> 1; }; } }  =>  ok
+!sealed class S permits B, C {} final class B extends S {} final class C extends S {} class A { int f(S s) { return switch (s) { case B b -> 1; case C c -> 2; default -> 0; }; } }  =>  ok
+!sealed abstract class S permits A, M {} final class A extends S {} sealed abstract class M extends S permits G {} final class G extends M {} class A2 { int f(S s) { return switch (s) { case G g -> 1; case A a -> 2; }; } }  =>  ok
+!sealed abstract class S permits M {} sealed abstract class M extends S permits G {} final class G extends M {} class A { int f(S s) { return switch (s) { case G g -> 1; }; } }  =>  ok
+!sealed class S permits B {} final class B extends S {} class A { int f(Object o) { return switch (o) { case S x -> 1; case B b -> 2; default -> 0; }; } }  =>  1:127: pattern.dominated
+!sealed class S permits B {} final class B extends S {} class A { int f(S s) { return switch (s) { case S x when true -> 1; }; } }  =>  ok
+!sealed class S permits B {} final class B extends S {} class A { int f(S s) { return switch (s) { case null -> 0; case S x -> 1; }; } }  =>  ok
+!sealed class S permits B {} final class B extends S {} class A { int f(S s) { return switch (s) { case B b -> 1; case S x -> 2; }; } }  =>  ok
