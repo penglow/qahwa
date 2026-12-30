@@ -1459,37 +1459,22 @@ impl Linker<'_, '_, '_> {
         for ti in 0..self.created.len() {
             let t = self.created[ti];
             let class = self.c.class_type(t).unwrap_or(OBJECT);
-            let mut on: Vec<Ty> = Vec::new();
             if matches!(self.c.types[t as usize], Kind::Array(_)) {
-                let more = [T_OBJECT, T_SERIALIZABLE, T_CLONEABLE];
-                for i in 0..more.len() {
-                    if self.c.is_a(t, more[i]) {
-                        on.push(more[i])
+                for a in [T_OBJECT, T_SERIALIZABLE, T_CLONEABLE] {
+                    if self.c.is_a(t, a) {
+                        self.record_lowest(a, class, &mut objects);
                     }
                 }
-                for i in 0..arrays.len() {
-                    if self.c.is_a(t, arrays[i]) {
-                        on.push(arrays[i])
+                for &a in &arrays {
+                    if self.c.is_a(t, a) {
+                        self.record_lowest(a, class, &mut objects);
                     }
                 }
             } else {
-                let above = &self.c.above[class as usize];
-                for i in 0..above.len() {
-                    on.push(self.c.classes[above[i] as usize].ty)
+                for i in 0..self.c.above[class as usize].len() {
+                    let a = self.c.above[class as usize][i];
+                    self.record_lowest(self.c.classes[a as usize].ty, class, &mut objects);
                 }
-            }
-            let above = &self.c.above[class as usize];
-            for i in 0..on.len() {
-                let idx = on[i] as usize;
-                objects[idx] += 1;
-                let mut low = self.l.lowest[idx];
-                if low == NONE {
-                    low = class
-                }
-                while !has_u32(above, low) {
-                    low = self.c.classes[low as usize].sup
-                }
-                self.l.lowest[idx] = low;
             }
         }
         self.l.lowest[T_OBJECT as usize] = OBJECT;
@@ -1503,6 +1488,20 @@ impl Linker<'_, '_, '_> {
             whole.push(w)
         }
         self.l.whole = whole;
+    }
+    #[inline(never)]
+    fn record_lowest(&mut self, a: Ty, class: u32, objects: &mut [i32]) {
+        let idx = a as usize;
+        objects[idx] += 1;
+        let mut low = self.l.lowest[idx];
+        if low == NONE {
+            low = class
+        }
+        let above = &self.c.above[class as usize];
+        while !has_u32(above, low) {
+            low = self.c.classes[low as usize].sup
+        }
+        self.l.lowest[idx] = low;
     }
     /// Gives the classes numbers, so that each class and those below it are one range.
     fn numbers(&mut self) {
