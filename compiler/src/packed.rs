@@ -35,7 +35,7 @@ impl Bits<'_> {
         self.count -= n;
         (self.bits >> self.count) as usize & ((1 << n) - 1)
     }
-    #[inline(always)]
+    #[inline(never)]
     fn code(&mut self, table: &[u16; 1 << LONGEST]) -> usize {
         self.fill();
         let e = table[(self.bits >> (self.count - LONGEST)) as usize & ((1 << LONGEST) - 1)] as usize;
