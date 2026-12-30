@@ -1,0 +1,82 @@
+/* jls: 6.6.2.2-100-C#1 */ package p; public class C { protected C() {} } | package q; public class B { Object o = new p.C(); }  =>  1:40: report.access
+/* jls: 6.6.2.2-100-C#1 */ package p; public class O { public class C { protected C() {} } } | package q; public class B { Object f(p.O o) { return o.new C(); } }  =>  1:56: report.access
+/* jls: 6.6.2.2-100-C#1 */ package p; public class C { protected C() {} } | package q; public class B { java.util.function.Supplier<p.C> s = p.C::new; }  =>  1:66: prob.found.req
+/* jls: 6.6.2.2-100-C#1 */ package p; public class C { protected C() {} } | package q; public class B extends p.C { public B() { super(); } }  =>  ok
+/* jls: 7.1-120, 7.6-300 */ package p; class C {} | package p; class C {}  =>  1:12: duplicate.class
+/* jls: 7.1-120, 7.6-300 */ package p; class C {} | package p; class D {}  =>  ok
+/* jls: 7.3-320#5, 7.7.1-500 */ module m { requires no.such; }  =>  1:55: module.not.found
+/* jls: 7.3-320#5, 7.7.1-500 */ module m { }  =>  ok
+/* jls: 7.5.1-210 */ class P { static class N {} } | import P.N; class Q {}  =>  1:9: doesnt.exist
+/* jls: 7.5.1-210 */ package p; public class P {} | package q; import p.P; public class Q {}  =>  ok
+/* jls: 7.5.1-220 */ package p; class C {} | package q; import p.C; public class B {}  =>  1:20: not.def.public.cant.access
+/* jls: 7.5.1-220 */ package p; public class C {} | package q; import p.C; public class B {}  =>  ok
+/* jls: 7.5.1-300 */ package p; public class C {} | package r; public class C {} | package q; import p.C; import r.C; public class B {}  =>  1:24: already.defined.single.import
+/* jls: 7.5.1-300 */ package p; public class C {} | package q; import p.C; import p.C; public class B {}  =>  ok
+/* jls: 7.5.1-320 */ package p; public class C {} | package q; import p.C; public class C {}  =>  1:12: already.defined.this.unit
+/* jls: 7.5.1-320 */ package p; public class C {} | package q; import p.C; public class D {}  =>  ok
+/* jls: 7.5.1-330, 7.5.3-330 */ package p; public class X {} | package r; public class O { public static class X {} } | package q; import p.X; import static r.O.X; public class B {}  =>  1:24: already.defined.single.import
+/* jls: 7.5.1-330, 7.5.3-330 */ package p; public class O { public static class X {} } | package q; import p.O.X; import static p.O.X; public class B {}  =>  ok
+/* jls: 7.5.2-210 */ class P {} | import P.*; class Q {}  =>  1:8: doesnt.exist
+/* jls: 7.5.2-210 */ class P { static class N {} } | import P.N.*; class Q {}  =>  1:9: doesnt.exist
+/* jls: 7.5.2-210 */ package p; public class P {} | package q; import p.*; public class Q { P p; }  =>  ok
+/* jls: 7.5.2-220 */ package p; class O { public static class X {} } | package q; import p.O.*; public class B { X x; }  =>  1:43: cant.resolve.location
+/* jls: 7.5.2-220 */ import java.nope.*; public class A {}  =>  1:33: doesnt.exist
+/* jls: 7.5.2-220 */ package p; public class P {} | package q; import p.*; public class B { P p; }  =>  ok
+/* jls: 7.5.2-230#1 */ package p; import p.*; public class B {}  =>  ok
+/* jls: 7.5.3-210 */ class P { static int x; } | import static P.x; class Q {}  =>  1:15: cant.resolve
+/* jls: 7.5.3-210 */ class P { static class N { static int x; } } | import static P.N.x; class Q {}  =>  1:16: doesnt.exist
+/* jls: 7.5.3-210 */ package p; public class P { public static int x = 1; } | package q; import static p.P.x; public class Q { int y = x; }  =>  ok
+/* jls: 7.5.3-220 */ package p; class C { public static int x = 1; } | package q; import static p.C.x; public class B {}  =>  1:27: not.def.public.cant.access
+/* jls: 7.5.3-220 */ package p; public class C { public static int x = 1; } | package q; import static p.C.x; public class B { int y = x; }  =>  ok
+/* jls: 7.5.3-230#2 */ package p; public class C { private static int x = 1; } | package q; import static p.C.x; public class B {}  =>  1:12: cant.resolve.location
+/* jls: 7.5.3-230#2 */ package p; public class C { public static int x = 1; } | package q; import static p.C.x; public class B { int y = x; }  =>  ok
+/* jls: 7.5.3-310 */ package p; public class P { public static class X {} } | package r; public class R { public static class X {} } | package q; import static p.P.X; import static r.R.X; public class B { X x; }  =>  1:71: ref.ambiguous
+/* jls: 7.5.3-310 */ package p; public class P { public static class X {} } | package q; import static p.P.X; import static p.P.X; public class B { X x; }  =>  ok
+/* jls: 7.5.3-320 */ package p; public class P { public static class X {} } | package q; import static p.P.X; public class X {}  =>  1:12: already.defined.this.unit
+/* jls: 7.5.3-320 */ package p; public class P { public static class X {} } | package q; import static p.P.X; public class B { X x; }  =>  ok
+/* jls: 7.5.4-210 */ class P { static int x; } | import static P.*; class Q {}  =>  1:15: cant.resolve
+/* jls: 7.5.4-210 */ class P { static class N { static int x; } } | import static P.N.*; class Q {}  =>  1:16: doesnt.exist
+/* jls: 7.5.4-210 */ package p; public class P { public static int x = 1; } | package q; import static p.P.*; public class B { int y = x; }  =>  ok
+/* jls: 7.5.4-220 */ package p; class C { public static int x = 1; } | package q; import static p.C.*; public class B {}  =>  1:27: not.def.public.cant.access
+/* jls: 7.5.4-220 */ package p; public class C { public static int x = 1; } | package q; import static p.C.*; public class B { int y = x; }  =>  ok
+/* jls: 7.5.5-130 */ module m { } | package p; import module java.sql; public class A {}  =>  1:12: import.module.does.not.read
+/* jls: 7.5.5-130 */ module m { requires java.sql; } | package p; import module java.sql; public class A {}  =>  ok
+/* jls: 7.6-410-A, 7.6-510 */ package p; class P {} | package p; class Q { P p; }  =>  ok
+/* jls: 7.7.1-110 */ module java.base { requires java.base; }  =>  1:54: cyclic.requires
+/* jls: 7.7.1-305 */ module m { requires static static java.base; }  =>  1:49: repeated.modifier
+/* jls: 7.7.1-310 */ module m { requires static java.base; }  =>  1:33: mod.not.allowed.here
+/* jls: 7.7.1-310 */ module m { requires java.base; }  =>  ok
+/* jls: 7.7.1-400 */ module m { requires java.sql; requires java.sql; }  =>  1:65: duplicate.requires
+/* jls: 7.7.1-400 */ module m { requires java.sql; }  =>  ok
+/* jls: 7.7.1-510#3 */ module m {} | package p; public class A { java.sql.Connection c; }  =>  1:33: package.not.visible
+/* jls: 7.7.1-510#3 */ module m {} | package p; public class A { String s; }  =>  ok
+/* jls: 7.7.2-200 */ module m { exports p; }  =>  1:41: package.empty.or.not.found
+/* jls: 7.7.2-200 */ module m { exports p; } | package p; public class A {}  =>  ok
+/* jls: 7.7.2-220 */ module m { exports p; exports p; } | package p; public class A {}  =>  1:52: conflicting.exports
+/* jls: 7.7.2-230 */ module m { opens p; opens p; } | package p; public class A {}  =>  1:48: conflicting.opens
+/* jls: 7.7.2-240 */ open module m { opens p; } | package p; public class A {}  =>  1:38: no.opens.unless.strong
+/* jls: 7.7.2-320 */ module m { exports p to java.base, java.base; } | package p; public class A {}  =>  1:61: conflicting.exports.to.module
+/* jls: 7.7.2-330 */ module m { opens p to java.base, java.base; } | package p; public class A {}  =>  1:59: conflicting.opens.to.module
+/* jls: 7.7.3-200 */ module m { uses p.E; } | package p; public enum E { X }  =>  1:39: service.definition.is.enum
+/* jls: 7.7.3-210#1 */ module m { uses java.lang.Runnable; uses p.S; } | package p; public interface S {}  =>  ok
+/* jls: 7.7.3-210#2 */ module m { uses java.sql.Driver; }  =>  1:44: package.not.visible
+/* jls: 7.7.3-300 */ module m { uses java.lang.Runnable; uses java.lang.Runnable; }  =>  1:58: duplicate.uses
+/* jls: 7.7.4-200 */ module m { exports p; provides p.E with p.P; } | package p; public enum E { X } | package p; public class P { public static E provider() { return E.X; } }  =>  ok
+/* jls: 7.7.4-210#1 */ module m { exports p; provides java.lang.Runnable with p.P; provides p.S with p.Q; } | package p; public interface S {} | package p; public class P implements Runnable { public P() {} public void run() {} } | package p; public class Q implements S { public Q() {} }  =>  ok
+/* jls: 7.7.4-210#2 */ module m { provides java.sql.Driver with p.P; } | package p; public class P { public P() {} }  =>  1:48: package.not.visible
+/* jls: 7.7.4-300 */ module m { provides p.I with p.P; } | package p; public interface I {} | package p; class P implements I { public P() {} }  =>  1:52: not.def.public
+/* jls: 7.7.4-300 */ module m { provides p.I with p.O.P; } | package p; public interface I {} | package p; public class O { public class P implements I { public P() {} } }  =>  1:54: service.implementation.is.inner
+/* jls: 7.7.4-300 */ module m { exports p; provides p.I with p.P; } | package p; public interface I {} | package p; public class P implements I { public P() {} }  =>  ok
+/* jls: 7.7.4-300 */ module m { exports p; provides p.I with p.O.P; } | package p; public interface I {} | package p; public class O { public static class P implements I { public P() {} } }  =>  ok
+/* jls: 7.7.4-310 */ module m { provides java.lang.Runnable with java.lang.Thread; }  =>  1:33: service.implementation.not.in.right.module
+/* jls: 7.7.4-420 */ module m { provides p.I with p.P; } | package p; public interface I {} | package p; public class P { public static Object provider() { return null; } }  =>  1:52: service.implementation.provider.return.must.be.subtype.of.service.interface
+/* jls: 7.7.4-420 */ module m { provides p.I with p.P; } | package p; public interface I {} | package p; public class P { public static java.sql.Driver provider() { return null; } }  =>  1:47: package.not.visible
+/* jls: 7.7.4-420 */ module m { exports p; provides p.I with p.P; } | package p; public interface I {} | package p; public class P implements I { public static P provider() { return null; } }  =>  ok
+/* jls: 7.7.4-430 */ module m { provides p.I with p.P; } | package p; public interface I {} | package p; public class P { public P() {} }  =>  1:52: service.implementation.must.be.subtype.of.service.interface
+/* jls: 7.7.4-430 */ module m { exports p; provides p.I with p.P; } | package p; public interface I {} | package p; public class P implements I { public P(int x) {} }  =>  1:63: service.implementation.doesnt.have.a.no.args.constructor
+/* jls: 7.7.4-430 */ module m { exports p; provides p.I with p.P; } | package p; public interface I {} | package p; public class P implements I { public P() {} }  =>  ok
+/* jls: 7.7.4-500 */ module m { provides p.I with p.P; provides p.I with p.P; } | package p; public interface I {} | package p; public class P implements I { public P() {} }  =>  1:66: repeated.provides.for.service
+/* jls: 7.7.4-510 */ module m { provides p.I with p.P, p.P; } | package p; public interface I {} | package p; public class P implements I { public P() {} }  =>  1:57: duplicate.provides
+/* jls: 8.1.6-310 */ package p; public sealed class C permits q.P {} | package q; public final class P extends p.C {}  =>  1:64: class.in.unnamed.module.cant.extend.sealed.in.diff.package
+/* jls: 8.1.6-310 */ package p; sealed class C permits P {} | package p; final class P extends C {}  =>  ok
+/* jls: 8.8.7.1-320-B#2 */ package p; public class Outer { public class Inner {} } | package p; class Hidden extends Outer {} | package q; public class C extends p.Outer.Inner { C(p.Hidden h) { h.super(); } }  =>  1:54: not.def.public.cant.access
