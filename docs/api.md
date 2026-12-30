@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 216 classes, 2388 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 217 classes, 2392 members.
 
 ## java.io
 
@@ -912,6 +912,15 @@ OutOfMemoryError(String)
 
 ```java
 int read(CharBuffer)
+```
+
+### Record
+
+```java
+String toString()
+boolean equals(Object)
+int hashCode()
+protected Record()
 ```
 
 ### ReflectiveOperationException

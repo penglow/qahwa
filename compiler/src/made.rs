@@ -1,7 +1,10 @@
 //! The members that a class has although nobody wrote them, as nodes that are checked already.
 use crate::check::*;
 use crate::fold::*;
+use crate::literal::Value;
+use crate::tok::*;
 use crate::tree::*;
+use alloc::vec::Vec;
 
 impl Checker<'_, '_> {
     /// Adds a checked node over everything since `from`. Its line is that of the class.
@@ -138,5 +141,114 @@ impl Checker<'_, '_> {
             c.set(text, name);
             c.made_call(class, args, args, find, ty)
         });
+    }
+
+    // ---- records ----
+
+    /// Adds a checked operator over everything since `from`.
+    fn made_operator(&mut self, kind: u8, op: u8, from: usize, ty: Ty) {
+        self.p.tree.node(kind, self.stored.signs + op as usize, from);
+        self.checked_node(ty, NONE);
+    }
+    fn made_text(&mut self, class: u32, text: Vec<u8>) {
+        let from = self.p.tree.len();
+        let n = self.add_node(class, LitStr, from, T_STRING, NONE);
+        let text = self.p.values.string(text);
+        self.set(n, text)
+    }
+    /// The method of `Record` with this name and these parameters.
+    fn record_method(&mut self, name: &[u8], params: &[Ty]) -> u32 {
+        let (name, first) = (self.p.names.id(name), self.params.len());
+        self.params.extend(params);
+        let m = self.own_method(self.record, name, (first, first + params.len()));
+        self.params.truncate(first);
+        m
+    }
+    /// `equals`, `hashCode` and `toString` of a record, if the program does not have its own.
+    pub fn record_methods(&mut self, class: u32) {
+        let (from, to) = (self.fields.iter().position(|f| f.class == class).unwrap_or(self.fields.len()), self.fields.len());
+        let all: Vec<(u32, u32, Ty)> = (from..to)
+            .filter(|f| self.fields[*f].class == class && self.fields[*f].flags & (STAT | HAS_INIT) == 0)
+            .map(|f| (f as u32, self.fields[f].name, self.fields[f].ty))
+            .collect();
+        let ty = self.classes[class as usize].ty;
+        // The types that the methods of `Record` are written for.
+        let wide = |t: Ty| match t {
+            T_BYTE | T_SHORT | T_CHAR => T_INT,
+            t if primitive(t) => t,
+            _ => T_OBJECT,
+        };
+        let none = self.params.len();
+        let equals = self.p.names.id(b"equals");
+        self.params.push(T_OBJECT);
+        let own = self.own_method(class, equals, (none, none + 1));
+        self.params.truncate(none);
+        if own == NONE {
+            self.made_method(class, equals, PUB | FIN, &[T_OBJECT], T_BOOL, |c, o| {
+                let from = c.p.tree.len();
+                c.add_node(class, Name, from, T_OBJECT, o);
+                let at = c.p.tree.len();
+                c.add_node(class, TyName, at, ty, NONE);
+                c.add_node(class, InstanceOf, from, T_BOOL, NONE);
+                for (f, _, t) in &all {
+                    let mark = c.p.tree.len();
+                    c.add_node(class, AndMark, mark, ERR, NONE);
+                    let start = c.p.tree.len();
+                    c.add_node(class, Name, start, *t, f | FIELD);
+                    let other = c.p.tree.len();
+                    c.add_node(class, TyName, other, ty, NONE);
+                    let value = c.p.tree.len();
+                    c.add_node(class, Name, value, T_OBJECT, o);
+                    c.add_node(class, Cast, other, ty, NONE);
+                    c.add_node(class, FieldGet, other, *t, f | FIELD);
+                    if matches!(wide(*t), T_INT | T_LONG | T_BOOL) {
+                        c.made_operator(Binary, EQ, start, T_BOOL)
+                    } else {
+                        let same = c.record_method(b"same", &[wide(*t), wide(*t)]);
+                        c.made_call(class, start, start, same, T_BOOL)
+                    }
+                    c.made_operator(And, ANDAND, from, T_BOOL)
+                }
+            })
+        }
+        let hash = self.p.names.id(b"hashCode");
+        if self.own_method(class, hash, (none, none)) == NONE {
+            self.made_method(class, hash, PUB | FIN, &[], T_INT, |c, _| {
+                let from = c.p.tree.len();
+                let n = c.add_node(class, LitInt, from, T_INT, NONE);
+                c.set(n, Value::Int(0));
+                for (f, _, t) in &all {
+                    let at = c.p.tree.len();
+                    c.add_node(class, Name, at, *t, f | FIELD);
+                    let add = c.record_method(b"hash", &[T_INT, wide(*t)]);
+                    c.made_call(class, from, from, add, T_INT)
+                }
+            })
+        }
+        let text = self.p.names.id(b"toString");
+        if self.own_method(class, text, (none, none)) == NONE {
+            self.made_method(class, text, PUB | FIN, &[], T_STRING, |c, _| {
+                let from = c.p.tree.len();
+                let mut before = c.p.names.get(c.classes[class as usize].name).to_vec();
+                before.push(b'[');
+                for (i, (f, name, t)) in all.iter().enumerate() {
+                    before.extend_from_slice(if i > 0 { b", " } else { b"" });
+                    before.extend_from_slice(c.p.names.get(*name));
+                    before.push(b'=');
+                    c.made_text(class, core::mem::take(&mut before));
+                    if i > 0 {
+                        c.made_operator(Binary, PLUS, from, T_STRING)
+                    }
+                    let at = c.p.tree.len();
+                    c.add_node(class, Name, at, *t, f | FIELD);
+                    c.made_operator(Binary, PLUS, from, T_STRING)
+                }
+                before.push(b']');
+                c.made_text(class, before);
+                if !all.is_empty() {
+                    c.made_operator(Binary, PLUS, from, T_STRING)
+                }
+            })
+        }
     }
 }

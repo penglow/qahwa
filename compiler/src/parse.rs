@@ -80,6 +80,8 @@ struct P<'a> {
     start: usize,
     /// Name of the class whose body is being read; only its constructors have no result type.
     class: u32,
+    /// The parameters of the record around.
+    header: usize,
     /// Inside a case label or guard, where `->` ends the label instead of making a lambda.
     label: bool,
     /// Can `<>` stand here?
@@ -109,6 +111,7 @@ pub fn parse(src: &[u8], t: &mut Toks, b: &mut Tree, first: usize, eof: usize) -
         invalid_yield: None,
         start: 0,
         class: u32::MAX,
+        header: 0,
         label: false,
         diamond: false,
         angles: first,
@@ -687,7 +690,17 @@ impl P<'_> {
         if ctx == Ctx::Record && self.k == IDENT && self.peek(1) == LBRACE {
             let t = self.i;
             self.bump();
+            self.b.copy(self.header);
             self.block();
+            // At its end it gives the fields their values.
+            let block = self.b.len() - 1;
+            if self.err.is_none() {
+                let from = block + 1 - self.b.size(block);
+                let tok = self.b.tok(block);
+                self.b.pop();
+                self.set_components();
+                self.node(Block, tok, from)
+            }
             return self.node(CompactCtor, t, m);
         }
         if self.k == VOID {
@@ -771,8 +784,14 @@ impl P<'_> {
         if self.k == LT {
             self.type_params()
         }
+        let around = self.header;
         if kind == Record {
-            self.params(false)
+            self.params(false);
+            self.header = self.b.len() - 1;
+            let first = self.header + 1 - self.b.size(self.header);
+            if let Some(n) = (first..self.header).find(|n| self.b.kind(*n) == Mods) {
+                self.stop(E::ComponentModifier, self.t.pos(self.b.tok(n)))
+            }
         }
         if self.k == EXTENDS {
             self.types(Extends, if kind == Interface { COMMA } else { EOF })
@@ -785,9 +804,63 @@ impl P<'_> {
         }
         self.body(kind);
         self.class = class;
+        self.header = around;
         self.node(kind, t, m);
         self.leave();
         true
+    }
+    /// The name and the type of each component of the record around, and whether it takes any number of values.
+    fn components(&self) -> Vec<(usize, usize, bool)> {
+        let mut all = Vec::new();
+        self.b.children(self.header, &mut all);
+        let part = |p: &usize| {
+            let mut kids = Vec::new();
+            self.b.children(*p, &mut kids);
+            let ty = kids.into_iter().find(|k| !matches!(self.b.kind(*k), Mods | Anno));
+            ty.map(|ty| (self.b.tok(*p), ty, self.b.kind(*p) == VarParam))
+        };
+        all.iter().filter_map(part).collect()
+    }
+    /// `this.x = x;` for each component.
+    fn set_components(&mut self) {
+        for (t, ..) in self.components() {
+            let m = self.b.len();
+            self.b.leaf(This, t);
+            self.node(FieldGet, t, m);
+            self.b.leaf(Name, t);
+            self.node(Assign, t, m);
+            self.node(ExprStmt, t, m)
+        }
+    }
+    /// What the header of a record stands for: private fields, and methods and a constructor for those that the
+    /// program does not write itself; `declare.rs` leaves these out then.
+    fn record_members(&mut self, t: usize) {
+        let all = self.components();
+        for (kind, (t, ty, many)) in [RecField, RecGet].into_iter().flat_map(|k| all.iter().map(move |c| (k, *c))) {
+            let m = self.b.len();
+            self.b.copy(ty);
+            if many {
+                self.node(TyArray, t, m)
+            }
+            if kind == RecField {
+                self.b.leaf(VarDecl, t)
+            } else {
+                self.b.leaf(Params, t);
+                let block = self.b.len();
+                self.b.leaf(BlockMark, t);
+                self.b.leaf(Name, t);
+                self.node(Return, t, block + 1);
+                self.node(Block, t, block)
+            }
+            self.node(kind, t, m);
+        }
+        let m = self.b.len();
+        self.b.copy(self.header);
+        let block = self.b.len();
+        self.b.leaf(BlockMark, t);
+        self.set_components();
+        self.node(Block, t, block);
+        self.node(RecCtor, t, m)
     }
     /// The current token, then a list of types.
     fn types(&mut self, kind: u8, sep: u8) {
@@ -843,6 +916,9 @@ impl P<'_> {
             if !self.eat(SEMI) {
                 self.member(ctx)
             }
+        }
+        if kind == Record && self.err.is_none() {
+            self.record_members(t)
         }
         self.want(RBRACE);
         self.node(Body, t, m);

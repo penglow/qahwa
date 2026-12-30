@@ -50,6 +50,7 @@ errors! {
     Orphaned "orphaned";
     MixedCases "switch.mixing.case.types";
     RepeatedModifier "repeated.modifier";
+    ComponentModifier "record.cant.declare.field.modifiers";
     MethodName "invalid.meth.decl.ret.type.req";
     ArrayDimension "array.dimension.missing";
     VariableNotAllowed "variable.not.allowed";

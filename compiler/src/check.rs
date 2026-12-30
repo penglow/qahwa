@@ -65,6 +65,7 @@ pub const CONSTANT: u16 = DEFAULTS;
 
 // Sorts of classes.
 pub const IS_ENUM: u8 = 1;
+pub const IS_RECORD: u8 = 2;
 
 // Marks of nodes.
 /// The value goes into a box, or comes out of one, where it is used.
@@ -414,6 +415,7 @@ pub struct Checker<'p, 'a> {
     /// `Throwable`, and the class of the library that stands for what the host knows about a stack.
     pub throwable: u32,
     pub enumeration: u32,
+    pub record: u32,
     pub trace: u32,
     /// The number of the first file of the library.
     pub library: usize,
@@ -532,6 +534,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             chars: NONE,
             throwable: NONE,
             enumeration: NONE,
+            record: NONE,
             trace: NONE,
             library,
             stored: Stored::default(),
@@ -580,7 +583,8 @@ impl<'p, 'a> Checker<'p, 'a> {
         // The library goes first, so that its classes have the first numbers.
         if library == files {
             c.read_library(stored);
-            c.enumeration = c.library_class(c.words.lang, "Enum")
+            c.enumeration = c.library_class(c.words.lang, "Enum");
+            c.record = c.library_class(c.words.lang, "Record")
         }
         for f in (library..files).chain(0..library) {
             c.unit(f);
@@ -590,6 +594,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         c.trace = c.library("Trace");
         c.throwable = c.library_class(c.words.lang, "Throwable");
         c.enumeration = c.library_class(c.words.lang, "Enum");
+        c.record = c.library_class(c.words.lang, "Record");
         for f in (library..files).chain(0..library) {
             c.read_imports(f);
             for class in 0..c.classes.len() as u32 {
@@ -916,6 +921,9 @@ impl<'p, 'a> Checker<'p, 'a> {
     }
     pub fn is_enum(&self, class: u32) -> bool {
         self.classes[class as usize].sort & IS_ENUM != 0
+    }
+    pub fn is_record(&self, class: u32) -> bool {
+        self.classes[class as usize].sort & IS_RECORD != 0
     }
     /// The code at the level `l` uses the local variable `v` of a method around. The outermost class between them
     /// keeps a copy, which the others reach through it.
@@ -1257,7 +1265,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             self.error(E::MissingBody, self.tok(node));
             return;
         }
-        let written = !self.classes[class as usize].library && node != NOWHERE && matches!(self.kind(node), Method | Ctor);
+        let written = !self.classes[class as usize].library && node != NOWHERE && matches!(self.kind(node), Method | Ctor | CompactCtor);
         if written {
             self.torn_params(node);
         }

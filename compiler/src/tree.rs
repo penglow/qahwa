@@ -12,7 +12,7 @@ nodes! {
     Unit Package Import ImportStatic ImportStar ImportStaticStar ImportModule
     Mods Anno AnnoPair Class Interface Enum Record AnnoType
     TypeParams TypeParam Extends Implements Permits Body EnumConst
-    Field Method Ctor CompactCtor Init StaticInit AnnoMethod
+    Field RecField Method Ctor RecGet RecCtor CompactCtor Init StaticInit AnnoMethod
     Params Param VarParam Receiver Throws VarDecl Dims
     // Types. `TyOwn` is the class around it, for the constants of an enum.
     TyPrim TyVoid TyOwn TyName TyQual TyArgs TyArray Wild WildExt WildSup TyInter TyUnion Diamond
@@ -62,6 +62,17 @@ impl Tree {
     #[inline(always)]
     pub fn open_paren(&self, n: usize) -> Option<usize> {
         self.paren.get(n).copied().filter(|p| *p != 0).map(|p| p as usize - 1)
+    }
+    pub fn pop(&mut self) {
+        self.n.pop();
+        self.paren.pop();
+    }
+    /// Adds a copy of the subtree that ends with `n`.
+    pub fn copy(&mut self, n: usize) {
+        for i in n + 1 - self.size(n)..=n {
+            self.n.push(self.n[i]);
+            self.paren.push(self.paren[i])
+        }
     }
     /// Changes the kind of the node added last.
     #[inline(always)]

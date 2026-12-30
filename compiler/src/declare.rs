@@ -602,9 +602,9 @@ impl Checker<'_, '_> {
     /// Enters a class and the classes inside it.
     pub fn enter(&mut self, n: usize, file: usize, place: Level) {
         let (outer, local) = (place.class, place.code != 0);
-        let (interface, constants) = (self.kind(n) == Interface, self.kind(n) == Enum);
-        if !interface && !constants && self.kind(n) != Class {
-            self.todo("records and annotation types", n);
+        let (interface, constants, record) = (self.kind(n) == Interface, self.kind(n) == Enum, self.kind(n) == Record);
+        if self.kind(n) == AnnoType {
+            self.todo("annotation types", n);
             return;
         }
         let tok = self.tok(n);
@@ -636,7 +636,9 @@ impl Checker<'_, '_> {
         }
         let within = member && self.has(outer, FACE);
         let mut allowed = alloc::vec![PUBLIC, STRICTFP];
-        if !constants {
+        if record {
+            allowed.push(FINAL)
+        } else if !constants {
             allowed.extend([ABSTRACT, FINAL])
         }
         if outer != NONE && !local {
@@ -659,6 +661,12 @@ impl Checker<'_, '_> {
         }
         if within {
             flags |= STAT | PUB
+        }
+        if record {
+            flags |= STAT | FIN;
+            if self.record != NONE {
+                self.read(self.record)
+            }
         }
         let mut body = Vec::new();
         self.p.tree.children(self.kids[to - 1], &mut body);
@@ -688,7 +696,13 @@ impl Checker<'_, '_> {
             library,
             outer,
             flags,
-            sort: if constants { IS_ENUM } else { 0 },
+            sort: if constants {
+                IS_ENUM
+            } else if record {
+                IS_RECORD
+            } else {
+                0
+            },
             file,
             place,
             vars: if local { self.env.vars.clone() } else { Vec::new() },
@@ -1391,6 +1405,10 @@ impl Checker<'_, '_> {
             self.hide_enum(class);
             direct.insert(0, self.generic(sup, &[self.classes[class as usize].ty]))
         }
+        if self.is_record(class) {
+            sup = self.record;
+            direct.insert(0, self.classes[sup as usize].ty)
+        }
         let c = &mut self.classes[class as usize];
         (c.sup, c.interfaces, c.direct) = (sup, interfaces, direct);
         let mut above = self.all_above(class);
@@ -1524,14 +1542,50 @@ impl Checker<'_, '_> {
                         self.field(class, v, ty, flags);
                     }
                 }
-                k @ (Method | Ctor) => {
+                RecField => {
+                    self.env.stat = false;
+                    let mut ty = self.type_of(self.kids[from]);
+                    if ty == T_VOID {
+                        ty = ERR
+                    }
+                    self.field(class, n - 1, ty, PRIV | FIN)
+                }
+                k @ (RecGet | RecCtor) => {
+                    if k == RecCtor {
+                        self.record_methods(class)
+                    }
+                    self.env.stat = false;
+                    let first = self.params.len();
+                    let (name, ret, flags) = if k == RecGet {
+                        (self.word(self.tok(n)), self.type_of(self.kids[from]), PUB)
+                    } else {
+                        (self.words.init, T_VOID, self.classes[class as usize].flags & (PUB | PROT | PRIV))
+                    };
+                    let variable = self.param_types(self.kids[to - 2]);
+                    constructor = true;
+                    let params = (first, self.params.len());
+                    if self.own_method(class, name, params) == NONE {
+                        let m = Method {
+                            class,
+                            name,
+                            node: n,
+                            body: Some(n - 1),
+                            params,
+                            ret,
+                            flags: flags | if variable { VARIABLE } else { 0 },
+                            ..Method::default()
+                        };
+                        self.method_decl(oldest, m)
+                    }
+                }
+                k @ (Method | Ctor | CompactCtor) => {
                     let mods = self.head(&mut i);
                     let tok = self.tok(n);
                     let mut over = None;
                     for a in 0..self.notes.len() {
                         let note = self.notes[a];
                         let name = self.p.names.get(self.word(self.tok(note) + 1));
-                        if name == b"FunctionalInterface" || k == Ctor && name == b"Override" {
+                        if name == b"FunctionalInterface" || k != Method && name == b"Override" {
                             self.error(E::AnnotationHere, self.tok(note));
                         } else if self.note(note) {
                             over = Some(note)
@@ -1547,11 +1601,11 @@ impl Checker<'_, '_> {
                     let mut ret = T_VOID;
                     let mut name = self.words.init;
                     let result = self.kids[i];
-                    if k == Ctor && self.is_enum(class) {
+                    if k != Method && self.is_enum(class) {
                         constructor = true;
                         flags |= PRIV;
                         self.allow(mods, &[PRIVATE], tok);
-                    } else if k == Ctor {
+                    } else if k != Method {
                         constructor = true;
                         self.allow(mods, &[PUBLIC, PRIVATE, PROTECTED], tok);
                     } else {
@@ -1752,6 +1806,22 @@ impl Checker<'_, '_> {
         v.next = core::mem::replace(&mut self.field_of[v.name as usize], id);
         self.fields.push(v);
         self.members.push(Member::Field(id));
+    }
+    /// The method of the class itself that takes these parameters, by what is left of them at run time.
+    pub fn own_method(&mut self, class: u32, name: u32, params: (usize, usize)) -> u32 {
+        let mut m = self.method_of.get(name as usize).copied().unwrap_or(NONE);
+        while m != NONE {
+            let x = &self.methods[m as usize];
+            let (own, next) = (x.params, x.next);
+            if x.class == class
+                && own.1 - own.0 == params.1 - params.0
+                && (0..own.1 - own.0).all(|i| self.erased(self.params[own.0 + i]) == self.erased(self.params[params.0 + i]))
+            {
+                break;
+            }
+            m = next
+        }
+        m
     }
     pub fn enter_method(&mut self, mut m: Method) {
         let id = self.methods.len() as u32;
