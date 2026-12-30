@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 300 bytes
+hello => long:hello;nonpos | str:HELLO | yes:hello
+hi => short:hi;nonpos | str:HI | yes:hi
+5 => ;pos:5 | not-str | no
+-3 => ;nonpos | not-str | no
+Box[v=4] => ;nonpos;even:4 | not-str | no
+Box[v=3] => ;nonpos | not-str | no
+null => ;nonpos | not-str | no
+for1=10
+for2=0
+do1=12
+do2=-1
+reuse=aa+bb,+bb
+stderr: 0 bytes

@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 139 bytes
+OK:data | ok:data
+NET:404 | err:CLIENT:404
+NET:503 | err:SERVER:503
+PARSE:bad | err:P:bad
+WAIT | wait-direct
+RETRY | pend:RETRY
+null
+other
+stderr: 0 bytes

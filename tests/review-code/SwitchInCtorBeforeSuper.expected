@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 139 bytes
+null#4
+wrap-long:hello#15
+wrap:hi#7
+wrap:4#40
+pos:7#5
+other#5
+str:abc#7
+other#5
+sl=N:-1
+sl=D:hello:5
+sl=D:99:-1
+sn1=none:4:4
+sn2=tag:12:12
+stderr: 0 bytes

@@ -1,0 +1,31 @@
+javac: ok
+exit: 0
+stdout: 424 bytes
+obj=NULL
+stmt=NULL
+colon=NULL
+nd=ND:null
+after=NULL
+only=NPE
+obj=DEFAULT:hi
+stmt=DEFAULT:hi
+colon=DEFAULT:hi
+nd=ND:hi
+after=STR:hi
+only=ONLY:hi
+obj=DEFAULT:42
+stmt=DEFAULT:42
+colon=DEFAULT:42
+nd=ND:42
+after=DEF:42
+only=ONLY:42
+obj=DEFAULT:java.lang.Object
+stmt=DEFAULT:java.lang.Object
+colon=DEFAULT:java.lang.Object
+nd=ND:java.lang.Object
+after=STR:java.lang.Object
+only=ONLY:java.lang.Object
+cs1=NULL
+cs2=CS:abc
+cs3=CS:sb
+stderr: 0 bytes

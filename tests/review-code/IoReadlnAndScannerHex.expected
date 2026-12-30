@@ -1,0 +1,28 @@
+javac: ok
+exit: 0
+stdout: 252 bytes
+prompt>l1=null
+l2=null
+l3=null
+io-ok
+io-42
+true
+Z
+3.5
+9
+
+0x1.0p0 has=true val=1.0
+0x1.8p3 has=true val=12.0
+0x1p2 has=false
+-0x1p-1 has=false
+0XAp2 has=false
+0x1.fp+4 has=true val=31.0
+tok=[a]
+tok=[b]
+tok=[]
+tok=[c]
+line=[a]
+line=[b]
+line=[c]
+line=[d]
+stderr: 0 bytes

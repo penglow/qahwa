@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 398 bytes
+M1 | acc.x;acc.s;g1=true;g2=true;
+M4:20 | acc.x;acc.s;g1=true;g2=false;acc.s;g3=false;g4=false;acc.s;acc.s;
+M2 | acc.x;acc.s;g1=false;acc.s;g3=true;
+M2 | acc.x;acc.s;g1=false;acc.s;g3=false;g4=true;
+EX:guard-g5 | acc.x;acc.s;g1=false;acc.s;g3=false;g4=false;acc.s;g5!throw;
+S1 | s1=true;
+EX:guard-s2 | s1=false;s2=true;s2!throw;
+S3 | s1=false;s2=false;
+NULL | 
+DEF | 
+mut=second:2 end=2
+counter=19
+stderr: 0 bytes

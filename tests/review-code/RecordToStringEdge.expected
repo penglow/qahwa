@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 139 bytes
+Special[a=, b=x, c=
+]
+Special[a=null, b=a=b, c=d, c=]]
+Special[a=hello, b=null, c= ]
+Empty[]
+a->b->c
+Unicode[π=pi, α=42]
+eq=true h=96354
+stderr: 0 bytes

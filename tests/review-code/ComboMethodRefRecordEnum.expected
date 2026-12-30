@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 151 bytes
+apple:5
+banana:6
+RED=0:red
+GREEN=1:green
+BLUE=2:blue
+vo=GREEN
+sorted=[Item[name=a, qty=1], Item[name=b, qty=2], Item[name=c, qty=3]]
+arrLen=4
+npe=null
+stderr: 0 bytes

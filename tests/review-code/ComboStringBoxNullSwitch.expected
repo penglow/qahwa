@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 301 bytes
+null | NULL | NPE:Cannot invoke "String.hashCode()" because "<local1>" is null | N | NPE | ND:null
+ | EMPTY | D | D: | D: | ND:
+a | A | D | D:a | D:a | ND:a
+Ea | COLL:Ea | D | D:Ea | D:Ea | ND:Ea
+FB | COLL:FB | D | D:FB | D:FB | ND:FB
+x | DEF:x | X | D:x | D:x | ND:x
+z | DEF:z | D | D:z | D:z | ND:z
+stderr: 0 bytes

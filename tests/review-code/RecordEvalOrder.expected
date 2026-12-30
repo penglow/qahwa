@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 113 bytes
+eq=false | eq(3);eq(2);
+hc=993 | hc(1);hc(2);hc(3);
+ts=Tri[a=1, b=2, c=3] | ts(1);ts(2);ts(3);
+ex2=eq:3 | eq(3);
+stderr: 0 bytes

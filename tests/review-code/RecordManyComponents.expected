@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 92 bytes
+eq12=true
+eq13=false
+h1=-202781 h2=-202781 h3=-202705
+c14=Z c15=15.25 c23=23
+sum=137
+bad=c0
+stderr: 0 bytes

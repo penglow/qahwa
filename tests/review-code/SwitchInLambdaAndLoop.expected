@@ -1,0 +1,18 @@
+javac: ok
+exit: 0
+stdout: 108 bytes
+null*2
+big:hi
+pair:6:lo
+AAA
+BB
+cc
+other
+TAG:hi:5
+TAG:hi:?
+TAG:hi:null
+TAG:1:p:q
+TAG:null:9
+TAG:other
+sum=12
+stderr: 0 bytes

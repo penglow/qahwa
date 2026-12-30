@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 93 bytes
+Lit:String=abc
+Lit:null
+Pair:1,two
+empty
+str:x
+str:null
+S:s
+I:7
+BB:deep
+O:null
+RS:r
+RX:9
+CCE
+stderr: 0 bytes

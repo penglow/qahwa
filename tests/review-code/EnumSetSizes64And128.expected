@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 262 bytes
+empty=0,0,true
+emptyComp=0
+s64=64 has0=true has63=true
+s64comp=[C63]
+r64=[C60, C61, C62, C63] size=4
+s65=65 has63=true has64=true
+r65=[C62, C63, C64] size=3
+comp65=62 has0=true has64=false
+cl65=64 orig65=65
+of65=[C0, C31, C32, C63, C64] comp=60
+eqDiffEmpty=true
+stderr: 0 bytes

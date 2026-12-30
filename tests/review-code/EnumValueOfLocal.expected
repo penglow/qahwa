@@ -1,0 +1,21 @@
+javac: ok
+exit: 0
+stdout: 1188 bytes
+Top bad: java.lang.IllegalArgumentException: No enum constant EnumValueOfLocal.Top.NOPE
+Top null: java.lang.NullPointerException: Name is null
+Inner bad: java.lang.IllegalArgumentException: No enum constant EnumValueOfLocal.Holder.Inner.NOPE
+Inner null: java.lang.NullPointerException: Name is null
+got P
+Local ok: ok
+Local bad: java.lang.IllegalArgumentException: No enum constant null.NOPE
+Local null: java.lang.NullPointerException: Name is null
+Enum.valueOf Top bad: java.lang.IllegalArgumentException: No enum constant EnumValueOfLocal.Top.NOPE
+Enum.valueOf Top null: java.lang.NullPointerException: Name is null
+Enum.valueOf Local bad: java.lang.IllegalArgumentException: No enum constant null.NOPE
+Enum.valueOf Inner bad: java.lang.IllegalArgumentException: No enum constant EnumValueOfLocal.Holder.Inner.NOPE
+Enum.valueOf null class: java.lang.NullPointerException: Cannot invoke "java.lang.Class.enumConstantDirectory()" because "enumClass" is null
+Enum.valueOf String.class: java.lang.IllegalArgumentException: java.lang.String is not an enum class
+AbsLocal subclass: java.lang.IllegalArgumentException: EnumValueOfLocal$1AbsLocal$1 is not an enum class
+got N
+AbsLocal decl: ok
+stderr: 0 bytes

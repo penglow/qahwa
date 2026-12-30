@@ -1,0 +1,9 @@
+javac: ok
+exit: 0
+stdout: 176 bytes
+A.X=10 B.Y=20
+E.SUM=3
+f1=java.lang.ExceptionInInitializerError:boom
+f2=java.lang.NoClassDefFoundError
+log=A.init(B.Y=B.init(A.X=0);20);E.ctor(ONE);E.ctor(TWO);E.static(SUM=3);
+stderr: 0 bytes

@@ -1,0 +1,30 @@
+javac: ok
+exit: 0
+stdout: 149 bytes
+w0:x
+w1:x
+w2:x
+w3:x
+w4:x
+w5:x
+w6:x
+w7:x
+w8:x
+w9:x
+wOther:10
+wOther:11
+sa
+sc
+se
+s:z
+null
+neg
+zero
+small
+big:50
+long:9
+dbl:1.5
+bool:true
+def
+acc=10517
+stderr: 0 bytes

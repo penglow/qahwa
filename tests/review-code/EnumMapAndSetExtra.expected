@@ -1,0 +1,21 @@
+javac: ok
+exit: 0
+stdout: 327 bytes
+empty={} size=0 isEmpty=true
+emptyEqHash=true h=0
+emptyKeys=0 vals=0 ents=0
+toArrK=[A, C]
+toArrV=[1, 3]
+toArrE=[A=1, C=3]
+afterClear={} size=0 vals=[]
+eqLhm=true hEq=true
+putIfAbsent=2 null
+replace=true false
+removeKV=false true
+final={B=20, D=4}
+retain=[B, C]
+addAll=[B, C, D]
+rmAll=[B, D]
+containsAll=true,false
+toArr=[B, D]
+stderr: 0 bytes

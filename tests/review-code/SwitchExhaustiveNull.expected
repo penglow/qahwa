@@ -1,0 +1,20 @@
+javac: ok
+exit: 0
+stdout: 78 bytes
+NPE
+A:hi
+NULL
+B:4
+NULL
+DEF:ONE
+NULL
+DEF:abc
+NULL
+DEF:7
+NPE
+2
+NULL
+1
+2
+3:THREE
+stderr: 0 bytes

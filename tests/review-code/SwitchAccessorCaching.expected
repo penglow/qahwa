@@ -1,0 +1,23 @@
+javac: ok
+exit: 0
+stdout: 288 bytes
+tts=G1 a=1 b=1
+gs=POS a=1 b=1
+rr=DEF a=1 b=1
+tts=G2:hi2 a=2 b=2
+gs=POS a=1 b=1
+rr=DEF a=1 b=1
+tts=G3:hithere a=2 b=2
+gs=OTHER a=2 b=2
+rr=NEQ a=1 b=1
+tts=G4 a=3 b=2
+gs=OTHER a=2 b=1
+rr=DEF a=1 b=0
+tts=G4 a=3 b=2
+gs=OTHER a=2 b=1
+rr=DEF a=1 b=0
+tb=A a=1
+tb=B a=2
+tb=C:cde a=3
+tb=C:null a=3
+stderr: 0 bytes

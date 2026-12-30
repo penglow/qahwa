@@ -1,0 +1,39 @@
+javac: ok
+exit: 0
+stdout: 296 bytes
+I:NULL
+I:NEG:-5
+I:ZERO
+I:SMALL:1
+I:SMALL:2
+I:MID:50
+I:BIG:200
+C:null
+C:a
+C:low:b
+C:high:m
+C:z
+B:null
+B:min
+B:neg:-1
+B:zero
+B:pos:5
+B:max
+S:d:null
+S:min
+S:k
+S:max
+S:d:7
+STR:NULL
+STR:A
+STR:HASH_COLL:FB
+STR:HASH_COLL:Ea
+STR:STR:xy
+STR:LONG:hello
+SNN:NPE:null
+SNN:X
+SNN:EMPTY
+SNN:T:y
+INP:NPE
+INP:one
+stderr: 0 bytes

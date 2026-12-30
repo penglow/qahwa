@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 126 bytes
+EVT:diag:5
+EVT:RIGHT(1,2)w=2
+EVT:MIDDLE(0,9)w=3
+EVT:mv(-3,7)
+EVT:k:a
+EVT:k:[SHIFT, CTRL]+c
+counts={LEFT=1, RIGHT=2, MIDDLE=3}
+stderr: 0 bytes

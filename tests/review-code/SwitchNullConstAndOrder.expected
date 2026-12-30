@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 72 bytes
+NULL,LEN:3
+NULL,OLEN:2
+NULL,R:5
+NULL,S:R[x=6]
+NULL,T:boom
+N,D:hi
+N,D:42
+stderr: 0 bytes

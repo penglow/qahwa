@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 111 bytes
+size=3
+pos0=pos0
+neg0=neg0
+nan=nan
+ctEq=true ctTs=CompactTransform[s=hello, n=7]
+ss=StaticShadow[x=5] bump=101
+stderr: 0 bytes

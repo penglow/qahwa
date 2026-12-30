@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 545 bytes
+staticNative: java.lang.UnsatisfiedLinkError | 'int NativeAndTrace.staticNative(int, java.lang.String)'
+  top=NativeAndTrace.staticNative
+instNative: java.lang.UnsatisfiedLinkError | 'double NativeAndTrace.instNative(long[], java.lang.Object)'
+  top=NativeAndTrace.instNative
+voidNative: java.lang.UnsatisfiedLinkError | 'void NativeAndTrace.voidNative()'
+  top=NativeAndTrace.voidNative
+noArgNative: java.lang.UnsatisfiedLinkError | 'java.lang.String NativeAndTrace.noArgNative()'
+  top=NativeAndTrace.noArgNative
+u1=null u2=custom isLink=true
+stderr: 0 bytes

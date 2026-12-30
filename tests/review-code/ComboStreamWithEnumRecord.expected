@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 213 bytes
+byCat={FOOD=5, BOOK=40, TECH=1500}
+cats=[BOOK, TECH]
+custom=1545
+chars=[UNORDERED]
+allChars=[CONCURRENT, UNORDERED, IDENTITY_FINISH]
+charDecl=java.util.stream.Collector$Characteristics
+charOrd=2
+charVo=CONCURRENT
+stderr: 0 bytes

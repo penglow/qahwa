@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 188 bytes
+empty [B.x;] | S: [B.x;]
+str:hi [B.x;] | S:hi [B.x;]
+any:42 [B.x;B.x;] | X:42 [B.x;B.x;]
+any:null [B.x;B.x;] | X:null [B.x;B.x;]
+nullB:null [] | B:null []
+null [] | NO []
+other [] | NO []
+stderr: 0 bytes

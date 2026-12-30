@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 87 bytes
+eval=17
+[NUM, WORD, PUNCT]:{NUM:1, WORD:1, PUNCT:1}
+cls=true,true,true
+sameCounts=true
+stderr: 0 bytes

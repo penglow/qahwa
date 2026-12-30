@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 105 bytes
+CONST=77
+K=5
+cls=R isRec=true
+r=R[x=7]
+DYN=ok
+log=s1;s2;s3;initDyn;R.static(ok);R.compact(7);R.alt(3,4);
+stderr: 0 bytes

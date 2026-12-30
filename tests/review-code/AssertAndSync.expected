@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 480 bytes
+side=0
+ok | in;fin;
+caught:Cannot enter synchronized block because "lock" is null | catch:NullPointerException;fin;
+ret | in;fin;
+caught:Cannot enter synchronized block because "lock" is null | catch:NullPointerException;fin;
+caught:ex | in;catch:IllegalArgumentException;fin;
+caught:Cannot enter synchronized block because "lock" is null | catch:NullPointerException;fin;
+sm:5 | sm(5);
+smEx=neg | sm(-1);
+sim:9
+loop=4
+syncNull=Cannot enter synchronized block because "n" is null
+stderr: 0 bytes

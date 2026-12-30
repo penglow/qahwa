@@ -1,0 +1,26 @@
+javac: ok
+exit: 0
+stdout: 2924 bytes
+top | name=ClassNamesEdge | simple=ClassNamesEdge | type=ClassNamesEdge | pkg= | anon=false | iface=false | arr=false | prim=false | enum=false | rec=false
+member | name=ClassNamesEdge$Member | simple=Member | type=ClassNamesEdge$Member | pkg= | anon=false | iface=false | arr=false | prim=false | enum=false | rec=false
+dollar | name=ClassNamesEdge$$Dollar | simple=$Dollar | type=ClassNamesEdge$$Dollar | pkg= | anon=false | iface=false | arr=false | prim=false | enum=false | rec=false
+endsDollar | name=ClassNamesEdge$EndsDollar$ | simple=EndsDollar$ | type=ClassNamesEdge$EndsDollar$ | pkg= | anon=false | iface=false | arr=false | prim=false | enum=false | rec=false
+hasMid | name=ClassNamesEdge$Has$Mid | simple=Has$Mid | type=ClassNamesEdge$Has$Mid | pkg= | anon=false | iface=false | arr=false | prim=false | enum=false | rec=false
+endsNum | name=ClassNamesEdge$EndsNum$1 | simple=EndsNum$1 | type=ClassNamesEdge$EndsNum$1 | pkg= | anon=false | iface=false | arr=false | prim=false | enum=false | rec=false
+face | name=ClassNamesEdge$Face | simple=Face | type=ClassNamesEdge$Face | pkg= | anon=false | iface=true | arr=false | prim=false | enum=false | rec=false
+local | name=ClassNamesEdge$1Local | simple=Local | type=ClassNamesEdge$1Local | pkg= | anon=false | iface=false | arr=false | prim=false | enum=false | rec=false
+anon | name=ClassNamesEdge$1 | simple= | type=ClassNamesEdge$1 | pkg= | anon=true | iface=false | arr=false | prim=false | enum=false | rec=false
+rec | name=ClassNamesEdge$1Rec | simple=Rec | type=ClassNamesEdge$1Rec | pkg= | anon=false | iface=false | arr=false | prim=false | enum=false | rec=true
+en | name=ClassNamesEdge$1En | simple=En | type=ClassNamesEdge$1En | pkg= | anon=false | iface=false | arr=false | prim=false | enum=true | rec=false
+int | name=int | simple=int | type=int | pkg=java.lang | anon=false | iface=false | arr=false | prim=true | enum=false | rec=false
+void | name=void | simple=void | type=void | pkg=java.lang | anon=false | iface=false | arr=false | prim=true | enum=false | rec=false
+intArr | name=[I | simple=int[] | type=int[] | pkg=java.lang | anon=false | iface=false | arr=true | prim=false | enum=false | rec=false
+intArr2 | name=[[I | simple=int[][] | type=int[][] | pkg=java.lang | anon=false | iface=false | arr=true | prim=false | enum=false | rec=false
+strArr | name=[Ljava.lang.String; | simple=String[] | type=java.lang.String[] | pkg=java.lang | anon=false | iface=false | arr=true | prim=false | enum=false | rec=false
+localArr | name=[LClassNamesEdge$1Local; | simple=Local[] | type=ClassNamesEdge$1Local[] | pkg= | anon=false | iface=false | arr=true | prim=false | enum=false | rec=false
+anonArr | name=[Ljava.lang.Object; | simple=Object[] | type=java.lang.Object[] | pkg=java.lang | anon=false | iface=false | arr=true | prim=false | enum=false | rec=false
+compInt=[I
+compStr=java.lang.String
+compNonArr=null
+lamIsRec=false isEnum=false
+stderr: 0 bytes

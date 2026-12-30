@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 391 bytes
+afterRemove setValue prev=null size=2 getA=zombie containsA=true
+afterItRemove getValue ex=java.lang.IllegalStateException
+afterItRemove setValue ex=java.lang.IllegalStateException
+doubleRemove ex=java.lang.IllegalStateException
+ks=[A, B, C, D] vs=[a, b, c, null]
+afterKsRm m={A=a, C=c, D=null} size=3
+afterVsRmNull m={A=a, C=c} size=2
+afterVitRm m={C=c} size=1
+orig={C=c} clone={C=c, D=d2}
+stderr: 0 bytes

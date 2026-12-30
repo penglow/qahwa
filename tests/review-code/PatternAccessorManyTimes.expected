@@ -1,0 +1,20 @@
+javac: ok
+exit: 0
+stdout: 284 bytes
+m1=r0 | x;y;
+m3=oo | x;x;y;
+m1=r1:a | x;y;x;y;
+m3=oo | x;x;y;
+m1=r2:a | x;y;x;y;x;y;
+m3=si | x;y;
+m1=r3:5 | x;y;x;y;x;y;
+m3=oo | x;x;y;
+m1=r4 | x;y;x;y;x;x;y;
+m3=oo | x;x;y;
+m1=r1:b | x;y;x;y;
+m3=so | x;y;y;
+m2=s1 | a;b;
+m2=s2 | a;b;a;b;
+m2=s3 | a;b;a;b;a;b;
+m2=s4 | a;b;a;b;a;b;a;b;
+stderr: 0 bytes

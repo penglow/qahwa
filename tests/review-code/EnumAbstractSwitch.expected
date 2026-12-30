@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 147 bytes
+ADD(+): 15 | add
+SUB(-): 9 | other:SUB
+MUL(*): 36 | other:MUL
+DIV(/): 4 | div
+str: not-op
+all=[ADD, SUB, MUL, DIV]
+em={ADD=+, SUB=-, MUL=*, DIV=/}
+stderr: 0 bytes

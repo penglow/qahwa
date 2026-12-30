@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 316 bytes
+sameRefEq=true
+diffRefEq=false
+hashSame=true
+hashDiff=false
+tsPrefix=true
+varLen=2
+emptyVar=0 eq=true
+emptyEq=true h=0 ts=Empty[]
+emptyEqNull=false emptyEqObj=false
+u12=true u13=false h=0 ts=Nulls[a=null, b=null, c=null]
+u3h=3720 u3ts=Nulls[a=null, b=x, c=null]
+nullArrH=0 ts=Arr[nums=null, strs=null, varargs=null]
+stderr: 0 bytes

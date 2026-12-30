@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 162 bytes
+A -> A:1 inner=EnumNestedInEnum$Outer$Inner
+B -> B/Y inner=EnumNestedInEnum$Outer$Inner
+same=true
+impl=OK
+iface=EnumNestedInEnum$HasEnum$Status
+inner=xx
+inner=yy
+stderr: 0 bytes

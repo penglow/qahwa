@@ -1,0 +1,18 @@
+javac: ok
+exit: 0
+stdout: 169 bytes
+onSealed1=r1:5
+onSealed2=r2:hi
+onInter1=R1:7
+onInter2=R2:ok
+onAny=NULL
+onAny=EA
+onAny=E:C
+onAny=r1:9
+onAny=str:z
+onAny=other:42
+onBox=NULL
+onBox=one
+onBox=two
+onBox=d:3
+stderr: 0 bytes

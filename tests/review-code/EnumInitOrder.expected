@@ -1,0 +1,9 @@
+javac: ok
+exit: 0
+stdout: 187 bytes
+C=42
+got=B:argB
+after=A-C
+constX=X
+log=beforeC;afterC;argA;inst(A);ctor(A,argA);argB;inst(B);ctor(B,argB);bodyB;argC;inst(C);ctor(C,argC);static1(3);makeAfter;static2(A-C);constOnlyInit;
+stderr: 0 bytes

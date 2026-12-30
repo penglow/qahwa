@@ -1,0 +1,9 @@
+javac: ok
+exit: 0
+stdout: 245 bytes
+eq=false h=103202 ts=Custom[a=hi, b=3] log=
+sw=HI#6 log=acc.a;acc.b;
+badEq=true badH=109983 badTs=Custom[a=ok, b=-5]
+instEx=java.lang.IllegalStateException: neg:-5 cause=java.lang.IllegalStateException
+ov=true h=true ts=<AbC:1> log=eq;hc;hc;ts;
+stderr: 0 bytes

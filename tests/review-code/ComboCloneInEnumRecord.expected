@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 112 bytes
+enumClone=CNSE
+hEq=true hDiff=true sameArr=true sameList=true
+plain=CNSE:ComboCloneInEnumRecord$Plain
+sh=7,true
+stderr: 0 bytes

@@ -1,0 +1,7 @@
+javac: ok
+exit: 0
+stdout: 96 bytes
+WithNoDef[v=1] WithBoth[v=2] hi:9
+X=3
+log=start;afterW1;HasDefault.init;afterW2;NoDefault.init;
+stderr: 0 bytes

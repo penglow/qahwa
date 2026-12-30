@@ -1,0 +1,25 @@
+javac: ok
+exit: 0
+stdout: 163 bytes
+MON -> MF
+TUE -> O
+WED -> WT
+THU -> T
+FRI -> MF
+SAT -> O
+SUN -> O
+MON -> MF
+C0:100
+C1:-1
+C2:-2
+C3:-3
+C4:-4
+C5:500
+C6:-6
+C7:-7
+C8:-8
+C9:-9
+C10:-10
+C11:-11
+C12:1200
+stderr: 0 bytes

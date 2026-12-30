@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 582 bytes
+eq0=false
+h1=264618028 h2=264618028
+ts1=All[b=-1, s=-2, c=A, i=3, l=4, f=0.0, d=0.0, z=true, o=x]
+ts2=All[b=-1, s=-2, c=A, i=3, l=4, f=-0.0, d=-0.0, z=true, o=x]
+nanEq=true
+nanHashEq=true
+nanHash=-130547712,-130547712
+nanTs=Floats[f=NaN, d=NaN]
+infEq=true h=1886388224 ts=Floats[f=Infinity, d=-Infinity]
+minH=1197084011 minEq=true minNull=false minStr=false
+minTs=-128,-32768,0,-2147483648,-9223372036854775808,1.4E-45,4.9E-324,false,null
+maxH=-843615763 maxTs=All[b=127, s=32767, c=￿, i=2147483647, l=9223372036854775807, f=3.4028235E38, d=1.7976931348623157E308, z=true, o=123]
+stderr: 0 bytes

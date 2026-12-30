@@ -1,0 +1,16 @@
+javac: ok
+exit: 1
+stdout: 575 bytes
+M1:hi,1,ok | Outer.a;Outer.b;Inner.x;Inner.y;
+M2:hi,notint,ok | Outer.a;Outer.b;Inner.x;Inner.y;Outer.b;Inner.x;Inner.y;
+M2:1,2,ok | Outer.a;Outer.b;Inner.x;Outer.b;Inner.x;Inner.y;
+M2:hi,1,99 | Outer.a;Outer.b;Outer.b;Inner.x;Inner.y;
+DEF | Outer.a;
+G3 | Outer.a;Outer.b;Inner.x;Inner.y;g1;Outer.b;Inner.x;Inner.y;g2;Outer.b;Inner.x;Inner.y;
+G3 | Outer.a;Outer.b;Inner.x;Inner.y;g1;Outer.b;Inner.x;Inner.y;Outer.b;Inner.x;Inner.y;
+G3 | Outer.a;Outer.b;Inner.x;Outer.b;Inner.x;Outer.b;Inner.x;Inner.y;
+G3 | Outer.a;Outer.b;Outer.b;Inner.x;Inner.y;g2;Outer.b;Inner.x;Inner.y;
+stderr: 179 bytes
+Exception in thread "main" java.lang.MatchException
+	at SwitchAccessorOrder.matchGuardOrder(SwitchAccessorOrder.java:58)
+	at SwitchAccessorOrder.main(SwitchAccessorOrder.java:84)

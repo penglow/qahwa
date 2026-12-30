@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 196 bytes
+sameCls=true diff=true
+fields=10,mod,9.5 sameArr=true
+origA=10 copyA=99
+nc=CloneArraysAndObjects$NotCloneable
+viaIface=42,true
+ia=1,9
+saCls=[Ljava.lang.String; len=2
+mSameRow=true mDiff=true
+fn=3
+stderr: 0 bytes

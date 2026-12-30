@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 469 bytes
+FIRST ord=0 comp=310 decl=EnumBodyFieldsOrdinal$Rich anon=true isEnum=false
+SECOND ord=1 comp=1223 decl=EnumBodyFieldsOrdinal$Rich anon=true isEnum=false
+THIRD ord=2 comp=30 decl=EnumBodyFieldsOrdinal$Rich anon=false isEnum=true
+FOURTH ord=3 comp=54 decl=EnumBodyFieldsOrdinal$Rich anon=true isEnum=false
+FIFTH ord=4 comp=50 decl=EnumBodyFieldsOrdinal$Rich anon=false isEnum=true
+sw:FIRST=1
+sw:SECOND=2
+sw:THIRD=3
+sw:FOURTH=4
+sw:FIFTH=5
+valueOf THIRD=2
+valueOf FIFTH=4
+stderr: 0 bytes

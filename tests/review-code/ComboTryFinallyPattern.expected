@@ -1,0 +1,9 @@
+javac: ok
+exit: 0
+stdout: 366 bytes
+A:alpha | try;acc(alpha);hit-a;close(alpha);finally;
+EX:IllegalArgumentException:close-fail:beta | try;acc(beta);acc(beta);hit-other;close(beta);ex;finally;
+ME:acc-fail:bad sup=0 | try;acc(bad);close(bad);matchEx;finally;
+ME:acc-fail:both sup=1 | try;acc(both);close(both);matchEx;finally;
+EX:IllegalArgumentException:close-fail:gamma | try;close(gamma);ex;finally;
+stderr: 0 bytes

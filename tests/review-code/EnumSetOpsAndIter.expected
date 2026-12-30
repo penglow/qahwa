@@ -1,0 +1,29 @@
+javac: ok
+exit: 0
+stdout: 1139 bytes
+noneOfNull: java.lang.NullPointerException | Cannot invoke "java.lang.Class.getEnumConstantsShared()" because "klass" is null
+noneOfStr: java.lang.ClassCastException | class java.lang.String not an enum
+copyEmpty: java.lang.IllegalArgumentException | Collection is empty
+rangeBack: java.lang.IllegalArgumentException | D > B
+rangeNull1: java.lang.NullPointerException | Cannot invoke "java.lang.Enum.compareTo(java.lang.Enum)" because "from" is null
+rangeNull2: java.lang.NullPointerException | Cannot invoke "Object.getClass()" because "other" is null
+rangeDiff: java.lang.ClassCastException | class EnumSetOpsAndIter$O != class EnumSetOpsAndIter$E
+addNull: java.lang.NullPointerException | Cannot invoke "Object.getClass()" because "e" is null
+ofNullVar: java.lang.NullPointerException | Cannot invoke "Object.getClass()" because "e" is null
+[A]
+[A, B]
+[A, B, C]
+[A, B, C, D]
+[A, B, C, D, F]
+[A, B, C, D, F]
+of1to6: ok
+first=A
+next=C
+next=F
+itPastEnd: java.util.NoSuchElementException | null
+itDoubleRm: java.lang.IllegalStateException | null
+after=[A, B]
+fromList=[A, F] eq=true
+orig=[A, F] copy=[A, D, F]
+containsO=false removeO=false
+stderr: 0 bytes

@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 287 bytes
+ok ts=Wrap[a=1, b=Bad(ok)]
+ok hc=3579
+ok eq=true
+ts tsEx=IllegalStateException:bad-ts
+ts hc=3742
+ts eq=true
+hc ts=Wrap[a=1, b=Bad(hc)]
+hc hcEx=IllegalArgumentException:bad-hc
+hc eq=true
+eq ts=Wrap[a=1, b=Bad(eq)]
+eq hc=3275
+eq eqEx=UnsupportedOperationException:bad-eq
+diffA eqEx=bad-eq
+stderr: 0 bytes

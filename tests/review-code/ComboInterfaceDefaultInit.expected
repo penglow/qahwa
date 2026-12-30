@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 108 bytes
+C=5
+fn=10
+K=3
+log=start;lit=true;BaseI;SubI;Parent;Child;afterC;FuncWithDef;afterLam;afterCall;StaticOnlyI;
+stderr: 0 bytes

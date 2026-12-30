@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 979 bytes
+BadConst.A: java.lang.ExceptionInInitializerError cause=java.lang.IllegalStateException:bad B
+BadConst.B: java.lang.NoClassDefFoundError cause=java.lang.ExceptionInInitializerError:Exception java.lang.IllegalStateException: bad B [in thread "main"]
+BadConst.values: java.lang.NoClassDefFoundError cause=java.lang.ExceptionInInitializerError:Exception java.lang.IllegalStateException: bad B [in thread "main"]
+BadStatic.valueOf: java.lang.ExceptionInInitializerError cause=java.lang.IllegalArgumentException:static fail
+BadStatic.X: java.lang.NoClassDefFoundError cause=java.lang.ExceptionInInitializerError:Exception java.lang.IllegalArgumentException: static fail [in thread "main"]
+BadSwitch.Q: java.lang.ExceptionInInitializerError cause=java.lang.RuntimeException:switch fail
+BadSwitch.ec: java.lang.NoClassDefFoundError cause=java.lang.ExceptionInInitializerError:Exception java.lang.RuntimeException: switch fail [in thread "main"]
+log=ctor(1);ctor(2);badStatic;badSwitch;
+stderr: 0 bytes

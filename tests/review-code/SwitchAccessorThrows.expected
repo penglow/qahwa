@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 1016 bytes
+ok=0
+inst ok=0
+java.lang.MatchException | java.lang.IllegalArgumentException: arg bad | cause=java.lang.IllegalArgumentException
+inst java.lang.MatchException | java.lang.IllegalArgumentException: arg bad | cause=java.lang.IllegalArgumentException
+java.lang.MatchException | java.lang.NullPointerException: npe msg | cause=java.lang.NullPointerException
+inst java.lang.MatchException | java.lang.NullPointerException: npe msg | cause=java.lang.NullPointerException
+java.lang.IllegalStateException | toString boom | cause=null
+inst java.lang.IllegalStateException | toString boom | cause=null
+java.lang.MatchException | null | cause=SwitchAccessorThrows$NullToString
+inst java.lang.MatchException | null | cause=SwitchAccessorThrows$NullToString
+java.lang.MatchException | SwitchAccessorThrows$BoomError: err boom | cause=SwitchAccessorThrows$BoomError
+inst java.lang.MatchException | SwitchAccessorThrows$BoomError: err boom | cause=SwitchAccessorThrows$BoomError
+order cause=java.lang.IllegalStateException:outer b
+stderr: 0 bytes

@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 246 bytes
+E1=2
+E2=2
+E2.X.cls=null
+E2.X.decl=2
+Empty=0
+Object=null
+Enum=null
+int=null
+E1[]=null
+E1.isEnum=true E2.isEnum=true Enum.isEnum=false
+fail1=java.lang.ExceptionInInitializerError:java.lang.IllegalStateException
+fail2=java.lang.NoClassDefFoundError
+stderr: 0 bytes

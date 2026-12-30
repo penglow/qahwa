@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 265 bytes
+Pair[first=hi, second=5] | Pair[first=5, second=hi] | Pair[first=hi, second=true]
+1|2|ok
+eq=true
+sum=21
+ts=Tree[value=10, left=Tree[value=3, left=null, right=null], right=Tree[value=7, left=Tree[value=1, left=null, right=null], right=null]]
+pat=10,3,null,null,true
+stderr: 0 bytes

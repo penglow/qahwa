@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 499 bytes
+Plain.A: cls=EnumDeclaringClass$Plain decl=EnumDeclaringClass$Plain eq=true isEnum=true
+WithBody.X: cls=EnumDeclaringClass$WithBody$1 decl=EnumDeclaringClass$WithBody eq=false isEnum=false declIsEnum=true
+WithBody.Y: cls=EnumDeclaringClass$WithBody eq=true isEnum=true
+AllBody.P: cls=EnumDeclaringClass$AllBody$1 decl=EnumDeclaringClass$AllBody eq=false isEnum=false declIsEnum=true
+AllBody.class: isEnum=true name=EnumDeclaringClass$AllBody ecLen=2
+WithBody.X.class ec=null
+AllBody.P.class ec=null
+stderr: 0 bytes

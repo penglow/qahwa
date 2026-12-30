@@ -1,0 +1,20 @@
+javac: ok
+exit: 0
+stdout: 353 bytes
+em={A=null, C=three, D=four} size=3
+containsA=true getA=null
+containsNullVal=true
+containsOther=false
+getOther=null
+removeOther=null
+removeNull=null
+getNull=null
+tm={A=1, C=3, D=4} eq=true
+hmEqEm=true emEqHm=true
+hashEq=true
+emFromHm={A=null, C=three, D=four}
+emFromEm={A=null, C=three, D=four}
+es=[A, C] comp=[B, D]
+range=[B, C, D]
+containsOther=false
+stderr: 0 bytes

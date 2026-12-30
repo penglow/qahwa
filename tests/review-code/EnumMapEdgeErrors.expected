@@ -1,0 +1,19 @@
+javac: ok
+exit: 0
+stdout: 1311 bytes
+nullClass: java.lang.NullPointerException | Cannot invoke "java.lang.Class.getEnumConstantsShared()" because "klass" is null
+nonEnumClass: java.lang.NullPointerException | Cannot read the array length because "this.keyUniverse" is null
+emptyMap: java.lang.IllegalArgumentException | Specified map is empty
+nullKeyMap: java.lang.NullPointerException | Cannot invoke "java.lang.Enum.getDeclaringClass()" because the return value of "java.util.Iterator.next()" is null
+nonEnumKeyMap: java.lang.ClassCastException | class java.lang.String cannot be cast to class java.lang.Enum (java.lang.String and java.lang.Enum are in module java.base of loader 'bootstrap')
+putNull: java.lang.NullPointerException | Cannot invoke "Object.getClass()" because "key" is null
+putWrongEnum: java.lang.ClassCastException | class EnumMapEdgeErrors$E2 != class EnumMapEdgeErrors$E1
+putString: java.lang.ClassCastException | class java.lang.String cannot be cast to class java.lang.Enum (java.lang.String and java.lang.Enum are in module java.base of loader 'bootstrap')
+putAllEmptyOther: ok
+putAllNonEmptyOther: java.lang.ClassCastException | class EnumMapEdgeErrors$E2 != class EnumMapEdgeErrors$E1
+false
+nullEntrySetContains: ok
+entryNextPastEnd: java.util.NoSuchElementException | null
+sameCls=true extra=99 val=1
+subclassClone: ok
+stderr: 0 bytes

@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 93 bytes
+FAST run(5)=10 run(0)=0 tag=fast:2
+SLOW run(5)=15 run(0)=10 tag=slow:12
+fn=FAST:2
+fn=slow:12
+stderr: 0 bytes

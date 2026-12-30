@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 263 bytes
+ov=30
+super='int NativeOverrideAndAbstract$Base.compute(int)'
+var='java.lang.String NativeOverrideAndAbstract$Base.label(java.lang.String[])'
+gen='java.lang.Object NativeOverrideAndAbstract$Base.id(java.lang.Object)'
+eA=1
+eB='int NativeOverrideAndAbstract$E.f()'
+stderr: 0 bytes

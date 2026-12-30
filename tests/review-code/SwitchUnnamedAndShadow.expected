@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 233 bytes
+SI [a;b;] | anyPair [a;b;a;b;]
+S1:x [a;b;b;] | anyPair [a;b;a;b;]
+IP:5 [a;a;b;] | anyPair [a;a;b;]
+PP [a;a;b;a;b;] | anyPair [a;a;b;]
+PP [a;a;b;a;b;] | anyPair [a;a;b;]
+S [] | str []
+I [] | no []
+N [] | no []
+D [] | no []
+unnamed-ok
+stderr: 0 bytes

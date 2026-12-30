@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 602 bytes
+ClassIsAnonymousEdge$A$1 -> anon=false simple=A$1
+ClassIsAnonymousEdge$A$ -> anon=false simple=A$
+ClassIsAnonymousEdge$$ -> anon=false simple=$
+ClassIsAnonymousEdge$$1 -> anon=false simple=$1
+ClassIsAnonymousEdge$Normal -> anon=false simple=Normal
+ClassIsAnonymousEdge$1L1 -> anon=false simple=L1
+ClassIsAnonymousEdge$1 -> anon=true simple=
+ClassIsAnonymousEdge$2 -> anon=true simple=
+ClassIsAnonymousEdge$E -> anon=false simple=E
+ClassIsAnonymousEdge$E -> anon=false simple=E
+ClassIsAnonymousEdge$E$1 -> anon=true simple=
+int -> anon=false simple=int
+[Ljava.lang.String; -> anon=false simple=String[]
+stderr: 0 bytes

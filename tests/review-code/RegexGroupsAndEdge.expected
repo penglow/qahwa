@@ -1,0 +1,31 @@
+javac: ok
+exit: 0
+stdout: 842 bytes
+g0=abc[123]
+g12=12=ab 34=cd
+gOptUnmatched=a[]c
+g01=ab
+g10of2=a0
+g11of11=k-a-a
+gEscDollar=$1=ab
+gEscSlash=\ab
+gMissing EX=java.lang.IndexOutOfBoundsException:No group 2
+gMissingNoMatch=zz
+gTrailingDollar EX=java.lang.IllegalArgumentException:Illegal group reference: group index is missing
+gTrailingSlash EX=java.lang.IllegalArgumentException:character to be escaped is missing
+gBadRef EX=java.lang.IllegalArgumentException:Illegal group reference
+nullReplAllMatch EX=java.lang.NullPointerException:Cannot invoke "String.length()" because "replacement" is null
+nullReplAllNoMatch=z
+nullReplFirstMatch EX=java.lang.NullPointerException:replacement
+nullReplFirstNoMatch EX=java.lang.NullPointerException:replacement
+R_crlf=[a, b, c, d, e]
+R_loop=a|b
+R_replaceFirst=a|b
+c
+ci_start=[Ab]C [ab]c
+hv=a_b/c/d
+quote=a!c+d
+AzZ=<abc>
+>#
+firstGroup=2-1-3
+stderr: 0 bytes

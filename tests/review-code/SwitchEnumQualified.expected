@@ -1,0 +1,26 @@
+javac: ok
+exit: 0
+stdout: 197 bytes
+before eInit=0
+OTHER:String
+after str eInit=0
+S.M
+after size eInit=0
+NULL
+after null eInit=0
+Color init
+C.RED
+C:BLUE:30
+S:S
+TX
+TY
+TA:z
+self=R
+self=G
+self=other:BLUE
+one
+def
+blue
+str:hi
+end eInit=1
+stderr: 0 bytes

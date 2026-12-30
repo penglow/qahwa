@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 373 bytes
+E1 A vs B: -1
+E1 B vs A: 1
+E1 A vs E2 X: java.lang.ClassCastException
+E1 A vs E3 P: java.lang.ClassCastException
+E1 A vs E3 Q: java.lang.ClassCastException
+E3 P vs Q: -1
+E1 A vs null: java.lang.NullPointerException
+E1.A decl: EnumAbstractCompare$E1
+E2.X decl: EnumAbstractCompare$E2
+E1.A decl == E2.X decl: false
+E1.A isEnum: false
+E1.A decl isEnum: true
+E3.Q isEnum: true
+stderr: 0 bytes

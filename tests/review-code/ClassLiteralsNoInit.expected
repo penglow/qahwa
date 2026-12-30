@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 274 bytes
+ClassLiteralsNoInit$Lazy,true,true,true,true
+same=true,false,false
+castNull=null
+cce=Cannot cast java.lang.String to ClassLiteralsNoInit$Lazy
+beforeInit=1;2;
+lazyX=1
+afterLazy=1;2;Lazy;
+ecLen=2
+afterEC=1;2;Lazy;LazyEnum;
+rec=LazyRec[a=3]
+afterRec=1;2;Lazy;LazyEnum;LazyRec;
+stderr: 0 bytes

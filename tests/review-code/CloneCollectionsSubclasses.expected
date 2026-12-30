@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 289 bytes
+AL:true,11,[a, b],[a, b, c]
+LL:true,22,3,[x, y],[x, y, z]
+AD:true,33,[p, q],[p, q, r]
+Vec:true,44,[u],[u, w]
+St:true,55,[s1],[s1, s2]
+HM:true,66,1,2
+LHM:true,77,{a=1, b=2},{a=1, b=2, c=3}
+HS:true,88,1,2
+TM:true,99,{s=2, t=1},{s=2, t=1, u=3}
+TS:true,111,[a, z],[a, m, z]
+descClone:[z, a],2
+stderr: 0 bytes

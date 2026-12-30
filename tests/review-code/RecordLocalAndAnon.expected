@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 235 bytes
+name=RecordLocalAndAnon$1L simple=L isRec=true isAnon=false ts=L[x=1, s=one]
+name=RecordLocalAndAnon$1L simple=L isRec=true isAnon=false ts=L[x=1, s=one]
+eq=true h=true
+anonRec=InAnon[k=9] simple=InAnon isRec=true
+anonSw=18
+inSwLen=13
+stderr: 0 bytes

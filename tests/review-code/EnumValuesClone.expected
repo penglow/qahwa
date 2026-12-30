@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 125 bytes
+diffArr=true
+stillA=A
+supLen=3
+emptyLen=0
+emptyDiff=true
+ecDiff=true
+ecStillB=B
+nonEnum=null
+prim=null
+arr=null
+emptyEcLen=0
+stderr: 0 bytes

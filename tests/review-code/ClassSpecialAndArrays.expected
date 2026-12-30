@@ -1,0 +1,30 @@
+javac: ok
+exit: 0
+stdout: 1535 bytes
+void | void | void | java.lang | true | false | false | comp=null
+boolean | boolean | boolean | java.lang | true | false | false | comp=null
+byte | byte | byte | java.lang | true | false | false | comp=null
+short | short | short | java.lang | true | false | false | comp=null
+char | char | char | java.lang | true | false | false | comp=null
+int | int | int | java.lang | true | false | false | comp=null
+long | long | long | java.lang | true | false | false | comp=null
+float | float | float | java.lang | true | false | false | comp=null
+double | double | double | java.lang | true | false | false | comp=null
+[I | int[] | int[] | java.lang | false | true | false | comp=int
+[[Ljava.lang.String; | String[][] | java.lang.String[][] | java.lang | false | true | false | comp=class [Ljava.lang.String;
+[LClassSpecialAndArrays$I; | I[] | ClassSpecialAndArrays$I[] |  | false | true | false | comp=interface ClassSpecialAndArrays$I
+[LClassSpecialAndArrays$A; | A[] | ClassSpecialAndArrays$A[] |  | false | true | false | comp=class ClassSpecialAndArrays$A
+[LClassSpecialAndArrays$B; | B[] | ClassSpecialAndArrays$B[] |  | false | true | false | comp=class ClassSpecialAndArrays$B
+I[].isInstance(B[])=true
+A[].isInstance(B[])=true
+B[].isInstance(A[])=false
+I.isInstance(B)=true
+I.isInstance(C)=false
+Object[].isInstance(int[])=false
+Object.isInstance(int[])=true
+int.isInstance(1)=false
+castB=true
+castNull=null
+intCastEx=Cannot cast java.lang.Integer to int
+arrCastEx=Cannot cast [LClassSpecialAndArrays$C; to [LClassSpecialAndArrays$A;
+stderr: 0 bytes

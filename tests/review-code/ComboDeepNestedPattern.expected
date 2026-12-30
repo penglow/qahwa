@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 125 bytes
+DEEP_STR:hi:b:3
+DEEP_ANY:h:true:b:3
+DEEP_INT:7:false:b:2
+DEEP_ANY:null:true:null:1
+NULL_D:false
+NULL_C:y
+NULL_B:8
+NULL
+OTHER
+stderr: 0 bytes

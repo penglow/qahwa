@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 145 bytes
+Dog: woof
+  mammal=D
+Cat: meow
+  mammal=C
+WildMammal: wild
+  mammal=W
+Wolf: howl
+  mammal=W
+Sparrow: chirp:12
+  bird=S:12
+Penguin: honk
+  bird=P
+stderr: 0 bytes

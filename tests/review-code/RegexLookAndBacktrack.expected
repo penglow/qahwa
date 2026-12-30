@@ -1,0 +1,21 @@
+javac: ok
+exit: 0
+stdout: 255 bytes
+la=a:1 b:2 c:3
+nla=a1 b!x! c3
+lb=a#1 b#2
+nlb=a1 *2*2
+capLa=bb ac
+capNla=ab a[b]c
+empty=-a-b-
+emptyFirst=-ab
+ciRange=XXfG
+optLoop=a/;a/;a/b;
+nested=xy|x|y
+surr=😀?
+surrDot=[a][😀][b]
+surrEmpty=|a|?|?|b|
+q=a[(b)]c
+firstNoMatch=xyz
+wordB=<foo_bar> <baz>
+stderr: 0 bytes

@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 203 bytes
+S:hi | g1;arm1;finally;
+I:3 | arm2;finally;
+ERR:zero | arm2;catch;finally;
+N | null;finally;
+D | def;finally;
+loop=7 | after;skip;after;n;after;o;after;break;
+loop2=102 | after;ret;
+yn1=13
+yn2=-1
+yn3=12
+stderr: 0 bytes

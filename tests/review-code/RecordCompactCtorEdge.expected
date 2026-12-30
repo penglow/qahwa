@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 177 bytes
+Clamped[lo=2, hi=10, label=hi]
+Clamped[lo=5, hi=8, label=none]
+Clamped[lo=7, hi=7, label=single]
+a:2
+1:0
+ex1=head null
+ex2=tail null
+Canonical[a=6, b=0.0]
+Canonical[a=6, b=1.5]
+stderr: 0 bytes
