@@ -1,0 +1,8 @@
+9.1.1-200	Cross-reference to sections 9.7.4 and 9.7.5; states no checkable behaviour of its own (tested by rows 9.7.4-300 and 9.7.5-100).
+9.1.2-120	Cross-reference to sections 9.7.4 and 9.7.5; states no checkable behaviour of its own (tested by rows 9.7.4-300 and 9.7.5-100).
+9.3-110	Cross-reference to sections 9.7.4 and 9.7.5; states no checkable behaviour of its own (tested by rows 9.7.4-300 and 9.7.5-100).
+9.4-110	Cross-reference to sections 9.7.4 and 9.7.5; states no checkable behaviour of its own (tested by rows 9.7.4-300 and 9.7.5-100).
+9.4.3-310	Cross-reference to section 14.17; return statement errors are tested by rows 14.17-300 to 14.17-340.
+9.5-130	Cross-reference to section 8.1.1; member class modifier errors are tested in chapter 8.
+9.5-140	Cross-reference to section 9.1.1; member interface modifier errors are tested by rows 9.1.1-300 to 9.1.1-310.
+9.1.4-300	Speaks of sealed interfaces in named modules; these tests compile without a module declaration, so all types are in the unnamed module (the unnamed-module rule 9.1.4-310 is tested with packages).

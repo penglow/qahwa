@@ -1,0 +1,164 @@
+!/* jls: 9.1-210 */\ninterface A { interface A {} }  =>  2:18: already.defined
+!/* jls: 9.1-210 */\nclass A { interface A {} }  =>  2:14: already.defined
+!/* jls: 9.1-210 */\ninterface B { interface A {} }  =>  ok
+!/* jls: 9.1.1-300 */\npublic public interface A {}  =>  2:8: repeated.modifier
+!/* jls: 9.1.1-300 */\nclass B { public private interface I {} }  =>  2:26: illegal.combination.of.modifiers
+!/* jls: 9.1.1-300 */\nclass B { protected public interface I {} }  =>  2:28: illegal.combination.of.modifiers
+!/* jls: 9.1.1-310 */\nsealed non-sealed interface A {}  =>  2:19: illegal.combination.of.modifiers
+!/* jls: 9.1.1.3-100#3 */\nclass B { static interface I {} }  =>  ok
+!/* jls: 9.1.1.3-100#3 */\nclass B { void m() { static interface I {} } }  =>  2:22: illegal.start.of.expr
+!/* jls: 9.1.1.3-100#3 */\nclass B { void m() { interface I {} } }  =>  ok
+!/* jls: 9.1.1.4-220 */\nsealed interface I permits J {} interface J extends I {}  =>  2:33: non.sealed.or.sealed.expected
+!/* jls: 9.1.1.4-220 */\nsealed interface I permits J {} non-sealed interface J extends I {}  =>  ok
+!/* jls: 9.1.1.4-230 */\nnon-sealed interface I {}  =>  2:12: non.sealed.with.no.sealed.supertype
+!/* jls: 9.1.1.4-230 */\ninterface P {} non-sealed interface I extends P {}  =>  2:27: non.sealed.with.no.sealed.supertype
+!/* jls: 9.1.2-200#2 */\ninterface I<T extends T> {}  =>  2:13: cyclic.inheritance
+!/* jls: 9.1.2-200#2 */\ninterface I<T extends U, U extends T> {}  =>  2:13: cyclic.inheritance
+!/* jls: 9.1.2-200#2 */\ninterface I<T extends Object> {}  =>  ok
+!/* jls: 9.1.3-200 */\nclass B { private interface P {} }\ninterface I extends B.P {}  =>  3:22: report.access
+!/* jls: 9.1.3-200 */\ninterface I extends String {}  =>  2:21: intf.expected.here
+!/* jls: 9.1.3-200 */\ninterface B { interface P {} }\ninterface I extends B.P {}  =>  ok
+!/* jls: 9.1.3-210 */\nsealed interface I permits J {} non-sealed interface J extends I {} interface K extends I {}  =>  2:69: cant.inherit.from.sealed
+!/* jls: 9.1.3-210 */\nsealed interface I permits J {} non-sealed interface J extends I {}  =>  ok
+!/* jls: 9.1.3-220 */\ninterface I extends java.util.List<?> {}  =>  2:30: type.found.req
+!/* jls: 9.1.3-220 */\ninterface I extends Comparable<String, Integer> {}  =>  2:31: wrong.number.type.args
+!/* jls: 9.1.3-220 */\ninterface I extends Comparable<String> {}  =>  ok
+!/* jls: 9.1.3-420 */\ninterface I extends I {}  =>  2:1: cyclic.inheritance
+!/* jls: 9.1.3-420 */\ninterface I extends J {} interface J extends I {}  =>  2:1: cyclic.inheritance
+!/* jls: 9.1.3-420 */\ninterface I extends Runnable {}  =>  ok
+!/* jls: 9.1.4-200 */\ninterface I permits J {} final class J implements I {}  =>  2:13: invalid.permits.clause
+!/* jls: 9.1.4-210 */\nsealed interface I permits B.P {} class B { private static final class P implements I {} }  =>  2:29: report.access
+!/* jls: 9.1.4-210 */\nsealed interface I permits NoSuch {}  =>  2:28: cant.resolve
+!/* jls: 9.1.4-220#1 */\nsealed interface I permits J, J {} final class J implements I {}  =>  2:31: invalid.permits.clause
+!/* jls: 9.1.4-220#2 */\npackage p;\nsealed interface I permits A, p.A {} final class A implements I {}  =>  3:35: invalid.permits.clause
+!/* jls: 9.1.4-410 */\nsealed interface I permits C {} class C {}  =>  2:28: invalid.permits.clause
+!/* jls: 9.1.4-410 */\nsealed interface I permits B, C {} non-sealed class B implements I {} final class C extends B {}  =>  2:31: invalid.permits.clause
+!/* jls: 9.1.4-410 */\nsealed interface I permits J, K {} non-sealed interface J extends I {} interface K extends J {}  =>  2:31: invalid.permits.clause
+!/* jls: 9.1.4-510 */\nsealed interface I {}  =>  2:8: sealed.class.must.have.subclasses
+!/* jls: 9.1.4-510 */\nsealed interface I {} final class C implements I {}  =>  ok
+!/* jls: 9.2-100-C.1 */\ninterface I { Class<?> getClass(); }  =>  2:24: override.meth
+!/* jls: 9.2-100-C.1 */\ninterface I { String toString(); }  =>  ok
+!/* jls: 9.2-100-C.2 */\ninterface I { int toString(); }  =>  2:19: override.incompatible.ret
+!/* jls: 9.2-100-C.2 */\ninterface I { String toString() throws java.io.IOException; }  =>  2:22: override.meth.doesnt.throw
+!/* jls: 9.2-100-C.2, 9.4.1.2-400 */\ninterface I { default String toString() { return ""; } }  =>  2:30: default.overrides.object.member
+!/* jls: 9.2-100-C.2 */\ninterface I { private String toString() { return ""; } }  =>  2:30: override.weaker.access
+!/* jls: 9.2-100-C.2 */\ninterface I { static String toString() { return ""; } }  =>  2:29: override.static
+!/* jls: 9.3-130 */\ninterface I { public public int x = 1; }  =>  2:22: repeated.modifier
+!/* jls: 9.3-290 */\ninterface I { int = 1; }  =>  2:18: expected
+!/* jls: 9.3-320 */\ninterface I { int x = 1; int x = 2; }  =>  2:30: already.defined
+!/* jls: 9.3-400#1, 9.3-400#2 */\ninterface A { int x = 1; } interface B { int x = 2; } interface I extends A, B {}  =>  ok
+!/* jls: 9.3-400#3 */\ninterface A { int x = 1; } interface B { int x = 2; } interface I extends A, B { int y = x; }  =>  2:96: ref.ambiguous
+!/* jls: 9.3.1-100 */\ninterface I { int x; }  =>  2:20: expected
+!/* jls: 9.3.1-200 */\ninterface I { float f = j; int j = 1; }  =>  2:25: illegal.forward.ref
+!/* jls: 9.3.1-200 */\ninterface I { int k = k + 1; }  =>  2:23: illegal.self.ref
+!/* jls: 9.3.1-200 */\ninterface I { int j = 1; int k = j; }  =>  ok
+!/* jls: 9.4-300 */\ninterface I { public public void m(); }  =>  2:22: repeated.modifier
+!/* jls: 9.4-300 */\ninterface I { public private void m(); }  =>  2:35: illegal.combination.of.modifiers
+!/* jls: 9.4-310 */\ninterface I { default static void m() {} }  =>  2:35: illegal.combination.of.modifiers
+!/* jls: 9.4-310 */\ninterface I { abstract static void m(); }  =>  2:36: illegal.combination.of.modifiers
+!/* jls: 9.4-310 */\ninterface I { abstract default void m() {} }  =>  2:37: illegal.combination.of.modifiers
+!/* jls: 9.4-320#1 */\ninterface I { private abstract void m(); }  =>  2:37: illegal.combination.of.modifiers
+!/* jls: 9.4-320#1 */\ninterface I { private default void m() {} }  =>  2:36: illegal.combination.of.modifiers
+!/* jls: 9.4-320#2 */\ninterface I { private static void m() {} }  =>  ok
+!/* jls: 9.4-330 */\ninterface I { strictfp void m(); }  =>  2:29: mod.not.allowed.here
+!/* jls: 9.4-400#1 */\ninterface I { void m(); void m(); }  =>  2:30: already.defined
+!/* jls: 9.4-400#2 */\ninterface A { void m(); } interface B { void m(); } interface I extends A, B {}  =>  ok
+!/* jls: 9.4.1-210 */\ninterface A { void m(); } interface I extends A { static void m() {} }  =>  2:69: override.static
+!/* jls: 9.4.1-210 */\ninterface A { void m(); } interface I extends A { private void m() {} }  =>  2:70: override.weaker.access
+!/* jls: 9.4.1.2-400 */\ninterface I { default int hashCode() { return 0; } }  =>  2:27: default.overrides.object.member
+!/* jls: 9.4.1.3-110#1, 9.4.1.3-110#2 */\ninterface A { default void m() {} } interface B { default void m() {} } interface I extends A, B {}  =>  2:76: types.incompatible
+!/* jls: 9.4.1.3-110#1, 9.4.1.3-110#2 */\ninterface A { default void m() {} } interface B { void m(); } interface I extends A, B {}  =>  2:66: types.incompatible
+!/* jls: 9.4.1.3-200#1 */\ninterface A { int m(); } interface B { String m(); } interface I extends A, B {}  =>  2:57: types.incompatible
+!/* jls: 9.4.1.3-200#2 */\ninterface A { void m() throws java.io.IOException; } interface B { void m(); } interface I extends A, B {}  =>  ok
+!/* jls: 9.4.1.3-300#2 */\ninterface A { default void m() {} } interface B extends A {} interface C extends A {} interface I extends B, C {}  =>  ok
+!/* jls: 9.4.2-110#1 */\ninterface A { int m(int x); } interface I extends A { String m(String x) throws Exception; }  =>  ok
+!/* jls: 9.4.3-200 */\ninterface I { void m() {} }  =>  2:24: intf.meth.cant.have.body
+!/* jls: 9.4.3-200 */\ninterface I { abstract void m() {} }  =>  2:33: intf.meth.cant.have.body
+!/* jls: 9.4.3-210 */\ninterface I { default void m(); }  =>  2:28: missing.meth.body.or.decl.abstract
+!/* jls: 9.4.3-210 */\ninterface I { static void m(); }  =>  2:27: missing.meth.body.or.decl.abstract
+!/* jls: 9.4.3-210 */\ninterface I { private void m(); }  =>  2:28: missing.meth.body.or.decl.abstract
+!/* jls: 9.4.3-320 */\ninterface I { default int m() {} }  =>  2:32: missing.ret.stmt
+!/* jls: 9.5-120 */\ninterface I { protected class C {} }  =>  2:25: illegal.combination.of.modifiers
+!/* jls: 9.5-120 */\ninterface I { private interface J {} }  =>  2:23: illegal.combination.of.modifiers
+!/* jls: 9.5-310#1, 9.5-310#2 */\ninterface A { class N {} } interface B { class N {} } interface I extends A, B {}  =>  ok
+!/* jls: 9.5-310#3 */\ninterface A { class N {} } interface B { class N {} } interface I extends A, B { N f(); }  =>  2:88: ref.ambiguous
+!/* jls: 9.5-310#3 */\ninterface A { interface N {} } interface B { interface N {} } interface I extends A, B { N f(); }  =>  2:96: ref.ambiguous
+!/* jls: 9.6-210 */\nsealed @interface A {}  =>  2:1: class.method.or.field.expected
+!/* jls: 9.6-210 */\nnon-sealed @interface A {}  =>  2:13: non.sealed.with.no.sealed.supertype
+!/* jls: 9.6-230 */\nclass B { void m() { class L { @interface A {} } } }  =>  2:33: annotation.decl.not.allowed.here
+!/* jls: 9.6-230 */\nclass B { void m() { interface L { @interface A {} } } }  =>  2:37: annotation.decl.not.allowed.here
+!/* jls: 9.6-230 */\nclass B { Runnable r = new Runnable() { public void run() {} @interface A {} }; }  =>  2:63: annotation.decl.not.allowed.here
+!/* jls: 9.6-230 */\nclass B { void m() { @interface A {} } }  =>  2:23: annotation.decl.not.allowed.here
+!/* jls: 9.6.1-200 */\n@interface A { int a(); String b(); Class<?> c(); java.lang.annotation.RetentionPolicy d(); Override e(); int[] f(); }  =>  ok
+!/* jls: 9.6.1-200 */\n@interface A { Object value(); }  =>  2:19: invalid.annotation.member.type
+!/* jls: 9.6.1-200 */\n@interface A { String[][] value(); }  =>  2:25: invalid.annotation.member.type
+!/* jls: 9.6.1-220 */\n@interface A { String toString(); }  =>  2:26: intf.annotation.member.clash
+!/* jls: 9.6.1-220 */\n@interface A { Class<?> annotationType(); }  =>  2:28: intf.annotation.member.clash
+!/* jls: 9.6.1-220 */\n@interface A { String value(); }  =>  ok
+!/* jls: 9.6.1-230 */\n@interface A { A value(); }  =>  2:24: cyclic.annotation.element
+!/* jls: 9.6.1-230 */\n@interface A { B value(); }\n@interface B { A value(); }  =>  2:21: cyclic.annotation.element
+!/* jls: 9.6.1-230 */\n@interface A { Class<?> value(); }  =>  ok
+!/* jls: 9.6.2-120 */\n@interface A { int value() default "x"; }  =>  2:39: prob.found.req
+!/* jls: 9.6.2-120 */\n@interface A { int value() default 1; }  =>  ok
+!/* jls: 9.6.3-120 */\n@java.lang.annotation.Repeatable(Cont.class)\n@interface A {}\n@interface Cont { Object value(); }  =>  2:1: invalid.repeatable.annotation.value.return
+!/* jls: 9.6.3-120 */\n@java.lang.annotation.Repeatable(Cont.class)\n@interface A {}\n@interface Cont { A[] value(); }  =>  ok
+!/* jls: 9.6.4.1-300 */\n@java.lang.annotation.Target({java.lang.annotation.ElementType.TYPE, java.lang.annotation.ElementType.TYPE})\n@interface A {}  =>  2:102: repeated.annotation.target
+!/* jls: 9.6.4.4-200 */\nclass A { @Override void m() {} }  =>  2:14: method.does.not.override.superclass
+!/* jls: 9.6.4.4-200-A */\nclass B { void m() {} } class A extends B { @Override void m() {} }  =>  ok
+!/* jls: 9.6.4.4-200-B */\nclass A { @Override public String toString() { return ""; } }  =>  ok
+!/* jls: 9.6.4.4-200-C */\nrecord A(int x) { @Override public int x() { return x; } }  =>  ok
+!/* jls: 9.6.4.7-200 */\nclass A { @SafeVarargs void m(int x) {} }  =>  2:32: varargs.invalid.trustme.anno
+!/* jls: 9.6.4.7-200 */\nclass A { @SafeVarargs A(int x) {} }  =>  2:27: varargs.invalid.trustme.anno
+!/* jls: 9.6.4.7-200 */\nclass A { @SafeVarargs static void m(int... x) {} }  =>  ok
+!/* jls: 9.6.4.7-210 */\nclass A { @SafeVarargs void m(int... x) {} }  =>  2:32: varargs.invalid.trustme.anno
+!/* jls: 9.6.4.7-210 */\nclass A { @SafeVarargs final void m(int... x) {} }  =>  ok
+!/* jls: 9.6.4.9-110 */\n@FunctionalInterface interface A { void a(); void b(); }  =>  2:1: bad.functional.intf.anno.1
+!/* jls: 9.6.4.9-110 */\n@FunctionalInterface interface A {}  =>  2:1: bad.functional.intf.anno.1
+!/* jls: 9.6.4.9-110 */\n@FunctionalInterface interface A { void a(); }  =>  ok
+!/* jls: 9.7.1-130 */\nclass B { private @interface P {} }\n@B.P class A {}  =>  3:3: report.access
+!/* jls: 9.7.1-130 */\nclass B {}\n@B class A {}  =>  3:2: prob.found.req
+!/* jls: 9.7.1-200 */\n@interface X { int a(); }\n@X(b = 1) class A {}  =>  3:4: cant.resolve.location.args
+!/* jls: 9.7.1-300#1 */\n@interface X { int a(); }\n@X(a = "x") class A {}  =>  3:8: prob.found.req
+!/* jls: 9.7.1-300#1 */\n@interface X { int a(); }\n@X(a = 1) class A {}  =>  ok
+!/* jls: 9.7.1-400 */\n@interface X { int a(); int b() default 2; }\n@X(b = 3) class A {}  =>  3:1: annotation.missing.default.value
+!/* jls: 9.7.1-400 */\n@interface X { int a(); int b() default 2; }\n@X(a = 1) class A {}  =>  ok
+!/* jls: 9.6-230 */\nclass B { void m() { class L { class M { @interface A {} } } } }  =>  2:43: annotation.decl.not.allowed.here
+!/* jls: 9.7.1-300#2 */\n@interface A { int[] a(); }\n@A(a = 1) class B {}  =>  ok
+!/* jls: 9.7.1-300#2 */\n@interface A { int[] a(); }\n@A(a = {1, 2}) class B {}  =>  ok
+!/* jls: 9.7.1-300#2 */\n@interface A { String s() default "x"; Class<?> c() default String.class; java.lang.annotation.ElementType e() default java.lang.annotation.ElementType.TYPE; }\nclass B {}  =>  ok
+!/* jls: 9.7.1-300#2 */\n@interface A { int a(); }\n@A(a = true ? 1 : 2) class B {}  =>  ok
+!/* jls: 9.7.1-300#2 */\n@interface A { int a(); String s(); java.lang.annotation.ElementType e(); Class<?> c(); }\n@A(a = 1 + 2, s = "x", e = java.lang.annotation.ElementType.TYPE, c = String.class) class B {}  =>  ok
+!/* jls: 9.7.1-300#2 */\n@interface N {}\n@interface A { N[] n(); }\n@A(n = {@N, @N}) class B {}  =>  ok
+!/* jls: 9.7.1-300#1, 9.7.1-300#2 */\n@interface A { String s(); }\n@A(s = null) class B {}  =>  3:11: attribute.value.must.be.constant
+!/* jls: 9.7.1-300#1 */\n@interface A { int[] a(); }\n@A(a = {{1}}) class B {}  =>  3:12: annotation.value.not.allowable.type
+!/* jls: 9.7.1-300#1 */\n@interface A { java.lang.annotation.ElementType e(); }\n@A(e = "TYPE") class B {}  =>  3:11: prob.found.req
+!/* jls: 9.7.4-220-A#1, 9.7.4-220-A#2 */\nimport java.lang.annotation.*;\n@Target(ElementType.TYPE_USE) @interface TA {}\nclass B { @TA void m() {} }  =>  4:11: annotation.type.not.applicable
+!/* jls: 9.7.4-220-A#1, 9.7.4-220-A#2 */\nimport java.lang.annotation.*;\n@Target(ElementType.TYPE_USE) @interface TA {}\nclass B { void m() { @TA var x = 1; } }  =>  4:22: annotation.type.not.applicable
+!/* jls: 9.7.4-220-A#2 */\nimport java.lang.annotation.*;\n@Target(ElementType.TYPE_USE) @interface TA {}\nclass B { @TA String m() { return ""; } }  =>  ok
+!/* jls: 9.7.4-300 */\nimport java.lang.annotation.*;\n@Target(ElementType.FIELD) @interface TA {}\n@TA class B {}  =>  4:1: annotation.type.not.applicable
+!/* jls: 9.7.4-300 */\nimport java.lang.annotation.*;\n@Target(ElementType.FIELD) @interface TA {}\n@TA interface B {}  =>  4:1: annotation.type.not.applicable
+!/* jls: 9.7.4-300 */\nimport java.lang.annotation.*;\n@Target(ElementType.FIELD) @interface TA {}\n@TA @interface B {}  =>  4:1: annotation.type.not.applicable
+!/* jls: 9.7.4-300 */\nimport java.lang.annotation.*;\n@Target(ElementType.TYPE) @interface TA {}\nclass B { @TA void m() {} }  =>  4:11: annotation.type.not.applicable
+!/* jls: 9.7.4-300 */\nimport java.lang.annotation.*;\n@Target(ElementType.FIELD) @interface TA {}\n@interface B { @TA int m(); }  =>  4:16: annotation.type.not.applicable
+!/* jls: 9.7.4-300 */\nimport java.lang.annotation.*;\n@Target(ElementType.METHOD) @interface TA {}\nclass B { @TA B() {} }  =>  4:11: annotation.type.not.applicable
+!/* jls: 9.7.4-300 */\nimport java.lang.annotation.*;\n@Target(ElementType.FIELD) @interface TA {}\nclass B<@TA T> {}  =>  4:9: annotation.type.not.applicable.to.type
+!/* jls: 9.7.4-300 */\nimport java.lang.annotation.*;\n@Target(ElementType.TYPE) @interface TA {}\nclass B { @TA int x; }  =>  4:11: annotation.type.not.applicable
+!/* jls: 9.7.4-300 */\nimport java.lang.annotation.*;\n@Target(ElementType.TYPE) @interface TA {}\nenum B { @TA X }  =>  4:10: annotation.type.not.applicable
+!/* jls: 9.7.4-300 */\nimport java.lang.annotation.*;\n@Target(ElementType.TYPE) @interface TA {}\nclass B { void m(@TA int x) {} }  =>  4:18: annotation.type.not.applicable
+!/* jls: 9.7.4-300 */\nimport java.lang.annotation.*;\n@Target(ElementType.TYPE) @interface TA {}\nclass B { void m() { try {} catch (@TA RuntimeException e) {} } }  =>  4:36: annotation.type.not.applicable
+!/* jls: 9.7.4-300 */\nimport java.lang.annotation.*;\n@Target(ElementType.TYPE) @interface TA {}\nclass B { void m(@TA B this) {} }  =>  4:18: annotation.type.not.applicable
+!/* jls: 9.7.4-300 */\nimport java.lang.annotation.*;\n@Target(ElementType.TYPE) @interface TA {}\nclass B { void m() { @TA int x = 1; } }  =>  4:22: annotation.type.not.applicable
+!/* jls: 9.7.4-300 */\nimport java.lang.annotation.*;\n@Target(ElementType.FIELD) @interface TA {}\nclass B { void m(Object o) { if (o instanceof @TA String s) {} } }  =>  4:47: annotation.type.not.applicable
+!/* jls: 9.7.4-410 */\nimport java.lang.annotation.*;\n@Target(ElementType.METHOD) @interface TA {}\nclass B { void m(Object o) { Object s = (@TA Object) o; } }  =>  4:42: annotation.type.not.applicable.to.type
+!/* jls: 9.7.4-410 */\nimport java.lang.annotation.*;\n@Target(ElementType.TYPE_USE) @interface TA {}\nclass B { void m(Object o) { Object s = (@TA Object) o; } }  =>  ok
+!/* jls: 9.7.4-420 */\nimport java.lang.annotation.*;\n@Target(ElementType.TYPE) @interface TA {}\nclass B { java.util.List<@TA String> x; }  =>  4:26: annotation.type.not.applicable.to.type
+!/* jls: 9.7.4-420 */\nimport java.lang.annotation.*;\n@Target(ElementType.TYPE_USE) @interface TA {}\nclass B { java.util.List<@TA String> x; }  =>  ok
+!/* jls: 9.7.4-430 */\nimport java.lang.annotation.*;\n@Target(ElementType.TYPE_USE) @interface TA {}\nclass B { @TA java.lang.String x; }  =>  4:24: type.annotation.inadmissible
+!/* jls: 9.7.4-430 */\nimport java.lang.annotation.*;\n@Target(ElementType.TYPE_USE) @interface TA {}\nclass B { java.lang.@TA String x; }  =>  ok
+!/* jls: 9.7.4-430 */\nimport java.lang.annotation.*;\n@Target({ElementType.FIELD, ElementType.TYPE_USE}) @interface TA {}\nclass B { @TA java.lang.String x; }  =>  ok
+!/* jls: 9.7.5-100 */\nimport java.lang.annotation.*;\n@Target(ElementType.TYPE) @interface TA {}\n@TA @TA class B {}  =>  4:5: duplicate.annotation.missing.container
+!/* jls: 9.7.5-100 */\nimport java.lang.annotation.*;\n@Repeatable(C.class) @interface A {}\n@interface C { A[] value(); }\n@A @A class B {}  =>  ok
+!/* jls: 9.7.5-100 */\nimport java.lang.annotation.*;\n@Target(ElementType.TYPE) @Repeatable(C.class) @interface A {}\n@Target(ElementType.METHOD) @interface C { A[] value(); }\n@A @A class B {}  =>  5:1: invalid.repeatable.annotation.not.applicable
+!/* jls: 9.7.5-300 */\nimport java.lang.annotation.*;\n@Repeatable(C.class) @interface A {}\n@interface C { A[] value(); }\n@A @A @C({}) class B {}  =>  5:13: invalid.repeatable.annotation.repeated.and.container.present
+!/* jls: 9.7.5-310 */\nimport java.lang.annotation.*;\n@Repeatable(C.class) @interface A {}\n@interface C { A[] value(); }\n@A @C({}) @C({}) class B {}  =>  5:14: duplicate.annotation.missing.container
+!/* jls: 9.7.5-310 */\nimport java.lang.annotation.*;\n@Repeatable(C.class) @interface A {}\n@Repeatable(D.class) @interface C { A[] value(); }\n@interface D { C[] value(); }\n@A @C({}) @C({}) class B {}  =>  ok
