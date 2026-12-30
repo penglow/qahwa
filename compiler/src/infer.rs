@@ -139,8 +139,15 @@ impl Checker<'_, '_> {
     fn fits_below(&mut self, mut a: Ty, b: Ty) -> bool {
         if !self.is_open(b) {
             // The wildcards stay the same however often this is asked.
-            match self.g.caught.iter().find(|c| c.0 == a) {
-                Some(c) => a = c.1,
+            let mut caught = None;
+            for i in 0..self.g.caught.len() {
+                if self.g.caught[i].0 == a {
+                    caught = Some(self.g.caught[i].1);
+                    break;
+                }
+            }
+            match caught {
+                Some(t) => a = t,
                 None => {
                     let t = self.capture(a);
                     if t != a {
@@ -164,10 +171,19 @@ impl Checker<'_, '_> {
     fn outdated(&self, t: Ty) -> bool {
         let mut all = Vec::new();
         self.mentions(t, &mut all);
-        self.open_var(t).is_none()
-            && all
-                .iter()
-                .any(|v| self.g.bounds.iter().any(|b| b.var == *v && b.rel == Rel::Same && !self.is_open(b.ty)))
+        if self.open_var(t).is_some() {
+            return false;
+        }
+        for i in 0..all.len() {
+            let v = all[i];
+            for j in 0..self.g.bounds.len() {
+                let b = self.g.bounds[j];
+                if b.var == v && b.rel == Rel::Same && !self.is_open(b.ty) {
+                    return true;
+                }
+            }
+        }
+        false
     }
     /// Can a type be below both? If they have the same generic class above them, it needs the same arguments.
     fn both_above(&mut self, a: Ty, b: Ty) -> bool {
@@ -186,16 +202,38 @@ impl Checker<'_, '_> {
         }
         // Only the lowest classes that both have, as for the common type of the two.
         let mut shared = self.above[x as usize].clone();
-        shared.retain(|c| self.above[y as usize].contains(c));
-        for &c in &shared {
-            if self.classes[c as usize].params.is_empty() || shared.iter().any(|d| *d != c && self.above[*d as usize].contains(&c)) {
+        let mut kept = 0;
+        for i in 0..shared.len() {
+            let c = shared[i];
+            if self.above[y as usize].contains(&c) {
+                shared[kept] = c;
+                kept += 1;
+            }
+        }
+        shared.truncate(kept);
+        for i in 0..shared.len() {
+            let c = shared[i];
+            let mut covered = self.classes[c as usize].params.is_empty();
+            if !covered {
+                for j in 0..shared.len() {
+                    let d = shared[j];
+                    if d != c && self.above[d as usize].contains(&c) {
+                        covered = true;
+                        break;
+                    }
+                }
+            }
+            if covered {
                 continue;
             }
             let (s, t) = (self.super_type(a, c), self.super_type(b, c));
             let (s, t) = (self.args(s).to_vec(), self.args(t).to_vec());
             let wild = |c: &Self, t: Ty| matches!(c.types[t as usize], Kind::Wild(..));
-            if !s.into_iter().zip(t).all(|(s, t)| wild(self, s) || wild(self, t) || self.same(s, t)) {
-                return false;
+            let count = s.len().min(t.len());
+            for k in 0..count {
+                if !(wild(self, s[k]) || wild(self, t[k]) || self.same(s[k], t[k])) {
+                    return false;
+                }
             }
         }
         true
@@ -203,12 +241,55 @@ impl Checker<'_, '_> {
     /// Does the type of `v` depend only on its bounds, and not on the type `to` that it is given to? So it is if
     /// one of the bounds has wildcards and `to` has none, or if two bounds are the same class with other arguments.
     fn settles_first(&mut self, v: u32, to: Ty) -> bool {
-        let wild = |c: &Self, t: Ty| c.args(t).iter().any(|a| matches!(c.types[*a as usize], Kind::Wild(..)));
+        let wild = |c: &Self, t: Ty| {
+            let args = c.args(t);
+            for i in 0..args.len() {
+                if matches!(c.types[args[i] as usize], Kind::Wild(..)) {
+                    return true;
+                }
+            }
+            false
+        };
         let mut below = self.bounds_of(v, Rel::Below);
-        below.retain(|t| !self.is_open(*t));
-        !wild(self, to)
-            && (below.iter().chain(&self.bounds_of(v, Rel::Same)).any(|t| wild(self, *t))
-                || (1..below.len()).any(|i| (0..i).any(|j| !self.both_above(below[i], below[j]))))
+        let mut kept = 0;
+        for i in 0..below.len() {
+            let t = below[i];
+            if !self.is_open(t) {
+                below[kept] = t;
+                kept += 1;
+            }
+        }
+        below.truncate(kept);
+        if wild(self, to) {
+            return false;
+        }
+        let mut any_wild = false;
+        for i in 0..below.len() {
+            if wild(self, below[i]) {
+                any_wild = true;
+                break;
+            }
+        }
+        if !any_wild {
+            let same = self.bounds_of(v, Rel::Same);
+            for i in 0..same.len() {
+                if wild(self, same[i]) {
+                    any_wild = true;
+                    break;
+                }
+            }
+        }
+        if any_wild {
+            return true;
+        }
+        for i in 1..below.len() {
+            for j in 0..i {
+                if !self.both_above(below[i], below[j]) {
+                    return true;
+                }
+            }
+        }
+        false
     }
     /// Can a value of type `t` be given to a `to`? Notes the bounds this needs.
     pub fn agrees(&mut self, mut t: Ty, to: Ty) -> Fits {
@@ -236,17 +317,44 @@ impl Checker<'_, '_> {
             return Fits::Yes;
         }
         if let Some(v) = self.open_var(t) {
-            let own: Vec<Ty> = self.g.bounds.iter().filter(|b| b.var == v).map(|b| b.ty).collect();
-            let boxes = primitive(to) && !own.iter().any(|t| self.unboxes(*t) != *t);
+            let mut own = Vec::new();
+            for i in 0..self.g.bounds.len() {
+                let b = self.g.bounds[i];
+                if b.var == v {
+                    own.push(b.ty);
+                }
+            }
+            let mut boxes = primitive(to);
+            if boxes {
+                for i in 0..own.len() {
+                    let u = own[i];
+                    if self.unboxes(u) != u {
+                        boxes = false;
+                        break;
+                    }
+                }
+            }
             if boxes {
                 if self.bound(v, Rel::Same, boxed(to)) && self.consistent() {
                     return Fits::Boxed;
                 }
-            } else if (primitive(to) || own.into_iter().any(|t| self.unchecked(t, to))) && self.solve(&[v]) {
-                // What the call gives is known without what it is given to.
-                t = self.capture(self.g.vars[v as usize].lower);
-                if self.unchecked(t, to) {
-                    return Fits::Yes;
+            } else {
+                let mut unchecked = primitive(to);
+                if !unchecked {
+                    for i in 0..own.len() {
+                        let u = own[i];
+                        if self.unchecked(u, to) {
+                            unchecked = true;
+                            break;
+                        }
+                    }
+                }
+                if unchecked && self.solve(&[v]) {
+                    // What the call gives is known without what it is given to.
+                    t = self.capture(self.g.vars[v as usize].lower);
+                    if self.unchecked(t, to) {
+                        return Fits::Yes;
+                    }
                 }
             }
         }
@@ -273,8 +381,20 @@ impl Checker<'_, '_> {
                 }
             }
             Kind::Array(of) | Kind::Wild(_, of) => self.mentions(of, all),
-            Kind::Mix(c) => self.classes[c as usize].direct.iter().for_each(|p| self.mentions(*p, all)),
-            _ => self.args(t).iter().for_each(|a| self.mentions(*a, all)),
+            Kind::Mix(c) => {
+                let direct = &self.classes[c as usize].direct;
+                for i in 0..direct.len() {
+                    let p = direct[i];
+                    self.mentions(p, all)
+                }
+            }
+            _ => {
+                let args = self.args(t);
+                for i in 0..args.len() {
+                    let a = args[i];
+                    self.mentions(a, all)
+                }
+            }
         }
     }
     /// These variables and all others that they depend on.
@@ -284,7 +404,12 @@ impl Checker<'_, '_> {
         while i < all.len() {
             let v = all[i];
             if self.g.vars[v as usize].lower == T_NULL {
-                self.g.bounds.iter().filter(|b| b.var == v).for_each(|b| self.mentions(b.ty, &mut all))
+                for j in 0..self.g.bounds.len() {
+                    let b = self.g.bounds[j];
+                    if b.var == v {
+                        self.mentions(b.ty, &mut all)
+                    }
+                }
             }
             i += 1
         }
@@ -294,7 +419,10 @@ impl Checker<'_, '_> {
     /// `v` needs, and that need nothing else.
     fn group(&self, v: u32) -> Vec<u32> {
         let first = self.g.free.first().map_or(0, |v| *v as usize);
-        let mut needs: Vec<Vec<u32>> = alloc::vec![Vec::new(); self.g.vars.len() - first];
+        let mut needs: Vec<Vec<u32>> = Vec::with_capacity(self.g.vars.len() - first);
+        for _ in 0..self.g.vars.len() - first {
+            needs.push(Vec::new())
+        }
         for b in &self.g.bounds {
             if self.is_open(b.ty) && self.g.vars[b.var as usize].lower == T_NULL {
                 if let Some(n) = needs.get_mut((b.var as usize).wrapping_sub(first)) {
@@ -321,7 +449,9 @@ impl Checker<'_, '_> {
             all
         };
         let mut best = from(v, usize::MAX);
-        for w in best.clone().into_iter().skip(1).rev() {
+        let snapshot = best.clone();
+        for k in (1..snapshot.len()).rev() {
+            let w = snapshot[k];
             if best.len() == 1 {
                 break;
             }
@@ -342,10 +472,21 @@ impl Checker<'_, '_> {
                 let mut group = self.group(v);
                 let mark = self.mark();
                 if self.solve_group(&group) {
-                    group.retain(|v| self.g.vars[*v as usize].lower == T_NULL)
+                    let mut kept = 0;
+                    for i in 0..group.len() {
+                        let v = group[i];
+                        if self.g.vars[v as usize].lower == T_NULL {
+                            group[kept] = v;
+                            kept += 1;
+                        }
+                    }
+                    group.truncate(kept);
                 } else {
                     self.forget(mark);
-                    group.iter().for_each(|v| self.g.vars[*v as usize].lower = T_NULL)
+                    for i in 0..group.len() {
+                        let v = group[i];
+                        self.g.vars[v as usize].lower = T_NULL
+                    }
                 }
                 if !group.is_empty() && !self.solve_by_bounds(&group) {
                     return false;
@@ -360,10 +501,19 @@ impl Checker<'_, '_> {
         'again: loop {
             for rel in [Rel::Same, Rel::Below, Rel::Above] {
                 let mut found: Vec<(u32, Ty)> = Vec::new();
-                for &v in group.iter() {
+                for i in 0..group.len() {
+                    let v = group[i];
                     let mut all = self.bounds_of(v, rel);
                     let none = all.is_empty();
-                    all.retain(|t| !self.is_open(*t));
+                    let mut kept = 0;
+                    for j in 0..all.len() {
+                        let t = all[j];
+                        if !self.is_open(t) {
+                            all[kept] = t;
+                            kept += 1;
+                        }
+                    }
+                    all.truncate(kept);
                     if self.g.vars[v as usize].lower != T_NULL || all.is_empty() && !(none && rel == Rel::Above) {
                         continue;
                     }
@@ -373,11 +523,16 @@ impl Checker<'_, '_> {
                         Rel::Above => {
                             let unchecked = self.library_class(self.words.lang, "RuntimeException");
                             let unchecked = self.classes[unchecked as usize].ty;
-                            if self.g.vars[v as usize].thrown && all.iter().all(|t| self.assignable(unchecked, *t)) {
-                                unchecked
-                            } else {
-                                self.all_of(&all)
+                            let mut fits = self.g.vars[v as usize].thrown;
+                            if fits {
+                                for j in 0..all.len() {
+                                    if !self.assignable(unchecked, all[j]) {
+                                        fits = false;
+                                        break;
+                                    }
+                                }
                             }
+                            if fits { unchecked } else { self.all_of(&all) }
                         }
                     };
                     found.push((v, t))
@@ -397,9 +552,18 @@ impl Checker<'_, '_> {
     fn solve_by_bounds(&mut self, group: &[u32]) -> bool {
         let mut types: Vec<Ty> = Vec::new();
         let mut new: Vec<(u32, u32, Vec<Ty>)> = Vec::new();
-        for &v in group {
+        for i in 0..group.len() {
+            let v = group[i];
             let all = self.bounds_of(v, Rel::Above);
-            types.push(if all.iter().any(|t| self.is_open(*t) && !self.outdated(*t)) {
+            let mut open = false;
+            for j in 0..all.len() {
+                let t = all[j];
+                if self.is_open(t) && !self.outdated(t) {
+                    open = true;
+                    break;
+                }
+            }
+            types.push(if open {
                 let y = self.new_var(NONE);
                 new.push((v, y, all));
                 self.g.vars[y as usize].ty
@@ -409,11 +573,30 @@ impl Checker<'_, '_> {
         }
         while !new.is_empty() {
             // Those above come first.
-            let waits = |n: &(u32, u32, Vec<Ty>)| n.2.iter().any(|t| self.open_var(*t).is_some_and(|w| new.iter().any(|m| m.0 == w)));
-            let next = new.iter().position(|n| !waits(n)).unwrap_or(0);
+            let mut next = 0;
+            for i in 0..new.len() {
+                let mut waits = false;
+                for j in 0..new[i].2.len() {
+                    if let Some(w) = self.open_var(new[i].2[j]) {
+                        for k in 0..new.len() {
+                            if new[k].0 == w {
+                                waits = true;
+                                break;
+                            }
+                        }
+                    }
+                    if waits {
+                        break;
+                    }
+                }
+                if !waits {
+                    next = i;
+                    break;
+                }
+            }
             let (_, y, mut all) = new.remove(next);
-            for t in &mut all {
-                *t = self.subst(*t, group, &types)
+            for i in 0..all.len() {
+                all[i] = self.subst(all[i], group, &types)
             }
             let upper = self.all_of(&all);
             if upper == ERR {
@@ -421,16 +604,36 @@ impl Checker<'_, '_> {
             }
             self.g.vars[y as usize].upper = upper
         }
-        let found: Vec<(u32, Ty)> = group.iter().copied().zip(types).collect();
+        let mut found = Vec::with_capacity(group.len().min(types.len()));
+        let count = group.len().min(types.len());
+        for i in 0..count {
+            found.push((group[i], types[i]))
+        }
         self.take(&found)
     }
     /// The type that was found for a variable, if it was.
     pub fn found(&self, v: u32) -> Option<Ty> {
-        self.g.bounds.iter().find(|b| b.var == v && b.rel == Rel::Same && !self.is_open(b.ty)).map(|b| b.ty)
+        for i in 0..self.g.bounds.len() {
+            let b = self.g.bounds[i];
+            if b.var == v && b.rel == Rel::Same && !self.is_open(b.ty) {
+                return Some(b.ty);
+            }
+        }
+        None
     }
     fn bounds_of(&self, v: u32, rel: Rel) -> Vec<Ty> {
-        let known = |t: Ty| self.open_var(t).map(|w| self.g.vars[w as usize].lower).filter(|t| *t != T_NULL).unwrap_or(t);
-        self.g.bounds.iter().filter(|b| b.var == v && b.rel == rel).map(|b| known(b.ty)).collect()
+        let mut all = Vec::new();
+        for i in 0..self.g.bounds.len() {
+            let b = self.g.bounds[i];
+            if b.var == v && b.rel == rel {
+                let t = match self.open_var(b.ty) {
+                    Some(w) if self.g.vars[w as usize].lower != T_NULL => self.g.vars[w as usize].lower,
+                    _ => b.ty,
+                };
+                all.push(t)
+            }
+        }
+        all
     }
     /// What a variable is below of, as far as it is known.
     pub fn upper_of(&mut self, v: u32) -> Ty {
@@ -462,7 +665,27 @@ impl Checker<'_, '_> {
     pub fn solvable(&mut self, m: Mark) -> bool {
         let all = &self.g.bounds;
         let above = |b: &Bound| b.rel == Rel::Above && self.open_var(b.ty).is_none();
-        if !(0..all.len()).any(|i| above(&all[i]) && (self.is_open(all[i].ty) || all[..i].iter().any(|b| b.var == all[i].var && above(b)))) {
+        let mut needs = false;
+        for i in 0..all.len() {
+            let b = all[i];
+            if above(&b) {
+                let mut hit = self.is_open(b.ty);
+                if !hit {
+                    for j in 0..i {
+                        let prev = all[j];
+                        if prev.var == b.var && above(&prev) {
+                            hit = true;
+                            break;
+                        }
+                    }
+                }
+                if hit {
+                    needs = true;
+                    break;
+                }
+            }
+        }
+        if !needs {
             return true;
         }
         let vars = self.g.free[m.free..].to_vec();
@@ -474,17 +697,16 @@ impl Checker<'_, '_> {
     /// Gives each of these type parameters of a method, or of a class and its constructor, a new variable.
     pub fn opened(&mut self, mut s: Seen, vars: &[u32]) -> Seen {
         let first = self.g.vars.len();
-        let new: Vec<Ty> = vars
-            .iter()
-            .map(|v| {
-                let w = self.new_var(LEFT_OUT) as usize;
-                self.g.vars[w].upper = self.g.vars[*v as usize].ty;
-                // For a diamond the parameters of the class are not the ones that the constructor throws.
-                let m = &self.methods[s.m as usize];
-                self.g.vars[w].thrown = m.vars.contains(v) && m.throws.contains(&self.g.vars[w].upper);
-                self.g.vars[w].ty
-            })
-            .collect();
+        let mut new = Vec::with_capacity(vars.len());
+        for i in 0..vars.len() {
+            let v = vars[i];
+            let w = self.new_var(LEFT_OUT) as usize;
+            self.g.vars[w].upper = self.g.vars[v as usize].ty;
+            // For a diamond the parameters of the class are not the ones that the constructor throws.
+            let m = &self.methods[s.m as usize];
+            self.g.vars[w].thrown = m.vars.contains(&v) && m.throws.contains(&self.g.vars[w].upper);
+            new.push(self.g.vars[w].ty)
+        }
         let from = self.params.len();
         for i in s.params.0..s.params.1 {
             let t = self.subst(self.params[i], vars, &new);
@@ -507,25 +729,37 @@ impl Checker<'_, '_> {
     }
     /// Notes what is known about the variables of a method before its arguments.
     pub fn begin(&mut self, s: Seen) {
-        let new: Vec<u32> = (s.vars.0 as u32..s.vars.1 as u32).collect();
-        let to: Vec<Ty> = new.iter().map(|w| self.g.vars[*w as usize].ty).collect();
-        let old: Vec<u32> = new
-            .iter()
-            .map(|w| match self.types[self.g.vars[*w as usize].upper as usize] {
+        let mut new = Vec::with_capacity(s.vars.1.saturating_sub(s.vars.0));
+        for w in s.vars.0 as u32..s.vars.1 as u32 {
+            new.push(w)
+        }
+        let mut to = Vec::with_capacity(new.len());
+        for i in 0..new.len() {
+            to.push(self.g.vars[new[i] as usize].ty)
+        }
+        let mut old = Vec::with_capacity(new.len());
+        for i in 0..new.len() {
+            let w = new[i];
+            let upper = self.g.vars[w as usize].upper as usize;
+            old.push(match self.types[upper] {
                 Kind::Var(v) => v,
                 _ => 0,
             })
-            .collect();
-        self.g.free.extend(&new);
-        for (w, v) in new.into_iter().zip(&old) {
-            let upper = self.bound_of(*v, s.m, s.on);
+        }
+        for i in 0..new.len() {
+            self.g.free.push(new[i])
+        }
+        let count = new.len().min(old.len());
+        for i in 0..count {
+            let (w, v) = (new[i], old[i]);
+            let upper = self.bound_of(v, s.m, s.on);
             let upper = self.subst(upper, &old, &to);
             let parts = match self.types[upper as usize] {
                 Kind::Mix(c) => self.classes[c as usize].direct.clone(),
                 _ => alloc::vec![upper],
             };
-            for p in parts {
-                self.bound(w, Rel::Above, p);
+            for i in 0..parts.len() {
+                self.bound(w, Rel::Above, parts[i]);
             }
         }
     }
@@ -534,14 +768,19 @@ impl Checker<'_, '_> {
         if !self.is_open(t) {
             return t;
         }
-        let from = self.g.free[m.free..].to_vec();
-        let to: Vec<Ty> = from
-            .iter()
-            .map(|v| match self.g.vars[*v as usize].lower {
+        let free = &self.g.free[m.free..];
+        let mut from = Vec::with_capacity(free.len());
+        for i in 0..free.len() {
+            from.push(free[i])
+        }
+        let mut to = Vec::with_capacity(from.len());
+        for i in 0..from.len() {
+            let v = from[i];
+            to.push(match self.g.vars[v as usize].lower {
                 T_NULL => ERR,
                 t => t,
             })
-            .collect();
+        }
         self.subst(t, &from, &to)
     }
     /// Chooses the types for all variables since `m`, and writes them into the expression `n` and its parts.
