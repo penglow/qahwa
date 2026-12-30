@@ -147,7 +147,12 @@ impl Checker<'_, '_> {
             let mut all: Vec<usize> = Vec::new();
             for n in self.functions_in(root) {
                 let place = |n: usize| (n + 1 - self.p.tree.size(n), Reverse(n));
-                all.insert(all.partition_point(|m| place(*m) < place(n)), n)
+                let (mut lo, mut hi) = (0, all.len());
+                while lo < hi {
+                    let mid = lo + (hi - lo) / 2;
+                    if place(all[mid]) < place(n) { lo = mid + 1 } else { hi = mid }
+                }
+                all.insert(lo, n)
             }
             // The last lambda that is not in another one.
             let mut outer = 0;
@@ -304,7 +309,10 @@ impl Linker<'_, '_, '_> {
             self.c.name_functions(self.class)
         }
         let to = self.c.function_of(n).to;
-        let types: Vec<Ty> = (f.params.0..f.params.1).map(|i| self.c.erased(self.c.params[i])).collect();
+        let mut types = Vec::new();
+        for i in f.params.0..f.params.1 {
+            types.push(self.c.erased(self.c.params[i]))
+        }
         let ret = self.c.erased(f.ret);
         let own = self.c.closure_class(n, to, self.class);
         self.c.function_of(n).class = own;

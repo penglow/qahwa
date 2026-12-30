@@ -139,7 +139,8 @@ impl Names {
         if self.ents.len() * 2 > self.table.len() {
             let mask = self.table.len() * 2 - 1;
             let mut t = alloc::vec![0u32; mask + 1];
-            for (k, e) in self.ents.iter().enumerate() {
+            for k in 0..self.ents.len() {
+                let e = &self.ents[k];
                 let mut i = e.hash as usize & mask;
                 while t.get(i).is_some_and(|x| *x != 0) {
                     i = (i + 1) & mask
