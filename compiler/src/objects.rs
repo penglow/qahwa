@@ -1211,6 +1211,7 @@ impl Emitter<'_, '_, '_> {
         self.construct(n, self.c.sym[n], |e| e.arguments(n))
     }
     /// The same for the constructor `m`, with what puts its arguments on the stack. `n` can be a reference to it.
+    #[inline(never)]
     pub fn construct(&mut self, n: usize, m: u32, arguments: impl FnOnce(&mut Self)) {
         let class = self.c.methods[m as usize].class;
         self.first_use(class);
@@ -1742,6 +1743,7 @@ impl Emitter<'_, '_, '_> {
         self.give(w, object)
     }
     /// Checks that the object which `value` puts on the stack, a `from`, is a `to`.
+    #[inline(never)]
     pub fn cast_from(&mut self, from: Ty, to: Ty, value: impl FnOnce(&mut Self)) {
         if self.c.is_a(from, to) {
             return value(self);
