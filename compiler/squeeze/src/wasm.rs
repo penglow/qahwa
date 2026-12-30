@@ -419,6 +419,80 @@ impl Module {
         out
     }
 
+    pub fn memories_mut(&mut self) -> &mut Vec<Vec<u8>> {
+        let at = self.secs.iter().position(|s| matches!(s, Sec::Memories(_)));
+        if let Some(at) = at {
+            if let Sec::Memories(m) = &mut self.secs[at] {
+                return m;
+            }
+            unreachable!();
+        }
+        self.insert_section(5, Sec::Memories(Vec::new()));
+        let at = self.secs.iter().position(|s| matches!(s, Sec::Memories(_))).unwrap();
+        if let Sec::Memories(m) = &mut self.secs[at] {
+            m
+        } else {
+            unreachable!()
+        }
+    }
+
+    pub fn exports_mut(&mut self) -> &mut Vec<Vec<u8>> {
+        let at = self.secs.iter().position(|s| matches!(s, Sec::Exports(_)));
+        if let Some(at) = at {
+            if let Sec::Exports(e) = &mut self.secs[at] {
+                return e;
+            }
+            unreachable!();
+        }
+        self.insert_section(7, Sec::Exports(Vec::new()));
+        let at = self.secs.iter().position(|s| matches!(s, Sec::Exports(_))).unwrap();
+        if let Sec::Exports(e) = &mut self.secs[at] {
+            e
+        } else {
+            unreachable!()
+        }
+    }
+
+    fn section_rank(id: u8) -> u8 {
+        match id {
+            0 => 0,
+            1 => 1,
+            2 => 2,
+            3 => 3,
+            4 => 4,
+            5 => 5,
+            6 => 6,
+            7 => 7,
+            8 => 8,
+            9 => 9,
+            12 => 10,
+            10 => 11,
+            11 => 12,
+            _ => 13,
+        }
+    }
+
+    fn insert_section(&mut self, id: u8, sec: Sec) {
+        let rank = Module::section_rank(id);
+        let mut at = self.secs.len();
+        for (i, s) in self.secs.iter().enumerate() {
+            let sid = match s {
+                Sec::Types(_) => 1,
+                Sec::Imports(_) => 2,
+                Sec::Functions(_) => 3,
+                Sec::Memories(_) => 5,
+                Sec::Exports(_) => 7,
+                Sec::Code(_) => 10,
+                Sec::Raw(id, _) => *id,
+            };
+            if Module::section_rank(sid) > rank {
+                at = i;
+                break;
+            }
+        }
+        self.secs.insert(at, sec);
+    }
+
     pub fn types(&self) -> &[TypeEntry] {
         for s in &self.secs {
             if let Sec::Types(t) = s {
