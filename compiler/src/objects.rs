@@ -115,7 +115,7 @@ impl Checker<'_, '_> {
         s
     }
     fn show_params(&self, s: &mut Vec<u8>, m: u32, full: bool) {
-        let types = self.types_of(m).to_vec();
+        let types = self.types_of(m);
         for i in 0..types.len() {
             if i > 0 {
                 s.extend_from_slice(b", ")
