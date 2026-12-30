@@ -1,0 +1,463 @@
+!class G<T> { final enum E { X } }  =>  1:20: mod.not.allowed.here
+!class Outer { enum E { X; public E() { } } }  =>  1:34: mod.not.allowed.here
+!enum E { X; public E() { } }  =>  1:20: mod.not.allowed.here
+!final enum E { X }  =>  1:7: mod.not.allowed.here
+!enum E { X; protected E() { } }  =>  1:23: mod.not.allowed.here
+!class G<T> { enum E { X; static abstract void f(); } }  =>  1:47: illegal.combination.of.modifiers
+!class Outer { public private enum E { X } }  =>  1:30: illegal.combination.of.modifiers
+!enum E { X; final abstract void f(); }  =>  1:33: illegal.combination.of.modifiers
+!class Outer { public protected enum E { X } }  =>  1:32: illegal.combination.of.modifiers
+!class Outer { private public enum E { X } }  =>  1:30: illegal.combination.of.modifiers
+!class Outer { public public enum E { X } }  =>  1:22: repeated.modifier
+!enum E { X; public public E() { } }  =>  1:20: repeated.modifier
+!interface I { public public enum E { X } }  =>  1:22: repeated.modifier
+!class Outer { private private enum E { X } }  =>  1:23: repeated.modifier
+!class Outer { protected protected enum E { X } }  =>  1:25: repeated.modifier
+!enum E<T> { X }  =>  1:8: enum.cant.be.generic
+!enum E<K, V> { X }  =>  1:8: enum.cant.be.generic
+!enum E<T extends Number> { X }  =>  1:8: enum.cant.be.generic
+!class Outer { enum E<T> { X } }  =>  1:22: enum.cant.be.generic
+!interface I { enum E<T> { X } }  =>  1:22: enum.cant.be.generic
+!class Sub<T> extends Enum<E> { } enum E { X }  =>  1:1: enum.no.subclassing
+!class Outer { enum E { X } static class Sub extends Enum<E> { } }  =>  1:35: enum.no.subclassing
+!enum E { X } class Sub extends Enum { }  =>  1:14: enum.no.subclassing
+!class Sub extends Enum<E> { } enum E { X }  =>  1:1: enum.no.subclassing
+!class Outer { enum E { X } void m() { class Sub extends Enum<E> { } } }  =>  1:39: enum.no.subclassing
+!class Sub<T> extends E { } enum E { X }  =>  1:22: cant.inherit.from.final
+!class Outer { class Sub extends E { } } enum E { X }  =>  1:33: cant.inherit.from.final
+!class Sub extends E { } enum E { X }  =>  1:19: cant.inherit.from.final
+!class Sub extends E { } enum E { X, Y }  =>  1:19: cant.inherit.from.final
+!class Outer { enum E { X } static class Sub extends E { } }  =>  1:53: cant.inherit.from.final
+!class Outer { void m() { class Sub extends E { } } } enum E { X }  =>  1:44: cant.inherit.from.final
+!class Sub<T> extends E { } enum E { X { } }  =>  1:1: non.sealed.sealed.or.final.expected
+!class Outer { enum E { X { } } static class Sub extends E { } }  =>  1:39: non.sealed.sealed.or.final.expected
+!enum E { X { } } class Sub extends E { }  =>  1:18: non.sealed.sealed.or.final.expected
+!class Sub extends E { } enum E { X { } }  =>  1:1: non.sealed.sealed.or.final.expected
+!class Sub extends E { } enum E { X { }, Y { } }  =>  1:1: non.sealed.sealed.or.final.expected
+enum L { X } Object o = new L();  =>  2:25: enum.cant.be.instantiated
+!class G<T> { enum E { X } Object o = new E(); }  =>  1:38: enum.cant.be.instantiated
+!class Main { enum E { X } Object o = new E(); }  =>  1:38: enum.cant.be.instantiated
+!enum E { X } class Main { Object o = new E(); }  =>  1:38: enum.cant.be.instantiated
+!class Main { enum E { X } Object o = new E() { }; }  =>  1:38: enum.cant.be.instantiated
+!class Main { enum E { X } Object o = E::new; }  =>  1:38: enum.cant.be.instantiated
+!class G<T> { enum E { class C { } } }  =>  1:23: enum.constant.expected
+!class Outer { enum E { abstract void f(); } }  =>  1:24: enum.constant.expected
+!enum E { X,, Y }  =>  1:12: enum.constant.expected
+!enum E { X, , Y }  =>  1:13: enum.constant.expected
+!enum E { void m() { } }  =>  1:10: enum.constant.expected
+!enum E { int x; }  =>  1:10: enum.constant.expected
+!class G<T> { enum E { X; int p q; } }  =>  1:31: expected
+!class Outer { enum E { X; void m() { } Y } }  =>  1:41: expected
+!enum E { X, @Deprecated }  =>  1:24: expected
+!enum E { X; int x y; }  =>  1:18: expected
+!enum E { X; void m() { } int y z; }  =>  1:31: expected
+!enum E { X; Y }  =>  1:14: expected
+!class G<T> { enum E { X Y } }  =>  1:24: expected3
+!class Outer { enum E { X Y } }  =>  1:25: expected3
+!enum E { X Y }  =>  1:11: expected3
+!enum E { X { } Y { } }  =>  1:15: expected3
+!enum E { X() Y }  =>  1:13: expected3
+!class G<T> { enum E { , X } }  =>  1:24: expected2
+!class Outer { enum E { , X } }  =>  1:25: expected2
+!enum E { , X }  =>  1:11: expected2
+!enum E { , X, Y }  =>  1:11: expected2
+!class Outer { void m() { enum L { , X } } }  =>  1:36: expected2
+enum L { X, Y } int r = switch (L.X) { case Z -> 1; default -> 2; };  =>  2:45: cant.resolve.location
+!class G<T> { enum E { X } int f(E e) { return switch (e) { case PINK -> 1; default -> 2; }; } }  =>  1:65: cant.resolve.location
+!class Main { enum E { X } int f(E e) { return switch (e) { case E.X.foo() -> 1; default -> 2; }; } }  =>  1:66: cant.resolve.location
+!enum E { X; static final E Y = X; } class Main { int f(E e) { return switch (e) { case Y -> 1; default -> 2; }; } }  =>  1:88: cant.resolve.location
+!class Main { interface I { } enum E implements I { X } int f(I i) { return switch (i) { case X -> 1; default -> 2; }; } }  =>  1:94: cant.resolve.location
+!class Outer { enum E { X  =>  1:25: premature.eof
+!enum E { X  =>  1:11: premature.eof
+!enum E { X;  =>  1:12: premature.eof
+!enum E { X {  =>  1:13: premature.eof
+!class Outer { void m() { enum L { X  =>  1:36: premature.eof
+public enum L { X }  =>  2:1: illegal.start.of.expr
+!class Outer { <T> void m() { public enum L { X } } }  =>  1:30: illegal.start.of.expr
+!class Outer { void m() { public enum L { X } } }  =>  1:26: illegal.start.of.expr
+!class Outer { void m() { static enum L { X } } }  =>  1:26: illegal.start.of.expr
+!class Outer { void m() { private enum L { X } } }  =>  1:26: illegal.start.of.expr
+!class Outer { static void m() { protected enum L { X, Y } } }  =>  1:33: illegal.start.of.expr
+int enum = 1;  =>  2:5: enum.as.identifier
+!class Main { enum E { X } int enum = 3; }  =>  1:31: enum.as.identifier
+!enum enum { X }  =>  1:6: enum.as.identifier
+!class Main { void m(int enum) { } }  =>  1:25: enum.as.identifier
+String enum = "x";  =>  2:8: enum.as.identifier
+!import java.lang.annotation.*; @Target(ElementType.METHOD) @interface M { } class G<T> { enum E { @M X } }  =>  1:99: annotation.type.not.applicable
+!import java.lang.annotation.*; @Target(ElementType.CONSTRUCTOR) @interface M { } class Outer { enum E { @M X } }  =>  1:105: annotation.type.not.applicable
+!import java.lang.annotation.*; @Target(ElementType.METHOD) @interface M { } enum E { @M X }  =>  1:86: annotation.type.not.applicable
+!import java.lang.annotation.*; @Target(ElementType.PARAMETER) @interface M { } class Outer { void m() { enum L { @M X } } }  =>  1:114: annotation.type.not.applicable
+!import java.lang.annotation.*; @Target(ElementType.METHOD) @interface M { } @M enum E { X }  =>  1:77: annotation.type.not.applicable
+!class G<T> { enum E { X { E() { } } } }  =>  1:27: invalid.meth.decl.ret.type.req
+!class Outer { enum E { X { E() { } } } }  =>  1:28: invalid.meth.decl.ret.type.req
+!enum E { X { E() { } } }  =>  1:14: invalid.meth.decl.ret.type.req
+!enum E { X { void m() { } E(int n) { } } }  =>  1:27: invalid.meth.decl.ret.type.req
+!class Outer { void m() { enum L { X { L() { } } } } }  =>  1:39: invalid.meth.decl.ret.type.req
+enum L { X; L() { super(); } }  =>  2:19: call.to.super.not.allowed.in.enum.ctor
+!class G<T> { enum E { X; E() { super("x", 0); } } }  =>  1:32: call.to.super.not.allowed.in.enum.ctor
+!class Outer { enum E { X; E() { super(); } } }  =>  1:33: call.to.super.not.allowed.in.enum.ctor
+!enum E { X; E() { super(); } }  =>  1:19: call.to.super.not.allowed.in.enum.ctor
+!enum E { X; E() { super(1); } }  =>  1:19: call.to.super.not.allowed.in.enum.ctor
+enum L { X; L() { this(1); } L(int n) { this(); } }  =>  2:41: recursive.ctor.invocation
+!class G<T> { enum E { X; E() { this(1); } E(int n) { this(); } } }  =>  1:54: recursive.ctor.invocation
+!class Outer { enum E { X; E() { this(); } } }  =>  1:33: recursive.ctor.invocation
+!enum E { X; E() { this(); } }  =>  1:19: recursive.ctor.invocation
+!enum E { X; E() { this(1); } E(int n) { this(); } }  =>  1:41: recursive.ctor.invocation
+enum L { X; static int s = 1; L() { System.out.println(s); } }  =>  2:56: illegal.enum.static.ref
+!class G<T> { enum E { X; static int x = 1; E() { System.out.println(x); } } }  =>  1:69: illegal.enum.static.ref
+!class Outer { enum E { X; static int x = 1; E() { System.out.println(x); } } }  =>  1:70: illegal.enum.static.ref
+!enum E { X; static int x; E() { x = 1; } }  =>  1:33: illegal.enum.static.ref
+!enum E { X; static int x = 1; E() { System.out.println(x); } }  =>  1:56: illegal.enum.static.ref
+!enum E { X; E() { System.out.println(X); } }  =>  1:38: illegal.enum.static.ref
+enum L { X; abstract void f(); }  =>  2:1: does.not.override.abstract
+!class G<T> { enum E { X; abstract void f(); } }  =>  1:14: does.not.override.abstract
+!class Outer { enum E { X; abstract void f(); } }  =>  1:15: does.not.override.abstract
+!enum E { X; abstract void f(); }  =>  1:1: does.not.override.abstract
+!interface I { void f(); } enum E implements I { X }  =>  1:27: does.not.override.abstract
+enum L { X { void f() { } }; abstract void f() { } }  =>  2:44: abstract.meth.cant.have.body
+!class G<T> { enum E { X { void f() { } }; abstract void f() { } } }  =>  1:57: abstract.meth.cant.have.body
+!class Outer { enum E { X { int f() { return 1; } }; abstract int f() { return 2; } } }  =>  1:66: abstract.meth.cant.have.body
+!enum E { X { void f() { } }; abstract void f() { } }  =>  1:44: abstract.meth.cant.have.body
+!interface I { enum E { X { void f() { } }; abstract void f() { } } }  =>  1:58: abstract.meth.cant.have.body
+enum L { X { void f() { } }, Y; abstract void f(); }  =>  2:30: abstract.cant.be.instantiated
+!class G<T> { enum E { X { void f() { } }, Y; abstract void f(); } }  =>  1:43: abstract.cant.be.instantiated
+!class Outer { enum E { X { int f() { return 1; } }, Y; abstract int f(); } }  =>  1:53: abstract.cant.be.instantiated
+!enum E { X { void f() { } }, Y; abstract void f(); }  =>  1:30: abstract.cant.be.instantiated
+!interface I { void f(); } enum E implements I { X { public void f() { } }, Y; }  =>  1:76: abstract.cant.be.instantiated
+enum L { X; protected void finalize() { } }  =>  2:28: enum.no.finalize
+!class G<T> { enum E { X; protected void finalize() { } } }  =>  1:41: enum.no.finalize
+!class Outer { enum E { X; protected void finalize() throws Throwable { } } }  =>  1:42: enum.no.finalize
+!enum E { X; protected void finalize() { } }  =>  1:28: enum.no.finalize
+!enum E { X; public void finalize() { } }  =>  1:25: enum.no.finalize
+enum L { X, X }  =>  2:13: already.defined
+!class G<T> { enum E { X, X } }  =>  1:26: already.defined
+!class Outer { enum E { X, X } }  =>  1:27: already.defined
+!enum E { X, Y, X }  =>  1:16: already.defined
+!enum E { X, X, Y; }  =>  1:13: already.defined
+enum L { X; String name() { return ""; } }  =>  2:20: override.meth
+!class G<T> { enum E { X; public int hashCode() { return 1; } } }  =>  1:37: override.meth
+!class Outer { enum E { X; int ordinal() { return 1; } } }  =>  1:31: override.meth
+!enum E { X; int ordinal() { return 1; } }  =>  1:17: override.meth
+!enum E { X; String name() { return ""; } }  =>  1:20: override.meth
+enum L { X; public int compareTo(Object o) { return 0; } }  =>  2:24: name.clash.same.erasure.no.override
+!class G<T> { enum E { X; public int compareTo(Object o) { return 0; } } }  =>  1:37: name.clash.same.erasure.no.override
+!class Outer { enum E { X; public int compareTo(Object o) { return 0; } } }  =>  1:38: name.clash.same.erasure.no.override
+!enum E { X; public int compareTo(Object o) { return 0; } }  =>  1:24: name.clash.same.erasure.no.override
+!interface I { enum E { X; public int compareTo(Object o) { return 0; } } }  =>  1:38: name.clash.same.erasure.no.override
+enum L implements Comparable<String> { X }  =>  2:1: cant.inherit.diff.arg
+!interface CI<T> extends Comparable<T> { } enum E implements CI<String> { X }  =>  1:43: cant.inherit.diff.arg
+!class Outer { enum E implements Comparable<String> { X } }  =>  1:15: cant.inherit.diff.arg
+!enum E implements Comparable<String> { X }  =>  1:1: cant.inherit.diff.arg
+!enum E implements Comparable<Integer> { X }  =>  1:1: cant.inherit.diff.arg
+!enum E implements Comparable<Object> { X; public int compareTo(Object o) { return 0; } }  =>  1:1: cant.inherit.diff.arg
+int q = 1; enum L { X; int f() { return q; } }  =>  2:41: non-static.cant.be.ref
+!class G<T> { enum E implements Comparable<T> { X } }  =>  1:43: non-static.cant.be.ref
+!class Outer { static void m(int n) { enum L { X; int f() { return n; } } } }  =>  1:67: non-static.cant.be.ref
+final int q = 1; enum L { X; int f() { return q; } }  =>  2:47: non-static.cant.be.ref
+String s = "x"; enum L { X; int f() { return s.length(); } }  =>  2:46: non-static.cant.be.ref
+interface I { } enum L implements I, I { X }  =>  2:38: repeated.interface
+!class G<T> { interface I<T> { } enum E implements I<String>, I<String> { X } }  =>  1:63: repeated.interface
+!class Outer { interface I { } enum E implements I, I { X } }  =>  1:52: repeated.interface
+!interface I { } enum E implements I, I { X }  =>  1:38: repeated.interface
+!interface I { } interface J { } enum E implements I, J, I { X }  =>  1:57: repeated.interface
+enum L { X; L() throws Exception { } }  =>  2:10: unreported.exception.need.to.catch.or.throw
+!class G<T> { enum E { X; E() throws Exception { } } }  =>  1:23: unreported.exception.need.to.catch.or.throw
+!class Outer { enum E { X(1); E(int n) throws java.io.IOException { } } }  =>  1:25: unreported.exception.need.to.catch.or.throw
+!class Outer { enum E { X; E() throws java.io.IOException { } } }  =>  1:24: unreported.exception.need.to.catch.or.throw
+!interface I { enum E { X; E() throws Exception { } } }  =>  1:24: unreported.exception.need.to.catch.or.throw
+enum L { X } L v = L.X; int r = switch (v) { case L -> 1; };  =>  2:51: enum.label.must.be.enum.constant
+!class G<T> { enum E { X } int f(E e) { return switch (e) { case E -> 1; }; } }  =>  1:65: enum.label.must.be.enum.constant
+!class Main { enum E { X } int f(E e) { return switch (e) { case E -> 1; }; } }  =>  1:65: enum.label.must.be.enum.constant
+!enum E { X; int f() { return switch (this) { case E -> 1; }; } }  =>  1:51: enum.label.must.be.enum.constant
+!class Main { enum E { X } int f(E e) { return switch (e) { case E: yield 1; }; } }  =>  1:65: enum.label.must.be.enum.constant
+!class Outer { enum E { X } static int f(E e) { switch (e) { case E: return 1; default: return 2; } } }  =>  1:66: enum.label.must.be.enum.constant
+enum L { X } Object o = "x"; int r = switch (o) { case L -> 1; default -> 2; };  =>  2:56: pattern.expected
+!class Main { enum E { X } int f(Enum e) { return switch (e) { case E -> 1; default -> 2; }; } }  =>  1:68: pattern.expected
+!class Main { interface I { } enum E implements I { X } int f(I i) { return switch (i) { case E -> 1; default -> 2; }; } }  =>  1:94: pattern.expected
+!class Main { enum E { X } int f(Object o) { return switch (o) { case E -> 1; default -> 2; }; } }  =>  1:70: pattern.expected
+!class Main { enum E { X } int f(Object o) { return switch (o) { case E -> { yield 1; } default -> 2; }; } }  =>  1:70: pattern.expected
+enum L { X } enum M { Y } int r = switch (L.X) { case M.Y -> 1; default -> 2; };  =>  2:56: prob.found.req
+!class G<T> { enum E { X } int f(T t) { return switch (t) { case E -> 1; default -> 2; }; } }  =>  1:65: prob.found.req
+!class Main { enum E { X } int f(E e) { return switch (e) { case 1 -> 1; default -> 2; }; } }  =>  1:65: prob.found.req
+!enum E { X } class Main { E e = 1; }  =>  1:33: prob.found.req
+!class Main { static class S { static final int Y = 1; } enum E { X } int f(E e) { return switch (e) { case S.Y -> 1; default -> 2; }; } }  =>  1:109: prob.found.req
+!class Main { enum E { X } <T extends Enum<T>> int f(T t) { return switch (t) { case E -> 1; default -> 2; }; } }  =>  1:85: prob.found.req
+enum L { X("x"); L(int n) { } }  =>  2:11: cant.apply.symbol
+!enum E { X; <U> E(U u) { } }  =>  1:10: cant.apply.symbol
+!class Outer { enum E { X("x"); E(int n) { } } }  =>  1:25: cant.apply.symbol
+!enum E { X("x"); E(int n) { } }  =>  1:11: cant.apply.symbol
+!enum E { X; E(int n) { } }  =>  1:10: cant.apply.symbol
+enum L { X, Y } int r = switch (L.X) { case X -> 1; case X -> 2; default -> 3; };  =>  2:58: duplicate.case.label
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X -> 1; case X -> 2; default -> 3; }; } }  =>  1:81: duplicate.case.label
+!class Main { enum E { X, Y } int f(E e) { switch (e) { case X: break; case X: break; default: break; } return 0; } }  =>  1:76: duplicate.case.label
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X -> 1; case E.X -> 2; default -> 3; }; } }  =>  1:81: duplicate.case.label
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X, X -> 1; default -> 2; }; } }  =>  1:71: duplicate.case.label
+enum L { X, Y } int r = switch (L.X) { default -> 1; default -> 2; };  =>  2:54: duplicate.default.label
+!class G<T> { enum E { X, Y } int f(E e) { return switch (e) { default -> 1; default -> 2; }; } }  =>  1:77: duplicate.default.label
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { default -> 1; default -> 2; }; } }  =>  1:77: duplicate.default.label
+!class Main { enum E { X, Y } int f(E e) { switch (e) { default: break; default: break; } return 0; } }  =>  1:72: duplicate.default.label
+!class Outer { enum E { X, Y } int f(E e) { return switch (e) { default -> 1; default -> 2; }; } }  =>  1:78: duplicate.default.label
+enum L { X, Y } int r = switch (L.X) { case L x -> 1; case X -> 2; };  =>  2:60: pattern.dominated
+!class G<T> { enum E { X, Y } int f(E e) { return switch (e) { default -> 1; case null -> 0; }; } }  =>  1:82: pattern.dominated
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case null, default -> 0; case X -> 1; }; } }  =>  1:93: pattern.dominated
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case E x -> 1; case X -> 2; }; } }  =>  1:83: pattern.dominated
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { default -> 1; case null -> 0; }; } }  =>  1:82: pattern.dominated
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X -> 1; case E x -> 2; case Y -> 3; }; } }  =>  1:96: pattern.dominated
+enum L { X, Y } int r = switch (L.X) { case null, X -> 1; case Y -> 2; };  =>  2:51: invalid.case.label.combination
+!class G<T> { enum E { X, Y } int f(E e) { return switch (e) { case null, X -> 1; case Y -> 2; }; } }  =>  1:74: invalid.case.label.combination
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case null, X -> 1; case Y -> 2; }; } }  =>  1:74: invalid.case.label.combination
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case null, X: yield 1; case Y: yield 2; }; } }  =>  1:74: invalid.case.label.combination
+!class Outer { enum E { X, Y } int f(E e) { return switch (e) { case null, X -> 1; case Y -> 2; }; } }  =>  1:75: invalid.case.label.combination
+enum L { X, Y } int r = switch (L.X) { case X -> 1; };  =>  2:25: not.exhaustive
+!class G<T> { enum E { X, Y } int f(E e) { return switch (e) { case X -> 1; }; } }  =>  1:50: not.exhaustive
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X -> 1; }; } }  =>  1:50: not.exhaustive
+!enum E { X, Y; int f() { return switch (this) { case X -> 1; }; } }  =>  1:33: not.exhaustive
+!class Main { interface I { } enum E implements I { X, Y } int f(I i) { return switch (i) { case E.X -> 1; case E.Y -> 2; }; } }  =>  1:79: not.exhaustive
+enum L { X, Y; void run(L e) { switch (e) { case null -> { } case X -> { } } } }  =>  2:32: not.exhaustive.statement
+!class G<T> { enum E { X, Y } void f(E e) { switch (e) { case null -> { } case X -> { } } } }  =>  1:44: not.exhaustive.statement
+!class Main { enum E { X, Y } void f(E e) { switch (e) { case null -> { } case X -> { } } } }  =>  1:44: not.exhaustive.statement
+!enum E { X, Y; void f() { switch (this) { case null -> { } } } }  =>  1:27: not.exhaustive.statement
+!class Main { enum E { X, Y } void f(E e) { switch (e) { case null -> { } } } }  =>  1:44: not.exhaustive.statement
+!class Main { enum E { X, Y } void f(E e) { switch (e) { case null: break; } } }  =>  1:44: not.exhaustive.statement
+enum L { X } int r = switch (L.X) { };  =>  2:22: switch.expression.empty
+!class G<T> { enum E { X } int f(E e) { return switch (e) { }; } }  =>  1:47: switch.expression.empty
+!class Main { enum E { X } int f(E e) { return switch (e) { }; } }  =>  1:47: switch.expression.empty
+!enum E { X; int f() { return switch (this) { }; } }  =>  1:30: switch.expression.empty
+!class Outer { enum E { X } int f(E e) { return switch (e) { }; } }  =>  1:48: switch.expression.empty
+enum L { X, Y } int r = switch (L.X) { case X -> { } case Y -> 2; };  =>  2:52: rule.completes.normally
+!class G<T> { enum E { X, Y } int f(E e) { return switch (e) { case X -> { } case Y -> 2; }; } }  =>  1:75: rule.completes.normally
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X -> { } case Y -> 2; }; } }  =>  1:75: rule.completes.normally
+!enum E { X, Y; int f() { return switch (this) { case X -> { } case Y -> 2; }; } }  =>  1:61: rule.completes.normally
+!class Outer { enum E { X, Y } int f(E e) { return switch (e) { case X -> { } case Y -> 2; }; } }  =>  1:76: rule.completes.normally
+enum L { X, Y } int r = switch (L.X) { case X -> { } case Y -> { } };  =>  2:25: switch.expression.no.result.expressions
+!class G<T> { enum E { X, Y } int f(E e) { return switch (e) { case X -> { } case Y -> { } }; } }  =>  1:50: switch.expression.no.result.expressions
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X -> { } case Y -> { } }; } }  =>  1:50: switch.expression.no.result.expressions
+!enum E { X, Y; int f() { return switch (this) { case X -> { } case Y -> { } }; } }  =>  1:33: switch.expression.no.result.expressions
+!class Outer { enum E { X, Y } int f(E e) { return switch (e) { case X -> { } case Y -> { } }; } }  =>  1:51: switch.expression.no.result.expressions
+enum L { X; void run(L e) { switch (e) { case X -> { yield 1; } } } }  =>  2:54: no.switch.expression
+!class G<T> { enum E { X } void f(E e) { switch (e) { case X: yield 1; } } }  =>  1:62: no.switch.expression
+!class Main { enum E { X } void f(E e) { switch (e) { case X: yield 1; } } }  =>  1:62: no.switch.expression
+!enum E { X; void f() { switch (this) { case X -> { yield 1; } } } }  =>  1:52: no.switch.expression
+!class Main { enum E { X } void f(E e) { switch (e) { case X -> { yield 1; } } } }  =>  1:66: no.switch.expression
+enum L { X, Y } int r = switch (L.X) { case X: return 1; case Y: return 2; };  =>  2:48: return.outside.switch.expression
+!class G<T> { enum E { X, Y } int f(E e) { return switch (e) { case X: return 1; case Y: return 2; }; } }  =>  1:71: return.outside.switch.expression
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X: return 1; case Y: return 2; }; } }  =>  1:71: return.outside.switch.expression
+!enum E { X, Y; int f() { return switch (this) { case X: return 1; case Y: return 2; }; } }  =>  1:57: return.outside.switch.expression
+!class Outer { enum E { X, Y } int f(E e) { return switch (e) { case X: return 1; case Y: return 2; }; } }  =>  1:72: return.outside.switch.expression
+enum L { X, Y; void run(L e) { switch (e) { case X -> 1; default -> 2; } } }  =>  2:55: not.stmt
+!class G<T> { enum E { X, Y } void f(E e) { switch (e) { case X -> true; default -> false; } } }  =>  1:67: not.stmt
+!class Main { enum E { X, Y } void f(E e) { switch (e) { case X -> 1; default -> 2; } } }  =>  1:67: not.stmt
+!enum E { X, Y; void f() { switch (this) { case X -> 1; default -> 2; } } }  =>  1:53: not.stmt
+!class Outer { enum E { X, Y } void f(E e) { switch (e) { case X -> "x"; default -> "y"; } } }  =>  1:68: not.stmt
+enum L { X, Y; int f(L e) { switch (e) { case X -> { return 1; } case Y -> { return 2; } } } }  =>  2:92: missing.ret.stmt
+!class G<T> { enum E { X, Y } int f(E e) { switch (e) { case X -> { return 1; } case Y -> { return 2; } } } }  =>  1:106: missing.ret.stmt
+!class Main { enum E { X, Y } int f(E e) { switch (e) { case X -> { return 1; } case Y -> { return 2; } } } }  =>  1:106: missing.ret.stmt
+!enum E { X, Y; int f() { switch (this) { case X: return 1; case Y: return 2; } } }  =>  1:80: missing.ret.stmt
+!class Main { enum E { X, Y } int f(E e) { switch (e) { case X: return 1; case Y: return 2; } } }  =>  1:94: missing.ret.stmt
+enum L { X, Y; int f(L e) { int x; switch (e) { case X -> x = 1; case Y -> x = 2; } return x; } }  =>  2:92: var.might.not.have.been.initialized
+!class G<T> { enum E { X, Y } int f(E e) { int x; switch (e) { case X -> x = 1; case Y -> x = 2; } return x; } }  =>  1:106: var.might.not.have.been.initialized
+!class Main { enum E { X, Y } int f(E e) { int x; switch (e) { case X -> x = 1; case Y -> x = 2; } return x; } }  =>  1:106: var.might.not.have.been.initialized
+!enum E { X, Y; int f() { int x; switch (this) { case X -> x = 1; case Y -> x = 2; } return x; } }  =>  1:92: var.might.not.have.been.initialized
+!class Main { enum E { X, Y } int f(E e) { int x; switch (e) { case X: x = 1; break; case Y: x = 2; break; } return x; } }  =>  1:116: var.might.not.have.been.initialized
+enum L { X; boolean f() { return L.X == "x"; } }  =>  2:38: incomparable.types
+!class G<T> { enum E { X } boolean f(E e) { return e == "x"; } }  =>  1:53: incomparable.types
+!class Outer { enum E { X } boolean f(E e) { return e == "x"; } }  =>  1:54: incomparable.types
+!enum E { X } class Main { boolean f(E e) { return e == "x"; } }  =>  1:53: incomparable.types
+!enum E { X } enum F { Y } class Main { boolean f(E e, F f) { return e == f; } }  =>  1:71: incomparable.types
+!class G<T> { void m() { class Sub extends E { } } enum E { X { } } }  =>  1:25: local.classes.cant.extend.sealed
+!class Outer { void m() { class Sub extends E { } } } enum E { X { } }  =>  1:26: local.classes.cant.extend.sealed
+!class Outer { static void m() { class Sub extends E { } } enum E { X { } } }  =>  1:33: local.classes.cant.extend.sealed
+!class Outer { Outer() { class Sub extends E { } } } enum E { X { } }  =>  1:25: local.classes.cant.extend.sealed
+!class Outer { { class Sub extends E { } } } enum E { X { } }  =>  1:17: local.classes.cant.extend.sealed
+enum L { X, Y; int f(L e) { return switch (e) { default -> 1; case L x -> 2; }; } }  =>  2:68: unconditional.pattern.and.default
+!class G<T> { enum E { X, Y } int f(E e) { return switch (e) { default -> 1; case E x -> 2; }; } }  =>  1:82: unconditional.pattern.and.default
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { default -> 1; case E x -> 2; }; } }  =>  1:82: unconditional.pattern.and.default
+!class Outer { enum E { X, Y } int f(E e) { return switch (e) { default -> 1; case E x -> 2; }; } }  =>  1:83: unconditional.pattern.and.default
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case E x -> 1; case null, default -> 0; }; } }  =>  1:89: unconditional.pattern.and.default
+enum L { X, Y; int f(L e) { return switch (e) { case L x -> 1; case L y -> 2; }; } }  =>  2:69: duplicate.unconditional.pattern
+!class G<T> { enum E { X, Y } int f(E e) { return switch (e) { case E x -> 1; case E y -> 2; }; } }  =>  1:83: duplicate.unconditional.pattern
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case E x -> 1; case E y -> 2; }; } }  =>  1:83: duplicate.unconditional.pattern
+!class Outer { enum E { X, Y } int f(E e) { return switch (e) { case E x -> 1; case E y -> 2; }; } }  =>  1:84: duplicate.unconditional.pattern
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case E x -> 1; case E y -> 2; default -> 3; }; } }  =>  1:83: duplicate.unconditional.pattern
+enum L { X; int f() { int q = 1; return q; } }  =>  ok
+!enum E { X, Y; E() throws RuntimeException { } }  =>  ok
+!enum E { X; E() throws Error { } }  =>  ok
+!enum E { X; E() throws IllegalStateException { } }  =>  ok
+!class G<T> { enum E { X("x"); <U> E(U u) { } } }  =>  ok
+!class Main { enum E { X } boolean f(E e) { return e == new Object(); } }  =>  ok
+!enum E { }  =>  ok
+!enum E { ; }  =>  ok
+!enum E { , }  =>  ok
+!enum E { X, ; }  =>  ok
+!enum E { X, Y, }  =>  ok
+!enum E { X, Y, ; }  =>  ok
+!enum E { X; ; ; }  =>  ok
+!enum E { X; int x; ; }  =>  ok
+!enum E { X; ; int x; }  =>  ok
+!enum E { X() }  =>  ok
+!enum E { X(), Y() }  =>  ok
+!enum E { X { }, Y }  =>  ok
+!enum E { X { int f() { return 1; } }, Y }  =>  ok
+!enum E { @Deprecated X }  =>  ok
+!@interface Tag { } enum E { @Tag X }  =>  ok
+!@interface Tag { int value() default 1; } enum E { @Tag X, @Tag(2) Y }  =>  ok
+!enum E { E }  =>  ok
+!class Outer { private enum E { X } }  =>  ok
+!class Outer { protected enum E { X } }  =>  ok
+!class Outer { public enum E { X } }  =>  ok
+!class Outer { static enum E { X } }  =>  ok
+!strictfp enum E { X }  =>  ok
+!interface I { enum E { X } }  =>  ok
+!@interface Ann { enum E { X } }  =>  ok
+!record R(int x) { enum E { X } }  =>  ok
+!class Outer { class Inner { enum E { X } } }  =>  ok
+!class Outer { void m() { class Local { enum E { X } } } }  =>  ok
+!class Outer { Object o = new Object() { enum E { X } }; }  =>  ok
+!class G<T> { enum E { X } }  =>  ok
+!class G<T> { static <U> void m() { enum L { X } } }  =>  ok
+!class Outer { void m() { enum L { X, Y } } }  =>  ok
+enum L { X, Y } L v = L.valueOf("X");  =>  ok
+enum L { X; int f() { return ordinal(); } }  =>  ok
+enum L { X, Y; } L v = L.Y; int n = v.ordinal();  =>  ok
+enum L { X } Object o = new L[2];  =>  ok
+enum L { X } Class<?> c = L.class;  =>  ok
+enum L { X } System.out.println(L.X);  =>  ok
+!class Outer { static int shared = 1; void m() { enum L { X; int f() { return shared; } } } }  =>  ok
+!class Outer { static final int K = 3; void m() { enum L { X; int f() { return K; } } } }  =>  ok
+!enum E { X; static final int K = 1; E() { System.out.println(K); } }  =>  ok
+!enum E { X; static final String S = "s"; E() { System.out.println(S); } }  =>  ok
+!enum E { X; static final int K = 1; E() { Runnable r = () -> System.out.println(K); } }  =>  ok
+!enum E { X; static int x = 1; E() { Object o = new Object() { int f() { return x; } }; } }  =>  ok
+!enum E { X; static int x = 1; E() { class L { int f() { return x; } } } }  =>  ok
+!enum E { X; static int x = 1; E() { helper(); } static void helper() { System.out.println(x); } }  =>  ok
+!enum E { X; static int x = 1; E() { values(); valueOf("X"); } }  =>  ok
+!enum E { X; E() { System.out.println(I.K); } interface I { int K = 2; } }  =>  ok
+!enum E { X; static int x = 1; int f() { return x; } }  =>  ok
+!enum E { X; E() { this(1); } E(int n) { } }  =>  ok
+!enum E { X; E() { if (true) return; } }  =>  ok
+!enum E { X; private E() { } }  =>  ok
+!enum E { X; E(int... xs) { } }  =>  ok
+!enum E { X(1, 2); E(int... xs) { } }  =>  ok
+!enum E { X("a"); <T> E(T v) { } }  =>  ok
+!enum E { ; E() throws Exception { } }  =>  ok
+!enum E { X { void f() { } }; void f() { } }  =>  ok
+!enum E { X { protected void f() { } }, Y { protected void f() { } }; protected abstract void f(); }  =>  ok
+!enum E { X { void f() { } }, Y { void f() { } }; abstract void f(); }  =>  ok
+!enum E { X; int values = 1; String name = "n"; }  =>  ok
+!enum E { X; static E[] values(int n) { return new E[n]; } }  =>  ok
+!enum E { X; static E valueOf(String s, int n) { return X; } }  =>  ok
+!enum E { X; E valueOf(int n) { return X; } }  =>  ok
+!enum E { X; void E() { } }  =>  ok
+!enum E { X; int E() { return 1; } }  =>  ok
+!enum E { X; public String toString() { return "e"; } }  =>  ok
+!enum E { X { public String toString() { return "x"; } } }  =>  ok
+!enum E { X; } class Main { E e = E.X; E[] arr = E.values(); E v = E.valueOf("X"); }  =>  ok
+!class Main { enum E { X } Object o = new E[2]; java.util.function.Supplier<E[]> s = E::values; java.util.function.Function<String, E> f = E::valueOf; }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X -> 1; case Y -> 2; default -> 3; }; } }  =>  ok
+!class Main { enum E { X } Class<?> c = E.class; Class<?> a = E[].class; }  =>  ok
+!enum E { X; } class Main { boolean a = E.X == E.X; boolean b = E.X != null; boolean c = E.X instanceof E; boolean d = E.X instanceof Enum; }  =>  ok
+!enum E { X } class Main { String s = E.X.name(); int n = E.X.ordinal(); int c = E.X.compareTo(E.X); Class<?> d = E.X.getDeclaringClass(); }  =>  ok
+!enum E { X; static int s = 1; static { s = 2; } static void m() { s++; } }  =>  ok
+!enum E { X; static int s = 1; static int t = s + 1; }  =>  ok
+!enum E { X; int a = 1; int b = a + 1; }  =>  ok
+!enum E { X; int a = ordinal(); }  =>  ok
+!enum E { X; static String s = String.valueOf(X); }  =>  ok
+!enum E { X; static E OTHER = X; }  =>  ok
+!enum E { X, Y; static E first() { return values()[0]; } }  =>  ok
+!enum E implements Comparable<E> { X }  =>  ok
+!enum E implements Cloneable { X }  =>  ok
+!interface I { default int f() { return 1; } } enum E implements I { X }  =>  ok
+!interface I { static int f() { return 1; } } enum E implements I { X }  =>  ok
+!interface I { private int f() { return 1; } } enum E implements I { X }  =>  ok
+!sealed interface I permits E { } enum E implements I { X }  =>  ok
+!interface I { } enum E implements I { X } class Main { I i = E.X; }  =>  ok
+!interface G<T> { T f(); } enum E implements G<String> { X { public String f() { return "x"; } }, Y { public String f() { return "y"; } } }  =>  ok
+!interface Op<T> { T apply(T x); } enum E implements Op<String> { X { public String apply(String s) { return s; } } }  =>  ok
+!enum E { X; } class Main { @SuppressWarnings({ "rawtypes", "unchecked" }) boolean f() { Enum e = E.X; return e.compareTo(E.X) == 0; } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { switch (e) { case X -> { } case Y -> { } } return 0; } }  =>  ok
+!class Main { enum E { X, Y } void f(E e) { switch (e) { case X -> { } } } }  =>  ok
+!class Main { enum E { X, Y } void f(E e) { switch (e) { case X: break; } } }  =>  ok
+!class Main { enum E { X, Y } void f(E e) { switch (e) { } } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X -> 1; case Y -> 2; }; } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X: yield 1; case Y: yield 2; }; } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { default -> 0; case X -> 1; case Y -> 2; }; } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X -> 1; default -> 0; case Y -> 2; }; } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case E.X -> 1; case E.Y -> 2; }; } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case (E.X) -> 1; case (E.Y) -> 2; }; } }  =>  ok
+!class Outer { enum E { X, Y } int f(E e) { return switch (e) { case Outer.E.X -> 1; case Outer.E.Y -> 2; }; } }  =>  ok
+!class Outer { enum E { X, Y } int f(E e) { return switch (e) { case E.X, E.Y -> 1; }; } }  =>  ok
+!package p; import static p.Main.E.X; class Main { enum E { X, Y } int f(E e) { return switch (e) { case X -> 1; case Y -> 2; }; } }  =>  ok
+!package p; import static p.Main.E.X; class Main { enum E { X, Y } int f(E e) { return switch (e) { case (X) -> 1; case E.Y -> 2; }; } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case null -> 0; case X -> 1; case Y -> 2; }; } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X -> 1; case Y -> 2; case null, default -> 0; }; } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case null -> 0; default -> 1; }; } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { switch (e) { case null: return 0; case X: return 1; case Y: return 2; } } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { switch (e) { case null -> { return 0; } case X -> { return 1; } case Y -> { return 2; } } } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { int x; switch (e) { case null -> x = 0; case X -> x = 1; case Y -> x = 2; } return x; } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { int x; switch (e) { case null: x = 0; break; case X: x = 1; break; case Y: x = 2; break; } return x; } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { int x; switch (e) { case X -> x = 1; default -> x = 2; } return x; } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case E x when x == E.X -> 1; case E x -> 2; }; } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case null -> 0; case E x when x == E.X -> 1; case E x -> 2; }; } }  =>  ok
+!class Main { enum E { X, Y } void f(E e) { switch (e) { case E x -> System.out.println(x); case null -> { } } } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case E x -> x.ordinal(); case null -> -1; }; } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { default -> 7; }; } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { switch (e) { case null -> { } default -> { } } return 0; } }  =>  ok
+!class Main { interface I { } enum E implements I { X, Y } int f(I i) { return switch (i) { case E.X -> 1; case E.Y -> 2; default -> 0; }; } }  =>  ok
+!class Main { enum E { X, Y } int f(Object o) { return switch (o) { case E.X -> 1; default -> 0; }; } }  =>  ok
+!class Main { enum E { X, Y } int f(Enum e) { return switch (e) { case E.X -> 1; case E.Y -> 2; default -> 0; }; } }  =>  ok
+!class Main { enum E { X, Y } <T extends Enum<T>> String f(T t) { return switch (t) { default -> t.name(); }; } }  =>  ok
+!class Main { enum E { X, Y } <U extends E> String f(U u) { return switch (u) { default -> u.name(); }; } }  =>  ok
+!enum E { X, Y; int f() { return switch (this) { case X -> 1; case Y -> 2; }; } }  =>  ok
+!enum E { X(1), Y(2); final int v; E(int n) { v = switch (this) { case X -> n; case Y -> n * 2; }; } }  =>  ok
+!enum E { X, Y; static int f(E e) { return switch (e) { case X -> 1; case Y -> 2; }; } }  =>  ok
+!enum E { X { }, Y; int f() { switch (this) { case X: return 1; case Y: return 2; default: return 3; } } }  =>  ok
+!class Main { enum E { X, Y } String f(E e) { return switch (e) { case X -> { String s = "x"; yield s; } case Y -> { yield "y"; } }; } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { switch (e) { case X -> { return 1; } case Y -> { return 2; } default -> { return 3; } } } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X -> 1; case Y -> throw new RuntimeException(); }; } }  =>  ok
+!class Main { enum E { X, Y } void f(E e) { switch (e) { case X -> throw new RuntimeException(); case Y -> System.out.println(); } } }  =>  ok
+!class Main { enum E { X, Y } int f(E e) { switch (e) { case X -> { throw new RuntimeException(); } default -> { return 1; } } } }  =>  ok
+!enum E { X } enum F { Y } class Main { boolean f(E e, F f) { return e == e && f == f && e != null; } }  =>  ok
+!enum E { X } class Main { boolean f(E e, Object o) { return e == o; } }  =>  ok
+!enum E { X } class Main { boolean f(E e) { return e.equals(new Object()); } }  =>  ok
+!enum E { X } class Main { Object o = (Enum<?>) E.X; }  =>  ok
+!enum E { X } class Main { Enum<?> e = E.X; Comparable<E> c = E.X; }  =>  ok
+!enum E { X, X; public E() { } }  =>  1:13: already.defined
+!enum E { X; public E() { } static int s; E(int n) { s = 1; } }  =>  1:20: mod.not.allowed.here
+!enum E { X; static int s; E() { s = 1; } public static int f() { return "bad"; } }  =>  1:33: illegal.enum.static.ref
+!enum E { X; abstract void f(); int bad = "text"; }  =>  1:1: does.not.override.abstract
+!enum E { X { void f() { } }, Y; abstract void f(); int bad = "text"; }  =>  1:30: abstract.cant.be.instantiated
+!enum E { X; protected void finalize() { } int bad = "text"; }  =>  1:28: enum.no.finalize
+!enum E { X; protected void finalize() { } E() { int y = x; } static int x; }  =>  1:28: enum.no.finalize
+!enum E { X; int ordinal() { return 1; } int bad = "text"; }  =>  1:17: override.meth
+!enum E { X; int ordinal() { return 1; } static int bad = "x"; }  =>  1:17: override.meth
+!enum E { X; public int compareTo(Object o) { return 0; } int bad = "text"; }  =>  1:24: name.clash.same.erasure.no.override
+!enum E implements Comparable<String> { X, X }  =>  1:43: already.defined
+!interface I { } enum E implements I, I { X, X }  =>  1:38: repeated.interface
+!enum E<T> { X, X }  =>  1:8: enum.cant.be.generic
+!enum E<T> { X; public E() { } }  =>  1:8: enum.cant.be.generic
+!class Sub extends E { } enum E { X } class Other { int bad = "text"; }  =>  1:19: cant.inherit.from.final
+!class Sub extends E { } enum E { X, X }  =>  1:19: cant.inherit.from.final
+!class Main { enum E { X } Object o = new E(); int bad = "text"; }  =>  1:38: enum.cant.be.instantiated
+!class Main { enum E { X } int f(E e) { return switch (e) { case X -> "bad"; }; } }  =>  1:70: prob.found.req
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X -> 1; case X -> 2; case PINK -> 3; default -> 4; }; } }  =>  1:81: duplicate.case.label
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X -> 1; case X -> 2; default -> 3; }; } int g(E e) { int y; return y; } }  =>  1:81: duplicate.case.label
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X -> 1; }; } int g(E e) { int y; return y; } }  =>  1:50: not.exhaustive
+!class Main { enum E { X, Y } int f(E e) { switch (e) { case X -> { return 1; } case Y -> { return 2; } } } int g(E e) { int y; return y; } }  =>  1:106: missing.ret.stmt
+!class Main { enum E { X, Y } int f(E e) { int x; switch (e) { case X -> x = 1; case Y -> x = 2; } return x; } int g() { return "bad"; } }  =>  1:128: prob.found.req
+!class Main { enum E { X, Y } void f(E e) { switch (e) { case null -> { } case X -> { } } } void g() { int y; y = y + 1; } }  =>  1:44: not.exhaustive.statement
+!class First { enum E { X, Y } int f(E e) { return switch (e) { case X -> 1; }; } } class Second { enum F { P } int g() { return "bad"; } }  =>  1:51: not.exhaustive
+!enum First { X; static int s = 1; First() { System.out.println(s); } } class Second { int f() { return "bad"; } }  =>  1:64: illegal.enum.static.ref
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X -> "bad"; case X -> 2; default -> 3; }; } }  =>  1:73: prob.found.req
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case E -> 1; default -> 2; }; } int bad = "text"; }  =>  1:68: enum.label.must.be.enum.constant
+!class Outer { enum E { X } int f(E e) { return switch (e) { case PINK -> 1; default -> 2; }; } int bad = "text"; }  =>  1:66: cant.resolve.location
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case null, X -> 1; case Y -> 2; }; } int bad = "text"; }  =>  1:74: invalid.case.label.combination
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case E x -> 1; case X -> 2; }; } int bad = "text"; }  =>  1:83: pattern.dominated
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { default -> 1; default -> 2; }; } int bad = "text"; }  =>  1:77: duplicate.default.label
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X -> { } case Y -> { } }; } int bad = "text"; }  =>  1:50: switch.expression.no.result.expressions
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X -> { } case Y -> 2; }; } int bad = "text"; }  =>  1:105: prob.found.req
+!class Main { enum E { X } void f(E e) { switch (e) { case X -> 1; default -> 2; } } int bad = "text"; }  =>  1:64: not.stmt
+!class Main { enum E { X } void f(E e) { switch (e) { case X: yield 1; } } int bad = "text"; }  =>  1:62: no.switch.expression
+!class Main { enum E { X, Y } int f(E e) { return switch (e) { case X: return 1; case Y: return 2; }; } int bad = "text"; }  =>  1:71: return.outside.switch.expression
+!enum E { X; protected void finalize() { } public E() { } }  =>  1:50: mod.not.allowed.here
+!enum E { X; int ordinal() { return 1; } public E() { } }  =>  1:48: mod.not.allowed.here
+!class Main { enum E { X } boolean f(E e) { boolean b = e == "x"; int bad = "text"; return b; } }  =>  1:58: incomparable.types
