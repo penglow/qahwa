@@ -8,8 +8,8 @@ import os, re, struct, subprocess, sys
 from wasm import *
 
 module = sys.argv[1] if len(sys.argv) > 1 else "target/cold-code/named.wasm"
-one_path = sys.argv[2] if len(sys.argv) > 2 else "target/cold-code/one.cnt"
-cor_path = sys.argv[3] if len(sys.argv) > 3 else "target/cold-code/corpus.cnt"
+one_path = sys.argv[2] if len(sys.argv) > 2 else "target/cold-code/one.warm"
+cor_path = sys.argv[3] if len(sys.argv) > 3 else "target/cold-code/corpus.warm"
 top = int(sys.argv[4]) if len(sys.argv) > 4 else 30
 wrapped = module + ".names.wasm"
 subprocess.run([os.path.join(os.path.dirname(__file__), "../../.tools/bin/wasm-tools"), "demangle", module, "-o", wrapped], check=True, capture_output=True)
@@ -59,7 +59,6 @@ for k, d in secs:
 
 one = struct.unpack("<%dd" % (1 << 18), open(one_path, "rb").read())
 cor = struct.unpack("<%dd" % (1 << 18), open(cor_path, "rb").read())
-corpus = 82
 bodies_list = list(bodies(code))
 rows = []
 incoming = [[0.0, 0.0] for _ in range(len(bodies_list) + imports)]
@@ -70,10 +69,10 @@ for f, body in enumerate(bodies_list):
     for op, s, e in ins:
         if want and op not in (5, 0xb):
             pid += 1; want = False
-        instrs[0] += one[pid]; instrs[1] += cor[pid] / corpus
+        instrs[0] += one[pid]; instrs[1] += cor[pid]
         if op == 0x10:
             callee, _ = uleb(body, s + 1)
-            incoming[callee][0] += one[pid]; incoming[callee][1] += cor[pid] / corpus
+            incoming[callee][0] += one[pid]; incoming[callee][1] += cor[pid]
         if op in (2, 3, 4, 5, 0xb, 0xc, 0xd, 0xe, 0xf, 0):
             want = True
     name = re.sub(r"\[[0-9a-f]+\]", "", names.get(f + imports, f"func{f}"))

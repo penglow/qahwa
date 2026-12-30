@@ -22,8 +22,8 @@ build with names can have different code from the shipped build, so count that b
 
     CARGO_PROFILE_WASM_STRIP=none WASM_OPT=-g tools/web "$PWD/compiler/target/sizes" "$PWD/target/cold-code/named.wasm"
     python3 experiments/cold-code/count.py target/cold-code/named.wasm target/cold-code/count.wasm
-    $N experiments/cold-code/warm.mjs target/cold-code/one.cnt tools/speed/Main.java
-    $N experiments/cold-code/warm.mjs target/cold-code/corpus.cnt $(find tests/programs6 tests/student -name '*.java')
+    $N experiments/cold-code/warm.mjs target/cold-code/one.warm tools/speed/Main.java
+    $N experiments/cold-code/warm.mjs target/cold-code/corpus.warm $(find tests/programs6 tests/student -name '*.java')
     python3 experiments/cold-code/warm.py target/cold-code/named.wasm
 
 `same.mjs` compares the output for every program in `tests/` byte for byte with the compiler of `main` (put
