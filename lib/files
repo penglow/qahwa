@@ -234,6 +234,7 @@ java/io/BufferedReader.java
 java/util/ScannerDelimiter.java
 java/util/ScannerRegex.java
 java/util/Scanner.java
+java/lang/Enum.java
 java/util/stream/BaseStream.java
 java/util/stream/Stream.java
 java/util/stream/IntStream.java

@@ -60,6 +60,11 @@ pub const RESOURCE: u16 = FACE;
 pub const BOUND: u16 = PRIV;
 /// A variable of a pattern that the statements after its own can use.
 pub const KEPT: u16 = PROT;
+/// Of fields: a constant of an enum.
+pub const CONSTANT: u16 = DEFAULTS;
+
+// Sorts of classes.
+pub const IS_ENUM: u8 = 1;
 
 // Marks of nodes.
 /// The value goes into a box, or comes out of one, where it is used.
@@ -105,6 +110,8 @@ pub struct Class {
     /// Range in `members`.
     pub members: (usize, usize),
     pub flags: u16,
+    /// What else the class is: `ENUM` and so on.
+    pub sort: u8,
     pub library: bool,
     /// The class of a file without a class around its methods.
     pub implicit: bool,
@@ -159,6 +166,7 @@ impl Default for Class {
             body: Vec::new(),
             members: (0, 0),
             flags: 0,
+            sort: 0,
             rank: 0,
             library: false,
             implicit: false,
@@ -189,6 +197,9 @@ impl Default for Class {
 pub const OUTER: u32 = NONE;
 /// In an anonymous class: that object for its superclass, if the program names it.
 pub const ABOVE: u32 = NONE - 1;
+/// In an enum and the classes of its constants: the two fields of `Enum`. They have their values before any code runs.
+pub const NAME: u32 = NONE - 2;
+pub const ORDINAL: u32 = NONE - 3;
 /// How the code being checked sees one of the classes around it.
 #[derive(Clone, Copy, Default)]
 pub struct Level {
@@ -402,6 +413,7 @@ pub struct Checker<'p, 'a> {
     pub chars: u32,
     /// `Throwable`, and the class of the library that stands for what the host knows about a stack.
     pub throwable: u32,
+    pub enumeration: u32,
     pub trace: u32,
     /// The number of the first file of the library.
     pub library: usize,
@@ -519,6 +531,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             main: None,
             chars: NONE,
             throwable: NONE,
+            enumeration: NONE,
             trace: NONE,
             library,
             stored: Stored::default(),
@@ -566,7 +579,8 @@ impl<'p, 'a> Checker<'p, 'a> {
         };
         // The library goes first, so that its classes have the first numbers.
         if library == files {
-            c.read_library(stored)
+            c.read_library(stored);
+            c.enumeration = c.library_class(c.words.lang, "Enum")
         }
         for f in (library..files).chain(0..library) {
             c.unit(f);
@@ -575,6 +589,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         c.chars = c.library("Chars");
         c.trace = c.library("Trace");
         c.throwable = c.library_class(c.words.lang, "Throwable");
+        c.enumeration = c.library_class(c.words.lang, "Enum");
         for f in (library..files).chain(0..library) {
             c.read_imports(f);
             for class in 0..c.classes.len() as u32 {
@@ -850,7 +865,7 @@ impl<'p, 'a> Checker<'p, 'a> {
     /// The object in front of `.new`. A `new` of the stored library has only its arguments.
     pub fn outer_object(&self, n: usize) -> Option<usize> {
         let q = self.p.tree.before_all(n);
-        (!matches!(self.kind(q), TyName | TyQual | TyArgs | TyPrim | Args)).then_some(q)
+        (!matches!(self.kind(q), TyOwn | TyName | TyQual | TyArgs | TyPrim | Args)).then_some(q)
     }
     /// Notes that `n` means something of the class around the code.
     pub fn at_level(&mut self, n: usize, class: u32) {
@@ -894,6 +909,14 @@ impl<'p, 'a> Checker<'p, 'a> {
             self.classes[class as usize].hidden.push((what, f))
         }
     }
+    /// The objects of an enum, and of the classes of its constants, get their name and number when they are made.
+    pub fn hide_enum(&mut self, class: u32) {
+        let f = self.firsts(self.enumeration).0;
+        self.classes[class as usize].hidden.extend([(NAME, f), (ORDINAL, f + 1)])
+    }
+    pub fn is_enum(&self, class: u32) -> bool {
+        self.classes[class as usize].sort & IS_ENUM != 0
+    }
     /// The code at the level `l` uses the local variable `v` of a method around. The outermost class between them
     /// keeps a copy, which the others reach through it.
     pub fn keep_var(&mut self, v: u32, mut l: Level) {
@@ -910,7 +933,7 @@ impl<'p, 'a> Checker<'p, 'a> {
     /// The same for all variables that a new object of `class` needs.
     pub fn keep_vars(&mut self, class: u32, l: Level) {
         for (what, _) in self.classes[class as usize].hidden.clone() {
-            if what < ABOVE {
+            if what < ORDINAL {
                 self.keep_var(what, l)
             }
         }
@@ -1077,9 +1100,11 @@ impl<'p, 'a> Checker<'p, 'a> {
         for i in members.0..members.1 {
             match self.members[i] {
                 Member::Field(f) => {
-                    // The type stands before the first name.
-                    let n = self.fields[f as usize].node;
-                    self.validate(self.p.tree.before(n));
+                    // The type stands before the first name. The fields of an enum that nobody wrote have none.
+                    let v = &self.fields[f as usize];
+                    if v.flags & CONSTANT == 0 && v.tok != 0 {
+                        self.validate(self.p.tree.before(v.node))
+                    }
                     self.initializer(f)
                 }
                 Member::Init(n, stat) => {
@@ -1365,7 +1390,7 @@ impl<'p, 'a> Checker<'p, 'a> {
     fn first_constructor(&mut self, m: u32, tok: usize) {
         let class = self.methods[m as usize].class;
         let sup = self.classes[class as usize].sup;
-        if sup != NONE && !self.has(class, FACE) {
+        if sup != NONE && !self.has(class, FACE) && !self.is_enum(class) {
             self.outer_above(tok);
             let on = self.this_type(class);
             let on = self.super_type(on, sup);

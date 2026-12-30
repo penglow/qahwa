@@ -327,7 +327,7 @@ impl Checker<'_, '_> {
             matches!(
                 k,
                 Name | FieldGet | This | Super | Unary | Binary | BinShr | BinUshr | BinGe | And | Or | Cast | ClassLit
-            ) || matches!(k, AndMark | OrMark | Cond | CondMark | CondElse | TyPrim | TyName | TyQual | TyArray)
+            ) || matches!(k, AndMark | OrMark | Cond | CondMark | CondElse | TyPrim | TyOwn | TyName | TyQual | TyArray)
                 || (LitInt..=LitNull).contains(&k)
         };
         (n + 1 - self.p.tree.size(n)..=n).rev().all(|x| part(self.kind(x)))
@@ -566,7 +566,7 @@ impl Checker<'_, '_> {
             self.error(E::LocalFromStatic, tok);
         } else if cut && self.inner(class) {
             self.lowered.push((E::OuterInScope, self.pos(late)))
-        } else if cut && self.classes[class as usize].hidden.iter().any(|h| h.0 < ABOVE) {
+        } else if cut && self.classes[class as usize].hidden.iter().any(|h| h.0 < ORDINAL) {
             // `javac` accepts this and writes a class that the JVM refuses, or that reads 0 instead of the variable.
             self.error(E::LocalFromStatic, tok);
         }
@@ -840,8 +840,13 @@ impl Checker<'_, '_> {
     /// `this(...)` and `super(...)` are statements of a constructor's body, and only one of them. `javac`
     /// looks at this after the rest of the class.
     fn constructor_call_allowed(&mut self, n: usize) {
+        let above = self.p.toks.kind(self.tok(n)) == SUPER;
         let e = if self.env.call == Some(n) {
-            return;
+            if !above || !self.is_enum(self.env.class) {
+                return;
+            }
+            // This one is at the word itself.
+            return self.late.push((E::CallAboveEnum, self.pos(self.tok(n))));
         } else if !self.env.ctor || self.env.lambda != 0 {
             E::CallInConstructor
         } else if self.env.top == n + 1 {
@@ -874,7 +879,7 @@ impl Checker<'_, '_> {
         let before = if wrong { self.p.errors.len() } else { usize::MAX };
         if self.p.toks.kind(tok) == THIS {
             self.find_constructor(on, args, tok, n, &given);
-        } else if sup != NONE {
+        } else if sup != NONE && !self.is_enum(class) {
             let on = self.super_type(on, sup);
             self.find_constructor(on, args, tok, n, &given);
         }
@@ -1563,7 +1568,7 @@ impl Checker<'_, '_> {
         if !self.has(class, FACE) {
             return true;
         }
-        while site != NONE && self.has(site, FACE | ABS) {
+        while site != NONE && (self.has(site, FACE | ABS) || self.is_enum(site)) {
             if site == class
                 || self.classes[site as usize]
                     .interfaces

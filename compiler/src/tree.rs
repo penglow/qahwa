@@ -14,8 +14,8 @@ nodes! {
     TypeParams TypeParam Extends Implements Permits Body EnumConst
     Field Method Ctor CompactCtor Init StaticInit AnnoMethod
     Params Param VarParam Receiver Throws VarDecl Dims
-    // Types
-    TyPrim TyVoid TyName TyQual TyArgs TyArray Wild WildExt WildSup TyInter TyUnion Diamond
+    // Types. `TyOwn` is the class around it, for the constants of an enum.
+    TyPrim TyVoid TyOwn TyName TyQual TyArgs TyArray Wild WildExt WildSup TyInter TyUnion Diamond
     // Statements. The *Mark leaves sit between children so that a consumer reading the array once,
     // in order, sees where a condition ends or a loop begins.
     BlockMark Block LocalVar LocalClass ExprStmt Empty

@@ -93,6 +93,9 @@ impl Checker<'_, '_> {
                 return self.error(E::GenericArray, self.tok(q));
             }
         } else if new {
+            if self.is_enum(class) {
+                return self.error_at(E::CannotCreateEnum, n);
+            }
             if self.has(class, ABS) {
                 return self.error_at(E::CannotCreate, n);
             }

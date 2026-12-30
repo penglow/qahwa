@@ -358,7 +358,7 @@ impl Linker<'_, '_, '_> {
                     for (what, _) in self.c.classes[made as usize].hidden.clone() {
                         match what {
                             OUTER if !given => this(self),
-                            OUTER | ABOVE => {}
+                            ORDINAL.. => {}
                             v => self.variable(n, own, v),
                         }
                     }

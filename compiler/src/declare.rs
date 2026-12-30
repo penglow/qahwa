@@ -602,9 +602,9 @@ impl Checker<'_, '_> {
     /// Enters a class and the classes inside it.
     pub fn enter(&mut self, n: usize, file: usize, place: Level) {
         let (outer, local) = (place.class, place.code != 0);
-        let interface = self.kind(n) == Interface;
-        if !interface && self.kind(n) != Class {
-            self.todo("enums, records and annotation types", n);
+        let (interface, constants) = (self.kind(n) == Interface, self.kind(n) == Enum);
+        if !interface && !constants && self.kind(n) != Class {
+            self.todo("records and annotation types", n);
             return;
         }
         let tok = self.tok(n);
@@ -635,7 +635,10 @@ impl Checker<'_, '_> {
             self.twice(tok - 1);
         }
         let within = member && self.has(outer, FACE);
-        let mut allowed = alloc::vec![PUBLIC, ABSTRACT, STRICTFP, FINAL];
+        let mut allowed = alloc::vec![PUBLIC, STRICTFP];
+        if !constants {
+            allowed.extend([ABSTRACT, FINAL])
+        }
         if outer != NONE && !local {
             allowed.extend([STATIC, PRIVATE, PROTECTED])
         }
@@ -657,12 +660,19 @@ impl Checker<'_, '_> {
         if within {
             flags |= STAT | PUB
         }
+        let mut body = Vec::new();
+        self.p.tree.children(self.kids[to - 1], &mut body);
+        if constants {
+            flags |= self.enum_flags(&body);
+            // Not later: the members of a class have to stay together, and others are read then.
+            if self.enumeration != NONE {
+                self.read(self.enumeration)
+            }
+        }
         let inner = outer != NONE && flags & STAT == 0 && !place.stat;
         if inner && library {
             self.todo("inner classes in the library", n);
         }
-        let mut body = Vec::new();
-        self.p.tree.children(self.kids[to - 1], &mut body);
         let mut params = self.type_params();
         let own = params.len();
         if inner {
@@ -678,6 +688,7 @@ impl Checker<'_, '_> {
             library,
             outer,
             flags,
+            sort: if constants { IS_ENUM } else { 0 },
             file,
             place,
             vars: if local { self.env.vars.clone() } else { Vec::new() },
@@ -938,6 +949,7 @@ impl Checker<'_, '_> {
         self.here = n;
         let t = match self.kind(n) {
             TyVoid => T_VOID,
+            TyOwn => self.classes[self.env.class as usize].ty,
             TyPrim => match self.p.toks.kind(self.tok(n)) {
                 BYTE => T_BYTE,
                 SHORT => T_SHORT,
@@ -1374,6 +1386,11 @@ impl Checker<'_, '_> {
             (sup, interfaces) = (OBJECT, Vec::new());
             direct.clear()
         }
+        if self.is_enum(class) {
+            sup = self.enumeration;
+            self.hide_enum(class);
+            direct.insert(0, self.generic(sup, &[self.classes[class as usize].ty]))
+        }
         let c = &mut self.classes[class as usize];
         (c.sup, c.interfaces, c.direct) = (sup, interfaces, direct);
         let mut above = self.all_above(class);
@@ -1462,7 +1479,12 @@ impl Checker<'_, '_> {
         let start = self.members.len();
         let oldest = self.methods.len();
         let mut constructor = interface;
+        let mut made = !self.is_enum(class);
         for n in nodes {
+            if !made && self.kind(n) != EnumConst {
+                made = true;
+                self.enum_members(class)
+            }
             if matches!(self.kind(n), Class | Interface | Enum | Record | AnnoType) {
                 if self.sym[n] != NONE {
                     self.members.push(Member::Class(self.sym[n]))
@@ -1475,6 +1497,12 @@ impl Checker<'_, '_> {
                 Init | StaticInit => {
                     let stat = self.kind(n) == StaticInit;
                     self.members.push(Member::Init(n, stat))
+                }
+                EnumConst => {
+                    self.head(&mut i);
+                    let notes = core::mem::take(&mut self.notes);
+                    self.annotated(&notes, false);
+                    self.field(class, n - 1, self.classes[class as usize].ty, PUB | STAT | FIN | CONSTANT)
                 }
                 Field => {
                     let mods = self.head(&mut i);
@@ -1519,7 +1547,11 @@ impl Checker<'_, '_> {
                     let mut ret = T_VOID;
                     let mut name = self.words.init;
                     let result = self.kids[i];
-                    if k == Ctor {
+                    if k == Ctor && self.is_enum(class) {
+                        constructor = true;
+                        flags |= PRIV;
+                        self.allow(mods, &[PRIVATE], tok);
+                    } else if k == Ctor {
                         constructor = true;
                         self.allow(mods, &[PUBLIC, PRIVATE, PROTECTED], tok);
                     } else {
@@ -1600,8 +1632,14 @@ impl Checker<'_, '_> {
             }
             self.done(from);
         }
+        if !made {
+            self.enum_members(class)
+        }
         if !constructor {
-            let access = self.classes[class as usize].flags & (PUB | PROT | PRIV);
+            let access = match self.is_enum(class) {
+                true => PRIV,
+                false => self.classes[class as usize].flags & (PUB | PROT | PRIV),
+            };
             let at = self.params.len();
             let m = Method {
                 class,
@@ -1803,7 +1841,7 @@ impl Checker<'_, '_> {
         if slots > 255 {
             self.error(E::LimitParameters, tok);
         }
-        if m.node != NOWHERE && !matches!(self.kind(m.node), Class | Body) {
+        if m.node != NOWHERE && !matches!(self.kind(m.node), Class | Enum | Body) {
             self.sym[m.node] = self.methods.len() as u32;
         }
         let name = m.name;
@@ -2394,6 +2432,11 @@ impl Checker<'_, '_> {
                 // If the erased parameters made it an answer, its result was checked there.
                 let below = !self.same_params(i, m, class) && (self.above[from as usize].contains(&self.methods[m as usize].class) || self.same_signature(i, m, from));
                 if flags & ABS != 0 || !related || !self.result_fits(i, m, if below { from } else { class }) {
+                    // An enum whose constants have bodies is abstract then.
+                    if self.is_enum(class) && !self.has(class, FIN) {
+                        self.classes[class as usize].flags |= ABS;
+                        return;
+                    }
                     self.error(E::NotAbstract, at);
                     return;
                 }

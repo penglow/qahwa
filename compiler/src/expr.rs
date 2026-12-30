@@ -840,6 +840,9 @@ impl Checker<'_, '_> {
             return ERR;
         };
         let body = self.kind(n - 1) == Body;
+        if self.is_enum(c) && self.kind(self.p.tree.before(self.args_of(n))) != TyOwn {
+            return self.error(E::CannotCreateEnum, self.tok(n));
+        }
         if self.has(c, ABS) && !body {
             return self.error(E::CannotCreate, self.tok(n));
         }
@@ -951,7 +954,7 @@ impl Checker<'_, '_> {
         let id = self.new_class(Class {
             name,
             package: self.imports[file].package,
-            tok: self.tok(b) + 1,
+            tok: if self.is_enum(above) { self.tok(n) } else { self.tok(b) } + 1,
             node: b,
             file,
             outer,
@@ -980,6 +983,9 @@ impl Checker<'_, '_> {
         if self.outer_object(n).is_some() {
             let around = self.classes[above as usize].outer;
             self.hide_in(id, ABOVE, self.classes[around as usize].ty)
+        }
+        if self.is_enum(above) {
+            self.hide_enum(id)
         }
         for &m in &body {
             if matches!(self.kind(m), Class | Interface | Enum | Record | AnnoType) {

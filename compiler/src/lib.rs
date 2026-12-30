@@ -23,6 +23,7 @@ mod lex;
 mod link;
 mod literal;
 mod lower;
+mod made;
 mod names;
 mod num;
 mod objects;

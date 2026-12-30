@@ -180,9 +180,11 @@ errors! {
     NativeBody "native.meth.cant.have.body";
     InitializerHere "initializer.not.allowed";
     CannotCreate "abstract.cant.be.instantiated";
+    CannotCreateEnum "enum.cant.be.instantiated";
     AbstractCall "abstract.cant.be.accessed.directly";
     StaticInterfaceCall "illegal.static.intf.meth.call";
     CallInConstructor "call.must.only.appear.in.ctor";
+    CallAboveEnum "call.to.super.not.allowed.in.enum.ctor";
     SecondCall "redundant.superclass.init";
     CallHere "ctor.calls.not.allowed.here";
     EndlessConstructor "recursive.ctor.invocation";

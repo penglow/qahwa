@@ -26,6 +26,20 @@ impl Checker<'_, '_> {
         }
         full
     }
+    /// The name of a class as programs write it, or `null` for one in a method.
+    pub fn canonical_name(&self, class: u32) -> Vec<u8> {
+        let x = &self.classes[class as usize];
+        if x.outer == NONE {
+            return self.full_name(class);
+        }
+        let mut full = self.canonical_name(x.outer);
+        if x.number > 0 || full == b"null" {
+            return b"null".to_vec();
+        }
+        full.push(b'.');
+        full.extend_from_slice(self.p.names.get(x.name));
+        full
+    }
     /// The method that starts the program in this class: the one with arguments goes first.
     pub fn main_of(&mut self, class: u32) -> u32 {
         self.read(class);

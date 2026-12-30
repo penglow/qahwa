@@ -812,12 +812,19 @@ impl P<'_> {
                 self.annotations();
                 let n = self.i;
                 self.want(IDENT);
+                // The constant is a field with the value `new E(...) { ... }`.
+                let v = self.b.len();
+                self.b.leaf(TyOwn, n);
                 if self.k == LPAREN {
                     self.args()
+                } else {
+                    self.b.leaf(Args, n)
                 }
                 if self.k == LBRACE {
                     self.body(Class)
                 }
+                self.node(New, n, v);
+                self.node(VarDecl, n, v);
                 self.node(EnumConst, n, c);
                 if !self.eat(COMMA) {
                     break;

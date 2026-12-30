@@ -260,8 +260,8 @@ impl Checker<'_, '_> {
                     }
                     if self.making != NONE {
                         let held = &self.classes[class as usize].hidden;
-                        let outer = held.iter().filter(|h| h.0 >= ABOVE).count();
-                        let before = held.iter().take_while(|h| h.0 != s).filter(|h| h.0 < ABOVE).count();
+                        let outer = held.iter().filter(|h| h.0 >= ORDINAL).count();
+                        let before = held.iter().take_while(|h| h.0 != s).filter(|h| h.0 < ORDINAL).count();
                         let place = outer + self.types_of(self.making).len() + before + 1;
                         return Some([b"<parameter", &crate::num::integer(place as i64)[..], b">"].concat());
                     }
@@ -1041,6 +1041,15 @@ impl Emitter<'_, '_, '_> {
         let object = if self.c.kind(n) == New { self.c.outer_object(n) } else { None };
         for (what, _) in hidden {
             match object {
+                _ if what == NAME => {
+                    let name = self.c.fields[self.c.constant_at(n) as usize].name;
+                    let name = self.c.p.names.get(name).to_vec();
+                    self.literal(&name)
+                }
+                _ if what == ORDINAL => {
+                    let f = self.c.constant_at(n);
+                    self.int((f - self.c.firsts(self.c.fields[f as usize].class).0) as i32)
+                }
                 Some(q) if what == ABOVE || what == OUTER && self.c.kind(n - 1) != Body => self.known_object(q),
                 _ if what == OUTER => self.outer(self.c.holder(class, self.class)),
                 _ => self.variable(what),
@@ -1113,6 +1122,9 @@ impl Emitter<'_, '_, '_> {
     /// object that `q.super(...)` names.
     pub fn supers(&mut self, above: u32, q: Option<usize>) {
         for (what, f) in self.c.classes[above as usize].hidden.clone() {
+            if matches!(what, NAME | ORDINAL) {
+                continue;
+            }
             self.arg(LOCAL_GET, self.this);
             if let (OUTER, Some(q)) = (what, q) {
                 self.known_object(q)

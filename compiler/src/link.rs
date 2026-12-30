@@ -205,7 +205,9 @@ pub fn instance_fields(c: &Checker, class: u32) -> impl Iterator<Item = u32> {
         Member::Field(f) if c.fields[*f as usize].flags & STAT == 0 => Some(*f),
         _ => None,
     });
-    c.classes[class as usize].hidden.iter().map(|h| h.1).chain(own)
+    // Those of `Enum` are in the lists of the classes below it, too.
+    let hidden = c.classes[class as usize].hidden.iter().filter(|h| !matches!(h.0, NAME | ORDINAL));
+    hidden.map(|h| h.1).chain(own)
 }
 /// Can this division fail? Only if the divisor is not a constant other than 0.
 pub fn may_throw(c: &Checker, n: usize) -> bool {
