@@ -492,6 +492,14 @@ impl Emitter<'_, '_, '_> {
             self.own_type(m)
         }
     }
+    #[inline(never)]
+    fn wasm_params(&mut self, m: u32) -> Vec<W> {
+        let mut params: Vec<W> = self.c.types_of(m).to_vec();
+        for i in 0..params.len() {
+            params[i] = self.wasm(params[i])
+        }
+        params
+    }
     fn result_type(&mut self, m: u32) -> W {
         if self.l.wide[m as usize] {
             REF | self.s.types.class(self.c, OBJECT)
@@ -501,10 +509,7 @@ impl Emitter<'_, '_, '_> {
     }
     /// The parameters of a method, then its object, and its result.
     pub fn signature(&mut self, m: u32) -> (Vec<W>, Vec<W>) {
-        let mut params: Vec<W> = self.c.types_of(m).to_vec();
-        for i in 0..params.len() {
-            params[i] = self.wasm(params[i])
-        }
+        let mut params = self.wasm_params(m);
         let x = &self.c.methods[m as usize];
         let (stat, ret) = (x.flags & STAT != 0, x.ret);
         if !stat {
@@ -1569,10 +1574,7 @@ impl Emitter<'_, '_, '_> {
         self.gc(STRUCT_GET, &[object, 0]);
         self.arg(LOCAL_SET, number);
         self.give(on, this);
-        let mut params: Vec<W> = self.c.types_of(m).to_vec();
-        for i in 0..params.len() {
-            params[i] = self.wasm(params[i])
-        }
+        let mut params = self.wasm_params(m);
         params.push(on | SOLID);
         let ret = self.c.methods[m as usize].ret;
         let result = if ret == T_VOID { Vec::new() } else { alloc::vec![self.wasm(ret)] };
