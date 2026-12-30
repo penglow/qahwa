@@ -1185,10 +1185,12 @@ impl Linker<'_, '_, '_> {
         let code = self.c.code_of(root);
         for i in 0..code.len() {
             let n = code[i];
-            if self.c.marks[n] & BOX != 0 {
-                self.boxing(self.c.ty[n])
+            let mark = self.c.marks[n];
+            let ty = self.c.ty[n];
+            if mark & BOX != 0 {
+                self.boxing(ty)
             }
-            if self.c.marks[n] & UNBOX != 0 {
+            if mark & UNBOX != 0 {
                 self.object(n)
             }
             if let Some(v) = self.c.value(n) {
@@ -1201,7 +1203,8 @@ impl Linker<'_, '_, '_> {
             if !self.c.classes[self.class as usize].library {
                 self.at = n
             }
-            match self.c.kind(n) {
+            let kind = self.c.kind(n);
+            match kind {
                 Call if s != NONE => self.scan_call(n),
                 New if s != NONE => {
                     self.use_class(self.c.methods[s as usize].class);
@@ -1223,7 +1226,7 @@ impl Linker<'_, '_, '_> {
                             self.use_class(class);
                             self.use_field(s & !FIELD, class)
                         }
-                    } else if self.c.kind(n) == FieldGet {
+                    } else if kind == FieldGet {
                         self.object(n - 1)
                     }
                 }
@@ -1254,7 +1257,6 @@ impl Linker<'_, '_, '_> {
                     self.object(self.c.p.tree.before(n - 1))
                 }
                 NewArray => {
-                    let t = self.c.ty[n];
                     let from = self.c.kids.len();
                     self.c.open(n);
                     let mut dims = 0;
@@ -1266,19 +1268,18 @@ impl Linker<'_, '_, '_> {
                     self.c.done(from);
                     if dims > 0 {
                         self.need(Need::Size);
-                        self.array(t, dims as u32)
+                        self.array(ty, dims as u32)
                     }
                 }
                 // Not one of an annotation, which has no type.
-                ArrayInit if self.c.ty[n] != ERR => self.created(self.c.ty[n]),
+                ArrayInit if ty != ERR => self.created(ty),
                 InstanceOf if self.c.kind(n - 1) != RecPat => self.test(self.c.ty[n - 1]),
                 TypePat | RecPat => {
-                    let t = self.c.ty[n];
-                    if t > T_NULL {
-                        self.test(t)
+                    if ty > T_NULL {
+                        self.test(ty)
                     }
-                    if self.c.kind(n) == RecPat {
-                        let class = self.c.base(t);
+                    if kind == RecPat {
+                        let class = self.c.base(ty);
                         let components = self.c.components(class);
                         let parts = self.c.pattern_parts(n).1;
                         let count = components.len().min(parts.len());
@@ -1301,25 +1302,28 @@ impl Linker<'_, '_, '_> {
                     }
                     self.need(Need::ClassOf);
                 }
-                Cast if self.c.ty[n - 1] >= T_NULL && !is_box(self.c.ty[n - 1]) && !self.c.is_function(n - 1) => {
+                Cast => {
                     let mut from = self.c.ty[n - 1];
-                    let mut types = self.c.cast_types(n);
-                    types.push(boxed(self.c.kept(n)));
-                    for i in 0..types.len() {
-                        let to = types[i];
-                        self.cast(from, to);
-                        from = to
-                    }
-                    if primitive(self.c.ty[n]) {
-                        self.object(n - 1)
+                    if from >= T_NULL && !is_box(from) && !self.c.is_function(n - 1) {
+                        let mut types = self.c.cast_types(n);
+                        types.push(boxed(self.c.kept(n)));
+                        for i in 0..types.len() {
+                            let to = types[i];
+                            self.cast(from, to);
+                            from = to
+                        }
+                        if primitive(ty) {
+                            self.object(n - 1)
+                        }
                     }
                 }
                 ForEach => {
                     let v = self.c.each_values(n);
                     self.object(v);
-                    let mut of = self.c.element(self.c.ty[v]);
+                    let vt = self.c.ty[v];
+                    let mut of = self.c.element(vt);
                     if of == ERR {
-                        let calls = self.c.loop_calls(self.c.ty[v]);
+                        let calls = self.c.loop_calls(vt);
                         for i in 0..calls.len() {
                             let (m, on) = calls[i];
                             self.call(m, on)
@@ -1332,7 +1336,7 @@ impl Linker<'_, '_, '_> {
                         self.boxing(of)
                     } else if primitive(to) && !primitive(of) {
                         self.need(Need::None);
-                        self.cast(of, if of == T_OBJECT { self.c.ty[n] } else { of })
+                        self.cast(of, if of == T_OBJECT { ty } else { of })
                     } else if of > T_NULL {
                         self.cast(of, to)
                     }
@@ -1361,7 +1365,7 @@ impl Linker<'_, '_, '_> {
                         self.need(Need::Same);
                     }
                     self.object(q);
-                    if self.c.marks[n] & NEEDS_ALL != 0 {
+                    if mark & NEEDS_ALL != 0 {
                         self.need(Need::Match)
                     }
                 }
