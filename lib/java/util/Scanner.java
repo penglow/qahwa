@@ -750,6 +750,103 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
         }
     }
 
+    public boolean hasNextBigInteger() {
+        return hasNextBigInteger(10);
+    }
+
+    public boolean hasNextBigInteger(int radix) {
+        if (radix < 2 || radix > 36) Fail.argument("radix:" + radix);
+        ensureOpen();
+        lineReady = false;
+        this.radix = radix;
+        if (!token()) return false;
+        String s = integer(radix);
+        if (s == null) return false;
+        try {
+            new BigInteger(s, radix);
+            cacheKind = 8;
+            cacheRadix = radix;
+            cacheTo = to;
+            cacheValue = s;
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    public BigInteger nextBigInteger() {
+        return nextBigInteger(10);
+    }
+
+    public BigInteger nextBigInteger(int radix) {
+        if (radix < 2 || radix > 36) Fail.argument("radix:" + radix);
+        lineReady = false;
+        ensureOpen();
+        if (cacheKind == 8 && this.radix == radix) {
+            BigInteger v = new BigInteger(cacheValue, cacheRadix);
+            at = cacheTo;
+            cacheKind = 0;
+            drop();
+            return v;
+        }
+        cacheKind = 0;
+        String s = next(radix);
+        try {
+            BigInteger v = new BigInteger(s, radix);
+            at = to;
+            drop();
+            return v;
+        } catch (NumberFormatException e) {
+            throw new InputMismatchException();
+        }
+    }
+
+    public boolean hasNextBigDecimal() {
+        ensureOpen();
+        lineReady = false;
+        radix = 10;
+        if (!token()) return false;
+        String s = decimal();
+        if (s == null) return false;
+        try {
+            new BigDecimal(s);
+            cacheKind = 9;
+            cacheTo = to;
+            cacheValue = s;
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    public BigDecimal nextBigDecimal() {
+        lineReady = false;
+        ensureOpen();
+        if (cacheKind == 9) {
+            BigDecimal v = new BigDecimal(cacheValue);
+            at = cacheTo;
+            cacheKind = 0;
+            drop();
+            return v;
+        }
+        cacheKind = 0;
+        if (!token()) {
+            at = text.length();
+            throw new NoSuchElementException();
+        }
+        at = from;
+        String s = decimal();
+        if (s == null) throw new InputMismatchException();
+        try {
+            BigDecimal v = new BigDecimal(s);
+            at = to;
+            drop();
+            return v;
+        } catch (NumberFormatException e) {
+            throw new InputMismatchException();
+        }
+    }
+
     public native boolean hasNextByte(int radix);
     public native byte nextByte(int radix);
     public native boolean hasNextShort(int radix);

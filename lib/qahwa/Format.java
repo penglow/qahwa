@@ -266,6 +266,10 @@ class Format {
             }
             str(out, v, s);
         } else if (c == 'd' || c == 'x' || c == 'o') {
+            if (a instanceof BigInteger) {
+                writeBigInteger(out, s, (BigInteger) a);
+                return;
+            }
             if (!(a instanceof Byte || a instanceof Short || a instanceof Integer || a instanceof Long)) {
                 throw new IllegalFormatConversionException(c, a.getClass());
             }
@@ -297,10 +301,73 @@ class Format {
                 String prefix = (s.flags & ALT) == 0 ? "" : c == 'o' ? "0" : "0x";
                 pad(out, build(digits, "", prefix, false, s.width, s.flags), s.width, s.flags, s.upper);
             }
+        } else if (a instanceof BigDecimal && (c == 'f' || c == 'e' || c == 'g')) {
+            writeBigDecimal(out, s, (BigDecimal) a);
         } else {
             if (!(a instanceof Double) && !(a instanceof Float)) throw new IllegalFormatConversionException(c, a.getClass());
             double v = a instanceof Float ? (double) ((Float) a).floatValue() : ((Double) a).doubleValue();
             writeFloat(out, s, v);
+        }
+    }
+
+    static void writeBigInteger(StringBuilder out, Spec s, BigInteger v) {
+        boolean neg = v.signum() < 0;
+        BigInteger mag = neg ? v.negate() : v;
+        if (s.conv == 'd') {
+            pad(out, build(mag.toString(), "", "", neg, s.width, s.flags), s.width, s.flags, false);
+            return;
+        }
+        String digits = mag.toString(s.conv == 'x' ? 16 : 8);
+        String prefix = (s.flags & ALT) == 0 ? "" : s.conv == 'o' ? "0" : s.upper ? "0X" : "0x";
+        pad(out, build(digits, "", prefix, neg, s.width, s.flags), s.width, s.flags, s.upper);
+    }
+
+    static void writeBigDecimal(StringBuilder out, Spec s, BigDecimal v) {
+        boolean neg = v.signum() < 0;
+        BigDecimal a = neg ? v.negate() : v;
+        StringBuilder d = new StringBuilder();
+        if (a.signum() == 0) {
+            d.append('0');
+            point = 1;
+        } else {
+            String u = a.unscaledValue().toString();
+            d.append(u);
+            point = u.length() - a.scale();
+            int lead = 0;
+            while (lead < d.length() && d.charAt(lead) == '0') lead++;
+            if (lead > 0) {
+                d.delete(0, lead);
+                point -= lead;
+            }
+        }
+        if (s.conv == 'f') {
+            int prec = s.precision == -1 ? 6 : s.precision;
+            round(d, point + prec);
+            fixed(out, s, d, prec, (s.flags & ALT) != 0, neg);
+        } else if (s.conv == 'e') {
+            int prec = s.precision == -1 ? 6 : s.precision;
+            int exp = a.signum() == 0 ? -a.scale() : point - 1;
+            if (a.signum() != 0) round(d, prec + 1);
+            else while (d.length() < prec + 1) d.append('0');
+            if (a.signum() != 0) exp = point - 1;
+            exp(out, s, d, prec, (s.flags & ALT) != 0, exp, neg);
+        } else {
+            int sig = s.precision == -1 ? 6 : s.precision;
+            if (sig == 0) sig = 1;
+            if (a.signum() != 0) round(d, sig);
+            int e = a.signum() == 0 ? -a.scale() : point - 1;
+            if (a.signum() == 0) {
+                if (a.scale() == 0) {
+                    fixed(out, s, d, sig - 1, false, neg);
+                } else {
+                    while (d.length() < sig) d.append('0');
+                    exp(out, s, d, sig - 1, false, e, neg);
+                }
+            } else if (e >= -4 && e < sig) {
+                fixed(out, s, d, sig - e - 1, false, neg);
+            } else {
+                exp(out, s, d, sig - 1, false, e, neg);
+            }
         }
     }
 
