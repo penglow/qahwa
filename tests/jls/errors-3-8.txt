@@ -1,0 +1,483 @@
+/* jls: 3.3-140 */ int x = \u12;  =>  2:32: illegal.unicode.esc
+/* jls: 3.3-140 */ int x = \uu12;  =>  2:33: illegal.unicode.esc
+/* jls: 3.3-140 */ int x = 1;  =>  ok
+/* jls: 3.10.1-720 */ int x = 2147483648;  =>  2:31: int.number.too.large
+/* jls: 3.10.1-720 */ int x = 2147483649;  =>  2:31: int.number.too.large
+/* jls: 3.10.1-720 */ int x = -2147483648;  =>  ok
+/* jls: 3.10.1-760 */ int x = 0x100000000;  =>  2:31: int.number.too.large
+/* jls: 3.10.1-760 */ int x = 040000000000;  =>  2:31: int.number.too.large
+/* jls: 3.10.1-760 */ int x = 0b100000000000000000000000000000000;  =>  2:31: int.number.too.large
+/* jls: 3.10.1-760 */ int x = 0xffffffff;  =>  ok
+/* jls: 3.10.1-820 */ long x = 9223372036854775808L;  =>  2:32: int.number.too.large
+/* jls: 3.10.1-820 */ long x = 9223372036854775809L;  =>  2:32: int.number.too.large
+/* jls: 3.10.1-820 */ long x = -9223372036854775808L;  =>  ok
+/* jls: 3.10.1-860 */ long x = 0x10000000000000000L;  =>  2:32: int.number.too.large
+/* jls: 3.10.1-860 */ long x = 02000000000000000000000L;  =>  2:32: int.number.too.large
+/* jls: 3.10.1-860 */ long x = 0b10000000000000000000000000000000000000000000000000000000000000000L;  =>  2:32: int.number.too.large
+/* jls: 3.10.1-860 */ long x = 0xffffffffffffffffL;  =>  ok
+/* jls: 3.10.2-260 */ float f = 1e40f;  =>  2:33: fp.number.too.large
+/* jls: 3.10.2-260 */ double d = 1e400;  =>  2:34: fp.number.too.large
+/* jls: 3.10.2-260 */ double d = 1.0;  =>  ok
+/* jls: 3.10.2-270 */ float f = 1f/0f; double d = -1d/0d; float p = Float.POSITIVE_INFINITY; double n = Double.NEGATIVE_INFINITY;  =>  ok
+/* jls: 3.10.2-280 */ float f = 1e-50f;  =>  2:33: fp.number.too.small
+/* jls: 3.10.2-280 */ double d = 1e-400;  =>  2:34: fp.number.too.small
+/* jls: 3.10.2-280 */ double d = 1.0;  =>  ok
+/* jls: 3.10.2-290 */ float f = 1.4e-45f; double d = 4.9e-324;  =>  ok
+/* jls: 3.10.4-210 */ char c = 'ab';  =>  2:32: unclosed.char.lit
+/* jls: 3.10.4-210 */ char c = 'a';  =>  ok
+/* jls: 3.10.4-220 */ char c = 'a\nb';  =>  2:32: unclosed.char.lit
+/* jls: 3.10.4-220 */ char c = 'a';  =>  ok
+/* jls: 3.10.4-300#2 */ char c = '😀';  =>  2:34: illegal.char.literal.multiple.surrogates
+/* jls: 3.10.4-300#2 */ char c = 'a';  =>  ok
+/* jls: 3.10.5-210 */ String s = "a\nb";  =>  2:34: unclosed.str.lit
+/* jls: 3.10.5-210 */ String s = "ab";  =>  ok
+/* jls: 3.10.6-310 */ String s = """\nhello\n""";  =>  ok
+/* jls: 3.10.7-200 */ char c = '\q';  =>  2:34: illegal.esc.char
+/* jls: 3.10.7-200 */ char a = '\b', b = '\s', c = '\t', d = '\f', e = '\r', f = '"', g = '\'', h = '\\', i = '\0', j = '\7';  =>  ok
+!/* jls: 4.3-210#3 */ class A { private static class B {} }\nclass C { A.B b; }  =>  2:15: report.access
+!/* jls: 4.3-210#3 */ class A { static class B {} }\nclass C { A.X x; }  =>  2:15: cant.resolve.location
+!/* jls: 4.3-210#3 */ class A { static class B {} }\nclass C { A.B b; }  =>  ok
+!/* jls: 4.4-210 */ interface I {}\nclass G<T extends Runnable & String> {}  =>  2:30: intf.expected.here
+!/* jls: 4.4-210 */ class G<X, T extends Runnable & X> {}  =>  1:52: type.found.req
+!/* jls: 4.4-210 */ interface I {}\nclass G<T extends Runnable & I> {}  =>  ok
+!/* jls: 4.4-220 */ interface I {}\nclass G<T extends I & I> {}  =>  2:23: repeated.interface
+!/* jls: 4.4-220 */ interface I<X> {}\nclass G<T extends I<String> & I<Integer>> {}  =>  2:32: repeated.interface
+!/* jls: 4.4-220 */ interface I {}\ninterface J {}\nclass G<T extends I & J> {}  =>  ok
+!/* jls: 4.4-230 */ interface I<X> {}\ninterface J extends I<String> {}\nclass G<T extends I<Integer> & J> {}  =>  3:9: cant.inherit.diff.arg
+!/* jls: 4.4-230 */ interface I<X> {}\ninterface J extends I<String> {}\nclass G<T extends J> {}  =>  ok
+!/* jls: 4.5-210 */ class G<T> {}\nclass A { G<String, Integer> x; }  =>  2:15: wrong.number.type.args
+!/* jls: 4.5-210 */ class G<T extends Number> {}\nclass A { G<String> x; }  =>  2:16: not.within.bounds
+!/* jls: 4.5-210 */ class G<T> {}\nclass A { G<String> x; }  =>  ok
+!/* jls: 4.5.2-300 */ class G<T> { static class N {} }\nclass A { G<String>.N n; }  =>  2:23: cant.select.static.class.from.param.type
+!/* jls: 4.8-300 */ class Outer<T> { class Inner<S> { S s; } }\nclass A { Outer.Inner<Double> x = null; }  =>  2:25: improperly.formed.type.inner.raw.param
+!/* jls: 4.8-300 */ class Outer<T> { class Inner<S> { S s; } }\nclass A { Outer.Inner x = null; }  =>  ok
+!/* jls: 4.8-310 */ class Outer<T> { class Inner<S> { S s; } }\nclass A { Outer<Integer>.Inner x = null; }  =>  2:28: improperly.formed.type.param.missing
+!/* jls: 4.8-310 */ class Outer<T> { class Inner<S> { S s; } }\nclass A { Outer<Integer>.Inner<Double> x = null; }  =>  ok
+!/* jls: 4.9-300-A#2 */ class G<T extends Number> {}\nclass A { G<? extends int[]> x; }  =>  2:16: not.within.bounds
+!/* jls: 4.9-300-A#2 */ class G<T extends Number> {}\nclass A { G<? extends Integer> x; }  =>  ok
+/* jls: 4.12.4-100#1 */ final int x = 1;  =>  ok
+/* jls: 4.12.4-100#3 */ final int x = 1; x = 2;  =>  2:42: cant.assign.val.to.var
+/* jls: 4.12.4-100#3 */ final int x; x = 1;  =>  ok
+/* jls: 4.12.4-510#1 */ final int x; x = 1; Runnable r = () -> System.out.println(x);  =>  ok
+/* jls: 5-110 */ int x = "a";  =>  2:26: prob.found.req
+/* jls: 5-110 */ int x = 1;  =>  ok
+!/* jls: 5.1.10-110-B.2 */ class G<T extends Number> {}\nclass A { G<? extends String> x; }  =>  2:16: not.within.bounds
+!/* jls: 5.1.10-110-B.2 */ class G<T extends Number> {}\nclass A { G<? extends Integer> x; }  =>  ok
+/* jls: 5.2-300 */ Comparable<String> c = new Integer(1);  =>  2:43: prob.found.req
+/* jls: 5.2-300 */ Comparable<String> c = null;  =>  ok
+!/* jls: 5.3-300 */ class A { static void m(Comparable<String> c) {} static void f() { m(new Integer(1)); } }  =>  1:90: cant.apply.symbol
+!/* jls: 5.3-300 */ class A { static void m(Comparable<String> c) {} static void f() { m(null); } }  =>  ok
+/* jls: 6.3.1.1-200, 6.3.1.1-200-A */ Object o = ""; Object p = ""; if (o instanceof String s && p instanceof String s) {}  =>  2:121: match.binding.exists
+/* jls: 6.3.1.1-200-B */ Object o = ""; Object p = ""; if (!(o instanceof String s) && !(p instanceof String s)) {}  =>  2:85: match.binding.exists
+/* jls: 6.3.1.1-200-A */ Object o = ""; Object p = ""; if (o instanceof String s && p instanceof String t) {}  =>  ok
+/* jls: 6.3.1.2-200 */ Object o = ""; Object p = ""; if (o instanceof String s || p instanceof String s) {}  =>  2:80: match.binding.exists
+/* jls: 6.3.1.2-200 */ Object o = ""; Object p = ""; if (!(o instanceof String s) || !(p instanceof String s)) {}  =>  2:108: match.binding.exists
+/* jls: 6.3.1.4-200, 6.3.1.4-200-A */ Object o = ""; Object p = ""; boolean b = (o instanceof String s) ? false : (p instanceof String s);  =>  2:108: match.binding.exists
+/* jls: 6.3.1.4-200-B */ Object o = ""; Object p = ""; boolean b = (o instanceof String s) ? false : !(p instanceof String s);  =>  2:92: match.binding.exists
+/* jls: 6.3.1.4-200-C */ Object o = ""; Object p = ""; boolean b = !(o instanceof String s) ? (p instanceof String s) : false;  =>  2:93: match.binding.exists
+/* jls: 6.3.1.4-200-D */ Object o = ""; Object p = ""; boolean b = !(o instanceof String s) ? !(p instanceof String s) : false;  =>  2:93: match.binding.exists
+/* jls: 6.3.1.4-200-E */ Object o = ""; Object p = ""; boolean b = args.length > 0 ? (o instanceof String s) : (p instanceof String s);  =>  2:84: match.binding.exists
+/* jls: 6.3.1.4-200-F */ Object o = ""; Object p = ""; boolean b = args.length > 0 ? !(o instanceof String s) : !(p instanceof String s);  =>  2:84: match.binding.exists
+/* jls: 6.3.1.4-200 */ Object o = ""; boolean b = args.length > 0 ? (o instanceof String s) : true;  =>  ok
+!/* jls: 6.4-200 */\nclass A { void m(int x) { int x = 1; } }  =>  2:34: already.defined
+!/* jls: 6.4-200 */\nclass A { A(int x) { int x = 1; } }  =>  2:32: already.defined
+!/* jls: 6.4-200 */\nclass A { java.util.function.IntConsumer c = (int x) -> { int x = 1; }; }  =>  2:66: already.defined
+!/* jls: 6.4-200 */\nclass A { void m(int x) { class L { int x = 1; } } }  =>  ok
+/* jls: 6.4-210 */ int x = 1; int x = 2;  =>  2:35: already.defined
+/* jls: 6.4-210 */ int x = 1; { int x = 2; }  =>  2:37: already.defined
+/* jls: 6.4-210 */ int x = 1; class L { int x = 2; }  =>  ok
+/* jls: 6.4-220 */ try { throw new Exception(); } catch (Exception e) { int e = 1; }  =>  2:77: already.defined
+/* jls: 6.4-220 */ try { throw new Exception(); } catch (Exception e) { class L { int e = 1; } }  =>  ok
+/* jls: 6.4-230 */ class C {} class C {}  =>  2:31: already.defined
+/* jls: 6.4-230 */ class C {} { class C {} }  =>  2:33: already.defined
+/* jls: 6.4-230 */ class C {} class D { class C {} }  =>  ok
+/* jls: 6.5-100-C */ foo();  =>  2:22: cant.resolve.location.args
+/* jls: 6.5-100-C */ int x = 1;  =>  ok
+!/* jls: 6.5.2-120-B-C */\nclass A { static int x; }\nclass C { int f() { return A.y; } }  =>  3:32: cant.resolve.location
+!/* jls: 6.5.2-120-B-C */\nclass A { static int x; }\nclass C { int f() { return A.x; } }  =>  ok
+!/* jls: 6.5.3.1-100#1 */\nimport nope.C;\nclass A {}  =>  2:12: doesnt.exist
+!/* jls: 6.5.3.1-100#1 */\nimport java.lang.String;\nclass A {}  =>  ok
+!/* jls: 6.5.3.2-110 */\nimport java.nope.C;\nclass A {}  =>  2:17: doesnt.exist
+!/* jls: 6.5.3.2-110 */\nimport java.util.List;\nclass A {}  =>  ok
+!/* jls: 6.5.5.1-100 */\nclass C { X x; }  =>  2:11: cant.resolve.location
+!/* jls: 6.5.5.1-100 */\ninterface I { class X {} }\ninterface J { class X {} }\nclass C implements I, J { X x; }  =>  4:27: ref.ambiguous
+!/* jls: 6.5.5.1-100 */\nclass X {}\nclass C { X x; }  =>  ok
+!/* jls: 6.5.5.1-110, 6.5.5.1-110-A */\nclass C<T> { static T x; }  =>  2:21: non-static.cant.be.ref
+!/* jls: 6.5.5.1-110-A */\nclass C<T> { static T f() { return null; } }  =>  2:21: non-static.cant.be.ref
+!/* jls: 6.5.5.1-110-A */\ninterface I<T> { static T x = null; }  =>  2:25: non-static.cant.be.ref
+!/* jls: 6.5.5.1-110-B */\nclass C<T> { static class D { T t; } }  =>  2:31: non-static.cant.be.ref
+!/* jls: 6.5.5.1-110-B */\nclass C<T> { class D { T t; } }  =>  ok
+!/* jls: 6.5.5.1-110-A */\nclass C<T> { T x; }  =>  ok
+!/* jls: 6.5.5.1-120, 6.5.5.1-120-B */\nclass A { <T> void m() { interface I { void check(T t); } } }  =>  2:54: non-static.cant.be.ref
+!/* jls: 6.5.5.1-120-A */\nclass A { <T> void m() { class L { static T f() { return null; } } } }  =>  2:46: non-static.cant.be.ref
+!/* jls: 6.5.5.1-120-B */\nclass A { <T> void m() { class L { T x; } new Object() { T y; }; } }  =>  ok
+!/* jls: 6.5.5.2-120 */\nclass Q {}\nclass A { Q.X x; }  =>  3:15: cant.resolve.location
+!/* jls: 6.5.5.2-120 */\nclass Q { private static class X {} }\nclass A { Q.X x; }  =>  3:15: report.access
+!/* jls: 6.5.5.2-120 */\ninterface I { class X {} }\ninterface J { class X {} }\nclass Q implements I, J {}\nclass A { Q.X x; }  =>  5:15: ref.ambiguous
+!/* jls: 6.5.5.2-120 */\nclass Q { static class X {} }\nclass A { Q.X x; }  =>  ok
+/* jls: 6.5.6.1-100-C */ int x = unknown;  =>  2:34: cant.resolve.location
+/* jls: 6.5.6.1-100-C */ int unknown = 1; int x = unknown;  =>  ok
+!/* jls: 6.5.6.1-110, 6.5.6.1-110-A */\nclass C { int x; static int f() { return x; } }  =>  2:42: non-static.cant.be.ref
+!/* jls: 6.5.6.1-110-B */\nclass C { int x; C() { this(x); } C(int a) {} }  =>  2:29: cant.ref.before.ctor.called
+!/* jls: 6.5.6.1-110-B */\nclass C { int x; C() { this(x = 1); } C(int a) {} }  =>  ok
+!/* jls: 6.5.6.1-110-C */\nclass C { int x; C(int a) {} }\nclass D extends C { D() { super(x); } }  =>  3:33: cant.ref.before.ctor.called
+!/* jls: 6.5.6.1-110-D */\nclass C { int x; static class D { int f() { return x; } } }  =>  2:52: non-static.cant.be.ref
+!/* jls: 6.5.6.1-110-D */\nclass C { int x; class D { int f() { return x; } } }  =>  ok
+!/* jls: 6.5.6.1-120#2, 6.5.6.1-120-A */\nclass A { void m() { int x = 1; class L { static int f() { return x; } } } }  =>  2:70: non-static.cant.be.ref
+!/* jls: 6.5.6.1-120#2, 6.5.6.1-120-B */\nclass A { void m() { int x = 1; interface I { default int f() { return x; } } } }  =>  2:75: non-static.cant.be.ref
+!/* jls: 6.5.6.1-120-B */\nclass A { void m() { int x = 1; class L { int f() { return x; } } } }  =>  ok
+/* jls: 6.5.6.1-130 */ int x = 0; x = 1; class L { int f() { return x; } }  =>  2:69: cant.ref.non.effectively.final.var
+/* jls: 6.5.6.1-130 */ int x = 0; x = 1; Runnable r = () -> System.out.println(x);  =>  2:80: cant.ref.non.effectively.final.var
+/* jls: 6.5.6.1-130 */ final int x = 1; class L { int f() { return x; } }  =>  ok
+/* jls: 6.5.6.2-200 */ int x = java.lang;  =>  2:32: cant.resolve.location
+/* jls: 6.5.6.2-200 */ int x = java.util;  =>  2:32: cant.resolve.location
+!/* jls: 6.5.6.2-210-A */\nclass C {}\nclass A { int f() { return C.x; } }  =>  3:32: cant.resolve.location
+!/* jls: 6.5.6.2-210-A */\nclass C { private static int x; }\nclass A { int f() { return C.x; } }  =>  3:32: report.access
+!/* jls: 6.5.6.2-210-A */\nclass C { static int x; }\nclass A { int f() { return C.x; } }  =>  ok
+!/* jls: 6.5.6.2-210-B */\nclass C { int x; }\nclass A { int f() { return C.x; } }  =>  3:32: non-static.cant.be.ref
+!/* jls: 6.5.6.2-210-B */\nclass C { static int x; }\nclass A { int f() { return C.x; } }  =>  ok
+!/* jls: 6.5.6.2-210-C.2 */\nclass C { static final int x = 1; }\nclass A { void f() { C.x = 2; } }  =>  3:26: cant.assign.val.to.var
+!/* jls: 6.5.6.2-210-C.2 */\nclass C { static final int x = 1; }\nclass A { int f() { return C.x; } }  =>  ok
+!/* jls: 6.5.6.2-220-A */\ninterface I {}\nclass A { int f() { return I.x; } }  =>  3:32: cant.resolve.location
+!/* jls: 6.5.6.2-220-A */\ninterface I { int x = 1; }\ninterface J { int x = 2; }\ninterface K extends I, J {}\nclass A { int f() { return K.x; } }  =>  5:32: ref.ambiguous
+!/* jls: 6.5.6.2-220-A */\ninterface I { int x = 1; }\nclass A { int f() { return I.x; } }  =>  ok
+!/* jls: 6.5.6.2-220-B.2 */\ninterface I { int x = 1; }\nclass A { void f() { I.x = 2; } }  =>  3:26: cant.assign.val.to.var
+/* jls: 6.5.6.2-230-A */ int q = 1; int z = q.x;  =>  2:49: cant.deref
+/* jls: 6.5.6.2-230-A */ String q = ""; int z = q.length();  =>  ok
+!/* jls: 6.5.6.2-230-B */\nclass A { int f(String s) { return s.x; } }  =>  2:40: cant.resolve.location
+!/* jls: 6.5.6.2-230-B */\nclass C { private int x; }\nclass A { int f(C c) { return c.x; } }  =>  3:35: report.access
+!/* jls: 6.5.6.2-230-B */\nclass C { int x; }\nclass A { int f(C c) { return c.x; } }  =>  ok
+!/* jls: 6.5.6.2-230-C.3 */\nclass C { final int x = 1; }\nclass A { void f(C c) { c.x = 2; } }  =>  3:29: cant.assign.val.to.var
+/* jls: 6.5.6.2-230-C.3 */ int[] a = new int[1]; a.length = 2;  =>  2:51: cant.assign.val.to.var
+/* jls: 6.5.6.2-230-C.3 */ int[] a = new int[1]; int n = a.length;  =>  ok
+!/* jls: 6.5.6.2-230-C.3 */\ninterface I { int x = 1; }\nclass A { void f(I i) { i.x = 2; } }  =>  3:29: cant.assign.val.to.var
+!/* jls: 6.5.6.2-230-C.3 */\nclass C { final int x; C() { this.x = 1; } }\nclass A { }  =>  ok
+!/* jls: 8.1-210 */\nclass A { class A {} }  =>  2:14: already.defined
+!/* jls: 8.1-210 */\ninterface I { class I {} }  =>  2:15: already.defined
+!/* jls: 8.1-210 */\nclass A { class B {} }  =>  ok
+!/* jls: 8.1.1-300 */\npublic public class A {}  =>  2:8: repeated.modifier
+!/* jls: 8.1.1-300 */\nclass Outer { public private class A {} }  =>  2:30: illegal.combination.of.modifiers
+!/* jls: 8.1.1-300 */\npublic class A {}  =>  ok
+!/* jls: 8.1.1-310 */\nfinal sealed class A {}  =>  2:14: illegal.combination.of.modifiers
+!/* jls: 8.1.1-310 */\nfinal non-sealed class A {}  =>  2:18: illegal.combination.of.modifiers
+!/* jls: 8.1.1-310 */\nsealed non-sealed class A {}  =>  2:19: illegal.combination.of.modifiers
+!/* jls: 8.1.1-310 */\nfinal class A {}  =>  ok
+!/* jls: 8.1.1.1-110 */\nabstract class A {}\nclass C { Object o = new A(); }  =>  3:22: abstract.cant.be.instantiated
+!/* jls: 8.1.1.1-110 */\nabstract class A {}\nclass B extends A {}\nclass C { Object o = new B(); }  =>  ok
+!/* jls: 8.1.1.1-200#1, 8.1.1.1-200#2 */\nclass A { abstract void f(); }  =>  2:1: does.not.override.abstract
+!/* jls: 8.1.1.1-200#1 */\nabstract class A { abstract void f(); }  =>  ok
+!/* jls: 8.1.1.1-400#1, 8.1.1.1-400#2 */\ninterface I { String f(); }\ninterface J { Integer f(); }\nabstract class A implements I, J {}  =>  4:10: types.incompatible
+!/* jls: 8.1.1.1-400#1 */\ninterface I { String f(); }\ninterface J { Object f(); }\nabstract class A implements I, J {}  =>  ok
+!/* jls: 8.1.1.2-210 */\nfinal abstract class A {}  =>  2:16: illegal.combination.of.modifiers
+!/* jls: 8.1.1.2-210 */\nfinal class A {}  =>  ok
+!/* jls: 8.1.1.2-320 */\nsealed class A permits B {}\nclass B extends A {}  =>  3:1: non.sealed.sealed.or.final.expected
+!/* jls: 8.1.1.2-320 */\nsealed interface I permits B {}\nclass B implements I {}  =>  3:1: non.sealed.sealed.or.final.expected
+!/* jls: 8.1.1.2-320 */\nsealed class A permits B {}\nfinal class B extends A {}  =>  ok
+!/* jls: 8.1.1.2-330 */\nnon-sealed class A {}  =>  2:12: non.sealed.with.no.sealed.supertype
+!/* jls: 8.1.1.2-330 */\ninterface I {}\nnon-sealed class A implements I {}  =>  3:12: non.sealed.with.no.sealed.supertype
+!/* jls: 8.1.1.2-330 */\nsealed class A permits B {}\nnon-sealed class B extends A {}  =>  ok
+!/* jls: 8.1.2-210 */\nclass A<T extends T> {}  =>  2:12: cyclic.inheritance
+!/* jls: 8.1.2-210 */\nclass A<T extends U, U extends T> {}  =>  2:12: cyclic.inheritance
+!/* jls: 8.1.2-210 */\nclass A<T extends Object> {}  =>  ok
+!/* jls: 8.1.2-310 */\nclass G<T> extends Exception {}  =>  2:20: generic.throwable
+!/* jls: 8.1.2-310 */\nclass G<T> extends E {}\nclass E extends Exception {}  =>  2:20: generic.throwable
+!/* jls: 8.1.2-310 */\nclass G<T> {}  =>  ok
+/* jls: 8.1.3-520 */ int x; class L { int f() { return x; } }  =>  2:56: var.might.not.have.been.initialized
+/* jls: 8.1.3-520 */ int x = 1; class L { int f() { return x; } }  =>  ok
+!/* jls: 8.1.3-530 */\nclass Outer { final int x; class Inner { void f() { x = 1; } } }  =>  2:53: cant.assign.val.to.var
+!/* jls: 8.1.3-530 */\nclass Outer { int x; class Inner { void f() { x = 1; } } }  =>  ok
+!/* jls: 8.1.3-530 */\nclass Outer { final int x = 1; class Inner { int f() { return x; } } }  =>  ok
+!/* jls: 8.1.4-210 */\nclass A { private static class B {} }\nclass C extends A.B {}  =>  3:21: report.access
+!/* jls: 8.1.4-210 */\nclass A { static class B {} }\nclass C extends A.B {}  =>  ok
+!/* jls: 8.1.4-220 */\nsealed class A permits B {}\nfinal class B extends A {}\nclass C extends A {}  =>  4:1: cant.inherit.from.sealed
+!/* jls: 8.1.4-220 */\nsealed class A permits B {}\nfinal class B extends A {}  =>  ok
+!/* jls: 8.1.4-230 */\nfinal class A {}\nclass B extends A {}  =>  3:17: cant.inherit.from.final
+!/* jls: 8.1.4-230 */\nclass A {}\nclass B extends A {}  =>  ok
+!/* jls: 8.1.4-240 */\nclass Sub extends Enum<Sub> {}  =>  2:1: enum.no.subclassing
+!/* jls: 8.1.4-240 */\nclass Sub extends Record {}  =>  2:1: invalid.supertype.record
+!/* jls: 8.1.4-250 */\nclass G<T> {}\nclass A extends G<?> {}  =>  3:20: type.found.req
+!/* jls: 8.1.4-250 */\nclass G<T> {}\nclass A extends G<String, Integer> {}  =>  3:21: wrong.number.type.args
+!/* jls: 8.1.4-250 */\nclass G<T> {}\nclass A extends G<String> {}  =>  ok
+!/* jls: 8.1.4-520 */\nclass Point extends ColoredPoint {}\nclass ColoredPoint extends Point {}  =>  2:1: cyclic.inheritance
+!/* jls: 8.1.4-520 */\nclass A {}\nclass B extends A {}  =>  ok
+!/* jls: 8.1.5-200 */\nclass A { private interface I {} }\nclass C implements A.I {}  =>  3:24: report.access
+!/* jls: 8.1.5-200 */\nclass A { interface I {} }\nclass C implements A.I {}  =>  ok
+!/* jls: 8.1.5-210 */\nsealed interface I permits B {}\nfinal class B implements I {}\nclass C implements I {}  =>  4:1: cant.inherit.from.sealed
+!/* jls: 8.1.5-210 */\nsealed interface I permits B {}\nfinal class B implements I {}  =>  ok
+!/* jls: 8.1.5-220 */\ninterface I<T> {}\nclass A implements I<?> {}  =>  3:23: type.found.req
+!/* jls: 8.1.5-220 */\ninterface I<T> {}\nclass A implements I<String, Integer> {}  =>  3:24: wrong.number.type.args
+!/* jls: 8.1.5-220 */\ninterface I<T> {}\nclass A implements I<String> {}  =>  ok
+!/* jls: 8.1.5-230#1 */\ninterface I {}\nclass A implements I, I {}  =>  3:26: repeated.interface
+!/* jls: 8.1.5-230#1 */\ninterface I {}\nclass A implements I {}  =>  ok
+!/* jls: 8.1.5-230#2 */\nimport java.lang.Runnable;\nclass A implements Runnable, java.lang.Runnable {}  =>  3:42: repeated.interface
+!/* jls: 8.1.5-450#2 */\ninterface I<T> {}\nclass A implements I<String>, I<Integer> {}  =>  3:35: repeated.interface
+!/* jls: 8.1.5-450#2 */\ninterface I<T> {}\nclass B implements I<String> {}\nclass A extends B implements I<Integer> {}  =>  4:1: cant.inherit.diff.arg
+!/* jls: 8.1.5-450#2 */\ninterface I<T> {}\nclass A implements I, I<String> {}  =>  3:27: repeated.interface
+!/* jls: 8.1.5-450#2 */\ninterface I<T> {}\nclass B implements I<String> {}\nclass A extends B implements I<String> {}  =>  ok
+!/* jls: 8.1.5-500 */\ninterface I { void f(); }\nclass A implements I {}  =>  3:1: does.not.override.abstract
+!/* jls: 8.1.5-500 */\ninterface I { void f(); }\nclass A implements I { public void f() {} }  =>  ok
+!/* jls: 8.1.5-500 */\ninterface I { void f(); }\nclass B { public void f() {} }\nclass A extends B implements I {}  =>  ok
+!/* jls: 8.1.6-200 */\nclass A permits B {}\nclass B extends A {}  =>  2:12: invalid.permits.clause
+!/* jls: 8.1.6-200 */\nsealed class A permits B {}\nfinal class B extends A {}  =>  ok
+!/* jls: 8.1.6-210 */\nsealed class C permits Outer.P {}\nclass Outer { private static final class P extends C {} }  =>  2:29: report.access
+!/* jls: 8.1.6-210 */\nsealed class C permits P {}\nfinal class P extends C {}  =>  ok
+!/* jls: 8.1.6-220#1 */\nsealed class C permits P, P {}\nfinal class P extends C {}  =>  2:27: invalid.permits.clause
+!/* jls: 8.1.6-220#1 */\nsealed class C permits P {}\nfinal class P extends C {}  =>  ok
+!/* jls: 8.1.6-220#2 */\npackage p;\nsealed class C permits P, p.P {}\nfinal class P extends C {}  =>  3:28: invalid.permits.clause
+!/* jls: 8.1.6-410 */\nsealed class C permits P {}\nclass P {}  =>  2:24: invalid.permits.clause
+!/* jls: 8.1.6-410 */\nsealed class C permits P {}\nfinal class P extends C {}  =>  ok
+!/* jls: 8.1.6-500-A.1 */\nsealed class C {}  =>  2:8: sealed.class.must.have.subclasses
+!/* jls: 8.1.6-500-A.1 */\nsealed class C {}\nfinal class D extends C {}  =>  ok
+!/* jls: 8.1.8-210 */\nint x = 1;  =>  2:1: implicit.class.does.not.have.main.method
+!/* jls: 8.1.8-210 */\nvoid main() {}  =>  ok
+!/* jls: 8.3-200#2 */\nclass A { int; }  =>  2:17: expected
+!/* jls: 8.3-200#2 */\nclass A { int x; }  =>  ok
+!/* jls: 8.3-310 */\nclass A { int x; int x; }  =>  2:25: already.defined
+!/* jls: 8.3-310 */\nclass A { int x; }  =>  ok
+!/* jls: 8.3-420#1, 8.3-420#2 */\ninterface I { int x = 1; }\ninterface J { int x = 2; }\nclass C implements I, J {}  =>  ok
+!/* jls: 8.3-420#1, 8.3-420#2 */\nclass B { int x; }\ninterface I { int x = 1; }\nclass C extends B implements I {}  =>  ok
+!/* jls: 8.3-420#3 */\ninterface I { int x = 1; }\ninterface J { int x = 2; }\nclass C implements I, J { int f() { return x; } }  =>  4:44: ref.ambiguous
+!/* jls: 8.3-420#3 */\nclass B { int x; }\ninterface I { int x = 1; }\nclass C extends B implements I { int f() { return x; } }  =>  4:51: ref.ambiguous
+!/* jls: 8.3.1-200 */\nclass A { public public int x; }  =>  2:21: repeated.modifier
+!/* jls: 8.3.1-200 */\nclass A { public private int x; }  =>  2:33: illegal.combination.of.modifiers
+!/* jls: 8.3.1-200 */\nclass A { public int x; }  =>  ok
+!/* jls: 8.3.1.2-110 */\nclass A { static final int x; }  =>  2:31: var.might.not.have.been.initialized
+!/* jls: 8.3.1.2-110 */\nclass A { static final int x; static { x = 1; } }  =>  ok
+!/* jls: 8.3.1.2-120 */\nclass A { final int x; }  =>  2:24: var.not.initialized.in.default.constructor
+!/* jls: 8.3.1.2-120 */\nclass A { final int x; A() { x = 1; } }  =>  ok
+!/* jls: 8.3.1.4-210 */\nclass A { final volatile int x = 1; }  =>  2:33: illegal.combination.of.modifiers
+!/* jls: 8.3.1.4-210 */\nclass A { final int x = 1; }  =>  ok
+!/* jls: 8.3.3-200 */\nclass C { static int x = x; }  =>  2:26: illegal.self.ref
+!/* jls: 8.3.3-200 */\nclass C { static int y = x; static int x = 1; }  =>  2:26: illegal.forward.ref
+!/* jls: 8.3.3-200 */\nclass C { static { int z = x; } static int x = 1; }  =>  2:28: illegal.forward.ref
+!/* jls: 8.3.3-200 */\ninterface I { int y = x; int x = 1; }  =>  2:23: illegal.forward.ref
+!/* jls: 8.3.3-200 */\nclass C { static { x = 1; } static int x; }  =>  ok
+!/* jls: 8.3.3-200 */\nclass C { static int x = 1; static int y = x; }  =>  ok
+!/* jls: 8.3.3-300 */\nclass C { int x = x; }  =>  2:19: illegal.self.ref
+!/* jls: 8.3.3-300 */\nclass C { int y = x; int x = 1; }  =>  2:19: illegal.forward.ref
+!/* jls: 8.3.3-300 */\nclass C { { int z = x; } int x = 1; }  =>  2:21: illegal.forward.ref
+!/* jls: 8.3.3-300 */\nclass C { int x = 1; int y = x; }  =>  ok
+!/* jls: 8.4-310#1 */\nclass A { void m(A this) {} }  =>  ok
+!/* jls: 8.4-310#2 */\nclass A { static void m(A this) {} }  =>  2:33: non-static.cant.be.ref
+!/* jls: 8.4-310#2 */\nclass A { A(A this) {} }  =>  2:24: receiver.parameter.not.applicable.constructor.toplevel.class
+!/* jls: 8.4-310#2 */\nclass B { static class I { I(B B.this) {} } }  =>  2:33: non-static.cant.be.ref
+!/* jls: 8.4-320-A */\nclass A { void m(String this) {} }  =>  2:21: incorrect.receiver.type
+!/* jls: 8.4-320-A */\nclass B { class A { void m(A B.this) {} } }  =>  2:37: incorrect.receiver.name
+!/* jls: 8.4-320-A */\nclass A { void m(A this) {} }  =>  ok
+!/* jls: 8.4-320-B */\nclass Outer { class Inner { Inner(Outer Outer.this) {} } }  =>  ok
+!/* jls: 8.4-320-B */\nclass Outer { class Inner { Inner(String Outer.this) {} } }  =>  2:35: incorrect.constructor.receiver.type
+!/* jls: 8.4-320-B */\nclass Outer { class Inner { Inner(Outer Inner.this) {} } }  =>  2:46: incorrect.constructor.receiver.name
+!/* jls: 8.4-400 */\nclass A { void m(int x) {} void m(int y) {} }  =>  2:36: already.defined
+!/* jls: 8.4-400 */\nclass A { void m(int x) {} }  =>  ok
+!/* jls: 8.4.1-200#1 */\nclass A { void m(int... a) {} }  =>  ok
+!/* jls: 8.4.1-200#2 */\nclass A { void m(int... a, int... b) {} }  =>  2:28: varargs.must.be.last
+!/* jls: 8.4.1-200#2 */\nclass A { void m(int... a) {} }  =>  ok
+!/* jls: 8.4.1-200#3 */\nclass A { void m(int... a, int b) {} }  =>  2:28: varargs.must.be.last
+!/* jls: 8.4.1-200#3 */\nclass A { void m(int a, int... b) {} }  =>  ok
+!/* jls: 8.4.1-310 */\nclass A { void m(final final int x) {} }  =>  2:27: repeated.modifier
+!/* jls: 8.4.1-310 */\nclass A { void m(final int x) {} }  =>  ok
+!/* jls: 8.4.1-335 */\nclass A { void m(int) {} }  =>  2:24: expected
+!/* jls: 8.4.1-335 */\nclass A { void m(int x) {} }  =>  ok
+!/* jls: 8.4.1-340#1 */\nclass A { void m(int x, int x) {} }  =>  2:32: already.defined
+!/* jls: 8.4.1-340#1 */\nclass A { void m(int x, int y) {} }  =>  ok
+!/* jls: 8.4.1-350 */\nclass A { void m(final int x) { x = 1; } }  =>  2:36: final.parameter.may.not.be.assigned
+!/* jls: 8.4.1-350 */\nclass A { void m(final int x) { int y = x; } }  =>  ok
+!/* jls: 8.4.2-200 */\nclass A { void m(int x) {} void m(int y) {} }  =>  2:36: already.defined
+!/* jls: 8.4.2-200 */\nclass G<T> { void m(T t) {} void m(T u) {} }  =>  2:34: already.defined
+!/* jls: 8.4.2-200 */\nclass A { void m(int x) {} }  =>  ok
+!/* jls: 8.4.3-200 */\nclass A { public public void m() {} }  =>  2:21: repeated.modifier
+!/* jls: 8.4.3-200 */\nclass A { public private void m() {} }  =>  2:34: illegal.combination.of.modifiers
+!/* jls: 8.4.3-200 */\nclass A { public void m() {} }  =>  ok
+!/* jls: 8.4.3-210 */\nabstract class A { private abstract void m(); }  =>  2:45: illegal.combination.of.modifiers
+!/* jls: 8.4.3-210 */\nabstract class A { static abstract void m(); }  =>  2:44: illegal.combination.of.modifiers
+!/* jls: 8.4.3-210 */\nabstract class A { final abstract void m(); }  =>  2:43: illegal.combination.of.modifiers
+!/* jls: 8.4.3-210 */\nabstract class A { native abstract void m(); }  =>  2:44: illegal.combination.of.modifiers
+!/* jls: 8.4.3-210 */\nabstract class A { strictfp abstract void m(); }  =>  2:46: illegal.combination.of.modifiers
+!/* jls: 8.4.3-210 */\nabstract class A { synchronized abstract void m(); }  =>  2:50: illegal.combination.of.modifiers
+!/* jls: 8.4.3-210 */\nabstract class A { abstract void m(); }  =>  ok
+!/* jls: 8.4.3-220 */\nclass A { native strictfp void m(); }  =>  2:35: illegal.combination.of.modifiers
+!/* jls: 8.4.3-220 */\nclass A { native void m(); }  =>  ok
+!/* jls: 8.4.3.1-110 */\nabstract class Outer { class Inner { abstract void m(); } }  =>  2:24: does.not.override.abstract
+!/* jls: 8.4.3.1-110 */\nenum E { X { void m() {} }; abstract void m(); }  =>  ok
+!/* jls: 8.4.3.1-120 */\nabstract class A { abstract void m(); }\nclass B extends A {}  =>  3:1: does.not.override.abstract
+!/* jls: 8.4.3.1-120 */\nabstract class A { abstract void m(); }\nclass B extends A { void m() {} }  =>  ok
+!/* jls: 8.4.3.2-110#2, 8.4.3.2-110#3 */\nclass A { int x; static void m() { this.x = 1; } }  =>  2:39: non-static.cant.be.ref
+!/* jls: 8.4.3.2-110#3 */\nclass A { static void m() { super.hashCode(); } }  =>  2:32: non-static.cant.be.ref
+!/* jls: 8.4.3.2-110#3 */\nclass A { void f() {} static void m() { f(); } }  =>  2:44: non-static.cant.be.ref
+!/* jls: 8.4.3.3-110 */\nclass A { final void m() {} }\nclass B extends A { void m() {} }  =>  3:29: override.meth
+!/* jls: 8.4.3.3-110 */\nclass A { static final void m() {} }\nclass B extends A { static void m() {} }  =>  3:36: override.meth
+!/* jls: 8.4.3.3-110 */\nclass A { void m() {} }\nclass B extends A { void m() {} }  =>  ok
+!/* jls: 8.4.6-200 */\nclass A { void m() throws String {} }  =>  2:30: prob.found.req
+!/* jls: 8.4.6-200 */\nclass A { void m() throws Exception {} }  =>  ok
+!/* jls: 8.4.7-200-A */\nabstract class A { abstract void m() {} }  =>  2:37: abstract.meth.cant.have.body
+!/* jls: 8.4.7-200-A */\nclass A { native void m() {} }  =>  2:26: native.meth.cant.have.body
+!/* jls: 8.4.7-200-A */\nabstract class A { abstract void m(); }  =>  ok
+!/* jls: 8.4.7-200-A */\nclass A { native void m(); }  =>  ok
+!/* jls: 8.4.7-200-B */\nclass A { void m(); }  =>  2:19: missing.meth.body.or.decl.abstract
+!/* jls: 8.4.7-200-B */\nclass A { void m() {} }  =>  ok
+!/* jls: 8.4.7-240 */\nclass A { int m() {} }  =>  2:23: missing.ret.stmt
+!/* jls: 8.4.7-240 */\nclass A { int m() { return 1; } }  =>  ok
+!/* jls: 8.4.8.1-120 */\nclass A { static void m() {} }\nclass B extends A { void m() {} }  =>  3:29: override.meth
+!/* jls: 8.4.8.1-120 */\nclass A { void m() {} }\nclass B extends A { void m() {} }  =>  ok
+!/* jls: 8.4.8.2-110 */\nclass A { void m() {} }\nclass B extends A { static void m() {} }  =>  3:36: override.static
+!/* jls: 8.4.8.2-110 */\ninterface I { default void m() {} }\nclass B implements I { static void m() {} }  =>  3:36: override.static
+!/* jls: 8.4.8.3-100 */\nclass A { int m() { return 1; } }\nclass B extends A { String m() { return ""; } }  =>  3:31: override.incompatible.ret
+!/* jls: 8.4.8.3-100 */\nclass A { static int m() { return 1; } }\nclass B extends A { static String m() { return ""; } }  =>  3:38: override.incompatible.ret
+!/* jls: 8.4.8.3-100 */\nclass A { Number m() { return null; } }\nclass B extends A { Integer m() { return null; } }  =>  ok
+!/* jls: 8.4.8.3-210-A */\nclass A { void m() {} }\nclass B extends A { void m() throws Exception {} }  =>  3:29: override.meth.doesnt.throw
+!/* jls: 8.4.8.3-210-B */\nclass A { void m() throws java.io.IOException {} }\nclass B extends A { void m() throws Exception {} }  =>  3:29: override.meth.doesnt.throw
+!/* jls: 8.4.8.3-210-A */\nclass A { void m() throws Exception {} }\nclass B extends A { void m() throws java.io.IOException {} }  =>  ok
+!/* jls: 8.4.8.3-300 */\nclass A { void m(java.util.List<String> l) {} void m(java.util.List<Integer> l) {} }  =>  2:55: name.clash.same.erasure
+!/* jls: 8.4.8.3-300 */\nclass A { void m(java.util.List<String> l) {} }\nclass B extends A { void m(java.util.List<Integer> l) {} }  =>  3:29: name.clash.same.erasure.no.override
+!/* jls: 8.4.8.3-400-A */\nclass A { public void m() {} }\nclass B extends A { void m() {} }  =>  3:29: override.weaker.access
+!/* jls: 8.4.8.3-400-A */\nclass A { public static void m() {} }\nclass B extends A { static void m() {} }  =>  3:36: override.weaker.access
+!/* jls: 8.4.8.3-400-B */\nclass A { protected void m() {} }\nclass B extends A { void m() {} }  =>  3:29: override.weaker.access
+!/* jls: 8.4.8.3-400-B */\nclass A { protected void m() {} }\nclass B extends A { protected void m() {} }  =>  ok
+!/* jls: 8.4.8.3-400-C */\nclass A { void m() {} }\nclass B extends A { private void m() {} }  =>  3:37: override.weaker.access
+!/* jls: 8.4.8.3-400-C */\nclass A { void m() {} }\nclass B extends A { void m() {} }  =>  ok
+!/* jls: 8.4.8.4-110 */\nclass A<T> { void m(String s) {} void m(T t) {} }\nclass C extends A<String> {}  =>  3:1: concrete.inheritance.conflict
+!/* jls: 8.4.8.4-120 */\ninterface I { default void m() {} }\ninterface J { default void m() {} }\nclass C implements I, J {}  =>  4:1: types.incompatible
+!/* jls: 8.4.8.4-120 */\ninterface I { default void m() {} }\nabstract class B { public abstract void m(); }\nabstract class C extends B implements I {}  =>  ok
+!/* jls: 8.4.8.4-200#1 */\ninterface I { String m(); }\ninterface J { Integer m(); }\ninterface K extends I, J {}  =>  4:1: types.incompatible
+!/* jls: 8.4.8.4-200#1 */\ninterface I { Object m(); }\ninterface J { String m(); }\ninterface K extends I, J {}  =>  ok
+!/* jls: 8.4.8.4-200#2 */\ninterface I { void m() throws Exception; }\ninterface J { void m() throws Error; }\ninterface K extends I, J {}  =>  ok
+!/* jls: 8.4.8.4-300#2 */\ninterface A0 { void m(); }\ninterface B extends A0 {}\ninterface C extends A0 {}\ninterface D extends B, C {}  =>  ok
+!/* jls: 8.4.9-110#1 */\nclass A { void m(int x) {} void m(String s) {} }  =>  ok
+!/* jls: 8.5-410#1, 8.5-410#2 */\ninterface I { class N {} }\ninterface J { class N {} }\nclass C implements I, J {}  =>  ok
+!/* jls: 8.5-410#1, 8.5-410#2 */\nclass B { static class N {} }\ninterface I { class N {} }\nclass C extends B implements I {}  =>  ok
+!/* jls: 8.5-410#3 */\ninterface I { class N {} }\ninterface J { class N {} }\nclass C implements I, J { N n; }  =>  4:27: ref.ambiguous
+!/* jls: 8.5-410#3 */\nclass B { static class N {} }\ninterface I { class N {} }\nclass C extends B implements I { N n; }  =>  4:34: ref.ambiguous
+!/* jls: 8.6-200 */\nclass A { { while (true) {} } }  =>  2:14: initializer.must.be.able.to.complete.normally
+!/* jls: 8.6-200 */\nclass A { { int x = 1; } }  =>  ok
+!/* jls: 8.6-210 */\nclass A { { return; } }  =>  2:16: ret.outside.meth
+!/* jls: 8.6-210 */\nclass A { { int x = 1; } }  =>  ok
+!/* jls: 8.7-200 */\nclass A { static { while (true) {} } }  =>  2:14: initializer.must.be.able.to.complete.normally
+!/* jls: 8.7-200 */\nclass A { static { int x = 1; } }  =>  ok
+!/* jls: 8.7-210 */\nclass A { static { return; } }  =>  2:23: ret.outside.meth
+!/* jls: 8.7-210 */\nclass A { static { int x = 1; } }  =>  ok
+!/* jls: 8.8-200 */\nclass A { B() {} }  =>  2:14: invalid.meth.decl.ret.type.req
+!/* jls: 8.8-200 */\nclass A { A() {} }  =>  ok
+!/* jls: 8.8.2-100 */\nclass A { A(int x) {} A(int y) {} }  =>  2:29: already.defined
+!/* jls: 8.8.2-100 */\nclass A { A() {} A(int x) {} }  =>  ok
+!/* jls: 8.8.2-110 */\nclass A { <T> A(T t) {} A(Object o) {} }  =>  2:31: name.clash.same.erasure
+!/* jls: 8.8.2-110 */\nclass A { A(int x) {} A(String s) {} }  =>  ok
+!/* jls: 8.8.3-200 */\nclass A { public public A() {} }  =>  2:21: repeated.modifier
+!/* jls: 8.8.3-200 */\nclass A { public private A() {} }  =>  2:29: illegal.combination.of.modifiers
+!/* jls: 8.8.3-200 */\nclass A { public A() {} }  =>  ok
+!/* jls: 8.8.7.1-200 */\nclass A { A() { this(); } }  =>  2:23: recursive.ctor.invocation
+!/* jls: 8.8.7.1-200 */\nclass A { A() { this(1); } A(int x) { this(); } }  =>  2:48: recursive.ctor.invocation
+!/* jls: 8.8.7.1-200 */\nclass A { A() {} A(int x) { this(); } }  =>  ok
+!/* jls: 8.8.7.1-220 */\nclass A { <T> A() {} A(int x) { <?> this(); } }  =>  2:43: illegal.start.of.type
+!/* jls: 8.8.7.1-310-A */\nclass Outer { class Inner {} }\nclass C extends Outer.Inner { C() { super(); } }  =>  3:37: encl.class.required
+!/* jls: 8.8.7.1-310-A, 8.8.7.1-320-B#2 */\nclass Outer { class Inner {} }\nclass C extends Outer.Inner { C(Outer o) { o.super(); } }  =>  ok
+!/* jls: 8.8.7.1-310-A.1#2 */\nclass Outer { class Inner {} static class C extends Inner { C() { super(); } } }  =>  2:72: no.encl.instance.of.type.in.scope
+!/* jls: 8.8.7.1-310-A.1#2 */\nclass Outer { class Inner {} class C extends Inner { C() { super(); } } }  =>  ok
+!/* jls: 8.8.7.1-310-A.1#3, 8.8.7.1-510-B.2#2 */\nclass O { class S {}\n O() { this(new S() {}); }\n O(Object o) {}\n}  =>  3:13: cant.ref.before.ctor.called
+!/* jls: 8.8.7.1-310-A.1#3 */\nclass O { class S {}\n O() { new S(); }\n}  =>  ok
+!/* jls: 8.8.7.1-310-B#2 */\nclass O { void m() { class S { static void f() { class C extends S { C() { super(); } } } } } }  =>  2:76: local.cant.be.inst.static
+!/* jls: 8.8.7.1-320-A */\nclass Outer { static class S {} }\nclass C extends Outer.S { C(Outer o) { o.super(); } }  =>  3:41: illegal.qual.not.icls
+!/* jls: 8.8.7.1-320-B#2 */\nclass Outer { class Inner {} }\nclass C extends Outer.Inner { C(Object o) { o.super(); } }  =>  3:45: prob.found.req
+!/* jls: 8.8.9-200 */\nclass A { A(int x) {} }\nclass B extends A {}  =>  3:1: cant.apply.symbol
+!/* jls: 8.8.9-200 */\nclass A { A() throws Exception {} }\nclass B extends A {}  =>  3:1: unreported.exception.default.constructor
+!/* jls: 8.8.9-200 */\nclass A { private A() {} }\nclass B extends A {}  =>  3:1: report.access
+!/* jls: 8.8.9-200 */\nclass A {}\nclass B extends A {}  =>  ok
+!/* jls: 8.9-200 */\nabstract enum E { X }  =>  2:10: mod.not.allowed.here
+!/* jls: 8.9-200 */\nfinal enum E { X }  =>  2:7: mod.not.allowed.here
+!/* jls: 8.9-200 */\nsealed enum E { X }  =>  2:8: mod.not.allowed.here
+!/* jls: 8.9-200 */\nnon-sealed enum E { X }  =>  2:12: mod.not.allowed.here
+!/* jls: 8.9-200 */\nenum E { X }  =>  ok
+!/* jls: 8.9-220#3 */\nclass A { static enum E { X } }  =>  ok
+!/* jls: 8.9-220#3 */\nclass A { void m() { static enum E { X } } }  =>  2:25: illegal.start.of.expr
+!/* jls: 8.9-230 */\npublic public enum E { X }  =>  2:8: repeated.modifier
+!/* jls: 8.9-230 */\nclass Outer { public private enum E { X } }  =>  2:30: illegal.combination.of.modifiers
+!/* jls: 8.9-230 */\npublic enum A { X }  =>  ok
+!/* jls: 8.9-400#2 */\nenum E { X }\nclass A { Object o = new E(); }  =>  3:25: enum.cant.be.instantiated
+!/* jls: 8.9-400#2 */\nenum E { X }\nclass A { Object o = E.X; }  =>  ok
+!/* jls: 8.9.1-320 */\nenum E { X { abstract void m(); } }  =>  2:10: does.not.override.abstract
+!/* jls: 8.9.1-320 */\nenum E { X { void m() {} } }  =>  ok
+!/* jls: 8.9.2-200 */\nenum E { X; public E() {} }  =>  2:20: mod.not.allowed.here
+!/* jls: 8.9.2-200 */\nenum E { X; protected E() {} }  =>  2:23: mod.not.allowed.here
+!/* jls: 8.9.2-200 */\nenum E { X; E() {} }  =>  ok
+!/* jls: 8.9.2-210 */\nenum E { X; E() { super(); } }  =>  2:19: call.to.super.not.allowed.in.enum.ctor
+!/* jls: 8.9.2-210 */\nenum E { X; E() {} }  =>  ok
+!/* jls: 8.9.2-220 */\nenum E { X; static int s = 1; E() { int y = s; } }  =>  2:45: illegal.enum.static.ref
+!/* jls: 8.9.2-220 */\nenum E { X; static int s = 1; { int y = s; } }  =>  2:41: illegal.enum.static.ref
+!/* jls: 8.9.2-220 */\nenum E { X; static int s = 1; int y = s; }  =>  2:39: illegal.enum.static.ref
+!/* jls: 8.9.2-220 */\nenum E { X; static final int s = 1; E() { int y = s; } }  =>  ok
+!/* jls: 8.9.2-300 */\nenum E { ; abstract void m(); }  =>  2:1: does.not.override.abstract
+!/* jls: 8.9.2-300 */\nenum E { X; abstract void m(); }  =>  2:1: does.not.override.abstract
+!/* jls: 8.9.2-300 */\nenum E { X {}, Y { void m() {} }; abstract void m(); }  =>  2:10: does.not.override.abstract
+!/* jls: 8.9.2-300 */\nenum E { X { void m() {} }; abstract void m(); }  =>  ok
+!/* jls: 8.9.2-310#1 */\nenum E { X; void finalize() {} }  =>  2:18: enum.no.finalize
+!/* jls: 8.9.2-310#1 */\nenum E { X; }  =>  ok
+!/* jls: 8.10-200 */\nabstract record R(int x) {}  =>  2:10: mod.not.allowed.here
+!/* jls: 8.10-200 */\nclass A { sealed record R(int x) {} }  =>  2:14: restricted.type.not.allowed.here
+!/* jls: 8.10-200 */\nclass A { non-sealed record R(int x) {} }  =>  2:17: expected
+!/* jls: 8.10-200 */\nrecord R(int x) {}  =>  ok
+!/* jls: 8.10-220#3 */\nclass A { static record R(int x) {} }  =>  ok
+!/* jls: 8.10-220#3 */\nclass A { void m() { static record R(int x) {} } }  =>  2:25: illegal.start.of.expr
+!/* jls: 8.10-220#3 */\nclass A { void m() { record R(int x) {} } }  =>  ok
+!/* jls: 8.10-230 */\npublic public record R(int x) {}  =>  2:8: repeated.modifier
+!/* jls: 8.10-230 */\nclass Outer { public private record R(int x) {} }  =>  2:30: illegal.combination.of.modifiers
+!/* jls: 8.10-230 */\npublic record A(int x) {}  =>  ok
+!/* jls: 8.10.1-200#1 */\nrecord R(int... x) {}  =>  ok
+!/* jls: 8.10.1-200#2 */\nrecord R(int... x, int... y) {}  =>  2:17: varargs.must.be.last
+!/* jls: 8.10.1-200#3 */\nrecord R(int... x, int y) {}  =>  2:17: varargs.must.be.last
+!/* jls: 8.10.1-200#3 */\nrecord R(int x, int... y) {}  =>  ok
+!/* jls: 8.10.1-305 */\nrecord R(int) {}  =>  2:13: expected
+!/* jls: 8.10.1-305 */\nrecord R(int x) {}  =>  ok
+!/* jls: 8.10.1-310 */\nrecord R(int clone) {}  =>  2:14: illegal.record.component.name
+!/* jls: 8.10.1-310 */\nrecord R(int finalize) {}  =>  2:14: illegal.record.component.name
+!/* jls: 8.10.1-310 */\nrecord R(int getClass) {}  =>  2:14: illegal.record.component.name
+!/* jls: 8.10.1-310 */\nrecord R(int hashCode) {}  =>  2:14: illegal.record.component.name
+!/* jls: 8.10.1-310 */\nrecord R(int notify) {}  =>  2:14: illegal.record.component.name
+!/* jls: 8.10.1-310 */\nrecord R(int notifyAll) {}  =>  2:14: illegal.record.component.name
+!/* jls: 8.10.1-310 */\nrecord R(int toString) {}  =>  2:14: illegal.record.component.name
+!/* jls: 8.10.1-310 */\nrecord R(int wait) {}  =>  2:14: illegal.record.component.name
+!/* jls: 8.10.1-310 */\nrecord R(int value) {}  =>  ok
+!/* jls: 8.10.1-320 */\nrecord R(int x, int x) {}  =>  2:21: already.defined
+!/* jls: 8.10.1-320 */\nrecord R(int x, int y) {}  =>  ok
+!/* jls: 8.10.2-200 */\nrecord R(int x) { int y; }  =>  2:23: record.cannot.declare.instance.fields
+!/* jls: 8.10.2-200 */\nrecord R(int x) { static int y; }  =>  ok
+!/* jls: 8.10.2-210 */\nrecord R(int x) { abstract void m(); }  =>  2:1: does.not.override.abstract
+!/* jls: 8.10.2-210 */\nrecord R(int x) { native void m(); }  =>  2:31: mod.not.allowed.here
+!/* jls: 8.10.2-210 */\nrecord R(int x) { void m() {} }  =>  ok
+!/* jls: 8.10.2-220 */\nrecord R(int x) { { int y = 1; } }  =>  2:19: instance.initializer.not.allowed.in.records
+!/* jls: 8.10.2-220 */\nrecord R(int x) { static { } }  =>  ok
+!/* jls: 8.10.3-210 */\nrecord R(int x) { public long x() { return 0; } }  =>  2:31: invalid.accessor.method.in.record
+!/* jls: 8.10.3-210 */\nrecord R(int x) { public <T> int x() { return 0; } }  =>  2:34: invalid.accessor.method.in.record
+!/* jls: 8.10.3-210 */\nrecord R(int x) { int x() { return 0; } }  =>  2:23: invalid.accessor.method.in.record
+!/* jls: 8.10.3-210 */\nrecord R(int x) { public int x() throws Exception { return 0; } }  =>  2:30: invalid.accessor.method.in.record
+!/* jls: 8.10.3-210 */\nrecord R(int x) { public int x() { return 0; } }  =>  ok
+!/* jls: 8.10.3-220 */\nrecord R(int x) {}  =>  ok
+!/* jls: 8.10.4-300-A */\npublic record A(int x) { A { } }  =>  2:29: invalid.canonical.constructor.in.record
+!/* jls: 8.10.4-300-A */\npublic record A(int x) { public A { } }  =>  ok
+!/* jls: 8.10.4-300-B */\nclass Outer { protected record R(int x) { R { } } }  =>  2:43: invalid.canonical.constructor.in.record
+!/* jls: 8.10.4-300-B */\nclass Outer { protected record R(int x) { protected R { } } }  =>  ok
+!/* jls: 8.10.4-300-C */\nrecord R(int x) { private R { } }  =>  2:27: invalid.canonical.constructor.in.record
+!/* jls: 8.10.4-300-C */\nrecord R(int x) { R { } }  =>  ok
+!/* jls: 8.10.4-400 */\nrecord R(int x) {}  =>  ok
+!/* jls: 8.10.4-500#1 */\nrecord R(int x) { R() { this(0); } }  =>  ok
+!/* jls: 8.10.4-500#2 */\nrecord R(int x) { R() { } }  =>  2:19: non.canonical.constructor.invoke.another.constructor
+!/* jls: 8.10.4.1-200 */\nrecord R(int x) { R(int y) { this.x = y; } }  =>  2:19: invalid.canonical.constructor.in.record
+!/* jls: 8.10.4.1-200 */\nrecord R(int x) { <T> R(int x) { this.x = x; } }  =>  2:23: invalid.canonical.constructor.in.record
+!/* jls: 8.10.4.1-200 */\nrecord R(int x) { R(int x) throws Exception { this.x = x; } }  =>  2:19: invalid.canonical.constructor.in.record
+!/* jls: 8.10.4.1-200 */\nrecord R(int x) { R(int x) { super(); this.x = x; } }  =>  2:19: invalid.canonical.constructor.in.record
+!/* jls: 8.10.4.1-200 */\nrecord R(int x) { R(int x) { } }  =>  2:30: var.might.not.have.been.initialized
+!/* jls: 8.10.4.1-200 */\nrecord R(int x) { R(int x) { this.x = x; } }  =>  ok
+!/* jls: 8.10.4.2-120 */\nrecord R(int x) { R { } R { } }  =>  2:25: already.defined
+!/* jls: 8.10.4.2-120 */\nrecord R(int x) { R { } }  =>  ok
+!/* jls: 8.10.4.2-300 */\nrecord R(int x) { R { return; } }  =>  2:19: invalid.canonical.constructor.in.record
+!/* jls: 8.10.4.2-300 */\nrecord R(int x) { R { this(1); } }  =>  2:19: invalid.canonical.constructor.in.record
+!/* jls: 8.10.4.2-300 */\nrecord R(int x) { R { this.x = 1; } }  =>  2:27: cant.assign.val.to.var
+!/* jls: 8.10.4.2-300 */\nrecord R(int x) { R { x = 1; } }  =>  ok
+!/* jls: 8.10.4.2-300 */\nrecord R(int x) { R { } }  =>  ok
+!/* jls: 8.10.4.2-310#1, 8.10.4.2-310#2 */\nrecord R(int x) { R { } }  =>  ok
+!/* jls: 7.5.2-230#1 */\nimport java.lang.*;\nclass A {}  =>  ok
+!/* jls: 7.5.3-230#2 */\nimport static java.lang.Math.nope;\nclass A {}  =>  2:1: cant.resolve.location
+!/* jls: 7.6-200 */\nprotected class A {}  =>  2:11: mod.not.allowed.here
+!/* jls: 7.6-200 */\nprivate class A {}  =>  2:9: mod.not.allowed.here
+!/* jls: 7.6-200 */\nstatic class A {}  =>  2:8: mod.not.allowed.here
+!/* jls: 7.6-410-B, 7.6-510 */\npublic class B {}  =>  2:8: class.public.should.be.in.file
+!/* jls: 7.7-500 */\nmodule m {}  =>  2:1: module.decl.sb.in.module-info.java
+!/* jls: 7.5.5-130 */\nimport module java.sql;\nclass A {}  =>  ok
