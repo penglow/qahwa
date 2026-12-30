@@ -662,9 +662,26 @@ impl Checker<'_, '_> {
         for i in 0..args.len() {
             let a = args[i];
             let v = self.classes[class as usize].params[i];
-            let upper = self.g.vars[v as usize].upper;
-            let upper = self.seen(upper, class, t);
-            if upper != T_OBJECT && !self.subtype(a, upper) {
+            let upper = self.seen(self.g.vars[v as usize].upper, class, t);
+            if upper == T_OBJECT {
+                continue;
+            }
+            let lo = self.lowest(a);
+            let fits = if let Kind::Var(av) = self.types[a as usize]
+                && lo != a
+            {
+                if lo != T_NULL {
+                    self.subtype(lo, upper)
+                } else {
+                    let hi = self.g.vars[av as usize].upper;
+                    let (bc, bu) = (self.base(hi), self.base(upper));
+                    let iface = bc != NONE && self.has(bc, FACE) || bu != NONE && self.has(bu, FACE);
+                    if iface { self.castable(hi, upper) } else { !self.apart_above(hi, upper) }
+                }
+            } else {
+                self.subtype(a, upper)
+            };
+            if !fits {
                 return false;
             }
         }

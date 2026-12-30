@@ -1503,7 +1503,7 @@ impl Checker<'_, '_> {
         false
     }
     /// Do two types have the same generic class above them with arguments that cannot be the same?
-    fn apart_above(&mut self, a: Ty, b: Ty) -> bool {
+    pub fn apart_above(&mut self, a: Ty, b: Ty) -> bool {
         let (x, y) = (self.base(a), self.base(b));
         for i in 0..self.above[x as usize].len() {
             let c = self.above[x as usize][i];
