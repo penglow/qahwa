@@ -147,7 +147,15 @@ impl Checker<'_, '_> {
 
     /// Adds a checked operator over everything since `from`.
     fn made_operator(&mut self, kind: u8, op: u8, from: usize, ty: Ty) {
-        self.p.tree.node(kind, self.stored.signs + op as usize, from);
+        let mut signs = self.stored.signs;
+        #[cfg(not(target_arch = "wasm32"))]
+        if signs == 0 {
+            if self.stored.made == 0 {
+                self.stored.made = self.p.toks.signs()
+            }
+            signs = self.stored.made
+        }
+        self.p.tree.node(kind, signs + op as usize, from);
         self.checked_node(ty, NONE);
     }
     fn made_text(&mut self, class: u32, text: Vec<u8>) {

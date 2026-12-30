@@ -118,6 +118,7 @@ impl Checker<'_, '_> {
     pub fn nowhere(&self) -> usize {
         match self.stored.signs {
             // The library is there as sources. Its last line has no note.
+            0 if self.stored.made > 0 => self.stored.made - 2,
             0 => self.p.toks.len() - 2,
             signs => signs + 1,
         }
@@ -392,6 +393,8 @@ pub struct Stored {
     texts: &'static [u8],
     /// The first of the tokens that stand for the operators in stored code: one of each kind.
     pub signs: usize,
+    /// The same for the methods of records if the library is there as sources, which is only for tests; else 0.
+    pub made: usize,
 }
 
 /// Turns the stored form of one method or value into nodes at the end of the tree.
