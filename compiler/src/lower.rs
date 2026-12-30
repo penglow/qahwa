@@ -15,12 +15,8 @@ const ANY_TYPE: Ty = T_VOID;
 impl Checker<'_, '_> {
     /// Erases the types of the fields and methods of a class.
     pub fn erase_members(&mut self, class: u32) {
-        let mut hidden = Vec::new();
         for i in 0..self.classes[class as usize].hidden.len() {
-            hidden.push(self.classes[class as usize].hidden[i].1)
-        }
-        for i in 0..hidden.len() {
-            let f = hidden[i];
+            let f = self.classes[class as usize].hidden[i].1;
             self.fields[f as usize].ty = self.erased(self.fields[f as usize].ty)
         }
         let (from, to) = self.range(class);
