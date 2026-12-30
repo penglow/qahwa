@@ -105,13 +105,16 @@ impl Emitter<'_, '_, '_> {
             let (f, p) = (fields[i], parts[i]);
             let total = self.c.marks[p] & TOTAL != 0 && self.c.kind(p) != RecPat;
             let i = s.all.len();
-            // Two rows share what they read only if both look at it.
+            // Two rows share what they read only if both test it. For `javac` a primitive value with a name or a type
+            // is tested, too.
+            let tests = !total || self.c.kind(p) == TypePat && self.c.fields[f as usize].ty < T_NULL;
+            let tested = tests && matches!(before.get(i + 1), Some(Step::Is(..)));
             let to = match before.get(i) {
-                Some(Step::Read(from, to, g, _)) if !total && (*from, *g) == (at, f) && before[..i] == s.all[..] => *to,
+                Some(Step::Read(from, to, g, _)) if tested && (*from, *g) == (at, f) && before[..i] == s.all[..] => *to,
                 _ => self.new_place(self.c.fields[f as usize].ty, places),
             };
             s.push(Step::Read(at, to, f, self.c.ty[n]), self.c.tok(n));
-            if !total {
+            if tests {
                 s.push(Step::Is(to, self.c.ty[p]), self.c.tok(p))
             }
             match self.c.kind(p) {
@@ -162,6 +165,17 @@ impl Emitter<'_, '_, '_> {
             common.push(same);
             all.push(s)
         }
+        // Of the rows that share a primitive value, the last one reads all that comes after it again.
+        for i in (1..common.len()).rev() {
+            for j in 0..common[i] {
+                if let Step::Is(_, t) = all[i].all[j] {
+                    if t < T_NULL && common.get(i + 1).is_none_or(|c| *c <= j) {
+                        common[i] = j + 1;
+                        break;
+                    }
+                }
+            }
+        }
         for _ in 1..rows.len() {
             self.open(BLOCK, EMPTY);
         }
@@ -186,6 +200,7 @@ impl Emitter<'_, '_, '_> {
                     }
                 }
                 match *step {
+                    Step::Is(_, t) if t < T_NULL => {}
                     Step::Is(at, t) => {
                         let p = places[at];
                         let sure = self.c.is_a(p.ty, t);

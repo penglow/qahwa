@@ -1,0 +1,74 @@
+javac: ok
+exit: 0
+stdout: 8014 bytes
+case I(int v0, var v1) when no -> 0; case I(int v2, _) when no -> 1; case I(int v4, int v5) -> 2;   ab!b!b
+case K(_, var v1, int v2) when no -> 0; case K(_, String v4, _) when no -> 1;   abc!abc!
+case K(_, I(_, int v1), int v2) when no -> 0; case K(_, Object v4, int v5) when no -> 1; case K(int v6, I(_, int v7), var v8) when no -> 2;   abcab!abc!abcab!
+case O(Integer v0, Integer v1, Integer v2) when no -> 0; case O(I(_, int v3), M(int v4, String v4w), String v5) when no -> 1; case O(String v6, var v7, I(int v8, var v8w)) when no -> 2;   abc
+case M(var v0, Integer v1) when no -> 0; case M(int v2, I(_, int v3)) when no -> 1; case M(_, I(int v5, var v5w)) when no -> 2; case M(int v6, I(int v7, var v7w)) -> 3;   abbabab
+case J(var v0) when no -> 0; case J(var v1) when no -> 1;   a!!
+case P(I(var v0, _), _, _) when no -> 0; case P(I(int v3, var v3w), int v4, _) when no -> 1; case P(Object v6, var v7, int v8) -> 2;   aabc
+case U(Object v0, int v1, Integer v2) when no -> 0; case U(String v3, _, I(int v5, var v5w)) when no -> 1; case U(Object v6, _, I(_, int v8)) when no -> 2;   abcaabc
+case L(I(var v0, _), Integer v1) when no -> 0; case L(I(int v2, var v2w), I(var v3, _)) -> 1;   a
+case M(int v0, Object v1) when no -> 0; case M(int v2, Integer v3) when no -> 1; case M(var v4, var v5) -> 2;   ab!bb
+case J(var v0) when no -> 0; case J(_) -> 1;   a!a
+case T(_, var v1, _) when no -> 0; case T(_, int v4, int v5) when no -> 1; case T(var v6, int v7, _) -> 2;   abc!abc!abc
+case J(var v0) when no -> 0; case J(var v1) -> 1;   a!
+case J(int v0) when no -> 0; case J(int v1) when no -> 1; case J(int v2) -> 2;   a!!
+case T(int v0, int v1, int v2) when no -> 0; case T(int v3, _, _) when no -> 1; case T(int v6, _, int v8) -> 2;   abc!bc!bc
+case T(_, var v1, _) when no -> 0; case T(_, _, _) -> 1;   abc!abc
+case K(int v0, M(int v1, String v1w), int v2) when no -> 0; case K(_, I(var v4, _), var v5) when no -> 1; case K(_, I(var v7, _), var v8) when no -> 2;   ababab
+case K(_, Integer v1, var v2) when no -> 0; case K(_, I(_, int v4), _) when no -> 1; case K(int v6, String v7, _) when no -> 2;   ababcab!ab
+case L(Integer v0, I(_, int v1)) when no -> 0; case L(_, Integer v3) -> 1;   aab
+case K(int v0, _, _) when no -> 0; case K(int v3, String v4, var v5) when no -> 1; case K(_, _, var v8) when no -> 2; case K(_, Integer v10, var v11) -> 3;   abc!babc!ab
+case L(String v0, I(var v1, _)) when no -> 0; case L(I(_, int v2), Integer v3) when no -> 1; case L(Integer v4, Integer v5) -> 2;   ab
+case B(boolean v0, long v1) when no -> 0; case B(boolean v2, var v3) -> 1;   ab!b
+case J(_) when no -> 0; case J(int v1) when no -> 1; case J(var v2) when no -> 2;   a!a!!
+case J(var v0) when no -> 0; case J(var v1) -> 1;   a!
+case I(var v0, var v1) when no -> 0; case I(var v2, var v3) when no -> 1; case I(int v4, _) -> 2;   ab!!b
+case L(var v0, M(int v1, String v1w)) when no -> 0; case L(I(int v2, var v2w), Object v3) -> 1;   aba
+case I(_, var v1) when no -> 0; case I(var v2, _) when no -> 1; case I(var v4, _) -> 2;   ab!ab!b
+case T(var v0, var v1, _) when no -> 0; case T(int v3, _, int v5) when no -> 1; case T(var v6, int v7, _) when no -> 2;   abc!bc!bc!
+case L(I(_, int v0), I(int v1, var v1w)) when no -> 0; case L(_, Object v3) -> 1;   aab
+case L(I(_, int v0), var v1) when no -> 0; case L(String v2, _) when no -> 1; case L(I(int v4, var v4w), String v5) -> 2;   ab!
+case J(int v0) when no -> 0; case J(int v1) when no -> 1; case J(int v2) when no -> 2; case J(var v3) -> 3;   a!!!
+case J(var v0) when no -> 0; case J(var v1) when no -> 1; case J(_) -> 2;   a!!a
+case U(Integer v0, int v1, Object v2) when no -> 0; case U(I(var v3, _), var v4, String v5) when no -> 1; case U(I(_, int v6), var v7, I(_, int v8)) when no -> 2;   a
+case U(String v0, _, I(_, int v2)) when no -> 0; case U(I(var v3, _), var v4, var v5) when no -> 1; case U(M(int v6, String v6w), var v7, I(_, int v8)) when no -> 2;   abcab!
+case J(int v0) when no -> 0; case J(_) -> 1;   a!a
+case L(I(_, int v0), I(var v1, _)) when no -> 0; case L(Integer v2, _) -> 1;   ababab!
+case T(var v0, _, var v2) when no -> 0; case T(var v3, int v4, int v5) when no -> 1; case T(_, int v7, var v8) when no -> 2; case T(int v9, int v10, int v11) -> 3;   abc!bc!abc!abc
+case T(_, var v1, var v2) when no -> 0; case T(int v3, int v4, _) when no -> 1; case T(int v6, var v7, _) -> 2;   abc!abc!bc
+case J(int v0) when no -> 0; case J(_) when no -> 1; case J(var v2) -> 2;   a!a!a
+case I(_, var v1) when no -> 0; case I(var v2, var v3) when no -> 1; case I(_, int v5) -> 2;   ab!ab!ab
+case M(_, Integer v1) when no -> 0; case M(_, M(int v3, String v3w)) when no -> 1; case M(_, var v5) when no -> 2; case M(var v6, var v7) -> 3;   ababab!ab
+case P(M(int v0, String v0w), var v1, _) when no -> 0; case P(_, _, int v5) when no -> 1; case P(var v6, int v7, _) -> 2;   aabc!abc
+case K(var v0, I(var v1, _), int v2) when no -> 0; case K(int v3, I(var v4, _), _) when no -> 1;   abb
+case B(var v0, long v1) when no -> 0; case B(var v2, var v3) when no -> 1; case B(boolean v4, var v5) -> 2;   ab!!b
+case L(I(var v0, _), _) when no -> 0; case L(var v2, Integer v3) -> 1;   aab
+case P(I(int v0, var v0w), int v1, int v2) when no -> 0; case P(_, int v4, int v5) when no -> 1; case P(Object v6, int v7, int v8) -> 2;   abcab!abc!abc
+case P(Integer v0, int v1, var v2) when no -> 0; case P(I(_, int v3), var v4, var v5) -> 1;   abcab
+case O(Object v0, Object v1, I(_, int v2)) when no -> 0; case O(var v3, M(int v4, String v4w), _) when no -> 1;   abcab
+case K(var v0, _, _) when no -> 0; case K(_, Object v4, var v5) when no -> 1;   abc!abc!
+case J(_) when no -> 0; case J(var v1) when no -> 1; case J(var v2) -> 2;   a!a!
+case U(_, _, String v2) when no -> 0; case U(M(int v3, String v3w), int v4, Integer v5) -> 1;   abca
+case P(_, _, int v2) when no -> 0; case P(I(var v3, _), int v4, var v5) -> 1;   abc!abcab
+case J(int v0) when no -> 0; case J(var v1) when no -> 1; case J(_) -> 2;   a!!a
+case T(var v0, _, _) when no -> 0; case T(var v3, int v4, var v5) when no -> 1; case T(var v6, _, _) -> 2;   abc!bc!bc
+case I(var v0, _) when no -> 0; case I(var v2, _) -> 1;   ab!b
+case J(int v0) when no -> 0; case J(_) when no -> 1; case J(_) -> 2;   a!a!a
+case U(I(var v0, _), _, M(int v2, String v2w)) when no -> 0; case U(M(int v3, String v3w), int v4, String v5) when no -> 1; case U(Integer v6, _, String v8) -> 2;   abc
+case T(var v0, int v1, int v2) when no -> 0; case T(var v3, _, int v5) -> 1;   abc!bc
+case U(Integer v0, int v1, M(int v2, String v2w)) when no -> 0; case U(_, var v4, String v5) when no -> 1; case U(_, var v7, Object v8) when no -> 2;   aabcabc!
+case I(_, _) when no -> 0; case I(int v2, var v3) when no -> 1; case I(int v4, _) -> 2;   ab!ab!b
+case U(_, int v1, Object v2) when no -> 0; case U(I(int v3, var v3w), var v4, var v5) when no -> 1; case U(_, var v7, _) -> 2;   abc!aabc
+case T(int v0, int v1, _) when no -> 0; case T(int v3, var v4, int v5) when no -> 1; case T(var v6, _, var v8) when no -> 2; case T(int v9, var v10, int v11) -> 3;   abc!c!bc!bc
+case P(M(int v0, String v0w), int v1, int v2) when no -> 0; case P(String v3, _, int v5) when no -> 1; case P(var v6, var v7, int v8) -> 2;   abc!abc
+case M(int v0, var v1) when no -> 0; case M(var v2, I(_, int v3)) -> 1;   ab!bab
+case B(var v0, long v1) when no -> 0; case B(boolean v2, var v3) -> 1;   ab!b
+case K(int v0, I(var v1, _), _) when no -> 0; case K(int v3, M(int v4, String v4w), _) when no -> 1; case K(int v6, String v7, _) -> 2;   abcab!b
+case P(Integer v0, _, int v2) when no -> 0; case P(var v3, int v4, var v5) when no -> 1; case P(var v6, _, _) when no -> 2; case P(Object v9, _, _) -> 3;   aabc!abc!abc
+case B(var v0, var v1) when no -> 0; case B(var v2, var v3) -> 1;   ab!b
+case P(M(int v0, String v0w), var v1, int v2) when no -> 0; case P(I(_, int v3), _, int v5) when no -> 1; case P(var v6, var v7, int v8) -> 2;   aabc
+case M(int v0, Integer v1) when no -> 0; case M(_, I(int v3, var v3w)) when no -> 1; case M(_, Integer v5) -> 2;   ababab!ab
+stderr: 0 bytes
