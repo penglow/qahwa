@@ -812,24 +812,22 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
                 let kind = if op == O_ASSIGN { Assign } else { AssignOp };
                 self.push(kind, ASSIGN + nth(O_ASSIGN), from, ty, NONE);
             }
-            O_COND..O_CHOOSE => {
+            O_COND..O_CAST => {
                 let ty = self.r.number();
-                self.code();
-                self.leaf(CondMark);
-                self.code();
-                self.leaf(CondElse);
-                self.code();
-                let n = self.push(Cond, 0, from, ty, NONE);
-                if op != O_COND {
-                    self.c.p.tree.mark_paren(n, 0)
-                }
-            }
-            O_CHOOSE..O_CAST => {
-                let ty = self.r.number();
-                self.switch(SwitchExpr, from, ty);
-                if op != O_CHOOSE {
-                    let n = self.len() - 1;
-                    self.c.p.tree.mark_paren(n, 0)
+                let paren = if op < O_CHOOSE {
+                    self.code();
+                    self.leaf(CondMark);
+                    self.code();
+                    self.leaf(CondElse);
+                    self.code();
+                    self.push(Cond, 0, from, ty, NONE);
+                    op != O_COND
+                } else {
+                    self.switch(SwitchExpr, from, ty);
+                    op != O_CHOOSE
+                };
+                if paren {
+                    self.c.p.tree.mark_paren(self.len() - 1, 0)
                 }
             }
             O_CAST => {
