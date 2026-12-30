@@ -249,7 +249,7 @@ impl Checker<'_, '_> {
         match self.kind(a) {
             AnyPat => true,
             _ if t == ERR || to == ERR => false,
-            TypePat => t == to || t > T_NULL && to > T_NULL && self.all_are(t, to),
+            TypePat => self.ty[b] == to || t > T_NULL && to > T_NULL && self.all_are(t, to),
             _ if self.kind(b) != RecPat || self.base(t) != self.base(to) => false,
             _ => {
                 let (a, b) = (self.pattern_parts(a).1, self.pattern_parts(b).1);
