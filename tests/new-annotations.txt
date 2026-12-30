@@ -359,3 +359,11 @@ import java.lang.annotation.*; @Retention(RetentionPolicy.RUNTIME) @Target({Elem
 !class B { B(B B.this) {} }  =>  1:15: receiver.parameter.not.applicable.constructor.toplevel.class
 !class B { void m(B this, B this) {} }  =>  1:28: this.as.identifier
 !class B { void m(B this) { this = null; } }  =>  1:28: cant.assign.val.to.this
+!class T { static { class L { L(T T.this) {} } } }  =>  1:35: non-static.cant.be.ref
+!class T { static void m() { class L { L(T T.this) {} } } }  =>  1:44: non-static.cant.be.ref
+!class T { static void m() { class L { void f(T T.this) {} } } }  =>  1:49: non-static.cant.be.ref
+!class T { { class L { L(T T.this) {} } } }  =>  ok
+!class T { static class S { class In { In(T T.this) {} } } }  =>  1:45: non-static.cant.be.ref
+!class T { static class S { class In { In(S S.this) {} } } }  =>  ok
+!class T { class A { static { class L { L(A A.this) {} } } } }  =>  1:45: non-static.cant.be.ref
+!class T { static { class L { L(L L.this) {} } } }  =>  1:32: incorrect.constructor.receiver.type

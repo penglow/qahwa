@@ -784,7 +784,7 @@ impl Checker<'_, '_> {
                     let mut c = class;
                     let mut hit_static = !ctor && stat;
                     while c != NONE && c != q {
-                        hit_static |= self.classes[c as usize].flags & STAT != 0;
+                        hit_static |= self.classes[c as usize].flags & STAT != 0 || self.classes[c as usize].place.stat;
                         c = self.classes[c as usize].outer;
                     }
                     if c == NONE {
