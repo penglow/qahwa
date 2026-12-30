@@ -33,14 +33,15 @@ impl Checker<'_, '_> {
         }
     }
     fn exclude(&mut self, t: Ty, all: &mut Vec<Ty>) {
-        let mut kept = Vec::new();
+        let mut kept = 0;
         for i in 0..all.len() {
             let u = all[i];
             if !self.is_below(u, t) {
-                kept.push(u)
+                all[kept] = u;
+                kept += 1
             }
         }
-        *all = kept;
+        all.truncate(kept);
     }
     /// What is in both lists.
     pub fn both_thrown(&mut self, a: &[Ty], b: &[Ty]) -> Vec<Ty> {
