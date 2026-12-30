@@ -50,7 +50,7 @@ Other work was running on the machine, so compare the columns and not the dates.
 | TreeMapOrder | **36.0** | 51 | 25.7 | 27,684 | 30,079 |
 | WordCount | **45** | 64, wrong output | 39.3 | 31,121 | 26,723 |
 
-EnumSwitch, PatternTrees and RecordKeys are new: a small machine whose instructions are an enum, trees of sealed records, and records as keys of a map. TeaVM was ahead on the first two at first; two changes put us ahead on all three:
+EnumSwitch, PatternTrees and RecordKeys are new: a small machine whose instructions are an enum, trees of sealed records, and records as keys of a map. TeaVM was ahead on the first two at first; two changes put us ahead there, too:
 
 - **One look for null instead of two.** An element of an array of objects is cast to its class and then looked at for null, and the engine looks for null in the cast, too. Now our own look comes first and the cast knows that there is an object. EnumSwitch went from 442 to 406 ms next to TeaVM's 476.
 - **The components of a record go right into the variables of the pattern.** Before, each went to a place of its own first; `eval` in PatternTrees had 23 locals, and the engine clears all of them in each call. From 385 to 306 ms next to TeaVM's 358.
@@ -61,7 +61,7 @@ Where TeaVM is faster in the table:
 - **Exceptions, Mandelbrot and PrintDoubles** for the reasons given below. TeaVM prints wrong digits in PrintDoubles.
 - **Digits** (32 and 30 ms) is level, as before.
 
-Tests of a sealed family stay one after the other. A jump by the number of the class would only pay with many more cases than programs have.
+The tests of a sealed family stay one after the other. A jump by the number of the class was not tried, because PatternTrees is ahead without it.
 
 ## 2026-12-29, milestone 5: streams, sorted maps, formatting
 
