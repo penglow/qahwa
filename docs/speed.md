@@ -5,6 +5,64 @@ Measured on the development Mac (Apple M6) with Node 22.24.0 and `--liftoff-only
 - Compile time and size: `tools/bench tools/speed/speed.mjs`. The input is `tools/speed/Main.java`, 4.8 KB. Cold means the first compilation in a fresh process, without starting Node: the median of 21 processes. Warm is the fastest of 200 later ones.
 - Run time: `RESULT=bench-qahwa ENGINES=teavm,qahwa ROUNDS=5 tools/bench mise x node@22.24.0 java@temurin-25 -- node --liftoff-only experiments/baseline/bench.mjs` and the names of the programs. It needs a copy of Leet70 for TeaVM; see `experiments/baseline/README.md`.
 
+## 2026-12-30, milestone 6: enums, records, sealed types, patterns
+
+Other work was running on the machine, so compare the columns and not the dates. For the compile time both compilers ran one after the other, twice:
+
+| Whole compilation, ms | WebAssembly cold | warm | native cold | warm |
+|---|---:|---:|---:|---:|
+| Milestone 6 | 11.4 / 11.6 | 2.41 | 1.76 / 1.83 | 0.53 |
+| Milestone 5, at the same time | 11.2 / 11.5 | 2.35 | 1.71 / 1.73 | 0.50 |
+
+**The first compilation takes as long as before**, within what two runs differ by, although the compiler knows much more of the language. The target of 9 ms for it is still missed, as in milestone 5; later compilations are inside their 3 ms.
+
+| Run time, ms, median of 5 | Qahwa | TeaVM | JDK, first call | Module: Qahwa | TeaVM |
+|---|---:|---:|---:|---:|---:|
+| ArrayListSum | 131 | **105** | 26.6 | 18,988 | 23,565 |
+| BinaryTrees | **59** | 83 | 34.8 | 12,057 | 20,408 |
+| Boxes | 68 | **60** | 46 | 20,546 | 38,523 |
+| Collatz | **123** | 186 | 88 | 743 | 20,142 |
+| CommonSubsequence | 196 | 198 | 29.1 | 13,647 | 21,002 |
+| Digits | 32.4 | **30.2** | 19.5 | 921 | 20,891 |
+| DispatchMany | **98** | 167 | 41 | 13,580 | 22,216 |
+| DispatchOne | **95** | 108 | 49 | 11,918 | 20,360 |
+| EnumSwitch | **279** | 322 | 137 | 13,891 | 21,036 |
+| Exceptions | 222 | **99** | 59 | 14,639 | 21,203 |
+| Fib | **77** | 195 | 23.8 | 645 | 19,995 |
+| Formatting | **20.2** | 51 | 42 | 47,969 | 244,515 |
+| IntegerMap | **83** | 107, wrong output | 43 | 36,145 | 26,557 |
+| LinkedLists | **91** | 117 | 38.3 | 18,940 | 23,909 |
+| LongMix | 62 | 64 | 52 | 11,811 | 20,352 |
+| Mandelbrot | 62 | **58** | 27.6 | 1,058 | 20,214 |
+| MatrixMultiply | **128** | 187 | 25.8 | 13,020 | 21,071 |
+| PatternTrees | **237** | 310 | 45 | 14,485 | 25,365 |
+| PrintDoubles | 198 | 111, wrong output | 37.0 | 15,032 | 35,105 |
+| PrintLines | **1.0** | 1.4 | 7.3 | 11,466 | 19,861 |
+| PrintNumbers | **18.0** | 26.2, wrong output | 21.4 | 13,773 | 35,585 |
+| RecordKeys | **284** | 363 | 132 | 35,482 | 25,978 |
+| Sieve | 53 | 55 | 31.4 | 11,866 | 20,358 |
+| SortLambda | **46** | 91 | 72 | 33,086 | 29,877 |
+| Statics | **133** | 221 | 56 | 778 | 20,117 |
+| StreamChain | **31.7** | 69 | 22.2 | 47,693 | 38,494 |
+| StringBuild | **59** | 152 | 27.8 | 13,528 | 21,271 |
+| StringCompare | **51** | 102 | 16.7 | 15,311 | 22,695 |
+| SwitchLoop | 29.1 | 30.2 | 18.3 | 773 | 20,201 |
+| TreeMapOrder | **36.0** | 51 | 25.7 | 27,684 | 30,079 |
+| WordCount | **45** | 64, wrong output | 39.3 | 31,121 | 26,723 |
+
+EnumSwitch, PatternTrees and RecordKeys are new: a small machine whose instructions are an enum, trees of sealed records, and records as keys of a map. TeaVM was ahead on the first two at first; two changes put us ahead on all three:
+
+- **One look for null instead of two.** An element of an array of objects is cast to its class and then looked at for null, and the engine looks for null in the cast, too. Now our own look comes first and the cast knows that there is an object. EnumSwitch went from 442 to 406 ms next to TeaVM's 476.
+- **The components of a record go right into the variables of the pattern.** Before, each went to a place of its own first; `eval` in PatternTrees had 23 locals, and the engine clears all of them in each call. From 385 to 306 ms next to TeaVM's 358.
+
+Where TeaVM is faster in the table:
+
+- **ArrayListSum and Boxes** came first in their run, which was disturbed. Run in turns, nine times each, ArrayListSum takes 90 ms and TeaVM 104, Boxes 55 and 60; the compiler of milestone 5 gives the same as now.
+- **Exceptions, Mandelbrot and PrintDoubles** for the reasons given below. TeaVM prints wrong digits in PrintDoubles.
+- **Digits** (32 and 30 ms) is level, as before.
+
+Tests of a sealed family stay one after the other. A jump by the number of the class would only pay with many more cases than programs have.
+
 ## 2026-12-29, milestone 5: streams, sorted maps, formatting
 
 One reviewer was at work on the machine, which mostly waits. The times agree with those of milestone 3, so the machine counts as quiet.
