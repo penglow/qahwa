@@ -1,0 +1,31 @@
+4.9-300-A#1	Defines C_i for row 4.9-300-A#2; states no compile-time error of its own.
+6.5.6.1-120#1	Defines X for row 6.5.6.1-120#2; states no compile-time error of its own.
+7.4.1-300	Refers to the annotation modifier rules of §9.7.4 and §9.7.5; states no rule of its own.
+7.7.1-510#1	Describes what resolution specifies; states no compile-time error of its own.
+7.7.1-510#2	Defines which compilation units are visible; its check is row 7.7.1-510#3, which is tested.
+8.1.1-200	Refers to the annotation modifier rules of §9.7.4 and §9.7.5; states no rule of its own.
+8.1.2-130	Refers to the annotation modifier rules of §9.7.4 and §9.7.5; states no rule of its own.
+8.1.4-200	Only concerns java.lang.Object in module java.base; javac 25 refuses any source in package java.lang with package.in.other.module, so no ordinary source program reaches it.
+8.1.6-300	Needs a second named module whose class extends the sealed class; the test tools compile source files of one module at a time.
+8.3.1-110	Refers to the annotation modifier rules of §9.7.4 and §9.7.5; states no rule of its own.
+8.4.1-300	Refers to the annotation modifier rules of §9.7.4 and §9.7.5; states no rule of its own.
+8.4.1-340#2	Restates row 8.4.1-340#1, which is tested.
+8.4.3-110	Refers to the annotation modifier rules of §9.7.4 and §9.7.5; states no rule of its own.
+8.4.3.2-110#1	States how a class method is invoked; states no compile-time error of its own.
+8.4.7-210	Refers to the return statement rules of §14.17; states no rule of its own.
+8.4.8.3-300-A	One condition of the list in row 8.4.8.3-300; states no error of its own. Row 8.4.8.3-300 is tested.
+8.4.8.3-300-B	One condition of the list in row 8.4.8.3-300; states no error of its own. Row 8.4.8.3-300 is tested.
+8.4.8.3-300-C	One condition of the list in row 8.4.8.3-300; states no error of its own. Row 8.4.8.3-300 is tested.
+8.4.8.3-300-D	One condition of the list in row 8.4.8.3-300; states no error of its own. Row 8.4.8.3-300 is tested.
+8.5-210	Refers to the class modifier rules of §8.1.1; states no rule of its own.
+8.5-220	Refers to the interface modifier rules of §9.1.1; states no rule of its own.
+8.7-230	Refers to the forward reference rules of §8.3.3, which are tested by row 8.3.3-200; states no rule of its own.
+8.8.3-110	Refers to the annotation modifier rules of §9.7.4 and §9.7.5; states no rule of its own.
+8.8.7.1-310	Introduces the list of conditions in rows 8.8.7.1-310-A to C; states no error of its own.
+8.8.7.1-310-A.1#1	Defines O for rows 8.8.7.1-310-A.1#2 and #3; states no compile-time error of its own.
+8.8.7.1-310-B#1	Defines O for row 8.8.7.1-310-B#2; states no compile-time error of its own.
+8.8.7.1-310-C#1	Defines N for row 8.8.7.1-310-C#2; states no compile-time error of its own.
+8.8.7.1-310-C#2	A local class is in scope only inside the static declaration that contains it, so the two nearest static declarations are always the same; I found no source program that breaks it.
+8.8.7.1-510-B.2#1	Defines O for row 8.8.7.1-510-B.2#2; states no compile-time error of its own.
+8.9-400#1	States the instance restriction of an enum class; its compile-time consequence is row 8.9-400#2, which is tested.
+8.9.1-120	Refers to the annotation modifier rules of §9.7.4 and §9.7.5; states no rule of its own.
