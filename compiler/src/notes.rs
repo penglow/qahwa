@@ -330,13 +330,12 @@ impl Checker<'_, '_> {
             }
         }
         let c = self.class_of_ty(self.ty[tr]);
-        let at = if self.kind(tr) == TyArgs {
-            let tok = self.tok(tr);
+        let mut at = self.tok(tr);
+        if self.kind(tr) == TyArgs {
             tr = self.type_child(tr);
-            tok
         } else {
-            self.tok(tr) - 1
-        };
+            at = at.saturating_sub(1);
+        }
         if tr == NOWHERE || self.kind(tr) != TyQual || c == NONE || (self.classes[c as usize].outer != NONE && self.classes[c as usize].flags & STAT == 0) {
             return;
         }
