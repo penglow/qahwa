@@ -89,6 +89,10 @@ pub fn compile(files: &[File], main: &[u8], check_only: bool, done: impl FnMut(&
 pub fn compile_with(files: &[File], main: &[u8], library: usize, stored: &'static [u8], check_only: bool, mut done: impl FnMut(&'static str)) -> Outcome {
     let mut p = Program::read(files, stored);
     done("lex and parse");
+    if let Some(at) = p.module {
+        let (file, line, column) = p.locate(at);
+        return Outcome::Unsupported("a module declaration", file, line, column);
+    }
     if !p.errors.is_empty() {
         return Outcome::Wrong(p.diagnostics());
     }

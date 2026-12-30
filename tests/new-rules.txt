@@ -90,3 +90,13 @@ int x = switch (1) { default -> { yield 1; } };  =>  ok
 !import static java.lang.Math.nope;\nclass A {}  =>  1:1: cant.resolve.location
 !import p.O.*;\nclass B {}  =>  1:9: doesnt.exist
 !import java.util.*;\nclass A { List<String> l; }  =>  ok
+!module m {}  =>  1:1: module.decl.sb.in.module-info.java
+!open module m { requires java.base; }  =>  1:6: module.decl.sb.in.module-info.java
+!@Deprecated\nmodule m {}  =>  2:1: module.decl.sb.in.module-info.java
+!import java.util.List;\nmodule m {}  =>  2:1: module.decl.sb.in.module-info.java
+!class module { int module; void module() {} }  =>  ok
+!int module = 1; void main() { System.out.println(module); }  =>  ok
+!record module(int x) { void module() {} }  =>  ok
+!class A { int module; void module() {} void m() { module(); } }  =>  ok
+!interface module { int module = 1; }  =>  ok
+!class A { void m() { int module = 1; module++; } }  =>  ok
