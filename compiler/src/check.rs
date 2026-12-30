@@ -795,10 +795,16 @@ impl<'p, 'a> Checker<'p, 'a> {
     }
     pub fn library_class(&mut self, package: u32, name: &str) -> u32 {
         let id = self.p.names.id(name);
-        self.classes
-            .iter()
-            .position(|c| c.library && c.name == id && c.package == package)
-            .map_or(NONE, |c| c as u32)
+        let mut c = self.class_of.get(id as usize).copied().unwrap_or(NONE);
+        let mut found = NONE;
+        while c != NONE {
+            let x = &self.classes[c as usize];
+            if x.library && x.package == package {
+                found = c
+            }
+            c = x.next
+        }
+        found
     }
     /// Is this the type of a checked exception?
     pub fn checked(&mut self, t: Ty) -> bool {
