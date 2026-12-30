@@ -50,6 +50,7 @@ GROUPS = [
     {"objects": f"tools/fuzz/objects.py {600 if LONG else 5} {random.randrange(10**6)} 0"},
     {"nested classes": f"tools/fuzz/nested.py {600 if LONG else 5} {random.randrange(10**6) if LONG else 1}"},
     {"patterns": f"tools/fuzz/patterns.py {600 if LONG else 5} {random.randrange(10**6) if LONG else 1} 0.4"},
+    {"switches": f"tools/fuzz/switches.py {600 if LONG else 5} {random.randrange(10**6)}"},
     {"functions": f"tools/fuzz/functions.py {600 if LONG else 5} {random.randrange(10**6) if LONG else 1}"},
 ]
 
