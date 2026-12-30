@@ -38,6 +38,15 @@ run time?
 - **Measured:** Hijrah needs a 3,612-bit month-length table: 452 bytes raw,
   378 deflated. Japanese needs 5 era names and start dates. Minguo and Thai
   Buddhist need only year offsets (`-1911` and `+543`) and era labels.
+- **Measured (round 2):** Using the shipped library packer (`compiler/pack.rs`,
+  `PLACES = 1 + 40`), all zone rules, standard changes, last rules, 604 ids,
+  map, Locale.US + Locale.ROOT display names, Hijrah, and Japanese eras pack
+  to **19,279 bytes** (**19,782** with a per-set byte-length index for fast
+  single-zone skips), down from **36,602** for the round-1 layout packed with
+  the same packer. Adding an estimated **~1,431 bytes** for a ~265-line Java
+  decoder (at 5.4 packed bytes/line) gives **~20,710 bytes** (**~21,213** with
+  the skip index), below the 22,000-byte target. See **Round 2** below for the
+  full comparison and byte-level specification.
 
 ### Recommendation (five lines)
 
@@ -122,7 +131,11 @@ name, and the zone-to-rule-set map:
 | Region names, naive length-prefixed | 9,256 | 3,851 |
 | Region names, prefix-shared with links | 5,620 | 3,486 |
 | Zone-to-rule-set map | 1,280 | 946 |
-| **Form (c) total** | **16,162** | **7,737** |
+| **Form (c) total (prefix-shared + map)** | **6,900** | **4,432** |
+
+*(Correction in round 2: round 1 listed 16,162 raw / 7,737 deflated as the form
+(c) total, which counted both the naive and prefix-shared region-name lists.
+The combined rows below already used the single prefix-shared list.)*
 
 Combined zone data (names + map + rules) [measured]:
 
@@ -315,3 +328,290 @@ mise x node@26 -- node experiments/zones/intl_compare.mjs experiments/zones/data
 (Commands assume `experiments/zones/data` exists; `mkdir -p` it first. On the
 shared machine run them behind the scratchpad `turn` wrapper. All runs are in
 `experiments/zones/README.md`.)
+
+## Round 2: dense form under 22 KB
+
+Goal: fit everything (349 rule sets, standard-offset changes, last rules, 604
+ids, zone map, Locale.US and Locale.ROOT display names, Hijrah, and Japanese
+eras) in at most **22,000 bytes after packing** with Qahwa's shipped library
+packer (`compiler/pack.rs`, `PLACES = 1 + 40`, `LONGEST = 11`, LZ77 with
+two canonical codes and repeat-distance code). Measured by compiling
+`compiler/pack.rs` and `compiler/src/packed.rs` into the helper binary
+`experiments/zones/measure_lz` (no compiler code changed). Note: `compiler/pack.rs`
+adds a 168-byte header to incompressible data (24-bit size + 315 × 4-bit code
+lengths + 63-bit pad). [measured]
+
+### Result summary [measured]
+
+- **Whole blob (no skip index):** 91,590 bytes raw, **19,279 bytes packed**
+  (vs **36,602** for the round-1 layout packed with the same packer, and
+  **28,054** for the initial round-2 columnar draft).
+- **Whole blob (with per-set byte-length skip index):** 92,154 bytes raw,
+  **19,782 bytes packed** (+503 bytes).
+- **Decoder estimate:** ~265 lines of Java × 5.4 packed bytes/line = **~1,431
+  bytes**.
+- **Total (data + decoder):** **~20,710 bytes** without skip index, or
+  **~21,213 bytes** with skip index. Both are below 22,000 bytes.
+- **Exactness:** `dense.py` unpacks the blob and verifies exact equality with
+  `zones.tsv`, `names.tsv`, and `calendars.tsv`: all 604 zone ids, 349 rule
+  sets, 18,029 wall transitions, 1,110 standard-offset transitions, 34
+  non-empty last-rule lists, every display-name row, 301 Hijrah years, and
+  5 Japanese eras plus bounds metadata.
+
+### What each idea gave [measured]
+
+All packed sizes below are from `measure_lz` (`compiler/pack.rs`). Standalone
+part sizes each include the ~168-byte packer header; the whole blob pays that
+header once.
+
+| Idea | Before | After | Notes |
+|---|---:|---:|---|
+| Baseline (round 1 layout, `measure_lz`) | — | 36,602 | rules+ids+map 23,280; names 14,492; combined 36,602 |
+| Initial round-2 columnar draft (`dense.py` v0) | 36,602 | 28,054 | merged wall+std columns, US groups, ROOT masks |
+| 1. Merge std changes inline (`ch` bit + `later_std` index) | 15,719 (rules+std+last cols) | 11,220 (rules+std+last) | 921 coinciding + 189 std-only; only 106 distinct later std offsets (234 B raw) |
+| 2. Wall-before local time + `day_nth`, no `tod_table`, no `frame` | 10,929 (UTC-first) / 13,364 (fixed day) | 9,104 (sim) / 9,397 (first) | pure wall-before beats UTC-first by 1,600+ B and beats `zlib -9` (11,749) |
+| 2b. Row-oriented `(dy, b0, dn, h)` vs separate byte columns | 12,727 (cols sum) | 9,397 (events) | one LZ77 copy replaces 7 column copies; `dy >= 0` always |
+| 3. Shared yearly rules + `REP(k=1,2)` opcodes | 10,929 (`plain_d`, UTC) | 11,159 (min=2) / 10,896 (min=10) | short repeats break LZ77 matches across zones; global rule-pattern table (1,808 pats) lost badly (16,150) |
+| 3b. Shared rule table + Re-Pair phrases + Huffman | 10,929 | ~16,366 est. | 5,500 refs still 6,720 B after Re-Pair; did not beat LZ77 on rows |
+| 4. History prefix/suffix sharing | — | subsumed by LZ77 | pure-DST prefixes share 3,034/17,108 events and suffixes 3,862/17,108; row-oriented LZ77 finds 1,140 copies (avg len 13.0) |
+| 5. Per-column canonical Huffman (without LZ77) | 10,929 | 22,514 est. | loses to LZ77 because repeated multi-year rules are not collapsed |
+| 6. Display names derivation (US + ROOT + city) | 7,237 (v0) / 14,492 (r1) | 3,806 (alone) | city: 202 → 6 exc; ROOT short: 1,216 → 363; ROOT zzzz: 470 → 241; US: 4,966 → 3,284 |
+| 7a. Region-grouped zone ids (sorted) | 3,223 (newline) / 3,364 (front) | 3,072 (alone) | prefix before first `/` factored out once per region |
+| 7b. Canonical first-appearance map (no `order` table) | 873 (varint map) | 484 (alone) | 604-bit bitmap + 255 varints; beat `direct` (19,394) and `perm` (19,481) |
+| 8. Hijrah 12-bit table | 452 raw / 378 deflate | 474 (alone) | XOR `0xAAA` gave 473; dictionary+u8 lost (710) |
+| **Whole blob (all 15 parts packed together)** | **36,602** | **19,279** | **-17,323 bytes (-47.3%) vs round 1** |
+
+Final part breakdown (`dense.py`, mode `first`, no skip index):
+
+| Part | Raw | Packed alone |
+|---|---:|---:|
+| `ids` (region-grouped) | 5,427 | 3,072 |
+| `map` (first-appearance bit + refs) | 471 | 484 |
+| `offsets` (106 later std offsets) | 234 | 352 |
+| `base+fixed` (349 base offsets + bitmaps) | 985 | 935 |
+| `events` (18,218 merged wall-before rows) | 75,383 | 9,397 |
+| `last` (34 non-empty lists + 349 indices) | 1,272 | 533 |
+| `city` (604-bit canon + 42 mismatches + 6 exc) | 628 | 627 |
+| `root_short` (604-bit dst + 50 exc) | 668 | 363 |
+| `root_zzzz` (70 mask overrides + 10 exc) | 343 | 241 |
+| `us_pool` (338 stem strings, front-coded) | 3,004 | 1,567 |
+| `us_groups` (190 derived US groups) | 1,565 | 834 |
+| `us_map` (349 rs indices + 31 zone overrides) | 515 | 512 |
+| `us_fv` (604-bit city flag + 12 FULL + 28 v exc) | 439 | 371 |
+| `hijrah` (301 × 12 bits) | 452 | 474 |
+| `eras` (5 Japanese eras + bounds metadata) | 172 | 217 |
+| **Whole blob (packed once)** | **91,590** | **19,279** |
+| **Whole blob + `starts` (16 parts)** | **92,154** | **19,782** |
+
+*(Notes on ideas that lost: `day_nth` (9,104) beat `day_last_wd` (11,840) and
+fixed day (13,364); pure wall-before (9,101) beat pure std (9,213), pure UTC
+(12,055), and frequency-chosen per-event frame (9,608); `direct` similarity
+ordering (19,394) and explicit `perm` table (19,481) both lost to
+first-appearance order (19,279) once `map` and `events` were packed together.)*
+
+### Exact specification of the best form (`dense.py`, mode `first`)
+
+Primitives:
+- `uvar`: unsigned LEB128 (7 bits/byte, LSB first, MSB = continuation).
+- `svar`: zigzag then `uvar`: `n >= 0 ? 2n : -2n - 1`.
+- `offset`: `v = uvar`; `raw = v & 1`; `n = unzigzag(v >> 1)`; value is
+  `raw ? n : n * 900` seconds.
+- `str`: `uvar(byte_len)` followed by UTF-8 bytes.
+- `front_pool`: `uvar(count)`, then for each string `uvar(common_prefix_len)`
+  and `str(suffix)` relative to the previous string (starts empty).
+- `bitmap(n)`: `ceil(n / 8)` bytes, LSB-first (`bit i = byte[i/8] & (1 << (i%8))`).
+- `day_of(year, month, code)`:
+  - `1..31`: fixed day of month.
+  - `33..39`: last ISO weekday `wd = code - 32` (`1=Mon..7=Sun`) of `(year, month)`.
+  - `40..67`: `nth = (code - 40) / 7 + 1` (`1..4`), `wd = (code - 40) % 7 + 1`
+    of `(year, month)`.
+- `fmt_gmt(sec)`: `"GMT"` if `sec == 0`, else `"GMT" + ('+'|'-') + HH + ':' + MM`
+  (two-digit zero-padded hours and minutes; all sampled values have `sec % 60 == 0`).
+
+Outer container (no part names stored; outer blob is packed with `compiler/pack.rs`):
+- `uvar(nparts)`: `15` without `starts`, `16` with `starts`.
+- For each part in fixed order below: `uvar(byte_len)` followed by `byte_len` raw bytes.
+
+Parts in order:
+
+1. **`ids`** (604 zone ids, grouped by prefix before first `/`, sorted):
+   - `uvar(nreg)`
+   - Repeat `nreg` times (ascending region key; `""` for single-segment ids):
+     - `str(region)`
+     - `uvar(body_len)`, then UTF-8 `rest + "\n"` entries.
+   - Reconstruct `region.isEmpty() ? rest : region + "/" + rest`, then sort
+     lexicographically (`zones[0..603]`).
+
+2. **`map`** (zone index → canonical rule-set id `0..348`):
+   - `bitmap(604)` (`is_link`).
+   - Walk `i = 0..603` with `next_rs = 0`:
+     - If `is_link[i] == 0`: `zr[i] = next_rs++`.
+     - If `is_link[i] == 1`: `zr[i] = uvar()` (refers to an already-assigned id).
+   - Yields `nr = 349` rule sets in first-appearance order.
+
+3. **`offsets`** (`later_std`, 106 offsets that appear after a std change):
+   - `uvar(count)` (106), then `count` × `offset`.
+
+4. **`base`** (349 sets, canonical order):
+   - `bitmap(nr)` (`in_table`).
+   - For `k = 0..nr-1`: `base_std[k] = in_table[k] ? later_std[uvar()] : offset()`.
+     Every set starts with `base_wall[k] = base_std[k]` (saving = 0; measured
+     on all 349 sets).
+   - Trailing `bitmap(nr)` (`is_fixed`).
+
+5. **`events`** (merged wall + std transitions in chronological order, wall-before time):
+   - For `k = 0..nr-1`:
+     - `pw = ps = base_std[k]`, `y = 1800`.
+     - `uvar(nev)`.
+     - Repeat `nev` times:
+       - `y += uvar()` (always non-negative in wall-before time).
+       - `b0 = byte`: `m = b0 & 15` (`1..12`), `ch = b0 & 16` (std changed),
+         `sv36 = b0 & 32` (saving is 3600), `sv_other = b0 & 64`,
+         `rem_flag = b0 & 128`.
+       - `dn = byte` (`day_of` code).
+       - `h = byte` (hour `0..23`).
+       - `rem_s = rem_flag ? uvar() : 0`.
+       - `sv = sv_other ? svar() : (sv36 ? 3600 : 0)`.
+       - `sao = ch ? later_std[uvar()] : ps`.
+       - `local_sec = epochDay(y, m, day_of(y, m, dn)) * 86400 + h * 3600 + rem_s`.
+       - `t = local_sec - pw`; `w = sao + sv`.
+       - Emit wall transition `(t, pw, w, ps, sao)` if `w != pw`.
+       - Emit std transition `(t, ps, sao)` if `sao != ps`.
+       - `pw = w; ps = sao`.
+
+6. *(optional)* **`starts`** (only in the 16-part variant):
+   - `nr` × `uvar(byte_length_of_set_k_in_events)`. Allows skipping straight to
+     rule set `k` by summing `k` varints.
+
+7. **`last`** (last-rule lists, canonical order, same as round-1 `encode_last`):
+   - `uvar(nlists)` (34).
+   - Each list: `uvar(len)` then `len` records: `uvar(month)`, `svar(dom)`,
+     `uvar(dow)`, `uvar(seconds_of_day)`, `uvar(eod 0|1)`, `uvar(tdef 0|1|2)`,
+     `svar(std)`, `svar(before - std)`, `svar(after - before)`.
+   - Then `nr` × `uvar(list_idx + 1)` (`0` = empty list).
+
+   Helper for parts 8–14: `s_final[i]` is the max `std` offset appearing in
+   `zones[i]`'s last rules, or its last historical `std` offset if `last` is empty.
+
+8. **`city`** (`ZoneId.getDisplayName(FULL, ROOT)`):
+   - Default city `default_city(z, sf)`:
+     - `pretty = last_segment.replace('_', ' ')`.
+     - `America/Indiana/*` (except `Indianapolis`): `pretty + ", Indiana"`.
+     - `America/Kentucky/*`: `pretty + ", Kentucky"`.
+     - `America/North_Dakota/*`: `pretty + ", North Dakota"`.
+     - `Etc/GMT*`, `SystemV/*`, `CST6CDT`, `EST5EDT`, `MST7MDT`, `PST8PDT`,
+       `GMT`, `GMT0`, `Greenwich`, `Etc/Greenwich`, `UCT`, `UTC`, `Universal`,
+       `Zulu`, `Etc/UCT`, `Etc/UTC`, `Etc/Universal`, `Etc/Zulu`: `fmt_gmt(sf)`.
+     - Otherwise: `pretty.replace("St ", "St. ")`.
+   - `bitmap(604)` (`use_canon`).
+   - `uvar(ncm)`, then `ncm` (42) pairs `(uvar(rs_id), str(city))`. For any rule
+     set not listed, `canon_city[rs]` is `default_city` of its first zone id.
+   - `uvar(nexc)`, then `nexc` (6) delta-coded entries `(uvar(i - prev_i), str(city))`
+     (`Curaçao`, `Lower Prince’s Quarter`, `St. Barthélemy`, `Dumont-d’Urville`,
+     `Reykjavik`, `Réunion`).
+   - Lookup: override if in `nexc`, else `canon_city[zr[i]]` if `use_canon[i]`,
+     else `default_city(z, s_final[i])`.
+
+9. **`root_short`** (ROOT `z` std/dst, `v`, and `ZoneId` SHORT):
+   - `bitmap(604)` (`has_dst`).
+   - Defaults for zone `i`: slot 0 (`z` std) = `[fmt_gmt(sf)]`, slot 1 (`z` dst)
+     = `has_dst[i] ? [fmt_gmt(sf + 3600)] : []`, slot 2 (`v`) = `[fmt_gmt(sf)]`.
+   - `uvar(nexc)` (50), then delta-coded `(uvar(i - prev_i), byte(slot),
+     uvar(ntxt), ntxt × str)` entries overriding that slot.
+   - `ZoneId.getDisplayName(SHORT, ROOT)` equals slot 2's single value.
+
+10. **`root_zzzz`** (ROOT `zzzz` std/dst):
+    - Bitmask over `[city, city+" (+0)", city+" (+1)", city+" (+2)", city+" (-1)",
+      city+" (+0:30)", city+" (+1:30)"]` (bits `1, 2, 4, 8, 16, 32, 64`).
+    - Default masks: `(m0, m1) = (2, has_dst[i] ? 4 : 0)`.
+    - `uvar(novr)` (70), then delta-coded `(uvar(i - prev_i), byte(m0), byte(m1))`.
+    - `uvar(nexc)` (10), then `(uvar(i), byte(dst 0|1), str(text))`.
+
+11. **`us_pool`** (338 stem strings, `front_pool`):
+    - Sentinels: `\x05` = `fmt_gmt(sf)`, `\x06` = `fmt_gmt(sf + 3600)`.
+    - Leading prefix byte `\x01`..`\x04` stands for trailing suffix
+      `" Standard Time"`, `" Daylight Time"`, `" Summer Time"`, `" Time"`.
+
+12. **`us_groups`** (190 unique tuples of `(z_s, z_d, zzzz_s, zzzz_d)` in stem space):
+    - `uvar(190)`. Per group:
+      - `z_s`: `uvar(n)` + `n × uvar(stem_id)`.
+      - `z_d`: `byte(flag)`: `0` = empty, `1` = `[\x06]`, `2` = `[z_s[0][:-2]+"DT"]`,
+        `3` = `z_s`, `4` = `uvar(n)` + `n × uvar(stem_id)`.
+      - `zzzz_s`: `uvar(n)` + `n × uvar(stem_id)`.
+      - `zzzz_d`: `byte(flag)`: `0` = empty, `1` = `["\x02"+zzzz_s[0][1:]]`,
+        `2` = `["\x03"+zzzz_s[0][1:]]`, `3` = `[\x06]`, `4` = `zzzz_s`,
+        `5` = `uvar(n)` + `n × uvar(stem_id)`.
+
+13. **`us_map`** (zone → US group index):
+    - `349 × uvar(group_id)` (one per rule set).
+    - `uvar(31)` + delta-coded `(uvar(i - prev_i), uvar(group_id))` zone overrides.
+
+14. **`us_fv`** (Locale.US `v`, `ZoneId` SHORT, and `ZoneId` FULL):
+    - `bitmap(604)` (`full_is_city`): `0` = replace `" Standard/Daylight/Summer Time"`
+      with `" Time"` in expanded `zzzz_s[0]` (else `zzzz_s[0]`), `1` = `city[i] + " Time"`.
+    - `uvar(12)` + `(uvar(i), str(full))` FULL overrides.
+    - `uvar(28)` + `(uvar(i), str(v))` `v` overrides. Default `v` is `z_s[0]`
+      with trailing `"ST"` → `"T"`.
+    - `ZoneId.getDisplayName(SHORT, US)` equals `v`.
+
+15. **`hijrah`** (452 bytes): 301 years × 12 bits (`0` = 29 days, `1` = 30 days), MSB first.
+
+16. **`eras`** (172 bytes): `uvar(5)` Japanese eras (`svar(value)`, 4 × `str(names)`,
+    `uvar(y), uvar(m), uvar(d)`), then `JAPANESE_FIRST_SUPPORTED` `(y, m, d)`,
+    then `svar(HIJRAH_START_EPOCH_DAY)` and `svar(HIJRAH_END_EPOCH_DAY)`.
+
+### Decoder size and work per zone
+
+- **Decoder size estimate:** ~265 lines of Java (`Bits`/varint/offset/front
+  ~38, `ids`+`map` ~22, `offsets`+`base`+`events`+`dayOf` ~65, `last` ~22,
+  `city`+`root_short`+`root_zzzz` ~45, US names ~55, calendars ~18). At 5.4
+  packed bytes/line = **~1,431 packed bytes**.
+- **Unpacking one zone:** `compiler/pack.rs` unpacks the single outer blob
+  (91.6 KB) once when opened. After that:
+  - Lookup in `ids` (604 sorted entries, binary search ~10 comparisons) and
+    `map` (walk ≤ 604 bits + ≤ 255 varints).
+  - *Without `starts`:* scan event counts/records for rule sets `0..rs-1`
+    (median ~9,000, max 18,218 records; `America/New_York` is `rs = 110`,
+    177 events), then decode that set's events (min 0, median 50, max 311).
+  - *With `starts` (+503 bytes):* sum `rs` varints and decode only that set's
+    0..311 events (median 50; 207 bytes median, 1,248 bytes max).
+- **Unpacking all zones:** one linear pass over 91.6 KB (18,218 events, 34
+  last-rule lists, 604 zones' names, 301 Hijrah years, 5 Japanese eras).
+
+### Two JDK 25 questions for implementation [measured]
+
+Experiments: `experiments/zones/ProbeOrder.java` and `ProbeOrder2.java`.
+
+- **(a) Order of `getAvailableZoneIds()` and `ZoneId.SHORT_IDS`:**
+  - `ZoneId.getAvailableZoneIds()` returns a `java.util.HashSet` of 604 entries.
+    Inserting the sorted ids into a new `HashSet` matches the JDK's iteration
+    order exactly for initial capacities 16, 32, 64, 128, 256, 512, and 1024
+    (reverse-sorted does not). The order follows directly from
+    `String.hashCode()` spread with `h ^ (h >>> 16)` in a `HashSet` loaded in
+    sorted order.
+  - `ZoneId.SHORT_IDS` is a `java.util.ImmutableCollections$MapN` of 28 entries
+    in its own probe order (starting `ECT, PRT, CTT, SST, MST, ...`), neither
+    sorted nor sorted by spread hash.
+- **(b) Default locale dependency:**
+  - With `Locale.setDefault(Locale.FRANCE)`, unlocalized
+    `DateTimeFormatter.ofPattern("zzzz")` prints `"heure normale de l’Est
+    nord-américain"`, while `.withLocale(Locale.ROOT)` still prints
+    `"New York (+0)"` and `getDisplayName(FULL, Locale.ROOT)` still prints
+    `"New York"`. With `Locale.setDefault(Locale.US)`, it prints
+    `"Eastern Standard Time"`. Qahwa's US/ROOT-only tables match both explicit
+    `Locale.US`/`Locale.ROOT` and a default locale of US/ROOT.
+
+### Note on `compiler/pack.rs`
+
+Packing the standalone 735-byte `starts` stream in the initial draft panicked
+at `compiler/pack.rs:139` (`the packed library differs`), likely because a byte
+with code length 0 was selected in the final pass and emitted 0 bits. The
+full blob (and every other standalone part) packs and round-trips cleanly.
+
+### Repeat round 2
+
+```sh
+python3 experiments/zones/dense.py experiments/zones/data
+mise x java@temurin-25 -- java experiments/zones/ProbeOrder.java
+mise x java@temurin-25 -- java experiments/zones/ProbeOrder2.java
+```
