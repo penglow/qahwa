@@ -24,11 +24,13 @@ mod link;
 mod literal;
 mod lower;
 mod made;
+mod matching;
 mod names;
 mod num;
 mod objects;
 mod packed;
 mod parse;
+mod patterns;
 mod refs;
 mod resolve;
 #[cfg(not(target_arch = "wasm32"))]

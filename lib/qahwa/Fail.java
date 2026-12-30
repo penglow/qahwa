@@ -36,6 +36,16 @@ class Fail {
         raise(t, "");
     }
 
+    // No case of a `switch` fits.
+    static void match() {
+        raise(new MatchException(null, null), "");
+    }
+
+    // A record's accessor threw this while a pattern looked at the record.
+    static void wrapped(Throwable t) {
+        raise(new MatchException(t.toString(), t), "");
+    }
+
     static void overflow() {
         throw new StackOverflowError();
     }

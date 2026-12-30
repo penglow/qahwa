@@ -1,0 +1,431 @@
+//! Patterns: their types, which values they fit, and whether a `switch` has a case for every value.
+use crate::check::*;
+use crate::errors::Error as E;
+use crate::fold::*;
+use crate::generic::ANY;
+use crate::tok::*;
+use crate::tree::*;
+use alloc::vec::Vec;
+
+/// A mark of patterns: every value that comes here fits, also null inside a record.
+pub const TOTAL: u8 = 1;
+/// Marks of a `switch`: it needs a case for every value, and it has one for every value although it has no `default`.
+pub const NEEDS_ALL: u8 = 1;
+pub const HAS_ALL: u8 = 2;
+
+/// How much work the question about all values may take.
+const WORK: u32 = 1 << 20;
+
+impl Checker<'_, '_> {
+    pub fn is_pattern(&self, n: usize) -> bool {
+        matches!(self.kind(n), TypePat | RecPat | AnyPat)
+    }
+    /// The parts of a pattern: its type, if it has one, and the patterns inside.
+    pub fn pattern_parts(&mut self, n: usize) -> (usize, Vec<usize>) {
+        let mut all = Vec::new();
+        self.p.tree.children(n, &mut all);
+        all.retain(|k| !matches!(self.kind(*k), Mods | Anno));
+        if all.is_empty() {
+            return (NOWHERE, all);
+        }
+        (all.remove(0), all)
+    }
+    /// The components of a record: their fields.
+    pub fn components(&self, class: u32) -> Vec<u32> {
+        let (from, to) = self.range(class);
+        let own = self.members[from..to].iter().filter_map(|m| if let Member::Field(f) = m { Some(*f) } else { None });
+        own.filter(|f| self.fields[*f as usize].flags & STAT == 0).collect()
+    }
+    /// Does this label name a constant of an enum?
+    pub fn is_constant(&self, l: usize) -> bool {
+        matches!(self.kind(l), Name | FieldGet) && self.value(l).is_none() && self.sym[l] < LENGTH && self.sym[l] & FIELD != 0
+    }
+    /// Is this the method of a record that reads a component?
+    pub fn is_accessor(&self, m: u32) -> bool {
+        let x = &self.methods[m as usize];
+        self.is_record(x.class) && x.params.0 == x.params.1 && self.components(x.class).iter().any(|f| self.fields[*f as usize].name == x.name)
+    }
+    /// The method that reads this component, if the program has its own.
+    pub fn accessor(&mut self, f: u32) -> Option<u32> {
+        let (class, name) = (self.fields[f as usize].class, self.fields[f as usize].name);
+        let m = self.own_method(class, name, (0, 0));
+        (m != NONE && self.kind(self.methods[m as usize].node) != RecGet).then_some(m)
+    }
+    /// Checks the pattern `n` for a value of type `t`. Its variables are added to those that are there if a condition
+    /// is true. `inside` a record a pattern can say `var` or nothing. `at` is where an error about the types is, if not
+    /// at the pattern.
+    pub fn pattern(&mut self, n: usize, t: Ty, inside: bool, at: Option<usize>) {
+        if self.kind(n) == AnyPat {
+            self.ty[n] = t;
+            self.marks[n] |= TOTAL;
+            return;
+        }
+        let (r, parts) = self.pattern_parts(n);
+        let first = n + 1 - self.p.tree.size(n);
+        let fin = self.kind(first) == Mods && self.modifiers(self.tok(first)) >> FINAL & 1 != 0;
+        let infer = inside && self.kind(r) == TyName && self.word(self.tok(r)) == W_VAR;
+        let mut to = if infer {
+            self.upward(t)
+        } else {
+            let to = self.type_of(r);
+            self.validate(r);
+            to
+        };
+        let left_out = self.kind(n) == RecPat && self.is_raw(to);
+        if self.kind(n) == RecPat && to != ERR {
+            to = self.record_type(to, t);
+        }
+        if !(inside && t < T_NULL && t == to) {
+            // What is left out needs no test.
+            let shown = if left_out && to != ERR { self.erased(to) } else { to };
+            self.fits_test(t, shown, r, at)
+        }
+        self.ty[n] = to;
+        if self.kind(n) == TypePat {
+            if t == to || t > T_NULL && to > T_NULL && self.all_are(t, to) {
+                self.marks[n] |= TOTAL
+            }
+            return self.bind(n, to, if fin { FIN } else { 0 });
+        }
+        let class = self.base(to);
+        if to != ERR && !self.is_record(class) {
+            self.error(E::NoRecord, self.type_place(r));
+            to = ERR
+        }
+        let fields = if to == ERR { Vec::new() } else { self.components(class) };
+        if to != ERR && fields.len() != parts.len() {
+            self.error(E::PatternCount, self.type_place(r));
+        }
+        for (i, p) in parts.into_iter().enumerate() {
+            let t = match fields.get(i) {
+                Some(f) => self.seen(self.fields[*f as usize].ty, class, to),
+                None => ERR,
+            };
+            self.pattern(p, t, true, None)
+        }
+    }
+    /// Reports a test whether a `t` is a `to`, the type at `r`, that makes no sense.
+    pub fn fits_test(&mut self, t: Ty, to: Ty, r: usize, at: Option<usize>) {
+        if t == ERR || to == ERR {
+            return;
+        }
+        if t >= T_NULL && to < T_NULL {
+            self.error(E::Preview, self.type_place(r));
+            return;
+        }
+        let e = if t < T_NULL {
+            if t == T_VOID { E::StartOfType } else { E::Preview }
+        } else if !self.castable(t, to) {
+            E::Incompatible
+        } else if !self.reifiable(to) && !self.safe(t, to) {
+            E::UnsafeTest
+        } else {
+            return;
+        };
+        match at {
+            Some(q) if t < T_NULL => _ = self.error_at(e, q),
+            Some(q) => self.error_before(e, q),
+            None => _ = self.error(e, self.type_place(r)),
+        }
+    }
+    /// Is every object of type `t` one of type `to`, as far as that can be seen at run time?
+    fn all_are(&mut self, t: Ty, to: Ty) -> bool {
+        let (t, to) = (self.erased(t), self.erased(to));
+        self.subtype(t, to)
+    }
+    /// The type of a record pattern `to` for a value of type `t`: it can leave out its type arguments.
+    fn record_type(&mut self, to: Ty, t: Ty) -> Ty {
+        if !self.is_raw(to) || t == ERR {
+            return self.capture(to);
+        }
+        let class = self.base(to);
+        self.kind_of(class, t)
+    }
+    /// The type of the objects of `class` that a `t` can be: with the arguments that follow from `t`, and with unknown
+    /// ones in the place of the others.
+    fn kind_of(&mut self, class: u32, t: Ty) -> Ty {
+        let own = self.this_type(class);
+        let mut args = self.args(own).to_vec();
+        if args.is_empty() {
+            return self.classes[class as usize].ty;
+        }
+        let mut known = alloc::vec![false; args.len()];
+        let mut ends = alloc::vec![t];
+        while let Some(t) = ends.pop() {
+            match self.types[t as usize] {
+                Kind::Mix(c) => ends.extend(&self.classes[c as usize].direct),
+                Kind::Var(v) => ends.push(self.g.vars[v as usize].upper),
+                Kind::Of(c, _) if self.above[class as usize].contains(&c) => {
+                    let t = self.capture(t);
+                    let (from, to) = (self.super_type(own, c), self.args(t).to_vec());
+                    for (a, b) in self.args(from).to_vec().into_iter().zip(to) {
+                        if let Some(i) = self.args(own).iter().position(|v| *v == a) {
+                            (args[i], known[i]) = (b, true)
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        for (a, known) in args.iter_mut().zip(known) {
+            if !known {
+                *a = self.wild(ANY, T_OBJECT)
+            }
+        }
+        let t = self.generic(class, &args);
+        self.capture(t)
+    }
+
+    /// Checks a constant or pattern of a `switch` over a `t` that is not a number or text, or is an enum.
+    pub fn label(&mut self, l: usize, t: Ty, seen: &mut Vec<i32>) -> bool {
+        let class = self.base(t);
+        let own = self.is_enum(class);
+        if own && self.kind(l) == Name {
+            let name = self.word(self.tok(l));
+            let mut f = self.field_of.get(name as usize).copied().unwrap_or(NONE);
+            while f != NONE && (self.fields[f as usize].class != class || self.fields[f as usize].flags & CONSTANT == 0) {
+                f = self.fields[f as usize].next
+            }
+            if f == NONE {
+                self.error_at(E::EnumLabel, l);
+                return false;
+            }
+            self.sym[l] = f | FIELD;
+            self.ty[l] = self.classes[class as usize].ty;
+        } else {
+            let of = self.known(l);
+            if of == ERR || t == ERR {
+                return false;
+            }
+            let f = self.sym[l];
+            let constant = self.kind(l) == FieldGet && f < LENGTH && f & FIELD != 0 && self.fields[(f & !FIELD) as usize].flags & CONSTANT != 0;
+            if !constant {
+                let e = if own {
+                    E::EnumLabel
+                } else if self.value(l).is_some() && self.assignable(boxed(of), t) {
+                    E::LabelType
+                } else {
+                    E::Incompatible
+                };
+                self.error_at(e, l);
+                return false;
+            }
+            if !self.castable(t, of) {
+                self.error_at(E::Incompatible, l);
+                return false;
+            }
+        }
+        let f = (self.sym[l] & !FIELD) as i32;
+        match seen.binary_search(&f) {
+            Ok(_) => self.duplicate(l),
+            Err(i) => seen.insert(i, f),
+        }
+        !own
+    }
+    /// Reports the cases that never run, because one before them has all of their values.
+    pub fn dominated(&mut self, labels: &[(usize, bool)]) {
+        let (mut default, mut all) = (false, false);
+        for (i, (l, when)) in labels.iter().enumerate() {
+            let k = self.kind(*l);
+            let own = self.is_pattern(*l) || k == LitNull;
+            if k == CaseDefault {
+                default = true;
+                // `case null, default` has every value, `default` only those of the constants.
+                all |= i > 0 && self.kind(labels[i - 1].0) == LitNull && self.p.toks.kind(self.tok(*l) - 1) == COMMA
+            } else if all
+                || default && own && (k == LitNull || *when || self.marks[*l] & TOTAL == 0)
+                || labels[..i].iter().any(|(b, guarded)| !guarded && self.is_pattern(*b) && self.dominates(*b, *l))
+            {
+                self.error(E::Dominated, self.tok(l + 1 - self.p.tree.size(*l)));
+            }
+        }
+    }
+    /// Has the pattern `a` all values of the pattern or constant `b`?
+    fn dominates(&mut self, a: usize, b: usize) -> bool {
+        let (t, to) = (boxed(self.ty[b]), self.ty[a]);
+        match self.kind(a) {
+            AnyPat => true,
+            _ if t == ERR || to == ERR => false,
+            TypePat => t == to || t > T_NULL && to > T_NULL && self.all_are(t, to),
+            _ if self.kind(b) != RecPat || self.base(t) != self.base(to) => false,
+            _ => {
+                let (a, b) = (self.pattern_parts(a).1, self.pattern_parts(b).1);
+                a.into_iter().zip(b).all(|(a, b)| self.dominates(a, b))
+            }
+        }
+    }
+
+    // ---- is there a case for every value? ----
+
+    /// Is there one in the `switch` `n`? A constant counts only for an enum.
+    pub fn exhausts(&mut self, n: usize) -> bool {
+        let mut all = Vec::new();
+        self.p.tree.children(n, &mut all);
+        let object = all[0];
+        let mut rows = Vec::new();
+        for c in all.drain(..).skip(2) {
+            let mut parts = Vec::new();
+            self.p.tree.children(c, &mut parts);
+            let labels = parts.iter().take_while(|l| self.kind(**l) != CaseMark);
+            let labels: Vec<usize> = labels.copied().collect();
+            // A guard that is always true is none.
+            if labels.last().is_some_and(|g| self.kind(*g) == Guard && self.value(*g - 1).is_none()) {
+                continue;
+            }
+            for l in labels {
+                if self.is_pattern(l) || self.sym[l] != NONE && matches!(self.kind(l), Name | FieldGet) {
+                    rows.push(alloc::vec![l])
+                }
+            }
+        }
+        let mut work = 0;
+        let all = self.covers(rows, alloc::vec![self.ty[object]], &mut work);
+        if work > WORK {
+            self.todo("a switch that is this complex", n);
+        }
+        all
+    }
+    /// The class that a pattern or constant is about.
+    fn about(&self, p: usize) -> u32 {
+        match self.kind(p) {
+            TypePat | RecPat => self.base(self.ty[p]),
+            _ => NONE,
+        }
+    }
+    /// Do these rows of patterns fit every row of values of these types? The last pattern and type of each row come
+    /// first. `NOWHERE` stands for a pattern that fits everything.
+    fn covers(&mut self, rows: Vec<Vec<usize>>, mut types: Vec<Ty>, work: &mut u32) -> bool {
+        *work += rows.len() as u32 + 1;
+        if *work > WORK || rows.is_empty() {
+            return *work > WORK;
+        }
+        let Some(t) = types.pop() else { return true };
+        let end = self.end_of(t);
+        let fits = |c: &mut Self, p: usize, t: Ty| {
+            p == NOWHERE
+                || match c.kind(p) {
+                    AnyPat => true,
+                    TypePat => t == c.ty[p] || t > T_NULL && c.ty[p] > T_NULL && c.all_are(t, c.ty[p]),
+                    _ => false,
+                }
+        };
+        // The rows whose pattern fits everything here, without it.
+        let whole = |c: &mut Self, rows: &[Vec<usize>], t: Ty| {
+            let mut left = Vec::new();
+            for r in rows {
+                let (p, rest) = (r[r.len() - 1], &r[..r.len() - 1]);
+                if fits(c, p, t) {
+                    left.push(rest.to_vec())
+                }
+            }
+            left
+        };
+        let left = whole(self, &rows, end);
+        if left.len() == rows.len() || t < T_NULL {
+            return self.covers(left, types, work);
+        }
+        if let Kind::Mix(c) = self.types[end as usize] {
+            // One of the types is enough.
+            return self.classes[c as usize].direct.clone().into_iter().any(|p| {
+                let mut types = types.clone();
+                types.push(p);
+                self.covers(rows.clone(), types, work)
+            });
+        }
+        let class = self.base(end);
+        if class == NONE {
+            return self.covers(left, types, work);
+        }
+        let last = |r: &Vec<usize>| r[r.len() - 1];
+        if self.is_record(class)
+            && rows
+                .iter()
+                .any(|r| last(r) != NOWHERE && self.kind(last(r)) == RecPat && self.about(last(r)) == class)
+        {
+            let on = self.capture(end);
+            let fields = self.components(class);
+            for f in fields.iter().rev() {
+                types.push(self.seen(self.fields[*f as usize].ty, class, on))
+            }
+            let mut inner = Vec::new();
+            for mut r in rows {
+                let p = last(&r);
+                r.pop();
+                if fits(self, p, end) {
+                    r.extend(fields.iter().map(|_| NOWHERE))
+                } else if self.kind(p) == RecPat && self.about(p) == class {
+                    let parts = self.pattern_parts(p).1;
+                    r.extend(parts.iter().rev());
+                    if parts.len() != fields.len() {
+                        return true;
+                    }
+                } else {
+                    continue;
+                }
+                inner.push(r)
+            }
+            return self.covers(inner, types, work);
+        }
+        if self.is_enum(class) {
+            let (from, to) = self.range(class);
+            let constants: Vec<u32> = self.members[from..to]
+                .iter()
+                .filter_map(|m| if let Member::Field(f) = m { Some(*f) } else { None })
+                .collect();
+            return constants
+                .into_iter()
+                .filter(|f| self.fields[*f as usize].flags & CONSTANT != 0)
+                .collect::<Vec<_>>()
+                .into_iter()
+                .all(|f| {
+                    let own = |c: &mut Self, p: usize| fits(c, p, end) || matches!(c.kind(p), Name | FieldGet) && c.sym[p] == f | FIELD;
+                    let mut left = Vec::new();
+                    for r in &rows {
+                        if own(self, last(r)) {
+                            left.push(r[..r.len() - 1].to_vec())
+                        }
+                    }
+                    self.covers(left, types.clone(), work)
+                });
+        }
+        if self.classes[class as usize].sort & IS_SEALED != 0 && self.has(class, ABS) {
+            for s in self.classes[class as usize].permits.clone() {
+                let below = self.kind_of(s, end);
+                if !self.castable(end, below) || !self.within_bounds(below) {
+                    continue;
+                }
+                let mut left = Vec::new();
+                for r in &rows {
+                    let p = last(r);
+                    let about = if p == NOWHERE { NONE } else { self.about(p) };
+                    let near = |c: &Self, k: u32| c.above[s as usize].contains(&k) || c.above[k as usize].contains(&s) || !c.has(s, FIN);
+                    let constant = p != NOWHERE && matches!(self.kind(p), Name | FieldGet) && self.fields[(self.sym[p] & !FIELD) as usize].class == s;
+                    if fits(self, p, below) || constant || about != NONE && near(self, about) {
+                        left.push(r.clone())
+                    }
+                }
+                let mut types = types.clone();
+                types.push(below);
+                if !self.covers(left, types, work) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        self.covers(left, types, work)
+    }
+    /// Can the arguments of this type stand for the type parameters?
+    fn within_bounds(&mut self, t: Ty) -> bool {
+        let class = self.base(t);
+        let args = self.args(t).to_vec();
+        for (i, a) in args.into_iter().enumerate() {
+            let v = self.classes[class as usize].params[i];
+            let upper = self.g.vars[v as usize].upper;
+            let upper = self.seen(upper, class, t);
+            if upper != T_OBJECT && !self.subtype(a, upper) {
+                return false;
+            }
+        }
+        true
+    }
+}

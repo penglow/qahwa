@@ -131,6 +131,14 @@ errors! {
     ReturnOutOfSwitch "return.outside.switch.expression";
     YieldOutside "no.switch.expression";
     YieldParen "no.switch.expression.qualify";
+    NoRecord "deconstruction.pattern.only.records";
+    PatternCount "incorrect.number.of.nested.patterns";
+    TotalAndDefault "unconditional.pattern.and.default";
+    TwoTotals "duplicate.unconditional.pattern";
+    Dominated "pattern.dominated";
+    GuardFalse "guard.has.constant.expression.false";
+    EnumLabel "enum.label.must.be.enum.constant";
+    LabelType "constant.label.not.compatible";
     ConstantNeeded "const.expr.req";
     DuplicateCase "duplicate.case.label";
     DuplicateDefault "duplicate.default.label";
@@ -142,6 +150,7 @@ errors! {
     LimitParameters "limit.parameters";
     LimitCode "limit.code";
     NotExhaustive "not.exhaustive";
+    NotExhaustiveStatement "not.exhaustive.statement";
     Unreachable "unreachable.stmt";
     MissingReturn "missing.ret.stmt";
     RuleCompletes "rule.completes.normally";

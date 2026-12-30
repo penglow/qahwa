@@ -264,7 +264,7 @@ impl Checker<'_, '_> {
         }
     }
     /// The children of a node.
-    fn children(&self, n: usize) -> Vec<usize> {
+    pub fn children(&self, n: usize) -> Vec<usize> {
         let mut all = Vec::new();
         self.p.tree.children(n, &mut all);
         all

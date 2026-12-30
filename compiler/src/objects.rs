@@ -32,7 +32,7 @@ pub enum Held {
     Const(i32),
 }
 /// The operations on null, in the words of the JVM.
-enum Act {
+pub enum Act {
     Read(u32),
     Assign(u32),
     Load(Ty),
@@ -668,7 +668,7 @@ impl Emitter<'_, '_, '_> {
         }
     }
     /// The value of `n` is on the stack. Fails if it is null, because of what is done with it.
-    fn not_null(&mut self, n: usize, act: Act) {
+    pub fn not_null(&mut self, n: usize, act: Act) {
         if self.c.never_null(n) {
             if !matches!(self.c.kind(n), This | New) && self.c.cst[n] == 0 {
                 self.op(REF_AS_NON_NULL)
@@ -1437,6 +1437,9 @@ impl Emitter<'_, '_, '_> {
     }
     pub fn instance_of(&mut self, n: usize) {
         let (q, t) = (self.c.p.tree.before(n - 1), self.c.ty[n - 1]);
+        if self.c.kind(n - 1) == RecPat {
+            return self.is_record_like(q, n - 1);
+        }
         let v = if self.c.kind(n - 1) == TypePat { self.c.sym[n - 1] } else { NONE };
         // `javac` puts all but a local variable into a hidden one first.
         let hidden = v != NONE && !(self.c.kind(q) == Name && self.c.sym[q] & FIELD == 0);

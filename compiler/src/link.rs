@@ -9,6 +9,7 @@ use crate::fold::*;
 use crate::generic::{T_CLONEABLE, T_SERIALIZABLE};
 use crate::literal::Value;
 use crate::names::Names;
+use crate::patterns::NEEDS_ALL;
 use crate::tok::*;
 use crate::tree::*;
 use alloc::vec::Vec;
@@ -61,8 +62,10 @@ pub enum Need {
     Suppress,
     /// Only if some code of the program could notice that the stack is full.
     Overflow,
+    Match,
+    Wrapped,
 }
-const NEEDS: [(&str, &str); 14] = [
+const NEEDS: [(&str, &str); 16] = [
     ("Fail", "none"),
     ("Fail", "index"),
     ("Fail", "size"),
@@ -77,6 +80,8 @@ const NEEDS: [(&str, &str); 14] = [
     ("Fail", "again"),
     ("", "addSuppressed"),
     ("Fail", "overflow"),
+    ("Fail", "match"),
+    ("Fail", "wrapped"),
 ];
 
 /// The functions that a module can import, in their order. `write` is always there, and `frames` comes with `trace`.
@@ -956,7 +961,26 @@ impl Linker<'_, '_, '_> {
                 }
                 // Not one of an annotation, which has no type.
                 ArrayInit if self.c.ty[n] != ERR => self.created(self.c.ty[n]),
-                InstanceOf => self.test(self.c.ty[n - 1]),
+                InstanceOf if self.c.kind(n - 1) != RecPat => self.test(self.c.ty[n - 1]),
+                TypePat | RecPat => {
+                    let t = self.c.ty[n];
+                    if t > T_NULL {
+                        self.test(t)
+                    }
+                    if self.c.kind(n) == RecPat {
+                        let class = self.c.base(t);
+                        for (f, p) in self.c.components(class).into_iter().zip(self.c.pattern_parts(n).1) {
+                            let (from, to) = (self.c.fields[f as usize].ty, self.c.ty[p]);
+                            if from > T_NULL && self.c.kind(p) == TypePat {
+                                self.cast(from, to)
+                            }
+                            if let Some(m) = self.c.accessor(f) {
+                                self.need(Need::Wrapped);
+                                self.method(m)
+                            }
+                        }
+                    }
+                }
                 Cast if self.c.ty[n - 1] >= T_NULL && !is_box(self.c.ty[n - 1]) && !self.c.is_function(n - 1) => {
                     let mut from = self.c.ty[n - 1];
                     let mut types = self.c.cast_types(n);
@@ -996,10 +1020,23 @@ impl Linker<'_, '_, '_> {
                         self.store(self.c.ty[self.c.p.tree.before(l - 1)], boxed(self.c.ty[n - 1]))
                     }
                 }
-                Switch | SwitchExpr if self.c.ty[self.c.p.tree.before_all(n)] == T_STRING => {
-                    self.need(Need::None);
-                    self.need(Need::Hash);
-                    self.need(Need::Same);
+                Switch | SwitchExpr => {
+                    let q = self.c.p.tree.before_all(n);
+                    for c in self.c.children(n).into_iter().skip(2) {
+                        for l in self.c.children(c) {
+                            if self.c.is_constant(l) {
+                                self.test(self.c.ty[l])
+                            }
+                        }
+                    }
+                    if self.c.ty[q] == T_STRING {
+                        self.need(Need::Hash);
+                        self.need(Need::Same);
+                    }
+                    self.object(q);
+                    if self.c.marks[n] & NEEDS_ALL != 0 {
+                        self.need(Need::Match)
+                    }
                 }
                 Binary | AssignOp => self.scan_binary(n),
                 _ => {}

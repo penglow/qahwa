@@ -12,6 +12,7 @@ use crate::generic::Generics;
 use crate::lambda::Lambda;
 use crate::literal::Value;
 use crate::parse::place;
+use crate::patterns::*;
 use crate::refs::Ref;
 use crate::source::Program;
 use crate::stored::{STORED, Stored, Unread};
@@ -66,6 +67,9 @@ pub const CONSTANT: u16 = DEFAULTS;
 // Sorts of classes.
 pub const IS_ENUM: u8 = 1;
 pub const IS_RECORD: u8 = 2;
+pub const IS_SEALED: u8 = 4;
+/// `non-sealed`
+pub const IS_OPEN: u8 = 8;
 
 // Marks of nodes.
 /// The value goes into a box, or comes out of one, where it is used.
@@ -121,6 +125,8 @@ pub struct Class {
     pub ty: Ty,
     pub sup: u32,
     pub interfaces: Vec<u32>,
+    /// Of a sealed class: the classes that may extend it.
+    pub permits: Vec<u32>,
     /// The variables of its own type parameters, then those of the classes around it, and how many are its own.
     pub params: Vec<u32>,
     pub own: usize,
@@ -175,6 +181,7 @@ impl Default for Class {
             ty: ERR,
             sup: NONE,
             interfaces: Vec::new(),
+            permits: Vec::new(),
             params: Vec::new(),
             own: 0,
             direct: Vec::new(),
@@ -920,10 +927,10 @@ impl<'p, 'a> Checker<'p, 'a> {
         self.classes[class as usize].hidden.extend([(NAME, f), (ORDINAL, f + 1)])
     }
     pub fn is_enum(&self, class: u32) -> bool {
-        self.classes[class as usize].sort & IS_ENUM != 0
+        self.classes.get(class as usize).is_some_and(|c| c.sort & IS_ENUM != 0)
     }
     pub fn is_record(&self, class: u32) -> bool {
-        self.classes[class as usize].sort & IS_RECORD != 0
+        self.classes.get(class as usize).is_some_and(|c| c.sort & IS_RECORD != 0)
     }
     /// The code at the level `l` uses the local variable `v` of a method around. The outermost class between them
     /// keeps a copy, which the others reach through it.
@@ -2055,13 +2062,14 @@ impl<'p, 'a> Checker<'p, 'a> {
         // The parenthesis of the selector.
         let at = self.tok(n) + 1;
         let (text, before) = (object != T_STRING && self.base(object) == self.base(T_STRING), self.p.errors.len());
+        // Neither a number nor a text: an enum, or anything else that patterns can tell apart.
+        let mut other = false;
         if !matches!(sel, ERR | T_BYTE..=T_INT | T_STRING) {
             if primitive(object) {
                 self.error(E::Preview, at);
                 sel = ERR
             } else if self.unboxes(object) == object && !text {
-                self.todo("switch on this type", n);
-                sel = ERR
+                other = true
             }
         }
         if text || self.as_box(object) != object {
@@ -2072,7 +2080,12 @@ impl<'p, 'a> Checker<'p, 'a> {
         let (depth, block) = (self.env.scope.len(), self.env.block);
         let floor = core::mem::replace(&mut self.env.floor, depth);
         let mut seen: Vec<i32> = Vec::new();
-        let mut default = false;
+        let (mut default, mut total, mut null) = (false, false, false);
+        let mut labels = Vec::new();
+        let class = self.base(object);
+        if other && !self.is_enum(class) {
+            self.marks[n] |= NEEDS_ALL
+        }
         if !statement && from + 2 == to {
             self.error(E::SwitchEmpty, self.tok(n));
         }
@@ -2081,6 +2094,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             let arrow = self.kind(c) == CaseArrow;
             let (a, b) = self.open(c);
             let mut j = a;
+            let labels_before = labels.len();
             while self.kind(self.kids[j]) != CaseMark {
                 let l = self.kids[j];
                 j += 1;
@@ -2088,15 +2102,68 @@ impl<'p, 'a> Checker<'p, 'a> {
                     CaseDefault => {
                         if default {
                             self.error(E::DuplicateDefault, self.tok(l));
+                        } else if total {
+                            self.error(E::TotalAndDefault, self.tok(l));
                         }
                         default = true;
+                        labels.push((l, false))
                     }
-                    TypePat | RecPat | AnyPat | Guard | LitNull => _ = self.todo("patterns", l),
-                    _ => self.case(l, sel, &mut seen),
+                    LitNull => {
+                        self.marks[n] |= NEEDS_ALL;
+                        self.expr(l);
+                        if object != ERR && object < T_NULL {
+                            self.error_at(E::Incompatible, l);
+                        } else if core::mem::replace(&mut null, true) {
+                            self.duplicate(l)
+                        }
+                        labels.push((l, false))
+                    }
+                    Guard => {
+                        let own = core::mem::take(&mut self.binds[1]);
+                        let more = self.with(&own, |c| {
+                            c.assign(l - 1, T_BOOL);
+                            core::mem::take(&mut c.binds)
+                        });
+                        match self.value(l - 1) {
+                            Some(Value::Int(0)) => _ = self.error_at(E::GuardFalse, l - 1),
+                            Some(_) => {}
+                            None => labels[labels_before..].iter_mut().for_each(|l| l.1 = true),
+                        }
+                        self.binds[1] = own;
+                        self.binds[1].extend(&more[1])
+                    }
+                    TypePat | RecPat | AnyPat => {
+                        self.marks[n] |= NEEDS_ALL;
+                        if j == a + 1 {
+                            self.binds = Default::default()
+                        }
+                        self.pattern(l, object, false, None);
+                        labels.push((l, false))
+                    }
+                    _ if other => {
+                        if self.label(l, object, &mut seen) {
+                            self.marks[n] |= NEEDS_ALL
+                        }
+                        labels.push((l, false))
+                    }
+                    _ => {
+                        self.case(l, sel, &mut seen);
+                        labels.push((l, false))
+                    }
                 }
             }
+            for (l, guarded) in &labels[labels_before..] {
+                if !guarded && self.is_pattern(*l) && self.marks[*l] & TOTAL != 0 {
+                    if default || total {
+                        self.error_at(if total { E::TwoTotals } else { E::TotalAndDefault }, *l);
+                    }
+                    total = true
+                }
+            }
+            let own = core::mem::take(&mut self.binds)[1].clone();
             if arrow {
                 let inner = self.env.scope.len();
+                own.iter().for_each(|v| self.enter_scope(*v));
                 let s = self.kids[b - 1];
                 if !statement && self.kind(s) == ExprStmt {
                     self.result(n, s - 1);
@@ -2107,6 +2174,7 @@ impl<'p, 'a> Checker<'p, 'a> {
                 self.leave(inner);
             } else {
                 self.env.block = self.new_code();
+                own.iter().for_each(|v| self.enter_scope(*v));
                 self.stmts(j + 1, b);
                 // Later groups can use the variables of this one, but not those of its patterns.
                 for i in (depth..self.env.scope.len()).rev() {
@@ -2120,8 +2188,14 @@ impl<'p, 'a> Checker<'p, 'a> {
             }
             self.done(a);
         }
-        if matches!(sel, T_LONG..=T_BOOL) || text && self.p.errors.len() == before {
+        if text && self.p.errors.len() == before {
             self.todo("switch on this type", n);
+        }
+        if labels.iter().any(|l| self.is_pattern(l.0) || self.kind(l.0) == LitNull) {
+            self.dominated(&labels)
+        }
+        if total {
+            self.marks[n] |= HAS_ALL
         }
         self.sym[n] |= default as u32;
         (self.env.block, self.env.floor) = (block, floor);
@@ -2145,9 +2219,26 @@ impl<'p, 'a> Checker<'p, 'a> {
         all.reverse();
         all
     }
+    /// Has a switch a `default`, or a case for every value without one?
+    pub fn complete(&self, switch: usize) -> bool {
+        self.has_default(switch) || self.marks[switch] & HAS_ALL != 0
+    }
     /// Does a switch have a `default`?
     pub fn has_default(&self, switch: usize) -> bool {
         self.sym[switch] & 1 != 0
+    }
+    /// The value of a label has been there before.
+    pub fn duplicate(&mut self, l: usize) {
+        let mut t = self.tok(l + 1 - self.p.tree.size(l));
+        if self.value(l).is_none() {
+            self.error(E::DuplicateCase, t);
+            return;
+        }
+        // `javac` points at the word `case`.
+        while self.p.toks.kind(t) != CASE {
+            t -= 1
+        }
+        self.error(E::DuplicateCase, t);
     }
     fn case(&mut self, l: usize, sel: Ty, seen: &mut Vec<i32>) {
         if self.kind(l) == Name
@@ -2182,14 +2273,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             Some(v) => {
                 // Sorted, so that thousands of cases stay fast.
                 match seen.binary_search(&v) {
-                    Ok(_) => {
-                        // `javac` points at the word `case`.
-                        let mut t = self.tok(l + 1 - self.p.tree.size(l));
-                        while self.p.toks.kind(t) != CASE {
-                            t -= 1
-                        }
-                        self.error(E::DuplicateCase, t);
-                    }
+                    Ok(_) => self.duplicate(l),
                     Err(i) => seen.insert(i, v),
                 }
             }

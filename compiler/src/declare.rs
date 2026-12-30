@@ -8,6 +8,10 @@ use crate::tok::*;
 use crate::tree::*;
 use alloc::vec::Vec;
 
+/// The bits for `sealed` and `non-sealed` among those for other modifiers.
+const SEALED: u64 = 1 << 62;
+const OPEN: u64 = 1 << 63;
+
 /// Names of the real JDK, for "not supported yet"; tools/JdkNames.java describes the format.
 static JDK: &[u8] = include_bytes!("jdk.bin");
 
@@ -407,6 +411,13 @@ impl Checker<'_, '_> {
         let mut m = 0;
         loop {
             let k = self.p.toks.kind(t);
+            // `sealed` and `non-sealed`: the parser has made sure that they are not names.
+            if k == IDENT && matches!(self.word(t), W_SEALED | W_NON) {
+                let sealed = self.word(t) == W_SEALED;
+                m |= if sealed { SEALED } else { OPEN };
+                t += if sealed { 1 } else { 3 };
+                continue;
+            }
             if !matches!(
                 k,
                 ABSTRACT | FINAL | NATIVE | PRIVATE | PROTECTED | PUBLIC | STATIC | STRICTFP | SYNCHRONIZED | TRANSIENT | VOLATILE | DEFAULT
@@ -425,6 +436,7 @@ impl Checker<'_, '_> {
         if self.library_file() {
             return;
         }
+        let m = m & !(SEALED | OPEN);
         if m & !allowed.iter().fold(0u64, |s, k| s | 1 << k) != 0 {
             self.error(E::ModifierHere, at);
         } else if both(&[PUBLIC], &[PRIVATE, PROTECTED])
@@ -464,12 +476,7 @@ impl Checker<'_, '_> {
         loop {
             let c = self.kids[*i];
             match self.kind(c) {
-                Mods => {
-                    mods = self.modifiers(self.tok(c));
-                    if self.p.toks.kind(self.tok(c)) == IDENT {
-                        self.todo("sealed classes", c);
-                    }
-                }
+                Mods => mods = self.modifiers(self.tok(c)),
                 Anno => self.notes.push(c),
                 TypeParams => self.typed = c,
                 _ => return mods,
@@ -696,13 +703,14 @@ impl Checker<'_, '_> {
             library,
             outer,
             flags,
-            sort: if constants {
-                IS_ENUM
-            } else if record {
-                IS_RECORD
-            } else {
-                0
-            },
+            sort: [
+                (constants, IS_ENUM),
+                (record, IS_RECORD),
+                (mods & SEALED != 0, IS_SEALED),
+                (mods & OPEN != 0, IS_OPEN),
+            ]
+            .iter()
+            .fold(0, |s, x| s | if x.0 { x.1 } else { 0 }),
             file,
             place,
             vars: if local { self.env.vars.clone() } else { Vec::new() },
@@ -1424,6 +1432,7 @@ impl Checker<'_, '_> {
             self.classes[class as usize].sup = OBJECT;
         }
         self.above[class as usize] = above;
+        self.permit(class);
         self.classes[class as usize].rank = self.rank(class);
         self.classes[class as usize].state = 2;
         if self.above[class as usize].iter().any(|c| !self.classes[*c as usize].params.is_empty()) {
@@ -1445,6 +1454,44 @@ impl Checker<'_, '_> {
                 self.unread.push(c)
             }
         }
+    }
+    /// Enters a class with its superclass and interfaces that are sealed and do not say whom they permit, and the
+    /// classes that it permits itself.
+    fn permit(&mut self, class: u32) {
+        let x = &self.classes[class as usize];
+        if x.library || x.implicit || x.name == self.words.empty {
+            return;
+        }
+        let (node, file, local, sort) = (x.node, x.file, x.place.code != 0, x.sort);
+        for t in x.direct.clone() {
+            let s = self.base(t);
+            let y = &self.classes[s as usize];
+            if y.sort & IS_SEALED != 0 && y.file == file && !local && self.part_of(y.node, Permits).is_none() {
+                self.classes[s as usize].permits.push(class)
+            }
+        }
+        if sort & IS_SEALED != 0
+            && let Some(list) = self.part_of(node, Permits)
+        {
+            let env = self.header_env(class, true);
+            let env = core::mem::replace(&mut self.env, env);
+            let (from, to) = self.open(list);
+            for i in from..to {
+                let t = self.type_of(self.kids[i]);
+                if let Kind::Class(c) | Kind::Of(c, _) = self.types[t as usize] {
+                    self.classes[class as usize].permits.push(c)
+                }
+            }
+            self.done(from);
+            self.env = env
+        }
+    }
+    /// The child of this kind.
+    fn part_of(&mut self, n: usize, kind: u8) -> Option<usize> {
+        let (from, to) = self.open(n);
+        let found = (from..to).map(|i| self.kids[i]).find(|k| self.kind(*k) == kind);
+        self.done(from);
+        found
     }
     /// Where the header of a class stands.
     fn header_env(&self, class: u32, header: bool) -> Env {
@@ -2422,7 +2469,7 @@ impl Checker<'_, '_> {
         if let Some(n) = over {
             if flags & STAT != 0 {
                 self.error(E::OverrideOnStatic, self.tok(n));
-            } else if others.is_empty() {
+            } else if others.is_empty() && !self.is_accessor(m) {
                 self.error(E::OverridesNothing, self.tok(n));
             }
         }

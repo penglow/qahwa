@@ -289,7 +289,7 @@ impl Emitter<'_, '_, '_> {
     }
     /// Writes code that must leave at its end, and returns the local with what it throws, if that is possible. Only
     /// that comes to the code after this.
-    fn protect(&mut self, body: impl FnOnce(&mut Self)) -> Option<u32> {
+    pub fn protect(&mut self, body: impl FnOnce(&mut Self)) -> Option<u32> {
         if !self.l.throws {
             body(self);
             return None;

@@ -5,6 +5,7 @@ use crate::exceptions::{Exit, Guard, Regions};
 use crate::fold::*;
 use crate::link::{Func, HOST, Links, Need, may_throw, static_code, triggers};
 use crate::literal::Value;
+use crate::matching::Row;
 use crate::names::Names;
 use crate::objects::Cold;
 use crate::parse::place;
@@ -124,6 +125,8 @@ pub struct Emitter<'c, 'p, 'a> {
     hosted: bool,
     /// Has the program such variables at all?
     patterned: bool,
+    /// The last node of the code that `loops` has looked at.
+    pub root: usize,
     /// The ways out of the function by a failure, and the token whose line each reports.
     pub cold: Vec<(Cold, usize)>,
     pub regions: Regions,
@@ -196,6 +199,7 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         head: false,
         hosted: false,
         patterned: false,
+        root: 0,
         cold: Vec::new(),
         regions: Regions::default(),
         left: NONE,
@@ -1327,6 +1331,7 @@ impl Emitter<'_, '_, '_> {
     /// Notes the variables that never change, and those with arrays that a loop looks into again and again.
     pub fn loops(&mut self, root: usize) {
         let mut patterns = Vec::new();
+        self.root = root;
         for n in self.c.code_of(root) {
             let first = n + 1 - self.c.p.tree.size(n);
             match self.c.kind(n) {
@@ -1545,14 +1550,34 @@ impl Emitter<'_, '_, '_> {
         let depth = (self.scope.len(), self.places);
         let mut cases = Vec::new();
         let mut default = None;
+        let mut null = None;
         let mut texts = Vec::new();
+        let mut rows = Vec::new();
+        let object = self.c.ty[kids[0]];
+        let own = self.c.is_enum(self.c.base(object));
+        // Constants of an enum that is not the type of the value are looked for one by one, like patterns.
+        let mut patterns = object > T_NULL && object != T_STRING && !own && !(is_box(object) && unboxed(object) <= T_INT);
         let mut bodies = Vec::new();
         for (i, g) in groups.iter().enumerate() {
             let mut parts = self.children(*g);
             let mark = parts.iter().position(|x| self.c.kind(*x) == CaseMark).unwrap_or(0);
+            let guard = parts[..mark].iter().copied().find(|g| self.c.kind(*g) == Guard);
             for l in &parts[..mark] {
-                if self.c.kind(*l) == CaseDefault {
-                    default = Some(i as u32)
+                let k = self.c.kind(*l);
+                if k == CaseDefault {
+                    default = Some(i as u32);
+                    continue;
+                } else if k == LitNull {
+                    null = Some(i as u32);
+                    continue;
+                } else if k == Guard {
+                    continue;
+                }
+                patterns |= self.c.is_pattern(*l);
+                rows.push(Row { label: *l, guard, to: i as u32 });
+                if own && self.c.is_constant(*l) {
+                    let v = self.c.constant_number(self.c.sym[*l] & !FIELD);
+                    cases.insert(cases.partition_point(|c: &(i32, u32)| c.0 < v), (v, i as u32))
                 } else if let Some(Value::Int(v)) = self.c.value(*l) {
                     // The library's `sort` would add 9 KB to the compiler.
                     cases.insert(cases.partition_point(|c| *c < (v, i as u32)), (v, i as u32))
@@ -1580,13 +1605,32 @@ impl Emitter<'_, '_, '_> {
             self.mark = self.c.tok(n)
         }
         self.whole = (kids[0], self.c.tok(n) + 1);
-        if is_box(self.c.ty[kids[0]]) {
+        if let Some(i) = null {
+            let w = self.wasm(object);
+            let local = self.take(w);
+            self.arg(LOCAL_TEE, local);
+            self.op(REF_IS_NULL);
+            self.br(BR_IF, label - i);
+            self.arg(LOCAL_GET, local);
+            self.give(w, local)
+        }
+        if patterns {
+            rows.iter_mut().for_each(|r| r.to = label - r.to);
+            self.places += 2;
+            self.choose_row(kids[0], &rows, null.is_some(), default.map(|d| label - d));
+        } else if own {
+            self.ordinal(kids[0])
+        } else if is_box(object) {
             self.convert_of(kids[0], T_INT)
         }
-        if text {
+        if patterns {
+        } else if text {
             self.choose_text(n, groups.is_empty(), texts, label, other);
             // The JVM has two hidden variables here.
             self.places += 2;
+        } else if cases.is_empty() {
+            self.op(DROP);
+            self.br(BR, other)
         } else if dense(&cases) {
             self.jump_table(&cases, label, other)
         } else {
@@ -1680,7 +1724,7 @@ impl Emitter<'_, '_, '_> {
     // ---- conditions ----
 
     /// Jumps to `label` if the condition is `when`; else goes on.
-    fn branch(&mut self, n: usize, when: bool, label: u32) {
+    pub fn branch(&mut self, n: usize, when: bool, label: u32) {
         if let Some(v) = self.known(n) {
             if v == when {
                 self.br(BR, label)

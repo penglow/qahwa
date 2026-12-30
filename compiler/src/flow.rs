@@ -5,6 +5,7 @@ use crate::errors::Error as E;
 use crate::fold::*;
 use crate::literal::Value;
 use crate::parse::place;
+use crate::patterns::{HAS_ALL, NEEDS_ALL};
 use crate::tok::*;
 use crate::tree::*;
 use alloc::collections::BinaryHeap;
@@ -188,7 +189,8 @@ impl Alive<'_, '_, '_> {
         if k == BlockMark {
             return;
         }
-        if self.alive == Life::No {
+        // What the compiler adds to a short constructor of a record is no error, but does not run either.
+        if self.alive == Life::No && !(k == ExprStmt && self.c.kind(n - 1) == Assign && self.c.p.toks.kind(self.c.tok(n - 1)) == IDENT) {
             let at = match k {
                 LocalVar => children(self.c, n).into_iter().find(|v| self.c.kind(*v) == VarDecl).unwrap_or(n),
                 _ => n,
@@ -353,15 +355,18 @@ impl Alive<'_, '_, '_> {
                 }
             }
         }
-        if statement {
-            if !self.c.has_default(n) {
-                self.alive = Life::Yes
+        let needs = !statement || self.c.marks[n] & NEEDS_ALL != 0;
+        if needs && !self.c.complete(n) {
+            if self.c.exhausts(n) {
+                self.c.marks[n] |= HAS_ALL
+            } else {
+                self.c.error(if statement { E::NotExhaustiveStatement } else { E::NotExhaustive }, self.c.tok(n));
             }
-        } else {
-            if !self.c.has_default(n) {
-                self.c.error(E::NotExhaustive, self.c.tok(n));
-            }
-            self.alive = before;
+        }
+        if !statement {
+            self.alive = before
+        } else if !self.c.complete(n) {
+            self.alive = Life::Yes
         }
         self.arrive();
     }
@@ -987,6 +992,17 @@ impl Assigned<'_, '_, '_> {
         }
         self.dead();
     }
+    /// The variables of a pattern get their values.
+    fn pattern(&mut self, n: usize) {
+        for p in n + 1 - self.c.p.tree.size(n)..=n {
+            if self.c.kind(p) == TypePat && self.c.sym[p] != NONE {
+                let v = &self.c.locals[self.c.sym[p] as usize];
+                let (slot, flags) = (v.slot, v.flags);
+                self.fresh(slot, flags);
+                self.set(slot, flags, self.c.tok(p))
+            }
+        }
+    }
     fn switch(&mut self, n: usize) -> Option<(State, State)> {
         let statement = self.c.kind(n) == Switch;
         let kids = children(self.c, n);
@@ -1004,8 +1020,14 @@ impl Assigned<'_, '_, '_> {
             let parts = children(self.c, c);
             let mark = parts.iter().position(|x| self.c.kind(*x) == CaseMark).unwrap_or(0);
             for l in &parts[..mark] {
-                if self.c.kind(*l) != CaseDefault {
-                    self.expr(*l)
+                match self.c.kind(*l) {
+                    CaseDefault => {}
+                    TypePat | RecPat | AnyPat => self.pattern(*l),
+                    Guard => {
+                        let (yes, _) = self.cond(*l - 1);
+                        self.state = yes
+                    }
+                    _ => self.expr(*l),
                 }
             }
             if self.c.kind(c) == CaseArrow {
@@ -1037,7 +1059,7 @@ impl Assigned<'_, '_, '_> {
             core::mem::swap(&mut self.state, &mut now);
             start = now;
         }
-        if statement && !self.c.has_default(n) {
+        if statement && !self.c.complete(n) {
             for (x, y) in self.state.iter_mut().zip(&start) {
                 *x = [y[0], x[1] & y[1]]
             }
@@ -1139,12 +1161,7 @@ impl Assigned<'_, '_, '_> {
             Lambda => self.lambda(n),
             InstanceOf => {
                 self.expr(self.c.p.tree.before(n - 1));
-                if self.c.kind(n - 1) == TypePat && self.c.sym[n - 1] != NONE {
-                    let v = &self.c.locals[self.c.sym[n - 1] as usize];
-                    let (slot, flags) = (v.slot, v.flags);
-                    self.fresh(slot, flags);
-                    self.set(slot, flags, self.c.tok(n - 1))
-                }
+                self.pattern(n - 1)
             }
             _ => {
                 for c in children(self.c, n) {

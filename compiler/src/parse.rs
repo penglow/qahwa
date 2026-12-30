@@ -2353,6 +2353,7 @@ pub fn place(b: &Tree, n: usize) -> usize {
                 i = b.before_all(i)
             }
         }
+        TypePat | RecPat => b.tok(n + 1 - b.size(n)),
         // The first token of its parameters.
         Lambda => b.tok(b.before(n - 1) - 1),
         _ => k,

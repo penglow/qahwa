@@ -464,31 +464,13 @@ impl Checker<'_, '_> {
             InstanceOf => {
                 let q = self.p.tree.before(n - 1);
                 let t = self.known(q);
-                if self.kind(n - 1) == RecPat {
-                    return self.todo("patterns", n);
-                }
-                let pattern = self.kind(n - 1) == TypePat;
-                // The type, without the variable.
-                let r = if pattern { n - 2 } else { n - 1 };
-                let to = self.type_of(r);
-                self.validate(r);
-                if t != ERR && to != ERR {
-                    if t < T_NULL {
-                        self.error_at(if t == T_VOID { E::StartOfType } else { E::Preview }, q);
-                    } else if to < T_NULL {
-                        self.error(E::Preview, self.type_place(r));
-                    } else if !self.castable(t, to) {
-                        self.error_before(E::Incompatible, q);
-                    } else if !self.reifiable(to) && !self.safe(t, to) {
-                        self.error_before(E::UnsafeTest, q);
-                    }
-                }
-                if pattern {
-                    self.ty[n - 1] = to;
-                    let first = n - self.p.tree.size(n - 1);
-                    let fin = self.kind(first) == Mods && self.modifiers(self.tok(first)) >> FINAL & 1 != 0;
-                    self.binds = Default::default();
-                    self.bind(n - 1, to, if fin { FIN } else { 0 });
+                self.binds = Default::default();
+                if self.is_pattern(n - 1) {
+                    self.pattern(n - 1, t, false, Some(q))
+                } else {
+                    let to = self.type_of(n - 1);
+                    self.validate(n - 1);
+                    self.fits_test(t, to, n - 1, Some(q))
                 }
                 self.ty[n] = T_BOOL;
                 return T_BOOL;
