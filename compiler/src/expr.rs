@@ -525,38 +525,32 @@ impl Checker<'_, '_> {
                     t
                 }
             }
-            Assign => {
+            Assign | AssignOp => {
                 let l = self.p.tree.before(n - 1);
-                self.written = l;
+                if k == Assign {
+                    self.written = l;
+                }
                 let t = self.variable(l);
-                self.assign(n - 1, t);
-                t
-            }
-            AssignOp => {
-                let l = self.p.tree.before(n - 1);
-                let t = self.variable(l);
-                let r = self.known(n - 1);
-                if t == ERR || r == ERR {
-                    t
+                if k == Assign {
+                    self.assign(n - 1, t);
                 } else {
-                    let (own, r) = (self.as_box(t), self.as_box(r));
-                    match operator(self.op(n), own, r) {
-                        None => {
-                            self.error(E::BinaryOperator, self.tok(n));
-                            t
-                        }
-                        Some((_, T_STRING)) if self.castable(T_STRING, t) => t,
-                        Some((_, of)) if of == T_STRING || is_box(own) && (own != t || of != unboxed(t)) => {
-                            self.error_before(E::Incompatible, n - 1);
-                            t
-                        }
-                        Some((on, _)) => {
-                            self.changes(l);
-                            self.boxes(n - 1, on);
-                            t
+                    let r = self.known(n - 1);
+                    if t != ERR && r != ERR {
+                        let (own, r) = (self.as_box(t), self.as_box(r));
+                        match operator(self.op(n), own, r) {
+                            None => _ = self.error(E::BinaryOperator, self.tok(n)),
+                            Some((_, T_STRING)) if self.castable(T_STRING, t) => {}
+                            Some((_, of)) if of == T_STRING || is_box(own) && (own != t || of != unboxed(t)) => {
+                                self.error_before(E::Incompatible, n - 1);
+                            }
+                            Some((on, _)) => {
+                                self.changes(l);
+                                self.boxes(n - 1, on);
+                            }
                         }
                     }
                 }
+                t
             }
             Cond => {
                 let (c, a, b) = self.arms(n);
