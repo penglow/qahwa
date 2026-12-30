@@ -1,0 +1,3 @@
+mod wasm;
+
+fn main() {}
