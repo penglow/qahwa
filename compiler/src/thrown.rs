@@ -214,22 +214,22 @@ impl Thrown<'_, '_, '_> {
                 return self.c.thrown[mid].1.clone();
             }
         }
-        if self.c.sym[n] == NONE {
+        let m = self.c.sym[n];
+        if m == NONE {
             return Vec::new();
         }
-        // The `clone` of an array.
-        if self.c.kind(n) == Call && matches!(self.c.types[self.c.ty[n] as usize], Kind::Array(_)) && self.c.methods[self.c.sym[n] as usize].class == OBJECT {
+        let k = self.c.kind(n);
+        let method = &self.c.methods[m as usize];
+        // The copy of an array has no declared throws.
+        if k == Call && matches!(self.c.types[self.c.ty[n] as usize], Kind::Array(_)) && method.class == OBJECT {
             return Vec::new();
         }
         // The constructor of an anonymous class is that of its superclass here.
-        if self.c.kind(n) == New && self.c.kind(n - 1) == Body {
-            let sup = self.c.methods[self.c.sym[n] as usize].sup;
-            return match sup {
-                Some(m) => self.c.methods[m as usize].throws.clone(),
-                None => Vec::new(),
-            };
+        if k == New && self.c.kind(n - 1) == Body {
+            let Some(m) = method.sup else { return Vec::new() };
+            return self.c.methods[m as usize].throws.clone();
         }
-        self.c.methods[self.c.sym[n] as usize].throws.clone()
+        method.throws.clone()
     }
     /// The nodes stand in the order in which the code runs, but for a few kinds.
     fn walk(&mut self, n: usize) {
