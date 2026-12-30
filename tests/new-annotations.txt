@@ -345,3 +345,17 @@ import java.lang.annotation.*; @Retention(RetentionPolicy.RUNTIME) @Target({Elem
 !import java.lang.annotation.*;\n@Inherited @Documented @interface I { }\nclass B { @Inherited int x; }  =>  3:11: annotation.type.not.applicable
 !package p; @interface I {} @I class B { enum E { @I X, @Deprecated Y } }  =>  ok
 !class B { void m() { @interface I {} } }  =>  1:23: annotation.decl.not.allowed.here
+!class B { class C { C(B B.this) {} } }  =>  ok
+!class B { class C { C(B this) {} } }  =>  1:25: incorrect.constructor.receiver.name
+!class B { class C { class D { D(B.C C.this) {} void m(B.C.D this) {} void k(D this) {} } } }  =>  ok
+!class B<T> { class C<U> { C(B<T> B.this) {} void m(B<T>.C<U> this) {} } }  =>  ok
+!interface I { default void m(I this) {} } enum E { X; void m(E this) {} } record R(int x) { void m(R this) {} }  =>  ok
+!class B { void m(B B.this) {} }  =>  ok
+!class B { void m() { class L { L(B B.this) {} } } }  =>  ok
+!class B { void m() { class L { void k(L this) {} } new Object() { void z(Object this) {} }; } }  =>  1:74: incorrect.receiver.type
+!class B { static class S { S(S this) {} } }  =>  1:30: incorrect.constructor.receiver.type
+!class B { class C { C(String String.this) {} } }  =>  1:36: not.encl.class
+!class B { class C { void m(C Zz.this) {} } }  =>  1:30: cant.resolve.location
+!class B { B(B B.this) {} }  =>  1:15: receiver.parameter.not.applicable.constructor.toplevel.class
+!class B { void m(B this, B this) {} }  =>  1:28: this.as.identifier
+!class B { void m(B this) { this = null; } }  =>  1:28: cant.assign.val.to.this
