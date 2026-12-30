@@ -211,6 +211,7 @@ errors! {
     AttributeMustBeConstant "attribute.value.must.be.constant";
     VarargsAndReceiver "varargs.and.receiver";
     AnnotationHereToType "annotation.type.not.applicable.to.type";
+    TypeAnnotationInadmissible "type.annotation.inadmissible";
     SafeVarargsHere "varargs.invalid.trustme.anno";
     InvalidAnnotationMemberType "invalid.annotation.member.type";
     CyclicAnnotationElement "cyclic.annotation.element";

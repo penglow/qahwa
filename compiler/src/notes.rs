@@ -17,6 +17,7 @@ pub const T_TPARAM: u32 = 256;
 pub const T_TYPE_USE: u32 = 512;
 pub const T_RECORD: u32 = 1 << 11;
 pub const T_TYPE_POS: u32 = 1 << 16;
+pub const T_RECV: u32 = 1 << 17;
 const ALL_DECL: u32 = 0xFFF ^ T_TYPE_USE;
 const TO_TYPE: u32 = T_TYPE_POS;
 const READY: u32 = 1 << 16;
@@ -100,12 +101,55 @@ impl Checker<'_, '_> {
         }
         if self.kind(n) == TyArray { self.tok(n) } else { self.type_place(n) }
     }
+    fn one_note(&mut self, c: usize, place: u32, closest: bool) -> bool {
+        let first = self.p.tree.before_all(c);
+        let t = self.type_of(first);
+        if t == ERR {
+            return false;
+        }
+        let ac = self.class_of_ty(t);
+        if ac == NONE || !self.is_annotation(ac) {
+            self.error(E::Incompatible, self.type_place(first));
+            return false;
+        }
+        self.sym[c] = ac + 1;
+        let kind = self.builtin(ac);
+        let before = self.p.errors.len();
+        let mut same = false;
+        let mut j = 0;
+        while j < self.notes.len() {
+            if self.notes[j] as u32 == ac {
+                same = true;
+            }
+            j += 1;
+        }
+        self.notes.push(ac as usize);
+        let cont = self.classes[ac as usize].container;
+        if same && (cont == NONE || !self.is_annotation(cont)) {
+            self.error(E::DuplicateAnnotation, self.tok(c));
+        }
+        self.check_elements(c, ac);
+        if kind == K_TARGET {
+            self.target_repeats(c);
+        }
+        if self.p.errors.len() == before {
+            let targets = self.meta(ac) & TARGET_MASK;
+            if targets & (place & TARGET_MASK) == 0 && !(closest && targets & T_TYPE_USE != 0) {
+                let e = if place & TO_TYPE != 0 && (place & T_RECV == 0 || targets & T_PARAM != 0) {
+                    E::AnnotationHereToType
+                } else {
+                    E::AnnotationHere
+                };
+                self.error(e, self.tok(c));
+            }
+        }
+        kind == K_OVERRIDE
+    }
     pub fn notes_of(&mut self, node: usize, place: u32, closest: bool) -> Option<usize> {
         if node == NOWHERE || self.p.tree.size(node) <= 1 || self.env.file >= self.library {
             return None;
         }
         let mut over = None;
-        let mut seen_type = false;
         self.notes.clear();
         let (from, to) = self.open(node);
         let mut i = from;
@@ -113,56 +157,79 @@ impl Checker<'_, '_> {
             let c = self.kids[i];
             let k = self.kind(c);
             if k == Anno {
-                if !seen_type {
-                    let first = self.p.tree.before_all(c);
-                    let t = self.type_of(first);
-                    if t == ERR {
-                        i += 1;
-                        continue;
-                    }
-                    let ac = self.class_of_ty(t);
-                    if ac == NONE || !self.is_annotation(ac) {
-                        self.error(E::Incompatible, self.type_place(first));
-                        i += 1;
-                        continue;
-                    }
-                    self.sym[c] = ac + 1;
-                    let kind = self.builtin(ac);
-                    let before = self.p.errors.len();
-                    let mut same = false;
-                    for &prev in &self.notes {
-                        if prev as u32 == ac {
-                            same = true;
-                        }
-                    }
-                    self.notes.push(ac as usize);
-                    let cont = self.classes[ac as usize].container;
-                    if same && (cont == NONE || !self.is_annotation(cont)) {
-                        self.error(E::DuplicateAnnotation, self.tok(c));
-                    }
-                    self.check_elements(c, ac);
-                    if kind == K_TARGET {
-                        self.target_repeats(c);
-                    }
-                    if self.p.errors.len() == before {
-                        let ms = self.meta(ac);
-                        let targets = ms & TARGET_MASK;
-                        if targets & (place & TARGET_MASK) == 0 && !(closest && targets & T_TYPE_USE != 0) {
-                            let e = if place & TO_TYPE != 0 { E::AnnotationHereToType } else { E::AnnotationHere };
-                            self.error(e, self.tok(c));
-                        }
-                    }
-                    if kind == K_OVERRIDE && over.is_none() {
-                        over = Some(c);
-                    }
+                if self.one_note(c, place, closest) && over.is_none() {
+                    over = Some(c);
                 }
             } else if is_type(k) {
-                seen_type = true;
+                break;
             }
             i += 1;
         }
         self.done(from);
         over
+    }
+    pub fn type_notes(&mut self, node: usize) {
+        if node == NOWHERE || self.p.tree.size(node) <= 1 || self.env.file >= self.library {
+            return;
+        }
+        let split = matches!(self.kind(node), WildExt | WildSup);
+        let (mut group, mut after) = (false, false);
+        let (from, to) = self.open(node);
+        let mut i = from;
+        while i < to {
+            let c = self.kids[i];
+            if self.kind(c) == Anno {
+                let past = split && self.tok(c) > self.tok(node);
+                if !group || (past && !after) {
+                    self.notes.clear();
+                    group = true;
+                    after = past;
+                }
+                self.one_note(c, T_TYPE_POS, true);
+            } else {
+                group = false;
+            }
+            i += 1;
+        }
+        self.done(from);
+    }
+    pub fn inadmissible(&mut self, node: usize, mut tr: usize, place: u32) {
+        if node == NOWHERE || tr == NOWHERE || self.env.file >= self.library {
+            return;
+        }
+        while self.kind(tr) == TyArray {
+            tr = self.type_child(tr);
+            if tr == NOWHERE {
+                return;
+            }
+        }
+        let c = self.class_of_ty(self.ty[tr]);
+        let at = if self.kind(tr) == TyArgs {
+            let tok = self.tok(tr);
+            tr = self.type_child(tr);
+            tok
+        } else {
+            self.tok(tr) - 1
+        };
+        if tr == NOWHERE || self.kind(tr) != TyQual || c == NONE || (self.classes[c as usize].outer != NONE && self.classes[c as usize].flags & STAT == 0) {
+            return;
+        }
+        let (from, to) = self.open(node);
+        let mut i = from;
+        while i < to {
+            let a = self.kids[i];
+            let k = self.kind(a);
+            if k == Anno && self.sym[a] != NONE {
+                let t = self.meta(self.sym[a] - 1) & TARGET_MASK;
+                if t & (place & TARGET_MASK) == 0 && t & T_TYPE_USE != 0 {
+                    self.error(E::TypeAnnotationInadmissible, at);
+                }
+            } else if is_type(k) {
+                break;
+            }
+            i += 1;
+        }
+        self.done(from);
     }
     fn enum_ord(&mut self, e: usize) -> u32 {
         let mut s = self.sym.get(e).copied().unwrap_or(NONE);

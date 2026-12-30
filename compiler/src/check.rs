@@ -2211,7 +2211,6 @@ impl<'p, 'a> Checker<'p, 'a> {
         false
     }
     fn local_var(&mut self, n: usize) {
-        let _ = self.notes_of(n, crate::notes::T_LOCAL, true);
         let (from, to) = self.open(n);
         let mut i = from;
         let mut flags = 0;
@@ -2224,7 +2223,11 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         let t = self.kids[i];
         let infer = self.kind(t) == TyName && self.word(self.tok(t)) == W_VAR;
+        let _ = self.notes_of(n, crate::notes::T_LOCAL, !infer);
         let ty = if infer { ERR } else { self.type_of(t) };
+        if !infer {
+            self.inadmissible(n, t, crate::notes::T_LOCAL);
+        }
         self.validate(t);
         for j in i + 1..to {
             let v = self.kids[j];

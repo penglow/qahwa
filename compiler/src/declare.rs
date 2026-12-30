@@ -545,6 +545,7 @@ impl Checker<'_, '_> {
         let (from, to) = self.open(list);
         for i in from..to {
             let p = self.kids[i];
+            let _ = self.notes_of(p, crate::notes::T_TPARAM | crate::notes::T_TYPE_POS, true);
             if self.p.tree.size(p) == 1 {
                 continue;
             }
@@ -1074,12 +1075,17 @@ impl Checker<'_, '_> {
                     while let Some(a) = chain.pop() {
                         t = self.array(t, a);
                         self.ty[a] = t;
+                        self.type_notes(a);
                     }
                     break t;
                 }
             }
-            Wild => self.wild(ANY, T_OBJECT),
+            Wild => {
+                self.type_notes(n);
+                self.wild(ANY, T_OBJECT)
+            }
             k @ (WildExt | WildSup) => {
+                self.type_notes(n);
                 let of = self.type_of(n - 1);
                 if primitive(of) {
                     self.error(E::TypeNeeded, self.tok(n - 1))
@@ -1326,6 +1332,7 @@ impl Checker<'_, '_> {
         self.deep += 1;
         let (before, args) = self.qualifier_in(child, true);
         self.deep -= 1;
+        self.type_notes(n);
         let before = match before {
             Place::Value(t) => self.class_of(t),
             p => p,
@@ -1369,6 +1376,7 @@ impl Checker<'_, '_> {
             return (Place::Wrong, Vec::new());
         }
         let (mut place, around) = self.qualifier(base);
+        self.type_notes(n);
         if let Place::Package(_) = place {
             self.named_type(base);
             place = Place::Wrong
@@ -1866,6 +1874,7 @@ impl Checker<'_, '_> {
                     let _ = self.notes_of(n, crate::notes::T_FIELD, true);
                     self.env.stat = interface || mods >> STATIC & 1 != 0;
                     let ty = self.type_of(self.kids[i]);
+                    self.inadmissible(n, self.kids[i], crate::notes::T_FIELD);
                     let mut flags = Self::flags(mods);
                     for j in i + 1..to {
                         let v = self.kids[j];
@@ -1923,7 +1932,11 @@ impl Checker<'_, '_> {
                     let is_method = matches!(k, Method | AnnoMethod);
                     let mut flags = Self::flags(mods);
                     self.env.stat = flags & STAT != 0;
-                    let over = self.notes_of(n, if is_method { crate::notes::T_METHOD } else { crate::notes::T_CTOR }, true);
+                    let over = self.notes_of(
+                        n,
+                        if is_method { crate::notes::T_METHOD } else { crate::notes::T_CTOR },
+                        !is_method || self.kind(self.kids[i]) != TyVoid,
+                    );
                     if annot && !self.classes[class as usize].library && self.typed != NOWHERE {
                         let (a, b) = self.open(self.typed);
                         if a < b {
@@ -1989,7 +2002,8 @@ impl Checker<'_, '_> {
                                     variable = self.param_types(c, false, !is_method);
                                 }
                                 if is_method {
-                                    ret = self.type_of(result)
+                                    ret = self.type_of(result);
+                                    self.inadmissible(n, result, crate::notes::T_METHOD);
                                 }
                             }
                             Block => body = Some(c),
@@ -2175,7 +2189,7 @@ impl Checker<'_, '_> {
             let p = self.kids[i];
             if self.kind(p) == Receiver {
                 if !self.library_file() {
-                    let _ = self.notes_of(p, crate::notes::T_TYPE_POS, true);
+                    let _ = self.notes_of(p, crate::notes::T_TYPE_POS | crate::notes::T_RECV, true);
                     self.receiver_param(p, class, ctor, stat);
                 }
                 i += 1;
@@ -2198,6 +2212,7 @@ impl Checker<'_, '_> {
             }
             let (a, b) = self.open(p);
             let mut ty = ERR;
+            let mut tr = NOWHERE;
             let mut j = a;
             while j < b {
                 let c = self.kids[j];
@@ -2207,10 +2222,14 @@ impl Checker<'_, '_> {
                     Dims => self.with_dims(ty, c),
                     // See `void_params`.
                     TyVoid => ERR,
-                    _ => self.type_of(c),
+                    _ => {
+                        tr = c;
+                        self.type_of(c)
+                    }
                 };
                 j += 1;
             }
+            self.inadmissible(p, tr, place);
             if self.kind(p) == VarParam {
                 variable = true;
                 ty = self.array(ty, p)
