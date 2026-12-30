@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds the compiler as WebAssembly: tools/web FOLDER OUT [OPTION OF CARGO...]
 # FOLDER, seen from compiler/, keeps cargo's files, so that builds with other options stay apart.
-# WASM_OPT holds more options for wasm-opt.
+# WASM_OPT holds more options for wasm-opt. SQUEEZE=0 leaves out the cold-code split.
 set -e
 cd "$(dirname "$0")/../compiler"
 folder=$1 out=$2
@@ -13,5 +13,29 @@ CARGO_TARGET_DIR=$folder RUSTC_BOOTSTRAP=1 RUSTFLAGS="-Zlocation-detail=none --s
 # features that every supported engine has: with `--all-features`, `--flatten` writes types that Node 22 does not know.
 features="--enable-bulk-memory --enable-bulk-memory-opt --enable-gc --enable-multivalue --enable-mutable-globals \
   --enable-nontrapping-float-to-int --enable-reference-types --enable-sign-ext"
+if [ "${SQUEEZE:-1}" = "0" ]; then
+  ../.tools/binaryen/bin/wasm-opt $features --zero-filled-memory --flatten --rereloop -Oz -Oz -ocimfs=0 \
+    $WASM_OPT "$folder/wasm32-unknown-unknown/wasm/qahwa.wasm" -o "$out"
+  exit 0
+fi
+mkdir -p "$folder/squeeze"
+first="$folder/squeeze/first.wasm"
+work="$folder/squeeze"
 ../.tools/binaryen/bin/wasm-opt $features --zero-filled-memory --flatten --rereloop -Oz -Oz -ocimfs=0 \
-  $WASM_OPT "$folder/wasm32-unknown-unknown/wasm/qahwa.wasm" -o "$out"
+  $WASM_OPT "$folder/wasm32-unknown-unknown/wasm/qahwa.wasm" -o "$first"
+squeeze="$PWD/squeeze/target/release/squeeze"
+if [ ! -x "$squeeze" ]; then
+  ../tools/cargo build --quiet --release --manifest-path squeeze/Cargo.toml
+fi
+# Count every block on the ordinary programs of the tests (never tools/speed/Main.java).
+"$squeeze" count "$first" "$work/count.wasm"
+programs=$(find ../tests/programs6 ../tests/student -name '*.java' | sort)
+../tools/count.mjs "$work/count.wasm" "$work/counts.bin" $programs
+if [ "${SQUEEZE_ALL:-0}" = "1" ]; then
+  "$squeeze" split "$first" "$work/counts.bin" "$work/split.wasm" --all
+else
+  "$squeeze" split "$first" "$work/counts.bin" "$work/split.wasm" --limit "${SQUEEZE_LIMIT:-5}"
+fi
+# Clean up locals with a light pass that never inlines the new cold functions back.
+../.tools/binaryen/bin/wasm-opt $features --vacuum --coalesce-locals --reorder-locals --remove-unused-names \
+  "$work/split.wasm" -o "$out"

@@ -2,6 +2,7 @@
 # Builds the compiler twice: compiler/target/release/qahwac for this machine, and compiler/target/qahwa.wasm.
 set -e
 cd "$(dirname "$0")/../compiler"
+../tools/cargo build --quiet --release --manifest-path squeeze/Cargo.toml
 ../tools/cargo build --quiet --release &
 native=$!
 ../tools/web target/web target/qahwa.wasm
