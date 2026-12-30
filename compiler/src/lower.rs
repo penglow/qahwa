@@ -15,7 +15,12 @@ const ANY_TYPE: Ty = T_VOID;
 impl Checker<'_, '_> {
     /// Erases the types of the fields and methods of a class.
     pub fn erase_members(&mut self, class: u32) {
-        for f in self.classes[class as usize].hidden.iter().map(|h| h.1).collect::<Vec<u32>>() {
+        let mut hidden = Vec::new();
+        for i in 0..self.classes[class as usize].hidden.len() {
+            hidden.push(self.classes[class as usize].hidden[i].1)
+        }
+        for i in 0..hidden.len() {
+            let f = hidden[i];
             self.fields[f as usize].ty = self.erased(self.fields[f as usize].ty)
         }
         let (from, to) = self.range(class);
@@ -30,7 +35,14 @@ impl Checker<'_, '_> {
             };
             let (params, ret) = (self.methods[m].params, self.methods[m].ret);
             let own = &self.params[params.0..params.1];
-            if !self.is_generic(ret) && !own.iter().any(|t| self.is_generic(*t)) {
+            let mut generic = false;
+            for j in 0..own.len() {
+                if self.is_generic(own[j]) {
+                    generic = true;
+                    break;
+                }
+            }
+            if !self.is_generic(ret) && !generic {
                 continue;
             }
             let first = self.params.len();
@@ -68,7 +80,9 @@ impl Checker<'_, '_> {
             r.made.to = self.ty[r.node]
         }
         // Each expression tells its parts what it needs them as.
-        for n in (0..self.ty.len()).rev() {
+        let mut n = self.ty.len();
+        while n > 0 {
+            n -= 1;
             self.lower(n)
         }
     }
@@ -105,7 +119,10 @@ impl Checker<'_, '_> {
     pub fn cast_types(&self, n: usize) -> Vec<Ty> {
         let mut all = Vec::new();
         if self.p.tree.size(n) > self.p.tree.size(n - 1) + 1 && self.kind(self.p.tree.before(n - 1)) == TyInter {
-            all.extend(self.children(self.p.tree.before(n - 1)).into_iter().skip(1).map(|x| self.ty[x]))
+            let kids = self.children(self.p.tree.before(n - 1));
+            for i in 1..kids.len() {
+                all.push(self.ty[kids[i]])
+            }
         }
         all
     }
@@ -200,7 +217,8 @@ impl Checker<'_, '_> {
                 let args = self.children(self.args_of(n));
                 let types = self.types_of(m).to_vec();
                 let spread = self.spread(n);
-                for (i, a) in args.into_iter().enumerate() {
+                for i in 0..args.len() {
+                    let a = args[i];
                     let to = match spread {
                         Some((first, t)) if i >= first => self.element(t),
                         _ => types[i],
@@ -279,6 +297,10 @@ impl Checker<'_, '_> {
             nodes.clear();
             self.p.tree.children(p - 1, &mut nodes)
         }
-        nodes.into_iter().map(|n| self.ty[n]).collect()
+        let mut all = Vec::with_capacity(nodes.len());
+        for i in 0..nodes.len() {
+            all.push(self.ty[nodes[i]])
+        }
+        all
     }
 }
