@@ -71,14 +71,13 @@ impl Checker<'_, '_> {
             self.validate(r);
             to
         };
-        let left_out = self.kind(n) == RecPat && self.is_raw(to);
+        let written = to;
         if self.kind(n) == RecPat && to != ERR {
             to = self.record_type(to, t);
         }
         if !(inside && t < T_NULL && t == to) {
-            // What is left out needs no test.
-            let shown = if left_out && to != ERR { self.erased(to) } else { to };
-            self.fits_test(t, shown, r, at)
+            // As it is written: arguments that are left out need no test, and neither does `?`.
+            self.fits_test(t, written, r, at)
         }
         self.ty[n] = to;
         if self.kind(n) == TypePat {

@@ -533,3 +533,13 @@ Object o = "x"; boolean b = o instanceof int x;  =>  2:42: preview.feature.disab
 !interface I { default int x() { return 1; } } record R(int x) implements I { public int x() { return x + 1; } }  =>  ok
 !interface I { Object x(); } record R(String x) implements I {}  =>  ok
 !record R(int x) implements Runnable { public void run() {} }  =>  ok
+!record B<T>(T v) { } class A { boolean m(Object o) { return o instanceof B<?>(var v); } }  =>  ok
+!record B<T>(T v) { } class A { boolean m(Object o) { return o instanceof B<String>(var v); } }  =>  1:64: instanceof.reifiable.not.safe
+!record B<T>(T v) { } class A { boolean m(B<?> o) { return o instanceof B<String>(var v); } }  =>  1:62: instanceof.reifiable.not.safe
+!record B<T>(T v) { } class A { boolean m(Object o) { return o instanceof B(var v); } }  =>  ok
+!record B<T>(T v) { } class A { boolean m(B<String> o) { return o instanceof B<?>(String v); } }  =>  ok
+!record B<T>(T v) { } class A { boolean m(Object o) { return o instanceof B<?>(String v); } }  =>  ok
+!record B<T>(T v) { } class A { boolean m(B<Integer> o) { return o instanceof B<String>(var v); } }  =>  1:68: prob.found.req
+!record B<T extends Number>(T v) { } class A { boolean m(Object o) { return o instanceof B<?>(String v); } }  =>  1:97: prob.found.req
+!record B<T extends Number>(T v) { } class A { int m(Object o) { return o instanceof B<?>(var v) ? v.intValue() : 0; } }  =>  ok
+!record B<T>(T v) { } class A { boolean m(Object o) { return o instanceof B<? extends String>(var v); } }  =>  1:64: instanceof.reifiable.not.safe
