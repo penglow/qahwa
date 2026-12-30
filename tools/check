@@ -16,8 +16,7 @@ AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/s
 # The programs that need something not built yet: enums, records, sealed classes or class literals.
 WAITING = {
     "student": "EnumDays EnumStateMachine SealedExpr",
-    "programs": "BadScheduler BadSpreadsheet BankInterfaceHierarchy BusTimetable ChessMoveChecker CsvReport Eventsystem Exprvisitor "
-    "GeometryHull Shapes Statemachine",
+    "programs": "BadScheduler ChessMoveChecker Eventsystem",
 }
 PROGRAMS = sorted([*(ROOT / "tests/student").glob("*.java"), *(ROOT / "tests/programs").glob("*.launch")])
 AREAS += "".join(f" tests/{p.parent.name}/{p.name}" for p in PROGRAMS if p.stem not in WAITING[p.parent.name].split())
