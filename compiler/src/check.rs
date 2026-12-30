@@ -719,9 +719,11 @@ impl<'p, 'a> Checker<'p, 'a> {
 
     // ---- helpers ----
 
+    #[inline(never)]
     pub fn kind(&self, n: usize) -> u8 {
         self.p.tree.kind(n)
     }
+    #[inline(never)]
     pub fn tok(&self, n: usize) -> usize {
         self.p.tree.tok(n)
     }

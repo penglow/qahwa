@@ -87,11 +87,17 @@ impl Tree {
     }
     #[inline(always)]
     pub fn kind(&self, n: usize) -> u8 {
-        self.n[n][0] as u8
+        match self.n.get(n) {
+            Some(x) => x[0] as u8,
+            None => Error,
+        }
     }
     #[inline(always)]
     pub fn tok(&self, n: usize) -> usize {
-        (self.n[n][0] >> 8) as usize
+        match self.n.get(n) {
+            Some(x) => (x[0] >> 8) as usize,
+            None => 0,
+        }
     }
     #[inline(always)]
     pub fn size(&self, n: usize) -> usize {
