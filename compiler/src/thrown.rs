@@ -291,16 +291,13 @@ impl Thrown<'_, '_, '_> {
                 continue;
             }
             match self.c.kind(i) {
-                Call => {
+                kind @ (Call | New) if kind == Call || self.c.kind(i - 1) != Body => {
                     let all = self.thrown_by(i);
-                    self.throw(&all, E::Unreported, place(&self.c.p.tree, i));
-                    if self.c.is_constructor_call(i) && self.c.p.toks.kind(self.c.tok(i)) == SUPER {
+                    let tok = if kind == Call { place(&self.c.p.tree, i) } else { self.c.constant_init_tok(i) };
+                    self.throw(&all, E::Unreported, tok);
+                    if kind == Call && self.c.is_constructor_call(i) && self.c.p.toks.kind(self.c.tok(i)) == SUPER {
                         self.initializers(false)
                     }
-                }
-                New if self.c.kind(i - 1) != Body => {
-                    let all = self.thrown_by(i);
-                    self.throw(&all, E::Unreported, self.c.constant_init_tok(i))
                 }
                 Throw => {
                     let (t, v) = (self.c.ty[i - 1], self.c.sym[i - 1]);
