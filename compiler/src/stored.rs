@@ -557,9 +557,12 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
     fn end_target(&mut self, kind: u8, from: usize, ty: Ty, sym: u32) {
         self.depth -= 1;
         let n = self.push(kind, 0, from, ty, sym);
-        for (jump, to) in core::mem::take(&mut self.jumps) {
+        let mut kept = 0;
+        for i in 0..self.jumps.len() {
+            let (jump, to) = self.jumps[i];
             if to != self.depth {
-                self.jumps.push((jump, to));
+                self.jumps[kept] = (jump, to);
+                kept += 1;
                 continue;
             }
             self.c.sym[jump] = n as u32;
@@ -567,6 +570,7 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
                 self.c.sym[n] = 1 // the loop needs a place to continue at
             }
         }
+        self.jumps.truncate(kept);
     }
     fn switch(&mut self, kind: u8, from: usize, ty: Ty) {
         self.code();
