@@ -1097,16 +1097,13 @@ impl Checker<'_, '_> {
             _ => {
                 let (x, y) = (self.base(a), self.base(b));
                 let related = self.above[x as usize].contains(&y) || self.above[y as usize].contains(&x);
-                let (face, last) = (self.has(x, FACE) || self.has(y, FACE), self.has(x, FIN) || self.has(y, FIN));
                 if self.above[x as usize].contains(&y) {
                     !self.never(a, b)
                 } else if related {
                     !self.never(b, a)
-                } else if face && !last && !self.apart_above(a, b) {
+                } else {
                     let mut work = 4096;
                     self.overlaps(a, b, 32, &mut work)
-                } else {
-                    false
                 }
             }
         }
@@ -1131,12 +1128,22 @@ impl Checker<'_, '_> {
             return false;
         }
         if self.classes[x as usize].sort & IS_SEALED != 0 {
-            let list = self.classes[x as usize].permits.clone();
-            return list.into_iter().any(|p| self.overlaps(self.classes[p as usize].ty, b, depth - 1, work));
+            for i in 0..self.classes[x as usize].permits.len() {
+                let p = self.classes[x as usize].permits[i];
+                if self.overlaps(self.classes[p as usize].ty, b, depth - 1, work) {
+                    return true;
+                }
+            }
+            return false;
         }
         if self.classes[y as usize].sort & IS_SEALED != 0 {
-            let list = self.classes[y as usize].permits.clone();
-            return list.into_iter().any(|p| self.overlaps(a, self.classes[p as usize].ty, depth - 1, work));
+            for i in 0..self.classes[y as usize].permits.len() {
+                let p = self.classes[y as usize].permits[i];
+                if self.overlaps(a, self.classes[p as usize].ty, depth - 1, work) {
+                    return true;
+                }
+            }
+            return false;
         }
         true
     }

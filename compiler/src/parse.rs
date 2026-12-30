@@ -1335,21 +1335,17 @@ impl P<'_> {
     }
     /// The first token of a fold of string literals with `+`, or 0.
     fn str_concat(&self, n: usize) -> usize {
-        let mut first = 0;
-        let mut stack = alloc::vec![n];
-        while let Some(x) = stack.pop() {
-            if self.b.kind(x) == LitStr && self.b.open_paren(x).is_none() {
-                if first == 0 {
-                    first = self.b.tok(x)
-                }
-            } else if self.b.kind(x) == Binary && self.t.kind(self.b.tok(x)) == PLUS {
-                stack.push(x - 1);
-                stack.push(self.b.before(x - 1));
-            } else {
-                return 0;
+        if self.b.kind(n) == LitStr && self.b.open_paren(n).is_none() {
+            return self.b.tok(n);
+        }
+        if self.b.kind(n) == Binary && self.t.kind(self.b.tok(n)) == PLUS {
+            let r = self.str_concat(n - 1);
+            let l = self.str_concat(self.b.before(n - 1));
+            if r != 0 && l != 0 {
+                return l;
             }
         }
-        first
+        0
     }
     /// The token `javac` points at for an expression.
     fn place(&self, n: usize) -> usize {

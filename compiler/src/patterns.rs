@@ -127,33 +127,33 @@ impl Checker<'_, '_> {
             self.fits_test(t, written, r, at);
         }
     }
-    /// The first token of the type `n`.
-    pub fn type_start(&self, n: usize) -> usize {
-        self.tok(n + 1 - self.p.tree.size(n))
-    }
     /// A pattern's type token, and whether it declares a variable.
-    pub fn pat_info(&mut self, p: usize) -> Option<(usize, bool)> {
+    pub fn pat_info(&self, p: usize) -> Option<(usize, bool)> {
         if self.kind(p) == AnyPat {
             return Some((self.tok(p), false));
         }
         if !self.is_pattern(p) {
             return None;
         }
-        let (r, parts) = self.pattern_parts(p);
-        let at = self.type_start(r);
-        let mut has = self.kind(p) == TypePat && self.p.toks.kind(self.tok(p)) == IDENT;
-        let mut stack = parts;
-        while !has && let Some(x) = stack.pop() {
-            match self.kind(x) {
-                TypePat => has = self.p.toks.kind(self.tok(x)) == IDENT,
-                RecPat => {
-                    let (_, sub) = self.pattern_parts(x);
-                    stack.extend(sub);
-                }
-                _ => {}
+        let start = p + 1 - self.p.tree.size(p);
+        let mut first = start;
+        loop {
+            let mut r = first;
+            while r + 1 < p && r + 2 - self.p.tree.size(r + 1) == first {
+                r += 1;
+            }
+            if !matches!(self.kind(r), Mods | Anno) {
+                break;
+            }
+            first = r + 1;
+        }
+        let mut has = false;
+        for x in start..=p {
+            if self.kind(x) == TypePat && self.p.toks.kind(self.tok(x)) == IDENT {
+                has = true;
             }
         }
-        Some((at, has))
+        Some((self.tok(first), has))
     }
     /// Reports a test whether a `t` is a `to`, the type at `r`, that makes no sense.
     pub fn fits_test(&mut self, t: Ty, to: Ty, r: usize, at: Option<usize>) {
@@ -317,8 +317,7 @@ impl Checker<'_, '_> {
             while self.kind(root) == FieldGet {
                 root -= 1;
             }
-            let unknown = self.lookup(root).is_none() && matches!(self.find_class(self.word(self.tok(root))), crate::declare::Named::None);
-            if unknown {
+            if self.lookup(root).is_none() && matches!(self.find_class(self.word(self.tok(root))), crate::declare::Named::None) {
                 let dot = self.pos(self.tok(l) - 1);
                 if self.p.errors[before..].iter().any(|e| e.1 < dot) {
                     self.p.errors.truncate(before);
@@ -334,8 +333,7 @@ impl Checker<'_, '_> {
         while let Some(x) = stack.pop() {
             match self.kind(x) {
                 Assign | AssignOp => {
-                    let lhs = self.p.tree.before(x - 1);
-                    self.guard_target(lhs);
+                    self.guard_target(self.p.tree.before(x - 1));
                     stack.push(x - 1);
                 }
                 PreInc | PostInc => self.guard_target(x - 1),
@@ -347,28 +345,20 @@ impl Checker<'_, '_> {
                         self.held.push(x);
                     }
                 }
-                _ => {
-                    let (from, to) = self.open(x);
-                    for i in from..to {
-                        stack.push(self.kids[i]);
-                    }
-                    self.done(from);
-                }
+                _ => self.p.tree.children(x, &mut stack),
             }
         }
     }
     /// Checks one assignment target of a guard.
     fn guard_target(&mut self, t: usize) {
         match self.kind(t) {
-            Index => self.guard_scan(t),
+            Name | NameLv => self.guard_errors.push(t),
             FieldGet => {
                 self.guard_errors.push(t);
-                let q = t - 1;
-                if self.kind(q) == Name {
-                    self.guard_scan(q)
+                if self.kind(t - 1) == Name {
+                    self.guard_scan(t - 1)
                 }
             }
-            Name | NameLv => self.guard_errors.push(t),
             _ => self.guard_scan(t),
         }
     }

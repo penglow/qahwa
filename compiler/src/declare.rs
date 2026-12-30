@@ -1548,15 +1548,11 @@ impl Checker<'_, '_> {
         if x.library || x.implicit {
             return;
         }
-        let (tok, local, sort, flags, sup, interfaces) = (x.tok, x.place.code != 0, x.sort, x.flags, x.sup, x.interfaces.clone());
-        let mut parents = Vec::new();
-        if sup != NONE {
-            parents.push(sup);
-        }
-        parents.extend(interfaces);
+        let (tok, local, sort, flags, sup, n) = (x.tok, x.place.code != 0, x.sort, x.flags, x.sup, x.interfaces.len());
         let mut sealed_parent = false;
-        for p in parents {
-            if self.classes[p as usize].sort & IS_SEALED == 0 {
+        for i in 0..n + 1 {
+            let p = if i == 0 { sup } else { self.classes[class as usize].interfaces[i - 1] };
+            if p == NONE || self.classes[p as usize].sort & IS_SEALED == 0 {
                 continue;
             }
             sealed_parent = true;

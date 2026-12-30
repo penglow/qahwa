@@ -120,28 +120,26 @@ fn first_var(c: &mut Checker, labels: &[usize]) -> Option<usize> {
 }
 /// Reports labels with pattern variables that fall into or out of labels of the same group.
 fn fall_labels(c: &mut Checker, labels: &[usize]) {
-    let mut colon: Vec<Option<usize>> = Vec::new();
-    let (mut have, mut first_var, mut count, mut second, mut any) = (false, None, 0, None, false);
-    let mut mixed = false;
-    let flush = |c: &mut Checker, count: usize, second: Option<usize>, any: bool, mixed: bool| {
-        if !mixed && count >= 2 && any {
-            if let Some(t) = second {
-                c.error(E::FlowFromPattern, t);
-            }
-        }
-    };
+    let (mut have, mut labels_n) = (false, 0);
+    let (mut var, mut count, mut second, mut any, mut mixed) = (None, 0, None, false, false);
     for &l in labels {
         if c.kind(l) == Guard {
             continue;
         }
         let start = c.p.tree.tok(l + 1 - c.p.tree.size(l));
-        let new = !have || c.p.toks.kind(start - 1) != COMMA;
-        if new && have {
-            flush(c, count, second, any, mixed);
-            colon.push(first_var);
-            (first_var, count, second, any, mixed) = (None, 0, None, false, false);
+        if !have || c.p.toks.kind(start - 1) != COMMA {
+            if have {
+                if !mixed && count >= 2 && any && let Some(t) = second {
+                    c.error(E::FlowFromPattern, t);
+                }
+                if let Some(t) = var {
+                    c.error(E::FlowFromPattern, t);
+                }
+                labels_n += 1;
+            }
+            have = true;
+            (var, count, second, any, mixed) = (None, 0, None, false, false);
         }
-        have = true;
         match c.pat_info(l) {
             Some((at, has)) => {
                 if count == 1 {
@@ -150,8 +148,8 @@ fn fall_labels(c: &mut Checker, labels: &[usize]) {
                 count += 1;
                 if has {
                     any = true;
-                    if first_var.is_none() {
-                        first_var = Some(at)
+                    if var.is_none() {
+                        var = Some(at)
                     }
                 }
             }
@@ -159,16 +157,12 @@ fn fall_labels(c: &mut Checker, labels: &[usize]) {
         }
     }
     if have {
-        flush(c, count, second, any, mixed);
-        colon.push(first_var)
-    }
-    for (i, v) in colon.iter().enumerate() {
-        if let Some(t) = *v {
-            if i + 1 < colon.len() {
-                c.error(E::FlowFromPattern, t);
-            } else if colon.len() > 1 {
-                c.error(E::FlowToPattern, t);
-            }
+        if !mixed && count >= 2 && any && let Some(t) = second {
+            c.error(E::FlowFromPattern, t);
+        }
+        labels_n += 1;
+        if labels_n > 1 && let Some(t) = var {
+            c.error(E::FlowToPattern, t);
         }
     }
 }
