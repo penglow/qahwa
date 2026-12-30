@@ -21,12 +21,13 @@ CONFIGS = [
     ("d_local_first_mtf", dict(local_mode="first_mtf")),
     ("f_drop_align", dict(align_keep=False)),
     ("f_expand_tee", dict(tee_expand=True)),
-    ("ab", dict(opcode_groups=16, local_ctx=3, br_ctx=4, block_ctx=3, offset_ctx=2, call_mode="recency")),
     ("abd", dict(opcode_groups=16, local_ctx=3, br_ctx=4, block_ctx=3, offset_ctx=2, call_mode="recency", local_mode="first_mtf")),
     ("abdf", dict(opcode_groups=16, local_ctx=3, br_ctx=4, block_ctx=3, offset_ctx=2, call_mode="recency", local_mode="first_mtf", align_keep=False)),
-    ("abcdf", dict(opcode_groups=16, local_ctx=3, br_ctx=4, block_ctx=3, offset_ctx=2, call_mode="recency", local_mode="first_mtf", align_keep=False, grammar=dict(mode="ops", min_count=8))),
-    ("abcdf_bit", dict(opcode_groups=16, local_ctx=3, br_ctx=4, block_ctx=3, offset_ctx=2, call_mode="recency", local_mode="first_mtf", align_keep=False, grammar=dict(mode="ops", min_count=8), index_mode="bit")),
+    ("acdf_full15", dict(local_ctx=3, br_ctx=4, block_ctx=3, offset_ctx=2, call_mode="recency", local_mode="first_mtf", align_keep=False, grammar=dict(mode="ops", min_count=8), index_mode="bit")),
+    ("recommended", dict(grammar=dict(mode="ops", min_count=8), align_keep=False, index_mode="bit", max_bits=12)),
+    ("recommended_mtf12", dict(local_mode="first_mtf", local_ctx=3, grammar=dict(mode="ops", min_count=8), align_keep=False, index_mode="bit", max_bits=12)),
 ]
+
 
 def check(f, rs, opt):
     can = canonicalize(rs, opt)
