@@ -1643,18 +1643,23 @@ impl Checker<'_, '_> {
             return;
         }
         let (q, m) = (self.in_front(n).0, self.sym[n]);
-        if q != NOWHERE && self.kind(q) == New && self.diamond(q) != NOWHERE && self.methods[m as usize].class == self.base(self.ty[q]) {
-            let class = self.methods[m as usize].class;
-            self.read(class);
-            let above = self.above[class as usize][1..].to_vec();
-            let mut o = self.method_of[self.methods[m as usize].name as usize];
-            while o != NONE {
-                let next = self.methods[o as usize].next;
-                if has_u32(&above, self.methods[o as usize].class) && self.same_signature(m, o, class) {
-                    let ret = self.seen_method(o, self.ty[q]).ret;
-                    return found.push((n, ret));
+        if q != NOWHERE && self.kind(q) == New && self.diamond(q) != NOWHERE {
+            let mx = &self.methods[m as usize];
+            let (class, name) = (mx.class, mx.name);
+            let qtype = self.ty[q];
+            if class == self.base(qtype) {
+                self.read(class);
+                let above = self.above[class as usize][1..].to_vec();
+                let mut o = self.method_of[name as usize];
+                while o != NONE {
+                    let ox = &self.methods[o as usize];
+                    let (oclass, next) = (ox.class, ox.next);
+                    if has_u32(&above, oclass) && self.same_signature(m, o, class) {
+                        let ret = self.seen_method(o, qtype).ret;
+                        return found.push((n, ret));
+                    }
+                    o = next
                 }
-                o = next
             }
         }
     }
@@ -1718,7 +1723,8 @@ impl Checker<'_, '_> {
             let mut fit = Vec::new();
             for i in 0..seen.len() {
                 let s = seen[i];
-                let (flags, class) = (self.methods[s.m as usize].flags, self.methods[s.m as usize].class);
+                let x = &self.methods[s.m as usize];
+                let (flags, class) = (x.flags, x.class);
                 if self.applies(s, args, spread) < least {
                 } else if !(above && flags & PROT != 0) && !self.accessible(flags, class, site) {
                     wrong += 1;
@@ -1782,14 +1788,16 @@ impl Checker<'_, '_> {
             best.truncate(kept);
             // Several with the same parameters come from different supertypes.
             let Some(&first) = best.first() else { return self.many(&fit, args, spread) };
+            let fflags = self.methods[first.m as usize].flags;
             // Static ones that are not related come from imports.
             for i in 1..best.len() {
                 let m = best[i];
-                let both = self.methods[m.m as usize].flags & self.methods[first.m as usize].flags;
+                let mx = &self.methods[m.m as usize];
+                let (mflags, mclass) = (mx.flags, mx.class);
+                let fclass = self.methods[first.m as usize].class;
+                let both = mflags & fflags;
                 let bare = both & ABS != 0 && !self.over(m.m, first.m) && !self.over(first.m, m.m) && !self.same_erasure(m.m, first.m);
-                let bodies = (self.methods[m.m as usize].flags | self.methods[first.m as usize].flags) & ABS == 0
-                    && !self.has(self.methods[m.m as usize].class, FACE)
-                    && !self.has(self.methods[first.m as usize].class, FACE);
+                let bodies = (mflags | fflags) & ABS == 0 && !self.has(mclass, FACE) && !self.has(fclass, FACE);
                 if !self.equal(m, first)
                     || both & STAT != 0 && !self.over(m.m, first.m) && !self.over(first.m, m.m)
                     // The type arguments made them the same, and none of them replaces the other.
@@ -1928,19 +1936,24 @@ impl Checker<'_, '_> {
         let mut kept = 0;
         for i in 0..left.len() {
             let m = left[i];
+            let mx = &self.methods[m as usize];
+            let (a, mflags) = (mx.class, mx.flags);
+            let a_face = self.has(a, FACE);
             let mut remove = false;
             for j in 0..all.len() {
                 let o = all[j];
-                let (a, b) = (self.methods[m as usize].class, self.methods[o as usize].class);
+                let ox = &self.methods[o as usize];
+                let (b, oflags) = (ox.class, ox.flags);
+                let b_face = self.has(b, FACE);
                 // An interface does not hide one with any number of arguments from its own subtypes.
-                let open = self.has(a, FACE) && self.has(b, FACE) && b != site && self.methods[m as usize].flags & !self.methods[o as usize].flags & VARIABLE != 0;
-                let hides = a != b
-                    && !open
-                    && (has_u32(&self.above[b as usize], a)
-                        || a == OBJECT
-                        || b != OBJECT && self.has(a, FACE) && !self.has(b, FACE) && self.methods[o as usize].flags & ABS == 0)
+                let open = a_face && b_face && b != site && mflags & !oflags & VARIABLE != 0;
+                if a == b || open {
+                    continue;
+                }
+                let b_above_a = has_u32(&self.above[b as usize], a);
+                let hides = (b_above_a || a == OBJECT || b != OBJECT && a_face && !b_face && oflags & ABS == 0)
                     && self.same_signature(o, m, site)
-                    && (self.result_fits(o, m, site) || !self.has(a, FACE) && has_u32(&self.above[b as usize], a) && self.result_fits(o, m, b))
+                    && (self.result_fits(o, m, site) || !a_face && b_above_a && self.result_fits(o, m, b))
                     && (on <= T_OBJECT || self.classes[site as usize].params.is_empty() || self.still_same(o, m, on));
                 if hides {
                     remove = true;
@@ -2146,22 +2159,24 @@ impl Checker<'_, '_> {
             }
             // A generic call can still rule out a target by the class of its result.
             if let [m] = all.as_slice() {
-                let method = &self.methods[*m as usize];
-                if self.types_of(*m).len() == args.len() && method.flags & VARIABLE == 0 {
+                let m = *m;
+                let (mflags, mvars, mret) = {
+                    let method = &self.methods[m as usize];
+                    (method.flags, !method.vars.is_empty(), method.ret)
+                };
+                if self.types_of(m).len() == args.len() && mflags & VARIABLE == 0 {
                     for i in 0..args.len() {
                         let a = args[i];
-                        let to = self.types_of(*m)[i];
+                        let to = self.types_of(m)[i];
                         if self.result_conflicts(a, to) {
-                            let generic = !self.methods[*m as usize].vars.is_empty();
-                            self.misfits.push((if generic { E::Incompatible } else { E::CannotApply }, n));
+                            self.misfits.push((if mvars { E::Incompatible } else { E::CannotApply }, n));
                             return ERR;
                         }
                     }
                 }
-                let method = &self.methods[*m as usize];
-                if !method.vars.is_empty() && matches!(self.types[method.ret as usize], Kind::Of(..)) {
+                if mvars && matches!(self.types[mret as usize], Kind::Of(..)) {
                     self.marks[n] |= RECOVERED;
-                    self.need[n] = self.erased(method.ret);
+                    self.need[n] = self.erased(mret);
                 }
             }
             return ERR;
@@ -2212,8 +2227,8 @@ impl Checker<'_, '_> {
             while c != NONE {
                 let mut o = self.method_of.get(name as usize).copied().unwrap_or(NONE);
                 while o != NONE {
-                    let next = self.methods[o as usize].next;
-                    let (owner, flags, oret) = (self.methods[o as usize].class, self.methods[o as usize].flags, self.methods[o as usize].ret);
+                    let ox = &self.methods[o as usize];
+                    let (owner, flags, oret, next) = (ox.class, ox.flags, ox.ret, ox.next);
                     if owner == c && flags & (PRIV | STAT) == PRIV && oret == ret && self.same_erasure(o, m) {
                         self.sym[n] = o;
                         m = o;
