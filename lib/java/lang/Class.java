@@ -116,8 +116,7 @@ public final class Class<T> implements java.io.Serializable, java.lang.constant.
     public boolean isAnonymousClass() {
         String s = getName();
         int i = s.length() - 1;
-        if (s.charAt(i) > '9') return false;
         while (s.charAt(i) >= '0' && s.charAt(i) <= '9') i--;
-        return s.charAt(i) == '$';
+        return i < s.length() - 1 && s.charAt(i) == '$';
     }
 }
