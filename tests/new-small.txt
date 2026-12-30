@@ -260,3 +260,61 @@
 !class T { void m() { T t = new T(); int[] a = null; } }  =>  ok
 !class T implements Cloneable { public Object clone() throws InterruptedException { return null; } }  =>  1:46: override.meth.doesnt.throw
 !class T { Object copy() throws CloneNotSupportedException { return super.clone(); } void m() { Object o = copy(); } }  =>  1:111: unreported.exception.need.to.catch.or.throw
+Class<String> c = String.class; Class<Integer> i = int.class; Class<int[]> a = int[].class;  =>  ok
+Class<Integer> i = Integer.TYPE;  =>  ok
+Class<String> c = Object.class;  =>  2:25: prob.found.req
+Class<?> c = List.class;  =>  2:14: cant.resolve.location
+Class<?> c = java.util.List<String>.class;  =>  2:37: expected
+Class<?> c = "a".class;  =>  2:18: expected
+Object o = args.class;  =>  2:12: cant.resolve.location
+int x = String.class;  =>  2:15: prob.found.req
+Class<? extends Number> c = Integer.class; c = String.class;  =>  2:54: prob.found.req
+String s = String.class.getSimpleName() + int[].class;  =>  ok
+switch (String.class.getName()) { case "a": }  =>  ok
+!class A<T> { Class<?> c = T.class; }  =>  1:31: type.var.cant.be.deref
+!class A<T> { Class<?> c = T[].class; }  =>  1:33: type.var.cant.be.deref
+!class A<T> { Class<?> c = A.class; Class<A<T>> d = A.class; }  =>  1:65: prob.found.req
+!class A { static void f() { Class<?> c = this.class; } }  =>  1:50: expected
+!class A { Class<?> c = void[].class; }  =>  1:27: illegal.start.of.expr
+assert 1;  =>  2:8: prob.found.req
+assert true : null;  =>  ok
+assert args.length > 0 : args;  =>  ok
+assert (args = null) == null; args.toString();  =>  ok
+int x; assert (x = 1) > 0; int y = x;  =>  2:36: var.might.not.have.been.initialized
+final int x; assert (x = 1) > 0; x = 2;  =>  2:34: var.might.already.be.assigned
+int x; assert false : x;  =>  2:23: var.might.not.have.been.initialized
+int x; assert true : x;  =>  ok
+assert false; int y = 1;  =>  ok
+while (true) { assert false; }  =>  ok
+assert args instanceof Object o; o.toString();  =>  2:34: cant.resolve.location
+assert new java.io.FileReader("x") != null;  =>  2:8: unreported.exception.need.to.catch.or.throw
+synchronized (1) { }  =>  2:1: type.found.req
+synchronized (null) { }  =>  2:1: type.found.req
+synchronized (args) { int k = 1; } k = 2;  =>  2:36: cant.resolve.location
+synchronized (args) return;  =>  2:20: expected
+synchronized (args) { return; } int k;  =>  2:37: unreachable.stmt
+synchronized (new Object()) { throw new Exception(); }  =>  2:31: unreported.exception.need.to.catch.or.throw
+int k; synchronized (args) { k = 1; } int j = k;  =>  ok
+Integer lock = 1; synchronized (lock) { }  =>  ok
+!class A { native int m() { return 1; } }  =>  1:25: native.meth.cant.have.body
+!class A { abstract native int m(); }  =>  1:34: illegal.combination.of.modifiers
+!interface A { native int m(); }  =>  1:29: mod.not.allowed.here
+!class A { native A(); }  =>  1:21: mod.not.allowed.here
+!class A { int m(); }  =>  1:18: missing.meth.body.or.decl.abstract
+!class A { native int m(); int k = m(); static int j = m(); }  =>  1:58: non-static.cant.be.ref
+!class A { protected Object clone() { return super.clone(); } }  =>  1:59: unreported.exception.need.to.catch.or.throw
+!class A { public A clone() throws CloneNotSupportedException { return (A) super.clone(); } }  =>  ok
+!class A { void m(Object o) throws Exception { o.clone(); } }  =>  1:51: report.access
+!class A { void m(A o) throws Exception { Object b = o.clone(); } }  =>  ok
+!class A { void m() { A b = clone(); } }  =>  1:39: prob.found.req
+!class A { synchronized class B { } }  =>  1:27: mod.not.allowed.here
+!class A { synchronized int k; }  =>  1:31: mod.not.allowed.here
+!class A { synchronized A() { } }  =>  1:27: mod.not.allowed.here
+!interface A { synchronized void m(); }  =>  1:36: mod.not.allowed.here
+!interface A { default synchronized void m() { } }  =>  1:44: mod.not.allowed.here
+!class A { void m(A this) { } }  =>  ok
+!class A { void m(A this, int x) { this.m(x); } }  =>  ok
+!class A { static void m(A this) { } }  =>  1:33: non-static.cant.be.ref
+!class A { void m(String this) { } }  =>  1:21: incorrect.receiver.type
+!class A { void m(int x, A this) { } }  =>  1:33: this.as.identifier
+!class A { class B { B(A A.this) { } void m(A.B this) { } } }  =>  ok

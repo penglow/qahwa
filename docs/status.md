@@ -118,6 +118,7 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 | Step | State |
 |---|---|
 | 1 Research and tests | done, see [F14](research/f14-new-language-parts.md): 167 programs in `tests/enums`, `tests/records`, `tests/sealed` and `tests/switches`, each folder with its table of rules, and 1,717 small programs in `tests/new-*.txt`, of which 1,308 are wrong ones. `experiments/sealed` writes random sealed families |
+| 2 Small parts | `X.class`, `assert` (off, as in the JDK without `-ea`), `synchronized`, `native` and `clone()` are done: `tests/small` and 320 small programs, of which only those with receiver parameters are left. Annotation types and receiver parameters are being added |
 | 3 Enums, 4 `switch` on enums | valid programs work, and so do the errors of enums: of 590 small programs only `case null, X` (6) and class literals, annotation types and methods of `Class` (10) are left, which come with steps 2, 7 and 10 |
 | 5 Records | done: valid programs work, and so do their errors: 661 small programs give `javac`'s first error (33 of them wait for step 2) |
 | 6 Sealed types | `switch` knows them; their own errors and the stricter casts are being added |
@@ -142,7 +143,7 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 - In a static class inside a local class, `outer.new Inner() { ... }` for an inner class of the local one that uses variables of the method is accepted; `javac` refuses it.
 - A class of a program that extends a map, set or queue and replaces only `size`, `iterator`, `toArray`, `forEach` or a method for a view sees some calls of it less often, or in another order, than with the JDK (`tools/compare/overrides.py` leaves these out). Those of methods that change or look up something are the same.
 - `trySplit()` of the spliterators that the library makes stops with "not supported yet". A parallel stream runs like any other, so `reduce` with a start value that is not neutral adds it once and not once per part.
-- `assert`, `synchronized`, `native` and a parameter called `this` say "not supported yet"; they come with milestone 6. A chain of more than 256 constants that each need the next one is a limit that stays.
+- A parameter called `this` says "not supported yet"; it comes with milestone 6. The stack trace of a call of a `native` method lacks the line `(Native Method)`. A chain of more than 256 constants that each need the next one is a limit that stays.
 - About one unknown class name in 300 has the same hash as a class of the JDK and is reported as "not supported yet" instead of `cant.resolve`.
 - Three wrong programs get another error key than `javac`'s at the same place: `(var final x) ->`, `catch (void e)` and `catch (Exception e[])`; so does a type with more than 255 dimensions.
 - An exception that a comparison throws while two sorted parts are merged (32 elements or more) lacks the lines of the JDK's merge methods.
@@ -169,7 +170,6 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 - A static class or interface between a local class with captured variables and the place that creates it: `javac` writes a class that the JVM refuses. We report `local.cant.be.inst.static`.
 - A cast or a type parameter with several types that starts with `Object`, as in `T extends Object & I`: `javac` does not check a wrong object at once, and the JVM throws an `IncompatibleClassChangeError` at the first call of a method of `I`. We throw the `ClassCastException` earlier.
 - `t.new Q()` for a private inner class `Q` of the bound of `t`'s type variable is accepted; `javac` refuses it. A `switch` on a variable of type `T extends String` without a constant is "not supported yet".
-- `X.class` is "not supported yet"; it belongs to milestone 6.
 - `"b" == null ? x : y`: `javac` leaves out the first part, and then a message about null can name more than ours.
 - A value whose type is a mix of several, such as `x ? a : b` for two classes with a common interface, is "not supported yet" where that mix matters.
 - An array above about 1 GB, or a text above 536 million characters, ends with `OutOfMemoryError: Java heap space`. The JDK may still have room.
@@ -207,7 +207,6 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 - A resource whose `close` throws a type that is a wildcard: `javac` reports an exception `? extends IOException` that nobody can catch, probably by mistake. We accept the program.
 - The first error can be another one if a lambda gives a method reference to a method that does not exist where no interface is expected (`Object o() { return x -> A::nope; }`), or if several waiting lambdas need each other's types. For `(b ? () -> aa : () -> bb).run()` we report `aa` before the lambda.
 - An import of a class that does not exist in a package outside `java.base`, such as `java.awt.Dog`, is accepted, and a class found through `import java.awt.*` is reported as unknown instead of "not supported yet": the list of names has only the packages of those modules.
-- `clone()` on an object of the program (`super.clone()` with `Cloneable`) is not there yet. It is standard teaching material and should come early in milestone 6.
 - Another first error than `javac`'s in rare wrong programs: `List<? extends int>` (at `int` instead of `?`), `<T extends Object & T>`, `Object r = Main::nope`, `super.super()`, `return; super("")`, a call of `super()` as an arm of `? :`, and an unknown name in a `switch` inside two calls.
 - After a right first error a further one can be missing or too many: bodies of anonymous classes whose class is unknown or whose `<>` does not fit, the whole conditional when one arm has its own error, a lambda arm next to a wrong one, `l.forEach(x -> x)`, `case 1` in a `switch` on a `long`, `(a, a) -> a`, and `yield (new int[] {1, 2}).length;`.
 - `System.in.available()` depends on the host. For a pipe the command line keeps up to 65,536 ready bytes. On hosts without an `available` function the library can only count its own buffer and may have to read a block.
