@@ -345,22 +345,22 @@ impl Thrown<'_, '_, '_> {
         let mut kids = Vec::new();
         self.c.p.tree.children(n, &mut kids);
         let around = (self.caught.clone(), core::mem::take(&mut self.thrown), core::mem::take(&mut self.pending));
-        let mut catches: Vec<(u32, Vec<usize>, usize)> = Vec::new();
+        let mut catches = Vec::new();
+        let mut types = Vec::new();
         for i in 0..kids.len() {
             let k = kids[i];
             if self.c.kind(k) == Catch {
                 let p = self.c.p.tree.before(k - 1);
-                let mut types = Vec::new();
-                types.push(p - 1);
+                let first = types.len();
                 if self.c.kind(p - 1) == TyUnion {
-                    types.clear();
                     self.c.p.tree.children(p - 1, &mut types)
+                } else {
+                    types.push(p - 1);
                 }
-                for j in 0..types.len() {
-                    let t = types[j];
+                for &t in &types[first..] {
                     self.c.include(self.c.ty[t], &mut self.caught)
                 }
-                catches.push((self.c.sym[p], types, k))
+                catches.push((self.c.sym[p], first, types.len(), k))
             }
         }
         for i in 0..kids.len() {
@@ -397,7 +397,8 @@ impl Thrown<'_, '_, '_> {
         // What no `catch` has taken yet.
         let mut left = inside.clone();
         let mut taken: Vec<Ty> = Vec::new();
-        for (v, types, k) in catches {
+        for &(v, first, end, k) in &catches {
+            let types = &types[first..end];
             let real = left.clone();
             let mut own = Vec::new();
             for j in 0..types.len() {
