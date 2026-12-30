@@ -591,7 +591,12 @@ impl<'p, 'a> Checker<'p, 'a> {
         if library == files {
             c.read_library(stored);
             c.enumeration = c.library_class(c.words.lang, "Enum");
-            c.record = c.library_class(c.words.lang, "Record")
+            c.record = c.library_class(c.words.lang, "Record");
+            for class in 0..c.classes.len() as u32 {
+                if c.is_enum(class) {
+                    c.hide_enum(class)
+                }
+            }
         }
         for f in (library..files).chain(0..library) {
             c.unit(f);
@@ -923,7 +928,8 @@ impl<'p, 'a> Checker<'p, 'a> {
     }
     /// The objects of an enum, and of the classes of its constants, get their name and number when they are made.
     pub fn hide_enum(&mut self, class: u32) {
-        let f = self.firsts(self.enumeration).0;
+        let x = &self.classes[self.enumeration as usize];
+        let f = if x.unread.is_some() { x.firsts.0 } else { self.firsts(self.enumeration).0 };
         self.classes[class as usize].hidden.extend([(NAME, f), (ORDINAL, f + 1)])
     }
     pub fn is_enum(&self, class: u32) -> bool {

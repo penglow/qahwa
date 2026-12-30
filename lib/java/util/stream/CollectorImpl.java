@@ -17,7 +17,7 @@ final class CollectorImpl<T, A, R> implements Collector<T, A, R> {
         if (more == null) Fail.nothing(null);
         for (Characteristics c : more) {
             if (c == null) Fail.nothing("Cannot invoke \"Object.getClass()\" because \"e\" is null");
-            bits |= c.bit;
+            bits |= 1 << c.ordinal();
         }
         traits = new Traits(bits);
     }
@@ -52,7 +52,7 @@ final class CollectorImpl<T, A, R> implements Collector<T, A, R> {
         static Characteristics[] rest(Set<Characteristics> a, Set<Characteristics> b) {
             Traits all = new Traits(3);
             int bits = 0;
-            for (Characteristics c : all.all()) if (a.contains(c) && b.contains(c)) bits |= c.bit;
+            for (Characteristics c : all.all()) if (a.contains(c) && b.contains(c)) bits |= 1 << c.ordinal();
             return new Traits(bits).all();
         }
         private Characteristics[] all() {
@@ -67,7 +67,7 @@ final class CollectorImpl<T, A, R> implements Collector<T, A, R> {
             return Integer.bitCount(bits);
         }
         public boolean contains(Object o) {
-            return o instanceof Characteristics && (((Characteristics) o).bit & bits) != 0;
+            return o instanceof Characteristics && (bits >> ((Characteristics) o).ordinal() & 1) != 0;
         }
         public boolean remove(Object o) {
             Fail.unsupported(null);

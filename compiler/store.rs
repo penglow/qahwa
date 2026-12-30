@@ -55,7 +55,7 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
         assert!(x.library);
         maybe(&mut head, names.id(c, x.name));
         maybe(&mut head, names.id(c, x.package));
-        number(&mut head, x.flags as u64);
+        number(&mut head, x.flags as u64 | ((x.sort & IS_ENUM) as u64) << 16);
         maybe(&mut head, x.outer);
         number(&mut head, x.own as u64);
         number(&mut head, c.p.noted(c.p.toks.pos(x.tok)) as u64);

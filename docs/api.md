@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 217 classes, 2392 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 217 classes, 2394 members.
 
 ## java.io
 
@@ -3276,12 +3276,12 @@ static <T, R> Collector<T, R, R> of(Supplier<R>, BiConsumer<R, T>, BinaryOperato
 ### Collector.Characteristics
 
 ```java
+static Collector$Characteristics valueOf(String)
+static Collector$Characteristics[] values()
 static final Collector$Characteristics CONCURRENT
 static final Collector$Characteristics IDENTITY_FINISH
 static final Collector$Characteristics UNORDERED
 ```
-
-Not there yet: `valueOf`, `values`
 
 ### Collectors
 

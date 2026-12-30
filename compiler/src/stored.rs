@@ -142,14 +142,15 @@ impl Checker<'_, '_> {
         let count = r.number();
         for id in 0..count {
             let (name, package) = (r.maybe(), r.maybe());
-            let (flags, outer, own) = (r.number() as u16, r.maybe(), r.number() as usize);
+            let (flags, outer, own) = (r.number(), r.maybe(), r.number() as usize);
             // For the methods that only pass a call on.
             let line = r.number();
             let tok = if line > 0 { self.p.toks.line(line) } else { self.nowhere() };
             self.new_class(Class {
                 name,
                 package,
-                flags,
+                flags: flags as u16,
+                sort: (flags >> 16) as u8,
                 outer,
                 own,
                 tok,

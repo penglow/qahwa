@@ -180,6 +180,9 @@ impl Checker<'_, '_> {
     pub fn label(&mut self, l: usize, t: Ty, seen: &mut Vec<i32>) -> bool {
         let class = self.base(t);
         let own = self.is_enum(class);
+        if own {
+            self.read(class)
+        }
         if own && self.kind(l) == Name {
             let name = self.word(self.tok(l));
             let mut f = self.field_of.get(name as usize).copied().unwrap_or(NONE);
