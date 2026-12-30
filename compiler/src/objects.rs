@@ -45,6 +45,8 @@ pub enum Act {
     /// A field whose value is constant. `javac` checks the object with `requireNonNull`.
     Known,
     Throw,
+    /// Entering a synchronized block.
+    Sync,
 }
 
 impl Checker<'_, '_> {
@@ -725,6 +727,7 @@ impl Emitter<'_, '_, '_> {
             Act::Call(m, on) => quoted("Cannot invoke \"", &self.c.shown_method(m, on)),
             Act::Unbox(t) => quoted("Cannot invoke \"", &self.c.shown_unboxing(t)),
             Act::Known => return self.null_exit(b"", b""),
+            Act::Sync => b"Cannot enter synchronized block".to_vec(),
         };
         let mut reason = Vec::new();
         if let Some(d) = self.c.describe(n, self.class, 5, &self.hidden) {

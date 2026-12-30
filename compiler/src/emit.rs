@@ -1315,8 +1315,18 @@ impl Emitter<'_, '_, '_> {
             ReturnVoid => self.exit(Exit::Return, None),
             Try => self.try_stat(n),
             ForEach => self.for_each(n),
+            Sync => self.sync_stat(n),
             _ => {}
         }
+    }
+    /// `synchronized (e) { ... }` with one thread: evaluate `e`, check for null, run the block.
+    fn sync_stat(&mut self, n: usize) {
+        let kids = self.children(n);
+        self.value(kids[0]);
+        self.mark = self.c.tok(n);
+        self.not_null(kids[0], crate::objects::Act::Sync);
+        self.op(DROP);
+        self.stat(kids[1]);
     }
     fn give_result(&mut self, switch: usize, n: usize) {
         let to = if self.switch_ty.0 == switch { self.switch_ty.1 } else { self.c.ty[switch] };

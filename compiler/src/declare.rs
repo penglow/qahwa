@@ -1774,7 +1774,7 @@ impl Checker<'_, '_> {
                     if variable {
                         flags |= VARIABLE
                     }
-                    if flags & LATER != 0 && body.is_none() && !library || mods >> SYNCHRONIZED & 1 != 0 {
+                    if flags & LATER != 0 && body.is_none() && !library {
                         self.todo("native and synchronized methods", n);
                     }
                     let m = Method {

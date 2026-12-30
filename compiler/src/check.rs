@@ -1706,6 +1706,26 @@ impl<'p, 'a> Checker<'p, 'a> {
         self.binds = Default::default();
         Vec::new()
     }
+    /// Checks `synchronized (e) { ... }`: `e` must be a reference, and the block is a block.
+    fn sync_stmt(&mut self, n: usize) -> Vec<u32> {
+        let (from, _) = self.open(n);
+        let expr = self.kids[from];
+        let block = self.kids.get(from + 1).copied();
+        self.done(from);
+        let t = self.known(expr);
+        if t != ERR {
+            if t == T_VOID {
+                self.error(E::StartOfType, self.tok(n));
+            } else if primitive(t) || t == T_NULL {
+                self.error(E::TypeNeeded, self.tok(n));
+            }
+        }
+        if let Some(b) = block {
+            self.stmt(b)
+        }
+        self.binds = Default::default();
+        Vec::new()
+    }
     fn stmts(&mut self, from: usize, to: usize) {
         for i in from..to {
             self.stmt(self.kids[i]);
@@ -1734,6 +1754,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             Empty | BlockMark => {}
             ExprStmt => _ = self.known(n - 1),
             Assert => _ = self.assert_stmt(n),
+            Sync => _ = self.sync_stmt(n),
             Block => {
                 let depth = self.env.scope.len();
                 let (from, to) = self.open(n);
