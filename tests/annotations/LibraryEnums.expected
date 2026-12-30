@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 444 bytes
+[TYPE, FIELD, METHOD, PARAMETER, CONSTRUCTOR, LOCAL_VARIABLE, ANNOTATION_TYPE, PACKAGE, TYPE_PARAMETER, TYPE_USE, MODULE, RECORD_COMPONENT]13
+[TYPE, FIELD, METHOD, PARAMETER, CONSTRUCTOR, LOCAL_VARIABLE, ANNOTATION_TYPE, PACKAGE, TYPE_PARAMETER, TYPE_USE, MODULE, RECORD_COMPONENT]
+2
+java.lang.IllegalArgumentException: No enum constant java.lang.annotation.ElementType.x
+false true interface LibraryEnums$I UNORDERED
+vinterface LibraryEnums$I
+stderr: 0 bytes

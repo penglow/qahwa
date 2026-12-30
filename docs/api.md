@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 222 classes, 2447 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 236 classes, 2476 members.
 
 ## java.io
 
@@ -1299,6 +1299,8 @@ int hashCode()
 ### ElementType
 
 ```java
+static ElementType valueOf(String)
+static ElementType[] values()
 static final ElementType ANNOTATION_TYPE
 static final ElementType CONSTRUCTOR
 static final ElementType FIELD
@@ -1312,8 +1314,6 @@ static final ElementType TYPE
 static final ElementType TYPE_PARAMETER
 static final ElementType TYPE_USE
 ```
-
-Not there yet: `valueOf`, `values`
 
 ### Inherited
 
@@ -1334,12 +1334,12 @@ RetentionPolicy value()
 ### RetentionPolicy
 
 ```java
+static RetentionPolicy valueOf(String)
+static RetentionPolicy[] values()
 static final RetentionPolicy CLASS
 static final RetentionPolicy RUNTIME
 static final RetentionPolicy SOURCE
 ```
-
-Not there yet: `valueOf`, `values`
 
 ### Target
 
@@ -3435,12 +3435,12 @@ static <T, R> Collector<T, R, R> of(Supplier<R>, BiConsumer<R, T>, BinaryOperato
 ### Collector.Characteristics
 
 ```java
+static Collector$Characteristics valueOf(String)
+static Collector$Characteristics[] values()
 static final Collector$Characteristics CONCURRENT
 static final Collector$Characteristics IDENTITY_FINISH
 static final Collector$Characteristics UNORDERED
 ```
-
-Not there yet: `valueOf`, `values`
 
 ### Collectors
 

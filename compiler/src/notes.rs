@@ -438,50 +438,44 @@ impl Checker<'_, '_> {
             None => false,
         }
     }
-    fn reaches(&mut self, t: Ty, target: u32, depth: u32) -> bool {
-        if depth > 64 {
-            return false;
-        }
-        let c = match self.types.get(t as usize) {
-            Some(Kind::Array(of)) => return self.reaches(*of, target, depth),
-            Some(Kind::Class(c)) | Some(Kind::Of(c, _)) => *c,
-            _ => return false,
-        };
-        if c == target {
-            return true;
-        }
-        if !self.is_annotation(c) {
-            return false;
-        }
-        self.read(c);
-        let (a, b) = self.range(c);
-        let mut i = a;
-        while i < b {
-            if let Member::Method(m) = self.members[i] {
-                if self.reaches(self.methods[m as usize].ret, target, depth + 1) {
-                    return true;
-                }
-            }
-            i += 1;
-        }
-        false
-    }
+    /// Reports the first element whose type leads back to the annotation interface itself.
     pub fn annotation_cycles(&mut self, class: u32) {
         if !self.is_annotation(class) {
             return;
         }
-        self.read(class);
+        // The annotation interfaces found so far. Each is looked at once.
+        let mut found = alloc::vec::Vec::new();
         let (a, b) = self.range(class);
-        let mut i = a;
-        while i < b {
-            if let Member::Method(m) = self.members[i] {
-                let (ret, node) = (self.methods[m as usize].ret, self.methods[m as usize].node);
-                if self.reaches(ret, class, 0) {
-                    self.error(E::CyclicAnnotationElement, self.tok(node));
-                    return;
+        for i in a..b {
+            let Member::Method(first) = self.members[i] else { continue };
+            let (mut m, mut next) = (first, found.len());
+            let mut rest = (0, 0);
+            loop {
+                if m != NONE {
+                    let mut t = self.methods[m as usize].ret;
+                    while let Some(Kind::Array(of)) = self.types.get(t as usize) {
+                        t = *of
+                    }
+                    let c = self.class_of_ty(t);
+                    if c == class {
+                        self.error(E::CyclicAnnotationElement, self.tok(self.methods[first as usize].node));
+                        return;
+                    }
+                    if self.is_annotation(c) && !found.contains(&c) {
+                        found.push(c)
+                    }
                 }
+                if rest.0 == rest.1 {
+                    let Some(&c) = found.get(next) else { break };
+                    next += 1;
+                    self.read(c);
+                    rest = self.range(c);
+                    m = NONE;
+                    continue;
+                }
+                m = if let Member::Method(m) = self.members[rest.0] { m } else { NONE };
+                rest.0 += 1
             }
-            i += 1;
         }
     }
     pub fn receiver_param(&mut self, p: usize, class: u32, ctor: bool, stat: bool) {

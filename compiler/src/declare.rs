@@ -1813,7 +1813,7 @@ impl Checker<'_, '_> {
         let start = self.members.len();
         let oldest = self.methods.len();
         let mut constructor = interface;
-        let mut made = !self.is_enum(class) || self.classes[class as usize].library;
+        let mut made = !self.is_enum(class);
         for n in nodes {
             if !made && self.kind(n) != EnumConst {
                 made = true;
