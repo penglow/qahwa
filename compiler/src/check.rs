@@ -2270,10 +2270,31 @@ impl<'p, 'a> Checker<'p, 'a> {
             let mut j = a;
             let labels_before = labels.len();
             let mut underscore = None;
+            let (mut seen_null, mut seen_other, mut first) = (false, false, true);
             while self.kind(self.kids[j]) != CaseMark {
                 let l = self.kids[j];
                 j += 1;
-                match self.kind(l) {
+                let k = self.kind(l);
+                if k != Guard {
+                    let start = self.tok(l + 1 - self.p.tree.size(l));
+                    if first || self.p.toks.kind(start - 1) != COMMA {
+                        (seen_null, seen_other) = (false, false);
+                    }
+                    first = false;
+                    if k == LitNull {
+                        if seen_other {
+                            self.error(E::InvalidCaseCombination, self.tok(l));
+                        }
+                        seen_null = true;
+                    } else if k != CaseDefault {
+                        if seen_null {
+                            let at = if self.is_pattern(l) { self.pat_info(l).map_or(self.tok(l), |x| x.0) } else { place(&self.p.tree, l) };
+                            self.error(E::InvalidCaseCombination, at);
+                        }
+                        seen_other = true;
+                    }
+                }
+                match k {
                     CaseDefault => {
                         if default {
                             self.error(E::DuplicateDefault, self.tok(l));
@@ -2330,7 +2351,8 @@ impl<'p, 'a> Checker<'p, 'a> {
                         labels.push((l, false))
                     }
                     _ => {
-                        self.case(l, sel, &mut seen);
+                        let fit_to = if is_box(object) && matches!(sel, T_LONG..=T_BOOL) { object } else { sel };
+                        self.case(l, sel, fit_to, &mut seen);
                         labels.push((l, false))
                     }
                 }
@@ -2429,7 +2451,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         self.error(E::DuplicateCase, t);
     }
-    fn case(&mut self, l: usize, sel: Ty, seen: &mut Vec<i32>) {
+    fn case(&mut self, l: usize, sel: Ty, fit_to: Ty, seen: &mut Vec<i32>) {
         if self.kind(l) == Name
             && self.lookup(l).is_none()
             && let crate::declare::Named::Class(c) = self.find_class(self.word(self.tok(l)))
@@ -2445,7 +2467,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         if t == ERR || sel == ERR {
             return;
         }
-        if !self.fit(l, sel) {
+        if !self.fit(l, fit_to) {
             return;
         }
         if matches!(sel, T_LONG..=T_BOOL) {
