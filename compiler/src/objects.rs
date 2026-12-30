@@ -2456,6 +2456,77 @@ impl Emitter<'_, '_, '_> {
         self.s.ends = Some(at);
         at
     }
+    /// A shallow copy of the object on the stack if its class is Cloneable; null otherwise.
+    fn copy_object(&mut self) {
+        let wobj = self.wasm(T_OBJECT);
+        let obj = self.take(wobj);
+        let result = self.take(wobj);
+        let num = self.take(I32);
+        self.arg(LOCAL_SET, obj);
+        self.zero(wobj);
+        self.arg(LOCAL_SET, result);
+        let cloneable = self.c.library_class(self.c.words.lang, "Cloneable");
+        let classes: Vec<u32> = if cloneable == NONE {
+            Vec::new()
+        } else {
+            self.l
+                .order
+                .iter()
+                .filter_map(|t| self.c.class_type(*t))
+                .filter(|c| self.c.above[*c as usize].contains(&cloneable))
+                .collect()
+        };
+        let object = self.s.types.class(self.c, OBJECT);
+        self.arg(LOCAL_GET, obj);
+        self.op(REF_IS_NULL);
+        self.open(IF, EMPTY);
+        self.op(ELSE);
+        self.arg(LOCAL_GET, obj);
+        self.gc(STRUCT_GET, &[object, 0]);
+        self.arg(LOCAL_SET, num);
+        for class in classes {
+            let t = self.c.classes[class as usize].ty;
+            let number = self.l.number[t as usize];
+            self.arg(LOCAL_GET, num);
+            self.int(number as i32);
+            self.op(I32_EQ);
+            self.open(IF, EMPTY);
+            let target = self.s.types.class(self.c, class);
+            self.arg(LOCAL_GET, obj);
+            self.gc(REF_CAST, &[target]);
+            let cast = self.take(REF | target);
+            self.arg(LOCAL_SET, cast);
+            let mut fields = Vec::new();
+            let mut chain = Vec::new();
+            let mut k = class;
+            while k != NONE {
+                chain.push(k);
+                k = self.c.classes[k as usize].sup
+            }
+            while let Some(k) = chain.pop() {
+                for f in instance_fields(self.c, k).collect::<Vec<_>>() {
+                    let at = self.place(f);
+                    fields.push((at[0], at[1], self.c.fields[f as usize].ty))
+                }
+            }
+            self.int(number as i32);
+            self.int(0);
+            for (owner, at, ty) in fields {
+                self.arg(LOCAL_GET, cast);
+                self.gc(reads(STRUCT_GET, ty), &[owner, at]);
+            }
+            let target = self.s.types.class(self.c, class);
+            self.gc(STRUCT_NEW, &[target]);
+            self.arg(LOCAL_SET, result);
+            self.give(REF | target, cast);
+            self.end();
+        }
+        self.end();
+        self.arg(LOCAL_GET, result);
+        self.give(wobj, result);
+        self.give(I32, num);
+        self.give(wobj, obj);
+    }
     /// Did the type `t` get a number? The bytes for a final `false` share one code path.
     fn is_instance(&mut self) {
         let wobj = self.wasm(T_OBJECT);
@@ -2621,6 +2692,7 @@ impl Emitter<'_, '_, '_> {
                 unsigned(&mut self.code, at);
             }
             b"instance" => self.is_instance(),
+            b"copyObject" => self.copy_object(),
             b"hash" => {
                 if count == 1 {
                     self.gc(STRUCT_GET, &[object, 1])

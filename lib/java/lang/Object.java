@@ -6,7 +6,11 @@ public class Object {
     static void link(String m) {
         throw new UnsatisfiedLinkError(m);
     }
-    protected native Object clone() throws CloneNotSupportedException;
+    protected Object clone() throws CloneNotSupportedException {
+        Object c = Mem.copyObject(this);
+        if (c == null) throw new CloneNotSupportedException(getClass().getName());
+        return c;
+    }
     public boolean equals(Object a) {
         return this == a;
     }

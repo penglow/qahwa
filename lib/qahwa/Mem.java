@@ -74,6 +74,8 @@ class Mem {
     // The hidden hash, 0 until there is one.
     static native int hash(Object o);
     static native void hash(Object o, int hash);
+    // A shallow copy of the object if its class is Cloneable, or null.
+    static native Object copyObject(Object o);
 
     static native void write(int stream, int at, int count);
     // Notes where the program is.
