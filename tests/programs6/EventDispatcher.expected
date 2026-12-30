@@ -1,0 +1,38 @@
+javac: ok
+exit: 0
+stdout: 1643 bytes
+event class: Event / EventDispatcher$Event
+types: UserJoined, PurchaseMade, SupportTicket, Heartbeat
+registered: Event, Heartbeat, PurchaseMade, SupportTicket, UserJoined
+  [welcome] mira joined from north
+[emit] UserJoined UserJoined[user=mira, region=north] -> 1 handler(s)
+  [welcome] tavi joined from south
+[emit] UserJoined UserJoined[user=tavi, region=south] -> 1 handler(s)
+  [billing] mira bought kettle for 4599
+[emit] PurchaseMade PurchaseMade[user=mira, item=kettle, cents=4599] -> 1 handler(s)
+  [billing] tavi bought filter for 1299
+[emit] PurchaseMade PurchaseMade[user=tavi, item=filter, cents=1299] -> 1 handler(s)
+  [support] ticket 7 -> queue fast
+[emit] SupportTicket SupportTicket[id=7, user=jules, topic=login, priority=4] -> 1 handler(s)
+  [support] ticket 8 -> queue normal
+[emit] SupportTicket SupportTicket[id=8, user=noor, topic=invoice, priority=2] -> 1 handler(s)
+  [health] beat:1
+[emit] Heartbeat Heartbeat[tick=1] -> 1 handler(s)
+  [billing] noor bought mug set for 7200
+[emit] PurchaseMade PurchaseMade[user=noor, item=mug set, cents=7200] -> 1 handler(s)
+  [welcome] jules joined from north
+[emit] UserJoined UserJoined[user=jules, region=north] -> 1 handler(s)
+  [health] beat:2
+[emit] Heartbeat Heartbeat[tick=2] -> 1 handler(s)
+fixed event list cannot change
+rejected purchase: purchase must cost something
+
+audit trail (0 entries):
+handlers: Event=1 UserJoined=1 PurchaseMade=1 SupportTicket=1 Heartbeat=1
+dispatched total: 10
+region points: {north=20, south=10, sales=129}
+urgent topics: [login]
+regions sorted: [north, sales, south]
+sorted points: {north=20, sales=129, south=10}
+class checks: true true
+stderr: 0 bytes

@@ -1,0 +1,37 @@
+javac: ok
+exit: 0
+stdout: 1004 bytes
+card types: Card, Suit, Rank / CardDuel$Rank
+trump is HEARTS (red), all suits: [CLUBS, DIAMONDS, HEARTS, SPADES]
+hand A: [4C, 4D, 8S, 10H, 10S, KC]
+hand B: [5D, 6S, 9D, JD, QH, AD]
+A suits: {CLUBS=2, DIAMONDS=1, HEARTS=1, SPADES=2}
+B suits: {CLUBS=0, DIAMONDS=4, HEARTS=1, SPADES=1}
+playing six tricks with trump hearts:
+  round 1:
+    trick 4C vs 9D -> 4C (leader, 4 pts)
+  round 2:
+    trick 4D vs JD -> JD (follower, 12 pts)
+  round 3:
+    trick 8S vs QH -> QH (follower, 14 pts)
+  round 4:
+    trick 10H vs AD -> 10H (leader, 10 pts)
+  round 5:
+    trick 10S vs 5D -> 10S (leader, 10 pts)
+  round 6:
+    trick KC vs 6S -> KC (leader, 16 pts)
+score A: tricks=4 points=40
+score B: tricks=2 points=26
+
+rank points:
+  2=2 3=3 4=4 5=5 6=6 7=7 8=8 9=9 10=10 J=12* Q=14* K=16* A=20*
+  suit order: 
+    0 CLUBS    C     black
+    1 DIAMONDS D     red
+    2 HEARTS   H     red
+    3 SPADES   S     black
+valueOf: 1
+Ace rank ordinal: 12, suit compare: -3
+top card by natural order: KC
+deck classes: Card, Suit
+stderr: 0 bytes

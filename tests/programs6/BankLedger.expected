@@ -1,0 +1,31 @@
+javac: ok
+exit: 0
+stdout: 1014 bytes
+entry types: Deposit, Withdrawal, Transfer
+kind class: AccountKind / BankLedger$AccountKind
+rejected at creation: transfer needs two accounts
+rejected at creation: withdrawal must be positive
+  deposit 25000 to A1 (payroll)
+  withdrawal 40000 from A2 (rent)
+  transfer 15000 A1 -> A2
+  declined withdrawal 900000 from A1 (car)
+  deposit 50000 to A3 (repayment)
+  transfer 20000 A4 -> A3
+  deposit 12500 to A2 (interest)
+fee charged kinds: [CHECKING, CREDIT]
+free kinds: [SAVINGS]
+
+id   kind            balance    next year      fee
+A1   CHECKING       $1300.00     $1300.00    $2.00
+A2   SAVINGS        $4675.00     $4815.25    $0.00
+A3   CREDIT          $350.00      $350.00    $5.00
+A4   SAVINGS         $760.00      $782.80    $0.00
+
+CHECKING: 1 accounts, total $1300.00, rate 0.00, checking (everyday)
+SAVINGS: 2 accounts, total $5435.00, rate 0.03, savings (reserve)
+CREDIT: 1 accounts, total $350.00, rate 0.18, credit (borrowing)
+valueOf order: 1
+ordinals: 0 1 2
+richest: A2 $4675.00
+net position: $7085.00
+stderr: 0 bytes

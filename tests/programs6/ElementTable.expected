@@ -1,0 +1,35 @@
+javac: ok
+exit: 0
+stdout: 1263 bytes
+rejected: bad symbol: X
+rejected: bad mass -2.0
+element class: Element / ElementTable$Element
+phase class: Phase, query class: Query
+query kinds: {class ElementTable$BySymbol=symbol search, class ElementTable$ByNumber=number search, class ElementTable$InPhase=phase filter, class ElementTable$Heavier=mass filter}
+no   symbol name        mass  phase note      
+101  Zq     zephyrium    1.8 SOLID      solid
+102  Qr     quorium      3.4 LIQUID     liquid
+103  Vn     venite       5.2 SOLID      solid
+104  Wk     wakrite      2.1 GAS        gas (rises)
+105  Xp     xenite       7.9 SOLID      solid
+106  Yl     ylorine      4.4 LIQUID     liquid
+107  Jb     jebium       6.3 SOLID      solid
+108  Qw     qwillite     0.9 GAS        gas (rises)
+SOLID    count=4 average mass=5.30
+LIQUID   count=2 average mass=3.90
+GAS      count=2 average mass=1.50
+
+  BySymbol -> xenite
+  BySymbol -> unknown
+  ByNumber -> 103 Vn venite
+  ByNumber -> invalid number -4
+  InPhase -> Wk,Qw
+  Heavier -> Xp=7.9, Jb=6.3, Vn=5.2, Yl=4.4
+  InPhase -> Zq,Vn,Xp,Jb
+class literal checks: true true ByNumber ElementTable$Heavier
+elements in 103..106: 4
+contains 105: true, contains 108: false
+total mass 32.00, average 4.00
+heaviest: 105 Xp xenite
+phase compare: 2, gas ordinal 2, values 3
+stderr: 0 bytes

@@ -1,0 +1,39 @@
+javac: ok
+exit: 0
+stdout: 1078 bytes
+stage interface: Stage / PluginPipeline$Stage
+stage classes: Trim, CollapseSpaces, Upper, Replace, Surround
+source lines: 3
+
+run: full
+  log: trim: 0 chars removed
+  log: collapse: 19 spaces removed
+  log: replace 'harbor' -> 'bay': 1
+  log: upper: 66 chars folded
+  log: surround << ... >>
+edits: 4
+output:
+<< THE QUIET BAY SLEEPS
+UNDER A SILVER SKY
+THE BOATS DREAM OF MORNING >>
+run: skip upper edits=3
+  log: [trim: 0 chars removed, collapse: 19 spaces removed, replace 'harbor' -> 'bay': 1, skip upper, surround << ... >>]
+  out: << the quiet bay sleeps | under a silver sky | the boats dream of morning >>
+run: override edits=3
+  log: trim: 0 chars removed
+  log: skip collapse
+  log: replace 'harbor' -> 'bay': 1
+  log: override upper (85 -> 81)
+  log: surround << ... >>
+  out: << A   QUIET   BAY   SLEEPS
+UNDER   A  SILVER   SKY
+A   BOATS   DREAM   OF   MORNING >>
+disabled by class literal: [trim, surround]
+bad stage: target must not be empty
+checks: true true true Surround
+trim: 'ONE   two'
+collapse: 'ONE two'
+upper: 'ONE TWO'
+surround: '[ONE TWO]'
+final length: 9
+stderr: 0 bytes

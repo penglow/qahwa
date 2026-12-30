@@ -1,0 +1,33 @@
+javac: ok
+exit: 0
+stdout: 788 bytes
+invalid seat: bad row Z
+invalid party: party size 9
+booking classes: Reservation, Request, day class SeatingChart$Day
+weekdays: [MON, TUE, WED, THU, FRI]
+weekend: [SAT, SUN]
+closed days: [SAT, SUN]
+  booked A1 for mira on MON
+  booked B3 for tavi on MON
+  booked A1 for jules on TUE
+  closed on SAT
+  cancelled tavi at B3 on MON
+  booked B3 for sara on MON
+  booked D8 for omar on WED
+  closed on SUN
+
+day   seats    reservations
+MON   2        A1:mira(2) B3:sara(5)
+TUE   1        A1:jules(3)
+WED   1        D8:omar(1)
+THU   0        -
+FRI   0        -
+SAT   0        -
+SUN   0        -
+total reservations: 4
+seat counts: {MON=2, TUE=1, WED=1, THU=0, FRI=0, SAT=0, SUN=0}
+busiest day: MON (Mon)
+weekend reservations: 0 of 4
+day compare: 4, ordinal of SUN=6
+class literals: Seat Day true
+stderr: 0 bytes

@@ -1,0 +1,34 @@
+javac: ok
+exit: 0
+stdout: 1554 bytes
+catalog types: Book, Loan, genre class LibraryCatalog$Genre
+isbn     title                  genre    year  loan
+BK1001   The Quiet Harbor       FICTION  2018  21 days
+BK1005   Winter Ledger          FICTION  2022  21 days
+BK1006   Fields and Currents    SCIENCE  2012  14 days
+BK1002   Signals in Glass       SCIENCE  2021  14 days
+BK1003   A Short Atlas          HISTORY  2009  28 days
+BK1007   The Long Canal         HISTORY  2019  28 days
+BK1004   Small Songs            POETRY   2015  10 days
+BK1008   Night Verses           POETRY   2020  10 days
+featured shelves: [FICTION, POETRY]
+other shelves: [SCIENCE, HISTORY]
+FICTION  FIC:fiction count=2 longLoan=true fine/3d=0.75
+SCIENCE  SCI:science count=2 longLoan=false fine/3d=1.20
+HISTORY  HIS:history count=2 longLoan=true fine/3d=0.60
+POETRY   POE:poetry count=2 longLoan=false fine/3d=0.45
+titles by genre: {FICTION=[The Quiet Harbor, Winter Ledger], SCIENCE=[Fields and Currents, Signals in Glass], HISTORY=[A Short Atlas, The Long Canal], POETRY=[Small Songs, Night Verses]}
+
+  mira #BK1001 -> ok: The Quiet Harbor (21 day(s) left)
+  tavi #BK1005 -> ok: Winter Ledger (4 day(s) left)
+  jules #BK1006 -> lost: Fields and Currents billed 24.00
+  mira #BK1007 -> overdue: The Long Canal by mira 40d, fine 2.40
+  noor #BK1002 -> soon: Signals in Glass (2 day(s) left)
+  tavi #BK1008 -> soon: Night Verses (0 day(s) left)
+total overdue fines: 2.40
+member counts: {jules=1, tavi=2, noor=1, mira=2}
+top borrower: tavi=2
+valueOf compare: 1
+is EnumMap key class: Genre true
+rejected book: bad isbn SHORT
+stderr: 0 bytes

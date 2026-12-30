@@ -1,0 +1,32 @@
+javac: ok
+exit: 0
+stdout: 1166 bytes
+stock classes: Item, Change, flag class Flag
+  restocked TEA01 +12 -> 36
+  shipped 8 MUG02 to north store, left 32
+  ship short: LMP03 wants 20, has 12
+  moved CHM04 from C1 to H1
+  restocked BOX05 +20 -> 85
+  shipped 3 ICE06 to harbor depot, left 15
+  ship failed: no sku NOPE
+  restock failed: no sku BAD
+
+sku    name           bin   qty  handling flags
+BOX05  shipping box   D3     85        0c []
+CHM04  cleaning mix   H1      8      720c [HAZMAT]
+ICE06  cold pack      A3     15     1500c [COLD, OVERSIZE]
+LMP03  desk lamp      B4     12     1020c [FRAGILE, OVERSIZE]
+MUG02  ceramic mug    B2     32      800c [FRAGILE]
+TEA01  green tea      A1     36     1440c [COLD]
+
+FRAGILE   fragile(25c)         units= 44 charge=1100
+COLD      cold(40c)            units= 51 charge=2040
+HAZMAT    hazard(90c)          units=  8 charge=720
+OVERSIZE  oversize(60c)        units= 27 charge=1620
+sensitive items: [CHM04:[HAZMAT], LMP03:[FRAGILE, OVERSIZE], MUG02:[FRAGILE]]
+all flags: [FRAGILE, COLD, HAZMAT, OVERSIZE]
+valueOf compare: 0
+distinct items per flag: {FRAGILE=2, COLD=2, HAZMAT=1, OVERSIZE=2}
+total units=188 total handling=54.80
+low stock lines: 2 (CHM04, LMP03)
+stderr: 0 bytes

@@ -1,0 +1,38 @@
+javac: ok
+exit: 0
+stdout: 923 bytes
+rejected task: minutes must be positive
+board types: Task, Action, priority class TaskPriorityBoard$Priority
+  added T1 [low] write notes
+  added T2 [high] fix login
+  added T3 [critical] rotate keys
+  added T4 [medium] review page
+  added T5 [high] patch build
+  started T2 (high)
+  promoted T1 LOW -> MEDIUM
+  duplicate task T2
+  completed T3 in 45m
+  started T4 (medium)
+  promoted T5 HIGH -> CRITICAL
+  completed T1 in 30m
+  added T6 [medium] send report
+active lanes: [LOW, MEDIUM, HIGH, CRITICAL]
+disabled lanes: []
+
+queue snapshot:
+  LOW      
+  MEDIUM   T6:TODO
+  HIGH     
+  CRITICAL T5:TODO
+
+next tasks taken:
+  ran T5 patch build [critical] 60m cost 50
+  ran T6 send report [medium] 25m cost 8
+no more tasks: true
+minutes by priority: {LOW=0, MEDIUM=75, HIGH=90, CRITICAL=105}
+status counts: {TODO=2, DOING=2, DONE=2}
+total task cost: 163
+urgent open tasks: [T2, T5]
+valueOf: 1 ordinal 3
+class checks: true true
+stderr: 0 bytes

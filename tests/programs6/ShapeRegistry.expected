@@ -1,0 +1,23 @@
+javac: ok
+exit: 0
+stdout: 1172 bytes
+rejected shape: radius must be positive: -1.0
+rejected shape: rect must have positive size
+shape interface: Shape / ShapeRegistry$Shape
+record names: Point, Circle, Rect, Compound
+labels: {class ShapeRegistry$Circle=round, class ShapeRegistry$Rect=boxy, class ShapeRegistry$Compound=combined}
+no  description                                    area    perim label    
+1   circle at (0.0, 0.0) r=2.0                    12.57    12.57 round    
+2   rect 6.0x3.0 at (-2.0, 0.0)                   18.00    18.00 boxy     
+3   pair (rect 3.0x4.0 at (1.0, 1.0) + circle at (9.0, 9.0) r=1.5)    19.07    23.42 combined 
+4   square 5.0 at (1.0, 1.0)                      25.00    20.00 boxy     
+5   circle-heavy pair (circle at (1.0, 2.0) r=5.0 + square 2.0 at (0.0, 0.0))    82.54    39.42 combined 
+6   large circle at (3.0, 4.0) r=12.0            452.39    75.40 round    
+total area 609.56, total perimeter 188.81
+biggest: large circle at (3.0, 4.0) r=12.0
+null shape: no shape area 0.0
+moved: circle at (2.5, -1.5) r=2.0 area=12.57
+class checks: true false true true true
+shape kinds: {round=2, boxy=2, combined=2}
+circle class simple: Circle, rect name: ShapeRegistry$Rect
+stderr: 0 bytes
