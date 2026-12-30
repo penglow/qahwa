@@ -417,7 +417,8 @@ impl Checker<'_, '_> {
     /// Reports each block among these arguments that can be used neither as a method with a result nor as one without.
     /// `javac` sees this only when it compares it with the parameter of a method.
     pub fn report_neither(&mut self, args: &[usize]) {
-        for &a in args {
+        for i in 0..args.len() {
+            let a = args[i];
             if let Some(id) = self.lambda_at(a) {
                 if core::mem::take(&mut self.lambdas[id].neither) {
                     self.error(E::LambdaNeither, self.tok(a - 1));
@@ -1243,7 +1244,9 @@ impl Checker<'_, '_> {
         self.diamond(n) != NOWHERE || !self.methods[self.sym[n] as usize].vars.is_empty() && given == NOWHERE && !raw
     }
     pub fn report_misfits(&mut self) {
-        for (e, n) in core::mem::take(&mut self.misfits) {
+        let misfits = core::mem::take(&mut self.misfits);
+        for i in 0..misfits.len() {
+            let (e, n) = misfits[i];
             if e == E::Incompatible {
                 self.incompatible(n)
             } else {

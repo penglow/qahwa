@@ -30,7 +30,8 @@ impl Checker<'_, '_> {
     fn made_method(&mut self, class: u32, name: u32, flags: u16, params: &[Ty], ret: Ty, value: impl FnOnce(&mut Self, u32)) {
         let (first, from) = (self.params.len(), self.p.tree.len());
         let local = self.locals.len() as u32;
-        for &ty in params {
+        for i in 0..params.len() {
+            let ty = params[i];
             let id = self.locals.len() as u32;
             let at = self.p.tree.len();
             let node = self.add_node(class, Param, at, ERR, id);

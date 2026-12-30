@@ -727,7 +727,9 @@ impl Assigned<'_, '_, '_> {
     }
     /// Gives every variable declared below `n` a place, and starts with an empty state.
     fn places(&mut self, n: usize, mut next: u32) -> u32 {
-        for i in self.c.code_in(n) {
+        let code = self.c.code_in(n);
+        for ci in 0..code.len() {
+            let i = code[ci];
             if matches!(self.c.kind(i), VarDecl | Param | VarParam | TypePat) && self.c.sym[i] != NONE {
                 self.c.locals[self.c.sym[i] as usize].slot = next;
                 next += 1;
@@ -738,12 +740,12 @@ impl Assigned<'_, '_, '_> {
     /// The final fields without an initializer. Each gets a place.
     fn blank(&mut self, members: &[Member], stat: bool) -> Vec<u32> {
         let mut blank = Vec::new();
-        for m in members {
-            if let Member::Field(f) = m
-                && self.c.fields[*f as usize].flags & (FIN | HAS_INIT | STAT) == FIN | if stat { STAT } else { 0 }
+        for i in 0..members.len() {
+            if let Member::Field(f) = members[i]
+                && self.c.fields[f as usize].flags & (FIN | HAS_INIT | STAT) == FIN | if stat { STAT } else { 0 }
             {
-                self.c.fields[*f as usize].slot = self.base + blank.len() as u32;
-                blank.push(*f)
+                self.c.fields[f as usize].slot = self.base + blank.len() as u32;
+                blank.push(f)
             }
         }
         blank
@@ -788,7 +790,8 @@ impl Assigned<'_, '_, '_> {
         }
         self.start(blank.len(), width);
         self.run(&nodes);
-        for f in blank {
+        for i in 0..blank.len() {
+            let f = blank[i];
             let v = &mut self.c.fields[f as usize];
             let (tok, slot) = (v.tok, v.slot);
             v.slot = NONE;
@@ -919,7 +922,9 @@ impl Assigned<'_, '_, '_> {
         let around = (self.state.clone(), self.lambda, self.again);
         let (exits, targets, tried) = (core::mem::take(&mut self.exits), core::mem::take(&mut self.targets), core::mem::take(&mut self.tried));
         (self.lambda, self.again) = (n, false);
-        for p in self.c.lambda_params(n) {
+        let params = self.c.lambda_params(n);
+        for pi in 0..params.len() {
+            let p = params[pi];
             let v = &self.c.locals[self.c.sym[p] as usize];
             let (slot, flags) = (v.slot, v.flags);
             self.fresh(slot, flags);

@@ -133,8 +133,8 @@ impl Thrown<'_, '_, '_> {
             }
         }
         (self.class, self.pending, self.caught, self.thrown) = (around, pending, caught, thrown);
-        for t in kept {
-            self.c.include(t, &mut self.thrown)
+        for i in 0..kept.len() {
+            self.c.include(kept[i], &mut self.thrown)
         }
     }
     fn initializers(&mut self, stat: bool) {
@@ -269,8 +269,8 @@ impl Thrown<'_, '_, '_> {
                             core::mem::take(&mut self.thrown),
                             core::mem::take(&mut self.pending),
                         );
-                        for t in all {
-                            self.c.include(t, &mut self.caught)
+                        for j in 0..all.len() {
+                            self.c.include(all[j], &mut self.caught)
                         }
                         self.walk(s - 1);
                         self.report();
@@ -280,8 +280,8 @@ impl Thrown<'_, '_, '_> {
                         let all = self.thrown_by(s + 1);
                         self.throw(&all, E::Unreported, self.c.constant_init_tok(s + 1));
                         let caught = self.caught.clone();
-                        for t in all {
-                            self.c.include(t, &mut self.caught)
+                        for j in 0..all.len() {
+                            self.c.include(all[j], &mut self.caught)
                         }
                         self.class(self.c.sym[s], true);
                         self.caught = caught
@@ -454,8 +454,8 @@ impl Thrown<'_, '_, '_> {
                 self.pending.push(pending[i])
             }
         }
-        for t in left {
-            self.c.include(t, &mut self.thrown)
+        for i in 0..left.len() {
+            self.c.include(left[i], &mut self.thrown)
         }
     }
 }

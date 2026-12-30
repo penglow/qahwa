@@ -1134,15 +1134,12 @@ impl Emitter<'_, '_, '_> {
             let mut at = 2;
             let mut k = self.c.classes[class as usize].sup;
             while k != NONE {
-                for _ in instance_fields(self.c, k) {
-                    at += 1;
-                }
+                at += instance_fields(self.c, k).len() as u32;
                 k = self.c.classes[k as usize].sup
             }
-            let mut i = 0;
-            for f in instance_fields(self.c, class) {
-                self.s.field[f as usize] = at + i as u32;
-                i += 1;
+            let fs = instance_fields(self.c, class);
+            for i in 0..fs.len() {
+                self.s.field[fs[i] as usize] = at + i as u32;
             }
         }
         [self.s.types.class(self.c, class), self.s.field[f as usize]]
@@ -2558,7 +2555,8 @@ impl Emitter<'_, '_, '_> {
     fn word_table(&mut self, words: &[u32]) -> u32 {
         let at = (CONSTANTS + self.s.data.len() as u32 + 3) & !3;
         self.s.data.resize((at - CONSTANTS) as usize, 0);
-        for w in words {
+        for i in 0..words.len() {
+            let w = words[i];
             self.s.data.extend_from_slice(&w.to_le_bytes())
         }
         at

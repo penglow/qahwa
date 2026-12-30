@@ -558,7 +558,9 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
     k.run();
     if k.c.unsupported.is_none() {
         k.lowest();
-        for t in core::mem::take(&mut k.tests) {
+        let tests = core::mem::take(&mut k.tests);
+        for i in 0..tests.len() {
+            let t = tests[i];
             if !k.l.whole[t as usize] {
                 k.l.funcs.push(Func::Test(t))
             }
@@ -812,8 +814,9 @@ impl Linker<'_, '_, '_> {
         let mut at = chain.len();
         while at > 0 {
             at -= 1;
-            for f in instance_fields(c, chain[at]) {
-                fields.push(f)
+            let fs = instance_fields(c, chain[at]);
+            for fi in 0..fs.len() {
+                fields.push(fs[fi])
             }
         }
         let (hidden, params, stored) = (&c.classes[class as usize].hidden, c.parameters(m), c.stored_first(m));
@@ -1084,7 +1087,9 @@ impl Linker<'_, '_, '_> {
             return self.l.first[class as usize] != NONE;
         }
         let mut before = false;
-        for c in triggers(self.c, class) {
+        let trs = triggers(self.c, class);
+        for ti in 0..trs.len() {
+            let c = trs[ti];
             before |= self.use_class(c)
         }
         if self.c.classes[class as usize].library {
@@ -1160,7 +1165,9 @@ impl Linker<'_, '_, '_> {
         }
     }
     pub fn scan(&mut self, root: usize) {
-        for n in self.c.code_of(root) {
+        let code = self.c.code_of(root);
+        for i in 0..code.len() {
+            let n = code[i];
             if self.c.marks[n] & BOX != 0 {
                 self.boxing(self.c.ty[n])
             }
@@ -1215,7 +1222,9 @@ impl Linker<'_, '_, '_> {
                 Catch => {
                     let full = self.c.library_class(self.c.words.lang, "StackOverflowError");
                     let full = self.c.classes[full as usize].ty;
-                    for t in self.c.caught_types(self.c.p.tree.before(n - 1)) {
+                    let caught = self.c.caught_types(self.c.p.tree.before(n - 1));
+                    for ti in 0..caught.len() {
+                        let t = caught[ti];
                         self.test(t);
                         if self.c.is_a(full, t) {
                             self.notices()

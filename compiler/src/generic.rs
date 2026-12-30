@@ -150,8 +150,8 @@ impl Checker<'_, '_> {
             _ => &[],
         };
         let mut info = Info { size: 1, ..Info::default() };
-        for p in parts {
-            let p = self.g.info[*p as usize];
+        for i in 0..parts.len() {
+            let p = self.g.info[parts[i] as usize];
             info.size = info.size.saturating_add(p.size);
             info.deep = info.deep.max(p.deep.saturating_add(1));
             info.marks |= p.marks
@@ -269,13 +269,15 @@ impl Checker<'_, '_> {
     /// What is all of these types at once. A class goes first.
     pub fn mix(&mut self, parts: &[Ty]) -> Ty {
         let mut all: Vec<Ty> = Vec::new();
-        for p in parts {
+        for i in 0..parts.len() {
+            let p = &parts[i];
             let inner = if let Kind::Mix(c) = self.types[*p as usize] {
                 &self.classes[c as usize].direct
             } else {
                 core::slice::from_ref(p)
             };
-            for &q in inner {
+            for j in 0..inner.len() {
+                let q = inner[j];
                 if !has_u32(&all, q) && (q != T_OBJECT || parts.len() == 1) {
                     all.push(q)
                 }
@@ -541,7 +543,9 @@ impl Checker<'_, '_> {
             }
         };
         let mut all = parts(self, a);
-        for p in parts(self, b) {
+        let right = parts(self, b);
+        for i in 0..right.len() {
+            let p = right[i];
             let class = self.base(p);
             let mut push = matches!(self.types[p as usize], Kind::Var(_));
             if !push {
@@ -1263,7 +1267,9 @@ impl Checker<'_, '_> {
             lowest_types.push(self.classes[lowest[i] as usize].ty)
         }
         let mut types = Vec::new();
-        for raw in self.in_order(&lowest_types) {
+        let order = self.in_order(&lowest_types);
+        for oi in 0..order.len() {
+            let raw = order[oi];
             let c = self.base(raw);
             let mut t = self.super_type(first, c);
             for i in 1..all.len() {

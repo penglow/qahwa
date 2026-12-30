@@ -153,8 +153,8 @@ impl Checker<'_, '_> {
                 return;
             }
         };
-        for p in parts {
-            self.fit_parts(p, to)
+        for i in 0..parts.len() {
+            self.fit_parts(parts[i], to)
         }
     }
     /// Can the checked expression `n` be given to something of type `to`? Reports it if not. A switch
@@ -178,8 +178,9 @@ impl Checker<'_, '_> {
             SwitchExpr => {
                 let mut ok = true;
                 let before = self.p.errors.len();
-                for v in self.results(n) {
-                    ok &= self.fit(v, to)
+                let results = self.results(n);
+                for i in 0..results.len() {
+                    ok &= self.fit(results[i], to)
                 }
                 // `javac` compares each result when it comes to it, before it looks at the code after it.
                 let end = self.pos(self.p.toks.val(self.tok(self.p.tree.before_all(n) + 1)) as usize);
@@ -1153,8 +1154,9 @@ impl Checker<'_, '_> {
     /// Checks the bodies of the `new C(...) { ... }` whose types are known.
     pub fn bodies(&mut self) {
         // `javac` compares the parts of a conditional with the type they are for first.
-        for tok in core::mem::take(&mut self.doubles) {
-            self.error(E::BindingExists, tok);
+        let doubles = core::mem::take(&mut self.doubles);
+        for i in 0..doubles.len() {
+            self.error(E::BindingExists, doubles[i]);
         }
         let mut i = 0;
         while let Some(&(n, _)) = self.pending.get(i) {

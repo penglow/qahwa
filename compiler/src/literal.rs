@@ -120,11 +120,12 @@ fn float(s: &[u8], f: &num::Format) -> Result<u64, Error> {
 /// Length in Java's UTF-16 units.
 pub fn utf16_len(data: &[u8]) -> usize {
     let mut n = 0;
-    for b in data {
+    for i in 0..data.len() {
+        let b = data[i];
         if b & 0xc0 != 0x80 {
             n += 1
         }
-        if *b >= 0xf0 {
+        if b >= 0xf0 {
             n += 1
         }
     }
@@ -133,11 +134,12 @@ pub fn utf16_len(data: &[u8]) -> usize {
 /// Length in the modified UTF-8 bytes that a class file's constant pool holds.
 pub fn modified_len(data: &[u8]) -> usize {
     let mut n = data.len();
-    for b in data {
-        if *b == 0 {
+    for i in 0..data.len() {
+        let b = data[i];
+        if b == 0 {
             n += 1
         }
-        if *b >= 0xf0 {
+        if b >= 0xf0 {
             n += 2
         }
     }
