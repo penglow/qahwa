@@ -807,9 +807,29 @@ impl Assigned<'_, '_, '_> {
                 self.dead()
             }
             ExprStmt => self.expr(n - 1),
+            Assert => self.assert_stmt(n),
             LocalClass => self.nested(self.c.sym[n - 1]),
             Body => self.nested(self.c.sym[n]),
             _ => {}
+        }
+    }
+    /// Checks the expressions, then restores definite assignment: an assertion is off.
+    fn assert_stmt(&mut self, n: usize) {
+        let kids = children(self.c, n);
+        let saved = self.state.clone();
+        self.expr(kids[0]);
+        let after = self.state.clone();
+        if let Some(&v) = kids.get(1) {
+            if known(self.c, kids[0]) == Some(true) {
+                for w in &mut self.state {
+                    w[0] = !0
+                }
+            }
+            self.expr(v)
+        }
+        for ((w, s), a) in self.state.iter_mut().zip(&saved).zip(&after) {
+            w[0] = s[0];
+            w[1] = a[1]
         }
     }
     fn tries(&mut self, n: usize) {
