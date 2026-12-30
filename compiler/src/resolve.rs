@@ -3,7 +3,7 @@ use crate::check::*;
 use crate::declare::{Named, denied};
 use crate::errors::Error as E;
 use crate::fold::*;
-use crate::generic::EXTENDS;
+use crate::generic::{EXTENDS, find_u32, has_u32};
 use crate::infer::Mark;
 use crate::refs::TYPED;
 use crate::tok::*;
@@ -214,8 +214,12 @@ impl Checker<'_, '_> {
                 continue;
             }
             let x = &self.classes[c as usize];
-            for s in core::iter::once(x.sup).chain(x.interfaces.iter().copied()) {
-                if s != NONE && !classes.contains(&s) {
+            if x.sup != NONE && !has_u32(&classes, x.sup) {
+                classes.push(x.sup)
+            }
+            for i in 0..x.interfaces.len() {
+                let s = x.interfaces[i];
+                if s != NONE && !has_u32(&classes, s) {
                     classes.push(s)
                 }
             }
@@ -330,7 +334,15 @@ impl Checker<'_, '_> {
             ) || matches!(k, AndMark | OrMark | Cond | CondMark | CondElse | TyPrim | TyOwn | TyName | TyQual | TyArray)
                 || (LitInt..=LitNull).contains(&k)
         };
-        (n + 1 - self.p.tree.size(n)..=n).rev().all(|x| part(self.kind(x)))
+        let start = n + 1 - self.p.tree.size(n);
+        let mut x = n + 1;
+        while x > start {
+            x -= 1;
+            if !part(self.kind(x)) {
+                return false;
+            }
+        }
+        true
     }
     /// Reports a static field of the enum that a constructor or instance initializer of the enum reads.
     fn enum_static(&mut self, f: u32, tok: usize) {
@@ -438,8 +450,12 @@ impl Checker<'_, '_> {
         };
         if let Place::Class(c) | Place::Super(c) = place {
             // For messages about null.
-            let at = self.sites.partition_point(|s| s.0 < n);
-            self.sites.insert(at, (n, c))
+            let (mut lo, mut hi) = (0, self.sites.len());
+            while lo < hi {
+                let mid = lo + (hi - lo) / 2;
+                if self.sites[mid].0 < n { lo = mid + 1 } else { hi = mid }
+            }
+            self.sites.insert(lo, (n, c))
         }
         match place {
             Place::Class(_) | Place::Package(_) | Place::Later if self.p.tree.open_paren(n).is_some() => {
@@ -513,14 +529,26 @@ impl Checker<'_, '_> {
         };
         let x = &self.classes[class as usize];
         if self.has(c, FACE) {
-            if !x.interfaces.contains(&c) || self.env.stat {
+            if !has_u32(&x.interfaces, c) || self.env.stat {
                 self.error(E::NotEnclosing, tok - 1);
             } else if self.env.early {
                 self.error(E::EarlyUse, tok - 1);
-            } else if x.sup != c && core::iter::once(&x.sup).chain(&x.interfaces).any(|o| *o != c && self.above[*o as usize].contains(&c)) {
-                self.error(E::DefaultCall, tok - 1);
             } else {
-                return Place::Super(c);
+                let mut other = x.sup != c && has_u32(&self.above[x.sup as usize], c);
+                if !other {
+                    for i in 0..x.interfaces.len() {
+                        let o = x.interfaces[i];
+                        if o != c && has_u32(&self.above[o as usize], c) {
+                            other = true;
+                            break;
+                        }
+                    }
+                }
+                if other {
+                    self.error(E::DefaultCall, tok - 1);
+                } else {
+                    return Place::Super(c);
+                }
             }
             return Place::Wrong;
         }
@@ -589,9 +617,18 @@ impl Checker<'_, '_> {
             self.error(E::LocalFromStatic, tok);
         } else if cut && self.inner(class) {
             self.lowered.push((E::OuterInScope, self.pos(late)))
-        } else if cut && self.classes[class as usize].hidden.iter().any(|h| h.0 < ORDINAL) {
-            // `javac` accepts this and writes a class that the JVM refuses, or that reads 0 instead of the variable.
-            self.error(E::LocalFromStatic, tok);
+        } else if cut {
+            let mut found = false;
+            for i in 0..self.classes[class as usize].hidden.len() {
+                if self.classes[class as usize].hidden[i].0 < ORDINAL {
+                    found = true;
+                    break;
+                }
+            }
+            if found {
+                // `javac` accepts this and writes a class that the JVM refuses, or that reads 0 instead of the variable.
+                self.error(E::LocalFromStatic, tok);
+            }
         }
         stat || cut
     }
@@ -742,15 +779,33 @@ impl Checker<'_, '_> {
                 wrong = true;
             }
             let late = calls || matches!(self.kind(a), Lambda | MethodRef | NewRef) || self.p.tree.open_paren(a).is_some();
-            made[late as usize].extend((classes..self.classes.len()).filter(|c| self.classes[*c].outer == self.env.class));
+            for c in classes..self.classes.len() {
+                if self.classes[c].outer == self.env.class {
+                    made[late as usize].push(c)
+                }
+            }
             if late {
                 // `javac` reports an impossible cast at once.
-                let casts: Vec<u32> = (a + 1 - self.p.tree.size(a)..=a)
-                    .filter(|n| !calls && self.kind(*n) == Cast)
-                    .map(|n| self.pos(self.p.tree.open_paren(n - 1).unwrap_or(crate::parse::place(&self.p.tree, n - 1))))
-                    .collect();
-                let late = self.p.errors.extract_if(before.., |x| x.0 != E::Incompatible || !casts.contains(&x.1));
-                let errors = late.collect();
+                let mut casts = Vec::new();
+                if !calls {
+                    for n in a + 1 - self.p.tree.size(a)..=a {
+                        if self.kind(n) == Cast {
+                            casts.push(self.pos(self.p.tree.open_paren(n - 1).unwrap_or(crate::parse::place(&self.p.tree, n - 1))))
+                        }
+                    }
+                }
+                let mut errors = Vec::new();
+                let mut kept = before;
+                for i in before..self.p.errors.len() {
+                    let x = self.p.errors[i];
+                    if x.0 != E::Incompatible || !has_u32(&casts, x.1) {
+                        errors.push(x)
+                    } else {
+                        self.p.errors[kept] = x;
+                        kept += 1;
+                    }
+                }
+                self.p.errors.truncate(kept);
                 held.push(Held { arg: a, nothing: false, errors })
             }
         }
@@ -764,8 +819,12 @@ impl Checker<'_, '_> {
     /// Gives these classes in the current one their numbers in this order.
     pub fn renumber(&mut self, made: &[usize]) {
         if !made.is_sorted() {
-            made.iter().for_each(|c| self.classes[*c].number = 0);
-            for &c in made {
+            for i in 0..made.len() {
+                let c = made[i];
+                self.classes[c].number = 0
+            }
+            for i in 0..made.len() {
+                let c = made[i];
                 self.classes[c].number = self.next_number(self.env.class, self.classes[c].name)
             }
         }
@@ -814,7 +873,15 @@ impl Checker<'_, '_> {
                 let (_, a, b) = self.arms(n);
                 self.void_part(a).or_else(|| self.void_part(b))
             }
-            SwitchExpr => self.results(n).into_iter().find_map(|p| self.void_part(p)),
+            SwitchExpr => {
+                let results = self.results(n);
+                for i in 0..results.len() {
+                    if let Some(p) = self.void_part(results[i]) {
+                        return Some(p);
+                    }
+                }
+                None
+            }
             _ => None,
         }
     }
@@ -836,10 +903,32 @@ impl Checker<'_, '_> {
         }
         // What was found in the lambdas that waited comes after what was found before them.
         let inside = self.pos(self.tok(n - 1));
-        let waits = t != ERR && held.iter().any(|h| self.kind(h.arg) == Call && !h.errors.is_empty());
-        let late: Vec<_> = self.p.errors.extract_if(before.., |e| waits && e.1 > inside).collect();
+        let mut waits = false;
+        if t != ERR {
+            for i in 0..held.len() {
+                let h = &held[i];
+                if self.kind(h.arg) == Call && !h.errors.is_empty() {
+                    waits = true;
+                    break;
+                }
+            }
+        }
+        let mut late = Vec::new();
+        let mut kept = before;
+        for i in before..self.p.errors.len() {
+            let e = self.p.errors[i];
+            if waits && e.1 > inside {
+                late.push(e)
+            } else {
+                self.p.errors[kept] = e;
+                kept += 1;
+            }
+        }
+        self.p.errors.truncate(kept);
         self.report(held, self.order);
-        self.p.errors.extend(late);
+        for i in 0..late.len() {
+            self.p.errors.push(late[i])
+        }
         self.report_misfits();
         self.validate_given(self.in_front(n).1);
         self.env.early = early;
@@ -850,10 +939,17 @@ impl Checker<'_, '_> {
     }
     /// Notes the order of the errors in the arguments of a call that can mean the methods `all`.
     fn set_order(&mut self, all: &[u32], count: usize, given: &Given) {
-        let method = |m: &u32| &self.methods[*m as usize];
-        self.order = if all.iter().any(|m| method(m).flags & VARIABLE != 0 || self.types_of(*m).len() == count) {
+        let mut first = false;
+        for i in 0..all.len() {
+            let m = all[i];
+            if self.methods[m as usize].flags & VARIABLE != 0 || self.types_of(m).len() == count {
+                first = true;
+                break;
+            }
+        }
+        self.order = if first {
             Order::VoidsFirst
-        } else if all.len() == 1 && method(&all[0]).vars.is_empty() && !given.diamond {
+        } else if all.len() == 1 && self.methods[all[0] as usize].vars.is_empty() && !given.diamond {
             Order::Back
         } else {
             Order::Same
@@ -866,8 +962,14 @@ impl Checker<'_, '_> {
         }
         // An error is only reported once, so the second round leaves out those of the first.
         for all in [!matches!(order, Order::VoidsFirst | Order::NoFit), true] {
-            for (e, at) in held.iter().filter(|h| all || h.nothing).flat_map(|h| &h.errors) {
-                self.error_at_pos(*e, *at)
+            for i in 0..held.len() {
+                if !all && !held[i].nothing {
+                    continue;
+                }
+                for j in 0..held[i].errors.len() {
+                    let (e, at) = held[i].errors[j];
+                    self.error_at_pos(e, at)
+                }
             }
         }
     }
@@ -932,12 +1034,17 @@ impl Checker<'_, '_> {
         }
         self.read(class);
         let (from, to) = self.range(class);
-        let all = self.members[from..to]
-            .iter()
-            .rev()
-            .filter_map(|m| if let Member::Method(m) = *m { Some(m) } else { None });
-        all.filter(|m| self.methods[*m as usize].name == self.words.init && !self.hidden(class, self.methods[*m as usize].flags))
-            .collect()
+        let mut all = Vec::new();
+        let mut i = to;
+        while i > from {
+            i -= 1;
+            if let Member::Method(m) = self.members[i] {
+                if self.methods[m as usize].name == self.words.init && !self.hidden(class, self.methods[m as usize].flags) {
+                    all.push(m)
+                }
+            }
+        }
+        all
     }
     /// The constructor of the class type `on` for these arguments; errors are reported at `tok`.
     pub fn find_constructor(&mut self, on: Ty, args: &[usize], tok: usize, n: usize, given: &Given) -> Option<Seen> {
@@ -982,37 +1089,52 @@ impl Checker<'_, '_> {
                 // An argument whose type is known, or not known yet, is raw where it should not be.
                 self.g.risky = false;
                 let (mut risky, mut late, mut fits) = (false, false, true);
-                for (i, a) in args.iter().enumerate() {
+                for i in 0..args.len() {
+                    let a = args[i];
                     // A switch expression now learns its type.
                     let t = self.parameter(m.asks, i, spread);
                     // A choice inside a choice gets the type `t` now.
-                    let mut parts = alloc::vec![*a];
+                    let mut parts = alloc::vec![a];
                     let mut k = 0;
-                    while let Some(&p) = parts.get(k) {
+                    while k < parts.len() {
+                        let p = parts[k];
                         match self.values_of(p) {
-                            Some(more) => _ = parts.splice(k..=k, more),
+                            Some(more) => {
+                                let rest = parts.split_off(k + 1);
+                                parts.pop();
+                                parts.extend(more);
+                                parts.extend(rest);
+                            }
                             None => k += 1,
                         }
                     }
-                    let raw = self.risky(*a, t);
+                    let raw = self.risky(a, t);
                     let asking = core::mem::replace(&mut self.asking, n);
-                    let lambda = n != NOWHERE && self.holds_lambda(*a);
-                    if lambda && parts.len() > 1 && self.waits_for_types(*a, t) {
+                    let lambda = n != NOWHERE && self.holds_lambda(a);
+                    if lambda && parts.len() > 1 && self.waits_for_types(a, t) {
                         // If one waits, then all next to it.
-                        parts.iter().for_each(|p| self.let_wait(*p))
+                        for j in 0..parts.len() {
+                            let p = parts[j];
+                            self.let_wait(p)
+                        }
                     }
-                    let ok = if lambda { self.quietly(|c| c.fit(*a, t)) } else { self.fit(*a, t) };
+                    let ok = if lambda { self.quietly(|c| c.fit(a, t)) } else { self.fit(a, t) };
                     self.asking = asking;
                     if lambda && !ok {
                         fits = false;
                         // This did not count for the choice, so now the call is wrong.
                         self.misfits.push((if m.vars.0 != m.vars.1 { E::Incompatible } else { E::CannotApply }, n))
                     }
-                    let open = parts.into_iter().any(|p| {
+                    let mut open = false;
+                    for j in 0..parts.len() {
+                        let p = parts[j];
                         let t = self.ty[p];
-                        !self.holds_lambda(p) && self.is_open(t) && self.open_var(t).is_none_or(|v| self.g.vars[v as usize].lower == T_NULL)
-                    });
-                    if raw || self.risky(*a, t) {
+                        if !self.holds_lambda(p) && self.is_open(t) && self.open_var(t).is_none_or(|v| self.g.vars[v as usize].lower == T_NULL) {
+                            open = true;
+                            break;
+                        }
+                    }
+                    if raw || self.risky(a, t) {
                         (risky, late) = (risky || !open, late || open)
                     }
                 }
@@ -1056,7 +1178,15 @@ impl Checker<'_, '_> {
                         }
                         m.gives = core::mem::replace(&mut self.ty[n], ret);
                         // An argument may have become raw just now.
-                        risky |= m.vars.0 == m.vars.1 && args.iter().enumerate().any(|(i, a)| self.risky(*a, self.parameter(m.asks, i, spread)))
+                        if m.vars.0 == m.vars.1 {
+                            for i in 0..args.len() {
+                                let a = args[i];
+                                if self.risky(a, self.parameter(m.asks, i, spread)) {
+                                    risky = true;
+                                    break;
+                                }
+                            }
+                        }
                     }
                 }
                 if n != NOWHERE && (risky || late) && (given.diamond || self.kind(n) != New) {
@@ -1065,9 +1195,14 @@ impl Checker<'_, '_> {
                         self.marks[n] |= RAW
                     } else {
                         m.gives = self.erased(m.gives);
-                        if let Ok(i) = self.thrown.binary_search_by_key(&n, |x| x.0) {
-                            for j in 0..self.thrown[i].1.len() {
-                                self.thrown[i].1[j] = self.erased(self.thrown[i].1[j])
+                        let (mut lo, mut hi) = (0, self.thrown.len());
+                        while lo < hi {
+                            let mid = lo + (hi - lo) / 2;
+                            if self.thrown[mid].0 < n { lo = mid + 1 } else { hi = mid }
+                        }
+                        if lo < self.thrown.len() && self.thrown[lo].0 == n {
+                            for j in 0..self.thrown[lo].1.len() {
+                                self.thrown[lo].1[j] = self.erased(self.thrown[lo].1[j])
                             }
                         }
                     }
@@ -1076,13 +1211,25 @@ impl Checker<'_, '_> {
             }
             Pick::Many(mut m) => {
                 self.error(E::Ambiguous, tok);
-                if n != NOWHERE && args.iter().any(|a| self.holds_lambda(*a) || self.is_open(self.ty[*a])) {
+                let mut any = false;
+                if n != NOWHERE {
+                    for i in 0..args.len() {
+                        let a = args[i];
+                        if self.holds_lambda(a) || self.is_open(self.ty[a]) {
+                            any = true;
+                            break;
+                        }
+                    }
+                }
+                if any {
                     self.begin(m);
                     self.sym[n] = m.m;
                     let asking = core::mem::replace(&mut self.asking, n);
-                    for (i, a) in args.iter().enumerate().filter(|a| a.0 < m.asks.1 - m.asks.0) {
-                        if self.holds_lambda(*a) || self.is_open(self.ty[*a]) {
-                            self.fit(*a, self.parameter(m.asks, i, false));
+                    let limit = args.len().min(m.asks.1 - m.asks.0);
+                    for i in 0..limit {
+                        let a = args[i];
+                        if self.holds_lambda(a) || self.is_open(self.ty[a]) {
+                            self.fit(a, self.parameter(m.asks, i, false));
                         }
                     }
                     self.asking = asking;
@@ -1122,32 +1269,53 @@ impl Checker<'_, '_> {
     /// Notes what the call `n` can throw if the declaration of the method alone does not tell.
     fn note_thrown(&mut self, n: usize, s: Seen, given: &Given) {
         let merged = core::mem::take(&mut self.g.merged);
-        let var = |c: &Self, t: Ty| matches!(c.types[t as usize], Kind::Var(_));
-        if merged.is_empty() && !self.methods[s.m as usize].throws.iter().any(|t| var(self, *t)) {
-            return;
+        if merged.is_empty() {
+            let throws = &self.methods[s.m as usize].throws;
+            let mut found = false;
+            for i in 0..throws.len() {
+                if matches!(self.types[throws[i] as usize], Kind::Var(_)) {
+                    found = true;
+                    break;
+                }
+            }
+            if !found {
+                return;
+            }
         }
         let mut all = self.thrown_by(s, given);
         // Of several methods that one object has to be, each keeps its promise.
-        for m in merged {
+        for i in 0..merged.len() {
+            let m = merged[i];
             let other = self.throws_on(m, s.on);
             all = self.both_thrown(&all, &other)
         }
-        let i = self.thrown.partition_point(|x| x.0 < n);
-        self.thrown.insert(i, (n, all))
+        let (mut lo, mut hi) = (0, self.thrown.len());
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2;
+            if self.thrown[mid].0 < n { lo = mid + 1 } else { hi = mid }
+        }
+        self.thrown.insert(lo, (n, all))
     }
     /// What a method throws, with its type arguments.
     pub fn thrown_by(&mut self, s: Seen, given: &Given) -> Vec<Ty> {
         let vars = self.vars_in(s.m, s.on);
         let own = self.methods[s.m as usize].vars.clone();
         let mut all = self.throws_on(s.m, s.on);
-        for t in &mut all {
-            let Kind::Var(v) = self.types[*t as usize] else { continue };
-            let new = (s.vars.0..s.vars.1).find(|w| self.g.vars[*w].upper == *t);
-            *t = match vars.iter().position(|w| *w == v).and_then(|i| given.types.get(i)) {
+        for i in 0..all.len() {
+            let t = all[i];
+            let Kind::Var(v) = self.types[t as usize] else { continue };
+            let mut new = None;
+            for w in s.vars.0..s.vars.1 {
+                if self.g.vars[w].upper == t {
+                    new = Some(w);
+                    break;
+                }
+            }
+            all[i] = match find_u32(&vars, v).and_then(|i| given.types.get(i)) {
                 Some(given) => *given,
                 None if new.is_some() => new.map_or(ERR, |w| self.g.vars[w].ty),
-                None if own.contains(&v) && vars.is_empty() => self.erased(*t),
-                None => *t,
+                None if has_u32(&own, v) && vars.is_empty() => self.erased(t),
+                None => t,
             }
         }
         all
@@ -1159,10 +1327,13 @@ impl Checker<'_, '_> {
         let vars = self.g.free[start.free..].to_vec();
         let mut found = None;
         if self.solve(&vars) {
-            for (i, a) in args.iter().enumerate() {
+            for i in 0..args.len() {
+                let a = args[i];
                 let to = self.parameter(m.asks, i, spread);
                 let to = self.filled(to, start);
-                for p in self.values_of(*a).unwrap_or(alloc::vec![*a]) {
+                let values = self.values_of(a).unwrap_or(alloc::vec![a]);
+                for j in 0..values.len() {
+                    let p = values[j];
                     let open = self.is_open(self.ty[p]);
                     let t = self.filled(self.ty[p], start);
                     // The types that its wildcards stood for are not known here any more.
@@ -1223,12 +1394,14 @@ impl Checker<'_, '_> {
                 return None;
             }
             let mut risky = false;
-            for (v, t) in vars.iter().zip(&given.types) {
-                let bound = self.bound_of(*v, m, on);
+            let count = vars.len().min(given.types.len());
+            for i in 0..count {
+                let (v, t) = (vars[i], given.types[i]);
+                let bound = self.bound_of(v, m, on);
                 let bound = self.subst(bound, &vars, &given.types);
-                if !self.assignable(*t, bound) {
+                if !self.assignable(t, bound) {
                     risky = true;
-                    if !self.unchecked(*t, bound) {
+                    if !self.unchecked(t, bound) {
                         return None;
                     }
                 }
@@ -1248,7 +1421,9 @@ impl Checker<'_, '_> {
         }
         if given.diamond {
             let x = &self.classes[class as usize];
-            vars.extend(&x.params[..x.own])
+            for i in 0..x.own {
+                vars.push(x.params[i])
+            }
         }
         Some(if vars.is_empty() { s } else { self.opened(s, &vars) })
     }
@@ -1283,7 +1458,15 @@ impl Checker<'_, '_> {
             return if to == ERR { Fits::Yes } else { self.accepts_ref(id, to) };
         }
         if let Some(parts) = self.values_of(n) {
-            return parts.into_iter().map(|p| self.accepts(p, to)).min().unwrap_or(Fits::Yes);
+            let mut best: Option<Fits> = None;
+            for i in 0..parts.len() {
+                let f = self.accepts(parts[i], to);
+                best = Some(match best {
+                    Some(b) => b.min(f),
+                    None => f,
+                });
+            }
+            return best.unwrap_or(Fits::Yes);
         }
         match () {
             _ if t == ERR || to == ERR => Fits::Yes,
@@ -1324,7 +1507,14 @@ impl Checker<'_, '_> {
             return self.risky_result(n, to);
         }
         match self.values_of(n) {
-            Some(parts) => parts.into_iter().any(|p| self.risky(p, to)),
+            Some(parts) => {
+                for i in 0..parts.len() {
+                    if self.risky(parts[i], to) {
+                        return true;
+                    }
+                }
+                false
+            }
             None => t != ERR && t != T_MIXED && to != ERR && !self.reifiable(to) && self.unchecked(t, to) && !self.assignable(t, to),
         }
     }
@@ -1340,10 +1530,11 @@ impl Checker<'_, '_> {
         let mut all = Fits::Yes;
         // `javac` looks at what waits after the others.
         for late in [false, true] {
-            for (i, a) in args.iter().enumerate() {
+            for i in 0..args.len() {
+                let a = args[i];
                 let to = self.parameter(m.asks, i, spread);
-                if all != Fits::No && late == (*a & TYPED == 0 && self.waits_for_types(*a, to)) {
-                    all = all.min(self.accepts(*a, to))
+                if all != Fits::No && late == (a & TYPED == 0 && self.waits_for_types(a, to)) {
+                    all = all.min(self.accepts(a, to))
                 }
             }
         }
@@ -1366,13 +1557,22 @@ impl Checker<'_, '_> {
         let vars = self.vars_in(b.m, b.on);
         let b = if !vars.is_empty() && b.vars == (0, 0) { self.opened(b, &vars) } else { b };
         self.begin(b);
-        let yes = (0..count).all(|i| {
+        let mut yes = true;
+        for i in 0..count {
             let from = self.parameter(a.params, i, spread);
             // For `javac`, a wildcard is no more than what it is above of.
             let from = self.lowest(from);
             let to = self.parameter(b.asks, i, spread);
-            self.assignable(from, to) || args.get(i).is_some_and(|n| *n & TYPED == 0 && self.better_function(*n, from, to))
-        });
+            let ok = self.assignable(from, to)
+                || match args.get(i) {
+                    Some(&n) => n & TYPED == 0 && self.better_function(n, from, to),
+                    None => false,
+                };
+            if !ok {
+                yes = false;
+                break;
+            }
+        }
         let yes = yes && self.consistent() && self.solvable(mark);
         self.undo(mark);
         yes
@@ -1409,7 +1609,7 @@ impl Checker<'_, '_> {
             let mut o = self.method_of[self.methods[m as usize].name as usize];
             while o != NONE {
                 let next = self.methods[o as usize].next;
-                if above.contains(&self.methods[o as usize].class) && self.same_signature(m, o, class) {
+                if has_u32(&above, self.methods[o as usize].class) && self.same_signature(m, o, class) {
                     let ret = self.seen_method(o, self.ty[q]).ret;
                     return found.push((n, ret));
                 }
@@ -1419,12 +1619,24 @@ impl Checker<'_, '_> {
     }
     pub fn pick(&mut self, all: &[u32], args: &[usize], site: u32, on: Ty, given: &Given) -> Pick {
         let mut bare = Vec::new();
-        args.iter().filter(|a| **a & TYPED == 0).for_each(|a| self.bare(*a, &mut bare));
-        let mut swap = |c: &mut Self| bare.iter_mut().for_each(|(n, t)| core::mem::swap(&mut c.ty[*n], t));
+        for i in 0..args.len() {
+            let a = args[i];
+            if a & TYPED == 0 {
+                self.bare(a, &mut bare)
+            }
+        }
+        let mut swap = |c: &mut Self| {
+            for i in 0..bare.len() {
+                let (n, mut t) = bare[i];
+                core::mem::swap(&mut c.ty[n], &mut t);
+                bare[i].1 = t;
+            }
+        };
         swap(self);
         let picked = self.pick_method(all, args, site, on, given);
         swap(self);
-        for (n, t) in bare {
+        for i in 0..bare.len() {
+            let (n, t) = bare[i];
             if !self.assignable(self.ty[n], t) {
                 // This was reported at the method.
                 self.ty[n] = ERR
@@ -1441,13 +1653,30 @@ impl Checker<'_, '_> {
         let mut last = None;
         let mut refused = 0;
         // Is it a constructor for a class below?
-        let above = site == NONE && all.first().is_some_and(|m| self.methods[*m as usize].name == self.words.init);
-        let seen: Vec<Seen> = all.iter().filter_map(|m| self.candidate(*m, on, given)).collect();
-        for (spread, least) in [(false, Fits::Yes), (false, Fits::Boxed), (true, Fits::Boxed)] {
-            let count = all.iter().filter(|m| !spread || self.methods[**m as usize].flags & VARIABLE != 0).count();
+        let above = site == NONE
+            && match all.first() {
+                Some(m) => self.methods[*m as usize].name == self.words.init,
+                None => false,
+            };
+        let mut seen: Vec<Seen> = Vec::new();
+        for i in 0..all.len() {
+            if let Some(s) = self.candidate(all[i], on, given) {
+                seen.push(s)
+            }
+        }
+        let rounds = [(false, Fits::Yes), (false, Fits::Boxed), (true, Fits::Boxed)];
+        for ri in 0..rounds.len() {
+            let (spread, least) = rounds[ri];
+            let mut count = 0;
+            for i in 0..all.len() {
+                if !spread || self.methods[all[i] as usize].flags & VARIABLE != 0 {
+                    count += 1
+                }
+            }
             let mut wrong = 0;
             let mut fit = Vec::new();
-            for &s in &seen {
+            for i in 0..seen.len() {
+                let s = seen[i];
                 let (flags, class) = (self.methods[s.m as usize].flags, self.methods[s.m as usize].class);
                 if self.applies(s, args, spread) < least {
                 } else if !(above && flags & PROT != 0) && !self.accessible(flags, class, site) {
@@ -1467,46 +1696,96 @@ impl Checker<'_, '_> {
                 // One of an interface does not count next to the body in a class that replaces it.
                 let class = self.base(on);
                 let both = fit.clone();
-                fit.retain(|m| {
-                    !self.has(self.methods[m.m as usize].class, FACE)
-                        || !both.iter().any(|o| {
-                            let x = &self.methods[o.m as usize];
-                            !self.has(x.class, FACE) && x.flags & ABS == 0 && self.over(o.m, m.m) && self.same_signature(o.m, m.m, class) && self.same_erasure(o.m, m.m)
-                        })
-                });
+                let mut kept = 0;
+                for i in 0..fit.len() {
+                    let m = fit[i];
+                    let mut remove = false;
+                    if self.has(self.methods[m.m as usize].class, FACE) {
+                        for j in 0..both.len() {
+                            let o = both[j];
+                            let (xclass, xflags) = {
+                                let x = &self.methods[o.m as usize];
+                                (x.class, x.flags)
+                            };
+                            if !self.has(xclass, FACE) && xflags & ABS == 0 && self.over(o.m, m.m) && self.same_signature(o.m, m.m, class) && self.same_erasure(o.m, m.m)
+                            {
+                                remove = true;
+                                break;
+                            }
+                        }
+                    }
+                    if !remove {
+                        fit[kept] = m;
+                        kept += 1;
+                    }
+                }
+                fit.truncate(kept);
             }
             let mut best = fit.clone();
-            best.retain(|a| fit.iter().all(|b| a.m == b.m || self.special(*a, *b, args, spread)));
+            let mut kept = 0;
+            for i in 0..best.len() {
+                let a = best[i];
+                let mut ok = true;
+                for j in 0..fit.len() {
+                    let b = fit[j];
+                    if a.m != b.m && !self.special(a, b, args, spread) {
+                        ok = false;
+                        break;
+                    }
+                }
+                if ok {
+                    best[kept] = a;
+                    kept += 1;
+                }
+            }
+            best.truncate(kept);
             // Several with the same parameters come from different supertypes.
             let Some(&first) = best.first() else { return self.many(&fit, args, spread) };
             // Static ones that are not related come from imports.
-            if best[1..].iter().any(|m| {
+            for i in 1..best.len() {
+                let m = best[i];
                 let both = self.methods[m.m as usize].flags & self.methods[first.m as usize].flags;
                 let bare = both & ABS != 0 && !self.over(m.m, first.m) && !self.over(first.m, m.m) && !self.same_erasure(m.m, first.m);
                 let bodies = (self.methods[m.m as usize].flags | self.methods[first.m as usize].flags) & ABS == 0
-                    && [m.m, first.m].iter().all(|m| !self.has(self.methods[*m as usize].class, FACE));
-                !self.equal(*m, first)
+                    && !self.has(self.methods[m.m as usize].class, FACE)
+                    && !self.has(self.methods[first.m as usize].class, FACE);
+                if !self.equal(m, first)
                     || both & STAT != 0 && !self.over(m.m, first.m) && !self.over(first.m, m.m)
                     // The type arguments made them the same, and none of them replaces the other.
                     || bare
                     || bodies && !self.below_as(m.m, first.m) && !self.below_as(first.m, m.m)
-            }) {
-                return self.many(&fit, args, spread);
+                {
+                    return self.many(&fit, args, spread);
+                }
             }
             let mut one = first;
-            for &m in &best[1..] {
-                let rank = |m: Seen| {
-                    let x = &self.methods[m.m as usize];
-                    (x.flags & ABS != 0, self.has(x.class, FACE))
-                };
-                let better = rank(m) < rank(one);
+            let rank = |c: &Self, m: Seen| {
+                let x = &c.methods[m.m as usize];
+                (x.flags & ABS != 0, c.has(x.class, FACE))
+            };
+            for i in 1..best.len() {
+                let m = best[i];
+                let better = rank(self, m) < rank(self, one);
                 let (a, b) = (m.ret, one.ret);
                 if !self.over(one.m, m.m) && (self.over(m.m, one.m) || a != b && self.subtype(a, b) || (a == b || !self.subtype(b, a)) && better) {
                     one = m
                 }
             }
-            if best.len() > 1 && best.iter().all(|m| self.methods[m.m as usize].flags & ABS != 0) {
-                self.g.merged = best.iter().map(|m| m.m).collect()
+            let mut all_abstract = best.len() > 1;
+            if all_abstract {
+                for i in 0..best.len() {
+                    if self.methods[best[i].m as usize].flags & ABS == 0 {
+                        all_abstract = false;
+                        break;
+                    }
+                }
+            }
+            if all_abstract {
+                let mut merged = Vec::with_capacity(best.len());
+                for i in 0..best.len() {
+                    merged.push(best[i].m)
+                }
+                self.g.merged = merged
             }
             return Pick::One(one, spread);
         }
@@ -1515,11 +1794,19 @@ impl Checker<'_, '_> {
         }
         let mut count = 0;
         let class = self.base(on);
-        for m in all {
-            count += usize::from(
-                !all.iter()
-                    .any(|o| self.over(*o, *m) && (self.same_signature(*o, *m, class) || self.same_signature(*o, *m, self.methods[*o as usize].class))),
-            )
+        for mi in 0..all.len() {
+            let m = all[mi];
+            let mut over = false;
+            for oi in 0..all.len() {
+                let o = all[oi];
+                if self.over(o, m) && (self.same_signature(o, m, class) || self.same_signature(o, m, self.methods[o as usize].class)) {
+                    over = true;
+                    break;
+                }
+            }
+            if !over {
+                count += 1;
+            }
         }
         Pick::Wrong(if count == 1 && seen.is_empty() { 0 } else { count })
     }
@@ -1527,20 +1814,45 @@ impl Checker<'_, '_> {
     /// that: it goes from each class to those above it, and there from the last method to the first.
     fn many(&mut self, fit: &[Seen], args: &[usize], spread: bool) -> Pick {
         let mut order: Vec<Seen> = Vec::new();
-        for &m in fit {
-            let before = |o: &Seen| {
+        for i in 0..fit.len() {
+            let m = fit[i];
+            let mut at = order.len();
+            for j in 0..order.len() {
+                let o = order[j];
                 let (a, b) = (self.methods[m.m as usize].class, self.methods[o.m as usize].class);
-                if a == b { m.m > o.m } else { self.above[a as usize].contains(&b) }
-            };
-            order.insert(order.iter().position(before).unwrap_or(order.len()), m)
+                let before = if a == b { m.m > o.m } else { has_u32(&self.above[a as usize], b) };
+                if before {
+                    at = j;
+                    break;
+                }
+            }
+            order.insert(at, m)
         }
-        let mut better = |a: Seen, b: Seen| self.special(a, b, args, spread) && !self.special(b, a, args, spread);
         let mut open = alloc::vec![order[0]];
-        for &m in &order[1..] {
-            if open.iter().all(|o| better(m, *o)) {
+        for i in 1..order.len() {
+            let m = order[i];
+            let mut all = true;
+            for j in 0..open.len() {
+                let o = open[j];
+                if !(self.special(m, o, args, spread) && !self.special(o, m, args, spread)) {
+                    all = false;
+                    break;
+                }
+            }
+            if all {
                 open = alloc::vec![m]
-            } else if !open.iter().all(|o| better(*o, m)) {
-                open.push(m)
+            } else {
+                let mut all = true;
+                for j in 0..open.len() {
+                    let o = open[j];
+                    if !(self.special(o, m, args, spread) && !self.special(m, o, args, spread)) {
+                        all = false;
+                        break;
+                    }
+                }
+                if !all {
+                    open.push(m)
+                }
             }
         }
         Pick::Many(open.get(1).copied().unwrap_or(open[0]))
@@ -1568,21 +1880,34 @@ impl Checker<'_, '_> {
         // Leave out those that another one replaces. With type arguments, or without the ones they need, both can
         // be there with different parameters.
         let mut left = all.clone();
-        left.retain(|&m| {
-            !all.iter().any(|&o| {
+        let mut kept = 0;
+        for i in 0..left.len() {
+            let m = left[i];
+            let mut remove = false;
+            for j in 0..all.len() {
+                let o = all[j];
                 let (a, b) = (self.methods[m as usize].class, self.methods[o as usize].class);
                 // An interface does not hide one with any number of arguments from its own subtypes.
                 let open = self.has(a, FACE) && self.has(b, FACE) && b != site && self.methods[m as usize].flags & !self.methods[o as usize].flags & VARIABLE != 0;
-                a != b
+                let hides = a != b
                     && !open
-                    && (self.above[b as usize].contains(&a)
+                    && (has_u32(&self.above[b as usize], a)
                         || a == OBJECT
                         || b != OBJECT && self.has(a, FACE) && !self.has(b, FACE) && self.methods[o as usize].flags & ABS == 0)
                     && self.same_signature(o, m, site)
-                    && (self.result_fits(o, m, site) || !self.has(a, FACE) && self.above[b as usize].contains(&a) && self.result_fits(o, m, b))
-                    && (on <= T_OBJECT || self.classes[site as usize].params.is_empty() || self.still_same(o, m, on))
-            })
-        });
+                    && (self.result_fits(o, m, site) || !self.has(a, FACE) && has_u32(&self.above[b as usize], a) && self.result_fits(o, m, b))
+                    && (on <= T_OBJECT || self.classes[site as usize].params.is_empty() || self.still_same(o, m, on));
+                if hides {
+                    remove = true;
+                    break;
+                }
+            }
+            if !remove {
+                left[kept] = m;
+                kept += 1;
+            }
+        }
+        left.truncate(kept);
         left
     }
     /// Does `a` still replace `b` in the type `on`?
@@ -1593,25 +1918,38 @@ impl Checker<'_, '_> {
             on = self.capture(upper)
         }
         let (x, y) = (self.seen_method(a, on), self.seen_method(b, on));
-        (0..self.params_of(x).len()).all(|i| {
+        for i in 0..self.params_of(x).len() {
             let (p, q) = (self.parameter(x.params, i, false), self.parameter(y.params, i, false));
-            p == q || p == self.erased(q)
-        })
+            if !(p == q || p == self.erased(q)) {
+                return false;
+            }
+        }
+        true
     }
     /// Does the current class inherit another method instead of `m`, which the interface `c` has?
     fn replaced_for(&mut self, m: u32, c: u32) -> bool {
         let x = &self.classes[self.env.class as usize];
-        let direct: Vec<u32> = core::iter::once(x.sup).chain(x.interfaces.iter().copied()).collect();
+        let mut direct = Vec::with_capacity(x.interfaces.len() + 1);
+        direct.push(x.sup);
+        for i in 0..x.interfaces.len() {
+            direct.push(x.interfaces[i])
+        }
         let owner = self.methods[m as usize].class;
-        direct.into_iter().any(|s| {
-            s != c
-                && s != NONE
-                && self.above[s as usize].contains(&owner)
-                && self.methods_in(s, self.methods[m as usize].name, ERR).into_iter().any(|o| {
-                    let k = self.methods[o as usize].class;
-                    k != owner && self.above[k as usize].contains(&owner) && self.same_signature(o, m, s)
-                })
-        })
+        for i in 0..direct.len() {
+            let s = direct[i];
+            if s == c || s == NONE || !has_u32(&self.above[s as usize], owner) {
+                continue;
+            }
+            let methods = self.methods_in(s, self.methods[m as usize].name, ERR);
+            for j in 0..methods.len() {
+                let o = methods[j];
+                let k = self.methods[o as usize].class;
+                if k != owner && has_u32(&self.above[k as usize], owner) && self.same_signature(o, m, s) {
+                    return true;
+                }
+            }
+        }
+        false
     }
     /// Does `javac` look for abstract methods of `class` in `site`? Not in an interface without default methods
     /// that only a class which must implement everything, or one above it, names.
@@ -1620,17 +1958,24 @@ impl Checker<'_, '_> {
             return true;
         }
         while site != NONE && (self.has(site, FACE | ABS) || self.is_enum(site)) {
-            if site == class
-                || self.classes[site as usize]
-                    .interfaces
-                    .iter()
-                    .any(|i| *i == class || self.above[*i as usize].contains(&class))
-            {
+            if site == class {
                 return true;
+            }
+            let interfaces = &self.classes[site as usize].interfaces;
+            for i in 0..interfaces.len() {
+                if interfaces[i] == class || has_u32(&self.above[interfaces[i] as usize], class) {
+                    return true;
+                }
             }
             site = self.classes[site as usize].sup
         }
-        self.methods.iter().any(|m| m.class == class && m.flags & DEFAULTS != 0)
+        for i in 0..self.methods.len() {
+            let m = &self.methods[i];
+            if m.class == class && m.flags & DEFAULTS != 0 {
+                return true;
+            }
+        }
+        false
     }
     /// The static methods with a name that the file imports.
     fn imported(&mut self, name: u32) -> Vec<u32> {
@@ -1639,9 +1984,14 @@ impl Checker<'_, '_> {
             for i in 0..self.imports[self.env.file].members.len() {
                 let (class, member) = self.imports[self.env.file].members[i];
                 if member == if all { NONE } else { name } {
-                    for m in self.methods_in(class, name, ERR) {
-                        let x = &self.methods[m as usize];
-                        if x.flags & STAT != 0 && self.importable(x.flags, x.class) && !found.contains(&m) {
+                    let methods = self.methods_in(class, name, ERR);
+                    for j in 0..methods.len() {
+                        let m = methods[j];
+                        let (flags, owner) = {
+                            let x = &self.methods[m as usize];
+                            (x.flags, x.class)
+                        };
+                        if flags & STAT != 0 && self.importable(flags, owner) && !has_u32(&found, m) {
                             found.push(m)
                         }
                     }
@@ -1685,8 +2035,16 @@ impl Checker<'_, '_> {
             at = first - 1;
             let (late, made) = (core::mem::take(&mut self.postponed), self.classes.len());
             place = self.site(q, false);
-            let made = (made..self.classes.len()).filter(|c| self.classes[*c].outer == self.env.class);
-            self.renumber(&made.chain(late).collect::<Vec<_>>());
+            let mut new_classes = Vec::new();
+            for c in made..self.classes.len() {
+                if self.classes[c].outer == self.env.class {
+                    new_classes.push(c)
+                }
+            }
+            for i in 0..late.len() {
+                new_classes.push(late[i])
+            }
+            self.renumber(&new_classes);
             class = match place {
                 Place::Class(c) | Place::Super(c) => c,
                 Place::Value(t) => match self.types[t as usize] {
@@ -1712,24 +2070,43 @@ impl Checker<'_, '_> {
         if wrong {
             self.set_order(&all, args.len(), &given);
             // `javac` still sees that the only methods which could be meant need an object.
-            all.retain(|m| {
-                let m = self.candidate(*m, on, &given);
-                m.is_some_and(|m| [false, true].iter().any(|s| self.applies(m, args, *s) != Fits::No))
-            });
+            let mut kept = 0;
+            for i in 0..all.len() {
+                let m = all[i];
+                let keep = match self.candidate(m, on, &given) {
+                    Some(c) => self.applies(c, args, false) != Fits::No || self.applies(c, args, true) != Fits::No,
+                    None => false,
+                };
+                if keep {
+                    all[kept] = m;
+                    kept += 1;
+                }
+            }
+            all.truncate(kept);
             self.report_neither(args);
             if all.is_empty() && matches!(self.order, Order::VoidsFirst) {
                 self.order = Order::NoFit;
             }
-            if matches!(place, Place::Class(_)) && !all.is_empty() && all.iter().all(|m| self.methods[*m as usize].flags & STAT == 0) {
+            let mut all_static = !all.is_empty();
+            if all_static {
+                for i in 0..all.len() {
+                    if self.methods[all[i] as usize].flags & STAT != 0 {
+                        all_static = false;
+                        break;
+                    }
+                }
+            }
+            if matches!(place, Place::Class(_)) && all_static {
                 self.error(E::NonStatic, at);
             }
             // A generic call can still rule out a target by the class of its result.
             if let [m] = all.as_slice() {
                 let method = &self.methods[*m as usize];
                 if self.types_of(*m).len() == args.len() && method.flags & VARIABLE == 0 {
-                    for (i, a) in args.iter().enumerate() {
+                    for i in 0..args.len() {
+                        let a = args[i];
                         let to = self.types_of(*m)[i];
-                        if self.result_conflicts(*a, to) {
+                        if self.result_conflicts(a, to) {
                             let generic = !self.methods[*m as usize].vars.is_empty();
                             self.misfits.push((if generic { E::Incompatible } else { E::CannotApply }, n));
                             return ERR;
