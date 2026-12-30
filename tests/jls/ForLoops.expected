@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 174 bytes
+a caught boom i=1 k=0
+caught boom bodies=0
+expression condition
+unboxing NullPointerException
+valid count=2
+body caught boom i=1 k=0
+n=2
+updates=4
+inner=3
+caught for count=2
+stderr: 0 bytes

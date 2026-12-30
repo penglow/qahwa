@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 194 bytes
+null qualifier NullPointerException
+abrupt qualifier qualifier
+prologue prologue
+this this chain
+super super
+implicit super
+field a
+block
+initializer initializer
+body before
+body body null=true
+stderr: 0 bytes

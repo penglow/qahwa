@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 279 bytes
+one caught
+expression abrupt ArithmeticException
+throw expression thrown
+runtime expression ArithmeticException
+same=true
+after labeled block
+caught through label
+expression condition
+unboxing NullPointerException
+valid if
+expression condition
+unboxing NullPointerException
+then
+stderr: 0 bytes

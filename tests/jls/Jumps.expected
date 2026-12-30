@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 95 bytes
+iter0 iter1 after=1
+00 01 done
+sum=4
+total=6
+returned
+caught boom x=-1
+computing
+got 7
+count=1
+stderr: 0 bytes

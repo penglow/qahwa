@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 203 bytes
+wrapped IllegalStateException root
+error direct err
+first ExceptionInInitializerError
+second NoClassDefFoundError
+propagated BadError super
+after failure NoClassDefFoundError
+runtime runtime
+error error
+stderr: 0 bytes

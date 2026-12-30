@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 193 bytes
+expression condition
+unboxing NullPointerException
+after break 1
+i=4 loops=2
+inner=3
+caught while
+expression 1 condition
+unboxing 2 NullPointerException
+condition calls=0
+i=3
+inner=3
+caught do
+stderr: 0 bytes
