@@ -238,7 +238,7 @@ class Pattern {
         size += n;
     }
 
-    // \r\n, or a single line break: the first branch can be given up for the second on backtracking.
+    // \r\n, or a single line break: outside of a loop the first branch can be given up for the second on backtracking.
     void lineBreak() {
         int start = size;
         add(CHAR, '\r');
@@ -246,6 +246,14 @@ class Pattern {
         put(start, SPLIT, size + 6 - start);
         add(JUMP, 0);
         int jump = size - 3;
+        int c = peek();
+        if (c == '*' || c == '+' || c == '?' || c == '{') {
+            // Each round of a loop keeps what it took: \r\n is not given up for \r.
+            add(LOOK + 1, 12);
+            add(CHAR, '\r');
+            add(CHAR, '\n');
+            add(DONE, 0);
+        }
         add(KIND, 'v');
         code[jump + 1] = size - jump;
     }

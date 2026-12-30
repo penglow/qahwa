@@ -91,7 +91,8 @@ class Strings {
     };
 
     static final String[] BREAKS = {
-        "\\R", "\\R\\R", "\\R+", "\\R*", "\\R+?", "\\R??", "(\\R)", "\\R?\\R", "^\\R", "\\R$", "\\R|a", "(?:(\\R)|a)+", "\\Q\\R\\E", "\\R\\n", "\\r\\R"
+        "\\R", "\\R\\R", "\\R+", "\\R*", "\\R+?", "\\R??", "(\\R)", "\\R?\\R", "^\\R", "\\R$", "\\R|a", "(?:(\\R)|a)+", "\\Q\\R\\E", "\\R\\n", "\\r\\R",
+        "\\R{2}", "\\R+\\n", "\\R*\\n", "\\R?\\n", "\\R{1,2}?\\n", "(?:a?\\R)+\\n"
     };
 
     static String repl(String s, String re, String by, boolean all) {
