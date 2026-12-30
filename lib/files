@@ -131,6 +131,7 @@ java/lang/ReflectiveOperationException.java
 java/lang/ClassNotFoundException.java
 java/lang/AssertionError.java
 java/lang/LinkageError.java
+java/lang/UnsatisfiedLinkError.java
 java/lang/ExceptionInInitializerError.java
 java/lang/NoClassDefFoundError.java
 java/lang/IncompatibleClassChangeError.java

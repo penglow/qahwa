@@ -793,7 +793,13 @@ impl Emitter<'_, '_, '_> {
                         self.arg(LOCAL_SET, self.this);
                     }
                 }
-                if self.c.methods[m as usize].name == self.c.words.init {
+                let native = self.c.methods[m as usize].flags & LATER != 0 && !self.c.classes[class as usize].library;
+                if native {
+                    let msg = self.c.unsatisfied_message(m);
+                    self.literal(&msg);
+                    self.needed(Need::Link);
+                    self.op(UNREACHABLE);
+                } else if self.c.methods[m as usize].name == self.c.words.init {
                     self.constructor(m, 0)
                 } else if let Some(b) = body {
                     self.stat(b)

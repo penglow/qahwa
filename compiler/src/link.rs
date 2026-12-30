@@ -65,8 +65,9 @@ pub enum Need {
     Match,
     Wrapped,
     ClassOf,
+    Link,
 }
-const NEEDS: [(&str, &str); 17] = [
+const NEEDS: [(&str, &str); 18] = [
     ("Fail", "none"),
     ("Fail", "index"),
     ("Fail", "size"),
@@ -84,6 +85,7 @@ const NEEDS: [(&str, &str); 17] = [
     ("Fail", "match"),
     ("Fail", "wrapped"),
     ("java.lang.Class", "of"),
+    ("java.lang.Object", "link"),
 ];
 
 /// The functions that a module can import, in their order. `write` is always there, and `frames` comes with `trace`.
@@ -635,6 +637,12 @@ impl Linker<'_, '_, '_> {
         }
         if x.flags & LATER != 0 {
             let name = x.name;
+            if !self.c.classes[x.class as usize].library {
+                self.l.method[m as usize] = self.l.funcs.len() as u32;
+                self.l.funcs.push(Func::Method(m));
+                self.need(Need::Link);
+                return;
+            }
             if self.c.p.names.get(self.c.classes[x.class as usize].name) != b"Mem" {
                 self.l.method[m as usize] = 0;
                 self.c.todo("this method of the library", self.at);

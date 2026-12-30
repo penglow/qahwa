@@ -1360,7 +1360,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             if !self.classes[class as usize].library {
                 let tok = self.tok(node);
                 match body {
-                    None if flags & ABS == 0 => _ = self.error(E::MissingBody, tok),
+                    None if flags & (ABS | LATER) == 0 => _ = self.error(E::MissingBody, tok),
                     Some(b) if self.has(class, FACE) && flags & ABS != 0 => _ = self.error(E::InterfaceBody, self.tok(b)),
                     Some(_) if flags & ABS != 0 => _ = self.error(E::AbstractBody, tok),
                     Some(_) if flags & LATER != 0 => _ = self.error(E::NativeBody, tok),

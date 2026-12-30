@@ -78,6 +78,51 @@ impl Checker<'_, '_> {
         }
         name
     }
+    /// The type name in the message of an `UnsatisfiedLinkError`.
+    fn native_type(&self, out: &mut Vec<u8>, t: Ty) {
+        if let Some(c) = self.class_type(t) {
+            out.extend_from_slice(&self.full_name(c));
+            return;
+        }
+        let of = self.element(t);
+        if of != ERR {
+            self.native_type(out, of);
+            out.extend_from_slice(b"[]");
+            return;
+        }
+        let name: &[u8] = match t {
+            T_VOID => b"void",
+            T_BYTE => b"byte",
+            T_SHORT => b"short",
+            T_CHAR => b"char",
+            T_INT => b"int",
+            T_LONG => b"long",
+            T_FLOAT => b"float",
+            T_DOUBLE => b"double",
+            T_BOOL => b"boolean",
+            _ => b"java.lang.Object",
+        };
+        out.extend_from_slice(name)
+    }
+    /// The message that a call of the native method `m` gives, as the JVM writes it.
+    pub fn unsatisfied_message(&self, m: u32) -> Vec<u8> {
+        let x = &self.methods[m as usize];
+        let mut s = Vec::from(&b"'"[..]);
+        self.native_type(&mut s, x.ret);
+        s.push(b' ');
+        s.extend_from_slice(&self.full_name(x.class));
+        s.push(b'.');
+        s.extend_from_slice(self.p.names.get(x.name));
+        s.push(b'(');
+        for (i, t) in self.types_of(m).iter().enumerate() {
+            if i > 0 {
+                s.extend_from_slice(b", ")
+            }
+            self.native_type(&mut s, *t)
+        }
+        s.extend_from_slice(b")'");
+        s
+    }
     /// The name of a type in a message of the JVM, which shortens two.
     fn shown_name(&self, t: Ty) -> Vec<u8> {
         if let Some(c) = self.class_type(t) {
@@ -1182,7 +1227,8 @@ impl Emitter<'_, '_, '_> {
                 self.effect(q)
             }
             self.arguments(n);
-            if self.c.methods[m as usize].flags & LATER != 0 {
+            let native = self.c.methods[m as usize].flags & LATER != 0 && self.c.classes[self.c.methods[m as usize].class as usize].library;
+            if native {
                 return self.built_in(m);
             }
             self.mark = self.c.tok(n - 1);

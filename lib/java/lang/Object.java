@@ -2,6 +2,10 @@ package java.lang;
 
 public class Object {
     public Object() { }
+    // Called when a native method of a program is invoked.
+    static void link(String m) {
+        throw new UnsatisfiedLinkError(m);
+    }
     protected native Object clone() throws CloneNotSupportedException;
     public boolean equals(Object a) {
         return this == a;

@@ -446,9 +446,10 @@ impl Checker<'_, '_> {
                 if class {
                     &[FINAL]
                 } else {
-                    &[PRIVATE, STATIC, FINAL, NATIVE, SYNCHRONIZED, DEFAULT]
+                    &[PRIVATE, STATIC, FINAL, NATIVE, STRICTFP, SYNCHRONIZED, DEFAULT]
                 },
             )
+            || both(&[STRICTFP], &[NATIVE, ABSTRACT])
             || both(&[DEFAULT], &[PRIVATE, STATIC])
             || both(&[FINAL], &[VOLATILE])
         {
@@ -1596,7 +1597,7 @@ impl Checker<'_, '_> {
     }
     pub fn members(&mut self, class: u32) {
         let x = &self.classes[class as usize];
-        let (nodes, file, library, implicit, node) = (x.body.clone(), x.file, x.library, x.implicit, x.node);
+        let (nodes, file, implicit, node) = (x.body.clone(), x.file, x.implicit, x.node);
         let interface = self.has(class, FACE);
         self.env = Env { class, file, ..Env::default() };
         if self.is_record(class) {
@@ -1773,9 +1774,6 @@ impl Checker<'_, '_> {
                     }
                     if variable {
                         flags |= VARIABLE
-                    }
-                    if flags & LATER != 0 && body.is_none() && !library {
-                        self.todo("native and synchronized methods", n);
                     }
                     let m = Method {
                         class,
