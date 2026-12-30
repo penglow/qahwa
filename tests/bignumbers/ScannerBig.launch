@@ -1,0 +1,16 @@
+main: ScannerBig
+== ScannerBig.java
+import java.math.*;
+import java.util.*;
+public class ScannerBig {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        System.out.println(in.nextBigInteger());
+        System.out.println(in.nextBigInteger(16));
+        System.out.println(in.nextBigDecimal());
+        System.out.println(in.hasNextBigInteger() + " " + in.hasNextBigDecimal());
+        System.out.println(in.nextBigDecimal());
+    }
+}
+== input
+12345678901234567890 ff 1.25e3 99.50

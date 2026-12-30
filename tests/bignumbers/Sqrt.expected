@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 83 bytes
+9
+9 18
+1.414213562373095
+1.414214
+3.0
+Attempted square root of negative BigDecimal
+stderr: 0 bytes

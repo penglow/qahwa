@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 236 classes, 2476 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 240 classes, 2657 members.
 
 ## java.io
 
@@ -1356,6 +1356,203 @@ Not there yet: `describeConstable`
 ### ConstantDesc
 
 Not there yet: `resolveConstantDesc`
+
+## java.math
+
+### BigDecimal
+
+```java
+BigDecimal abs()
+BigDecimal abs(MathContext)
+BigDecimal add(BigDecimal)
+BigDecimal add(BigDecimal, MathContext)
+BigDecimal divide(BigDecimal)
+BigDecimal divide(BigDecimal, MathContext)
+BigDecimal divide(BigDecimal, RoundingMode)
+BigDecimal divide(BigDecimal, int)
+BigDecimal divide(BigDecimal, int, RoundingMode)
+BigDecimal divide(BigDecimal, int, int)
+BigDecimal divideToIntegralValue(BigDecimal)
+BigDecimal divideToIntegralValue(BigDecimal, MathContext)
+BigDecimal max(BigDecimal)
+BigDecimal min(BigDecimal)
+BigDecimal movePointLeft(int)
+BigDecimal movePointRight(int)
+BigDecimal multiply(BigDecimal)
+BigDecimal multiply(BigDecimal, MathContext)
+BigDecimal negate()
+BigDecimal negate(MathContext)
+BigDecimal plus()
+BigDecimal plus(MathContext)
+BigDecimal pow(int)
+BigDecimal pow(int, MathContext)
+BigDecimal remainder(BigDecimal)
+BigDecimal remainder(BigDecimal, MathContext)
+BigDecimal round(MathContext)
+BigDecimal scaleByPowerOfTen(int)
+BigDecimal setScale(int)
+BigDecimal setScale(int, RoundingMode)
+BigDecimal setScale(int, int)
+BigDecimal sqrt(MathContext)
+BigDecimal stripTrailingZeros()
+BigDecimal subtract(BigDecimal)
+BigDecimal subtract(BigDecimal, MathContext)
+BigDecimal ulp()
+BigDecimal(BigInteger)
+BigDecimal(BigInteger, MathContext)
+BigDecimal(BigInteger, int)
+BigDecimal(BigInteger, int, MathContext)
+BigDecimal(String)
+BigDecimal(String, MathContext)
+BigDecimal(char[])
+BigDecimal(char[], MathContext)
+BigDecimal(char[], int, int)
+BigDecimal(char[], int, int, MathContext)
+BigDecimal(double)
+BigDecimal(double, MathContext)
+BigDecimal(int)
+BigDecimal(int, MathContext)
+BigDecimal(long)
+BigDecimal(long, MathContext)
+BigDecimal[] divideAndRemainder(BigDecimal)
+BigDecimal[] divideAndRemainder(BigDecimal, MathContext)
+BigInteger toBigInteger()
+BigInteger toBigIntegerExact()
+BigInteger unscaledValue()
+String toEngineeringString()
+String toPlainString()
+String toString()
+boolean equals(Object)
+byte byteValueExact()
+double doubleValue()
+float floatValue()
+int compareTo(BigDecimal)
+int hashCode()
+int intValue()
+int intValueExact()
+int precision()
+int scale()
+int signum()
+long longValue()
+long longValueExact()
+short shortValueExact()
+static BigDecimal valueOf(double)
+static BigDecimal valueOf(long)
+static BigDecimal valueOf(long, int)
+static final BigDecimal ONE
+static final BigDecimal TEN
+static final BigDecimal TWO
+static final BigDecimal ZERO
+static final int ROUND_CEILING
+static final int ROUND_DOWN
+static final int ROUND_FLOOR
+static final int ROUND_HALF_DOWN
+static final int ROUND_HALF_EVEN
+static final int ROUND_HALF_UP
+static final int ROUND_UNNECESSARY
+static final int ROUND_UP
+```
+
+### BigInteger
+
+```java
+BigInteger abs()
+BigInteger add(BigInteger)
+BigInteger and(BigInteger)
+BigInteger andNot(BigInteger)
+BigInteger clearBit(int)
+BigInteger divide(BigInteger)
+BigInteger flipBit(int)
+BigInteger gcd(BigInteger)
+BigInteger max(BigInteger)
+BigInteger min(BigInteger)
+BigInteger mod(BigInteger)
+BigInteger modInverse(BigInteger)
+BigInteger modPow(BigInteger, BigInteger)
+BigInteger multiply(BigInteger)
+BigInteger negate()
+BigInteger nextProbablePrime()
+BigInteger not()
+BigInteger or(BigInteger)
+BigInteger parallelMultiply(BigInteger)
+BigInteger pow(int)
+BigInteger remainder(BigInteger)
+BigInteger setBit(int)
+BigInteger shiftLeft(int)
+BigInteger shiftRight(int)
+BigInteger sqrt()
+BigInteger subtract(BigInteger)
+BigInteger xor(BigInteger)
+BigInteger(String)
+BigInteger(String, int)
+BigInteger(byte[])
+BigInteger(byte[], int, int)
+BigInteger(int, Random)
+BigInteger(int, byte[])
+BigInteger(int, byte[], int, int)
+BigInteger(int, int, Random)
+BigInteger[] divideAndRemainder(BigInteger)
+BigInteger[] sqrtAndRemainder()
+String toString()
+String toString(int)
+boolean equals(Object)
+boolean isProbablePrime(int)
+boolean testBit(int)
+byte byteValueExact()
+byte[] toByteArray()
+double doubleValue()
+float floatValue()
+int bitCount()
+int bitLength()
+int compareTo(BigInteger)
+int getLowestSetBit()
+int hashCode()
+int intValue()
+int intValueExact()
+int signum()
+long longValue()
+long longValueExact()
+short shortValueExact()
+static BigInteger probablePrime(int, Random)
+static BigInteger valueOf(long)
+static final BigInteger ONE
+static final BigInteger TEN
+static final BigInteger TWO
+static final BigInteger ZERO
+```
+
+### MathContext
+
+```java
+MathContext(String)
+MathContext(int)
+MathContext(int, RoundingMode)
+RoundingMode getRoundingMode()
+String toString()
+boolean equals(Object)
+int getPrecision()
+int hashCode()
+static final MathContext DECIMAL128
+static final MathContext DECIMAL32
+static final MathContext DECIMAL64
+static final MathContext UNLIMITED
+```
+
+### RoundingMode
+
+```java
+static RoundingMode valueOf(String)
+static RoundingMode valueOf(int)
+static RoundingMode[] values()
+static final RoundingMode CEILING
+static final RoundingMode DOWN
+static final RoundingMode FLOOR
+static final RoundingMode HALF_DOWN
+static final RoundingMode HALF_EVEN
+static final RoundingMode HALF_UP
+static final RoundingMode UNNECESSARY
+static final RoundingMode UP
+```
 
 ## java.nio
 
@@ -2713,6 +2910,9 @@ Not there yet: `from`
 ### Scanner
 
 ```java
+BigDecimal nextBigDecimal()
+BigInteger nextBigInteger()
+BigInteger nextBigInteger(int)
 Scanner useDelimiter(String)
 Scanner useLocale(Locale)
 Scanner(InputStream)
@@ -2723,6 +2923,9 @@ Scanner(String)
 String next()
 String nextLine()
 boolean hasNext()
+boolean hasNextBigDecimal()
+boolean hasNextBigInteger()
+boolean hasNextBigInteger(int)
 boolean hasNextBoolean()
 boolean hasNextByte()
 boolean hasNextDouble()
@@ -2744,7 +2947,7 @@ void close()
 void remove()
 ```
 
-Not there yet: `constructors` (9), `delimiter`, `findAll` (2), `findInLine` (2), `findWithinHorizon` (2), `hasNext` (2), `hasNextBigDecimal`, `hasNextBigInteger` (2), `hasNextByte`, `hasNextLong`, `hasNextShort`, `ioException`, `locale`, `match`, `next` (2), `nextBigDecimal`, `nextBigInteger` (2), `nextByte`, `nextLong`, `nextShort`, `radix`, `reset`, `skip` (2), `toString`, `tokens`, `useDelimiter`, `useRadix`
+Not there yet: `constructors` (9), `delimiter`, `findAll` (2), `findInLine` (2), `findWithinHorizon` (2), `hasNext` (2), `hasNextByte`, `hasNextLong`, `hasNextShort`, `ioException`, `locale`, `match`, `next` (2), `nextByte`, `nextLong`, `nextShort`, `radix`, `reset`, `skip` (2), `toString`, `tokens`, `useDelimiter`, `useRadix`
 
 ### SequencedCollection
 

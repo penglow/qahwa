@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 115 bytes
+precision=7 roundingMode=HALF_EVEN
+16 HALF_EVEN
+precision=5 roundingMode=HALF_UP
+true
+8.02
+1024
+0.125
+HALF_UP DOWN
+stderr: 0 bytes

@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 139 bytes
+123456789012345678901234567890
+-255
+511
+1.2300
+0.000123
+0.00
+For input string: "12x"
+Character array contains more than one decimal point.
+stderr: 0 bytes

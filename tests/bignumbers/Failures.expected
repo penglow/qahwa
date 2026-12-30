@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 538 bytes
+ArithmeticException: BigInteger divide by zero
+ArithmeticException: BigInteger: modulus not positive
+ArithmeticException: BigInteger not invertible.
+NumberFormatException: Zero length BigInteger
+NumberFormatException: null
+ArithmeticException: Division by zero
+ArithmeticException: Rounding necessary
+IllegalArgumentException: Digits < 0
+IllegalArgumentException: argument out of range
+NullPointerException: Cannot read field "signum" because "val" is null
+NullPointerException: Cannot invoke "String.toCharArray()" because "val" is null
+stderr: 0 bytes

@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 88 bytes
+123
+123
+127
+1
+Rounding necessary
+BigInteger out of byte range
+0.1
+1.2345678901234567E19
+stderr: 0 bytes
