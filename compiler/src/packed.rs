@@ -56,7 +56,10 @@ impl Bits<'_> {
 fn table(lengths: &[usize]) -> [u16; 1 << LONGEST] {
     let (mut table, mut next) = ([1; 1 << LONGEST], 0);
     for length in 1..=LONGEST {
-        for (code, _) in lengths.iter().enumerate().filter(|l| *l.1 == length) {
+        for code in 0..lengths.len() {
+            if lengths[code] != length {
+                continue;
+            }
             let end = next + (1 << (LONGEST - length));
             if let Some(places) = table.get_mut(next..end) {
                 places.fill((code << 4 | length) as u16)
@@ -69,7 +72,10 @@ fn table(lengths: &[usize]) -> [u16; 1 << LONGEST] {
 pub fn unpack(packed: &[u8]) -> Vec<u8> {
     let mut b = Bits { all: packed, bits: 0, count: 0 };
     let size = b.take(24);
-    let lengths: Vec<usize> = (0..CODES + PLACES).map(|_| b.take(4)).collect();
+    let mut lengths = Vec::with_capacity(CODES + PLACES);
+    for _ in 0..CODES + PLACES {
+        lengths.push(b.take(4))
+    }
     let (codes, places) = (table(&lengths[..CODES]), table(&lengths[CODES..]));
     let mut unpacked = alloc::vec![0; size];
     // Indexing the vector itself would be a call for each byte.
