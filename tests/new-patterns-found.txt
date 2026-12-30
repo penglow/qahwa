@@ -1,0 +1,3 @@
+!record R(int x) { long x() { return x; } }\nclass Main { public static void main(String[] a) { Object o = new R(2); if (o instanceof R(int x)) System.out.println(x); } }  =>  1:24: invalid.accessor.method.in.record
+class C { record R(int x) {} int g() { return new R(1).x(); } }  =>  ok
+class C { enum E { A, B } int g() { return E.B.ordinal(); } }  =>  ok
