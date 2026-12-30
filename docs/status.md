@@ -122,6 +122,7 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 | 5 Records | valid programs work; the errors of their own are being added |
 | 6 Sealed types | `switch` knows them; their own errors and the stricter casts are being added |
 | 7 Patterns in `switch`, 8 Record patterns | valid programs work: type patterns, record patterns with inferred type arguments, guards, `null`, dominance and the check for all values. Accessors run as often and in the same order as with `javac`. The check for all values gives `javac`'s answer for 2,400 random switches over sealed families and 1,600 over nested records (`experiments/sealed`) |
+| 9 Mixed types, known problems | mixed types: done, 25 programs (`tests/mixed`) and 247 small ones agree with the JDK, see [the note](research/f14-mixed.md); one valid program gave an invalid module, fixed. `tests/known` has 47 tests for the entries of "Known problems" that a test can show; the practical ones are being fixed |
 | 10 Library | done: `$1` to `$9` and longer group numbers in replacements, `\R`, `\h`, `\v`, `\Q..\E`, `\A`, `\z`, `\Z`, `(?i)` at the start, `IO.readln`, `getDeclaringClass`, `Collector.Characteristics` as an enum; still to do: `EnumMap`, `EnumSet`, methods of `Class` |
 
 ## Done before
