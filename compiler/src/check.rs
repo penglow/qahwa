@@ -1677,13 +1677,13 @@ impl<'p, 'a> Checker<'p, 'a> {
     /// first needs them, so their errors wait until then.
     pub fn inner_headers(&mut self, class: u32) {
         for n in self.classes[class as usize].body.clone() {
-            if matches!(self.kind(n), Class | Interface) && self.sym[n] != NONE {
+            if matches!(self.kind(n), Class | Interface | Enum | Record) && self.sym[n] != NONE {
                 let (inner, before) = (self.sym[n], self.p.errors.len());
                 self.header(inner);
                 self.read_members();
                 self.inner_headers(inner);
                 let late = self.p.errors.split_off(before);
-                self.classes[inner as usize].errors = late
+                self.classes[inner as usize].errors.extend(late)
             }
         }
     }

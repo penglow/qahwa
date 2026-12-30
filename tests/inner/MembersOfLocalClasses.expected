@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 39 bytes
+17 9 2
+In[r=R[x=3]] A true
+10
+X T[f=X]
+stderr: 0 bytes

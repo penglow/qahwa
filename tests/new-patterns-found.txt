@@ -1,3 +1,15 @@
 !record R(int x) { long x() { return x; } }\nclass Main { public static void main(String[] a) { Object o = new R(2); if (o instanceof R(int x)) System.out.println(x); } }  =>  1:24: invalid.accessor.method.in.record
 class C { record R(int x) {} int g() { return new R(1).x(); } }  =>  ok
 class C { enum E { A, B } int g() { return E.B.ordinal(); } }  =>  ok
+class C { record R(int x) { long x() { return x; } } } int k = "";  =>  2:34: invalid.accessor.method.in.record
+int k = ""; class C { record R(int x) { long x() { return x; } } }  =>  2:9: prob.found.req
+class C { record R(int hashCode) { } }  =>  2:24: illegal.record.component.name
+class C { record R(int x) { R(int y) { this.x = y; } } }  =>  2:29: invalid.canonical.constructor.in.record
+class C { enum E { A; E() { E e = A; } } }  =>  2:38: illegal.enum.static.ref
+class C { enum E { A(1) } }  =>  2:24: cant.apply.symbol
+class C { record R(Foo x) { } } int k = "";  =>  2:20: cant.resolve.location
+class C { enum E { A, A } }  =>  2:26: already.defined
+class C { record R(int x) { int y; } }  =>  2:33: record.cannot.declare.instance.fields
+Object o = new Object() { record R(int x) { int x() { return x; } } };  =>  2:49: invalid.accessor.method.in.record
+Object o = new Object() { enum E { A; int k() { return Z; } } };  =>  2:59: cant.resolve.location
+class C { sealed interface S permits P { } record P(int a) implements S { } }  =>  2:44: local.classes.cant.extend.sealed
