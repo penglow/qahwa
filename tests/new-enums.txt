@@ -461,3 +461,9 @@ enum L { X } System.out.println(L.X);  =>  ok
 !enum E { X; protected void finalize() { } public E() { } }  =>  1:50: mod.not.allowed.here
 !enum E { X; int ordinal() { return 1; } public E() { } }  =>  1:48: mod.not.allowed.here
 !class Main { enum E { X } boolean f(E e) { boolean b = e == "x"; int bad = "text"; return b; } }  =>  1:58: incomparable.types
+!enum E { X { int secret() { return 1; } } } class Main { int f() { return E.X.secret(); } }  =>  1:78: cant.resolve.location.args
+!class Outer { enum E { X { int secret() { return 1; } } } int f() { return E.X.secret(); } }  =>  1:79: cant.resolve.location.args
+enum L { X { int secret() { return 1; } } } int y = L.X.secret();  =>  2:56: cant.resolve.location.args
+!class G<T> { enum E { X { int secret() { return 1; } } } int f() { return E.X.secret(); } }  =>  1:78: cant.resolve.location.args
+!interface I { enum E { X { int secret() { return 1; } } } int value = E.X.secret(); }  =>  1:74: cant.resolve.location.args
+!enum E { X { abstract void f(); } }  =>  1:10: does.not.override.abstract
