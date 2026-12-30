@@ -675,10 +675,13 @@ impl Checker<'_, '_> {
                 self.read(self.record)
             }
         }
+        let mut sort = 0;
         let mut body = Vec::new();
         self.p.tree.children(self.kids[to - 1], &mut body);
         if constants {
-            flags |= self.enum_flags(&body);
+            let (f, s) = self.enum_flags(&body);
+            flags |= f;
+            sort = s;
             if self.typed != NOWHERE {
                 let (a, b) = self.open(self.typed);
                 if a < b {
@@ -713,7 +716,7 @@ impl Checker<'_, '_> {
             sort: [
                 (constants, IS_ENUM),
                 (record, IS_RECORD),
-                (mods & SEALED != 0, IS_SEALED),
+                (mods & SEALED != 0 || sort != 0, IS_SEALED),
                 (mods & OPEN != 0, IS_OPEN),
             ]
             .iter()
@@ -1395,6 +1398,27 @@ impl Checker<'_, '_> {
                             } else {
                                 interfaces.push(s);
                                 direct.push(t)
+                            }
+                        } else if s == self.enumeration && !self.is_enum(class) {
+                            self.error(E::EnumNoSubclassing, self.classes[class as usize].tok - 1);
+                        } else if self.is_enum(s) && !self.is_enum(class) {
+                            let at = self.classes[class as usize].tok - 1;
+                            if f & FIN != 0 {
+                                self.kind_above(s, false, n);
+                                self.error(E::EnumNotExtensible, at);
+                            } else {
+                                let mut c = class;
+                                while c != NONE && self.classes[c as usize].place.code == 0 {
+                                    c = self.classes[c as usize].outer
+                                }
+                                let e = if c != NONE {
+                                    E::LocalExtendSealed
+                                } else if self.has(class, FIN) || self.classes[class as usize].sort & (IS_SEALED | IS_OPEN) != 0 {
+                                    E::EnumNotExtensible
+                                } else {
+                                    E::NonSealedExpected
+                                };
+                                self.error(e, at);
                             }
                         } else if f & (FACE | FIN) != 0 {
                             self.kind_above(s, false, n)

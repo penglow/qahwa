@@ -967,7 +967,8 @@ impl Checker<'_, '_> {
             self.hide_in(id, ABOVE, self.classes[around as usize].ty)
         }
         if self.is_enum(above) {
-            self.hide_enum(id)
+            self.hide_enum(id);
+            self.classes[above as usize].permits.push(id)
         }
         for &m in &body {
             if matches!(self.kind(m), Class | Interface | Enum | Record | AnnoType) {

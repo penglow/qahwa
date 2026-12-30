@@ -86,10 +86,10 @@ impl Checker<'_, '_> {
     pub fn constant_at(&self, n: usize) -> u32 {
         self.sym[n + 1] & !FIELD
     }
-    /// An enum is static, and final unless a constant has a body.
-    pub fn enum_flags(&self, body: &[usize]) -> u16 {
-        let with_body = |n: &&usize| self.kind(**n) == EnumConst && self.kind(**n - 3) == Body;
-        STAT | if body.iter().any(|n| with_body(&n)) { 0 } else { FIN }
+    /// An enum is static, and sealed or final: sealed when a constant has a body.
+    pub fn enum_flags(&self, body: &[usize]) -> (u16, u8) {
+        let body = body.iter().any(|n| self.kind(*n) == EnumConst && self.kind(*n - 3) == Body);
+        (STAT | if body { 0 } else { FIN }, if body { IS_SEALED } else { 0 })
     }
     /// The array with all constants, `values` and `valueOf`.
     pub fn enum_members(&mut self, class: u32) {

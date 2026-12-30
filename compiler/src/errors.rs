@@ -192,6 +192,10 @@ errors! {
     CannotCreate "abstract.cant.be.instantiated";
     CannotCreateEnum "enum.cant.be.instantiated";
     EnumCantBeGeneric "enum.cant.be.generic";
+    EnumNoSubclassing "enum.no.subclassing";
+    EnumNotExtensible "enum.types.not.extensible";
+    NonSealedExpected "non.sealed.sealed.or.final.expected";
+    LocalExtendSealed "local.classes.cant.extend.sealed";
     EnumConstantExpected "enum.constant.expected";
     EnumNoFinalize "enum.no.finalize";
     IllegalEnumStaticRef "illegal.enum.static.ref";
