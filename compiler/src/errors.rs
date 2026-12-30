@@ -233,6 +233,15 @@ errors! {
     AnnotationMembersParams "intf.annotation.members.cant.have.params";
     AnnotationMembersTypeParams "intf.annotation.members.cant.have.type.params";
     DuplicateAnnotation "duplicate.annotation.missing.container";
+    RepNoValue "invalid.repeatable.annotation.no.value";
+    RepValueReturn "invalid.repeatable.annotation.value.return";
+    RepElemNonDefault "invalid.repeatable.annotation.elem.nondefault";
+    RepRetention "invalid.repeatable.annotation.retention";
+    RepTarget "invalid.repeatable.annotation.incompatible.target";
+    RepNotDocumented "invalid.repeatable.annotation.not.documented";
+    RepNotInherited "invalid.repeatable.annotation.not.inherited";
+    RepNotApplicable "invalid.repeatable.annotation.not.applicable";
+    RepAndContainer "invalid.repeatable.annotation.repeated.and.container.present";
     IncorrectReceiverType "incorrect.receiver.type";
     IncorrectCtorReceiverType "incorrect.constructor.receiver.type";
     IncorrectReceiverName "incorrect.receiver.name";

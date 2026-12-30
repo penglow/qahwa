@@ -2101,7 +2101,11 @@ impl Checker<'_, '_> {
         } else {
             crate::notes::T_TYPE
         };
+        let before = self.p.errors.len();
         let _ = self.notes_of(node, place, true);
+        if annot && self.p.errors.len() == before {
+            self.check_repeatable(class);
+        }
     }
     /// The type of `name[]`, which adds dimensions to the declared type.
     pub fn with_dims(&mut self, mut ty: Ty, dims: usize) -> Ty {

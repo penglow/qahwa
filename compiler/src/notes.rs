@@ -22,7 +22,15 @@ const ALL_DECL: u32 = 0xFFF ^ T_TYPE_USE;
 const TO_TYPE: u32 = T_TYPE_POS;
 const READY: u32 = 1 << 16;
 const TARGET_MASK: u32 = 0xFFF;
+const RET_SHIFT: u32 = 12;
+const RET_CLASS: u32 = 1 << RET_SHIFT;
+const RET_MASK: u32 = 3 << RET_SHIFT;
+const DOC: u32 = 1 << 14;
+const INH: u32 = 1 << 15;
 const K_TARGET: u8 = 1;
+const K_RET: u8 = 2;
+const K_DOC: u8 = 3;
+const K_INH: u8 = 4;
 const K_REP: u8 = 5;
 const K_OVERRIDE: u8 = 6;
 const KSHIFT: u32 = 24;
@@ -101,16 +109,16 @@ impl Checker<'_, '_> {
         }
         if self.kind(n) == TyArray { self.tok(n) } else { self.type_place(n) }
     }
-    fn one_note(&mut self, c: usize, place: u32, closest: bool) -> bool {
+    fn one_note(&mut self, c: usize, place: u32, closest: bool) -> u8 {
         let first = self.p.tree.before_all(c);
         let t = self.type_of(first);
         if t == ERR {
-            return false;
+            return 0;
         }
         let ac = self.class_of_ty(t);
         if ac == NONE || !self.is_annotation(ac) {
             self.error(E::Incompatible, self.type_place(first));
-            return false;
+            return 0;
         }
         self.sym[c] = ac + 1;
         let kind = self.builtin(ac);
@@ -118,14 +126,15 @@ impl Checker<'_, '_> {
         let mut same = false;
         let mut j = 0;
         while j < self.notes.len() {
-            if self.notes[j] as u32 == ac {
+            if self.sym[self.notes[j]] == ac + 1 {
                 same = true;
             }
             j += 1;
         }
-        self.notes.push(ac as usize);
+        self.notes.push(c);
+        let ms = self.meta(ac);
         let cont = self.classes[ac as usize].container;
-        if same && (cont == NONE || !self.is_annotation(cont)) {
+        if same && cont == NONE {
             self.error(E::DuplicateAnnotation, self.tok(c));
         }
         self.check_elements(c, ac);
@@ -133,7 +142,7 @@ impl Checker<'_, '_> {
             self.target_repeats(c);
         }
         if self.p.errors.len() == before {
-            let targets = self.meta(ac) & TARGET_MASK;
+            let targets = ms & TARGET_MASK;
             if targets & (place & TARGET_MASK) == 0 && !(closest && targets & T_TYPE_USE != 0) {
                 let e = if place & TO_TYPE != 0 && (place & T_RECV == 0 || targets & T_PARAM != 0) {
                     E::AnnotationHereToType
@@ -143,13 +152,125 @@ impl Checker<'_, '_> {
                 self.error(e, self.tok(c));
             }
         }
-        kind == K_OVERRIDE
+        if self.p.errors.len() == before { kind } else { 0 }
+    }
+    fn check_repeats(&mut self, place: u32, closest: bool) {
+        let n = self.notes.len();
+        if n < 2 {
+            return;
+        }
+        let mut i = 0;
+        while i < n {
+            let c = self.notes[i];
+            let ac = self.sym[c] - 1;
+            let cont = self.classes[ac as usize].container;
+            if cont != NONE {
+                let (mut count, mut cont_node) = (0, NOWHERE);
+                let mut j = 0;
+                while j < n {
+                    let q = self.notes[j];
+                    let qc = self.sym[q] - 1;
+                    if qc == ac {
+                        if j < i {
+                            count = 0;
+                            break;
+                        }
+                        count += 1;
+                    } else if qc == cont && cont_node == NOWHERE {
+                        cont_node = q;
+                    }
+                    j += 1;
+                }
+                if count > 1 {
+                    if cont_node != NOWHERE {
+                        self.error(E::RepAndContainer, self.tok(cont_node));
+                    } else {
+                        let targets = self.meta(cont) & TARGET_MASK;
+                        if targets & (place & TARGET_MASK) == 0 && !(closest && targets & T_TYPE_USE != 0) {
+                            self.error(E::RepNotApplicable, self.tok(c));
+                        }
+                    }
+                }
+            }
+            i += 1;
+        }
+    }
+    pub fn check_repeatable(&mut self, ann: u32) {
+        let node = self.classes[ann as usize].node;
+        if node == NOWHERE || self.p.tree.size(node) <= 1 {
+            return;
+        }
+        let mut at = NOWHERE;
+        let first = node + 1 - self.p.tree.size(node);
+        let mut c = node - 1;
+        loop {
+            if self.kind(c) == Anno && self.sym[c] != NONE && self.builtin(self.sym[c] - 1) == K_REP {
+                at = self.tok(c);
+                break;
+            }
+            let start = c + 1 - self.p.tree.size(c);
+            if start <= first {
+                break;
+            }
+            c = start - 1;
+        }
+        if at == NOWHERE {
+            return;
+        }
+        let am = self.meta(ann);
+        let cont = self.classes[ann as usize].container;
+        if cont == NONE {
+            return;
+        }
+        self.read(cont);
+        let value_name = self.p.names.id(b"value");
+        let vm = self.find_element(cont, value_name);
+        let shape = if vm == NONE {
+            Some(E::RepNoValue)
+        } else if !matches!(self.types.get(self.methods[vm as usize].ret as usize), Some(Kind::Array(of)) if self.class_of_ty(*of) == ann) {
+            Some(E::RepValueReturn)
+        } else {
+            let (a, b) = self.range(cont);
+            let mut k = a;
+            let mut bad = None;
+            while k < b {
+                if let Member::Method(m) = self.members[k]
+                    && m != vm
+                    && self.methods[m as usize].flags & HAS_DEFAULT == 0
+                {
+                    bad = Some(E::RepElemNonDefault);
+                }
+                k += 1;
+            }
+            bad
+        };
+        if let Some(e) = shape {
+            self.error(e, at);
+            return;
+        }
+        let cm = self.meta(cont);
+        let eff = am & TARGET_MASK | if am & T_TYPE_USE != 0 { T_TYPE | T_ANNOT | T_TPARAM } else { 0 };
+        let late = if (cm & RET_MASK) < (am & RET_MASK) {
+            Some(E::RepRetention)
+        } else if (cm & TARGET_MASK) & !eff != 0 {
+            Some(E::RepTarget)
+        } else if am & DOC != 0 && cm & DOC == 0 {
+            Some(E::RepNotDocumented)
+        } else if am & INH != 0 && cm & INH == 0 {
+            Some(E::RepNotInherited)
+        } else {
+            None
+        };
+        if let Some(e) = late {
+            self.lowered.push((e, self.p.toks.pos(at)));
+        }
     }
     pub fn notes_of(&mut self, node: usize, place: u32, closest: bool) -> Option<usize> {
         if node == NOWHERE || self.p.tree.size(node) <= 1 || self.env.file >= self.library {
             return None;
         }
         let mut over = None;
+        let before = self.p.errors.len();
         self.notes.clear();
         let (from, to) = self.open(node);
         let mut i = from;
@@ -157,7 +278,7 @@ impl Checker<'_, '_> {
             let c = self.kids[i];
             let k = self.kind(c);
             if k == Anno {
-                if self.one_note(c, place, closest) && over.is_none() {
+                if self.one_note(c, place, closest) == K_OVERRIDE && over.is_none() {
                     over = Some(c);
                 }
             } else if is_type(k) {
@@ -166,6 +287,9 @@ impl Checker<'_, '_> {
             i += 1;
         }
         self.done(from);
+        if self.p.errors.len() == before {
+            self.check_repeats(place, closest);
+        }
         over
     }
     pub fn type_notes(&mut self, node: usize) {
@@ -176,18 +300,20 @@ impl Checker<'_, '_> {
         let (mut group, mut after) = (false, false);
         let (from, to) = self.open(node);
         let mut i = from;
-        while i < to {
-            let c = self.kids[i];
-            if self.kind(c) == Anno {
-                let past = split && self.tok(c) > self.tok(node);
-                if !group || (past && !after) {
+        while i <= to {
+            let is_anno = i < to && self.kind(self.kids[i]) == Anno;
+            let past = is_anno && split && self.tok(self.kids[i]) > self.tok(node);
+            if group && (!is_anno || (past && !after)) {
+                self.check_repeats(T_TYPE_POS, true);
+                group = false;
+            }
+            if is_anno {
+                if !group {
                     self.notes.clear();
                     group = true;
                     after = past;
                 }
-                self.one_note(c, T_TYPE_POS, true);
-            } else {
-                group = false;
+                self.one_note(self.kids[i], T_TYPE_POS, true);
             }
             i += 1;
         }
@@ -266,7 +392,7 @@ impl Checker<'_, '_> {
             return a;
         }
         let node = self.classes[class as usize].node;
-        let mut bits = ALL_DECL;
+        let mut bits = ALL_DECL | RET_CLASS;
         if node != NOWHERE {
             let env = self.header_env(class, true);
             let old = core::mem::replace(&mut self.env, env);
@@ -279,21 +405,28 @@ impl Checker<'_, '_> {
                 if self.kind(c) == Anno {
                     let ac = self.anno_type(c);
                     let kind = if ac == NONE { 0 } else { self.builtin(ac) };
-                    if kind == K_TARGET || kind == K_REP {
-                        if let Some(v) = self.member_value(c) {
-                            if kind == K_TARGET {
-                                bits = bits & !TARGET_MASK | self.enum_mask(v) & TARGET_MASK;
-                            } else {
-                                let _ = self.known(v);
-                                if self.kind(v) == ClassLit {
-                                    let t = self.sym.get(v).copied().unwrap_or(ERR);
-                                    let c2 = self.class_of_ty(t);
-                                    if c2 != NONE && self.is_annotation(c2) {
-                                        self.classes[class as usize].container = c2;
+                    match kind {
+                        K_DOC => bits |= DOC,
+                        K_INH => bits |= INH,
+                        K_TARGET | K_RET | K_REP => {
+                            if let Some(v) = self.member_value(c) {
+                                if kind == K_TARGET {
+                                    bits = bits & !TARGET_MASK | self.enum_mask(v) & TARGET_MASK;
+                                } else if kind == K_RET {
+                                    bits = bits & !RET_MASK | (self.enum_ord(v) & 3) << RET_SHIFT;
+                                } else {
+                                    let _ = self.known(v);
+                                    if self.kind(v) == ClassLit {
+                                        let t = self.sym.get(v).copied().unwrap_or(ERR);
+                                        let c2 = self.class_of_ty(t);
+                                        if c2 != NONE && self.is_annotation(c2) {
+                                            self.classes[class as usize].container = c2;
+                                        }
                                     }
                                 }
                             }
                         }
+                        _ => {}
                     }
                 }
                 let start = c + 1 - self.p.tree.size(c);
