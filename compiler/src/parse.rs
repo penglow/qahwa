@@ -2491,7 +2491,13 @@ impl P<'_> {
                 self.bump();
                 loop {
                     self.leaf(Param);
+                    if self.k == THIS {
+                        return self.missing(E::Expected);
+                    }
                     if self.k == IDENT && self.peek(1) == DOT {
+                        if self.peek(2) == THIS {
+                            return self.stop(E::ThisAsIdentifier, self.t.pos(self.i + 2));
+                        }
                         return self.fail(E::Expected);
                     }
                     self.name();
