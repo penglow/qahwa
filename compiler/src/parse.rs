@@ -318,11 +318,11 @@ impl P<'_> {
     fn declares(&self) -> bool {
         let i = self.after_name(self.i);
         match self.t.kind(i) {
-            IDENT | UNDERSCORE | LT | AT => true,
+            IDENT | UNDERSCORE | ENUM | ASSERT | LT | AT => true,
             DOT => self.t.kind(i + 1) == AT,
             LBRACK => {
                 let j = self.after_dims(i);
-                j > i && matches!(self.t.kind(j), IDENT | UNDERSCORE | AT)
+                j > i && matches!(self.t.kind(j), IDENT | UNDERSCORE | ENUM | ASSERT | AT)
             }
             _ => false,
         }
@@ -894,7 +894,9 @@ impl P<'_> {
                     self.b.leaf(Args, n)
                 }
                 if self.k == LBRACE {
-                    self.body(Class)
+                    let around = core::mem::replace(&mut self.class, u32::MAX);
+                    self.body(Class);
+                    self.class = around
                 }
                 self.node(New, n, v);
                 self.node(VarDecl, n, v);

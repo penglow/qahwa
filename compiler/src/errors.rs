@@ -191,6 +191,8 @@ errors! {
     InitializerHere "initializer.not.allowed";
     CannotCreate "abstract.cant.be.instantiated";
     CannotCreateEnum "enum.cant.be.instantiated";
+    EnumCantBeGeneric "enum.cant.be.generic";
+    EnumNoFinalize "enum.no.finalize";
     AbstractCall "abstract.cant.be.accessed.directly";
     StaticInterfaceCall "illegal.static.intf.meth.call";
     CallInConstructor "call.must.only.appear.in.ctor";

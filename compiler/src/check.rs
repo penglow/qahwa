@@ -1290,7 +1290,14 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         if !ctor {
             self.clashes(m);
-            self.overrides(m)
+            if (self.is_enum(class) || self.is_enum(self.classes[class as usize].sup))
+                && params.1 == params.0
+                && self.p.names.get(self.methods[m as usize].name) == b"finalize"
+            {
+                self.error(E::EnumNoFinalize, self.tok(node));
+            } else {
+                self.overrides(m)
+            }
         }
         if written {
             // `@SafeVarargs` promises something about a method that takes any number and that no other can replace.

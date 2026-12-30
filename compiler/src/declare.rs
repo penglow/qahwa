@@ -679,6 +679,13 @@ impl Checker<'_, '_> {
         self.p.tree.children(self.kids[to - 1], &mut body);
         if constants {
             flags |= self.enum_flags(&body);
+            if self.typed != NOWHERE {
+                let (a, b) = self.open(self.typed);
+                if a < b {
+                    self.error(E::EnumCantBeGeneric, self.tok(self.kids[a]));
+                }
+                self.done(a);
+            }
             // Not later: the members of a class have to stay together, and others are read then.
             if self.enumeration != NONE {
                 self.read(self.enumeration)
