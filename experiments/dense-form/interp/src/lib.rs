@@ -412,7 +412,7 @@ mod calls {
 
     #[inline(never)]
     unsafe extern "C" fn enter_impl(fid: i32, frame: *mut i32, stack: *mut i32) -> i32 {
-        let prog = (PROG_BASE as *const u8).add(if fid == 0 { 0 } else { 0x100 });
+        let prog = (PROG_BASE as *const u8).add(if fid == 0 { 0 } else if fid == 1 { 0x100 } else { 0x200 });
         exec_once(prog, frame, stack)
     }
 

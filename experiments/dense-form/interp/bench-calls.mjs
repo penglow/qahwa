@@ -18,9 +18,11 @@ function child(opt) {
   const u8 = new Uint8Array(e.memory.buffer);
   const progs = JSON.parse(readFileSync(join(root, "target/dense-form/programs.json"), "utf8")).programs;
   const f130 = progs.find(p => p.name === "f130");
-  // empty function at PROG, f130 stack bytecode at PROG+0x100
+  // empty program at PROG, f130 stack bytecode at PROG+0x100,
+  // and at PROG+0x200: const 40000; const 5; call i32 target 303; ret
   u8[PROG] = 0;
   u8.set(new Uint8Array(f130.stack), PROG + 0x100);
+  u8.set(new Uint8Array([4, 0x40, 0x9c, 0x00, 0x00, 4, 5, 0, 0, 0, 22, 1, 0x2f, 0x01, 0]), PROG + 0x200);
   // initial data for f130 (7 at DATA+8)
   new DataView(e.memory.buffer).setInt32(DATA + 8, 7, true);
   const measure = (fn, iters, kind) => {
@@ -35,11 +37,12 @@ function child(opt) {
   };
   const IT = 500000;
   // warm all functions first
-  e.direct_into(1000); e.call_into(1000, 0); e.call_into(1000, 1); e.bench_callout(1000, 1); e.bench_direct_regs(1000, 1);
+  e.direct_into(1000); e.call_into(1000, 0); e.call_into(1000, 1); e.call_into(1000, 2); e.bench_callout(1000, 1); e.bench_direct_regs(1000, 1);
   return {
     direct: measure(e.direct_into, IT, 0),
     enter_empty: measure(e.call_into, IT, 0),
     enter_f130: measure(e.call_into, IT, 1),
+    enter_call: measure(e.call_into, IT, 2),
     callout: measure(e.bench_callout, IT, 1),
     direct_regs: measure(e.bench_direct_regs, IT, 1),
   };
