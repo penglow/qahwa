@@ -5,7 +5,7 @@ use crate::emit::*;
 use crate::fold::*;
 use crate::link::{Func, HOST, Need, Target, all_initializers, initializers, instance_fields, may_not_fit, may_throw, text_method};
 use crate::literal::Value;
-use crate::tok::{MINUS, PERCENT, PLUS, PLUSPLUS, SLASH};
+use crate::tok::{BOOLEAN, BYTE, CHAR, DOUBLE, FLOAT, INT, LONG, MINUS, PERCENT, PLUS, PLUSPLUS, SHORT, SLASH, VOID};
 use crate::tree::*;
 use crate::types::*;
 use crate::wasm::*;
@@ -50,17 +50,38 @@ pub enum Act {
 }
 
 impl Checker<'_, '_> {
+    /// The name of a basic type: the one in the name table.
+    fn basic(&self, t: Ty) -> &[u8] {
+        let kind = [VOID, BYTE, SHORT, CHAR, INT, LONG, FLOAT, DOUBLE, BOOLEAN, VOID][t.min(T_VOID) as usize];
+        self.p.names.get(kind as u32)
+    }
+    /// The name of a type in a message, short for `Object` and `String`, or the full name.
+    fn type_name(&self, out: &mut Vec<u8>, t: Ty, short: bool) {
+        if let Some(c) = self.class_type(t) {
+            if short && c == OBJECT {
+                out.extend_from_slice(b"Object")
+            } else if short && c == 1 {
+                out.extend_from_slice(b"String")
+            } else {
+                out.extend_from_slice(&self.full_name(c))
+            }
+            return;
+        }
+        let of = self.element(t);
+        if of != ERR {
+            self.type_name(out, of, short);
+            out.extend_from_slice(b"[]");
+            return;
+        }
+        out.extend_from_slice(self.basic(t))
+    }
     /// The name of a type as `getName` gives it: `[I`, `[Ljava.lang.String;`, or that of the class.
     pub fn runtime_name(&self, t: Ty) -> Vec<u8> {
         if let Some(c) = self.class_type(t) {
             return self.full_name(c);
         }
         if self.element(t) == ERR {
-            let names: [&[u8]; 9] = [b"?", b"byte", b"short", b"char", b"int", b"long", b"float", b"double", b"boolean"];
-            if t == T_VOID {
-                return b"void".to_vec();
-            }
-            return names[t.min(T_BOOL) as usize].to_vec();
+            return self.basic(t).to_vec();
         }
         let mut name = Vec::new();
         let mut of = t;
@@ -78,37 +99,11 @@ impl Checker<'_, '_> {
         }
         name
     }
-    /// The type name in the message of an `UnsatisfiedLinkError`.
-    fn native_type(&self, out: &mut Vec<u8>, t: Ty) {
-        if let Some(c) = self.class_type(t) {
-            out.extend_from_slice(&self.full_name(c));
-            return;
-        }
-        let of = self.element(t);
-        if of != ERR {
-            self.native_type(out, of);
-            out.extend_from_slice(b"[]");
-            return;
-        }
-        let name: &[u8] = match t {
-            T_VOID => b"void",
-            T_BYTE => b"byte",
-            T_SHORT => b"short",
-            T_CHAR => b"char",
-            T_INT => b"int",
-            T_LONG => b"long",
-            T_FLOAT => b"float",
-            T_DOUBLE => b"double",
-            T_BOOL => b"boolean",
-            _ => b"java.lang.Object",
-        };
-        out.extend_from_slice(name)
-    }
     /// The message that a call of the native method `m` gives, as the JVM writes it.
     pub fn unsatisfied_message(&self, m: u32) -> Vec<u8> {
         let x = &self.methods[m as usize];
         let mut s = Vec::from(&b"'"[..]);
-        self.native_type(&mut s, x.ret);
+        self.type_name(&mut s, x.ret, false);
         s.push(b' ');
         s.extend_from_slice(&self.full_name(x.class));
         s.push(b'.');
@@ -118,42 +113,27 @@ impl Checker<'_, '_> {
             if i > 0 {
                 s.extend_from_slice(b", ")
             }
-            self.native_type(&mut s, *t)
+            self.type_name(&mut s, *t, false)
         }
         s.extend_from_slice(b")'");
         s
     }
-    /// The name of a type in a message of the JVM, which shortens two.
-    fn shown_name(&self, t: Ty) -> Vec<u8> {
-        if let Some(c) = self.class_type(t) {
-            return match c {
-                OBJECT => b"Object".to_vec(),
-                1 => b"String".to_vec(),
-                _ => self.full_name(c),
-            };
-        }
-        let of = self.element(t);
-        if of != ERR {
-            let mut name = self.shown_name(of);
-            name.extend_from_slice(b"[]");
-            return name;
-        }
-        let names: [&[u8]; 9] = [b"?", b"byte", b"short", b"char", b"int", b"long", b"float", b"double", b"boolean"];
-        names[t.min(T_BOOL) as usize].to_vec()
-    }
     fn shown_class(&self, class: u32) -> Vec<u8> {
-        self.shown_name(self.classes[class as usize].ty)
+        let mut s = Vec::new();
+        self.type_name(&mut s, self.classes[class as usize].ty, true);
+        s
     }
     /// `Main.add(int, String)`, where `on` is the type of the value.
     pub fn shown_method(&self, m: u32, on: Ty) -> Vec<u8> {
         let x = &self.methods[m as usize];
-        let mut s = if x.name == self.words.clone && self.element(on) != ERR {
-            self.runtime_name(on)
+        let mut s = Vec::new();
+        if x.name == self.words.clone && self.element(on) != ERR {
+            s = self.runtime_name(on);
         } else if x.class == OBJECT && !self.has(self.base(on), FACE) {
-            self.shown_class(OBJECT)
+            s.extend_from_slice(b"Object");
         } else {
-            self.shown_name(on)
-        };
+            self.type_name(&mut s, on, true);
+        }
         s.push(b'.');
         s.extend_from_slice(self.p.names.get(x.name));
         s.push(b'(');
@@ -161,16 +141,17 @@ impl Checker<'_, '_> {
             if i > 0 {
                 s.extend_from_slice(b", ")
             }
-            s.extend_from_slice(&self.shown_name(*t));
+            self.type_name(&mut s, *t, true);
         }
         s.push(b')');
         s
     }
     /// `java.lang.Integer.intValue()`: the method that takes the value out of the box `t`.
     pub fn shown_unboxing(&self, t: Ty) -> Vec<u8> {
-        let mut s = self.shown_name(t);
+        let mut s = Vec::new();
+        self.type_name(&mut s, t, true);
         s.push(b'.');
-        s.extend_from_slice(&self.shown_name(unboxed(t)));
+        self.type_name(&mut s, unboxed(t), true);
         s.extend_from_slice(b"Value()");
         s
     }
@@ -750,14 +731,7 @@ impl Emitter<'_, '_, '_> {
             a.extend_from_slice(match t {
                 T_BYTE | T_BOOL => b"byte/boolean",
                 T_NULL.. => b"object",
-                _ => match t {
-                    T_SHORT => b"short",
-                    T_CHAR => b"char",
-                    T_INT => b"int",
-                    T_LONG => b"long",
-                    T_FLOAT => b"float",
-                    _ => &b"double"[..],
-                },
+                _ => self.c.basic(t),
             });
             a.extend_from_slice(b" array");
             a
