@@ -483,15 +483,8 @@ impl Checker<'_, '_> {
     fn check_elements(&mut self, n: usize, ac: u32) {
         let value_name = self.p.names.id(b"value");
         let (from, to) = self.open(n);
-        let mut direct = 0;
+        let single = to - from == 2 && self.kind(self.kids[from + 1]) != AnnoPair;
         let mut i = from + 1;
-        while i < to {
-            if self.kind(self.kids[i]) != AnnoPair {
-                direct += 1;
-            }
-            i += 1;
-        }
-        i = from + 1;
         while i < to {
             let c = self.kids[i];
             if self.kind(c) == AnnoPair {
@@ -517,7 +510,7 @@ impl Checker<'_, '_> {
                         self.check_value(c - 1, ret);
                     }
                 }
-            } else if direct == 1 {
+            } else if single {
                 let m = self.find_element(ac, value_name);
                 if m == NONE {
                     self.error_at(E::CannotResolveArgs, c);
@@ -525,7 +518,7 @@ impl Checker<'_, '_> {
                     let ret = self.methods[m as usize].ret;
                     self.check_value(c, ret);
                 }
-            } else if direct > 1 {
+            } else {
                 self.error_at(E::AnnotationMustBeNameValue, c);
             }
             i += 1;
@@ -538,7 +531,7 @@ impl Checker<'_, '_> {
             if let Member::Method(m) = self.members[k] {
                 let x = &self.methods[m as usize];
                 let (has_default, name) = (x.flags & HAS_DEFAULT != 0, x.name);
-                let mut has = has_default || direct == 1 && name == value_name;
+                let mut has = has_default || single && name == value_name;
                 let mut s = from + 1;
                 while !has && s < to {
                     let q = self.kids[s];
