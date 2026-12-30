@@ -98,7 +98,7 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
         int n = s.length();
         if (start < 0 || start > end || end > n) Fail.raise(new IndexOutOfBoundsException(Fail.ends(start, end, n)), "");
         int at = count;
-        room(at + end - start, high(s, start, end));
+        room(at + end - start);
         put(at, s, start, end, at + end - start);
         return this;
     }
@@ -244,7 +244,7 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
         if (start < 0 || start > end || end > n) Fail.raise(new IndexOutOfBoundsException(Fail.ends(start, end, n)), "");
         Chars old = value;
         count = size;
-        gap(dstOffset, end - start, high(s, start, end));
+        gap(dstOffset, end - start);
         // If `s` is this builder, it changes while it is read, unless it had to grow. The JDK does the same.
         if (s == this) for (int i = start; i < end; i++) Mem.set(value, dstOffset + i - start, Mem.get(old, i));
         else {
