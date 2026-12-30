@@ -129,31 +129,17 @@ impl Checker<'_, '_> {
     }
     /// A pattern's type token, and whether it declares a variable.
     pub fn pat_info(&self, p: usize) -> Option<(usize, bool)> {
-        if self.kind(p) == AnyPat {
-            return Some((self.tok(p), false));
-        }
         if !self.is_pattern(p) {
             return None;
         }
         let start = p + 1 - self.p.tree.size(p);
-        let mut first = start;
-        loop {
-            let mut r = first;
-            while r + 1 < p && r + 2 - self.p.tree.size(r + 1) == first {
-                r += 1;
-            }
-            if !matches!(self.kind(r), Mods | Anno) {
-                break;
-            }
-            first = r + 1;
-        }
         let mut has = false;
         for x in start..=p {
             if self.kind(x) == TypePat && self.p.toks.kind(self.tok(x)) == IDENT {
                 has = true;
             }
         }
-        Some((self.tok(first), has))
+        Some((self.tok(start), has))
     }
     /// Reports a test whether a `t` is a `to`, the type at `r`, that makes no sense.
     pub fn fits_test(&mut self, t: Ty, to: Ty, r: usize, at: Option<usize>) {
@@ -317,7 +303,7 @@ impl Checker<'_, '_> {
             while self.kind(root) == FieldGet {
                 root -= 1;
             }
-            if self.lookup(root).is_none() && matches!(self.find_class(self.word(self.tok(root))), crate::declare::Named::None) {
+            if self.sym[root] == NONE && matches!(self.find_class(self.word(self.tok(root))), crate::declare::Named::None) {
                 let dot = self.pos(self.tok(l) - 1);
                 if self.p.errors[before..].iter().any(|e| e.1 < dot) {
                     self.p.errors.truncate(before);
@@ -352,13 +338,7 @@ impl Checker<'_, '_> {
     /// Checks one assignment target of a guard.
     fn guard_target(&mut self, t: usize) {
         match self.kind(t) {
-            Name | NameLv => self.guard_errors.push(t),
-            FieldGet => {
-                self.guard_errors.push(t);
-                if self.kind(t - 1) == Name {
-                    self.guard_scan(t - 1)
-                }
-            }
+            Name | NameLv | FieldGet => self.guard_errors.push(t),
             _ => self.guard_scan(t),
         }
     }

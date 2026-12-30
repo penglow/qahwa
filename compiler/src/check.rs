@@ -2270,28 +2270,30 @@ impl<'p, 'a> Checker<'p, 'a> {
             let mut j = a;
             let labels_before = labels.len();
             let mut underscore = None;
-            let (mut seen_null, mut seen_other, mut first) = (false, false, true);
+            let mut combo = 0u8;
             while self.kind(self.kids[j]) != CaseMark {
                 let l = self.kids[j];
                 j += 1;
                 let k = self.kind(l);
                 if k != Guard {
                     let start = self.tok(l + 1 - self.p.tree.size(l));
-                    if first || self.p.toks.kind(start - 1) != COMMA {
-                        (seen_null, seen_other) = (false, false);
+                    if self.p.toks.kind(start - 1) != COMMA {
+                        combo = 0;
                     }
-                    first = false;
                     if k == LitNull {
-                        if seen_other {
+                        if combo & 2 != 0 {
                             self.error(E::InvalidCaseCombination, self.tok(l));
                         }
-                        seen_null = true;
+                        combo |= 1;
                     } else if k != CaseDefault {
-                        if seen_null {
-                            let at = if self.is_pattern(l) { self.pat_info(l).map_or(self.tok(l), |x| x.0) } else { place(&self.p.tree, l) };
+                        if combo & 1 != 0 {
+                            let at = match self.pat_info(l) {
+                                Some((at, _)) => at,
+                                None => place(&self.p.tree, l),
+                            };
                             self.error(E::InvalidCaseCombination, at);
                         }
-                        seen_other = true;
+                        combo |= 2;
                     }
                 }
                 match k {
@@ -2351,8 +2353,7 @@ impl<'p, 'a> Checker<'p, 'a> {
                         labels.push((l, false))
                     }
                     _ => {
-                        let fit_to = if is_box(object) && matches!(sel, T_LONG..=T_BOOL) { object } else { sel };
-                        self.case(l, sel, fit_to, &mut seen);
+                        self.case(l, sel, object, &mut seen);
                         labels.push((l, false))
                     }
                 }
@@ -2451,7 +2452,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         self.error(E::DuplicateCase, t);
     }
-    fn case(&mut self, l: usize, sel: Ty, fit_to: Ty, seen: &mut Vec<i32>) {
+    fn case(&mut self, l: usize, sel: Ty, object: Ty, seen: &mut Vec<i32>) {
         if self.kind(l) == Name
             && self.lookup(l).is_none()
             && let crate::declare::Named::Class(c) = self.find_class(self.word(self.tok(l)))
@@ -2467,6 +2468,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         if t == ERR || sel == ERR {
             return;
         }
+        let fit_to = if is_box(object) && matches!(sel, T_LONG..=T_BOOL) { object } else { sel };
         if !self.fit(l, fit_to) {
             return;
         }

@@ -109,18 +109,9 @@ fn assigned(c: &mut Checker, class: u32) -> Vec<(usize, bool)> {
     a.written.into_iter().map(|n| (n, true)).collect()
 }
 
-/// The first pattern label of these that declares a variable.
-fn first_var(c: &mut Checker, labels: &[usize]) -> Option<usize> {
-    for &l in labels {
-        if c.kind(l) != Guard && let Some((at, true)) = c.pat_info(l) {
-            return Some(at);
-        }
-    }
-    None
-}
 /// Reports labels with pattern variables that fall into or out of labels of the same group.
-fn fall_labels(c: &mut Checker, labels: &[usize]) {
-    let (mut have, mut labels_n) = (false, 0);
+fn fall_labels(c: &mut Checker, labels: &[usize], mut falls: bool) {
+    let (mut have, mut more) = (false, false);
     let (mut var, mut count, mut second, mut any, mut mixed) = (None, 0, None, false, false);
     for &l in labels {
         if c.kind(l) == Guard {
@@ -135,7 +126,7 @@ fn fall_labels(c: &mut Checker, labels: &[usize]) {
                 if let Some(t) = var {
                     c.error(E::FlowFromPattern, t);
                 }
-                labels_n += 1;
+                more = true;
             }
             have = true;
             (var, count, second, any, mixed) = (None, 0, None, false, false);
@@ -147,6 +138,10 @@ fn fall_labels(c: &mut Checker, labels: &[usize]) {
                 }
                 count += 1;
                 if has {
+                    if falls {
+                        c.error(E::FlowToPattern, at);
+                        falls = false;
+                    }
                     any = true;
                     if var.is_none() {
                         var = Some(at)
@@ -160,8 +155,7 @@ fn fall_labels(c: &mut Checker, labels: &[usize]) {
         if !mixed && count >= 2 && any && let Some(t) = second {
             c.error(E::FlowFromPattern, t);
         }
-        labels_n += 1;
-        if labels_n > 1 && let Some(t) = var {
+        if more && let Some(t) = var {
             c.error(E::FlowToPattern, t);
         }
     }
@@ -402,10 +396,7 @@ impl Alive<'_, '_, '_> {
             let parts = children(self.c, *c);
             let mark = parts.iter().position(|x| self.c.kind(*x) == CaseMark).unwrap_or(0);
             let arrow = self.c.kind(*c) == CaseArrow;
-            if falls && let Some(t) = first_var(self.c, &parts[..mark]) {
-                self.c.error(E::FlowToPattern, t);
-            }
-            fall_labels(self.c, &parts[..mark]);
+            fall_labels(self.c, &parts[..mark], falls);
             let body = &parts[mark + 1..];
             self.stats(body);
             if statement {
