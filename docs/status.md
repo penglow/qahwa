@@ -111,6 +111,17 @@ The [plan](milestone-5.md) has the steps; [F13](research/f13-streams-format-inpu
 | 14 Review | done. Checker: reviewed by somebody who did not write it, 22 findings, repaired with about 430 new small programs. Then the author read the generated code, streams, `format` and `Scanner` again, and fresh reviewers went over streams and collections, texts and input, generated code, and the repairs of the checker (about 1,840 programs and 4,200 damaged ones for the last alone). Their findings are fixed with new tests, except those under "Known problems". The most useful: `interface J implements I` was accepted, sizes and changes of lists while a stream runs, `clone()` of a `Stack`, lines in traces of boxed values and of a `switch` on a text, white space in text blocks. A second look at the last repairs found ten more, `Stream.concat` reading its sources twice among them, repaired with 26 new tests; of 2,309 programs with errors, 237 instead of 315 still list other errors than `javac`. Last came `Scanner`, readers that are closed or fail, and regular expressions: about 1.7 million lines from random programs and 90 programs written by hand found a dozen small kinds of differences, all fixed with tests except those under "Known problems" |
 | 15 API list, docs | done: [api.md](api.md) has 215 classes and 2,380 members, all the same as the JDK's by `tools/api`; design, README, plan and speed are up to date; the compiler has 587 KB (601,181 bytes); all of `tools/check` passes |
 
+## Milestone 6
+
+The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [records](research/f14-records.md), [sealed types and `switch`](research/f14-switches.md).
+
+| Step | State |
+|---|---|
+| 1 Research and tests | done: 167 programs in `tests/enums`, `tests/records`, `tests/sealed` and `tests/switches`, each folder with its table of rules, and 1,717 small programs in `tests/new-*.txt`, of which 1,308 are wrong ones. `experiments/sealed` writes random sealed families |
+| 3 Enums, 4 `switch` on enums, 5 Records | valid programs work; the errors of their own are being added |
+| 6 Sealed types | `switch` knows them; their own errors and the stricter casts are being added |
+| 7 Patterns in `switch`, 8 Record patterns | valid programs work: type patterns, record patterns with inferred type arguments, guards, `null`, dominance and the check for all values. Accessors run as often and in the same order as with `javac` |
+
 ## Done before
 
 - Research: one note for every question in the original research list, plus the ones we added. Start at the [index](research/README.md).

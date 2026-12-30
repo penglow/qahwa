@@ -11,12 +11,12 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LONG = sys.argv[1:] == ["long"]
-SIZE_LIMIT = 612_000
+SIZE_LIMIT = 636_000
 AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists tests/exceptions tests/lambdas tests/maps tests/collections tests/format tests/patterns tests/input tests/launch tests/streams"
-# The programs that need something not built yet: enums, records, sealed classes or class literals.
+# The programs that need something not built yet: class literals and `EnumMap`.
 WAITING = {
-    "student": "EnumDays EnumStateMachine SealedExpr",
-    "programs": "BadScheduler ChessMoveChecker Eventsystem",
+    "student": "",
+    "programs": "BadScheduler Eventsystem",
 }
 PROGRAMS = sorted([*(ROOT / "tests/student").glob("*.java"), *(ROOT / "tests/programs").glob("*.launch")])
 AREAS += "".join(f" tests/{p.parent.name}/{p.name}" for p in PROGRAMS if p.stem not in WAITING[p.parent.name].split())

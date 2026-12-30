@@ -102,6 +102,7 @@ All of these are guesses. **At the end of this milestone the limit is 630 KB (64
 | Limit | Why |
 |---:|---|
 | 612,000 | enums without `switch` take 4.1 KB; the rest is room for records |
+| 636,000 | records 7 KB; `switch` on enums and all patterns 21 KB: matching 5, types and exhaustiveness 8, the rest in the checker and for sealed types; 2.7 KB of room |
 
 ## Risks
 
