@@ -473,7 +473,7 @@ impl P<'_> {
             return 0;
         };
         let k = self.peek(n);
-        let next = matches!(k, CLASS | INTERFACE | ENUM | AT) || FLAGS[k as usize] & MODIFIER != 0;
+        let next = matches!(k, CLASS | INTERFACE | ENUM) || FLAGS[k as usize] & MODIFIER != 0 || k == AT && n == 3;
         if next { n } else { 0 }
     }
     fn record_ahead(&self) -> bool {
@@ -664,6 +664,9 @@ impl P<'_> {
         }
         let mods = self.i;
         self.modifiers();
+        if self.k == IDENT && self.word(W_SEALED) && self.peek(1) == AT && self.peek(2) == INTERFACE {
+            return self.fail(E::Member);
+        }
         if self.type_decl(m) {
             return;
         }
@@ -1324,10 +1327,29 @@ impl P<'_> {
         let ok = matches!(self.b.top(), Assign | AssignOp | PreInc | PostInc | Call | New);
         let paren = self.t.kind(t) == LPAREN && self.t.val(t) as usize + 1 == self.i;
         if (!ok || paren) && self.err.is_none() {
-            let at = if paren { t } else { self.place(self.b.len() - 1) };
+            let folded = if paren { 0 } else { self.str_concat(self.b.len() - 1) };
+            let at = if paren { t } else if folded != 0 { folded } else { self.place(self.b.len() - 1) };
             return self.stop(E::NotStmt, self.t.pos(at));
         }
         self.node(ExprStmt, t, m);
+    }
+    /// The first token of a fold of string literals with `+`, or 0.
+    fn str_concat(&self, n: usize) -> usize {
+        let mut first = 0;
+        let mut stack = alloc::vec![n];
+        while let Some(x) = stack.pop() {
+            if self.b.kind(x) == LitStr && self.b.open_paren(x).is_none() {
+                if first == 0 {
+                    first = self.b.tok(x)
+                }
+            } else if self.b.kind(x) == Binary && self.t.kind(self.b.tok(x)) == PLUS {
+                stack.push(x - 1);
+                stack.push(self.b.before(x - 1));
+            } else {
+                return 0;
+            }
+        }
+        first
     }
     /// The token `javac` points at for an expression.
     fn place(&self, n: usize) -> usize {

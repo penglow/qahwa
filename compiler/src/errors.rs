@@ -146,6 +146,10 @@ errors! {
     TwoTotals "duplicate.unconditional.pattern";
     Dominated "pattern.dominated";
     GuardFalse "guard.has.constant.expression.false";
+    GuardNotAllowed "guard.not.allowed";
+    CannotAssignGuard "cannot.assign.not.declared.guard";
+    FlowToPattern "flows.through.to.pattern";
+    FlowFromPattern "flows.through.from.pattern";
     EnumLabel "enum.label.must.be.enum.constant";
     LabelType "constant.label.not.compatible";
     ConstantNeeded "const.expr.req";
@@ -179,6 +183,15 @@ errors! {
     OtherModule "package.in.other.module";
     CyclicClass "cyclic.inheritance";
     FinalClass "cant.inherit.from.final";
+    InheritSealed "cant.inherit.from.sealed";
+    SealedNoSubclass "sealed.class.must.have.subclasses";
+    InvalidPermits "invalid.permits.clause";
+    LocalExtendsSealed "local.classes.cant.extend.sealed";
+    SealedLocal "sealed.or.non.sealed.local.classes.not.allowed";
+    NonSealedExpected "non.sealed.sealed.or.final.expected";
+    InterfaceExpected "non.sealed.or.sealed.expected";
+    NonSealedNoParent "non.sealed.with.no.sealed.supertype";
+    SealedDiffPackage "class.in.unnamed.module.cant.extend.sealed.in.diff.package";
     NotInterface "intf.expected.here";
     NotClass "no.intf.expected.here";
     TypeNeeded "type.found.req";

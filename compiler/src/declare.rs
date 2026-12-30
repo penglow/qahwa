@@ -429,15 +429,16 @@ impl Checker<'_, '_> {
         }
     }
     /// Reports modifiers outside `allowed`, or two that exclude each other, at token `at`.
-    fn allow(&mut self, m: u64, allowed: &[u8], at: usize) {
-        let both = |a: &[u8], b: &[u8]| a.iter().any(|x| m >> x & 1 != 0) && b.iter().any(|x| m >> x & 1 != 0);
+    fn allow(&mut self, all: u64, allowed: &[u8], at: usize) {
+        let both = |a: &[u8], b: &[u8]| a.iter().any(|x| all >> x & 1 != 0) && b.iter().any(|x| all >> x & 1 != 0);
         // Only classes can be abstract and also private or static.
         let class = matches!(self.p.toks.kind(at), CLASS | INTERFACE);
         if self.library_file() {
             return;
         }
-        let m = m & !(SEALED | OPEN);
-        if m & !allowed.iter().fold(0u64, |s, k| s | 1 << k) != 0 {
+        let special = all & (SEALED | OPEN);
+        let m = all & !(SEALED | OPEN);
+        if m & !allowed.iter().fold(0u64, |s, k| s | 1 << k) != 0 || special != 0 && !class {
             self.error(E::ModifierHere, at);
         } else if both(&[PUBLIC], &[PRIVATE, PROTECTED])
             || both(&[PRIVATE], &[PROTECTED])
@@ -452,6 +453,7 @@ impl Checker<'_, '_> {
             || both(&[STRICTFP], &[NATIVE])
             || both(&[DEFAULT], &[PRIVATE, STATIC])
             || both(&[FINAL], &[VOLATILE])
+            || all >> FINAL & 1 != 0 && all & SEALED != 0
         {
             self.error(E::ModifierPair, at);
         }
@@ -611,16 +613,21 @@ impl Checker<'_, '_> {
     pub fn enter(&mut self, n: usize, file: usize, place: Level) {
         let (outer, local) = (place.class, place.code != 0);
         let (interface, constants, record) = (self.kind(n) == Interface, self.kind(n) == Enum, self.kind(n) == Record);
-        if self.kind(n) == AnnoType {
-            self.todo("annotation types", n);
-            return;
-        }
         let tok = self.tok(n);
         let name = self.word(tok);
         let library = file >= self.library;
         let (from, to) = self.open(n);
         let mut i = from;
-        let mods = self.head(&mut i);
+        let mut mods = self.head(&mut i);
+        if self.kind(n) == AnnoType {
+            if !library && mods & (OPEN | SEALED) != 0 {
+                self.error(E::NonSealedNoParent, tok - 1);
+            } else if !library {
+                self.todo("annotation types", n);
+            }
+            self.done(from);
+            return;
+        }
         let mut flags = Self::flags(mods);
         let member = !local && outer != NONE;
         if !member && !local && mods >> PUBLIC & 1 != 0 && !library && self.p.files[file].name.strip_suffix(b".java") != Some(self.p.names.get(name)) {
@@ -641,6 +648,17 @@ impl Checker<'_, '_> {
         }
         if twice && (member || local) {
             self.twice(tok - 1);
+        }
+        if local && mods & (SEALED | OPEN) != 0 {
+            let mods_tok = (from..i)
+                .find(|k| self.kind(self.kids[*k]) == Mods)
+                .map_or(tok, |k| self.tok(self.kids[k]));
+            if self.p.toks.kind(mods_tok) == IDENT && matches!(self.word(mods_tok), W_SEALED | W_NON) {
+                self.error(E::SealedLocal, mods_tok);
+            } else {
+                self.error(E::ModifierHere, tok - 1);
+            }
+            mods &= !(SEALED | OPEN);
         }
         let within = member && self.has(outer, FACE);
         let mut allowed = alloc::vec![PUBLIC, STRICTFP];
@@ -1470,6 +1488,7 @@ impl Checker<'_, '_> {
         }
         self.above[class as usize] = above;
         self.permit(class);
+        self.sealed_super(class);
         self.classes[class as usize].rank = self.rank(class);
         self.classes[class as usize].state = 2;
         if self.above[class as usize].iter().any(|c| !self.classes[*c as usize].params.is_empty()) {
@@ -1522,6 +1541,98 @@ impl Checker<'_, '_> {
             self.done(from);
             self.env = env
         }
+    }
+    /// Checks a class against its sealed supertypes, and a non-sealed class against all its supertypes.
+    fn sealed_super(&mut self, class: u32) {
+        let x = &self.classes[class as usize];
+        if x.library || x.implicit {
+            return;
+        }
+        let (tok, local, sort, flags, sup, interfaces) = (x.tok, x.place.code != 0, x.sort, x.flags, x.sup, x.interfaces.clone());
+        let mut parents = Vec::new();
+        if sup != NONE {
+            parents.push(sup);
+        }
+        parents.extend(interfaces);
+        let mut sealed_parent = false;
+        for p in parents {
+            if self.classes[p as usize].sort & IS_SEALED == 0 {
+                continue;
+            }
+            sealed_parent = true;
+            if local {
+                self.error(E::LocalExtendsSealed, tok - 1);
+                break;
+            }
+            if !self.classes[p as usize].permits.contains(&class) {
+                self.error(E::InheritSealed, tok - 1);
+                continue;
+            }
+            if flags & FACE != 0 {
+                if sort & (IS_SEALED | IS_OPEN) == 0 {
+                    self.error(E::InterfaceExpected, tok - 1);
+                    break;
+                }
+            } else if !self.is_enum(class) && flags & FIN == 0 && sort & (IS_SEALED | IS_OPEN) == 0 {
+                self.error(E::NonSealedExpected, tok - 1);
+                break;
+            }
+        }
+        if sort & IS_OPEN != 0 && !sealed_parent && !local {
+            self.error(E::NonSealedNoParent, tok - 1);
+        }
+    }
+    /// Checks sealed classes and explicit permits clauses, once all headers are read.
+    pub fn declarations(&mut self) {
+        for class in 0..self.classes.len() as u32 {
+            let x = &self.classes[class as usize];
+            if x.library || x.implicit || x.place.code != 0 {
+                continue;
+            }
+            let (node, sort, tok, permits_empty) = (x.node, x.sort, x.tok, x.permits.is_empty());
+            let list = self.part_of(node, Permits);
+            if sort & IS_SEALED != 0 && list.is_none() && permits_empty {
+                self.error(E::SealedNoSubclass, tok - 1);
+            }
+            let Some(list) = list else { continue };
+            if sort & IS_SEALED == 0 {
+                self.error(E::InvalidPermits, self.tok(list));
+                continue;
+            }
+            self.check_permits(class, list);
+        }
+    }
+    fn check_permits(&mut self, class: u32, list: usize) {
+        let env = self.header_env(class, true);
+        let env = core::mem::replace(&mut self.env, env);
+        let package = self.classes[class as usize].package;
+        let (from, to) = self.open(list);
+        let mut seen = Vec::new();
+        for i in from..to {
+            let n = self.kids[i];
+            let t = self.type_of(n);
+            let at = self.type_place(n);
+            match self.types[t as usize] {
+                Kind::Var(_) => {
+                    self.error(E::ForwardReference, at);
+                }
+                Kind::Class(c) | Kind::Of(c, _) => {
+                    let direct = self.classes[c as usize].direct.iter().any(|x| self.base(*x) == class);
+                    if c == class || seen.contains(&c) {
+                        self.error(E::InvalidPermits, at);
+                    } else if self.classes[c as usize].package != package {
+                        self.error(E::SealedDiffPackage, at);
+                    } else if !direct {
+                        self.error(E::InvalidPermits, at);
+                    } else {
+                        seen.push(c);
+                    }
+                }
+                _ => {}
+            }
+        }
+        self.done(from);
+        self.env = env;
     }
     /// The child of this kind.
     fn part_of(&mut self, n: usize, kind: u8) -> Option<usize> {
