@@ -410,6 +410,43 @@ class Program(objects.Program):
             c.faces = [r.choice(faces)]
         return c
 
+    def local_type(self, name):
+        """A record, enum or interface declared in a method, with a use that prints a value."""
+        r = self.r
+        k = r.randrange(3)
+        if k == 0:
+            a, s = r.randint(-5, 9), r.choice(['"a"', '"bc"', '"xyz"'])
+            return [
+                f"record {name}(int a, String b) {{ {name} {{ if (a < 0) a = -a; }} int sum() {{ return a + b.length(); }} }}",
+                f"{name} v{name} = new {name}({a}, {s});",
+                f"System.out.println(v{name} + \" \" + v{name}.sum() + \" \" + switch (v{name}) {{ case {name}(int a, String b) -> a + b.length(); }});",
+            ]
+        if k == 1:
+            return [
+                f"enum {name} {{ X(1), Y(2); final int n; {name}(int n) {{ this.n = n; }} int twice() {{ return n * 2; }} }}",
+                f"{name} v{name} = {name}.Y;",
+                f"System.out.println(v{name} + \" \" + v{name}.twice() + \" \" + switch (v{name}) {{ case X -> 1; case Y -> 2; }});",
+            ]
+        n = r.randint(1, 9)
+        return [
+            f"interface {name} {{ int value(); }}",
+            f"{name} v{name} = new {name}() {{ public int value() {{ return {n}; }} }};",
+            f"System.out.println(v{name}.value());",
+        ]
+
+    def member_type(self, name):
+        """A record, enum or interface declared inside a named class, with a method that uses it."""
+        r = self.r
+        if r.randrange(3) == 0:
+            a, s = r.randint(-5, 9), r.choice(['"a"', '"bc"'])
+            return [f"record {name}(int a, String b) {{ {name} {{ if (a < 0) a = -a; }} int sum() {{ return a + b.length(); }} }}",
+                    f"int use{name}() {{ {name} v = new {name}({a}, {s}); return switch (v) {{ case {name}(int a, String b) -> a + b.length(); }}; }}"]
+        if r.randrange(2) == 0:
+            return [f"enum {name} {{ A, B, C; int code() {{ return ordinal() + 1; }} }}",
+                    f"int use{name}() {{ return {name}.C.code(); }}"]
+        return [f"interface {name} {{ int value(); }}",
+                f"int use{name}() {{ {name} v = new {name}() {{ public int value() {{ return {r.randint(1, 9)}; }} }}; return v.value(); }}"]
+
     def body(self, at, c, members=0):
         """The lines between the braces."""
         r = self.r
@@ -452,6 +489,10 @@ class Program(objects.Program):
             lines += [f"{'default' if c.face else 'public'} {head} {{", f"    if (Main.fuel-- <= 0) return {'0' if result == 'int' else chr(34) * 2};"]
             lines += ["    " + l for l in self.block(here, r.choice([0, 0, 1, 2]), 2)]
             lines += [f"    return {self.value(here, result, 2)};", "}"]
+        if c.name and not c.face and not c.local and self.chance(0.35):
+            made = self.free(level, 1)
+            if made:
+                lines += self.member_type(made[0])
         for k in c.inner:
             lines += self.declare(level, k)
         self.deep -= 1
@@ -545,6 +586,10 @@ class Program(objects.Program):
                 at.classes.append(c)
                 self.sign(at, c, 1 if self.chance(0.3) else 0)
                 return self.declare(at, c)
+        if k < 0.88 and self.deep < 4:
+            names = self.free(at, 1)
+            if names:
+                return self.local_type(names[0])
         return [f"System.out.println({self.value(at, r.choice(['int', 'String']), 2)});"]
 
     def text(self):
