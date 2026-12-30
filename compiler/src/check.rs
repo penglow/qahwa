@@ -636,7 +636,6 @@ impl<'p, 'a> Checker<'p, 'a> {
                 }
             }
         }
-        c.declarations();
         c.noted = alloc::vec![false; c.classes.len()];
         for class in 0..c.classes.len() as u32 {
             let x = &c.classes[class as usize];
@@ -1125,6 +1124,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             self.torn_params(self.classes[class as usize].node);
             self.validate_parts(self.classes[class as usize].node, &[TypeParams, Extends, Implements])
         }
+        self.sealed(class);
         let before = self.p.errors.len();
         self.owes(class);
         let whole = self.p.errors.len() == before;
@@ -2269,31 +2269,10 @@ impl<'p, 'a> Checker<'p, 'a> {
             let (a, b) = self.open(c);
             let mut j = a;
             let labels_before = labels.len();
-            let mut underscore = None;
-            let mut combo = 0u8;
             while self.kind(self.kids[j]) != CaseMark {
                 let l = self.kids[j];
                 j += 1;
-                let k = self.kind(l);
-                if k != Guard {
-                    let start = self.tok(l + 1 - self.p.tree.size(l));
-                    if self.p.toks.kind(start - 1) != COMMA {
-                        combo = 0;
-                    }
-                    if k == LitNull {
-                        if combo & 2 != 0 {
-                            self.error(E::InvalidCaseCombination, self.tok(l));
-                        }
-                        combo |= 1;
-                    } else if k != CaseDefault {
-                        if combo & 1 != 0 {
-                            let (at, _) = self.pat_info(l);
-                            self.error(E::InvalidCaseCombination, if at != 0 { at } else { place(&self.p.tree, l) });
-                        }
-                        combo |= 2;
-                    }
-                }
-                match k {
+                match self.kind(l) {
                     CaseDefault => {
                         if default {
                             self.error(E::DuplicateDefault, self.tok(l));
@@ -2314,10 +2293,6 @@ impl<'p, 'a> Checker<'p, 'a> {
                         labels.push((l, false))
                     }
                     Guard => {
-                        if labels[labels_before..].iter().any(|(x, _)| matches!(self.kind(*x), LitNull | CaseDefault)) {
-                            self.error(E::GuardNotAllowed, self.tok(l));
-                        }
-                        underscore = None;
                         let own = core::mem::take(&mut self.binds[1]);
                         let more = self.with(&own, |c| {
                             let own = c.locals.len();
@@ -2338,9 +2313,6 @@ impl<'p, 'a> Checker<'p, 'a> {
                         if j == a + 1 {
                             self.binds = Default::default()
                         }
-                        if self.kind(l) == AnyPat && underscore.is_none() {
-                            underscore = Some(self.tok(l));
-                        }
                         self.pattern(l, object, false, None, NONE);
                         labels.push((l, false))
                     }
@@ -2355,9 +2327,6 @@ impl<'p, 'a> Checker<'p, 'a> {
                         labels.push((l, false))
                     }
                 }
-            }
-            if let Some(t) = underscore {
-                self.error(E::UnderscoreUse, t);
             }
             for (l, guarded) in &labels[labels_before..] {
                 if !guarded && self.is_pattern(*l) && self.marks[*l] & TOTAL != 0 {

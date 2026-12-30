@@ -114,3 +114,111 @@ class C { enum E { X { } } }  =>  ok
 !interface R { native void m(); }  =>  1:27: mod.not.allowed.here
 !record R(int x) { synchronized void m() {} strictfp void n() {} }  =>  ok
 !record R(int x) { native R(int x); }  =>  1:26: mod.not.allowed.here
+!enum A { X { }; public int ordinal() { return 1; } }  =>  1:31: override.meth
+!enum A { X { }, Y; public int ordinal() { return 1; } public String name() { return ""; } }  =>  1:34: override.meth
+!enum A { X { int a() { return ""; } }; public int ordinal() { return 1; } }  =>  1:34: prob.found.req
+!class P { final void f() {} } class A extends P { void f() {} } class R extends A { }  =>  1:59: override.meth
+!class R extends A { } class A extends P { void f() {} } class P { final void f() {} }  =>  1:54: override.meth
+!interface I { int f(); } enum A implements I { X { }; public void f() { } }  =>  1:70: override.incompatible.ret
+!enum A { X { }; int compareTo(A a) { return 1; } }  =>  1:24: override.weaker.access
+!class P { final void f() {} } class A extends P { void f() {} Object o = new A() { }; }  =>  1:59: override.meth
+!class A extends P { Object o = new A() { }; void f() {} } class P { final void f() {} }  =>  1:56: override.meth
+!interface I { int f(); } class A implements I { Object o = new A() { }; public void f() { } }  =>  1:26: does.not.override.abstract
+!interface I { int f(); } class A implements I { Object o = new A() { int a() { return ""; } }; public void f() { } }  =>  1:26: does.not.override.abstract
+!class P { final void f() {} } class R { Object o = new A() { }; } class A extends P { void f() {} }  =>  1:98: override.meth
+!class A1 { } class P<T> { final void f() {} } class R extends A { } class A extends P<A> { void f() {} }  =>  1:106: override.meth
+!class A1 { } class P<T> { final void f() {} } class A extends P<A> { Object o = new A() { }; void f() {} }  =>  1:108: override.meth
+!class A1 { } class P<T> { public void f() {} } class R extends A { } class A extends P<A> { void f() {} }  =>  1:107: override.weaker.access
+!class A1 { } class P<T> { static void f() {} } class R extends A { } class A extends P<A> { void f() {} }  =>  1:107: override.meth
+!class A1 { } class P<T> { int f() { return 1; } } class R extends A { } class A extends P<A> { void f() {} }  =>  1:110: override.incompatible.ret
+!class A1 { } class P<T> { void f() { } } class R extends A { } class A extends P<A> { void f() throws Exception {} }  =>  1:101: override.meth.doesnt.throw
+!interface P<T> { void f(); } class R extends A { } class A1 { } class A implements P<A> { void f() {} }  =>  1:105: override.weaker.access
+!interface P<T> { void f(); } class R extends A { } class A1 { } class A implements P<A> { public int f() { return 1;} }  =>  1:68: does.not.override.abstract
+!enum A1 { X { }, Y { }; public int ordinal() { return 1; } }  =>  1:36: override.meth
+!enum A1 { X { }, Y { int a() { return ""; } }; public int ordinal() { return 1; } int z() { return ""; } }  =>  1:39: prob.found.req
+Object o = ""; switch (o) { case String s, null -> {} default -> {} }  =>  2:44: flows.through.from.pattern
+Object o = ""; switch (o) { case null, String s -> {} default -> {} }  =>  2:40: invalid.case.label.combination
+Object o = ""; switch (o) { case null, String _ -> {} default -> {} }  =>  2:40: invalid.case.label.combination
+Object o = ""; switch (o) { case String _, null -> {} default -> {} }  =>  2:44: invalid.case.label.combination
+Object o = ""; switch (o) { case String _, Integer _, null -> {} default -> {} }  =>  2:55: invalid.case.label.combination
+Object o = ""; switch (o) { case String _, null, Integer _ -> {} default -> {} }  =>  2:44: invalid.case.label.combination
+Object o = ""; switch (o) { case String _, null, Integer i -> {} default -> {} }  =>  2:44: flows.through.from.pattern
+String o = ""; switch (o) { case "a", null -> {} default -> {} }  =>  2:39: invalid.case.label.combination
+String o = ""; switch (o) { case null, "a" -> {} default -> {} }  =>  2:40: invalid.case.label.combination
+String o = ""; switch (o) { case "a", String s -> {} }  =>  2:39: invalid.case.label.combination
+String o = ""; switch (o) { case String s, "a" -> {} }  =>  2:44: flows.through.from.pattern
+String o = ""; switch (o) { case "a", String _ -> {} }  =>  2:39: invalid.case.label.combination
+String o = ""; switch (o) { case String _, "a" -> {} }  =>  2:44: invalid.case.label.combination
+String o = ""; switch (o) { case "a", "b", String s -> {} }  =>  2:44: invalid.case.label.combination
+String o = ""; switch (o) { case String s, "a", "b" -> {} }  =>  2:44: flows.through.from.pattern
+String o = ""; switch (o) { case "a", null, "b" -> {} default -> {} }  =>  2:39: invalid.case.label.combination
+String o = ""; switch (o) { case null, "a", "b" -> {} default -> {} }  =>  2:40: invalid.case.label.combination
+String o = ""; switch (o) { case null, null -> {} default -> {} }  =>  2:40: duplicate.case.label
+String o = ""; switch (o) { case null, null, "a" -> {} default -> {} }  =>  2:40: duplicate.case.label
+Object o = ""; switch (o) { case String s, Integer i, Long l -> {} default -> {} }  =>  2:44: flows.through.from.pattern
+Object o = ""; switch (o) { case String _, Integer _, Long l -> {} default -> {} }  =>  2:44: flows.through.from.pattern
+Object o = ""; switch (o) { case String s, Integer _ -> {} default -> {} }  =>  2:44: flows.through.from.pattern
+Object o = ""; switch (o) { case String s, null: break; default: }  =>  2:44: flows.through.from.pattern
+Object o = ""; switch (o) { case String s: case null: break; default: }  =>  2:34: flows.through.from.pattern
+Object o = ""; switch (o) { case null: case String s: break; default: }  =>  2:45: flows.through.to.pattern
+Object o = ""; switch (o) { case null: case String _: break; default: }  =>  ok
+Object o = ""; switch (o) { case String _: case null: break; default: }  =>  ok
+String o = ""; switch (o) { case null: case "a": break; default: }  =>  ok
+String o = ""; switch (o) { case "a": case null: break; default: }  =>  ok
+String o = ""; switch (o) { case "a": case String s: break; }  =>  2:44: flows.through.to.pattern
+String o = ""; switch (o) { case String s: case "a": break; }  =>  2:34: flows.through.from.pattern
+Object o = ""; switch (o) { case String s: default: break; }  =>  2:34: flows.through.from.pattern
+Object o = ""; switch (o) { default: case String s: break; }  =>  2:43: flows.through.to.pattern
+Object o = ""; switch (o) { case String s: System.out.println(); default: break; }  =>  ok
+Object o = ""; switch (o) { case String s: System.out.println(); case null, default: break; }  =>  ok
+Object o = ""; switch (o) { case null, default: System.out.println(); case String s: break; }  =>  2:76: flows.through.to.pattern
+Object o = ""; switch (o) { case String s, Integer _ : System.out.println(); case Long l: break; default: }  =>  2:44: flows.through.from.pattern
+Object o = ""; switch (o) { case String s: case Integer i: case Long l: break; default: }  =>  2:34: flows.through.from.pattern
+Object o = ""; switch (o) { case String _: case Integer i: case Long _: break; default: }  =>  2:49: flows.through.from.pattern
+Object o = ""; switch (o) { case String _: case Integer _: case Long l: break; default: }  =>  2:65: flows.through.to.pattern
+Object o = ""; switch (o) { case String _ when o == null: case Integer i: break; default: }  =>  2:64: flows.through.to.pattern
+Object o = ""; switch (o) { case _ -> {} }  =>  2:34: use.of.underscore.not.allowed.non.variable
+Object o = ""; switch (o) { case _ when true -> {} default -> {} }  =>  2:52: unconditional.pattern.and.default
+Object o = ""; switch (o) { case _, String s -> {} default -> {} }  =>  2:52: unconditional.pattern.and.default
+Object o = ""; switch (o) { case String s, _ -> {} default -> {} }  =>  2:44: use.of.underscore.not.allowed.non.variable
+Object o = ""; switch (o) { case "" when true -> {} default -> {} }  =>  2:37: guard.not.allowed
+Object o = ""; switch (o) { case 1, String s when true -> {} default -> {} }  =>  2:34: constant.label.not.compatible
+Object o = ""; switch (o) { case String s, null when true -> {} default -> {} }  =>  2:49: guard.not.allowed
+Object o = ""; switch (o) { case null, String s when true -> {} default -> {} }  =>  2:40: invalid.case.label.combination
+Object o = ""; switch (o) { case String _, Integer _ when true -> {} default -> {} }  =>  ok
+Object o = ""; switch (o) { case null, default when true -> {} }  =>  2:48: guard.not.allowed
+sealed class Q { }  =>  2:1: sealed.or.non.sealed.local.classes.not.allowed
+non-sealed class Q { }  =>  2:1: sealed.or.non.sealed.local.classes.not.allowed
+final sealed class Q { }  =>  2:14: mod.not.allowed.here
+sealed interface Q { }  =>  2:1: sealed.or.non.sealed.local.classes.not.allowed
+sealed final class Q { }  =>  2:1: sealed.or.non.sealed.local.classes.not.allowed
+abstract sealed class Q { }  =>  2:17: mod.not.allowed.here
+sealed record Q() { }  =>  2:1: restricted.type.not.allowed.here
+sealed enum Q { }  =>  2:1: sealed.or.non.sealed.local.classes.not.allowed
+non-sealed interface Q { }  =>  2:1: sealed.or.non.sealed.local.classes.not.allowed
+static sealed class Q { }  =>  2:1: illegal.start.of.expr
+@Deprecated sealed class Q { }  =>  2:20: mod.not.allowed.here
+if (true) sealed class Q { }  =>  2:11: sealed.or.non.sealed.local.classes.not.allowed
+!class A { int x = ""; } sealed class P permits Q { } class Q extends P { }  =>  1:22: prob.found.req
+!class A { int x = ""; } class P { void f() { sealed class Q { } } }  =>  1:49: sealed.or.non.sealed.local.classes.not.allowed
+!class A { int x = ""; } sealed class P permits Q { } final class Q extends P { } class R { void f() { class S extends P { } } }  =>  1:22: prob.found.req
+!class A { int x = ""; } sealed class P permits Q { } final class Q extends P { } class R { void f() { new P() { }; } }  =>  1:22: prob.found.req
+!class A { int x = ""; } sealed interface P permits Q { } final class Q implements P { } class R { void f() { P p = () -> { }; } }  =>  1:22: prob.found.req
+!class A { int x = ""; } final sealed class P permits Q { } final class Q extends P { }  =>  1:41: illegal.combination.of.modifiers
+!class A { int x = ""; } class R { int f(Object o) { return switch (o) { case null when true -> 1; default -> 2; }; } }  =>  1:86: guard.not.allowed
+!class A { int x = ""; } class R { int f(Object o) { return switch (o) { case String s, null -> 1; default -> 2; }; } }  =>  1:22: prob.found.req
+!class A { int x = ""; } class R { int f(Object o) { return switch (o) { case String s: System.out.println(); case Integer i, null: yield 1; case CharSequence s: yield 3; case String t: yield 4; default: yield 2; }; } }  =>  1:22: prob.found.req
+!class A { int x = ""; } sealed interface P permits Q { } interface Q extends P { }  =>  1:22: prob.found.req
+!class A { int x = ""; } class R { int f(Object o) { return switch (o) { case CharSequence s: yield 3; case String t: yield 4; case Integer i: System.out.println(); case Long k: yield 1; case null, StringBuilder z: yield 7; default: yield 2; }; } }  =>  1:22: prob.found.req
+!class A { int x = ""; } class R { int f(Object o) { return switch (o) { case String s when false -> 1; case Integer i -> ""; default -> 2; }; } }  =>  1:22: prob.found.req
+!class A { int x = ""; } sealed class P<T> permits T { }  =>  1:54: illegal.forward.ref
+!class A { int x = ""; } sealed interface P permits Q { } enum Q { A }  =>  1:22: prob.found.req
+!class A { int x = ""; } class R { int f(Object o) { return switch (o) { case _ -> 1; case Integer i -> ""; }; } }  =>  1:81: use.of.underscore.not.allowed.non.variable
+!class A { int x = ""; } class R { int f(Object o) { return switch (o) { case 1 when true -> 1; default -> ""; }; } }  =>  1:83: guard.not.allowed
+!class A { int x = ""; } sealed class P { }  =>  1:22: prob.found.req
+!class A { int x = ""; } class P permits Q { } final class Q extends P { }  =>  1:36: invalid.permits.clause
+!class A { int x = ""; } sealed class P permits Q { } final class Q { }  =>  1:22: prob.found.req
+!class A { int x = ""; } sealed class P permits Q { } final class Q extends P { } final class R extends P { }  =>  1:22: prob.found.req
+!class A { int x = ""; } sealed class P permits P { }  =>  1:22: prob.found.req
+!class A { int x = ""; } sealed class P permits Q, Q { } final class Q extends P { }  =>  1:22: prob.found.req
+!class A { int x = ""; } non-sealed class P { }  =>  1:22: prob.found.req

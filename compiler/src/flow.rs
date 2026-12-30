@@ -113,6 +113,8 @@ fn assigned(c: &mut Checker, class: u32) -> Vec<(usize, bool)> {
 pub fn falls(c: &mut Checker, n: usize) {
     // The statements before the labels, if they can run into them.
     let mut before: Option<Vec<usize>> = None;
+    // These come after the errors inside one `case`.
+    let mut late = Vec::new();
     for case in children(c, n).into_iter().skip(2) {
         let mut parts = children(c, case);
         let mark = parts.iter().position(|x| c.kind(*x) == CaseMark).unwrap_or(0);
@@ -122,37 +124,49 @@ pub fn falls(c: &mut Checker, n: usize) {
         while i < parts.len() {
             // One `case`: its labels have commas between them.
             let from = i;
-            let (mut first, mut second, mut plain) = (None, None, false);
+            let mut first = None;
             loop {
                 let (at, has) = c.pat_info(parts[i]);
-                plain |= at == 0;
                 if has && first.is_none() {
                     first = Some(at)
-                }
-                if i == from + 1 {
-                    second = Some(at)
                 }
                 i += 1;
                 if i == parts.len() || c.p.toks.kind(c.p.tree.tok(parts[i] + 1 - c.p.tree.size(parts[i])) - 1) != COMMA {
                     break;
                 }
             }
+            let one = &parts[from..i];
+            let k = c.kind(one[0]);
+            let bad = match c.is_pattern(one[0]) {
+                true if first.is_some() => one.get(1),
+                true => one.iter().find(|l| !c.is_pattern(**l)),
+                _ if k == LitNull => one.get(1).filter(|l| c.kind(**l) != CaseDefault),
+                _ => one[1..].iter().find(|l| c.is_pattern(**l) || c.kind(**l) == LitNull),
+            };
+            if let Some(&l) = bad {
+                let at = if c.is_pattern(l) { c.pat_info(l).0 } else { place(&c.p.tree, l) };
+                c.error(
+                    if c.is_pattern(one[0]) && first.is_some() {
+                        E::FlowFromPattern
+                    } else {
+                        E::InvalidCaseCombination
+                    },
+                    at,
+                );
+            }
             let Some(at) = first else { continue };
             if from == 0 && before.as_ref().is_some_and(|b| runs_on(c, n, b)) {
-                c.error(E::FlowToPattern, at);
-            }
-            match second {
-                Some(second) if !plain => _ = c.error(E::FlowFromPattern, second),
-                _ => {}
+                late.push((E::FlowToPattern, at));
             }
             if i < parts.len() {
-                c.error(E::FlowFromPattern, at);
+                late.push((E::FlowFromPattern, at));
             } else if from > 0 {
-                c.error(E::FlowToPattern, at);
+                late.push((E::FlowToPattern, at));
             }
         }
         before = (c.kind(case) != CaseArrow).then_some(body)
     }
+    late.into_iter().for_each(|(e, at)| _ = c.error(e, at))
 }
 /// Can the code after these statements of the `switch` `n` run?
 fn runs_on(c: &mut Checker, n: usize, body: &[usize]) -> bool {

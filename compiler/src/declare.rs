@@ -650,12 +650,7 @@ impl Checker<'_, '_> {
             self.twice(tok - 1);
         }
         if local && mods & (SEALED | OPEN) != 0 {
-            let mods_tok = (from..i).find(|k| self.kind(self.kids[*k]) == Mods).map_or(tok, |k| self.tok(self.kids[k]));
-            if self.p.toks.kind(mods_tok) == IDENT && matches!(self.word(mods_tok), W_SEALED | W_NON) {
-                self.error(E::SealedLocal, mods_tok);
-            } else {
-                self.error(E::ModifierHere, tok - 1);
-            }
+            self.error(E::ModifierHere, tok - 1);
             mods &= !(SEALED | OPEN);
         }
         let within = member && self.has(outer, FACE);
@@ -1486,7 +1481,6 @@ impl Checker<'_, '_> {
         }
         self.above[class as usize] = above;
         self.permit(class);
-        self.sealed_super(class);
         self.classes[class as usize].rank = self.rank(class);
         self.classes[class as usize].state = 2;
         if self.above[class as usize].iter().any(|c| !self.classes[*c as usize].params.is_empty()) {
@@ -1534,18 +1528,29 @@ impl Checker<'_, '_> {
                 let t = self.type_of(self.kids[i]);
                 if let Kind::Class(c) | Kind::Of(c, _) = self.types[t as usize] {
                     self.classes[class as usize].permits.push(c)
+                } else if let Kind::Var(_) = self.types[t as usize] {
+                    self.error(E::ForwardReference, self.type_place(self.kids[i]));
                 }
             }
             self.done(from);
             self.env = env
         }
     }
-    /// Checks a class against its sealed supertypes, and a non-sealed class against all its supertypes.
-    fn sealed_super(&mut self, class: u32) {
+    /// Checks a sealed class and its `permits`, and a class against its sealed supertypes.
+    pub fn sealed(&mut self, class: u32) {
         let x = &self.classes[class as usize];
-        if x.library || x.implicit {
+        if x.implicit || x.name == self.words.empty {
             return;
         }
+        if x.sort & IS_SEALED != 0 && x.sort & IS_ENUM == 0 {
+            let (node, tok, none) = (x.node, x.tok, x.permits.is_empty());
+            match self.part_of(node, Permits) {
+                Some(list) => self.check_permits(class, list),
+                None if none => _ = self.error(E::SealedNoSubclass, tok - 1),
+                None => {}
+            }
+        }
+        let x = &self.classes[class as usize];
         let (tok, sort, flags, sup, n) = (x.tok, x.sort, x.flags, x.sup, x.interfaces.len());
         // A member of a local class counts as local too.
         let (mut local, mut o) = (false, class);
@@ -1583,26 +1588,6 @@ impl Checker<'_, '_> {
             self.error(E::NonSealedNoParent, tok - 1);
         }
     }
-    /// Checks sealed classes and explicit permits clauses, once all headers are read.
-    pub fn declarations(&mut self) {
-        for class in 0..self.classes.len() as u32 {
-            let x = &self.classes[class as usize];
-            if x.library || x.implicit || x.place.code != 0 {
-                continue;
-            }
-            let (node, sort, tok, permits_empty) = (x.node, x.sort, x.tok, x.permits.is_empty());
-            let list = self.part_of(node, Permits);
-            if sort & IS_SEALED != 0 && sort & IS_ENUM == 0 && list.is_none() && permits_empty {
-                self.error(E::SealedNoSubclass, tok - 1);
-            }
-            let Some(list) = list else { continue };
-            if sort & IS_SEALED == 0 {
-                self.error(E::InvalidPermits, self.tok(list));
-                continue;
-            }
-            self.check_permits(class, list);
-        }
-    }
     fn check_permits(&mut self, class: u32, list: usize) {
         let env = self.header_env(class, true);
         let env = core::mem::replace(&mut self.env, env);
@@ -1614,9 +1599,6 @@ impl Checker<'_, '_> {
             let t = self.type_of(n);
             let at = self.type_place(n);
             match self.types[t as usize] {
-                Kind::Var(_) => {
-                    self.error(E::ForwardReference, at);
-                }
                 Kind::Class(c) | Kind::Of(c, _) => {
                     let direct = self.classes[c as usize].direct.iter().any(|x| self.base(*x) == class);
                     if c == class || seen.contains(&c) {
@@ -2835,9 +2817,14 @@ impl Checker<'_, '_> {
                 if !self.has(a, FACE)
                     && !self.classes[b as usize].params.is_empty()
                     && (self.has(b, FACE) || self.methods[m as usize].flags & ABS != 0 || self.same_params(i, m, a))
-                    && !self.check_override(i, m, at, class)
                 {
-                    return;
+                    // What is wrong there already is no error here.
+                    let errors = self.p.errors.len();
+                    let fine = self.has(b, FACE) || self.check_override(i, m, at, a);
+                    self.p.errors.truncate(errors);
+                    if fine && !self.check_override(i, m, at, class) {
+                        return;
+                    }
                 }
                 continue;
             }

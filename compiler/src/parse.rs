@@ -817,6 +817,10 @@ impl P<'_> {
             if kind == Enum {
                 self.missing(E::Expected)
             }
+            let from = if m < self.b.len() { self.b.tok(m).min(t) } else { t };
+            if !(from..t).any(|i| self.word_at(i, W_SEALED) && self.t.kind(i - 1) != MINUS) {
+                self.fail(E::InvalidPermits)
+            }
             self.types(Permits, COMMA)
         }
         self.body(kind);
@@ -1546,7 +1550,9 @@ impl P<'_> {
                     self.expr();
                     self.want(SEMI);
                     self.node(Yield, t, m);
-                } else if self.record_ahead() || self.sealed_ahead() != 0 {
+                } else if self.sealed_ahead() != 0 {
+                    self.fail(E::SealedLocal)
+                } else if self.record_ahead() {
                     self.declaration(m)
                 } else {
                     if self.declares() {
@@ -1796,6 +1802,8 @@ impl P<'_> {
                 }
                 self.leaf(CaseDefault);
                 self.bump();
+            } else if self.k == UNDERSCORE && matches!(self.peek(1), ARROW | COLON) {
+                self.fail(E::UnderscoreUse)
             } else if self.flag(MODIFIER) || self.pattern_ahead() {
                 self.pattern(false)
             } else {
@@ -1806,6 +1814,9 @@ impl P<'_> {
             }
         }
         if self.word(W_WHEN) {
+            if !matches!(self.b.top(), TypePat | RecPat | AnyPat) {
+                return self.fail(E::GuardNotAllowed);
+            }
             let g = self.b.len();
             let t = self.i;
             self.bump();
