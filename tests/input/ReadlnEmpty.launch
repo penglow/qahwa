@@ -1,0 +1,10 @@
+main: ReadlnEmpty
+== ReadlnEmpty.java
+public class ReadlnEmpty {
+    public static void main(String[] args) {
+        System.out.println("one=" + IO.readln());
+        System.out.println("two=" + IO.readln("ask: "));
+        System.out.println("three=" + IO.readln(null));
+    }
+}
+== input

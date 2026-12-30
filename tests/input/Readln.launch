@@ -1,0 +1,18 @@
+main: Readln
+== Readln.java
+public class Readln {
+    public static void main(String[] args) {
+        System.out.println("a=[" + IO.readln() + "]");
+        System.out.println("b=[" + IO.readln("prompt: ") + "]");
+        String s;
+        while ((s = IO.readln()) != null) System.out.println("c=[" + s + "]");
+        System.out.println("end=" + IO.readln());
+        System.out.println("end2=" + IO.readln("last: "));
+    }
+}
+== input
+alpha
+beta
+gamma
+delta
+last-no-newline

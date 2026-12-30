@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 92 bytes
+a=[alpha]
+prompt: b=[beta]
+c=[gamma]
+c=[delta]
+c=[last-no-newline]
+end=null
+last: end2=null
+stderr: 0 bytes

@@ -1,0 +1,23 @@
+main: ReadlnLines
+== ReadlnLines.java
+public class ReadlnLines {
+    static String show(String s) {
+        if (s == null) return "null";
+        StringBuilder b = new StringBuilder("\"");
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= 32 && c < 127 && c != '\\' && c != '"') b.append(c);
+            else b.append(String.format("\\u%04x", (int) c));
+        }
+        return b.append('"').toString();
+    }
+    public static void main(String[] args) {
+        String s;
+        while ((s = IO.readln()) != null) System.out.println(show(s));
+    }
+}
+== input
+a
+
+b
+c

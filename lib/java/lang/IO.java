@@ -17,6 +17,17 @@ public final class IO {
     static void print(double a) { System.out.print(a); }
     static void println(double a) { System.out.println(a); }
     public static void println() { System.out.println(); }
-    public static native String readln();
-    public static native String readln(String a);
+    private static java.io.BufferedReader input;
+    public static String readln() {
+        if (input == null) input = new java.io.BufferedReader(new java.io.InputStreamReader(System.in));
+        try {
+            return input.readLine();
+        } catch (java.io.IOException e) {
+            throw new Error("java.io.IOException: " + e.getMessage());
+        }
+    }
+    public static String readln(String a) {
+        System.out.print(a);
+        return readln();
+    }
 }

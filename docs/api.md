@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 217 classes, 2395 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 217 classes, 2397 members.
 
 ## java.io
 
@@ -552,12 +552,12 @@ Not there yet: `TYPE`, `describeConstable`, `float16ToFloat`, `floatToFloat16`, 
 ### IO
 
 ```java
+static String readln()
+static String readln(String)
 static void print(Object)
 static void println()
 static void println(Object)
 ```
-
-Not there yet: `readln` (2)
 
 ### IllegalArgumentException
 
