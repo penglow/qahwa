@@ -145,6 +145,9 @@ impl Checker<'_, '_> {
 
     /// The `values` method of the enum class `class`.
     pub fn enum_values(&mut self, class: u32) -> u32 {
+        if !self.is_enum(class) {
+            return NONE;
+        }
         self.read(class);
         let name = self.p.names.id(b"values");
         let mut m = self.method_of[name as usize];

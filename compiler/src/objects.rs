@@ -2438,15 +2438,12 @@ impl Emitter<'_, '_, '_> {
         for i in 0..count {
             let t = self.l.ty_at(i);
             let Some(class) = self.c.class_type(t) else { continue };
-            if !self.c.is_enum(class) {
-                continue;
-            }
             let values = self.c.enum_values(class);
             if values == NONE {
                 continue;
             }
             self.arg(LOCAL_GET, num);
-            self.int(self.l.number[t as usize] as i32);
+            self.int(i as i32);
             self.op(I32_EQ);
             self.open(IF, EMPTY);
             self.first_use(class);

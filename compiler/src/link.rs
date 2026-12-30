@@ -522,9 +522,7 @@ impl Linker<'_, '_, '_> {
                             t = of;
                             of = self.c.element(t)
                         }
-                        if let Some(class) = self.c.class_type(t)
-                            && self.c.is_enum(class)
-                        {
+                        if let Some(class) = self.c.class_type(t) {
                             self.values(class)
                         }
                     }

@@ -86,7 +86,7 @@ public class EnumMap<K extends Enum<K>, V> extends AbstractMap<K, V> implements 
         for (Map.Entry<? extends K, ? extends V> e : m.entrySet()) put(e.getKey(), e.getValue());
     }
     public void clear() {
-        Arrays.fill(vals, null);
+        vals = new Object[keyUniverse.length];
         size = 0;
     }
     public Set<K> keySet() {
@@ -96,7 +96,7 @@ public class EnumMap<K extends Enum<K>, V> extends AbstractMap<K, V> implements 
         return super.values();
     }
     public Set<Map.Entry<K, V>> entrySet() {
-        return new EntrySet<K, V>(this);
+        return (Set) new EntrySet(this);
     }
     public boolean equals(Object o) {
         return super.equals(o);
@@ -111,39 +111,33 @@ public class EnumMap<K extends Enum<K>, V> extends AbstractMap<K, V> implements 
         return c;
     }
 
-    static final class EntrySet<K extends Enum<K>, V> extends AbstractSet<Map.Entry<K, V>> {
-        final EnumMap<K, V> map;
-        EntrySet(EnumMap<K, V> map) {
+    static final class EntrySet extends AbstractSet {
+        final EnumMap map;
+        EntrySet(EnumMap map) {
             this.map = map;
         }
         public int size() {
             return map.size;
         }
-        public Iterator<Map.Entry<K, V>> iterator() {
-            return new EntryIterator<K, V>(map);
-        }
-        public boolean contains(Object o) {
-            if (!(o instanceof Map.Entry)) return false;
-            Map.Entry e = (Map.Entry) o;
-            int i = map.index(e.getKey());
-            return i >= 0 && map.vals[i] != null && Objects.equals(mask(map.vals[i]), e.getValue());
+        public Iterator iterator() {
+            return new EntryIterator(map);
         }
     }
-    static final class EntryIterator<K extends Enum<K>, V> implements Iterator<Map.Entry<K, V>> {
-        final EnumMap<K, V> map;
+    static final class EntryIterator implements Iterator {
+        final EnumMap map;
         int next, last = -1;
-        Entry<K, V> lastEntry;
-        EntryIterator(EnumMap<K, V> map) {
+        Entry lastEntry;
+        EntryIterator(EnumMap map) {
             this.map = map;
         }
         public boolean hasNext() {
             while (next < map.vals.length && map.vals[next] == null) next++;
             return next < map.vals.length;
         }
-        public Map.Entry<K, V> next() {
+        public Object next() {
             if (!hasNext()) throw new NoSuchElementException();
             last = next++;
-            lastEntry = new Entry<K, V>(map, last);
+            lastEntry = new Entry(map, last);
             return lastEntry;
         }
         public void remove() {
@@ -153,30 +147,28 @@ public class EnumMap<K extends Enum<K>, V> extends AbstractMap<K, V> implements 
             last = -1;
         }
     }
-    static final class Entry<K extends Enum<K>, V> implements Map.Entry<K, V> {
-        final EnumMap<K, V> map;
+    static final class Entry implements Map.Entry {
+        final EnumMap map;
         final int index;
         boolean removed;
-        Entry(EnumMap<K, V> map, int index) {
+        Entry(EnumMap map, int index) {
             this.map = map;
             this.index = index;
         }
-        public K getKey() {
+        public Object getKey() {
             return map.keyUniverse[index];
         }
-        public V getValue() {
-            return (V) mask(map.vals[index]);
+        public Object getValue() {
+            return mask(map.vals[index]);
         }
-        public V setValue(V v) {
+        public Object setValue(Object v) {
             if (removed) throw new IllegalStateException("Entry was removed");
             Object old = map.vals[index];
             map.vals[index] = v == null ? NULL : v;
-            return (V) mask(old);
+            return mask(old);
         }
         public boolean equals(Object o) {
-            if (!(o instanceof Map.Entry)) return false;
-            Map.Entry e = (Map.Entry) o;
-            return Objects.equals(getKey(), e.getKey()) && Objects.equals(getValue(), e.getValue());
+            return o instanceof Map.Entry && Objects.equals(getKey(), ((Map.Entry) o).getKey()) && Objects.equals(getValue(), ((Map.Entry) o).getValue());
         }
         public int hashCode() {
             return Objects.hashCode(getKey()) ^ Objects.hashCode(getValue());
