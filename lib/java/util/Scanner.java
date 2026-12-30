@@ -9,8 +9,10 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
     int from, to;
     ScannerDelimiter delimiter;
     private int cacheKind, cacheRadix, cacheTo;
+    // The radix of the last look at a number: what `hasNextInt` found counts only for this one.
+    private int radix;
     private String cacheValue;
-    private boolean lineReady, intFallback;
+    private boolean lineReady;
     private char[] input = new char[1024];
 
     public Scanner(String source) {
@@ -137,7 +139,6 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
     public String next() {
         ensureOpen();
         cacheKind = 0;
-        intFallback = false;
         lineReady = false;
         if (!token()) {
             at = text.length();
@@ -152,7 +153,6 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
     public boolean hasNextLine() {
         ensureOpen();
         cacheKind = 0;
-        intFallback = false;
         boolean found = at < text.length() || more();
         lineReady = found;
         return found;
@@ -164,7 +164,6 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
             if (!hasNextLine()) throw new NoSuchElementException("No line found"); //@1690
         }
         cacheKind = 0;
-        intFallback = false;
         int p = at;
         while (true) {
             if (p < text.length()) {
@@ -367,13 +366,12 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
     }
 
     private boolean hasInt(int radix) {
+        this.radix = radix;
         if (!token()) {
-            if (cacheKind == 1) intFallback = true;
             return false;
         }
         String s = integer(radix);
         if (s == null) {
-            if (cacheKind == 1) intFallback = true;
             return false;
         }
         try {
@@ -382,10 +380,8 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
             cacheRadix = radix;
             cacheTo = to;
             cacheValue = s;
-            intFallback = false;
             return true;
         } catch (NumberFormatException e) {
-            if (cacheKind == 1) intFallback = true;
             return false;
         }
     }
@@ -398,16 +394,14 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
         if (radix < 2 || radix > 36) Fail.argument("radix:" + radix);
         lineReady = false;
         ensureOpen();
-        if (cacheKind == 1 && (cacheRadix == radix || intFallback && radix == 10)) {
+        if (cacheKind == 1 && this.radix == radix) {
             int v = Integer.parseInt(cacheValue, cacheRadix);
             at = cacheTo;
             cacheKind = 0;
-            intFallback = false;
             drop();
             return v;
         }
         cacheKind = 0;
-        intFallback = false;
         String s = next(radix); //@2297
         try {
             int v = Integer.parseInt(s, radix);
@@ -426,13 +420,12 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
     }
 
     private boolean hasLong() {
+        radix = 10;
         if (!token()) {
-            if (cacheKind == 1) intFallback = true;
             return false;
         }
         String s = integer(10);
         if (s == null) {
-            if (cacheKind == 1) intFallback = true;
             return false;
         }
         try {
@@ -440,10 +433,8 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
             cacheKind = 2;
             cacheTo = to;
             cacheValue = s;
-            intFallback = false;
             return true;
         } catch (NumberFormatException e) {
-            if (cacheKind == 1) intFallback = true;
             return false;
         }
     }
@@ -455,12 +446,10 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
             long v = Long.parseLong(cacheValue, 10);
             at = cacheTo;
             cacheKind = 0;
-            intFallback = false;
             drop();
             return v;
         }
         cacheKind = 0;
-        intFallback = false;
         if (!token()) {
             at = text.length();
             throw new NoSuchElementException();
@@ -485,13 +474,12 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
     }
 
     private boolean hasShort() {
+        radix = 10;
         if (!token()) {
-            if (cacheKind == 1) intFallback = true;
             return false;
         }
         String s = integer(10);
         if (s == null) {
-            if (cacheKind == 1) intFallback = true;
             return false;
         }
         try {
@@ -499,10 +487,8 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
             cacheKind = 3;
             cacheTo = to;
             cacheValue = s;
-            intFallback = false;
             return true;
         } catch (NumberFormatException e) {
-            if (cacheKind == 1) intFallback = true;
             return false;
         }
     }
@@ -514,12 +500,10 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
             short v = Short.parseShort(cacheValue, 10);
             at = cacheTo;
             cacheKind = 0;
-            intFallback = false;
             drop();
             return v;
         }
         cacheKind = 0;
-        intFallback = false;
         if (!token()) {
             at = text.length();
             throw new NoSuchElementException();
@@ -544,13 +528,12 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
     }
 
     private boolean hasByte() {
+        radix = 10;
         if (!token()) {
-            if (cacheKind == 1) intFallback = true;
             return false;
         }
         String s = integer(10);
         if (s == null) {
-            if (cacheKind == 1) intFallback = true;
             return false;
         }
         try {
@@ -558,10 +541,8 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
             cacheKind = 4;
             cacheTo = to;
             cacheValue = s;
-            intFallback = false;
             return true;
         } catch (NumberFormatException e) {
-            if (cacheKind == 1) intFallback = true;
             return false;
         }
     }
@@ -573,12 +554,10 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
             byte v = Byte.parseByte(cacheValue, 10);
             at = cacheTo;
             cacheKind = 0;
-            intFallback = false;
             drop();
             return v;
         }
         cacheKind = 0;
-        intFallback = false;
         if (!token()) {
             at = text.length();
             throw new NoSuchElementException();
@@ -599,19 +578,17 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
     public boolean hasNextDouble() {
         ensureOpen();
         lineReady = false;
+        radix = 10;
         if (!token()) {
-            if (cacheKind == 1) intFallback = true;
             return false;
         }
         String s = decimal();
         if (s == null) {
-            if (cacheKind == 1) intFallback = true;
             return false;
         }
         cacheKind = 5;
         cacheTo = to;
         cacheValue = s;
-        intFallback = false;
         return true;
     }
 
@@ -622,12 +599,10 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
             double v = Double.parseDouble(cacheValue);
             at = cacheTo;
             cacheKind = 0;
-            intFallback = false;
             drop();
             return v;
         }
         cacheKind = 0;
-        intFallback = false;
         if (!token()) {
             at = text.length();
             throw new NoSuchElementException();
@@ -648,19 +623,17 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
     public boolean hasNextFloat() {
         ensureOpen();
         lineReady = false;
+        radix = 10;
         if (!token()) {
-            if (cacheKind == 1) intFallback = true;
             return false;
         }
         String s = decimal();
         if (s == null) {
-            if (cacheKind == 1) intFallback = true;
             return false;
         }
         cacheKind = 6;
         cacheTo = to;
         cacheValue = s;
-        intFallback = false;
         return true;
     }
 
@@ -671,12 +644,10 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
             float v = Float.parseFloat(cacheValue);
             at = cacheTo;
             cacheKind = 0;
-            intFallback = false;
             drop();
             return v;
         }
         cacheKind = 0;
-        intFallback = false;
         if (!token()) {
             at = text.length();
             throw new NoSuchElementException();
@@ -706,7 +677,6 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
         cacheKind = 7;
         cacheTo = to;
         cacheValue = v ? "true" : "false";
-        intFallback = false;
         return true;
     }
 
@@ -717,12 +687,10 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
             boolean v = cacheValue.equalsIgnoreCase("true");
             at = cacheTo;
             cacheKind = 0;
-            intFallback = false;
             drop();
             return v;
         }
         cacheKind = 0;
-        intFallback = false;
         if (!token()) {
             at = text.length();
             throw new NoSuchElementException();
