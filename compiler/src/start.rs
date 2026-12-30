@@ -12,7 +12,7 @@ impl Checker<'_, '_> {
             full = self.full_name(x.outer);
             full.push(b'$');
             if x.number > 0 {
-                full.extend(crate::num::integer(x.number as i64))
+                full.extend_from_slice(&crate::num::integer(x.number as i64))
             }
         } else if x.package != NONE {
             full.extend_from_slice(self.p.names.get(x.package));
@@ -47,7 +47,16 @@ impl Checker<'_, '_> {
         let mut m = self.method_of[self.words.main as usize];
         while m != NONE {
             let x = &self.methods[m as usize];
-            let at = |m: u32| self.above[class as usize].iter().position(|c| *c == self.methods[m as usize].class);
+            let at = |m: u32| {
+                let above = &self.above[class as usize];
+                let want = self.methods[m as usize].class;
+                for i in 0..above.len() {
+                    if above[i] == want {
+                        return Some(i);
+                    }
+                }
+                None
+            };
             let args = self.types_of(m);
             // A static method of an interface is not inherited.
             let own = x.class == class || x.flags & STAT == 0 || !self.has(x.class, FACE);
@@ -62,13 +71,34 @@ impl Checker<'_, '_> {
     /// Finds the class to start and its method. Without a name it is the first class that has one. The error is what
     /// `java` prints when it finds none or cannot create the object for it.
     pub fn start(&mut self, name: &[u8]) -> Result<u32, Vec<u8>> {
-        let name: Vec<u8> = name.iter().map(|b| if *b == b'/' { b'.' } else { *b }).collect();
-        let own = |c: &u32| !self.classes[*c as usize].library && self.classes[*c as usize].outer == NONE;
+        let mut dotted = Vec::with_capacity(name.len());
+        for &b in name {
+            dotted.push(if b == b'/' { b'.' } else { b })
+        }
+        let name = dotted;
         let class = if name.is_empty() {
-            let own: Vec<u32> = (0..self.classes.len() as u32).filter(own).collect();
-            own.iter().copied().find(|c| self.main_of(*c) != NONE).or(own.first().copied())
+            let (mut first, mut found) = (None, None);
+            for c in 0..self.classes.len() as u32 {
+                if !self.classes[c as usize].library && self.classes[c as usize].outer == NONE {
+                    if first.is_none() {
+                        first = Some(c)
+                    }
+                    if self.main_of(c) != NONE {
+                        found = Some(c);
+                        break;
+                    }
+                }
+            }
+            found.or(first)
         } else {
-            (0..self.classes.len() as u32).find(|c| self.full_name(*c) == name)
+            let mut found = None;
+            for c in 0..self.classes.len() as u32 {
+                if self.full_name(c) == name {
+                    found = Some(c);
+                    break;
+                }
+            }
+            found
         };
         let Some(class) = class else {
             return Err(if name.is_empty() {
@@ -119,10 +149,12 @@ impl Checker<'_, '_> {
         if self.has(class, ABS) || self.inner(class) || !self.classes[class as usize].hidden.is_empty() {
             return NONE;
         }
-        let found = self
-            .methods
-            .iter()
-            .position(|x| x.class == class && x.name == self.words.init && x.params.0 == x.params.1 && x.flags & PRIV == 0);
-        found.map_or(NONE, |m| m as u32)
+        for m in 0..self.methods.len() {
+            let x = &self.methods[m];
+            if x.class == class && x.name == self.words.init && x.params.0 == x.params.1 && x.flags & PRIV == 0 {
+                return m as u32;
+            }
+        }
+        NONE
     }
 }
