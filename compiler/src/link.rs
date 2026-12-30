@@ -1142,14 +1142,7 @@ impl Linker<'_, '_, '_> {
             if needs_code(self.c, Member::Field(f)) {
                 self.l.late[f as usize] = true;
                 self.fields.push(f);
-                let mut found = false;
-                for i in 0..self.l.funcs.len() {
-                    if matches!(self.l.funcs[i], Func::Static(c) if c == class) {
-                        found = true;
-                        break;
-                    }
-                }
-                if !found {
+                if self.l.find(Func::Static(class)) == NONE {
                     self.l.funcs.push(Func::Static(class))
                 }
             }
