@@ -10,6 +10,8 @@ public class InputStreamReader extends Reader {
     private char[] chars;
     private int charPos, charLen;
     private boolean loaded;
+    // Who asks for one character gets the first of two; the second waits here, or -1.
+    private int kept = -1;
 
     public InputStreamReader(InputStream in) {
         this(in, java.nio.charset.StandardCharsets.UTF_8);
@@ -152,10 +154,11 @@ public class InputStreamReader extends Reader {
         }
     }
 
-    private int take(char[] cbuf, int off, int len) {
+    // With `more`, something was given already, so the first half of a pair can wait.
+    private int take(char[] cbuf, int off, int len, boolean more) {
         int k = charLen - charPos;
         if (k > len) k = len;
-        if (k > 1 && charPos + k < charLen) {
+        if ((k > 1 || more) && charPos + k < charLen) {
             char a = chars[charPos + k - 1], b = chars[charPos + k];
             if (a >= 0xD800 && a <= 0xDBFF && b >= 0xDC00 && b <= 0xDFFF) k--;
         }
@@ -168,13 +171,15 @@ public class InputStreamReader extends Reader {
         int total = 0;
         while (total < len) {
             if (charPos < charLen) {
-                int k = take(cbuf, off + total, len - total);
+                boolean fits = charLen - charPos <= len - total;
+                int k = take(cbuf, off + total, len - total, total > 0);
                 total += k;
                 if (charPos == charLen) {
                     charPos = 0;
                     charLen = 0;
                 }
-                if (total == len) break;
+                // Half a pair is not given away.
+                if (total == len || !fits) break;
                 if (in.available() <= 0) break;
                 continue;
             }
@@ -184,11 +189,26 @@ public class InputStreamReader extends Reader {
         return total > 0 ? total : -1;
     }
 
+    private int some(char[] cbuf, int off, int len) throws IOException {
+        if (kind == 2) return readUtf8(cbuf, off, len);
+        if (!loaded) loadAll();
+        return charPos >= charLen ? -1 : take(cbuf, off, len, false);
+    }
+
+    private boolean more() throws IOException {
+        return charPos < charLen || bytesLen > 0 || !loaded && in.available() > 0;
+    }
+
     public int read() throws IOException {
+        int c = kept;
+        kept = -1;
+        if (c >= 0) return c;
         ensureOpen();
-        char[] one = new char[1];
-        int n = read(one, 0, 1);
-        return n < 0 ? -1 : one[0];
+        char[] two = new char[2];
+        int n = some(two, 0, 2);
+        if (n < 0) return -1;
+        if (n == 2) kept = two[1];
+        return two[0];
     }
 
     public int read(char[] cbuf, int off, int len) throws IOException {
@@ -196,22 +216,29 @@ public class InputStreamReader extends Reader {
         if (cbuf == null) Fail.nothing("Cannot read the array length because \"cbuf\" is null");
         if (off < 0 || len < 0 || len > cbuf.length - off) throw new IndexOutOfBoundsException();
         if (len == 0) return 0;
-        if (kind != 2) {
-            if (!loaded) loadAll();
-            if (charPos >= charLen) return -1;
-            return take(cbuf, off, len);
+        int n = 0;
+        if (kept >= 0) {
+            cbuf[off++] = (char) kept;
+            kept = -1;
+            n = 1;
+            if (--len == 0 || !more()) return 1;
         }
-        return readUtf8(cbuf, off, len);
+        int k;
+        if (len == 1) {
+            k = read();
+            if (k >= 0) {
+                cbuf[off] = (char) k;
+                k = 1;
+            }
+        } else {
+            k = some(cbuf, off, len);
+        }
+        return k < 0 ? n == 0 ? -1 : n : n + k;
     }
 
     public boolean ready() throws IOException {
         ensureOpen();
-        if (charPos < charLen) return true;
-        if (kind != 2) {
-            if (loaded) return false;
-            return in.available() > 0;
-        }
-        return bytesLen > 0 || in.available() > 0;
+        return kept >= 0 || more();
     }
 
     public String getEncoding() {

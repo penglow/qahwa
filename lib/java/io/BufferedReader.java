@@ -64,7 +64,9 @@ public class BufferedReader extends Reader {
     }
 
     private int read1(char[] cbuf, int off, int len) throws IOException {
-        if (from < to) {
+        // Only an empty buffer is passed by, not one that just had its last line feed skipped.
+        boolean empty = from == to;
+        if (!empty) {
             if (skipNewline) {
                 skipNewline = false;
                 if (buf[from] == '\n') from++;
@@ -78,14 +80,14 @@ public class BufferedReader extends Reader {
             }
         }
         if (skipNewline) {
-            skipNewline = false;
             if (!fill()) return -1;
+            skipNewline = false;
             if (buf[from] == '\n') from++;
             if (from == to) {
                 if (!fill()) return -1;
             }
         } else if (from == to) {
-            if (len >= buf.length && mark < 0) return in.read(cbuf, off, len);
+            if (empty && len >= buf.length && mark < 0) return in.read(cbuf, off, len);
             if (!fill()) return -1;
         }
         int n = to - from;

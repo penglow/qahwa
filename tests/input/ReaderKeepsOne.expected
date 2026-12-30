@@ -1,0 +1,54 @@
+javac: ok
+exit: 0
+stdout: 3629 bytes
+97:0,0,0 2:98,99,0 100:0,0,0 Stream closed Stream closed Stream closed 
+1:97,0,0 2:98,99,0 100:0,0,0 Stream closed Stream closed Stream closed 
+2:97,98,0 2:99,100,0 101:0,0,0 Stream closed Stream closed Stream closed 
+3:97,98,99 2:100,101,0 -1:0,0,0 Stream closed Stream closed Stream closed 
+97:0,0,0 2:98,99,0 100:0,0,0 Stream closed Stream closed Stream closed 
+1:97,0,0 2:98,99,0 100:0,0,0 Stream closed Stream closed Stream closed 
+2:97,98,0 2:99,100,0 101:0,0,0 Stream closed Stream closed Stream closed 
+3:97,98,99 2:100,101,0 -1:0,0,0 Stream closed Stream closed Stream closed 
+97:0,0,0 2:98,99,0 100:0,0,0 Stream closed Stream closed Stream closed 
+1:97,0,0 2:98,99,0 100:0,0,0 Stream closed Stream closed Stream closed 
+2:97,98,0 2:99,100,0 101:0,0,0 Stream closed Stream closed Stream closed 
+3:97,98,99 2:100,101,0 -1:0,0,0 Stream closed Stream closed Stream closed 
+97:0,0,0 2:55357,56832,0 98:0,0,0 Stream closed 99:0,0,0 Stream closed 
+1:97,0,0 2:55357,56832,0 98:0,0,0 Stream closed 99:0,0,0 Stream closed 
+1:97,0,0 2:55357,56832,0 98:0,0,0 Stream closed 99:0,0,0 Stream closed 
+3:97,55357,56832 2:98,99,0 -1:0,0,0 Stream closed Stream closed Stream closed 
+97:0,0,0 2:55357,56832,0 98:0,0,0 Stream closed 99:0,0,0 Stream closed 
+1:97,0,0 2:55357,56832,0 98:0,0,0 Stream closed 99:0,0,0 Stream closed 
+1:97,0,0 2:55357,56832,0 98:0,0,0 Stream closed 99:0,0,0 Stream closed 
+3:97,55357,56832 2:98,99,0 -1:0,0,0 Stream closed Stream closed Stream closed 
+97:0,0,0 2:55357,56832,0 98:0,0,0 Stream closed 99:0,0,0 Stream closed 
+1:97,0,0 2:55357,56832,0 98:0,0,0 Stream closed 99:0,0,0 Stream closed 
+1:97,0,0 2:55357,56832,0 98:0,0,0 Stream closed 99:0,0,0 Stream closed 
+3:97,55357,56832 2:98,99,0 -1:0,0,0 Stream closed Stream closed Stream closed 
+55357:0,0,0 2:56832,55357,0 56832:0,0,0 Stream closed Stream closed Stream closed 
+1:55357,0,0 2:56832,55357,0 56832:0,0,0 Stream closed Stream closed Stream closed 
+2:55357,56832,0 2:55357,56832,0 120:0,0,0 Stream closed Stream closed Stream closed 
+2:55357,56832,0 2:55357,56832,0 120:0,0,0 Stream closed Stream closed Stream closed 
+55357:0,0,0 2:56832,55357,0 56832:0,0,0 Stream closed Stream closed Stream closed 
+1:55357,0,0 2:56832,55357,0 56832:0,0,0 Stream closed Stream closed Stream closed 
+2:55357,56832,0 2:55357,56832,0 120:0,0,0 Stream closed Stream closed Stream closed 
+2:55357,56832,0 2:55357,56832,0 120:0,0,0 Stream closed Stream closed Stream closed 
+55357:0,0,0 2:56832,55357,0 56832:0,0,0 Stream closed Stream closed Stream closed 
+1:55357,0,0 2:56832,55357,0 56832:0,0,0 Stream closed Stream closed Stream closed 
+2:55357,56832,0 2:55357,56832,0 120:0,0,0 Stream closed Stream closed Stream closed 
+2:55357,56832,0 2:55357,56832,0 120:0,0,0 Stream closed Stream closed Stream closed 
+97:0,0,0 -1:0,0,0 -1:0,0,0 Stream closed Stream closed Stream closed 
+1:97,0,0 -1:0,0,0 -1:0,0,0 Stream closed Stream closed Stream closed 
+1:97,0,0 -1:0,0,0 -1:0,0,0 Stream closed Stream closed Stream closed 
+1:97,0,0 -1:0,0,0 -1:0,0,0 Stream closed Stream closed Stream closed 
+97:0,0,0 -1:0,0,0 -1:0,0,0 Stream closed Stream closed Stream closed 
+1:97,0,0 -1:0,0,0 -1:0,0,0 Stream closed Stream closed Stream closed 
+1:97,0,0 -1:0,0,0 -1:0,0,0 Stream closed Stream closed Stream closed 
+1:97,0,0 -1:0,0,0 -1:0,0,0 Stream closed Stream closed Stream closed 
+97:0,0,0 -1:0,0,0 -1:0,0,0 Stream closed Stream closed Stream closed 
+1:97,0,0 -1:0,0,0 -1:0,0,0 Stream closed Stream closed Stream closed 
+1:97,0,0 -1:0,0,0 -1:0,0,0 Stream closed Stream closed Stream closed 
+1:97,0,0 -1:0,0,0 -1:0,0,0 Stream closed Stream closed Stream closed 
+x
+bad 1:121,0,0 
+stderr: 0 bytes
