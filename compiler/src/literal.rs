@@ -180,36 +180,38 @@ fn unescape(s: &[u8], mut p: usize, end: usize, out: &mut Vec<u8>) {
     while p < end {
         let b = s[p];
         p += 1;
-        if b != b'\\' {
-            out.push(b);
-            continue;
-        }
-        let c = at(s, p);
-        p += 1;
-        match c {
-            b'b' => out.push(8),
-            b't' => out.push(9),
-            b'n' => out.push(10),
-            b'f' => out.push(12),
-            b'r' => out.push(13),
-            b's' => out.push(32),
-            b'\n' => {}
-            b'0'..=b'7' => {
-                let mut v = (c - b'0') as u32;
-                let most = if c <= b'3' { 2 } else { 1 };
-                for _ in 0..most {
-                    let d = at(s, p);
-                    if p < end && matches!(d, b'0'..=b'7') {
-                        v = v * 8 + (d - b'0') as u32;
-                        p += 1;
-                    } else {
-                        break;
+        let byte = if b != b'\\' {
+            b
+        } else {
+            let c = at(s, p);
+            p += 1;
+            match c {
+                b'b' => 8,
+                b't' => 9,
+                b'n' => 10,
+                b'f' => 12,
+                b'r' => 13,
+                b's' => 32,
+                b'\n' => continue,
+                b'0'..=b'7' => {
+                    let mut v = (c - b'0') as u32;
+                    let most = if c <= b'3' { 2 } else { 1 };
+                    for _ in 0..most {
+                        let d = at(s, p);
+                        if p < end && matches!(d, b'0'..=b'7') {
+                            v = v * 8 + (d - b'0') as u32;
+                            p += 1;
+                        } else {
+                            break;
+                        }
                     }
+                    push_utf8(v, out);
+                    continue;
                 }
-                push_utf8(v, out)
+                _ => c,
             }
-            _ => out.push(c),
-        }
+        };
+        out.push(byte);
     }
 }
 
