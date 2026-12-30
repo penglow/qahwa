@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 446 bytes
+PLUS ordinal=0 text=+ label=plus apply=10
+MINUS ordinal=1 text=- label=minus apply=4
+TIMES ordinal=2 text=TIMES label=times apply=21
+classes ConstantBodies$Op$1 ConstantBodies$Op$2 ConstantBodies$Op$3
+simple names   Op
+class strings class ConstantBodies$Op$1 class ConstantBodies$Op
+declaring ConstantBodies$Op true
+body ancestors true true
+same instance true
+equals true false
+distinct classes false
+plain constant class false
+isEnum true false
+stderr: 0 bytes

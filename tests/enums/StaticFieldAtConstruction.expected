@@ -1,0 +1,19 @@
+javac: ok
+exit: 0
+stdout: 597 bytes
+arg FIRST sees x=0 K=7 S=text S2=null box=null FIRST=null SECOND=null
+constructor arg FIRST sees x=0 K=7 S=text S2=null box=null FIRST=null SECOND=null
+arg SECOND sees x=0 K=7 S=text S2=null box=null FIRST=FIRST SECOND=null
+constructor arg SECOND sees x=0 K=7 S=text S2=null box=null FIRST=FIRST SECOND=null
+main arg FIRST,arg SECOND
+after x=5 K=7 S=text S2=later box=9 FIRST=FIRST SECOND=SECOND
+after x=5 K=7 S=text S2=later box=9 FIRST=FIRST SECOND=SECOND
+statics 5 7 text later 9
+created count=1
+created count=2
+created count=3
+counter ONE n=1
+counter TWO n=2
+counter THREE n=3
+created total 3
+stderr: 0 bytes

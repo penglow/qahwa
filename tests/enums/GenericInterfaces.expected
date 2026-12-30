@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 279 bytes
+UPPER AB twice=AB pair=ab:7
+REVERSE ba twice=ab pair=7:ab
+REPEAT abab twice=abababab pair=ab!7
+interface call avaj
+generic method xxxx
+bounded OK
+SUM 13 13
+MAX 9 10
+number interface 8
+pair interface k:5
+counts 3 2
+classes GenericInterfaces$StringOps$1 GenericInterfaces$IntOps$1
+stderr: 0 bytes

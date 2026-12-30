@@ -1,0 +1,24 @@
+javac: ok
+exit: 0
+stdout: 559 bytes
+Chained(int 1) class=CtorChainsAndMembers$Chained
+Chained(int 2) class=CtorChainsAndMembers$Chained
+Chained(int -1) class=CtorChainsAndMembers$Chained
+Chained() for CtorChainsAndMembers$Chained
+chained ONE=1
+chained TWO=2
+chained DEFAULTED=-1
+generic constructor String:hello
+generic constructor Integer:3
+generic TEXT stored=String:hello
+method named Generic called
+generic NUMBER stored=Integer:3
+method named Generic called
+members 1 3 X X
+fields 5 'field name' sum=15
+static label created=1
+early 1
+same name SameName OTHER
+empty 0 0
+same name field true
+stderr: 0 bytes

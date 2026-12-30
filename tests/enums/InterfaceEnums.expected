@@ -1,0 +1,19 @@
+javac: ok
+exit: 0
+stdout: 264 bytes
+ANN hello ann
+BOB hello bob
+static interface method QUIET
+sealed kind true 3
+hue RED ordinal 0
+hue GREEN ordinal 1
+hue BLUE ordinal 2
+Inside init
+inside first Q
+Holder init
+holder constant 1
+WithDefault init
+UsesDefault init
+uses default X default hello
+marks 7 1
+stderr: 0 bytes

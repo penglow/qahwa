@@ -1,0 +1,20 @@
+javac: ok
+exit: 0
+stdout: 778 bytes
+constructor argument ConstantClasses$Kind$3
+ALPHA class=ConstantClasses$Kind$1 simple='' text=class ConstantClasses$Kind$1 declaring=ConstantClasses$Kind tag=alpha
+BETA class=ConstantClasses$Kind$2 simple='' text=class ConstantClasses$Kind$2 declaring=ConstantClasses$Kind tag=beta
+GAMMA class=ConstantClasses$Kind simple='Kind' text=class ConstantClasses$Kind declaring=ConstantClasses$Kind tag=gamma
+ALPHA number 1 true
+BETA number 2 true
+plain constant true
+argument class ConstantClasses$Kind$3
+field class ConstantClasses$Kind$4
+method class ConstantClasses$Kind$5
+field text field object; method text method object
+argument text argument object
+outside class ConstantClasses$1
+all declaring true true true
+classes equal false
+nested name parts ConstantClasses$Kind / Kind
+stderr: 0 bytes

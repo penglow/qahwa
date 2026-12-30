@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 391 bytes
+NUM:4=4 arg=4 class=AbstractConstants$Expr$1
+ADD:one+1=11 arg=1 class=AbstractConstants$Expr$2
+MUL:two*2=20 arg=2 class=AbstractConstants$Expr$3
+CAT says meow ordinal=0
+DOG says woof ordinal=1
+WORD word word+word
+NUMBER number number+number
+expr count 3
+cat value 11 mul two*2
+animal protected through method DOG says woof
+through interface word
+constant classes  AbstractConstants$Animal$1
+stderr: 0 bytes

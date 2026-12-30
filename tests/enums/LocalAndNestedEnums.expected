@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 145 bytes
+inner P 2
+record R1 2
+annotation Z
+local class 1
+local static 42 2
+  local L1 0
+  local L2 1
+local instance 0 N
+generic x G
+anon AN1 2
+shared 42
+stderr: 0 bytes

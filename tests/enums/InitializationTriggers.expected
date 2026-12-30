@@ -1,0 +1,29 @@
+javac: ok
+exit: 0
+stdout: 481 bytes
+1 class literal true
+2 array 2
+3 constant variable 5
+ForValues init
+4 values 2
+ForConstant init
+5 constant X
+6 null switch threw NullPointerException
+ForSwitchConst init
+7 switch constant
+8 method reference made
+ForMethodRef init
+9 method reference called 1
+ForValueOf init
+10 valueOf X
+ForStaticMethod init
+11 static method pong
+ForEnumValueOf init
+12 Enum.valueOf X
+ForEnumConstants init
+13 getEnumConstants 2
+Holder.Nested init
+14 nested enum X
+Holder.MARK
+15 holder constant 1
+stderr: 0 bytes

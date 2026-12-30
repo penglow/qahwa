@@ -1,0 +1,24 @@
+javac: ok
+exit: 0
+stdout: 1092 bytes
+lookup RED -> red! name=RED ordinal=0 class=ValuesAndValueOf$Color$1
+lookup GREEN -> GREEN name=GREEN ordinal=1 class=ValuesAndValueOf$Color
+lookup BLUE -> BLUE name=BLUE ordinal=2 class=ValuesAndValueOf$Color
+same red true
+enum.valueOf BLUE
+typed enum.valueOf 2 BLUE
+red text red! name still RED
+unknown: java.lang.IllegalArgumentException / No enum constant ValuesAndValueOf.Color.PURPLE
+lowercase: java.lang.IllegalArgumentException / No enum constant ValuesAndValueOf.Color.red
+empty: java.lang.IllegalArgumentException / No enum constant ValuesAndValueOf.Color.
+null: java.lang.NullPointerException / Name is null
+enum unknown: java.lang.IllegalArgumentException / No enum constant ValuesAndValueOf.Color.PURPLE
+enum null: java.lang.NullPointerException / Name is null
+empty enum: java.lang.IllegalArgumentException / No enum constant ValuesAndValueOf.Empty.X
+body class: java.lang.IllegalArgumentException / ValuesAndValueOf$Color$1 is not an enum class
+values fresh true same items true
+values unchanged red! changed GREEN
+empty values 0
+array type [LValuesAndValueOf$Color;
+copy true
+stderr: 0 bytes

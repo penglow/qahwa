@@ -1,0 +1,19 @@
+javac: ok
+exit: 0
+stdout: 313 bytes
+empty 0 0
+semicolon 0
+comma 0
+trailing [ONE, TWO]
+extra semis 3 3
+empty parens P P 0
+empty parens Q Q 1
+body FIRST value=1 class=BodyForms$1
+body SECOND value=2 class=BodyForms$2
+body THIRD value=3 class=BodyForms$3
+annotated ONE 0
+annotated TWO 1
+annotated THREE 2
+same name SameName OTHER 2
+declaring Annotated
+stderr: 0 bytes

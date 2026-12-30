@@ -1,0 +1,32 @@
+javac: ok
+exit: 0
+stdout: 535 bytes
+count 3
+RED 0 RED warm
+GREEN 1 GREEN fresh
+BLUE 2 BLUE calm
+valueOf RED -> RED ordinal 0
+valueOf GREEN -> GREEN ordinal 1
+valueOf BLUE -> BLUE ordinal 2
+compare equal 0
+compare forward -1
+compare far 2
+compare backward -1
+identity true
+equals true false
+count RED = 2
+count GREEN = 0
+count BLUE = 5
+copy [RED, GREEN, BLUE]
+fresh array false
+same constant true
+array class [LBasics$Color;
+enum valueOf BLUE
+declaring class Basics$Color
+own class true
+size SMALL 2
+small compare -2
+string GREEN
+name length 5
+values order RED,GREEN,BLUE
+stderr: 0 bytes

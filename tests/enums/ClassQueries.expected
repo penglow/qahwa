@@ -1,0 +1,32 @@
+javac: ok
+exit: 0
+stdout: 1266 bytes
+color name=ClassQueries$Color simple='Color' text=class ClassQueries$Color isEnum=true
+red body name=ClassQueries$Color$1 simple='' text=class ClassQueries$Color$1 isEnum=false
+green plain name=ClassQueries$Color simple='Color' text=class ClassQueries$Color isEnum=true
+empty name=ClassQueries$Empty simple='Empty' text=class ClassQueries$Empty isEnum=true
+ordinary name=ClassQueries$Ordinary simple='Ordinary' text=class ClassQueries$Ordinary isEnum=false
+string name=java.lang.String simple='String' text=class java.lang.String isEnum=false
+array name=[LClassQueries$Color; simple='Color[]' text=class [LClassQueries$Color; isEnum=false
+red instance of color true
+red instance of body true
+string instance of color false
+null instance false
+red body is enum class false
+green class same true
+blue class same true
+red declaring ClassQueries$Color
+green declaring ClassQueries$Color
+red declaring same true
+green declaring same true
+constants 3 true true true
+fresh constants array false
+body constants null
+ordinary constants null
+string constants null
+empty constants 0
+array of enum false simple='Color[]'
+string name String enum=false
+ordinary class ClassQueries$Ordinary enum=false
+anonymous name=ClassQueries$1 simple='' text=class ClassQueries$1 isEnum=false
+stderr: 0 bytes

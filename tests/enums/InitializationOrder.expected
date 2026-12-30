@@ -1,0 +1,33 @@
+javac: ok
+exit: 0
+stdout: 621 bytes
+main starts
+arg FIRST
+Order field1
+Order instance block
+Order field2
+Order constructor class=InitializationOrder$Order$1 arg=1
+FIRST body field
+FIRST body block
+arg SECOND
+Order field1
+Order instance block
+Order field2
+Order constructor class=InitializationOrder$Order$2 arg=2
+SECOND body field
+SECOND body block
+Order static1
+Order static block
+Order static2
+values length=2
+value FIRST arg=1 fields=100,200
+value SECOND arg=2 fields=100,200
+statics 1000 2000
+--- Chain
+Chain(int) value=1 class=InitializationOrder$Chain
+Chain(int) value=2 class=InitializationOrder$Chain
+chain ONE=1
+chain TWO=2
+--- second look
+FIRST 2
+stderr: 0 bytes

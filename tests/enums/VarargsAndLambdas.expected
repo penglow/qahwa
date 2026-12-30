@@ -1,0 +1,21 @@
+javac: ok
+exit: 0
+stdout: 320 bytes
+args NONE no arguments
+args ONE 1 values
+args TWO 2 values
+args ARRAY 2 values
+args NULL null array
+only EMPTY ''
+only SINGLE 'a'
+only DOUBLE 'a-b'
+op ADD 10 2
+op MULTIPLY 24 -15
+op MAX 6 5
+task FIRST [first]
+task SECOND [second]
+method refs GREEN 3
+fresh false
+overload 1 3 X X
+task fresh lambda calls [first] [second]
+stderr: 0 bytes
