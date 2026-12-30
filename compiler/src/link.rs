@@ -328,14 +328,16 @@ impl Checker<'_, '_> {
     /// What a call has in front of its arguments: what it is called on, and type arguments; `NOWHERE` for none.
     pub fn in_front(&self, n: usize) -> (usize, usize) {
         let first = n + 1 - self.p.tree.size(n);
-        let before = |k: usize| {
-            let end = k - self.p.tree.size(k);
-            if k == first + self.p.tree.size(k) - 1 { NOWHERE } else { end }
-        };
-        match before(n - 1) {
-            q if q != NOWHERE && self.kind(q) == TyArgs => (before(q), q),
-            q => (q, NOWHERE),
+        let args = n - self.p.tree.size(n - 1);
+        if args == first {
+            return (NOWHERE, NOWHERE);
         }
+        let q = args - 1;
+        if self.kind(q) != TyArgs {
+            return (q, NOWHERE);
+        }
+        let types = args - self.p.tree.size(q);
+        (if types == first { NOWHERE } else { types - 1 }, q)
     }
     /// The type that an operator with the left side `l` works on, and that of its result.
     pub fn operator(&self, n: usize, l: usize) -> Option<(Ty, Ty)> {
