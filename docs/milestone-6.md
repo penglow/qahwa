@@ -103,6 +103,7 @@ All of these are guesses. **At the end of this milestone the limit is 630 KB (64
 |---:|---|
 | 612,000 | enums without `switch` take 4.1 KB; the rest is room for records |
 | 636,000 | records 7 KB; `switch` on enums and all patterns 21 KB: matching 5, types and exhaustiveness 8, the rest in the checker and for sealed types; 2.7 KB of room |
+| 638,000 | errors of enums 2.2 KB and of records 4 KB, groups of regular expressions and `IO.readln` 1 KB, less 3.8 KB of Rust's `sort`; 1.1 KB of room |
 
 ## Risks
 

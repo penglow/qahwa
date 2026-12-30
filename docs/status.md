@@ -119,7 +119,7 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 |---|---|
 | 1 Research and tests | done, see [F14](research/f14-new-language-parts.md): 167 programs in `tests/enums`, `tests/records`, `tests/sealed` and `tests/switches`, each folder with its table of rules, and 1,717 small programs in `tests/new-*.txt`, of which 1,308 are wrong ones. `experiments/sealed` writes random sealed families |
 | 3 Enums, 4 `switch` on enums | valid programs work, and so do the errors of enums: of 590 small programs only `case null, X` (6) and class literals, annotation types and methods of `Class` (10) are left, which come with steps 2, 7 and 10 |
-| 5 Records | valid programs work; the errors of their own are being added |
+| 5 Records | done: valid programs work, and so do their errors: 661 small programs give `javac`'s first error (33 of them wait for step 2) |
 | 6 Sealed types | `switch` knows them; their own errors and the stricter casts are being added |
 | 7 Patterns in `switch`, 8 Record patterns | valid programs work: type patterns, record patterns with inferred type arguments, guards, `null`, dominance and the check for all values. Accessors run as often and in the same order as with `javac`. The check for all values gives `javac`'s answer for 2,400 random switches over sealed families and 1,600 over nested records (`experiments/sealed`) |
 | 9 Mixed types, known problems | mixed types: done, 25 programs (`tests/mixed`) and 247 small ones agree with the JDK, see [the note](research/f14-mixed.md); one valid program gave an invalid module, fixed. `tests/known` has 47 tests for the entries of "Known problems" that a test can show; the practical ones are being fixed |
