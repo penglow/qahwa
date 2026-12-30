@@ -91,6 +91,8 @@ So:
 
 **Counted after the first repairs of the review (2026-12-29): 582 KB** (596,148 bytes), 48 KB under the 630 KB of the table. With the 40 KB planned for milestone 6 the finished compiler takes about 622 KB, so it should fit in 650 KB. That number for milestone 6 is still a guess.
 
+**Counted at the end (2026-12-30): 587 KB** (601,181 bytes), 43 KB under the 630 KB of the table. The last repairs took 5 KB. The finished compiler should take about 627 KB, with the same guess for milestone 6.
+
 **The first compilation did not get faster**, so the goal of 8 ms from 9.0 is missed: it takes as long as before. Reading members late saves 0.35 ms in every compilation (2.4 ms instead of 2.7 for the 4.8 KB program), but the first one also unpacks the library, which takes 0.6 to 0.8. A test showed what the first one is made of: about 6 of its 9 ms are the engine translating our own code, 60% of which runs in every compilation. With fewer, larger functions (1,190 instead of 1,750) it took the same time. What a host can do: compile an empty class right after loading the compiler. Then the first real compilation has most of that behind it. Step 13 documents it.
 
 **Risks**

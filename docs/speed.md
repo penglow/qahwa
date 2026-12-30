@@ -22,6 +22,8 @@ One reviewer was at work on the machine, which mostly waits. The times agree wit
 
 Size: **593,721 bytes** for the WebAssembly build, 1,130,288 for the native one.
 
+**2026-12-30, after the review:** 10.4 ms for the first compilation and 2.33 for later ones, with other work on the machine; 601,181 bytes.
+
 Whole programs of `tests/programs`, of 100 to 340 lines, from source to result: compile time + run time in ms, first time in a new process and third time in the same one (`experiments/baseline/programs.mjs`):
 
 | Program | Qahwa, first | later | TeaVM, first | later | Module: Qahwa | TeaVM |
