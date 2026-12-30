@@ -1,0 +1,39 @@
+javac: ok
+exit: 0
+stdout: 451 bytes
+[a<LF>b<LF>c]
+[a][b][c]
+[a<LF>b<LF>c]
+[a<LF>b<LF>c]
+[a<LF>b<LF>c]
+[a<LF>b][<LF>]
+[a][b]
+[a<LF>b<LF>]
+[a<LF>b][<LF>]
+[a<LF>b][<LF>]
+[a<CR><LF>b][<CR><LF>]
+[a<CR>][b][<CR>]
+[a<CR><LF>b<CR><LF>]
+[a<CR><LF>b][<CR><LF>]
+[a<CR><LF>b][<CR><LF>]
+[<LF>]
+
+[<LF>]
+[<LF>]
+[<LF>]
+[<CR><LF>][<CR><LF>]
+[<CR>][<CR>]
+[<CR><LF><CR><LF>]
+[<CR><LF>][<CR><LF>]
+[<CR><LF>][<CR><LF>]
+
+
+
+
+
+[1<LF><LF>2][ ]
+[1][][2][ ]
+[1<LF><LF>2 ]
+[1<LF><LF>2][ ]
+[1<LF><LF>2][ ]
+stderr: 0 bytes

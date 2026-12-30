@@ -269,6 +269,8 @@ class Pattern {
     int[] back = new int[32];
     Chars string;
     int length;
+    // Did a `$` find the end of the string?
+    boolean ended;
 
     static boolean line(int c) {
         return c == '\n' || c == '\r' || c == 0x85 || c == 0x2028 || c == 0x2029;
@@ -333,7 +335,10 @@ class Pattern {
                 }
             } else {
                 if (what == BEGIN) ok = i == 0;
-                else if (what == END) ok = i == length || i == length - 1 && line(Mem.get(string, i)) && !(i > 0 && Mem.get(string, i) == '\n' && Mem.get(string, i - 1) == '\r') || i == length - 2 && Mem.get(string, i) == '\r' && Mem.get(string, i + 1) == '\n';
+                else if (what == END) {
+                    ok = i == length || i == length - 1 && line(Mem.get(string, i)) && !(i > 0 && Mem.get(string, i) == '\n' && Mem.get(string, i - 1) == '\r') || i == length - 2 && Mem.get(string, i) == '\r' && Mem.get(string, i + 1) == '\n';
+                    ended |= ok;
+                }
                 else if (what == WORD || what == NOT_WORD) ok = word(i - 1) != word(i) == (what == WORD);
                 else {
                     int kind = what - LOOK;

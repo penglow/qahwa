@@ -22,6 +22,7 @@ class ScannerRegex implements ScannerDelimiter {
 
     private int at(Scanner s, int pos) {
         sync(s);
+        pattern.ended = false;
         return pattern.match(0, pos, pattern.table(), -1);
     }
 
@@ -43,12 +44,13 @@ class ScannerRegex implements ScannerDelimiter {
                 sync(s);
                 len = s.text.length();
                 end = at(s, p);
-                if (end == len && !s.end) {
+                if ((end == len || pattern.ended) && !s.end) {
                     if (s.more()) continue;
                 }
                 break;
             }
             if (end > p) p = end;
+            boolean whole = false;
             while (true) {
                 sync(s);
                 len = s.text.length();
@@ -59,9 +61,11 @@ class ScannerRegex implements ScannerDelimiter {
                 }
                 boolean[] seen = pattern.table();
                 int q = p;
+                pattern.ended = false;
                 while (q < len) {
                     sync(s);
                     int stop = pattern.match(0, q, seen, -1);
+                    if (pattern.ended && !whole) break;
                     if (stop > q || stop == q && q > p) {
                         s.from = p;
                         s.to = q;
@@ -69,6 +73,11 @@ class ScannerRegex implements ScannerDelimiter {
                     }
                     if (pattern.wide && q + 1 < len && Text.codePoint(s.text.value, q, len) > 0xFFFF) q += 2;
                     else q++;
+                }
+                // Was it only the end of what was read so far?
+                if (pattern.ended && !whole) {
+                    whole = s.end || !s.more();
+                    continue;
                 }
                 if (!s.more()) {
                     len = s.text.length();
