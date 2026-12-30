@@ -104,7 +104,9 @@ impl Emitter<'_, '_, '_> {
             let a = self.c.adapter(n, &types);
             return self.reference(n, a, &declared, &types, (own, object), name != NONE);
         }
-        for (i, p) in self.c.lambda_params(n).into_iter().enumerate() {
+        let params = self.c.lambda_params(n);
+        for i in 0..params.len() {
+            let p = params[i];
             let v = self.c.sym[p] as usize;
             let mut slot = i as u32;
             if !self.c.is_a(declared[i], types[i]) {
@@ -181,13 +183,14 @@ impl Emitter<'_, '_, '_> {
             }
         };
         let arguments = |e: &mut Self| {
-            for (i, t) in a.args[..all].iter().enumerate() {
-                given(e, first + i, *t)
+            let args = &a.args[..all];
+            for i in 0..args.len() {
+                given(e, first + i, args[i])
             }
             if let Some((_, list)) = a.list {
                 e.around(list, |e, raw| {
-                    for (i, t) in a.args.iter().enumerate().skip(all) {
-                        given(e, first + i, *t)
+                    for i in all..a.args.len() {
+                        given(e, first + i, a.args[i])
                     }
                     e.gc(ARRAY_NEW_FIXED, &[raw, (a.args.len() - all) as u32])
                 })
