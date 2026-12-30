@@ -7,7 +7,7 @@
 //! both ways.
 use crate::check::*;
 use crate::fold::*;
-use crate::generic::LEFT_OUT;
+use crate::generic::{LEFT_OUT, has_u32};
 use crate::resolve::{Fits, Seen};
 use crate::tree::*;
 use alloc::vec::Vec;
@@ -84,7 +84,14 @@ impl Checker<'_, '_> {
             return false;
         }
         let b = Bound { var, rel, ty };
-        if !self.g.bounds.contains(&b) {
+        let mut seen = false;
+        for i in 0..self.g.bounds.len() {
+            if self.g.bounds[i] == b {
+                seen = true;
+                break;
+            }
+        }
+        if !seen {
             if self.g.bounds.len() >= BOUNDS { self.stop() } else { self.g.bounds.push(b) }
         }
         true
@@ -197,7 +204,7 @@ impl Checker<'_, '_> {
         }
         // No class extends two others.
         let class = |c: &Self, x: u32, t: Ty| x != OBJECT && !c.has(x, FACE) && matches!(c.types[t as usize], Kind::Class(_) | Kind::Of(..));
-        if class(self, x, a) && class(self, y, b) && !self.above[x as usize].contains(&y) && !self.above[y as usize].contains(&x) {
+        if class(self, x, a) && class(self, y, b) && !has_u32(&self.above[x as usize], y) && !has_u32(&self.above[y as usize], x) {
             return false;
         }
         // Only the lowest classes that both have, as for the common type of the two.
@@ -205,7 +212,7 @@ impl Checker<'_, '_> {
         let mut kept = 0;
         for i in 0..shared.len() {
             let c = shared[i];
-            if self.above[y as usize].contains(&c) {
+            if has_u32(&self.above[y as usize], c) {
                 shared[kept] = c;
                 kept += 1;
             }
@@ -217,7 +224,7 @@ impl Checker<'_, '_> {
             if !covered {
                 for j in 0..shared.len() {
                     let d = shared[j];
-                    if d != c && self.above[d as usize].contains(&c) {
+                    if d != c && has_u32(&self.above[d as usize], c) {
                         covered = true;
                         break;
                     }
@@ -376,7 +383,7 @@ impl Checker<'_, '_> {
         }
         match self.types[t as usize] {
             Kind::Var(v) => {
-                if !all.contains(&v) {
+                if !has_u32(all, v) {
                     all.push(v)
                 }
             }
@@ -704,7 +711,7 @@ impl Checker<'_, '_> {
             self.g.vars[w].upper = self.g.vars[v as usize].ty;
             // For a diamond the parameters of the class are not the ones that the constructor throws.
             let m = &self.methods[s.m as usize];
-            self.g.vars[w].thrown = m.vars.contains(&v) && m.throws.contains(&self.g.vars[w].upper);
+            self.g.vars[w].thrown = has_u32(&m.vars, v) && has_u32(&m.throws, self.g.vars[w].upper);
             new.push(self.g.vars[w].ty)
         }
         let from = self.params.len();
