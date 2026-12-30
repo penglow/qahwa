@@ -319,14 +319,14 @@ def report(options):
                     else:
                         problems.append(f"{where}: {name} is not a row name")
     waived = {}
-    if options.waived:
-        for number, line in enumerate(Path(options.waived).read_text(encoding="utf-8").splitlines(), 1):
+    for waivers in options.waived:
+        for number, line in enumerate(Path(waivers).read_text(encoding="utf-8").splitlines(), 1):
             if not line.strip() or line.startswith("#"):
                 continue
             name, _, reason = line.partition("\t")
             matching = [row[0] for row in rows if row[0] == name or row[1] == name or row[1].startswith(name + ".")]
             if not matching or not reason.strip():
-                problems.append(f"{options.waived}:{number}: needs a known row or section, a tab and a reason")
+                problems.append(f"{waivers}:{number}: needs a known row or section, a tab and a reason")
             for one in matching:
                 waived[one] = reason.strip()
     for name in sorted(set(waived) & set(tests)):
@@ -373,7 +373,7 @@ def main():
             command.add_argument("--kinds", default="error,warning,throws,must,run", help="default leaves out `static` and `text`")
             command.add_argument("--section", help="only this section and those inside it")
             command.add_argument("--empty", action="store_true", help="list the empty rows instead of counting")
-            command.add_argument("--waived", help="file of rows or sections that need no test: name, tab, reason")
+            command.add_argument("--waived", action="append", default=[], help="file of rows or sections that need no test: name, tab, reason")
             command.add_argument("--complete", action="store_true", help="fail when a row is empty")
     options = parser.parse_args()
     options.action(options)

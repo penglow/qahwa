@@ -1,0 +1,7 @@
+#!/bin/sh
+# Fails if a sentence of the language specification about an error, or about something that is thrown, has neither a
+# test in tests/ nor a reason in experiments/testing/jls/waived-*.tsv. See experiments/testing/jls/README.md.
+cd "$(dirname "$0")/.."
+set -- --kinds error,throws tests
+for file in experiments/testing/jls/waived-*.tsv; do set -- --waived "$file" "$@"; done
+exec python3 -B experiments/testing/jls/jls.py report --complete "$@"

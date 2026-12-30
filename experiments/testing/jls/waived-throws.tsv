@@ -45,7 +45,15 @@
 12.5-210#1	OutOfMemoryError allocating a fixed-size object depends on exhausted host heap and cannot be triggered deterministically in a quick test.
 12.8-110#1	Thread termination and uncaught exception handlers; threads are left out on purpose.
 13	All chapter 13 rows concern binary compatibility of pre-existing binaries or class files made by another compiler (or module changes); loading such binaries/modules is outside a source compiler.
-14.10	Assertions are disabled because tools/tests runs java without -ea, so the enabled-assert behaviour of these rows cannot be observed.
+14.10-420	Assertions are disabled because tools/tests runs java without -ea, so the enabled-assert behaviour of these rows cannot be observed.
+14.10-430-B-A-A	Assertions are disabled because tools/tests runs java without -ea, so the enabled-assert behaviour of these rows cannot be observed.
+14.10-430-B-A-B#1	Assertions are disabled because tools/tests runs java without -ea, so the enabled-assert behaviour of these rows cannot be observed.
+14.10-430-B-A-B-A	Assertions are disabled because tools/tests runs java without -ea, so the enabled-assert behaviour of these rows cannot be observed.
+14.10-430-B-A-B-B	Assertions are disabled because tools/tests runs java without -ea, so the enabled-assert behaviour of these rows cannot be observed.
+14.10-430-B-B#1	Assertions are disabled because tools/tests runs java without -ea, so the enabled-assert behaviour of these rows cannot be observed.
+14.10-430-B-B-A	Assertions are disabled because tools/tests runs java without -ea, so the enabled-assert behaviour of these rows cannot be observed.
+14.10-430-B-B-B	Assertions are disabled because tools/tests runs java without -ea, so the enabled-assert behaviour of these rows cannot be observed.
+
 14.11.3-200-B-B	An enhanced switch must be exhaustive at compile time, so no switch label applying at run time only arises after a binary change of an enum or sealed type (pre-existing binaries); MatchException from abrupt pattern matching is tested in 14.30.2-200-D.1#2.
 14.12-320-A-B	Pointer sentence ('see 14.12.1'); its cases are tested by 14.12.1-100-A, -B, -C-B and -D.
 14.12.1-100-C	Lead-in sentence ('then there is a choice:'); its case 14.12.1-100-C-B is tested.
