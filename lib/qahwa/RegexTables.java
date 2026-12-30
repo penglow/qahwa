@@ -1,8 +1,10 @@
 package qahwa;
 
 // Tables and answers that java.util.regex needs: categories, scripts, blocks, properties, names,
-// canonical decompositions and compositions, case folding. Bytes in RegexData are Latin-1.
+// canonical decompositions and compositions. Bytes in RegexData are Latin-1. A table is read when
+// a pattern first asks for that kind of property.
 class RegexTables {
+    static final int UNKNOWN = 170;
     static Chars src;
     static int srcAt;
 
@@ -40,7 +42,6 @@ class RegexTables {
         return hi;
     }
 
-    // Category runs.
     static int[] catStart, catLen, catVal;
 
     static void loadCat() {
@@ -49,12 +50,10 @@ class RegexTables {
         int[] s = new int[n], l = new int[n], v = new int[n];
         int at = 0;
         for (int i = 0; i < n; i++) {
-            at += var();
             s[i] = at;
-            l[i] = var();
-            v[i] = rd();
-            at += l[i];
+            at += l[i] = var();
         }
+        for (int i = 0; i < n; i++) v[i] = rd();
         catLen = l;
         catVal = v;
         catStart = s;
@@ -62,11 +61,9 @@ class RegexTables {
 
     static int category(int cp) {
         if (catStart == null) loadCat();
-        int i = search(catStart, catStart.length, cp);
-        return catVal[i];
+        return catVal[search(catStart, catStart.length, cp)];
     }
 
-    // Script runs.
     static int[] scrStart, scrLen, scrVal;
 
     static void loadScr() {
@@ -75,51 +72,54 @@ class RegexTables {
         int[] s = new int[n], l = new int[n], v = new int[n];
         int at = 0;
         for (int i = 0; i < n; i++) {
-            at += var();
             s[i] = at;
-            l[i] = var();
-            v[i] = var();
-            at += l[i];
+            at += l[i] = var();
         }
+        for (int i = 0; i < n; i++) v[i] = var();
         scrLen = l;
         scrVal = v;
         scrStart = s;
     }
 
     static int script(int cp) {
+        if (category(cp) == 0) return UNKNOWN;
         if (scrStart == null) loadScr();
-        int i = search(scrStart, scrStart.length, cp);
-        return scrVal[i];
+        return scrVal[search(scrStart, scrStart.length, cp)];
     }
 
-    // Block runs, without the gaps.
-    static int[] blkStart, blkLen, blkVal;
+    static int[] blkStart, blkLen;
 
     static void loadBlk() {
         open(RegexData.BLK);
         int n = var();
-        int[] s = new int[n], l = new int[n], v = new int[n];
-        int at = 0;
-        for (int i = 0; i < n; i++) {
-            at += var();
-            s[i] = at;
-            l[i] = var();
-            v[i] = var();
-            at += l[i];
+        int[] len = new int[n];
+        for (int i = 0; i < n; i++) len[i] = var() << 4;
+        int gn = var();
+        int[] gAt = new int[gn], gLen = new int[gn];
+        int prev = 0;
+        for (int i = 0; i < gn; i++) {
+            prev += var();
+            gAt[i] = prev;
+            gLen[i] = var() << 4;
         }
-        blkLen = l;
-        blkVal = v;
-        blkStart = s;
+        int[] start = new int[n];
+        int at = 0, gi = 0;
+        for (int i = 0; i < n; i++) {
+            if (gi < gn && gAt[gi] == i) at += gLen[gi++];
+            start[i] = at;
+            at += len[i];
+        }
+        blkLen = len;
+        blkStart = start;
     }
 
     static int block(int cp) {
         if (blkStart == null) loadBlk();
         int i = search(blkStart, blkStart.length, cp);
         if (i < 0 || cp >= blkStart[i] + blkLen[i]) return -1;
-        return blkVal[i];
+        return i;
     }
 
-    // Ranges of the properties kept as ranges, in one flat table.
     static int[] propStart, propEnd, propAt, propN;
 
     static void loadProps() {
@@ -132,26 +132,21 @@ class RegexTables {
             propAt[p] = total;
             propN[p] = var();
             total += propN[p];
-            for (int i = 0, at = 0; i < propN[p]; i++) {
-                at += var();
-                at += var();
-            }
         }
         propStart = new int[total];
         propEnd = new int[total];
-        open(RegexData.PROPS);
-        var();
         int k = 0;
         for (int p = 0; p < n; p++) {
-            int cnt = var(), at = 0;
-            for (int i = 0; i < cnt; i++) {
+            int at = 0;
+            for (int i = 0; i < propN[p]; i++) {
                 at += var();
-                int len = var();
-                propStart[k] = at;
-                propEnd[k] = at + len;
-                at += len;
-                k++;
+                propStart[k + i] = at;
             }
+            for (int i = 0; i < propN[p]; i++) {
+                int len = var();
+                propEnd[k + i] = propStart[k + i] + len;
+            }
+            k += propN[p];
         }
     }
 
@@ -169,7 +164,6 @@ class RegexTables {
         return false;
     }
 
-    // Mirrored ranges.
     static int[] mirStart, mirEnd;
 
     static void loadMir() {
@@ -180,11 +174,9 @@ class RegexTables {
         int at = 0;
         for (int i = 0; i < n; i++) {
             at += var();
-            int len = var();
             mirStart[i] = at;
-            mirEnd[i] = at + len;
-            at += len;
         }
+        for (int i = 0; i < n; i++) mirEnd[i] = mirStart[i] + var();
     }
 
     static boolean mirrored(int cp) {
@@ -199,7 +191,6 @@ class RegexTables {
         return false;
     }
 
-    // Binary properties by id.
     static boolean binary(int id, int cp) {
         switch (id) {
             case 0: return inProp(0, cp);
@@ -225,7 +216,6 @@ class RegexTables {
         }
     }
 
-    // java.lang.Character properties.
     static boolean javaProp(int id, int cp) {
         int t = -1;
         switch (id) {
@@ -255,7 +245,6 @@ class RegexTables {
         return cp <= 8 || cp >= 0xE && cp <= 0x1B || cp >= 0x7F && cp <= 0x9F || category(cp) == 16;
     }
 
-    // POSIX classes with and without UNICODE_CHARACTER_CLASS.
     static boolean posix(int id, int cp, boolean uni) {
         if (!uni) {
             switch (id) {
@@ -291,83 +280,75 @@ class RegexTables {
         }
     }
 
-    // Names of scripts: id, length, ASCII bytes.
+    static int foldName(String name, char[] in) {
+        int n = 0;
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (c == ' ' || c == '_' || c == '-') continue;
+            if (c >= 'a' && c <= 'z') c -= 32;
+            in[n++] = c;
+        }
+        return n;
+    }
+
+    static boolean sameFolded(int at, int l, char[] in, int inLen) {
+        int i = 0;
+        for (int k = 0; k < l; k++) {
+            int c = Mem.get(src, at + k) & 255;
+            if (c == ' ' || c == '_' || c == '-') continue;
+            if (i >= inLen || in[i++] != c) return false;
+        }
+        return i == inLen;
+    }
+
     static int scriptId(String name) {
+        char[] in = new char[name.length()];
+        int inLen = foldName(name, in);
         open(RegexData.SNAMES);
-        int n = var(), len = name.length();
-        for (int i = 0; i < n; i++) {
-            int id = var(), l = var();
-            boolean same = l == len;
-            for (int k = 0; k < l; k++) {
-                int c = rd();
-                if (same) {
-                    char x = name.charAt(k);
-                    if (x >= 'a' && x <= 'z') x -= 32;
-                    if (x != c) same = false;
-                }
-            }
-            if (same) return id;
+        int n = var();
+        for (int id = 0; id < n; id++) {
+            int l = var(), at = srcAt;
+            srcAt += l;
+            if (sameFolded(at, l, in, inLen)) return id;
+        }
+        int m = var();
+        for (int i = 0; i < m; i++) {
+            int id = var();
+            if (sameFolded(srcAt, 4, in, inLen)) return id;
+            srcAt += 4;
         }
         return -1;
     }
 
-    // Names of blocks: official name, then whether its underscore form is accepted.
     static int blockId(String name) {
-        // Uppercase the name and remove spaces, into a char array.
         char[] in = new char[name.length()];
-        int inLen = 0;
-        for (int i = 0; i < name.length(); i++) {
-            char c = name.charAt(i);
-            if (c == ' ') continue;
-            if (c >= 'a' && c <= 'z') c -= 32;
-            in[inLen++] = c;
-        }
+        int inLen = foldName(name, in);
         open(RegexData.BNAMES);
         int n = var();
         for (int id = 0; id < n; id++) {
             int l = var(), at = srcAt;
             srcAt += l;
-            // Official name, without spaces.
-            int i = 0, k = 0;
-            while (k < l && i < inLen) {
-                int c = Mem.get(src, at + k++) & 255;
-                if (c == ' ') continue;
-                if (c != in[i++]) break;
-            }
-            if (i == inLen && k == l) return id;
-            // The underscore form derived from it, when the JDK accepts it.
-            if (derivedOk(id)) {
-                i = 0;
-                boolean same = true;
-                for (k = 0; k < l && same; k++) {
-                    int c = Mem.get(src, at + k) & 255;
-                    int want = c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' ? c : '_';
-                    if (i >= inLen || in[i++] != want) same = false;
-                }
-                if (same && i == inLen) return id;
-            }
+            if (sameFolded(at, l, in, inLen) && derivedOk(id, name)) return id;
         }
-        // Extra aliases.
         open(RegexData.BEXTRA);
         int m = var();
         for (int i = 0; i < m; i++) {
             int id = var(), l = var();
-            boolean same = l == inLen;
-            for (int k = 0; k < l; k++) {
-                int c = rd();
-                if (same && in[k] != c) same = false;
-            }
-            if (same) return id;
+            if (sameFolded(srcAt, l, in, inLen)) return id;
+            srcAt += l;
         }
         return -1;
     }
 
-    static boolean derivedOk(int id) {
+    // The underscore form of three official names is refused; the extra aliases stand in for them.
+    static boolean derivedOk(int id, String name) {
+        boolean under = false;
+        for (int i = 0; i < name.length(); i++) if (name.charAt(i) == '_') under = true;
+        if (!under) return true;
         int b = Mem.get(RegexData.BD.text(), id >> 3) & 255;
         return (b >> (id & 7) & 1) != 0;
     }
 
-    // Combining classes by rank.
     static int[] cccCp, cccRank;
 
     static void loadCcc() {
@@ -379,8 +360,8 @@ class RegexTables {
         for (int i = 0; i < n; i++) {
             at += var();
             cccCp[i] = at;
-            cccRank[i] = rd();
         }
+        for (int i = 0; i < n; i++) cccRank[i] = rd();
     }
 
     static int ccc(int cp) {
@@ -389,7 +370,6 @@ class RegexTables {
         return i >= 0 && cccCp[i] == cp ? cccRank[i] : 0;
     }
 
-    // Canonical decompositions: single mappings and multi mappings.
     static int[] nfd1Cp, nfd1To;
 
     static void loadNfd1() {
@@ -397,11 +377,14 @@ class RegexTables {
         int n = var();
         nfd1Cp = new int[n];
         nfd1To = new int[n];
-        int at = 0, to = 0;
+        int at = 0;
         for (int i = 0; i < n; i++) {
             at += var();
-            to += zig();
             nfd1Cp[i] = at;
+        }
+        int to = 0;
+        for (int i = 0; i < n; i++) {
+            to += zig();
             nfd1To[i] = to;
         }
     }
@@ -414,25 +397,33 @@ class RegexTables {
         nfd2Cp = new int[n];
         nfd2Len = new int[n];
         int at = 0;
-        for (int i = 0; i < n; i++) { at += var(); nfd2Cp[i] = at; }
+        for (int i = 0; i < n; i++) {
+            at += var();
+            nfd2Cp[i] = at;
+        }
         int total = 0;
-        for (int i = 0; i < n; i++) { nfd2Len[i] = rd() + 1; total += nfd2Len[i]; }
+        for (int i = 0; i < n; i++) {
+            nfd2Len[i] = rd() + 1;
+            total += nfd2Len[i];
+        }
         int basesN = var();
         int[] bases = new int[basesN];
         for (int i = 0; i < basesN; i++) bases[i] = (i == 0 ? 0 : bases[i - 1]) + var();
+        int prev = 0;
+        int[] baseOf = new int[n];
+        for (int i = 0; i < n; i++) {
+            prev += zig();
+            baseOf[i] = bases[prev];
+        }
         int marksN = var();
         int[] marks = new int[marksN];
         for (int i = 0; i < marksN; i++) marks[i] = (i == 0 ? 0 : marks[i - 1]) + var();
         nfd2Data = new int[total];
         nfd2Off = new int[n];
         int k = 0;
-        int prev = 0;
         for (int i = 0; i < n; i++) {
-            prev += zig();
             nfd2Off[i] = k;
-            nfd2Data[k++] = bases[prev];
-        }
-        for (int i = 0; i < n; i++) {
+            nfd2Data[k++] = baseOf[i];
             int len = nfd2Len[i];
             for (int j = 1; j < len; j++) nfd2Data[k++] = marks[var()];
         }
@@ -450,7 +441,6 @@ class RegexTables {
         return -1;
     }
 
-    // Puts the full canonical decomposition of cp into out[at...] and returns its length.
     static int decompose(int cp, int[] out, int at) {
         if (cp >= 0xAC00 && cp <= 0xD7A3) {
             int s = cp - 0xAC00;
@@ -480,16 +470,39 @@ class RegexTables {
         return 1;
     }
 
-    // Composition hash. Built from the two-character decompositions that compose.
     static long[] compKey;
     static int[] compVal;
     static int compMask;
+    static int[] excl;
 
     static int mix(long k) {
         k ^= k >>> 33;
         k *= 0xff51afd7ed558ccdL;
         k ^= k >>> 33;
         return (int) k;
+    }
+
+    static void loadExcl() {
+        open(RegexData.EXCL);
+        int n = var();
+        excl = new int[n];
+        int at = 0;
+        for (int i = 0; i < n; i++) {
+            at += var();
+            excl[i] = at;
+        }
+    }
+
+    static boolean excluded(int cp) {
+        if (excl == null) loadExcl();
+        int lo = 0, hi = excl.length - 1;
+        while (lo <= hi) {
+            int mid = lo + hi >>> 1;
+            if (excl[mid] < cp) lo = mid + 1;
+            else if (excl[mid] > cp) hi = mid - 1;
+            else return true;
+        }
+        return false;
     }
 
     static void loadComp() {
@@ -501,18 +514,14 @@ class RegexTables {
         int[] vals = new int[cap];
         for (int i = 0; i < cap; i++) keys[i] = -1;
         int mask = cap - 1;
-        int byteAt = -1, bit = 0;
-        int count = 0;
         for (int i = 0; i < n; i++) {
-            if (i >> 3 != byteAt) { byteAt = i >> 3; bit = Mem.get(RegexData.COMP.text(), byteAt) & 255; }
-            if ((bit >> (i & 7) & 1) == 0) continue;
+            if (nfd2Len[i] != 2 || excluded(nfd2Cp[i])) continue;
             int off = nfd2Off[i];
             long key = ((long) nfd2Data[off] << 21) | nfd2Data[off + 1];
             int p = mix(key) & mask;
             while (keys[p] != -1) p = p + 1 & mask;
             keys[p] = key;
             vals[p] = nfd2Cp[i];
-            count++;
         }
         compKey = keys;
         compVal = vals;
