@@ -1,0 +1,20 @@
+javac: ok
+exit: 0
+stdout: 391 bytes
+MON weekday 1 [MT] day 1
+TUE weekday 2 [T] day 2
+WED weekday 2 [WH] day 2
+THU weekday 3 [H] day 3
+FRI weekday 3 [D] day 3
+SAT weekend 0 [D] high weekend
+SUN weekend 0 [D] high weekend
+LOW low
+MEDIUM MEDIUM
+HIGH high
+inside ALPHA value=1 same=true alpha=true
+inside BETA value=20 same=true alpha=false
+inside GAMMA value=300 same=true alpha=false
+first is alpha
+selector evaluated
+picked TUE
+stderr: 0 bytes

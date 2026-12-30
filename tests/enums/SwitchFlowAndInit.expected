@@ -1,0 +1,21 @@
+javac: ok
+exit: 0
+stdout: 440 bytes
+selector 1 -> RED
+chosen red=1 calls=1 trace=R
+selector 2 -> BLUE
+chosen blue=3 calls=2 trace=B
+RED fallthrough=rgb nested=red0 red1
+GREEN fallthrough=gb nested=green0 green?
+BLUE fallthrough=b nested=blue blue
+ctor ONE value=1
+ctor TWO value=4
+ctor THREE value=9
+null switch NullPointerException
+after null switch, before any Lazy constant
+Lazy init
+touch A
+selector 3 -> null
+method selector null threw NullPointerException
+final calls=3
+stderr: 0 bytes

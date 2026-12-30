@@ -1,0 +1,17 @@
+javac: ok
+exit: 0
+stdout: 246 bytes
+interface X Y other
+interface null: 'null'
+object object X object other object other
+raw raw X raw Y
+raw null: 'null'
+qualified qX qY
+generic X Y
+generic null: 'null'
+bounded X Y
+lazy other not l1 not l1
+after lazy switch
+Lazy init
+lazy value L1
+stderr: 0 bytes

@@ -1,0 +1,26 @@
+javac: ok
+exit: 0
+stdout: 634 bytes
+compare LOW/MEDIUM -1
+compare HIGH/LOW 2
+compare TOP/TOP 0
+natural [LOW, MEDIUM, HIGH, TOP]
+reversed [TOP, HIGH, MEDIUM, LOW]
+natural again [LOW, MEDIUM, HIGH, TOP]
+min LOW max TOP
+array sorted [LOW, MEDIUM, HIGH, TOP]
+binary search 2
+list binary search 1
+map keys [LOW, MEDIUM, HIGH, TOP]
+first LOW last TOP
+higher LOW MEDIUM lower TOP HIGH
+floor MEDIUM MEDIUM ceiling HIGH HIGH
+by name [ALPHA, BETA, MID, ZETA]
+by name reversed [ZETA, MID, BETA, ALPHA]
+by ordinal [ZETA, ALPHA, MID, BETA]
+comparator argument [ZETA, MID, BETA, ALPHA]
+name map [ALPHA, MID, ZETA] first=ALPHA
+list sort [LOW, MEDIUM, HIGH, TOP]
+equals true
+counts 4 4
+stderr: 0 bytes

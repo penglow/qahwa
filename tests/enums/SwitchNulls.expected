@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 689 bytes
+RED nullOnly=red nullDefault=red nullWithDefault=other oldExpr=red oldStmt=red statement misses=1 oldMisses=1
+GREEN nullOnly=green nullDefault=rest nullWithDefault=other oldExpr=cool oldStmt=default statement misses=0 oldMisses=0
+BLUE nullOnly=blue nullDefault=rest nullWithDefault=other oldExpr=cool oldStmt=default statement misses=0 oldMisses=0
+null values none rest none null! null statement
+new default null: java.lang.NullPointerException / Cannot invoke "SwitchNulls$Color.ordinal()" because "c" is null
+old default null: java.lang.NullPointerException / Cannot invoke "SwitchNulls$Color.ordinal()" because "c" is null
+object case null: 'null'
+object values object red object other
+stderr: 0 bytes

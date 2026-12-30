@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 336 bytes
+RED old=1 new=10 withNull=1 assigned=1 colon=10 pattern=100 patternNull=0 yield=red default=5
+GREEN old=2 new=20 withNull=2 assigned=2 colon=20 pattern=1 patternNull=200 yield=green default=6
+BLUE old=3 new=30 withNull=3 assigned=3 colon=30 pattern=2 patternNull=2 yield=blue default=7
+null withNull=-1 assigned=-1 colon=-10 pattern=-5
+stderr: 0 bytes

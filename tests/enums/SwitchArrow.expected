@@ -1,0 +1,18 @@
+javac: ok
+exit: 0
+stdout: 265 bytes
+RED warm r r nested=2
+  statement R
+GREEN cool other g nested=4
+  statement G!
+BLUE cool other b nested=5
+  statement B
+red block 11
+green block 20
+blue block threw no blue
+ctor ONE value=1 one
+ctor TWO value=20 two
+level LOW -> 1
+level MEDIUM -> 2
+level HIGH -> 3
+stderr: 0 bytes
