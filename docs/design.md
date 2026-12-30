@@ -80,6 +80,15 @@ A lambda body is checked once per set of parameter types, and the result is shar
 | `Collections.max(List<Timestamp>)`, where `Timestamp` is `Comparable<Date>` | `T extends Object & Comparable<? super T>`: `Timestamp <: Comparable<? super Timestamp>` holds, because `Date` is a supertype. If `max` asked for `Comparable<T>` instead, `T` would become `Date`, and assigning the result to a `Timestamp` would be the error. |
 | `static <T> void swapHelper(List<T> l)` called with `List<?>` | The argument is captured once into a fresh type `C1`, and `T = C1`. `same(x, x)` captures twice, so `T` would need to equal two different types: an error, as in Java. |
 
+### Patterns
+
+From [F14](research/f14-new-language-parts.md), in `patterns.rs`:
+
+- A pattern knows its type and whether it is **total**: then every value that comes there fits, also `null` inside a record. Type arguments that a record pattern leaves out follow from the type of the value (JLS 18.5.5).
+- **Is there a case for every value?** The patterns are the rows of a matrix with one column for each value. The first column is split by its type: a record into its components, an enum into its constants, an abstract sealed type into its permitted classes that the value can belong to; a mix of types needs only one of its parts to work. The search has a limit of a million rows; a `switch` beyond it is "not supported yet".
+- `javac` only looks into a sealed type if a pattern is about something below it, so we do the same.
+- This question is asked during flow analysis, like in `javac`, so it does not appear beside a type error.
+
 ### Errors
 
 From [A6](research/a6-error-recovery.md) and [A5](research/a5-javac-vs-spec.md):
@@ -136,6 +145,14 @@ The cast cannot fail: only `Circle` was ever created among the shapes, and a val
 **When the null check happens.** Java evaluates the arguments first and only then notices a null receiver, so `x.f(say())` runs `say()` even if `x` is null. The same holds for the value in `x.f = say()` and for `a[i] = say()`. So the receiver goes into a local, the arguments are evaluated, and the check comes last, just before the call or store. It may come first only when the arguments are constants or locals, as in `twice`, which has none. Three cases go the other way, because Java checks before evaluating the rest: compound assignment (`q.f += say()`, `a[i] += say()`), which reads the old value first; `outer.new Inner(say())`; and `x::method`, which checks `x` when the reference is created.
 
 **Function types.** Two interfaces can declare the same method with different result types, and one method can implement both. WebAssembly's function types have a single parent, so such a method could not fit both. All selectors that share an implementing method therefore form one family with one function type, using the common result type. A caller that needs more casts the result. Families can include library methods, for example when a student's interface declares `Object getMessage()`. That works because library methods are written out after the families are known. A class can also reach a call without having the method, when unchecked code or separate defaults leave it abstract; its row then throws `AbstractMethodError`, after the arguments.
+
+### Enums, records and patterns
+
+- **An enum constant** is a static field; its class has the name and the number of the constant as hidden first fields of `Enum`, filled when it is made. The array behind `values()` is one more static field.
+- **A record** is written out by the parser: its fields, accessors and constructor become ordinary nodes, and `made.rs` adds `equals`, `hashCode` and `toString` as checked trees that call small helpers in `Record`. The last component is compared first, like in the JDK.
+- **A `switch` on an enum** reads the number and uses a jump table.
+- **A `switch` with patterns** (`matching.rs`) is a list of rows. Each row is a list of steps: test a value for a type, read a component. A row begins with the steps it has in common with the row before; their results are kept in locals. If a step fails, the code goes on at the next row that does not have this step in common. So every row is written once, and accessors run as often and in the same order as with `javac`. The variables get their values after the last step.
+- A component is read straight from its field unless the program wrote the accessor. What such an accessor throws comes back inside a `MatchException`.
 
 ### Generics, boxing, arrays, strings
 
