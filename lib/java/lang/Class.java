@@ -90,4 +90,18 @@ public final class Class<T> implements java.io.Serializable, java.lang.constant.
         int c = Mem.facts(number) >>> 5;
         return c == 0 ? null : of(c - 1);
     }
+
+    public T[] getEnumConstants() {
+        return (T[]) Mem.constants(number);
+    }
+
+    public T cast(Object obj) {
+        if (obj != null && !isInstance(obj))
+            throw new ClassCastException("Cannot cast " + obj.getClass().getName() + " to " + getName()); //@3492
+        return (T) obj;
+    }
+
+    public String getTypeName() {
+        return isArray() ? getComponentType().getTypeName() + "[]" : getName();
+    }
 }

@@ -37,10 +37,27 @@ public abstract class Enum<E extends Enum<E>> implements java.lang.constant.Cons
     }
 
     // `valueOf` of an enum with these constants and this name.
-    static Enum find(Enum[] all, String name, String type) {
-        for (int i = 0; i < all.length; i++) if (all[i].name.equals(name)) return all[i];
+    static Enum find(Object[] all, String name, String type) {
+        for (int i = 0; i < all.length; i++) {
+            Enum e = (Enum) all[i];
+            if (e.name.equals(name)) return e;
+        }
         if (name == null) Fail.raise(new NullPointerException("Name is null"), "java.lang.Enum.valueOf(Enum.java:291)");
         Fail.raise(new IllegalArgumentException("No enum constant " + type + "." + name), "java.lang.Enum.valueOf(Enum.java:293)");
         return null;
+    }
+
+    static String canonical(Class<?> c) {
+        String s = c.getName();
+        for (int i = 0; i < s.length(); i++) {
+            if (s.charAt(i) == '$' && i + 1 < s.length() && s.charAt(i + 1) >= '0' && s.charAt(i + 1) <= '9') return "null";
+        }
+        return s.replace('$', '.');
+    }
+
+    public static <T extends Enum<T>> T valueOf(Class<T> enumClass, String name) {
+        if (enumClass == null) Fail.nothing("Cannot invoke \"java.lang.Class.enumConstantDirectory()\" because \"enumClass\" is null");
+        if (!enumClass.isEnum()) throw new IllegalArgumentException(enumClass.getName() + " is not an enum class");
+        return (T) find(Mem.constants(enumClass.number), name, canonical(enumClass));
     }
 }

@@ -2428,6 +2428,35 @@ impl Emitter<'_, '_, '_> {
         self.zero(wobj);
         self.end();
     }
+    /// For the class number on the stack, the `values` of that enum class, or null.
+    fn constants(&mut self, m: u32) {
+        let w = self.wasm(self.c.methods[m as usize].ret);
+        let num = self.take(I32);
+        self.arg(LOCAL_SET, num);
+        let out = self.open(BLOCK, w);
+        let count = self.l.order.len() + self.l.literals.len();
+        for i in 0..count {
+            let t = self.l.ty_at(i);
+            let Some(class) = self.c.class_type(t) else { continue };
+            if !self.c.is_enum(class) {
+                continue;
+            }
+            let values = self.c.enum_values(class);
+            if values == NONE {
+                continue;
+            }
+            self.arg(LOCAL_GET, num);
+            self.int(self.l.number[t as usize] as i32);
+            self.op(I32_EQ);
+            self.open(IF, EMPTY);
+            self.first_use(class);
+            self.call_method(values);
+            self.br(BR, out);
+            self.end();
+        }
+        self.zero(w);
+        self.end();
+    }
     /// The table of isInstance answers, one byte per object class number and row for each target number.
     fn instance_table(&mut self) -> u32 {
         if let Some(at) = self.s.instance {
@@ -2534,6 +2563,7 @@ impl Emitter<'_, '_, '_> {
                 self.give(I32, of);
             }
             b"copyObject" => self.copy_object(),
+            b"constants" => self.constants(m),
             b"hash" => {
                 if count == 1 {
                     self.gc(STRUCT_GET, &[object, 1])

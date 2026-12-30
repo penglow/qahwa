@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 218 classes, 2408 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 220 classes, 2441 members.
 
 ## java.io
 
@@ -374,7 +374,10 @@ Not there yet: `COMBINING_SPACING_MARK`, `CONNECTOR_PUNCTUATION`, `CONTROL`, `CU
 Class<?> getComponentType()
 String getName()
 String getSimpleName()
+String getTypeName()
 String toString()
+T cast(Object)
+T[] getEnumConstants()
 boolean isArray()
 boolean isEnum()
 boolean isInstance(Object)
@@ -383,7 +386,7 @@ boolean isPrimitive()
 boolean isRecord()
 ```
 
-Not there yet: `accessFlags`, `arrayType`, `asSubclass`, `cast`, `componentType`, `describeConstable`, `descriptorString`, `desiredAssertionStatus`, `forName` (3), `forPrimitiveName`, `getAnnotatedInterfaces`, `getAnnotatedSuperclass`, `getAnnotation`, `getAnnotations`, `getAnnotationsByType`, `getCanonicalName`, `getClassLoader`, `getClasses`, `getConstructor`, `getConstructors`, `getDeclaredAnnotation`, `getDeclaredAnnotations`, `getDeclaredAnnotationsByType`, `getDeclaredClasses`, `getDeclaredConstructor`, `getDeclaredConstructors`, `getDeclaredField`, `getDeclaredFields`, `getDeclaredMethod`, `getDeclaredMethods`, `getDeclaringClass`, `getEnclosingClass`, `getEnclosingConstructor`, `getEnclosingMethod`, `getEnumConstants`, `getField`, `getFields`, `getGenericInterfaces`, `getGenericSuperclass`, `getInterfaces`, `getMethod`, `getMethods`, `getModifiers`, `getModule`, `getNestHost`, `getNestMembers`, `getPackage`, `getPackageName`, `getPermittedSubclasses`, `getProtectionDomain`, `getRecordComponents`, `getResource`, `getResourceAsStream`, `getSigners`, `getSuperclass`, `getTypeName`, `getTypeParameters`, `isAnnotation`, `isAnnotationPresent`, `isAnonymousClass`, `isAssignableFrom`, `isHidden`, `isLocalClass`, `isMemberClass`, `isNestmateOf`, `isSealed`, `isSynthetic`, `newInstance`, `toGenericString`
+Not there yet: `accessFlags`, `arrayType`, `asSubclass`, `componentType`, `describeConstable`, `descriptorString`, `desiredAssertionStatus`, `forName` (3), `forPrimitiveName`, `getAnnotatedInterfaces`, `getAnnotatedSuperclass`, `getAnnotation`, `getAnnotations`, `getAnnotationsByType`, `getCanonicalName`, `getClassLoader`, `getClasses`, `getConstructor`, `getConstructors`, `getDeclaredAnnotation`, `getDeclaredAnnotations`, `getDeclaredAnnotationsByType`, `getDeclaredClasses`, `getDeclaredConstructor`, `getDeclaredConstructors`, `getDeclaredField`, `getDeclaredFields`, `getDeclaredMethod`, `getDeclaredMethods`, `getDeclaringClass`, `getEnclosingClass`, `getEnclosingConstructor`, `getEnclosingMethod`, `getField`, `getFields`, `getGenericInterfaces`, `getGenericSuperclass`, `getInterfaces`, `getMethod`, `getMethods`, `getModifiers`, `getModule`, `getNestHost`, `getNestMembers`, `getPackage`, `getPackageName`, `getPermittedSubclasses`, `getProtectionDomain`, `getRecordComponents`, `getResource`, `getResourceAsStream`, `getSigners`, `getSuperclass`, `getTypeParameters`, `isAnnotation`, `isAnnotationPresent`, `isAnonymousClass`, `isAssignableFrom`, `isHidden`, `isLocalClass`, `isMemberClass`, `isNestmateOf`, `isSealed`, `isSynthetic`, `newInstance`, `toGenericString`
 
 ### ClassCastException
 
@@ -475,9 +478,10 @@ final int hashCode()
 final int ordinal()
 protected Enum(String, int)
 protected final Object clone()
+static <T extends Enum<T>> T valueOf(Class<T>, String)
 ```
 
-Not there yet: `describeConstable`, `finalize`, `valueOf`
+Not there yet: `describeConstable`, `finalize`
 
 ### Error
 
@@ -1875,6 +1879,46 @@ String getMessage()
 
 ```java
 EmptyStackException()
+```
+
+### EnumMap
+
+```java
+Collection<V> values()
+EnumMap(Class<K>)
+EnumMap(EnumMap<K, ? extends V>)
+EnumMap(Map<K, ? extends V>)
+EnumMap<K, V> clone()
+Set<K> keySet()
+Set<Map$Entry<K, V>> entrySet()
+V get(Object)
+V put(K, V)
+V remove(Object)
+boolean containsKey(Object)
+boolean containsValue(Object)
+boolean equals(Object)
+int hashCode()
+int size()
+void clear()
+void putAll(Map<? extends K, ? extends V>)
+```
+
+### EnumSet
+
+```java
+EnumSet<E> clone()
+static <E extends Enum<E>> EnumSet<E> allOf(Class<E>)
+static <E extends Enum<E>> EnumSet<E> complementOf(EnumSet<E>)
+static <E extends Enum<E>> EnumSet<E> copyOf(Collection<E>)
+static <E extends Enum<E>> EnumSet<E> copyOf(EnumSet<E>)
+static <E extends Enum<E>> EnumSet<E> noneOf(Class<E>)
+static <E extends Enum<E>> EnumSet<E> of(E)
+static <E extends Enum<E>> EnumSet<E> of(E, E)
+static <E extends Enum<E>> EnumSet<E> of(E, E, E)
+static <E extends Enum<E>> EnumSet<E> of(E, E, E, E)
+static <E extends Enum<E>> EnumSet<E> of(E, E, E, E, E)
+static <E extends Enum<E>> EnumSet<E> of(E, E...)
+static <E extends Enum<E>> EnumSet<E> range(E, E)
 ```
 
 ### Enumeration

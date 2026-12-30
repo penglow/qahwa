@@ -143,6 +143,21 @@ impl Checker<'_, '_> {
         });
     }
 
+    /// The `values` method of the enum class `class`.
+    pub fn enum_values(&mut self, class: u32) -> u32 {
+        self.read(class);
+        let name = self.p.names.id(b"values");
+        let mut m = self.method_of[name as usize];
+        while m != NONE {
+            let next = self.methods[m as usize].next;
+            if self.methods[m as usize].class == class && self.types_of(m).is_empty() {
+                return m;
+            }
+            m = next
+        }
+        NONE
+    }
+
     // ---- records ----
 
     /// Adds a checked operator over everything since `from`.

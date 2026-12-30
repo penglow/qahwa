@@ -397,6 +397,8 @@ pub struct Linker<'c, 'p, 'a> {
     pub class: u32,
     /// The newest call in the program itself.
     at: usize,
+    /// Does the program use `Mem.constants`?
+    constants: bool,
 }
 pub fn link(c: &mut Checker, entry: u32) -> Links {
     let mut l = Links {
@@ -431,6 +433,7 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
         met: Vec::new(),
         class: NONE,
         at: 0,
+        constants: false,
     };
     for class in 0..k.c.classes.len() as u32 {
         if !k.c.classes[class as usize].library {
@@ -509,9 +512,35 @@ impl Linker<'_, '_, '_> {
                 self.need(Need::Start);
                 self.need(Need::Again)
             }
+            if self.constants {
+                for which in 0..2 {
+                    let count = if which == 0 { self.created.len() } else { self.l.literals.len() };
+                    for i in 0..count {
+                        let mut t = if which == 0 { self.created[i] } else { self.l.literals[i] };
+                        let mut of = self.c.element(t);
+                        while of != ERR {
+                            t = of;
+                            of = self.c.element(t)
+                        }
+                        if let Some(class) = self.c.class_type(t)
+                            && self.c.is_enum(class)
+                        {
+                            self.values(class)
+                        }
+                    }
+                }
+            }
             if next == self.l.funcs.len() {
                 return;
             }
+        }
+    }
+    /// Links `values` of the enum class `class`.
+    fn values(&mut self, class: u32) {
+        let m = self.c.enum_values(class);
+        if m != NONE {
+            self.use_class(class);
+            self.method(m)
         }
     }
     /// Is there an array of the type `a`, or of one below it, that does not take a value of type `v`?
@@ -648,6 +677,8 @@ impl Linker<'_, '_, '_> {
             if self.c.p.names.get(self.c.classes[x.class as usize].name) != b"Mem" {
                 self.l.method[m as usize] = 0;
                 self.c.todo("this method of the library", self.at);
+            } else if self.c.p.names.get(name) == b"constants" {
+                self.constants = true;
             } else if let Some(i) = HOST.iter().position(|h| *h == self.c.p.names.get(name)) {
                 self.l.host |= 1 << i;
                 if i == 1 && !self.l.throws {

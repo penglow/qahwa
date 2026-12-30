@@ -260,3 +260,6 @@ java/util/stream/Collector.java
 java/util/stream/CollectorImpl.java
 java/util/stream/Collectors.java
 java/lang/Void.java
+java/util/EnumMap.java
+java/util/EnumSet.java
+java/util/RegularEnumSet.java

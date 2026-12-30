@@ -70,6 +70,8 @@ class Mem {
     static native int facts(int number);
     // Is the class with this number a supertype of the class with number `of`?
     static native boolean instance(int number, int of);
+    // The constants of an enum class by class number, or null.
+    static native Object[] constants(int number);
     // The hidden hash, 0 until there is one.
     static native int hash(Object o);
     static native void hash(Object o, int hash);
