@@ -1231,6 +1231,20 @@ impl Emitter<'_, '_, '_> {
     /// The same for the constructor `m`, with what puts its arguments on the stack. `n` can be a reference to it.
     #[inline(never)]
     pub fn construct(&mut self, n: usize, m: u32, arguments: impl FnOnce(&mut Self)) {
+        let (class, direct, done) = self.constructor_start(n, m);
+        arguments(self);
+        if direct {
+            return self.first_values(class, &[], done);
+        }
+        let f = self.l.create[m as usize];
+        if f == NONE {
+            self.c.todo("this combination", n);
+            return;
+        }
+        self.call(f);
+    }
+    #[inline(never)]
+    fn constructor_start(&mut self, n: usize, m: u32) -> (u32, bool, usize) {
         let class = self.c.methods[m as usize].class;
         self.first_use(class);
         let direct = self.l.direct[m as usize];
@@ -1261,16 +1275,7 @@ impl Emitter<'_, '_, '_> {
                 _ => self.variable(what),
             }
         }
-        arguments(self);
-        if direct {
-            return self.first_values(class, &[], done);
-        }
-        let f = self.l.create[m as usize];
-        if f == NONE {
-            self.c.todo("this combination", n);
-            return;
-        }
-        self.call(f);
+        (class, direct, done)
     }
     /// The value of `q`, which may not be null.
     pub fn known_object(&mut self, q: usize) {
