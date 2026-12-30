@@ -1649,12 +1649,11 @@ impl Checker<'_, '_> {
             let qtype = self.ty[q];
             if class == self.base(qtype) {
                 self.read(class);
-                let above = self.above[class as usize][1..].to_vec();
                 let mut o = self.method_of[name as usize];
                 while o != NONE {
                     let ox = &self.methods[o as usize];
                     let (oclass, next) = (ox.class, ox.next);
-                    if has_u32(&above, oclass) && self.same_signature(m, o, class) {
+                    if has_u32(&self.above[class as usize][1..], oclass) && self.same_signature(m, o, class) {
                         let ret = self.seen_method(o, qtype).ret;
                         return found.push((n, ret));
                     }
