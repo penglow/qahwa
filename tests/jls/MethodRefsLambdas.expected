@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 121 bytes
+null receiver NullPointerException
+receiver receiver
+hello
+reference ClassCastException
+body 2
+lambda ClassCastException
+stderr: 0 bytes

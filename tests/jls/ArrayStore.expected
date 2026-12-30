@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 154 bytes
+object ArrayStoreException first=null
+integer ArrayStoreException first=null
+builder ArrayStoreException first=null
+string ArrayStoreException first=null
+stderr: 0 bytes

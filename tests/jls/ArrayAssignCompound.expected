@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 222 bytes
+array caught array
+index caught index values=10,20
+null NullPointerException
+above ArrayIndexOutOfBoundsException
+below ArrayIndexOutOfBoundsException
+values=10,20
+rhs caught rhs a[0]=10
+caught ArithmeticException a[0]=10
+stderr: 0 bytes

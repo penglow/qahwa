@@ -1,0 +1,9 @@
+javac: ok
+exit: 0
+stdout: 68 bytes
+caught lock
+null NullPointerException
+inside
+caught block
+reentered
+stderr: 0 bytes

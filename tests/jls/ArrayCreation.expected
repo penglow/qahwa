@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 267 bytes
+int NegativeArraySizeException
+dimension NegativeArraySizeException
+a b caught dimension
+first NegativeArraySizeException
+second NegativeArraySizeException
+allocation OutOfMemoryError
+creation OutOfMemoryError
+initializer OutOfMemoryError
+one boom caught initializer
+stderr: 0 bytes

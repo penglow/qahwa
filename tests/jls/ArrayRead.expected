@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 329 bytes
+null array NullPointerException
+negative ArrayIndexOutOfBoundsException
+too large ArrayIndexOutOfBoundsException
+write ArrayIndexOutOfBoundsException
+read ArrayIndexOutOfBoundsException
+array caught array
+index caught index
+read null NullPointerException
+below ArrayIndexOutOfBoundsException
+above ArrayIndexOutOfBoundsException
+stderr: 0 bytes

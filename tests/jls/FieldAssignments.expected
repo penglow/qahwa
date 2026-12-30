@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 159 bytes
+object caught object
+rhs caught rhs v=10
+null NullPointerException
+rhs caught rhs x=3
+object caught object
+rhs caught rhs v=10
+caught ArithmeticException v=10
+stderr: 0 bytes

@@ -1,0 +1,6 @@
+javac: ok
+exit: 0
+stdout: 32 bytes
+generic call ok
+checked call ok
+stderr: 0 bytes

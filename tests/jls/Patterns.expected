@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 166 bytes
+abrupt MatchException cause=IllegalStateException
+normal true true true
+true true false true
+bound bound
+true true false false
+wrapped IllegalStateException accessor
+stderr: 0 bytes

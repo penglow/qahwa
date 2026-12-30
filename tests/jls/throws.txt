@@ -1,0 +1,53 @@
+!/* jls: 4.11-300-C-A */ class T { void m() throws java.util.List<String> {} }  =>  1:68: expected2
+/* jls: 11.1.1-310#2 */ throw new Throwable();  =>  2:25: unreported.exception.need.to.catch.or.throw
+/* jls: 11.1.1-310#2 */ throw new Exception();  =>  2:25: unreported.exception.need.to.catch.or.throw
+/* jls: 11.1.1-310#2 */ throw new RuntimeException();  =>  ok
+/* jls: 11.1.1-310#2 */ throw new Error();  =>  ok
+!/* jls: 11.1.1-310#2 */ class T { static class MyEx extends Exception {} void m() { throw new MyEx(); } }  =>  1:85: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.1.1-310#2 */ class T { static class MyErr extends Error {} void m() { throw new MyErr(); } }  =>  ok
+!/* jls: 11.2.1-100 */ class T { static class E extends Exception {} class I {} T make() throws E { return this; } void m() { make().new I(); } }  =>  1:130: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.1-100 */ class T { static class E extends Exception {} static class C { C(String s) {} } static String f() throws E { return ""; } void m() { new C(f()); } }  =>  1:163: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.1-100 */ class T { static class E extends Exception {} static class C { C() throws E {} } void m() { new C(); } }  =>  1:115: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.1-100 */ class T { static class E extends Exception {} boolean flag; void m() { Object o = new Object() { { if (flag) throw new E(); } }; } }  =>  1:132: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.1-110 */ class T { static class E extends Exception {} T make() throws E { return this; } String s() { return ""; } void m() { make().s(); } }  =>  1:145: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.1-110 */ class T { static class E extends Exception {} static String f() throws E { return ""; } static void take(String s) {} void m() { take(f()); } }  =>  1:158: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.1-110 */ class T { static class E extends Exception {} static void f() throws E {} void m() { f(); } }  =>  1:109: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.1-130 */ class T { static class E extends Exception {} static int f() throws E { return 1; } void m() { int x = switch (f()) { default -> 0; }; } }  =>  1:135: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.1-130 */ class T { static class E extends Exception {} static int g() throws E { return 1; } int m(int x) { return switch (x) { case 0 -> g(); default -> 0; }; } }  =>  1:153: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.1-130 */ class T { static class E extends Exception {} int m(int x) { return switch (x) { case 0 -> { throw new E(); } default -> 0; }; } }  =>  1:116: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.1-130 */ class T { static class E extends Exception {} int m(int x) { return switch (x) { case 0 -> throw new E(); default -> 0; }; } }  =>  1:114: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.1-130 */ class T { static class E extends Exception {} int m(int x) { return switch (x) { case 0: throw new E(); default: yield 0; }; } }  =>  1:112: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.1-200 */ class T { static class E extends Exception {} static int f() throws E { return 1; } int m() { return 1 + f(); } }  =>  1:129: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.1-200 */ class T { static class E extends Exception {} static int f() throws E { return 1; } int m(boolean b) { return b ? f() : 0; } }  =>  1:138: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.1-200 */ class T { static class E extends Exception {} static int f() throws E { return 1; } int m() { return (1 + f()) * 2; } }  =>  1:130: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.2-110 */ class T { static class E1 extends Exception {} void m() { try { throw new E1(); } catch (Exception e) { throw e; } } }  =>  1:127: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.2-110 */ class T { static class E1 extends Exception {} void m() throws E1 { try { throw new E1(); } catch (Exception e) { throw e; } } }  =>  ok
+!/* jls: 11.2.2-110 */ class T { static class E1 extends Exception {} void m() { try { throw new E1(); } catch (E1 e) { } catch (Exception e) { throw e; } } }  =>  ok
+!/* jls: 11.2.2-110 */ class T { static class E1 extends Exception {} static class E2 extends Exception {} void m() throws E1, E2 { try { throw new E1(); } catch (Exception e) { e = new E2(); throw e; } } }  =>  1:192: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.2-120 */ class T { static class E extends Exception {} void m() { try { throw new E(); } finally { } } }  =>  1:86: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.2-120 */ class T { static class E extends Exception {} void m() { try { throw new E(); } catch (E e) { } } }  =>  ok
+!/* jls: 11.2.2-120 */ class T { static class E extends Exception {} void m() { try { throw new E(); } finally { throw new RuntimeException(); } } }  =>  ok
+!/* jls: 11.2.2-120 */ class T { static class E extends Exception {} static class R implements AutoCloseable { public void close() throws E {} } void m() { try (R r = new R()) { } } }  =>  1:163: unreported.exception.implicit.close
+!/* jls: 11.2.2-120 */ class T { static class E1 extends Exception {} static class E2 extends Exception {} void m() { try { throw new E1(); } catch (E1 e) { throw new E2(); } } }  =>  1:157: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.2-120 */ class T { static class E extends Exception {} void m() { try { } finally { throw new E(); } } }  =>  1:98: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.2-140 */ class T { static class E extends Exception {} static int f() throws E { return 1; } void m() { switch (f()) { default -> { } } } }  =>  1:127: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.2-140 */ class T { static class E extends Exception {} static void f() throws E {} void m(int x) { switch (x) { case 0 -> f(); default -> { } } } }  =>  1:137: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.2-140 */ class T { static class E extends Exception {} void m(int x) { switch (x) { case 0 -> { throw new E(); } default -> { } } } }  =>  1:110: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.2-140 */ class T { static class E extends Exception {} void m(int x) { switch (x) { case 0 -> throw new E(); default -> { } } } }  =>  1:108: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.2-140 */ class T { static class E extends Exception {} void m(int x) { switch (x) { case 0: throw new E(); default: break; } } }  =>  1:106: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.2-200 */ class T { static class E extends Exception {} static boolean f() throws E { return true; } void m() { if (f()) { } } }  =>  1:130: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.2-200 */ class T { static class E extends Exception {} void m(boolean b) { if (b) throw new E(); } }  =>  1:96: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.2-300 */ class T { static class E extends Exception {} static int f() throws E { return 1; } T() { this(f()); } T(int x) { } }  =>  1:119: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.2-300 */ class T { static class E extends Exception {} static class Base { Base() throws E {} } static class Sub extends Base { Sub() { } } }  =>  1:148: unreported.exception.need.to.catch.or.throw
+!/* jls: 11.2.2-300 */ class T { static class E extends Exception {} T() throws E {} T(int x) { this(); } }  =>  1:100: unreported.exception.need.to.catch.or.throw
+!/* jls: 14.18-210-B#1 */ class T { static class E extends Exception {} void m() { try { throw new E(); } catch (E e) { } } }  =>  ok
+!/* jls: 14.18-210-B#1 */ class T { static class E extends Exception {} void m() { try { throw new E(); } catch (Exception e) { } } }  =>  ok
+!/* jls: 14.18-210-B#1 */ class T { static class E extends Exception {} void m() { try { throw new E(); } catch (RuntimeException e) { } } }  =>  1:89: unreported.exception.need.to.catch.or.throw
+!/* jls: 14.22-300-Z-A#1 */ class T { static class E extends Exception {} void m() { try { int x = 1; } catch (E e) { } } }  =>  1:107: except.never.thrown.in.try
+/* jls: 14.22-300-Z-A#1 */ try { int x = 1; } catch (RuntimeException e) { }  =>  ok
+/* jls: 14.22-300-Z-A#1 */ try { int x = 1; } catch (Exception e) { }  =>  ok
+!/* jls: 14.22-300-Z-A#1 */ class T { static class E extends Exception {} void m() { try { throw new E(); } catch (E e) { } } }  =>  ok
+!/* jls: 16-430#2 */ class T { static int boom() { throw new RuntimeException(); } public static void main(String[] a) { int x; try { x = boom(); } catch (RuntimeException e) { } System.out.println(x); } }  =>  1:198: var.might.not.have.been.initialized
+!/* jls: 16-430#2 */ class T { static int boom() { throw new RuntimeException(); } public static void main(String[] a) { int x; x = boom(); System.out.println(x); } }  =>  ok
+!/* jls: 18.4-320-A-B */ class T { static class Checked extends Exception {} static <E extends Checked> void f() throws E {} void m() { f(); } }  =>  1:140: unreported.exception.need.to.catch.or.throw
+!/* jls: 18.4-320-A-B */ class T { static <E extends Exception> void f() throws E {} void m() { f(); } }  =>  ok
