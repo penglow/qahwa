@@ -877,54 +877,56 @@ impl Linker<'_, '_, '_> {
         true
     }
     pub fn method(&mut self, m: u32) {
-        let x = &self.c.methods[m as usize];
-        if self.l.method[m as usize] != NONE || x.flags & ABS != 0 {
+        let slot = m as usize;
+        let x = &self.c.methods[slot];
+        if self.l.method[slot] != NONE || x.flags & ABS != 0 {
             return;
         }
         if x.flags & LATER != 0 {
-            let name = x.name;
-            if !self.c.classes[x.class as usize].library {
-                self.l.method[m as usize] = self.l.funcs.len() as u32;
+            let (name, class) = (x.name, x.class);
+            let owner = &self.c.classes[class as usize];
+            if !owner.library {
+                self.l.method[slot] = self.l.funcs.len() as u32;
                 self.l.funcs.push(Func::Method(m));
                 self.need(Need::Link);
                 return;
             }
-            if self.c.p.names.get(self.c.classes[x.class as usize].name) != b"Mem" {
-                self.l.method[m as usize] = 0;
+            if self.c.p.names.get(owner.name) != b"Mem" {
+                self.l.method[slot] = 0;
                 self.c.todo("this method of the library", self.at);
-            } else if self.c.p.names.get(name) == b"constants" {
+                return;
+            }
+            let name = self.c.p.names.get(name);
+            if name == b"constants" {
                 self.constants = true;
             } else {
-                let name = self.c.p.names.get(name);
-                let mut found = None;
                 for i in 0..HOST.len() {
                     if HOST[i] == name {
-                        found = Some(i);
+                        self.l.host |= 1 << i;
+                        if i == 1 && !self.l.throws {
+                            self.l.throws = true;
+                            self.l.host |= 1 << 2;
+                            self.l.report = self.library("Uncaught", "report");
+                        }
                         break;
-                    }
-                }
-                if let Some(i) = found {
-                    self.l.host |= 1 << i;
-                    if i == 1 && !self.l.throws {
-                        self.l.throws = true;
-                        self.l.host |= 1 << 2;
-                        self.l.report = self.library("Uncaught", "report");
                     }
                 }
             }
             return;
         }
-        self.l.method[m as usize] = self.l.funcs.len() as u32;
+        self.l.method[slot] = self.l.funcs.len() as u32;
         self.l.funcs.push(Func::Method(m));
     }
     pub fn create(&mut self, m: u32) {
-        if self.l.direct[m as usize] {
+        let slot = m as usize;
+        if self.l.direct[slot] {
             return;
         }
-        let x = &self.c.methods[m as usize];
-        if x.flags & LATER == 0 && self.l.create[m as usize] == NONE && self.direct(m) {
-            self.l.direct[m as usize] = true;
-            return self.created(self.c.classes[self.c.methods[m as usize].class as usize].ty);
+        let x = &self.c.methods[slot];
+        if x.flags & LATER == 0 && self.l.create[slot] == NONE && self.direct(m) {
+            self.l.direct[slot] = true;
+            let class = self.c.methods[slot].class;
+            return self.created(self.c.classes[class as usize].ty);
         }
         self.create_function(m)
     }
@@ -1476,23 +1478,23 @@ impl Linker<'_, '_, '_> {
                     }
                 }
             } else {
-                let n = self.c.above[class as usize].len();
-                for i in 0..n {
-                    let c = self.c.above[class as usize][i];
-                    on.push(self.c.classes[c as usize].ty)
+                let above = &self.c.above[class as usize];
+                for i in 0..above.len() {
+                    on.push(self.c.classes[above[i] as usize].ty)
                 }
             }
+            let above = &self.c.above[class as usize];
             for i in 0..on.len() {
-                let on = on[i];
-                objects[on as usize] += 1;
-                let mut low = self.l.lowest[on as usize];
+                let idx = on[i] as usize;
+                objects[idx] += 1;
+                let mut low = self.l.lowest[idx];
                 if low == NONE {
                     low = class
                 }
-                while !has_u32(&self.c.above[class as usize], low) {
+                while !has_u32(above, low) {
                     low = self.c.classes[low as usize].sup
                 }
-                self.l.lowest[on as usize] = low;
+                self.l.lowest[idx] = low;
             }
         }
         self.l.lowest[T_OBJECT as usize] = OBJECT;
