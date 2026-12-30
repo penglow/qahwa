@@ -30,6 +30,9 @@ pub fn class(c: &mut Checker, class: u32) {
     while let Some(Reverse((n, held))) = all.pop() {
         c.error_at(if held { E::NotFinal } else { E::ResourceNotFinal }, n);
     }
+    for n in core::mem::take(&mut c.guard_errors) {
+        c.error_at(E::CannotAssignGuard, n);
+    }
 }
 /// Can the code after this block run? The block may be one that is not checked yet.
 pub fn completes(c: &mut Checker, block: usize) -> bool {
@@ -106,6 +109,69 @@ fn assigned(c: &mut Checker, class: u32) -> Vec<(usize, bool)> {
     a.written.into_iter().map(|n| (n, true)).collect()
 }
 
+/// The first pattern label of these that declares a variable.
+fn first_var(c: &mut Checker, labels: &[usize]) -> Option<usize> {
+    for &l in labels {
+        if c.kind(l) != Guard && let Some((at, true)) = c.pat_info(l) {
+            return Some(at);
+        }
+    }
+    None
+}
+/// Reports labels with pattern variables that fall into or out of labels of the same group.
+fn fall_labels(c: &mut Checker, labels: &[usize]) {
+    let mut colon: Vec<Option<usize>> = Vec::new();
+    let (mut have, mut first_var, mut count, mut second, mut any) = (false, None, 0, None, false);
+    let mut mixed = false;
+    let flush = |c: &mut Checker, count: usize, second: Option<usize>, any: bool, mixed: bool| {
+        if !mixed && count >= 2 && any {
+            if let Some(t) = second {
+                c.error(E::FlowFromPattern, t);
+            }
+        }
+    };
+    for &l in labels {
+        if c.kind(l) == Guard {
+            continue;
+        }
+        let start = c.p.tree.tok(l + 1 - c.p.tree.size(l));
+        let new = !have || c.p.toks.kind(start - 1) != COMMA;
+        if new && have {
+            flush(c, count, second, any, mixed);
+            colon.push(first_var);
+            (first_var, count, second, any, mixed) = (None, 0, None, false, false);
+        }
+        have = true;
+        match c.pat_info(l) {
+            Some((at, has)) => {
+                if count == 1 {
+                    second = Some(at)
+                }
+                count += 1;
+                if has {
+                    any = true;
+                    if first_var.is_none() {
+                        first_var = Some(at)
+                    }
+                }
+            }
+            None => mixed = true,
+        }
+    }
+    if have {
+        flush(c, count, second, any, mixed);
+        colon.push(first_var)
+    }
+    for (i, v) in colon.iter().enumerate() {
+        if let Some(t) = *v {
+            if i + 1 < colon.len() {
+                c.error(E::FlowFromPattern, t);
+            } else if colon.len() > 1 {
+                c.error(E::FlowToPattern, t);
+            }
+        }
+    }
+}
 fn is_static(c: &Checker, f: u32) -> bool {
     c.fields[f as usize].flags & STAT != 0
 }
@@ -336,11 +402,16 @@ impl Alive<'_, '_, '_> {
         let kids = children(self.c, n);
         self.expr(kids[0]);
         self.targets.push((n, false, false));
+        let mut falls = false;
         for (i, c) in kids[2..].iter().enumerate() {
             self.alive = Life::Yes;
             let parts = children(self.c, *c);
             let mark = parts.iter().position(|x| self.c.kind(*x) == CaseMark).unwrap_or(0);
             let arrow = self.c.kind(*c) == CaseArrow;
+            if falls && let Some(t) = first_var(self.c, &parts[..mark]) {
+                self.c.error(E::FlowToPattern, t);
+            }
+            fall_labels(self.c, &parts[..mark]);
             let body = &parts[mark + 1..];
             self.stats(body);
             if statement {
@@ -359,6 +430,7 @@ impl Alive<'_, '_, '_> {
                     self.c.error(E::SwitchCompletes, end);
                 }
             }
+            falls = !arrow && self.alive != Life::No;
         }
         let needs = !statement || self.c.marks[n] & NEEDS_ALL != 0;
         if needs && !self.c.complete(n) {

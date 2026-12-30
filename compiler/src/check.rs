@@ -502,6 +502,8 @@ pub struct Checker<'p, 'a> {
     pub doubles: Vec<usize>,
     /// Has the program patterns?
     pub patterns: bool,
+    /// Assignments inside guards, reported after the other flow errors.
+    pub guard_errors: Vec<usize>,
 }
 
 pub fn is_binary(k: u8) -> bool {
@@ -598,6 +600,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             after: Vec::new(),
             doubles: Vec::new(),
             patterns: false,
+            guard_errors: Vec::new(),
         };
         // The library goes first, so that its classes have the first numbers.
         if library == files {
@@ -633,6 +636,7 @@ impl<'p, 'a> Checker<'p, 'a> {
                 }
             }
         }
+        c.declarations();
         c.noted = alloc::vec![false; c.classes.len()];
         for class in 0..c.classes.len() as u32 {
             let x = &c.classes[class as usize];
@@ -2265,6 +2269,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             let (a, b) = self.open(c);
             let mut j = a;
             let labels_before = labels.len();
+            let mut underscore = None;
             while self.kind(self.kids[j]) != CaseMark {
                 let l = self.kids[j];
                 j += 1;
@@ -2289,13 +2294,18 @@ impl<'p, 'a> Checker<'p, 'a> {
                         labels.push((l, false))
                     }
                     Guard => {
+                        if labels[labels_before..].iter().any(|(x, _)| matches!(self.kind(*x), LitNull | CaseDefault)) {
+                            self.error(E::GuardNotAllowed, self.tok(l));
+                        }
+                        underscore = None;
                         let own = core::mem::take(&mut self.binds[1]);
                         let more = self.with(&own, |c| {
                             c.assign(l - 1, T_BOOL);
+                            c.guard_scan(l - 1);
                             core::mem::take(&mut c.binds)
                         });
                         match self.value(l - 1) {
-                            Some(Value::Int(0)) => _ = self.error_at(E::GuardFalse, l - 1),
+                            Some(Value::Int(0)) => self.error_before(E::GuardFalse, l - 1),
                             Some(_) => {}
                             None => labels[labels_before..].iter_mut().for_each(|l| l.1 = true),
                         }
@@ -2306,6 +2316,9 @@ impl<'p, 'a> Checker<'p, 'a> {
                         self.marks[n] |= NEEDS_ALL;
                         if j == a + 1 {
                             self.binds = Default::default()
+                        }
+                        if self.kind(l) == AnyPat && underscore.is_none() {
+                            underscore = Some(self.tok(l));
                         }
                         self.pattern(l, object, false, None, NONE);
                         labels.push((l, false))
@@ -2321,6 +2334,9 @@ impl<'p, 'a> Checker<'p, 'a> {
                         labels.push((l, false))
                     }
                 }
+            }
+            if let Some(t) = underscore {
+                self.error(E::UnderscoreUse, t);
             }
             for (l, guarded) in &labels[labels_before..] {
                 if !guarded && self.is_pattern(*l) && self.marks[*l] & TOTAL != 0 {
@@ -2357,6 +2373,9 @@ impl<'p, 'a> Checker<'p, 'a> {
                 }
             }
             self.done(a);
+        }
+        if object == T_VOID && self.p.errors.len() == before {
+            self.error(E::UnaryOperator, at);
         }
         if text && self.p.errors.len() == before {
             self.todo("switch on this type", n);
@@ -2422,7 +2441,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             }
             return;
         }
-        let t = self.known(l);
+        let t = self.known_label(l);
         if t == ERR || sel == ERR {
             return;
         }

@@ -127,6 +127,34 @@ impl Checker<'_, '_> {
             self.fits_test(t, written, r, at);
         }
     }
+    /// The first token of the type `n`.
+    pub fn type_start(&self, n: usize) -> usize {
+        self.tok(n + 1 - self.p.tree.size(n))
+    }
+    /// A pattern's type token, and whether it declares a variable.
+    pub fn pat_info(&mut self, p: usize) -> Option<(usize, bool)> {
+        if self.kind(p) == AnyPat {
+            return Some((self.tok(p), false));
+        }
+        if !self.is_pattern(p) {
+            return None;
+        }
+        let (r, parts) = self.pattern_parts(p);
+        let at = self.type_start(r);
+        let mut has = self.kind(p) == TypePat && self.p.toks.kind(self.tok(p)) == IDENT;
+        let mut stack = parts;
+        while !has && let Some(x) = stack.pop() {
+            match self.kind(x) {
+                TypePat => has = self.p.toks.kind(self.tok(x)) == IDENT,
+                RecPat => {
+                    let (_, sub) = self.pattern_parts(x);
+                    stack.extend(sub);
+                }
+                _ => {}
+            }
+        }
+        Some((at, has))
+    }
     /// Reports a test whether a `t` is a `to`, the type at `r`, that makes no sense.
     pub fn fits_test(&mut self, t: Ty, to: Ty, r: usize, at: Option<usize>) {
         if t == ERR || to == ERR {
@@ -251,7 +279,7 @@ impl Checker<'_, '_> {
                 }
                 return false;
             }
-            let of = self.known(l);
+            let of = self.known_label(l);
             if of == ERR || t == ERR {
                 return false;
             }
@@ -279,6 +307,70 @@ impl Checker<'_, '_> {
             Err(i) => seen.insert(i, f),
         }
         !own
+    }
+    /// What a constant label means, with `javac`'s error for a name whose first class does not exist.
+    pub fn known_label(&mut self, l: usize) -> Ty {
+        let before = self.p.errors.len();
+        let t = self.known(l);
+        if t == ERR && self.kind(l) == FieldGet && self.p.errors.len() > before {
+            let mut root = l;
+            while self.kind(root) == FieldGet {
+                root -= 1;
+            }
+            let unknown = self.lookup(root).is_none() && matches!(self.find_class(self.word(self.tok(root))), crate::declare::Named::None);
+            if unknown {
+                let dot = self.pos(self.tok(l) - 1);
+                if self.p.errors[before..].iter().any(|e| e.1 < dot) {
+                    self.p.errors.truncate(before);
+                    self.error_at_pos(E::DoesNotExist, dot);
+                }
+            }
+        }
+        t
+    }
+    /// Notes the reads and assignments of a guard expression.
+    pub fn guard_scan(&mut self, n: usize) {
+        let mut stack = alloc::vec![n];
+        while let Some(x) = stack.pop() {
+            match self.kind(x) {
+                Assign | AssignOp => {
+                    let lhs = self.p.tree.before(x - 1);
+                    self.guard_target(lhs);
+                    stack.push(x - 1);
+                }
+                PreInc | PostInc => self.guard_target(x - 1),
+                Lambda | Body => {}
+                Name | NameLv => {
+                    let s = self.sym[x];
+                    if s != NONE && s & FIELD == 0 {
+                        self.locals[s as usize].flags |= HELD;
+                        self.held.push(x);
+                    }
+                }
+                _ => {
+                    let (from, to) = self.open(x);
+                    for i in from..to {
+                        stack.push(self.kids[i]);
+                    }
+                    self.done(from);
+                }
+            }
+        }
+    }
+    /// Checks one assignment target of a guard.
+    fn guard_target(&mut self, t: usize) {
+        match self.kind(t) {
+            Index => self.guard_scan(t),
+            FieldGet => {
+                self.guard_errors.push(t);
+                let q = t - 1;
+                if self.kind(q) == Name {
+                    self.guard_scan(q)
+                }
+            }
+            Name | NameLv => self.guard_errors.push(t),
+            _ => self.guard_scan(t),
+        }
     }
     /// Reports the cases that never run, because one before them has all of their values.
     pub fn dominated(&mut self, labels: &[(usize, bool)]) {
