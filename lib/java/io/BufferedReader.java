@@ -42,7 +42,9 @@ public class BufferedReader extends Reader {
         }
         from = kept;
         to = kept;
-        int n = in.read(buf, kept, buf.length - kept);
+        int n;
+        do n = in.read(buf, kept, buf.length - kept);
+        while (n == 0);
         if (n < 0) return false;
         to += n;
         return true;

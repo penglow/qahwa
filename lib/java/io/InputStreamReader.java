@@ -144,7 +144,7 @@ public class InputStreamReader extends Reader {
                 }
                 return false;
             }
-            if (k == 0) continue;
+            if (k == 0) throw new IOException("Underlying input stream returned zero bytes");
             bytesLen += k;
             int n = decode(false);
             if (n > 0) {
@@ -180,10 +180,10 @@ public class InputStreamReader extends Reader {
                 }
                 // Half a pair is not given away.
                 if (total == len || !fits) break;
-                if (in.available() <= 0) break;
+                if (!waiting()) break;
                 continue;
             }
-            if (total > 0 && in.available() <= 0) break;
+            if (total > 0 && !waiting()) break;
             if (!moreChars()) break;
         }
         return total > 0 ? total : -1;
@@ -195,8 +195,16 @@ public class InputStreamReader extends Reader {
         return charPos >= charLen ? -1 : take(cbuf, off, len, false);
     }
 
-    private boolean more() throws IOException {
-        return charPos < charLen || bytesLen > 0 || !loaded && in.available() > 0;
+    private boolean waiting() {
+        try {
+            return in.available() > 0;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private boolean more() {
+        return charPos < charLen || bytesLen > 0 || !loaded && waiting();
     }
 
     public int read() throws IOException {

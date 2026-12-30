@@ -13,7 +13,7 @@ public abstract class Reader implements Readable, Closeable {
     }
 
     public int read(java.nio.CharBuffer cb) throws IOException {
-        if (cb == null) Fail.nothing("Cannot invoke \"java.nio.CharBuffer.remaining()\" because \"cb\" is null");
+        if (cb == null) Fail.nothing("Cannot invoke \"java.nio.CharBuffer.isReadOnly()\" because \"target\" is null");
         int n = cb.remaining();
         if (n == 0) return 0;
         char[] b = new char[n];

@@ -16,7 +16,6 @@ public class ByteArrayInputStream extends InputStream {
 
     public ByteArrayInputStream(byte[] buf, int offset, int length) {
         if (buf == null) Fail.nothing("Cannot read the array length because \"buf\" is null");
-        if (offset < 0 && length > 0) throw new ArrayIndexOutOfBoundsException("Index " + offset + " out of bounds for length " + buf.length);
         this.buf = buf;
         this.pos = offset;
         this.mark = offset;
