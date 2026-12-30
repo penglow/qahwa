@@ -138,8 +138,12 @@ impl Checker<'_, '_> {
                 name => self.p.names.get(name),
             }
             .to_vec();
-            let mut all = self.functions_in(root);
-            all.sort_by_key(|n| (n + 1 - self.p.tree.size(*n), Reverse(*n)));
+            // Rust's `sort` would add 5 KB to the compiler.
+            let mut all: Vec<usize> = Vec::new();
+            for n in self.functions_in(root) {
+                let place = |n: usize| (n + 1 - self.p.tree.size(n), Reverse(n));
+                all.insert(all.partition_point(|m| place(*m) < place(n)), n)
+            }
             // The last lambda that is not in another one.
             let mut outer = 0;
             for n in all {
