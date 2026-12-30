@@ -1118,13 +1118,7 @@ impl Checker<'_, '_> {
         if self.above[x as usize].contains(&y) || self.above[y as usize].contains(&x) {
             return true;
         }
-        if !(self.has(x, FACE) || self.has(y, FACE))
-            || self.has(x, FIN)
-            || self.has(y, FIN)
-            || self.is_enum(x)
-            || self.is_enum(y)
-            || self.apart_above(a, b)
-        {
+        if !(self.has(x, FACE) || self.has(y, FACE)) || self.has(x, FIN) || self.has(y, FIN) || self.is_enum(x) || self.is_enum(y) || self.apart_above(a, b) {
             return false;
         }
         if self.classes[x as usize].sort & IS_SEALED != 0 {

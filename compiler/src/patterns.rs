@@ -313,33 +313,41 @@ impl Checker<'_, '_> {
         }
         t
     }
-    /// Notes the reads and assignments of a guard expression.
-    pub fn guard_scan(&mut self, n: usize) {
-        let mut stack = alloc::vec![n];
-        while let Some(x) = stack.pop() {
-            match self.kind(x) {
-                Assign | AssignOp => {
-                    self.guard_target(self.p.tree.before(x - 1));
-                    stack.push(x - 1);
+    /// Notes the reads and assignments of the guard `n`; variables from `own` on are declared inside it.
+    pub fn guard_scan(&mut self, n: usize, own: usize) {
+        let from = self.guard_errors.len();
+        let mut x = n + 1;
+        while x > n + 1 - self.p.tree.size(n) {
+            x -= 1;
+            let k = self.kind(x);
+            let t = match k {
+                Lambda | Body => {
+                    x -= self.p.tree.size(x) - 1;
+                    continue;
                 }
-                PreInc | PostInc => self.guard_target(x - 1),
-                Lambda | Body => {}
-                Name | NameLv => {
-                    let s = self.sym[x];
-                    if s != NONE && s & FIELD == 0 {
-                        self.locals[s as usize].flags |= HELD;
-                        self.held.push(x);
-                    }
+                Name => {
+                    self.guard_reads(x, own);
+                    continue;
                 }
-                _ => self.p.tree.children(x, &mut stack),
+                Assign | AssignOp => self.p.tree.before(x - 1),
+                PreInc | PostInc => x - 1,
+                _ => continue,
+            };
+            if k != Assign {
+                self.guard_reads(t, own)
+            }
+            let s = self.sym[t];
+            if matches!(self.kind(t), Name | NameLv | FieldGet) && (s == NONE || s & FIELD != 0 || (s as usize) < own) {
+                self.guard_errors.push(t)
             }
         }
+        self.guard_errors[from..].reverse()
     }
-    /// Checks one assignment target of a guard.
-    fn guard_target(&mut self, t: usize) {
-        match self.kind(t) {
-            Name | NameLv | FieldGet => self.guard_errors.push(t),
-            _ => self.guard_scan(t),
+    fn guard_reads(&mut self, n: usize, own: usize) {
+        let s = self.sym[n];
+        if matches!(self.kind(n), Name | NameLv) && s & FIELD == 0 && (s as usize) < own {
+            self.locals[s as usize].flags |= HELD;
+            self.held.push(n);
         }
     }
     /// Reports the cases that never run, because one before them has all of their values.

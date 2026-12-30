@@ -109,56 +109,63 @@ fn assigned(c: &mut Checker, class: u32) -> Vec<(usize, bool)> {
     a.written.into_iter().map(|n| (n, true)).collect()
 }
 
-/// Reports labels with pattern variables that fall into or out of labels of the same group.
-fn fall_labels(c: &mut Checker, labels: &[usize], mut falls: bool) {
-    let (mut have, mut more) = (false, false);
-    let (mut var, mut count, mut second, mut any, mut mixed) = (None, 0, None, false, false);
-    for &l in labels {
-        if c.kind(l) == Guard {
-            continue;
-        }
-        let start = c.p.tree.tok(l + 1 - c.p.tree.size(l));
-        if !have || c.p.toks.kind(start - 1) != COMMA {
-            if have {
-                if !mixed && count >= 2 && any && let Some(t) = second {
-                    c.error(E::FlowFromPattern, t);
+/// Reports the labels of the `switch` `n` with variables of patterns that other code or labels run into.
+pub fn falls(c: &mut Checker, n: usize) {
+    // The statements before the labels, if they can run into them.
+    let mut before: Option<Vec<usize>> = None;
+    for case in children(c, n).into_iter().skip(2) {
+        let mut parts = children(c, case);
+        let mark = parts.iter().position(|x| c.kind(*x) == CaseMark).unwrap_or(0);
+        let body = parts.split_off(mark);
+        parts.retain(|l| c.kind(*l) != Guard);
+        let mut i = 0;
+        while i < parts.len() {
+            // One `case`: its labels have commas between them.
+            let from = i;
+            let (mut first, mut second, mut plain) = (None, None, false);
+            loop {
+                let (at, has) = c.pat_info(parts[i]);
+                plain |= at == 0;
+                if has && first.is_none() {
+                    first = Some(at)
                 }
-                if let Some(t) = var {
-                    c.error(E::FlowFromPattern, t);
+                if i == from + 1 {
+                    second = Some(at)
                 }
-                more = true;
-            }
-            have = true;
-            (var, count, second, any, mixed) = (None, 0, None, false, false);
-        }
-        let (at, has) = c.pat_info(l);
-        if at == 0 {
-            mixed = true
-        } else {
-            if count == 1 {
-                second = Some(at)
-            }
-            count += 1;
-            if has {
-                if falls {
-                    c.error(E::FlowToPattern, at);
-                    falls = false;
-                }
-                any = true;
-                if var.is_none() {
-                    var = Some(at)
+                i += 1;
+                if i == parts.len() || c.p.toks.kind(c.p.tree.tok(parts[i] + 1 - c.p.tree.size(parts[i])) - 1) != COMMA {
+                    break;
                 }
             }
+            let Some(at) = first else { continue };
+            if from == 0 && before.as_ref().is_some_and(|b| runs_on(c, n, b)) {
+                c.error(E::FlowToPattern, at);
+            }
+            match second {
+                Some(second) if !plain => _ = c.error(E::FlowFromPattern, second),
+                _ => {}
+            }
+            if i < parts.len() {
+                c.error(E::FlowFromPattern, at);
+            } else if from > 0 {
+                c.error(E::FlowToPattern, at);
+            }
         }
+        before = (c.kind(case) != CaseArrow).then_some(body)
     }
-    if have {
-        if !mixed && count >= 2 && any && let Some(t) = second {
-            c.error(E::FlowFromPattern, t);
-        }
-        if more && let Some(t) = var {
-            c.error(E::FlowToPattern, t);
-        }
-    }
+}
+/// Can the code after these statements of the `switch` `n` run?
+fn runs_on(c: &mut Checker, n: usize, body: &[usize]) -> bool {
+    let errors = c.p.errors.len();
+    let mut a = Alive {
+        c,
+        alive: Life::Yes,
+        targets: alloc::vec![(n, false, false)],
+    };
+    a.stats(&body[1..]);
+    let alive = a.alive;
+    c.p.errors.truncate(errors);
+    alive != Life::No
 }
 fn is_static(c: &Checker, f: u32) -> bool {
     c.fields[f as usize].flags & STAT != 0
@@ -390,13 +397,11 @@ impl Alive<'_, '_, '_> {
         let kids = children(self.c, n);
         self.expr(kids[0]);
         self.targets.push((n, false, false));
-        let mut falls = false;
         for (i, c) in kids[2..].iter().enumerate() {
             self.alive = Life::Yes;
             let parts = children(self.c, *c);
             let mark = parts.iter().position(|x| self.c.kind(*x) == CaseMark).unwrap_or(0);
             let arrow = self.c.kind(*c) == CaseArrow;
-            fall_labels(self.c, &parts[..mark], falls);
             let body = &parts[mark + 1..];
             self.stats(body);
             if statement {
@@ -415,7 +420,6 @@ impl Alive<'_, '_, '_> {
                     self.c.error(E::SwitchCompletes, end);
                 }
             }
-            falls = !arrow && self.alive != Life::No;
         }
         let needs = !statement || self.c.marks[n] & NEEDS_ALL != 0;
         if needs && !self.c.complete(n) {

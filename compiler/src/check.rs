@@ -2320,8 +2320,9 @@ impl<'p, 'a> Checker<'p, 'a> {
                         underscore = None;
                         let own = core::mem::take(&mut self.binds[1]);
                         let more = self.with(&own, |c| {
+                            let own = c.locals.len();
                             c.assign(l - 1, T_BOOL);
-                            c.guard_scan(l - 1);
+                            c.guard_scan(l - 1, own);
                             core::mem::take(&mut c.binds)
                         });
                         match self.value(l - 1) {
@@ -2401,6 +2402,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             self.todo("switch on this type", n);
         }
         if labels.iter().any(|l| self.is_pattern(l.0) || self.kind(l.0) == LitNull) {
+            flow::falls(self, n);
             self.dominated(&labels)
         }
         if total {
