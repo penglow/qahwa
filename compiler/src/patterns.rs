@@ -2,7 +2,7 @@
 use crate::check::*;
 use crate::errors::Error as E;
 use crate::fold::*;
-use crate::generic::{ANY, find_u32, has_u32};
+use crate::generic::{ANY, has_u32};
 use crate::tok::*;
 use crate::tree::*;
 use alloc::vec::Vec;
@@ -223,14 +223,12 @@ impl Checker<'_, '_> {
     /// ones in the place of the others.
     fn kind_of(&mut self, class: u32, t: Ty) -> Ty {
         let own = self.this_type(class);
-        let mut args = self.args(own).to_vec();
-        if args.is_empty() {
+        let n = self.args(own).len();
+        if n == 0 {
             return self.classes[class as usize].ty;
         }
-        let mut known = Vec::with_capacity(args.len());
-        for _ in 0..args.len() {
-            known.push(false)
-        }
+        let any = self.wild(ANY, T_OBJECT);
+        let mut args = alloc::vec![any; n];
         let mut ends = alloc::vec![t];
         while let Some(t) = ends.pop() {
             match self.types[t as usize] {
@@ -244,24 +242,9 @@ impl Checker<'_, '_> {
                 Kind::Of(c, _) if has_u32(&self.above[class as usize], c) => {
                     let t = self.capture(t);
                     let from = self.super_type(own, c);
-                    let from = self.args(from).to_vec();
-                    let to = self.args(t).to_vec();
-                    let count = from.len().min(to.len());
-                    for j in 0..count {
-                        let (a, b) = (from[j], to[j]);
-                        if let Some(i) = find_u32(self.args(own), a) {
-                            args[i] = b;
-                            known[i] = true;
-                        }
-                    }
+                    self.match_args(own, from, t, &mut args);
                 }
                 _ => {}
-            }
-        }
-        let count = args.len().min(known.len());
-        for i in 0..count {
-            if !known[i] {
-                args[i] = self.wild(ANY, T_OBJECT)
             }
         }
         let t = self.generic(class, &args);

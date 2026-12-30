@@ -1092,16 +1092,12 @@ impl Checker<'_, '_> {
                 // What the arguments of `a` say about those of the other class.
                 let own = self.this_type(c);
                 let above = self.super_type(own, x);
-                let (from, to) = (self.args(above).to_vec(), self.args(a).to_vec());
-                let own_args = self.args(own).to_vec();
-                let mut known = Vec::with_capacity(own_args.len());
-                for i in 0..own_args.len() {
-                    let v = own_args[i];
-                    known.push(find_u32(&from, v).map_or(v, |j| to[j]))
+                let mut known = self.args(own).to_vec();
+                if !self.match_args(own, above, a, &mut known) {
+                    return false;
                 }
                 let wanted = self.args(b).to_vec();
-                let count = known.len().min(wanted.len());
-                for i in 0..count {
+                for i in 0..known.len().min(wanted.len()) {
                     if !self.within(known[i], wanted[i]) {
                         return false;
                     }
@@ -1110,6 +1106,43 @@ impl Checker<'_, '_> {
             }
             _ => false,
         }
+    }
+    /// Matches the arguments of `above` (a supertype of `own`) against `to`, updating `out` with each parameter
+    /// of `own` that is determined. Returns false if they cannot match.
+    pub fn match_args(&mut self, own: Ty, above: Ty, to: Ty, out: &mut [Ty]) -> bool {
+        let (from, to) = (self.args(above).to_vec(), self.args(to).to_vec());
+        if from.len() != to.len() || out.is_empty() {
+            return true;
+        }
+        let m = self.mark();
+        let (mut old, mut new) = (Vec::with_capacity(out.len()), Vec::with_capacity(out.len()));
+        for i in 0..out.len() {
+            if let Kind::Var(v) = self.types[self.args(own)[i] as usize] {
+                let w = self.new_var(LEFT_OUT);
+                old.push(v);
+                new.push(self.g.vars[w as usize].ty);
+            }
+        }
+        let mut ok = true;
+        for i in 0..from.len() {
+            let f = self.subst(from[i], &old, &new);
+            if !self.same(f, to[i]) {
+                ok = false;
+                break;
+            }
+        }
+        let ok = ok && self.consistent();
+        if ok {
+            for i in 0..new.len() {
+                if let Some(w) = self.open_var(new[i])
+                    && let Some(t) = self.found(w)
+                {
+                    out[i] = t;
+                }
+            }
+        }
+        self.forget(m);
+        ok
     }
     /// The first argument of a type that is not within the bound of its parameter, or an earlier equal one.
     pub fn out_of_bounds(&mut self, t: Ty) -> Option<usize> {
@@ -1430,8 +1463,29 @@ impl Checker<'_, '_> {
             return false;
         }
         let own = self.this_type(x);
-        let (pattern, found) = (self.super_type(own, y), self.super_type(a, y));
-        let (pattern, found, wanted) = (self.args(pattern).to_vec(), self.args(found).to_vec(), self.args(b).to_vec());
+        let (pat_ty, sup) = (self.super_type(own, y), self.super_type(a, y));
+        let (pattern, found, wanted) = (self.args(pat_ty).to_vec(), self.args(sup).to_vec(), self.args(b).to_vec());
+        let mut nested = false;
+        for i in 0..found.len() {
+            let p = pattern[i];
+            nested |= self.g.info[p as usize].marks & VARIES != 0
+                && !matches!(self.types[p as usize], Kind::Var(_))
+                && !matches!(self.types[wanted[i] as usize], Kind::Wild(ANY, _));
+        }
+        if nested {
+            let cap = self.capture(b);
+            let mut matched = alloc::vec![ERR; self.args(own).len()];
+            if !self.match_args(own, pat_ty, cap, &mut matched) {
+                return true;
+            }
+            let a_args = self.args(a).to_vec();
+            for i in 0..matched.len().min(a_args.len()) {
+                if matched[i] != ERR && !self.within(matched[i], a_args[i]) {
+                    return true;
+                }
+            }
+            return false;
+        }
         // Without arguments if the class extends the raw type.
         for i in 0..found.len() {
             if self.g.info[pattern[i] as usize].marks & VARIES != 0 {
