@@ -5,6 +5,7 @@
 //! the types of its parameters are known, together with what was visible around it.
 use crate::check::*;
 use crate::errors::Error as E;
+use crate::expr::rotate_errors;
 use crate::fold::*;
 use crate::generic::{ANY, EXTENDS, find_u32, has_u32};
 use crate::infer::{Mark, Rel};
@@ -712,7 +713,7 @@ impl Checker<'_, '_> {
                 }
             }
             let new = self.p.errors.len() - before;
-            self.p.errors[first..].rotate_right(new)
+            rotate_errors(&mut self.p.errors[first..], new)
         }
         self.recover_lambda(id);
         self.ty[n] = ERR;

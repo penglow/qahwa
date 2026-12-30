@@ -8,6 +8,35 @@ use crate::tok::*;
 use crate::tree::*;
 use alloc::vec::Vec;
 
+pub(crate) fn rotate_errors(errors: &mut [(E, u32)], n: usize) {
+    let len = errors.len();
+    if len == 0 {
+        return;
+    }
+    let n = n % len;
+    if n == 0 {
+        return;
+    }
+    let (mut i, mut j) = (0, len - 1);
+    while i < j {
+        errors.swap(i, j);
+        i += 1;
+        j -= 1;
+    }
+    let (mut i, mut j) = (0, n - 1);
+    while i < j {
+        errors.swap(i, j);
+        i += 1;
+        j -= 1;
+    }
+    let (mut i, mut j) = (n, len - 1);
+    while i < j {
+        errors.swap(i, j);
+        i += 1;
+        j -= 1;
+    }
+}
+
 impl Checker<'_, '_> {
     /// Checks `n` as a value for a variable, result or condition of type `to`.
     pub fn assign(&mut self, n: usize, to: Ty) {
@@ -53,17 +82,49 @@ impl Checker<'_, '_> {
     }
     /// Where the value inside of `n` ends in which `at` is, if `n` ends at `end`.
     fn part_end(&self, n: usize, at: u32, end: u32) -> u32 {
-        let places = |n: usize| (self.p.tree.before(n) + 1..=n).map(|i| self.pos(self.tok(i)));
         match self.kind(n) {
             Cond => {
                 let (_, a, b) = self.arms(n);
-                let start = places(b).min().unwrap_or(end);
+                let mut start = u32::MAX;
+                for i in self.p.tree.before(b) + 1..=b {
+                    start = start.min(self.pos(self.tok(i)));
+                }
+                if start == u32::MAX {
+                    start = end;
+                }
                 if at < start { self.part_end(a, at, start) } else { self.part_end(b, at, end) }
             }
             SwitchExpr => {
                 let all = self.results(n);
-                match all.into_iter().rfind(|p| places(*p).any(|x| x <= at)) {
-                    Some(p) => self.part_end(p, at, places(p).max().unwrap_or(at) + 1),
+                let mut found = None;
+                let mut i = all.len();
+                while i > 0 {
+                    i -= 1;
+                    let p = all[i];
+                    let mut any = false;
+                    for x in self.p.tree.before(p) + 1..=p {
+                        if self.pos(self.tok(x)) <= at {
+                            any = true;
+                            break;
+                        }
+                    }
+                    if any {
+                        found = Some(p);
+                        break;
+                    }
+                }
+                match found {
+                    Some(p) => {
+                        let (mut most, mut any) = (0, false);
+                        for x in self.p.tree.before(p) + 1..=p {
+                            let pos = self.pos(self.tok(x));
+                            if !any || pos > most {
+                                most = pos;
+                                any = true;
+                            }
+                        }
+                        self.part_end(p, at, if any { most + 1 } else { at + 1 })
+                    }
                     None => at + 1,
                 }
             }
@@ -76,8 +137,15 @@ impl Checker<'_, '_> {
         for i in before..self.p.errors.len() {
             let at = self.p.errors[i].1;
             let behind = self.part_end(n, at, u32::MAX);
-            let place = self.p.errors[first..i].iter().position(|e| e.1 >= behind && e.1 < end).map_or(i, |x| first + x);
-            self.p.errors[place..=i].rotate_right(1)
+            let mut place = i;
+            for j in first..i {
+                let at = self.p.errors[j].1;
+                if at >= behind && at < end {
+                    place = j;
+                    break;
+                }
+            }
+            rotate_errors(&mut self.p.errors[place..=i], 1)
         }
     }
     fn fit_parts(&mut self, n: usize, to: Ty) {
@@ -202,10 +270,19 @@ impl Checker<'_, '_> {
         match self.kind(n) {
             Name | NameLv => {
                 let v = self.sym[n];
-                v & FIELD == 0 && {
-                    let at = self.locals[v as usize].node;
-                    conditions.iter().any(|c| at < *c && at + self.p.tree.size(*c) > *c)
+                if v & FIELD != 0 {
+                    return false;
                 }
+                let at = self.locals[v as usize].node;
+                let mut found = false;
+                for i in 0..conditions.len() {
+                    let c = conditions[i];
+                    if at < c && at + self.p.tree.size(c) > c {
+                        found = true;
+                        break;
+                    }
+                }
+                found
             }
             Binary | BinShr | BinUshr | BinGe | And | Or => unknown(self.left(n)) || unknown(n - 1),
             Assign | AssignOp | Index => unknown(self.p.tree.before(n - 1)),
@@ -216,11 +293,27 @@ impl Checker<'_, '_> {
                 q if self.kind(q) == Call => {
                     let mut args = Vec::new();
                     self.p.tree.children(self.args_of(q), &mut args);
-                    unknown(q) || args.into_iter().any(unknown)
+                    if unknown(q) {
+                        return true;
+                    }
+                    for i in 0..args.len() {
+                        if unknown(args[i]) {
+                            return true;
+                        }
+                    }
+                    false
                 }
                 q => unknown(q),
             },
-            SwitchExpr => self.results(n).into_iter().any(unknown),
+            SwitchExpr => {
+                let results = self.results(n);
+                for i in 0..results.len() {
+                    if unknown(results[i]) {
+                        return true;
+                    }
+                }
+                false
+            }
             _ => false,
         }
     }
@@ -239,46 +332,93 @@ impl Checker<'_, '_> {
     }
     /// The common type of the parts of a conditional or switch expression; `T_MIXED` for one without a name.
     fn common(&mut self, parts: &[usize]) -> Ty {
-        let ty = |n: &usize| self.ty[*n];
-        let first = parts.first().map_or(ERR, ty);
-        if parts.iter().any(|n| ty(n) == ERR) {
-            return ERR;
+        let first = if parts.is_empty() { ERR } else { self.ty[parts[0]] };
+        for i in 0..parts.len() {
+            if self.ty[parts[i]] == ERR {
+                return ERR;
+            }
         }
         // Types that are still looked for wait until it is known what the whole is given to.
-        if parts.iter().any(|n| self.is_open(ty(n)) || ty(n) == T_MIXED) {
-            return T_MIXED;
+        for i in 0..parts.len() {
+            let t = self.ty[parts[i]];
+            if self.is_open(t) || t == T_MIXED {
+                return T_MIXED;
+            }
         }
-        if parts.iter().all(|n| ty(n) == first) && (first <= T_NULL || self.caught(parts[0]) == first) {
+        let mut all_first = true;
+        for i in 0..parts.len() {
+            if self.ty[parts[i]] != first {
+                all_first = false;
+                break;
+            }
+        }
+        if all_first && (first <= T_NULL || self.caught(parts[0]) == first) {
             return first;
         }
-        let ty = |n: &usize| self.ty[*n];
-        if parts.iter().any(|n| ty(n) == T_VOID) {
-            return T_MIXED;
+        for i in 0..parts.len() {
+            if self.ty[parts[i]] == T_VOID {
+                return T_MIXED;
+            }
         }
-        let inner = |n: &usize| self.unboxes(self.ty[*n]);
-        if !parts.iter().all(|n| primitive(inner(n))) {
+        let mut prim = true;
+        for i in 0..parts.len() {
+            if !primitive(self.unboxes(self.ty[parts[i]])) {
+                prim = false;
+                break;
+            }
+        }
+        if !prim {
             return self.common_object(parts);
         }
-        if parts.iter().all(|n| inner(n) == inner(&parts[0])) {
-            return inner(&parts[0]);
+        let first_inner = self.unboxes(self.ty[parts[0]]);
+        let mut all_inner = true;
+        for i in 0..parts.len() {
+            if self.unboxes(self.ty[parts[i]]) != first_inner {
+                all_inner = false;
+                break;
+            }
+        }
+        if all_inner {
+            return first_inner;
         }
         // A narrow type wins if every other part is an `int` constant that fits it. Two equal types only
         // count as the same if neither is a constant, as in `javac`.
-        for p in parts {
-            let t = inner(p);
-            if t < T_INT
-                && parts.iter().all(|q| {
-                    q == p || inner(q) == t && self.cst[*p] == 0 && self.cst[*q] == 0 || ty(q) == T_INT && matches!(self.value(*q), Some(Value::Int(v)) if fits(v, t))
-                })
-            {
+        for pi in 0..parts.len() {
+            let p = parts[pi];
+            let t = self.unboxes(self.ty[p]);
+            if t >= T_INT {
+                continue;
+            }
+            let mut ok = true;
+            for qi in 0..parts.len() {
+                let q = parts[qi];
+                let same = q == p
+                    || self.unboxes(self.ty[q]) == t && self.cst[p] == 0 && self.cst[q] == 0
+                    || self.ty[q] == T_INT && matches!(self.value(q), Some(Value::Int(v)) if fits(v, t));
+                if !same {
+                    ok = false;
+                    break;
+                }
+            }
+            if ok {
                 return t;
             }
         }
         let wide = [T_BYTE, T_CHAR, T_SHORT, T_INT, T_LONG, T_FLOAT, T_DOUBLE];
-        match wide.into_iter().find(|w| parts.iter().all(|n| widens(inner(n), *w))) {
-            Some(w) => w,
-            None => self.common_object(parts),
+        for wi in 0..wide.len() {
+            let w = wide[wi];
+            let mut all = true;
+            for i in 0..parts.len() {
+                if !widens(self.unboxes(self.ty[parts[i]]), w) {
+                    all = false;
+                    break;
+                }
+            }
+            if all {
+                return w;
+            }
         }
+        self.common_object(parts)
     }
     /// The type of `n` with its wildcards captured. `javac` does that for these expressions only.
     pub fn caught(&mut self, n: usize) -> Ty {
@@ -291,9 +431,24 @@ impl Checker<'_, '_> {
     }
     /// The common type of these values as objects. For `javac` the first one wins that all others can be given to.
     fn common_object(&mut self, parts: &[usize]) -> Ty {
-        let types: Vec<Ty> = parts.iter().map(|n| boxed(self.caught(*n))).collect();
-        for &t in types.iter().filter(|t| **t > T_NULL) {
-            if types.iter().all(|u| self.subtype(*u, t) || self.unchecked(*u, t)) {
+        let mut types: Vec<Ty> = Vec::with_capacity(parts.len());
+        for i in 0..parts.len() {
+            types.push(boxed(self.caught(parts[i])))
+        }
+        for i in 0..types.len() {
+            let t = types[i];
+            if t <= T_NULL {
+                continue;
+            }
+            let mut all = true;
+            for j in 0..types.len() {
+                let u = types[j];
+                if !(self.subtype(u, t) || self.unchecked(u, t)) {
+                    all = false;
+                    break;
+                }
+            }
+            if all {
                 return t;
             }
         }
@@ -302,7 +457,9 @@ impl Checker<'_, '_> {
 
     pub fn expr(&mut self, n: usize) -> Ty {
         self.here = n;
-        self.binds.iter_mut().for_each(Vec::clear);
+        for i in 0..self.binds.len() {
+            self.binds[i].clear()
+        }
         let k = self.kind(n);
         if is_binary(k) {
             return self.binary(n);
@@ -416,9 +573,30 @@ impl Checker<'_, '_> {
                 let first = core::mem::take(&mut self.binds);
                 self.with(&no, |c| c.expr(b));
                 let second = core::mem::take(&mut self.binds);
-                let clear = second.iter().all(|s| self.no_double(&yes, s))
-                    && first.iter().all(|f| self.no_double(&no, f))
-                    && first.iter().zip(&second).all(|(f, s)| self.no_double(f, s));
+                let mut clear = true;
+                for i in 0..second.len() {
+                    if !self.no_double(&yes, &second[i]) {
+                        clear = false;
+                        break;
+                    }
+                }
+                if clear {
+                    for i in 0..first.len() {
+                        if !self.no_double(&no, &first[i]) {
+                            clear = false;
+                            break;
+                        }
+                    }
+                }
+                if clear {
+                    let count = first.len().min(second.len());
+                    for i in 0..count {
+                        if !self.no_double(&first[i], &second[i]) {
+                            clear = false;
+                            break;
+                        }
+                    }
+                }
                 if !clear {
                     self.doubles.push(self.tok(n))
                 }
@@ -432,8 +610,8 @@ impl Checker<'_, '_> {
                     self.error(E::SwitchNoResult, self.tok(n))
                 } else {
                     let t = self.common(&parts);
-                    for p in parts {
-                        self.boxes(p, t)
+                    for i in 0..parts.len() {
+                        self.boxes(parts[i], t)
                     }
                     t
                 }
@@ -508,14 +686,23 @@ impl Checker<'_, '_> {
             _ => self.todo("this expression", n),
         };
         self.ty[n] = t;
-        self.binds.iter_mut().for_each(Vec::clear);
+        for i in 0..self.binds.len() {
+            self.binds[i].clear()
+        }
         t
     }
     /// The type of `X.class`: `Class<X>`, with the box for a primitive and `Void` for `void`.
     fn class_literal(&mut self, n: usize) -> Ty {
         let c = n - 1;
         let first = c + 1 - self.p.tree.size(c);
-        if (first..=c).any(|i| self.kind(i) == TyArgs) {
+        let mut args = false;
+        for i in first..=c {
+            if self.kind(i) == TyArgs {
+                args = true;
+                break;
+            }
+        }
+        if args {
             if self.kind(c) == TyArray {
                 return self.error(E::StartOfExpr, self.tok(c));
             }
@@ -632,7 +819,8 @@ impl Checker<'_, '_> {
             }
             _ => self.results(n),
         };
-        for &p in &parts {
+        for i in 0..parts.len() {
+            let p = parts[i];
             if self.ty[p] == T_MIXED {
                 self.unnamed(p);
             } else if self.ty[p] == T_VOID {
@@ -816,8 +1004,14 @@ impl Checker<'_, '_> {
         if x.own + around.len() != x.params.len() {
             return self.error(E::RawOuter, tok);
         }
-        let mut args: Vec<Ty> = x.params[..x.own].iter().map(|v| self.g.vars[*v as usize].ty).collect();
-        args.extend(around);
+        let mut args: Vec<Ty> = Vec::with_capacity(x.own + around.len());
+        for i in 0..x.own {
+            let v = x.params[i];
+            args.push(self.g.vars[v as usize].ty)
+        }
+        for i in 0..around.len() {
+            args.push(around[i])
+        }
         self.generic(class, &args)
     }
     /// The type of `new`, `q.new n`, where `q` is of the type `on`.
@@ -859,7 +1053,8 @@ impl Checker<'_, '_> {
         let around = self.super_type(on, self.classes[class as usize].outer);
         let mut args = Vec::new();
         if !diamond {
-            for &a in parts.iter().skip(1) {
+            for i in 1..parts.len() {
+                let a = parts[i];
                 let t = self.type_of(a);
                 args.push(if primitive(t) { self.error(E::TypeNeeded, self.tok(a)) } else { t })
             }
@@ -877,7 +1072,9 @@ impl Checker<'_, '_> {
         if raw && whole && !around.is_empty() {
             self.error(E::MissingArguments, tok);
         }
-        args.extend(around);
+        for i in 0..around.len() {
+            args.push(around[i])
+        }
         let t = if whole && !raw {
             self.generic(class, &args)
         } else {
@@ -990,7 +1187,15 @@ impl Checker<'_, '_> {
             Kind::Mix(_) => true,
             Kind::Var(v) => self.g.vars[v as usize].name == NONE,
             Kind::Array(of) | Kind::Wild(_, of) => self.unnamed_parts(of),
-            Kind::Of(..) => self.args(t).iter().any(|a| self.unnamed_parts(*a)),
+            Kind::Of(..) => {
+                let args = self.args(t);
+                for i in 0..args.len() {
+                    if self.unnamed_parts(args[i]) {
+                        return true;
+                    }
+                }
+                false
+            }
             _ => false,
         }
     }
@@ -1013,13 +1218,19 @@ impl Checker<'_, '_> {
         {
             self.error(e, self.tok(n) - 1);
         }
-        if diamond != NOWHERE
-            && self
-                .args(t)
-                .iter()
-                .any(|a| !matches!(self.types[*a as usize], Kind::Var(_)) && self.unnamed_parts(*a))
-        {
-            return self.error(E::CannotApplyDiamond, diamond);
+        if diamond != NOWHERE {
+            let mut bad = false;
+            let count = self.args(t).len();
+            for i in 0..count {
+                let a = self.args(t)[i];
+                if !matches!(self.types[a as usize], Kind::Var(_)) && self.unnamed_parts(a) {
+                    bad = true;
+                    break;
+                }
+            }
+            if bad {
+                return self.error(E::CannotApplyDiamond, diamond);
+            }
         }
         let (outer, file) = (place.class, self.env.file);
         let id = self.new_class(Class {
@@ -1060,7 +1271,8 @@ impl Checker<'_, '_> {
             self.hide_enum(id);
             self.classes[above as usize].permits.push(id)
         }
-        for &m in &body {
+        for i in 0..body.len() {
+            let m = body[i];
             if matches!(self.kind(m), Class | Interface | Enum | Record | AnnoType) {
                 self.enter(m, file, Level { class: id, ..Level::default() })
             }
@@ -1184,7 +1396,14 @@ impl Checker<'_, '_> {
                     self.error(E::BindingExists, self.tok(b));
                 }
                 right[1 - way].clear();
-                right[way].splice(..0, left[way].iter().copied());
+                let mut merged = Vec::with_capacity(left[way].len() + right[way].len());
+                for i in 0..left[way].len() {
+                    merged.push(left[way][i])
+                }
+                for i in 0..right[way].len() {
+                    merged.push(right[way][i])
+                }
+                right[way] = merged;
                 self.binds = right
             }
         }
