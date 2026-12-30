@@ -19,11 +19,16 @@ struct Bits<'a> {
 }
 impl Bits<'_> {
     /// Puts at least 32 bits into `bits`. The packed form ends with enough zeros.
-    #[inline(never)]
+    #[inline(always)]
     fn fill(&mut self) {
-        if self.count < 32
-            && let Some((four, rest)) = self.all.split_first_chunk()
-        {
+        if self.count < 32 {
+            self.refill();
+        }
+    }
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+    fn refill(&mut self) {
+        if let Some((four, rest)) = self.all.split_first_chunk() {
             self.all = rest;
             self.bits = self.bits << 32 | u32::from_be_bytes(*four) as u64;
             self.count += 32
@@ -35,7 +40,7 @@ impl Bits<'_> {
         self.count -= n;
         (self.bits >> self.count) as usize & ((1 << n) - 1)
     }
-    #[inline(never)]
+    #[inline(always)]
     fn code(&mut self, table: &[u16; 1 << LONGEST]) -> usize {
         self.fill();
         let e = table[(self.bits >> (self.count - LONGEST)) as usize & ((1 << LONGEST) - 1)] as usize;
