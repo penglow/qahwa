@@ -34,7 +34,7 @@ By section of JLS 25, for milestone 6 step 1. Tests are the programs in `tests/e
 | 8.9.1-300#1 | Optional body of a constant declares an anonymous final direct subclass of the enum | enums/ConstantBodies, enums/ConstantClasses, enums/AbstractConstants | accepted bodies, overrides, `instanceof`, `==`, `equals`, `getClass()` names | |
 | 8.9.1-300#2 | Constant body follows anonymous-class rules; it cannot contain constructors | enums/ConstantBodies | `invalid.meth.decl.ret.type.req` (5 lines: top, nested, local, generic, interface) | |
 | 8.9.1-300#3 | A method declared only in a constant body is callable outside only if it overrides an accessible enum method | enums/ConstantBodies (overridden `tag` called; no body-only call) | `cant.resolve.location.args` (5 lines: top, nested, local, generic, interface field) | |
-| 8.9.1-320 | It is an error for a constant class body to declare an abstract method | | `does.not.override.abstract` for `X { abstract void f(); }` (2 lines) | no `Bad*` test for this form |
+| 8.9.1-320 | It is an error for a constant class body to declare an abstract method | | `does.not.override.abstract` for `X { abstract void f(); }` (top-level line) | no `Bad*` test for this form |
 | 8.9.1-400 | `==` may replace `equals` for enum constants | enums/Basics, enums/ConstantBodies, enums/ComparableAndSorting | accepted `E.X == E.X`, `equals`, `instanceof`, identity of `valueOf` results | |
 | 8.9.2-100 | Enum body may contain constructors and member declarations as well as initializers | enums/InitializationOrder, enums/CtorChainsAndMembers, enums/StaticFieldAtConstruction | accepted fields, static blocks, instance blocks, methods | |
 | 8.9.2-120 | Declarations in an enum body apply as in a normal class unless stated otherwise | all tests | accepted declarations and ordinary errors in bodies | |
@@ -134,7 +134,7 @@ By section of JLS 25, for milestone 6 step 1. Tests are the programs in `tests/e
 | 14.11.3-200-B, -B-C | Non-enhanced switch statement with no applicable label completes normally | enums/BadMissingReturn, enums/BadUnassignedAfterSwitch | accepted old/new statement over all constants with no default; experiment in f14 shows stale BLUE constant does nothing | no single-file test can produce a constant unknown at compile time |
 | 14.11.3-200-C, -A#1, #2, #3, #4 | Rule expression evaluated as statement expression and discarded | enums/SwitchArrow (`statement` method call, block) | accepted method-call and block rules; `not.stmt` for non-statement expressions | |
 | 14.11.3-200-C-B | Rule block executed; normal completion completes statement | enums/SwitchArrow | accepted block arm statement | |
-| 14.11.3-200-C-C | Rule throw statement executed | enums/SwitchArrow (`statement`? block throws), enums/SwitchExhaustive? | accepted `case Y -> throw ...` in expression/statement | statement throw rule not in a `Bad*`/test? snippet lines accepted in valid list |
+| 14.11.3-200-C-C | Rule throw statement executed | | accepted `case Y -> throw ...` in a switch expression and a switch statement | no test in this folder; snippets only |
 | 14.11.3-200-C-D, #2 | Group executes statements following its label in order; normal completion completes statement | enums/SwitchClassic (fallthrough) | accepted fallthrough order; `expected`/`not.stmt` gaps in snippets | |
 | 14.11.3-200-C-E | No statements after applicable label completes normally | | accepted empty statement switch (snippets) | no test with a label at the very end |
 | 14.11.3-300, -A, -B | Unlabeled break completes switch normally; other abrupt completion propagates | enums/SwitchClassic (breaks), enums/SwitchFlowAndInit (return from arrow?), enums/SwitchArrow (throw) | accepted break, return/throw paths | labeled break out of enum switch is a gap |
@@ -161,6 +161,6 @@ By section of JLS 25, for milestone 6 step 1. Tests are the programs in `tests/e
 | 15.28.2-200-B, -B-B | Otherwise no label throws `MatchException` | | | stale enum constant experiment in f14; no single-file test |
 | 15.28.2-200-C, -A#1, #2 | Rule expression evaluated and its value becomes the result | enums/SwitchArrow, enums/SwitchExhaustive | accepted expression arms | |
 | 15.28.2-200-C-B | Rule block executed; yield supplies value | enums/SwitchArrow, enums/SwitchExhaustive | accepted yield blocks and `rule.completes.normally` errors | |
-| 15.28.2-200-C-C | Rule throw statement executed | enums/SwitchArrow (`block(Color.BLUE)` caught), enums/SwitchExhaustive | accepted `throw` arm expression | |
+| 15.28.2-200-C-C | Rule throw statement executed | | accepted `case Y -> throw new RuntimeException();` | no test in this folder; snippets only |
 | 15.28.2-200-C-D | Otherwise statements after applicable label execute in order | enums/SwitchExhaustive (old colon yields) | accepted old-colon expression with yields and fallthrough | |
 | 15.28.2-300, -A, -B, -C | Abrupt evaluation: yield with value returns it; other abrupt completion propagates | enums/SwitchExhaustive (yield blocks/old colon), enums/SwitchArrow (throw block) | accepted yields and throws; `no.switch.expression` for yield in statement (6 lines) | |
