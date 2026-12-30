@@ -1,0 +1,4 @@
+[package]
+name = "measure_lz"
+version = "0.1.0"
+edition = "2021"
