@@ -1027,6 +1027,7 @@ impl Checker<'_, '_> {
                 alloc::vec![t]
             },
             diamond: self.diamond(n) != NOWHERE,
+            sort: if self.in_switch_expr() { IN_SWITCH } else { 0 },
             state: 2,
             ..Class::default()
         });

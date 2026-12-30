@@ -74,6 +74,8 @@ pub const IS_OPEN: u8 = 8;
 pub const IS_ANNOT: u8 = 16;
 /// An annotation element with a default value.
 pub const HAS_DEFAULT: u16 = 1 << 15;
+/// A class declared in a switch expression.
+pub const IN_SWITCH: u8 = 32;
 
 // Marks of nodes.
 /// The value goes into a box, or comes out of one, where it is used.
@@ -1698,6 +1700,9 @@ impl<'p, 'a> Checker<'p, 'a> {
         if class == NONE {
             return;
         }
+        if self.in_switch_expr() {
+            self.classes[class as usize].sort |= IN_SWITCH;
+        }
         self.env.scope.push(class | FIELD);
         self.nested(|c| {
             c.header(class);
@@ -1907,7 +1912,15 @@ impl<'p, 'a> Checker<'p, 'a> {
                 } else {
                     let t = self.tok(n) + 1;
                     let paren = self.p.toks.kind(t) == LPAREN && self.p.toks.kind(self.word(t) as usize + 1) == SEMI;
-                    self.error(if paren { E::YieldParen } else { E::YieldOutside }, self.tok(n));
+                    let inside = self.env.init && self.env.field == 0 && self.classes[self.env.class as usize].sort & IN_SWITCH != 0;
+                    let e = if inside {
+                        E::UnknownLabel
+                    } else if paren {
+                        E::YieldParen
+                    } else {
+                        E::YieldOutside
+                    };
+                    self.error(e, self.tok(n));
                 }
                 self.expr(n - 1);
             }
@@ -2126,6 +2139,9 @@ impl<'p, 'a> Checker<'p, 'a> {
     fn jumps(&self) -> &[Jump] {
         let all = &self.env.jumps;
         &all[all.iter().rposition(|j| j.kind == JumpKind::Lambda).map_or(0, |i| i + 1)..]
+    }
+    pub fn in_switch_expr(&self) -> bool {
+        self.jumps().iter().any(|j| j.kind == JumpKind::SwitchExpr)
     }
     pub fn jump(&mut self, kind: JumpKind, label: u32, node: usize) {
         self.env.jumps.push(Jump { kind, label, node })

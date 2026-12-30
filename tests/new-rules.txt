@@ -30,3 +30,12 @@ for (int a[] : new int[][]{{1}}) {}  =>  ok
 !class R implements AutoCloseable { public void close() {} }\nclass B { void m() { try (var a = new R()) {} } }  =>  ok
 !class R implements AutoCloseable { public void close() {} }\nclass B { void m() { try (R a = new R();) {} } }  =>  ok
 !class R implements AutoCloseable { public void close() {} }\nclass B { void m() { try (R a[]) {} } }  =>  2:32: expected
+int x = switch (1) { case 1 -> { class L { { yield 1; } } yield 2; } default -> 0; };  =>  2:46: undef.label
+int x = switch (1) { case 1 -> { class L { static { yield 1; } } yield 2; } default -> 0; };  =>  2:53: undef.label
+int x = switch (1) { case 1 -> { Object o = new Object() { { yield 1; } }; yield 2; } default -> 0; };  =>  2:62: undef.label
+int x = switch (1) { default -> { yield 1; } };  =>  ok
+!class A { void m() { class L { { yield 1; } } } }  =>  1:37: no.switch.expression
+!class A { int x = switch (1) { case 1 -> { class L { int f() { return 1; } } yield 2; } default -> 0; }; }  =>  ok
+!class A { int x = switch (1) { case 1 -> { class L { int f() { yield 1; } } yield 2; } default -> 0; }; }  =>  1:67: no.switch.expression
+!class A { int x = switch (1) { case 1 -> { Runnable r = () -> { class L { { yield 1; } } }; yield 2; } default -> 0; }; }  =>  1:80: no.switch.expression
+!class A { int x = switch (1) { case 1 -> { Object o = new Object() { { yield 1; } }; yield 2; } default -> 0; }; }  =>  1:75: undef.label
