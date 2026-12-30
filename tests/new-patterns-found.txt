@@ -13,3 +13,104 @@ class C { record R(int x) { int y; } }  =>  2:33: record.cannot.declare.instance
 Object o = new Object() { record R(int x) { int x() { return x; } } };  =>  2:49: invalid.accessor.method.in.record
 Object o = new Object() { enum E { A; int k() { return Z; } } };  =>  2:59: cant.resolve.location
 class C { sealed interface S permits P { } record P(int a) implements S { } }  =>  2:44: local.classes.cant.extend.sealed
+"a" + "b" + "c";  =>  2:1: not.stmt
+"a" + ("b" + "c");  =>  2:5: not.stmt
+"a" + 1;  =>  2:5: not.stmt
+"a";  =>  2:1: not.stmt
+("a");  =>  2:1: not.stmt
+!class A { int f; void m(Object o) { switch (o) { case String s when (f = 1) > 0 -> {} default -> {} } } }  =>  1:73: cannot.assign.not.declared.guard
+!class A { int f; void m(Object o) { switch (o) { case String s when (this.f = 1) > 0 -> {} default -> {} } } }  =>  1:77: cannot.assign.not.declared.guard
+!class A { int[] f; void m(Object o) { switch (o) { case String s when (f[0] = 1) > 0 -> {} default -> {} } } }  =>  ok
+!class A { void m(Object o, int i) { switch (o) { case String s when i++ > 0 -> {} default -> {} } } }  =>  1:72: cant.ref.non.effectively.final.var
+!class A { void m(Object o, int i) { switch (o) { case String s when i > 0 -> {} default -> {} } i = 2; } }  =>  1:72: cant.ref.non.effectively.final.var
+!class A { void m(Object o, int[] i) { switch (o) { case String s when i[0]++ > 0 -> {} default -> {} } } }  =>  ok
+!class A { void m(Object o) { switch (o) { case String s when (s = "x") != null -> {} default -> {} } } }  =>  1:66: cannot.assign.not.declared.guard
+!class A { void m(Object o, Object p) { switch (o) { case String s when p instanceof String q && (q = "x") != null -> {} default -> {} } } }  =>  ok
+!class A { void m(Object o) { int k = 0; k++; switch (o) { case String s when new Object() { boolean t() { return k > 0; } }.t() -> {} default -> {} } } }  =>  1:117: cant.ref.non.effectively.final.var
+!class A { static int c; void m(Object o) { switch (o) { case String s when (A.c = 2) > 0 -> {} default -> {} } } }  =>  1:84: cannot.assign.not.declared.guard
+!sealed interface A permits B, C {} record B() implements A {} final class C implements A {} class D { Object f(A a) { return (Runnable) a; } }  =>  1:149: prob.found.req
+!sealed interface A permits B, C {} non-sealed interface B extends A {} final class C implements A {} class D { Object f(A a) { return (Runnable) a; } }  =>  ok
+!sealed interface A<T> permits B, C {} record B<T>() implements A<T> {} record C() implements A<String> {} class D { Object f(A<Integer> a) { return (C) a; } }  =>  1:165: prob.found.req
+!sealed interface A<T> permits B, C {} record B<T>() implements A<T> {} record C() implements A<String> {} class D { int f(A<Integer> a) { return switch (a) { case B<Integer> b -> 1; }; } }  =>  ok
+!sealed abstract class A { static final class B extends A {} static non-sealed class C extends A {} } class D extends A.C {}  =>  ok
+!sealed class A { }  =>  1:8: sealed.class.must.have.subclasses
+!sealed class A { void m() { class B extends A {} } }  =>  1:8: sealed.class.must.have.subclasses
+!sealed class A permits B { } class B extends A {}  =>  1:33: non.sealed.sealed.or.final.expected
+!sealed class A permits B { } sealed class B extends A permits C {} final class C extends B {}  =>  ok
+!sealed interface A permits B { } interface B extends A {}  =>  1:37: non.sealed.or.sealed.expected
+!sealed interface A { enum B implements A { X } enum C implements A { Y { } } }  =>  ok
+!sealed interface A { void m(); final class X implements A { public void m() {} } } class D { A a = () -> {}; }  =>  1:109: prob.found.req
+!sealed interface A { void m(); final class X implements A { public void m() {} } } class D { A a = new A() { public void m() {} }; }  =>  1:120: local.classes.cant.extend.sealed
+!non-sealed class A {}  =>  1:12: non.sealed.with.no.sealed.supertype
+!final sealed class A permits B {} final class B extends A {}  =>  1:14: illegal.combination.of.modifiers
+!class A { sealed int x; }  =>  1:14: restricted.type.not.allowed.here
+!class A { sealed void m() {} }  =>  1:14: restricted.type.not.allowed.here
+!class A { int sealed = 1, permits = 2; int m() { return sealed + permits; } }  =>  ok
+!class sealed {}  =>  1:7: restricted.type.not.allowed
+!class A { int non = 5, sealed = 3; int m() { return non-sealed; } }  =>  ok
+!class A { void m(Object o) { switch (o) { case String s: System.out.println(); case Integer i: break; default: } } }  =>  1:88: flows.through.to.pattern
+!class A { void m(Object o) { switch (o) { case String s: return; case Integer i: break; default: } } }  =>  ok
+!class A { void m(Object o) { switch (o) { case String _: case Integer _: break; default: } } }  =>  ok
+!class A { void m(Object o) { switch (o) { case String _, Integer _ -> {} default -> {} } } }  =>  ok
+!class A { void m(Object o) { switch (o) { case String s, Integer i -> {} default -> {} } } }  =>  1:61: flows.through.from.pattern
+!class A { void m(Object o) { switch (o) { default: System.out.println(); case Integer i: break; } } }  =>  1:82: flows.through.to.pattern
+!class A { void m(Object o) { switch (o) { case null, String s -> {} default -> {} } } }  =>  1:57: invalid.case.label.combination
+!class A { void m(Object o) { switch (o) { case null, default -> {} case String s -> {} } } }  =>  1:76: pattern.dominated
+!class A { void m(Object o) { switch (o) { case default, null -> {} } } }  =>  1:51: default.label.not.allowed
+!class A { void m(String o) { switch (o) { case null, "a" -> {} default -> {} } } }  =>  1:57: invalid.case.label.combination
+!class A { void m(String o) { switch (o) { case "a", null -> {} default -> {} } } }  =>  1:56: invalid.case.label.combination
+!class A { void m(String o) { switch (o) { case null: case "a": break; default: } } }  =>  ok
+!class A { void m(Object o) { switch (o) { case String s when true -> {} case String t -> {} default -> {} } } }  =>  1:81: pattern.dominated
+!class A { void m(Object o) { switch (o) { case String s when s.length() > 2 && false -> {} default -> {} } } }  =>  ok
+!class A { void m() { switch (m()) { case 1 -> {} } } }  =>  1:45: prob.found.req
+!class A { void m() { switch (m()) { default -> {} } } }  =>  1:32: operator.cant.be.applied
+!class A { void m(Integer i) { switch (i) { case 1 -> {} case Integer j when j > 3 -> {} case Integer j -> {} } } }  =>  ok
+!class A { void m(Integer i) { switch (i) { case Integer j when j > 3 -> {} case 1 -> {} case Integer j -> {} } } }  =>  ok
+!class A { void m(Integer i) { switch (i) { case Integer j -> {} case 1 -> {} } } }  =>  1:73: pattern.dominated
+!sealed interface A permits p.B {}  =>  1:32: doesnt.exist
+!sealed interface A permits String {}  =>  1:31: class.in.unnamed.module.cant.extend.sealed.in.diff.package
+!sealed interface A permits B, B {} final class B implements A {}  =>  1:34: invalid.permits.clause
+!sealed interface A permits int {}  =>  1:30: expected
+!sealed interface A<T> permits T {}  =>  1:34: illegal.forward.ref
+!sealed interface A permits B<String> {} final class B<T> implements A {}  =>  1:32: expected
+!class A { void m(Object o, int i) { switch (o) { case String s when (i = 1) > 0 -> {} default -> {} } } }  =>  1:73: cannot.assign.not.declared.guard
+!class A { void m(Object o, int i) { switch (o) { case String s when (i += 1) > 0 -> {} default -> {} } } }  =>  1:73: cant.ref.non.effectively.final.var
+!class A { void m(Object o, int i) { switch (o) { case String s when --i > 0 -> {} default -> {} } } }  =>  1:74: cant.ref.non.effectively.final.var
+!class A { void m(Object o) { int i; switch (o) { case String s when (i = 1) > 0 -> {} default -> {} } } }  =>  1:73: cannot.assign.not.declared.guard
+!class A { void m(Object o) { int i = 0; switch (o) { case String s when (i = 1) > 0 -> {} default -> {} } } }  =>  1:77: cannot.assign.not.declared.guard
+!class A { void m(Object o) { int i = 0; switch (o) { case String s when (i = i + 1) > 0 -> {} default -> {} } } }  =>  1:81: cant.ref.non.effectively.final.var
+!class A { void m(Object o, Object p) { switch (o) { case String s when !(p instanceof String q) || q.isEmpty() -> {} default -> {} } } }  =>  ok
+!class A { void m(Object o, Object p) { if (p instanceof String q) switch (o) { case String s when (q = "x") != null -> {} default -> {} } } }  =>  1:103: cannot.assign.not.declared.guard
+!class A { void m(Object o) { switch (o) { case String s when switch (s) { case "a" -> { int k = 1; k = 2; yield k > 1; } default -> true; } -> {} default -> {} } } }  =>  ok
+!class A { void m(Object o) { switch (o) { default: return; case Integer i: break; } } }  =>  1:68: pattern.dominated
+!class A { void m(Object o) { switch (o) { default -> {} case Integer i -> {} } } }  =>  1:65: pattern.dominated
+!class A { void m(Object o) { switch (o) { case String s: System.out.println(); default: break; case Integer i: break; } } }  =>  1:104: pattern.dominated
+!class A { void m(Object o) { switch (o) { case CharSequence s: System.out.println(); case String i: break; default: } } }  =>  1:94: flows.through.to.pattern
+!interface I { boolean t(int x); } class A { static boolean u(I i) { return true; } void m(Object o) { switch (o) { case String s when u(x -> true) -> {} default -> {} } } }  =>  ok
+!interface I { boolean t(int x); } class A { static boolean u(I i) { return true; } void m(Object o) { switch (o) { case String s when u((x) -> { int k = 1; k = 2; return true; }) -> {} default -> {} } } }  =>  ok
+!sealed interface A permits @X B {} final class B implements A {}  =>  1:30: expected
+!sealed interface A permits B[] {} final class B implements A {}  =>  1:32: expected
+!class A { void m(Object o) { switch (o) { case String s: System.out.println(); case Integer i: break; default: } int z = ""; } }  =>  1:88: flows.through.to.pattern
+!class A { void m(Object o) { switch (o) { case CharSequence s: System.out.println(); case Integer i: break; case String t: break; default: } int z = ""; } }  =>  1:94: flows.through.to.pattern
+!class A { void m(Object o) { L: switch (o) { case String s: while (true) { break L; } case Integer i: break; default: } } }  =>  ok
+!class A { void m(Object o) { switch (o) { case String s: while (true) { break; } case Integer i: break; default: } } }  =>  1:90: flows.through.to.pattern
+!class A { int m(Object o) { return switch (o) { case String s: yield 1; case Integer i: yield 2; default: yield 3; }; } }  =>  ok
+!class A { int m(Object o) { return switch (o) { case String s: System.out.println(); case Integer i: yield 2; default: yield 3; }; } }  =>  1:94: flows.through.to.pattern
+!class A { void m(Object o, int i, int k) { switch (o) { case String s when (k = 1) > (i = 1) -> {} default -> {} } } }  =>  1:80: cannot.assign.not.declared.guard
+!class A { void m(Object o, int i, int k) { switch (o) { case String s when (k = i++) > 1 -> {} default -> {} } } }  =>  1:84: cant.ref.non.effectively.final.var
+!sealed interface A permits B.C {} class B { static final class C implements A {} }  =>  ok
+!sealed interface A permits B.C<String> {} class B { static final class C<T> implements A {} }  =>  1:34: expected
+!sealed interface A permits B, {} final class B implements A {}  =>  1:33: expected
+!sealed interface A permits {}  =>  1:30: expected
+class C { static class S { } static class P extends S { } static non-sealed class Q extends S { } }  =>  2:77: non.sealed.with.no.sealed.supertype
+class C { sealed interface S permits P { } non-sealed static class P implements S { } }  =>  2:62: local.classes.cant.extend.sealed
+new Object() { sealed interface S permits P { } record P(int a) implements S { } };  =>  2:49: local.classes.cant.extend.sealed
+class C { enum E { X { } } }  =>  ok
+!record R(int x) { native void m(); }  =>  1:31: mod.not.allowed.here
+!record R(int x) { static native void m(); }  =>  1:38: mod.not.allowed.here
+!record R(int x) { public native void m(); }  =>  1:38: mod.not.allowed.here
+!enum R { X; native void m(); }  =>  ok
+!class R { native void m(); abstract static class Q { native abstract void n(); } }  =>  1:75: illegal.combination.of.modifiers
+!interface R { native void m(); }  =>  1:27: mod.not.allowed.here
+!record R(int x) { synchronized void m() {} strictfp void n() {} }  =>  ok
+!record R(int x) { native R(int x); }  =>  1:26: mod.not.allowed.here
