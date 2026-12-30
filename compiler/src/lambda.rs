@@ -276,7 +276,7 @@ impl Checker<'_, '_> {
         let mut typed = None;
         if written {
             let from = self.params.len();
-            self.param_types(list);
+            self.param_types(list, false);
             typed = Some((from, self.params.len()))
         }
         if !written && self.kind(list) == Params {

@@ -1684,7 +1684,7 @@ impl Checker<'_, '_> {
                     } else {
                         (self.words.init, T_VOID, self.classes[class as usize].flags & (PUB | PROT | PRIV))
                     };
-                    let variable = self.param_types(self.kids[to - 2]);
+                    let variable = self.param_types(self.kids[to - 2], k == RecCtor);
                     constructor = true;
                     let params = (first, self.params.len());
                     if self.own_method(class, name, params) == NONE {
@@ -1757,7 +1757,7 @@ impl Checker<'_, '_> {
                         let c = self.kids[j];
                         match self.kind(c) {
                             Params => {
-                                variable = self.param_types(c);
+                                variable = self.param_types(c, false);
                                 if k == Method {
                                     ret = self.type_of(result)
                                 }
@@ -1953,7 +1953,7 @@ impl Checker<'_, '_> {
         self.members.push(Member::Method(id));
     }
     /// Adds the types of the parameters, and returns whether the last one takes any number of arguments.
-    pub fn param_types(&mut self, params: usize) -> bool {
+    pub fn param_types(&mut self, params: usize, components: bool) -> bool {
         let (from, to) = self.open(params);
         let mut variable = false;
         for i in from..to {
@@ -1974,7 +1974,11 @@ impl Checker<'_, '_> {
                     Mods => ty,
                     Dims => self.with_dims(ty, c),
                     Anno => {
-                        self.annotated(&[c], false);
+                        if components && self.p.names.get(self.word(self.tok(c) + 1)) == b"SafeVarargs" {
+                            self.error(E::SafeVarargsHere, self.tok(c));
+                        } else {
+                            self.annotated(&[c], false);
+                        }
                         ty
                     }
                     // See `void_params`.
