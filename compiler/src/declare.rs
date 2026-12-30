@@ -1800,11 +1800,38 @@ impl Checker<'_, '_> {
     /// The class, its superclasses, then every interface once.
     pub fn all_above(&self, class: u32) -> Vec<u32> {
         let x = &self.classes[class as usize];
-        let mut above = alloc::vec![class];
-        for s in core::iter::once(x.sup).chain(x.interfaces.iter().copied()).filter(|s| *s != NONE) {
-            for x in &self.above[s as usize] {
-                if !above.contains(x) {
-                    above.push(*x)
+        let mut cap = 1;
+        if x.sup != NONE {
+            cap += self.above[x.sup as usize].len()
+        }
+        for k in 0..x.interfaces.len() {
+            cap += self.above[x.interfaces[k] as usize].len()
+        }
+        let mut above = Vec::with_capacity(cap);
+        above.push(class);
+        if x.interfaces.is_empty() {
+            if x.sup != NONE {
+                above.extend_from_slice(&self.above[x.sup as usize])
+            }
+            return above;
+        }
+        for k in 0..x.interfaces.len() + 1 {
+            let s = if k == 0 { x.sup } else { x.interfaces[k - 1] };
+            if s == NONE {
+                continue;
+            }
+            let list = &self.above[s as usize];
+            for i in 0..list.len() {
+                let c = list[i];
+                let mut seen = false;
+                for j in 0..above.len() {
+                    if above[j] == c {
+                        seen = true;
+                        break;
+                    }
+                }
+                if !seen {
+                    above.push(c)
                 }
             }
         }
