@@ -502,8 +502,6 @@ pub struct Checker<'p, 'a> {
     pub doubles: Vec<usize>,
     /// Has the program patterns?
     pub patterns: bool,
-    /// Was a declaration error of a record found, which hides all checking of bodies?
-    pub record_decl: bool,
 }
 
 pub fn is_binary(k: u8) -> bool {
@@ -600,7 +598,6 @@ impl<'p, 'a> Checker<'p, 'a> {
             after: Vec::new(),
             doubles: Vec::new(),
             patterns: false,
-            record_decl: false,
         };
         // The library goes first, so that its classes have the first numbers.
         if library == files {
@@ -635,9 +632,6 @@ impl<'p, 'a> Checker<'p, 'a> {
                     c.late_imports(f);
                 }
             }
-        }
-        if c.record_decl {
-            return c;
         }
         c.noted = alloc::vec![false; c.classes.len()];
         for class in 0..c.classes.len() as u32 {
@@ -1579,19 +1573,17 @@ impl<'p, 'a> Checker<'p, 'a> {
         let id = self.new_local(n, ty, flags | HAS_INIT | BOUND);
         let before = self.local_of[self.locals[id as usize].name as usize];
         if before != NONE && self.locals[before as usize].code == self.env.code {
-            if self.locals[before as usize].flags & BOUND != 0 && self.env.scope[self.env.floor..].contains(&before) {
+            if owner == NONE && self.locals[before as usize].flags & BOUND != 0 && self.env.scope[self.env.floor..].contains(&before) {
                 self.error(E::BindingExists, tok);
             } else {
                 self.twice(tok)
             }
         } else if let Some(&v) = self.binds[1].iter().rev().find(|v| self.locals[**v as usize].name == self.locals[id as usize].name) {
-            let pn = self.locals[v as usize].node;
-            let inside = owner != NONE && pn >= (owner as usize) + 1 - self.p.tree.size(owner as usize) && pn <= owner as usize;
-            if inside {
-                self.error(E::BindingExists, tok);
-            } else {
-                self.error(E::AlreadyDefined, tok);
-            }
+            // `javac` compares the variables of one record pattern when it is done with the parts, and those of the
+            // patterns around it before.
+            let first = self.locals[v as usize].node;
+            let inside = owner != NONE && first + self.p.tree.size(owner as usize) > owner as usize;
+            self.error(if inside { E::BindingExists } else { E::AlreadyDefined }, tok);
         }
         self.binds[1].push(id);
         self.patterns = true

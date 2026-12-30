@@ -1572,17 +1572,13 @@ impl Checker<'_, '_> {
 
     // ---- members ----
 
-    /// Errors in the header of a record: declaration ones now, attribution ones when the class is checked.
-    fn record_decl_header(&mut self, class: u32) {
+    /// Errors in the header of a record, reported when the class is checked.
+    fn record_header(&mut self, class: u32) {
         let node = self.classes[class as usize].node;
         let Some(params) = self.child_of(node, Params) else { return };
         let (a, b) = self.open(params);
         for i in a..b {
             let c = self.kids[i];
-            if i > a && self.kind(self.kids[i - 1]) == VarParam {
-                self.error(E::VariableLast, self.tok(self.kids[i - 1]));
-                self.record_decl = true;
-            }
             let tok = self.tok(c);
             if matches!(
                 self.p.names.get(self.word(tok)),
@@ -1591,19 +1587,9 @@ impl Checker<'_, '_> {
                 let at = self.pos(tok);
                 self.classes[class as usize].errors.push((E::RecordComponentName, at));
             }
-            for k in c + 1 - self.p.tree.size(c)..=c {
-                match self.kind(k) {
-                    Mods | Dims => {
-                        let e = if self.kind(k) == Mods { E::ComponentModifier } else { E::RecordOldArray };
-                        self.error(e, self.tok(k));
-                        self.record_decl = true;
-                    }
-                    TyVoid => {
-                        let at = self.pos(self.tok(k));
-                        self.classes[class as usize].errors.push((E::VoidHere, at));
-                    }
-                    _ => {}
-                }
+            if self.kind(c - 1) == TyVoid {
+                let at = self.pos(self.tok(c - 1));
+                self.classes[class as usize].errors.push((E::VoidHere, at));
             }
         }
         self.done(a);
@@ -1614,7 +1600,7 @@ impl Checker<'_, '_> {
         let interface = self.has(class, FACE);
         self.env = Env { class, file, ..Env::default() };
         if self.is_record(class) {
-            self.record_decl_header(class);
+            self.record_header(class);
         }
         let start = self.members.len();
         let oldest = self.methods.len();
@@ -1636,10 +1622,6 @@ impl Checker<'_, '_> {
             match self.kind(n) {
                 Init | StaticInit => {
                     let stat = self.kind(n) == StaticInit;
-                    if !stat && self.is_record(class) {
-                        self.error(E::RecordInit, self.tok(n));
-                        self.record_decl = true;
-                    }
                     self.members.push(Member::Init(n, stat))
                 }
                 EnumConst => {
@@ -1664,10 +1646,6 @@ impl Checker<'_, '_> {
                             flags |= PUB | STAT | FIN;
                         } else {
                             self.allow(mods, &[PUBLIC, PRIVATE, PROTECTED, STATIC, FINAL, TRANSIENT, VOLATILE], self.tok(v));
-                        }
-                        if self.is_record(class) && flags & STAT == 0 {
-                            self.error(E::RecordField, self.tok(v));
-                            self.record_decl = true;
                         }
                         self.field(class, v, ty, flags);
                     }

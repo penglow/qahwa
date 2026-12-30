@@ -655,10 +655,14 @@ impl P<'_> {
                 if ctx == Ctx::Interface {
                     self.fail(E::InitializerHere)
                 }
+                if ctx == Ctx::Record && !stat {
+                    self.fail(E::RecordInit)
+                }
                 self.block();
                 return self.node(if stat { StaticInit } else { Init }, t, m);
             }
         }
+        let mods = self.i;
         self.modifiers();
         if self.type_decl(m) {
             return;
@@ -756,6 +760,9 @@ impl P<'_> {
             let t = self.i;
             self.declarators(0, true, ctx == Ctx::Interface, false);
             self.want(SEMI);
+            if ctx == Ctx::Record && !(mods..start).any(|i| self.t.kind(i) == STATIC) {
+                self.stop(E::RecordField, self.t.pos(t))
+            }
             self.node(Field, t, m);
         }
     }
@@ -981,7 +988,11 @@ impl P<'_> {
                 return self.stop(E::LambdaParameter, self.t.pos(t));
             }
             if components {
+                let first = self.i;
                 self.modifiers();
+                if (p..self.b.len()).any(|n| self.b.kind(n) == Mods) {
+                    self.stop(E::ComponentModifier, self.t.pos(first))
+                }
             } else {
                 self.only_final();
             }
@@ -1031,6 +1042,12 @@ impl P<'_> {
                 }
                 if self.k == LBRACK && kind == VarParam {
                     self.fail(E::VariableOldArray)
+                }
+                if components && self.k == LBRACK {
+                    self.fail(E::RecordOldArray)
+                }
+                if components && self.k == COMMA && kind == VarParam {
+                    self.stop(E::VariableLast, self.t.pos(n))
                 }
                 if self.k != DOT {
                     self.dims()

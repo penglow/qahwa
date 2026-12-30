@@ -543,3 +543,119 @@ Object o = "x"; boolean b = o instanceof int x;  =>  2:42: preview.feature.disab
 !record B<T extends Number>(T v) { } class A { boolean m(Object o) { return o instanceof B<?>(String v); } }  =>  1:97: prob.found.req
 !record B<T extends Number>(T v) { } class A { int m(Object o) { return o instanceof B<?>(var v) ? v.intValue() : 0; } }  =>  ok
 !record B<T>(T v) { } class A { boolean m(Object o) { return o instanceof B<? extends String>(var v); } }  =>  1:64: instanceof.reifiable.not.safe
+!class A { Foo f; } record R(int x) { int y; }  =>  1:45: record.cannot.declare.instance.fields
+!class A { int m() { return ""; } } record R(int x) { { } }  =>  1:57: instance.initializer.not.allowed.in.records
+!record R(int x) { int y; Foo z() { return null; } }  =>  1:23: record.cannot.declare.instance.fields
+!record R(int x) { static Foo q; int y; }  =>  1:37: record.cannot.declare.instance.fields
+!import foo.Bar; record R(int x) { int y; }  =>  1:39: record.cannot.declare.instance.fields
+!record R(int x) { int y; } class R { }  =>  1:23: record.cannot.declare.instance.fields
+!record R(int x) { int y; int z }  =>  1:23: record.cannot.declare.instance.fields
+!record R(final int x) { } class A { Foo f; }  =>  1:10: record.cant.declare.field.modifiers
+!record R(int x[]) { } class A extends Zed { }  =>  1:15: record.component.and.old.array.syntax
+!record R(int... x, int y) { } class A { Foo f; }  =>  1:17: varargs.must.be.last
+!record R(int x, int x) { }  =>  1:21: already.defined
+!record R(int x) { R { return; } }  =>  1:19: invalid.canonical.constructor.in.record
+!record R(int x) { R { this.x = x; } }  =>  1:27: cant.assign.val.to.var
+!record R(int x) { R { x = 5; Runnable r = () -> { return; }; } }  =>  ok
+!record R(int x) { R { if (x < 0) throw new IllegalArgumentException(); x++; } }  =>  ok
+!record R(int x) { R(int x) { } }  =>  1:30: var.might.not.have.been.initialized
+!record R(int x) { R(int y) { this.x = y; } }  =>  1:19: invalid.canonical.constructor.in.record
+!record R(int x) { R(int x) { this.x = x; } R { } }  =>  1:44: already.defined
+!record R(int x) { R() { } }  =>  1:19: non.canonical.constructor.invoke.another.constructor
+!record R(int x) { R() { this(1); } R(long y) { this((int) y); } }  =>  ok
+!record R(int x) { private R { } }  =>  1:27: invalid.canonical.constructor.in.record
+!public record A(int x) { A { } }  =>  1:29: invalid.canonical.constructor.in.record
+!record R(int x) { public long x() { return x; } }  =>  1:31: invalid.accessor.method.in.record
+!record R(int x) { int x() { return x; } }  =>  1:23: invalid.accessor.method.in.record
+!record R(int x) { public int x() throws Exception { return x; } }  =>  1:30: invalid.accessor.method.in.record
+!record R(int x) { public static int x() { return 1; } }  =>  1:37: invalid.accessor.method.in.record
+!record R(int x) { public <T> int x() { return 1; } }  =>  1:34: invalid.accessor.method.in.record
+!record R(int x) { public int x(int y) { return 1; } int y() { return 2; } }  =>  ok
+!record R(int x) { @Override public int x() { return 1; } @Override public int y() { return 2; } }  =>  1:58: method.does.not.override.superclass
+!record R(int hashCode) { }  =>  1:14: illegal.record.component.name
+!record R(int length, String name) { }  =>  ok
+!record R(Object o) { R(Object o) throws RuntimeException { this.o = o; } }  =>  1:22: invalid.canonical.constructor.in.record
+!record R<T>(T t) { R(Object t) { this.t = null; } }  =>  1:29: invalid.canonical.constructor.in.record
+!record R<T>(T t) { <U> R(T t) { this.t = t; } }  =>  1:24: invalid.canonical.constructor.in.record
+!record R(int... x) { R(int[] x) { this.x = x; } }  =>  1:30: invalid.canonical.constructor.in.record
+!record R(int[] x) { R(int... x) { this.x = x; } }  =>  1:30: invalid.canonical.constructor.in.record
+!record R(int x) { void m() { this.x = 2; } }  =>  1:34: cant.assign.val.to.var
+!abstract record R(int x) { }  =>  1:10: mod.not.allowed.here
+!record R(int x) { abstract void m(); }  =>  1:1: does.not.override.abstract
+!record R(int x) { native int m(); }  =>  1:30: mod.not.allowed.here
+!record R(int x) implements Comparable<R> { }  =>  1:1: does.not.override.abstract
+!class A extends Record { }  =>  1:1: invalid.supertype.record
+!class A { class B { record C(int x) { int m() { return q; } } int q; } }  =>  1:59: non-static.cant.be.ref
+!class A { void m() { int k = 1; record L(int x) { int g() { return k; } } } }  =>  1:71: non-static.cant.be.ref
+!record P(int x, int y) { } class A { int m(Object o) { return o instanceof P(int x, int x) ? 1 : 0; } }  =>  1:92: match.binding.exists
+!record P(int x, int y) { } class A { int m(Object o, int x) { return o instanceof P(int x, int y) ? 1 : 0; } }  =>  1:92: already.defined
+!record P(int x, int y) { } class A { int m(Object o) { return o instanceof P(long x, int y) ? 1 : 0; } }  =>  1:81: preview.feature.disabled.plural
+!record P(int x, int y) { } class A { int m(Object o) { return o instanceof P(int x) ? 1 : 0; } }  =>  1:79: incorrect.number.of.nested.patterns
+!record P(int x, Object y) { } class A { int m(Object o) { return o instanceof P(int x, int y) ? 1 : 0; } }  =>  1:91: preview.feature.disabled.plural
+!record P(int x, Object y) { } class A { int m(Object o) { return o instanceof P(var x, var y) && y instanceof P(var a, String y) ? 1 : 0; } }  =>  1:130: already.defined
+!record P(Integer x) { } class A { int m(Object o) { return o instanceof P(int x) ? 1 : 0; } }  =>  1:78: preview.feature.disabled.plural
+!record P(int x) { } class A { int m(P o) { return o instanceof P(_) ? 1 : 0; } }  =>  ok
+!record P(int x) { } class A { int m(P o) { return o instanceof P p(int x) ? 1 : 0; } }  =>  1:70: expected
+!record P(int x) { } class A { int m(String o) { return o instanceof P(int x) ? 1 : 0; } }  =>  1:59: prob.found.req
+!class A { int m(Object o) { return o instanceof String(int x) ? 1 : 0; } }  =>  1:52: deconstruction.pattern.only.records
+!record P(int x) { P(int x) { this.x = x; } int x; }  =>  1:48: record.cannot.declare.instance.fields
+!record P(int x) { static int c; static { c = 1; } record Q(P p) { } enum E { A } interface I { } }  =>  ok
+!record P(int x) { public boolean equals(Object o) { return true; } public final int hashCode() { return 1; } public String toString() { return x; } }  =>  1:144: prob.found.req
+!record P(void x) { }  =>  1:10: void.not.allowed.here
+!record P(var x) { }  =>  1:10: restricted.type.not.allowed.here
+!record P() { P { } P() { } }  =>  1:20: already.defined
+!record P(int x) { P { super(); } }  =>  1:19: invalid.canonical.constructor.in.record
+!record P(int x) extends Object { }  =>  1:16: expected
+!record P(int x) { } class A { P p = new P(); }  =>  1:40: cant.apply.symbol
+!record P(int x) { } class A { P p = new P("a"); }  =>  1:40: cant.apply.symbol
+!record P(int x) { } class A { int q = new P(1).x; int r = new P(1).y(); }  =>  1:50: report.access
+!class A { static record P(int x) { } void m() { static record Q(int y) { } } }  =>  1:52: illegal.start.of.expr
+!record R(int x) { { int } }  =>  1:19: instance.initializer.not.allowed.in.records
+!record R(int x) { { } int }   =>  1:19: instance.initializer.not.allowed.in.records
+!record R(int x) { static { } { } int }  =>  1:30: instance.initializer.not.allowed.in.records
+!record R(int x) { int y = ; }  =>  1:27: illegal.start.of.expr
+!record R(int x) { int y }  =>  1:24: expected
+!record R(int x) { int y, z; }  =>  1:23: record.cannot.declare.instance.fields
+!record R(int x) { static int y; int z = 1; }  =>  1:37: record.cannot.declare.instance.fields
+!record R(int x) { @Deprecated private final int z = 1; }  =>  1:49: record.cannot.declare.instance.fields
+!record R(final int x, int) { }  =>  1:10: record.cant.declare.field.modifiers
+!record R(final int) { }  =>  1:10: record.cant.declare.field.modifiers
+!record R(@Deprecated final int x) { int }  =>  1:10: record.cant.declare.field.modifiers
+!record R(int x[], int) { }  =>  1:15: record.component.and.old.array.syntax
+!record R(int x[]) { int }  =>  1:15: record.component.and.old.array.syntax
+!record R(final int x[]) { }  =>  1:10: record.cant.declare.field.modifiers
+!record R(int... x, int) { }  =>  1:17: varargs.must.be.last
+!record R(int... x, int y) { int }  =>  1:17: varargs.must.be.last
+!record R(int... x, int y) { } class A extends Zed { }  =>  1:17: varargs.must.be.last
+!class A extends Zed { } record R(int... x, int y) { }  =>  1:44: varargs.must.be.last
+!record R(int hashCode) { int }  =>  1:29: expected
+!record R(int hashCode) { } class A extends Zed { }  =>  1:47: cant.resolve
+!class A { int m() { return ""; } } record R(int hashCode) { }  =>  1:31: prob.found.req
+!record R(int hashCode) { } class A { int m() { return ""; } }  =>  1:14: illegal.record.component.name
+!record R(void x) { int }  =>  1:23: expected
+!record R(void x) { } class A extends Zed { }  =>  1:41: cant.resolve
+!record R(final void x) { }  =>  1:10: record.cant.declare.field.modifiers
+!record R(int this) { }  =>  1:14: this.as.identifier
+!record R(int x) { int y; } record Q(final int x) { }  =>  1:23: record.cannot.declare.instance.fields
+!record R(int x) { class A { int q; { } } int y; }  =>  1:49: record.cannot.declare.instance.fields
+!record R(int x) { interface I { int q = 1; } enum E { A; int k; { } } }  =>  ok
+!record R(int x) { int m() { int y = 1; { } return y; } }  =>  ok
+class A { } record R(int x) { int y; } A a = null; Foo f;  =>  2:38: record.cannot.declare.instance.fields
+!class A { boolean m(Object o) { return o instanceof String s && o instanceof Integer s; } }  =>  1:89: match.binding.exists
+!class A { boolean m(Object o) { return o instanceof String s && (o instanceof Integer s); } }  =>  1:90: match.binding.exists
+!class A { boolean m(Object o) { return o instanceof String s && s.length() > 1 && o instanceof Integer s; } }  =>  1:107: match.binding.exists
+!class A { boolean m(Object o) { return o instanceof String s || o instanceof Integer s; } }  =>  1:65: match.binding.exists
+!class A { boolean m(Object o) { if (!(o instanceof String s)) return false; return o instanceof Integer s; } }  =>  1:108: already.defined
+!class A { boolean m(Object o) { return !(o instanceof String s) || o instanceof Integer s; } }  =>  1:92: match.binding.exists
+!record P(Object x) { } class A { boolean m(Object o) { return o instanceof String s && o instanceof P(String s); } }  =>  1:113: already.defined
+!record P(Object x) { } class A { boolean m(Object o) { return o instanceof P(var s) && o instanceof String s; } }  =>  1:111: match.binding.exists
+!record P(Object x) { } class A { boolean m(Object o) { return o instanceof P(var s) && o instanceof P(var s); } }  =>  1:110: already.defined
+!record P(Object x) { } class A { boolean m(Object o) { if (!(o instanceof String s)) return false; return o instanceof P(var s); } }  =>  1:129: already.defined
+!record P(Object x) { } class A { boolean m(Object o) { return o instanceof P(var s) ? o instanceof P(var s) : false; } }  =>  1:109: already.defined
+!record P(Object x) { } class A { boolean m(Object o) { return o instanceof P(String s) ? o instanceof Integer s : false; } }  =>  1:114: match.binding.exists
+!record P(Object x, Object y) { } class A { boolean m(Object o) { return o instanceof P(P(var a, var b), var a); } }  =>  1:112: match.binding.exists
+!record P(Object x, Object y) { } class A { boolean m(Object o) { return o instanceof P(var a, P(var a, var b)); } }  =>  1:104: already.defined
+!record P(Object x, Object y) { } class A { boolean m(Object o) { return o instanceof P(P(var a, var c), P(var a, var b)); } }  =>  1:114: already.defined
+!record P(Object x, Object y) { } class A { int m(Object o) { return switch (o) { case P(var a, var b) when a instanceof String b -> 1; default -> 0; }; } }  =>  1:131: match.binding.exists
+!record P(Object x, Object y) { } class A { int m(Object o) { return switch (o) { case P(var a, var b) when a instanceof P(var c, var b) -> 1; default -> 0; }; } }  =>  1:137: already.defined
+!record P(Object x, Object y) { } class A { int m(Object o) { while (o instanceof P(var a, var b)) { if (a instanceof P(var a, _)) return 1; } return 0; } }  =>  1:127: already.defined
