@@ -2385,34 +2385,19 @@ impl Emitter<'_, '_, '_> {
     fn copy_object(&mut self) {
         let wobj = self.wasm(T_OBJECT);
         let obj = self.take(wobj);
-        let result = self.take(wobj);
-        let num = self.take(I32);
         self.arg(LOCAL_SET, obj);
-        self.zero(wobj);
-        self.arg(LOCAL_SET, result);
-        let cloneable = self.c.library_class(self.c.words.lang, "Cloneable");
-        let classes: Vec<u32> = if cloneable == NONE {
-            Vec::new()
-        } else {
-            self.l
-                .order
-                .iter()
-                .filter_map(|t| self.c.class_type(*t))
-                .filter(|c| self.c.above[*c as usize].contains(&cloneable))
-                .collect()
-        };
         let object = self.s.types.class(self.c, OBJECT);
-        self.arg(LOCAL_GET, obj);
-        self.op(REF_IS_NULL);
-        self.open(IF, EMPTY);
-        self.op(ELSE);
-        self.arg(LOCAL_GET, obj);
-        self.gc(STRUCT_GET, &[object, 0]);
-        self.arg(LOCAL_SET, num);
-        for class in classes {
-            let t = self.c.classes[class as usize].ty;
+        let cloneable = self.c.library_class(self.c.words.lang, "Cloneable");
+        let out = self.open(BLOCK, wobj);
+        for i in 0..self.l.order.len() {
+            let t = self.l.order[i];
+            let Some(class) = self.c.class_type(t) else { continue };
+            if cloneable == NONE || !self.c.above[class as usize].contains(&cloneable) {
+                continue;
+            }
             let number = self.l.number[t as usize];
-            self.arg(LOCAL_GET, num);
+            self.arg(LOCAL_GET, obj);
+            self.gc(STRUCT_GET, &[object, 0]);
             self.int(number as i32);
             self.op(I32_EQ);
             self.open(IF, EMPTY);
@@ -2421,35 +2406,26 @@ impl Emitter<'_, '_, '_> {
             self.gc(REF_CAST, &[target]);
             let cast = self.take(REF | target);
             self.arg(LOCAL_SET, cast);
-            let mut fields = Vec::new();
-            let mut chain = Vec::new();
-            let mut k = class;
-            while k != NONE {
-                chain.push(k);
-                k = self.c.classes[k as usize].sup
-            }
-            while let Some(k) = chain.pop() {
-                for f in instance_fields(self.c, k).collect::<Vec<_>>() {
-                    let at = self.place(f);
-                    fields.push((at[0], at[1], self.c.fields[f as usize].ty))
-                }
-            }
             self.int(number as i32);
             self.int(0);
-            for (owner, at, ty) in fields {
-                self.arg(LOCAL_GET, cast);
-                self.gc(reads(STRUCT_GET, ty), &[owner, at]);
+            let n = self.c.above[class as usize].len();
+            for j in (0..n).rev() {
+                let k = self.c.above[class as usize][j];
+                let fs: Vec<u32> = instance_fields(self.c, k).collect();
+                for f in fs {
+                    let at = self.place(f);
+                    let ty = self.c.fields[f as usize].ty;
+                    self.arg(LOCAL_GET, cast);
+                    self.gc(reads(STRUCT_GET, ty), &[at[0], at[1]]);
+                }
             }
-            let target = self.s.types.class(self.c, class);
             self.gc(STRUCT_NEW, &[target]);
-            self.arg(LOCAL_SET, result);
+            self.br(BR, out);
             self.give(REF | target, cast);
             self.end();
         }
+        self.zero(wobj);
         self.end();
-        self.arg(LOCAL_GET, result);
-        self.give(wobj, result);
-        self.give(I32, num);
         self.give(wobj, obj);
     }
     /// The table of isInstance answers, one byte per object class number and row for each target number.
