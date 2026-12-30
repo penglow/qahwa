@@ -1,0 +1,183 @@
+!class T { sealed interface S<U> permits Sub1, Sub2 {} final class Sub1<U> implements S<java.util.List<U>> {} final class Sub2 implements S<Integer> {} int f(S<java.util.List<String>> s) { return switch (s) { case Sub1<String> x -> 1; }; } }  =>  ok
+!class T { sealed interface S<U> permits Sub1, Sub2 {} final class Sub1<U> implements S<java.util.List<U>> {} final class Sub2 implements S<Integer> {} int f(S<Integer> s) { return switch (s) { case Sub2 x -> 1; }; } }  =>  ok
+!class T { sealed interface S<U> permits Sub1, Sub2 {} final class Sub1 implements S<String> {} final class Sub2 implements S<Integer> {} int f(S<Integer> s) { return switch (s) { case Sub2 x -> 1; }; } }  =>  ok
+!class T { sealed interface S<U> permits Sub1, Sub2 {} final class Sub1 implements S<String> {} final class Sub2 implements S<Integer> {} int f(S<?> s) { return switch (s) { case Sub1 x -> 1; case Sub2 y -> 2; }; } }  =>  ok
+!class T { sealed interface S<U> permits Sub1, Sub2 {} final class Sub1<U> implements S<U> {} final class Sub2<U extends Number> implements S<U> {} int f(S<? extends CharSequence> s) { return switch (s) { case Sub1<?> x -> 1; }; } }  =>  1:192: not.exhaustive
+!class T { sealed interface S<U> permits Sub1, Sub2 {} final class Sub1<U> implements S<U> {} final class Sub2<U extends Number> implements S<U> {} int f(S<? super Integer> s) { return switch (s) { case Sub1<?> x -> 1; case Sub2<?> y -> 2; }; } }  =>  ok
+!class T { sealed interface S<U> permits Sub1, Sub2 {} final class Sub1<U> implements S<U> {} final class Sub2<U extends Number> implements S<U> {} int f(S<? super String> s) { return switch (s) { case Sub1<?> x -> 1; }; } }  =>  ok
+!class T { sealed interface S permits Sub1, Sub2 {} final class Sub1 implements S {} final class Sub2 implements S {} record R(S a, S b) {} int f(R r) { return switch (r) { case R(Sub1 a, Sub1 b) -> 1; case R(Sub1 a, Sub2 b) -> 2; case R(Sub2 a, S b) -> 3; }; } }  =>  ok
+!class T { sealed interface S permits Sub1, Sub2 {} final class Sub1 implements S {} final class Sub2 implements S {} record R(S a, S b) {} int f(R r) { return switch (r) { case R(S a, Sub1 b) -> 1; case R(Sub1 a, S b) -> 2; case R(Sub2 a, Sub2 b) -> 3; }; } }  =>  ok
+!class T { sealed interface S permits Sub1, Sub2 {} final class Sub1 implements S {} final class Sub2 implements S {} record R(S a, Object b) {} int f(R r) { return switch (r) { case R(Sub1 a, Object b) -> 1; case R(Sub2 a, String b) -> 2; case R(Sub2 a, Object b) -> 3; }; } }  =>  ok
+!class T { sealed interface S permits Sub1, Sub2 {} final class Sub1 implements S {} final class Sub2 implements S {} record R(S a, S b) {} int f(R r) { return switch (r) { case R(Sub1 a, Sub2 b) -> 1; case R(Sub2 a, Sub1 b) -> 2; case R(Sub1 a, Sub1 b) -> 3; }; } }  =>  1:160: not.exhaustive
+!class T { sealed interface S permits Sub1, Sub2 {} final class Sub1 implements S {} final class Sub2 implements S {} record R(Object a, Object b) {} int f(R r) { return switch (r) { case R(String a, Object b) -> 1; case R(Object a, String b) -> 2; }; } }  =>  1:170: not.exhaustive
+!class T { sealed interface S permits Sub1, Sub2 {} record Sub1(int x) implements S {} record Sub2(int x) implements S {} record Box<U>(U v) {} int f(Box<Box<S>> b) { return switch (b) { case Box(Box(Sub1(int x))) -> x; case Box(Box(Sub2(int x))) -> -x; }; } }  =>  ok
+!class T { sealed interface S permits Sub1, Sub2 {} record Sub1(int x) implements S {} record Sub2(int x) implements S {} record Box<U>(U v) {} int f(Box<? extends S> b) { return switch (b) { case Box(Sub1(int x)) -> x; case Box(Sub2(int x)) -> -x; }; } }  =>  ok
+!class T { sealed interface S permits Sub1, Sub2 {} final class Sub1 implements S {} final class Sub2 implements S {} record Box<U>(U v) {} int f(Box<S> b) { return switch (b) { case Box(Sub1 x) -> 1; case Box(Sub2 y) -> 2; }; } }  =>  ok
+!class T { sealed interface S permits Sub1, Sub2 {} final class Sub1 implements S {} final class Sub2 implements S {} record Box<U>(U v) {} int f(Box<S> b) { return switch (b) { case Box<S>(Sub1 x) -> 1; case Box<S>(Sub2 y) -> 2; }; } }  =>  ok
+!class T { sealed interface S permits Sub1, Sub2 {} final class Sub1 implements S {} final class Sub2 implements S {} record Pair<X, Y>(X a, Y b) {} int f(Pair<S, S> p) { return switch (p) { case Pair(Sub1 _, _) -> 1; case Pair(Sub2 _, _) -> 2; }; } }  =>  ok
+!class T { sealed interface S permits Sub1, Sub2 {} final class Sub1 implements S {} final class Sub2 implements S {} interface I {} <X extends I & S> int f(X x) { return switch (x) { case Sub1 s -> 1; case Sub2 s -> 2; }; } }  =>  1:189: prob.found.req
+!class T { sealed interface S permits Sub1, Sub2 {} final class Sub1 implements S, Runnable { public void run() {} } final class Sub2 implements S {} <X extends Runnable & S> int f(X x) { return switch (x) { case Sub1 s -> 1; }; } }  =>  ok
+!class T { sealed interface S permits Sub1, Sub2 {} final class Sub1 implements S {} final class Sub2 implements S {} static class Base {} int f(Base b) { return b instanceof S ? 1 : 0; } }  =>  1:162: prob.found.req
+!class T { sealed class S permits Sub1, Sub2 {} final class Sub1 extends S {} final class Sub2 extends S {} interface I {} boolean f(S s) { return s instanceof I; } }  =>  1:147: prob.found.req
+!class T { sealed class S permits Sub1, Sub2 {} final class Sub1 extends S implements Runnable { public void run() {} } final class Sub2 extends S {} Runnable f(S s) { return (Runnable) s; } }  =>  ok
+!class T { sealed interface S permits E {} enum E implements S { X { void g() {} }, Y { void g() {} }; abstract void g(); } int f(S s) { return switch (s) { case E.X -> 1; case E.Y -> 2; }; } }  =>  ok
+!class T { sealed interface S permits E {} enum E implements S { X { void g() {} }, Y { void g() {} }; abstract void g(); } int f(S s) { return switch (s) { case E e -> e.ordinal(); }; } }  =>  ok
+!class T { sealed interface S permits E {} enum E implements S { X {}, Y {} } int f(S s) { return switch (s) { case E.X -> 1; }; } }  =>  1:98: not.exhaustive
+!class T { final boolean T = true; int f(Object o) { return switch (o) { case Object x when T -> 1; }; } }  =>  ok
+!class T { static final boolean TR = true; int f(Object o) { return switch (o) { case Object x when TR -> 1; }; } }  =>  ok
+!class T { static final boolean FA = false; int f(Object o) { return switch (o) { case String s when FA -> 1; default -> 2; }; } }  =>  1:101: guard.has.constant.expression.false
+!class T { int f(Object o) { return switch (o) { case Object x when 1 == 1 -> 1; }; } }  =>  ok
+!class T { int f(Object o) { return switch (o) { case Object x when 1 == 2 -> 1; default -> 2; }; } }  =>  1:70: guard.has.constant.expression.false
+!class T { int f(Object o) { return switch (o) { case Object x when !true -> 1; default -> 2; }; } }  =>  1:68: guard.has.constant.expression.false
+!class T { int f(Object o) { return switch (o) { case Object x when !false -> 1; }; } }  =>  ok
+!class T { int f(Object o) { return switch (o) { case String s when s.length() > 0 && s instanceof CharSequence c -> c.length(); default -> 0; }; } }  =>  ok
+!class T { int f(Object o) { return switch (o) { case Object x when (x instanceof String s) ? s.isEmpty() : false -> 1; default -> 2; }; } }  =>  ok
+!class T { int f(Object o) { int a = 0; return switch (o) { case Object x when ((java.util.function.BooleanSupplier)() -> true).getAsBoolean() -> 1; default -> 2; }; } }  =>  ok
+!class T { int f(Object o) { int a; switch (o) { case Object x -> a = 1; } return a; } }  =>  ok
+!class T { int f(Object o) { int a; switch (o) { case null, default -> a = 1; } return a; } }  =>  ok
+!class T { int f(Object o) { int a; switch (o) { case String s -> a = s.length(); case null, default -> a = 0; } return a; } }  =>  ok
+!class T { int f(Object o) { int a; switch (o) { case String s: a = 1; break; case Object x: a = 2; break; } return a; } }  =>  ok
+!class T { int f(Object o) { int a; switch (o) { case Object x -> throw new RuntimeException(); } return a; } }  =>  1:98: unreachable.stmt
+!class T { int f(Object o) { switch (o) { case Object x -> throw new RuntimeException(); } int a = 1; return a; } }  =>  1:95: unreachable.stmt
+!class T { sealed interface S permits R1, R2 {} record R1(int x) implements S {} record R2(int x) implements S {} int f(S s) { int a; switch (s) { case R1(int x) -> a = x; case R2(int x) -> a = -x; } return a; } }  =>  ok
+!class T { sealed interface S permits R1, R2 {} record R1(int x) implements S {} record R2(int x) implements S {} int f(S s) { switch (s) { case R1(int x) -> { return x; } case R2(int x) -> { return -x; } } int a = 1; return a; } }  =>  1:211: unreachable.stmt
+!class T { int f(Object o) { return switch (o) { case String s -> { try { yield s.length(); } finally { } } default -> 0; }; } }  =>  ok
+!class T { int f(Object o) { return switch (o) { case String s -> { try { yield 1; } catch (Exception e) { yield 2; } } default -> 0; }; } }  =>  ok
+!class T { int f(Object o) { return switch (o) { case String s -> { synchronized (s) { yield s.length(); } } default -> 0; }; } }  =>  ok
+!class T { int f(Object o) { return switch (o) { case String s -> { assert s.length() >= 0; yield 1; } default -> 0; }; } }  =>  ok
+!class T { int f(Object o) { int x = 0; for (int i = 0; i < 3; i++) { switch (o) { case String s -> { continue; } default -> x++; } } return x; } }  =>  ok
+!class T { int f(Object o) { int x = 0; outer: for (int i = 0; i < 3; i++) { switch (o) { case String s -> { break outer; } default -> x++; } } return x; } }  =>  ok
+!class T { int f(Object o) { int x = 0; switch (o) { case String s -> { break; } default -> x++; } return x; } }  =>  ok
+!class T { int f(Object o) { int x = 0; switch (o) { case String s -> { x = 1; } default -> x = 2; } return x; } }  =>  ok
+!class T { int f(Object o) { return switch (o) { case String s when s.isEmpty() -> { yield 1; } case Object x -> 2; }; } }  =>  ok
+!class T { int f(Object o) { return switch (o) { case String _: case Integer _: yield 1; default: yield 2; }; } }  =>  ok
+!class T { int f(Object o) { return switch (o) { case String _: case null: yield 1; default: yield 2; }; } }  =>  ok
+!class T { int f(Object o) { return switch (o) { case null: case String _: yield 1; default: yield 2; }; } }  =>  ok
+!class T { int f(Object o) { return switch (o) { case null: case String s: yield 1; default: yield 2; }; } }  =>  1:65: flows.through.to.pattern
+!class T { int f(Object o) { return switch (o) { case String s: case null: yield 1; default: yield 2; }; } }  =>  1:54: flows.through.from.pattern
+!class T { int f(Object o) { return switch (o) { case String s: default: yield 1; }; } }  =>  1:54: flows.through.from.pattern
+!class T { int f(Object o) { return switch (o) { case String s: System.out.println(s); case String t: yield 1; default: yield 2; }; } }  =>  1:92: flows.through.to.pattern
+!class T { int f(Object o) { return switch (o) { case Object _ -> 1; case String _ -> 2; }; } }  =>  1:74: pattern.dominated
+!class T { int f(Object o) { return switch (o) { case Object _ -> 1; case null -> 2; }; } }  =>  ok
+!class T { int f(Object o) { return switch (o) { case null -> 1; case Object _ -> 2; }; } }  =>  ok
+!class T { int f(Object o) { return switch (o) { case Object _ -> 1; default -> 2; }; } }  =>  1:69: unconditional.pattern.and.default
+!class T { int f(Object o) { return switch (o) { default -> 1; case Object _ -> 2; }; } }  =>  1:68: unconditional.pattern.and.default
+!class T { record R(int x) {} int f(Object o) { int r = 0; if (o instanceof R(int x)) { switch (x) { case 1 -> r = 1; default -> r = 2; } } return r; } }  =>  ok
+!class T { record R(int x) {} int f(Object o) { if (o instanceof R(int x) && switch (x) { case 1 -> true; default -> false; }) { return x; } return 0; } }  =>  ok
+!class T { void f(Object o) { assert o instanceof String s; System.out.println(s); } }  =>  1:79: cant.resolve.location
+!class T { void f(Object o) { assert o instanceof String s : s.length(); } }  =>  1:61: cant.resolve.location
+!class T { void f(Object o) { assert o instanceof String s && s.isEmpty() : s.length(); } }  =>  1:76: cant.resolve.location
+!class T { void f(Object o) { synchronized (o instanceof String s ? s : o) { System.out.println(s); } } }  =>  1:96: cant.resolve.location
+!class T { void f(Object o) { synchronized (o) { if (o instanceof String s) { System.out.println(s); } } } }  =>  ok
+!class T { record R(int x) { public R { Runnable rn = () -> { this.x = 1; }; } } }  =>  1:66: cant.assign.val.to.var
+!class T { record R(int x) { public R { { this.x = 1; } } } }  =>  1:46: cant.assign.val.to.var
+!class T { record R(int x) { public R { class L { void g() { R.this.x = 1; } } } } }  =>  1:67: cant.assign.val.to.var
+!class T { record R(int x) { public R { int a = R.this.x; } } }  =>  ok
+!class T { record R(int x) { @SafeVarargs public R(int... xs) { this(0); } } }  =>  ok
+!class T { record R(int... xs) { @SafeVarargs public R(int... xs) { this.xs = xs; } } }  =>  ok
+!class T { record R(int... xs) { @SafeVarargs public R { } } }  =>  ok
+!class T { record R(@SafeVarargs int... xs) {} }  =>  1:20: varargs.invalid.trustme.anno
+!class T { record R<U>(U... xs) { @SafeVarargs public R { } } }  =>  ok
+!class T { record R<U>(U... xs) { @SafeVarargs public R(U... xs) { this.xs = xs; } } }  =>  ok
+!class T { record R(int x) { @SafeVarargs public static void m(int... xs) {} } }  =>  ok
+!class T { record R(int x) { @SafeVarargs private void m(int... xs) {} } }  =>  ok
+!class T { record R(int x) { @SafeVarargs public void m(int... xs) {} } }  =>  1:54: varargs.invalid.trustme.anno
+!class T { record R(int x) { @Override public int x() { return x; } } }  =>  ok
+!class T { record R(int x) { @Override public int hashCode() { return x; } } }  =>  ok
+!class T { record R(int x) { @Override public boolean equals(Object o) { return true; } } }  =>  ok
+!class T { record R(int x) { @Override public String toString() { return ""; } } }  =>  ok
+!class T { enum E { X; @Override public String toString() { return ""; } } }  =>  ok
+!class T { enum E { X; @SafeVarargs E(int... xs) {} } }  =>  ok
+!class T { enum E { X; @SafeVarargs E(String... xs) {} } }  =>  ok
+!class T { enum E { X; static { int a = E.values().length; } } }  =>  ok
+!class T { enum E { X { <U> U id(U u) { return u; } }; static int f() { return X.ordinal(); } } }  =>  ok
+!class T { enum E { X; void f() { class L { L(E e) {} } new L(this); } } }  =>  ok
+!class T { enum E { X { void m() { Runnable r = () -> System.out.println(this); r.run(); } }; abstract void m(); } }  =>  ok
+!class T { enum E { X { void m() { System.out.println(super.toString()); } }; abstract void m(); } }  =>  ok
+!class T { enum E { X { void m() { System.out.println(E.this); } }; abstract void m(); } }  =>  1:55: non-static.cant.be.ref
+!class T { enum E { X { void m() { switch (this) { case X -> {} } } }; abstract void m(); } }  =>  1:56: prob.found.req
+!class T { enum E { X { int m() { return switch (this) { case X -> 1; }; } }; abstract int m(); } }  =>  1:62: prob.found.req
+!class T { @FunctionalInterface interface F { void m(); String toString(); } }  =>  ok
+!class T { @FunctionalInterface interface F { void m(); boolean equals(Object o); int hashCode(); } }  =>  ok
+!class T { @FunctionalInterface interface F { void m(); default void d() {} static void s() {} } }  =>  ok
+!class T { @FunctionalInterface sealed interface F permits Sub { void m(); } final class Sub implements F { public void m() {} } }  =>  1:11: bad.functional.intf.anno.1
+!class T { @FunctionalInterface @interface Ann { int m(); } }  =>  1:11: bad.functional.intf.anno.1
+!class T { @FunctionalInterface enum E { X } }  =>  1:11: bad.functional.intf.anno.1
+!class T { @FunctionalInterface record R(int x) {} }  =>  1:11: bad.functional.intf.anno.1
+!class T { @FunctionalInterface interface F { String toString(); } }  =>  1:11: bad.functional.intf.anno.1
+!class T { @FunctionalInterface interface F { void m(); } static class Sub implements F { public void m() {} } }  =>  ok
+!import java.lang.annotation.*; @interface Ann { int x() default 0; } class T { @Override int x() { return 1; } }  =>  1:80: method.does.not.override.superclass
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { @Ann interface I {} @Ann enum E { X } @Ann record R(int x) {} @Ann @interface A2 {} }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m() { try { } catch (@Ann Exception e) {} } }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m() throws @Ann Exception {} }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T extends @Ann Object implements @Ann Runnable { public void run() {} }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m() { Object o = new @Ann Object(); } }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m(Object o) { String s = (@Ann String) o; } }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m(Object o) { boolean b = o instanceof @Ann String; } }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m(java.util.List<String> l) { for (@Ann String s : l) {} } }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m() { @Ann var x = "a"; } }  =>  1:101: annotation.type.not.applicable
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m() { Object o = ""; if (o instanceof @Ann String s) {} } }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m() { try (@Ann java.io.ByteArrayInputStream s = new java.io.ByteArrayInputStream(new byte[0])) {} catch (Exception e) {} } }  =>  1:118: type.annotation.inadmissible
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m() { @Ann int[] a = new @Ann int[1]; } }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { public @Ann void m() {} }  =>  1:97: annotation.type.not.applicable
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { @Ann static void m() {} }  =>  1:90: annotation.type.not.applicable
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m(@Ann String... a) {} }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_PARAMETER) @interface Ann {} class T { record R<@Ann U>(U x) {} }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_PARAMETER) @interface Ann {} interface I<@Ann U> {}  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_PARAMETER) @interface Ann {} class T { <@Ann U> void m(@Ann U x) {} }  =>  1:112: annotation.type.not.applicable
+!import java.lang.annotation.*; @Target(ElementType.TYPE_PARAMETER) @interface Ann {} class T { void m() { class L<@Ann U> {} } }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_PARAMETER) @interface Ann {} class T<U> { @Ann int x; }  =>  1:99: annotation.type.not.applicable
+!import java.lang.annotation.*; @Target(ElementType.TYPE_PARAMETER) @interface Ann {} class T<U> { void m(@Ann int x) {} }  =>  1:106: annotation.type.not.applicable
+!import java.lang.annotation.*; @interface Ann { Class<?>[] value(); } @Ann({String.class, int.class, void.class, int[].class}) class T {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { Class<?>[] value(); } @Ann(String.class) class T {}  =>  ok
+!import java.lang.annotation.*; enum E { X, Y } @interface Ann { E[] value() default {E.X}; } @Ann(E.Y) class T {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { String value() default ""; } @Ann("a" + "b") class T {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { int value() default 0; } @Ann((int) 1.5) class T {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { int value() default 0; } @Ann(K) class T { static final int K = 5; }  =>  1:79: cant.resolve
+!import java.lang.annotation.*; @interface Ann { String value() default ""; } @Ann(K) class T { static final String K = "hi"; }  =>  1:83: cant.resolve
+!import java.lang.annotation.*; @interface Ann { int value() default 0; } @Ann(byte.class.hashCode()) class T {}  =>  1:98: expression.not.allowable.as.annotation.value
+!import java.lang.annotation.*; @interface Ann { String value() default ""; } @Ann(@Deprecated) class T {}  =>  1:83: annotation.not.valid.for.type
+!import java.lang.annotation.*; @interface Ann { int value(); } @Ann(value = 1, value = 2) class T {}  =>  1:80: duplicate.annotation.member.value
+!import java.lang.annotation.*; @interface Ann { int value(); } @interface Bnn { int value(); } @Ann(1) class T { @Bnn(1) void m() {} }  =>  ok
+!import java.lang.annotation.*; @interface Ann { Class<String> value(); } @Ann(Object.class) class T {}  =>  1:85: prob.found.req
+!import java.lang.annotation.*; @interface Ann { Class<String> value(); } @Ann(String.class) class T {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { int value() default 0; } class T { @Ann void m(T this) {} }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m(@Ann T this) {} }  =>  ok
+!class T { static { class L { L(T T.this) {} } } }  =>  1:35: non-static.cant.be.ref
+!class T { { class L { L(T T.this) {} } } }  =>  ok
+!class T { T() { class L { L(T T.this) {} } } }  =>  ok
+!class T { void m() { class L { L(T T.this) {} } } }  =>  ok
+!class T { static class S { class In { In(S S.this) {} } } }  =>  ok
+!class T { static class S { class In { In(T T.this) {} } } }  =>  1:45: non-static.cant.be.ref
+!class T<U> { class In { In(T T.this) {} } }  =>  1:28: incorrect.constructor.receiver.type
+!class T<U> { class In { In(T<String> T.this) {} } }  =>  1:29: incorrect.constructor.receiver.type
+!class T { class In { void m(In In.this) {} } }  =>  ok
+!class T { class In { void m(T T.this) {} } }  =>  1:29: incorrect.receiver.type
+!class T { interface I { static void m(I this) {} } }  =>  1:41: non-static.cant.be.ref
+!class T { interface I { private void m(I this) {} } }  =>  ok
+!class T { interface I { private static void m(I this) {} } }  =>  1:49: non-static.cant.be.ref
+!class T { record R(int x) { static void m(R this) {} } }  =>  1:45: non-static.cant.be.ref
+!class T { record R(int x) { public R(R this) { this(0); } } }  =>  1:38: incorrect.constructor.receiver.type
+!class T { enum E { X; static void m(E this) {} } }  =>  1:39: non-static.cant.be.ref
+!class T { enum E { X; E(E this) {} } }  =>  1:25: incorrect.constructor.receiver.type
+!class T { enum E { X { void m(E this) {} }; } }  =>  1:31: incorrect.receiver.type
+!class T { void m() { Object o = new Object() { void f(T T.this) {} }; } }  =>  1:55: incorrect.receiver.type
+!class T { record R(int x) {} void f() { java.util.function.IntFunction<R> a = R::new; java.util.function.ToIntFunction<R> b = R::x; } }  =>  ok
+!class T { record R(int... xs) {} void f() { java.util.function.Function<int[], R> a = R::new; } }  =>  ok
+!class T { record Box<U>(U v) {} void f() { java.util.function.Function<String, Box<String>> a = Box::new; java.util.function.Function<String, Box<?>> b = Box::new; } }  =>  ok
+!class T { enum E { X, Y } void f() { java.util.function.BiFunction<Class<E>, String, E> a = Enum::valueOf; java.util.function.Supplier<E[]> b = E::values; java.util.function.Function<String, E> c = E::valueOf; java.util.function.ToIntFunction<E> d = E::compareTo; } }  =>  1:251: prob.found.req
+!class T { enum E { X { int g() { return 1; } }; abstract int g(); } void f() { java.util.function.IntSupplier a = E.X::g; java.util.function.ToIntFunction<E> b = E::g; } }  =>  ok
+!class T { void f() { java.util.function.Supplier<String> a = String.class::getName; java.util.function.BooleanSupplier b = int[].class::isArray; java.util.function.Supplier<String> c = void.class::toString; } }  =>  ok
+!class T { interface I {} interface J {} static class C1 implements I, J {} static class C2 implements I, J {} static <U extends I & J> void take(U u) {} void f(boolean b) { var x = b ? new C1() : new C2(); take(x); } }  =>  ok
+!class T { void f(boolean b) { var x = b ? "a" : 1; var y = b ? x : 2.0; java.io.Serializable s = y; } }  =>  ok
+!class T { void f(boolean b) { var x = b ? java.util.List.of("a") : java.util.List.of(1); var y = x.get(0); } }  =>  ok
+!class T { void f(boolean b) { var x = b ? java.util.Map.of("a", 1) : java.util.Map.of(1, "a"); int n = x.size(); } }  =>  ok
+!class T { sealed interface S permits R1, R2 {} record R1(int x) implements S {} record R2(int x) implements S {} int f(boolean b) { var x = b ? new R1(1) : new R2(2); return switch (x) { case R1(int n) -> n; case R2(int n) -> n; }; } }  =>  ok
+!class T { enum E1 { X } enum E2 { Y } void f(boolean b) { var x = b ? E1.X : E2.Y; Enum<?> e = x; Comparable<?> c = x; } }  =>  ok
+!class T { void f(boolean b) { var x = b ? new int[1] : new String[1]; Object o = x; } }  =>  ok
+!class T { void f(boolean b) { var x = b ? new int[1] : new String[1]; java.io.Serializable s = x; Cloneable c = x; } }  =>  ok
+!class T { void f(boolean b) { var x = b ? new int[1] : "a"; Cloneable c = x; } }  =>  1:75: prob.found.req
+!class T { static int f(boolean b) { var x = b ? (java.util.function.IntSupplier)() -> 1 : (java.util.function.IntSupplier)() -> 2; return x.getAsInt(); } }  =>  ok
+!class T { record R<U>(U x) {} void f(R<String> r) { var x = r.x(); } }  =>  ok
+!class T { void f() { var x = switch (1) { case 1 -> "a"; default -> 2; }; Comparable<?> c = x; java.io.Serializable s = x; } }  =>  ok
+!class T { void f() { var x = switch (1) { case 1 -> new C1(); default -> new C2(); }; x.i(); x.j(); } interface I { void i(); } interface J { void j(); } static class C1 implements I, J { public void i() {} public void j() {} } static class C2 implements I, J { public void i() {} public void j() {} } }  =>  ok

@@ -1,0 +1,137 @@
+!record R() {}  =>  ok
+!record R(int x) {}  =>  ok
+!record R(int x, String y) {}  =>  ok
+!record R<T>(T v) {}  =>  ok
+!record R<T extends Number>(T v) {}  =>  ok
+!record R<T, U>(T a, U b) { R<U, T> swap() { return new R<>(b, a); } }  =>  ok
+!record R(int... xs) {}  =>  ok
+!record R(int x, String... ys) {}  =>  ok
+!record R(int... xs) { public R(int... xs) { this.xs = xs; } }  =>  ok
+!record R(int... xs) { public R { if (xs == null) xs = new int[0]; } }  =>  ok
+!record R(int x) { public R { if (x < 0) x = 0; } }  =>  ok
+!record R(int x) { R { x = x + 1; } }  =>  ok
+!record R(int x) { public R(int x) { this.x = x; } }  =>  ok
+!record R(int x) { R(int x) { this.x = x; } }  =>  ok
+!record R(int x) { public R(String s) { this(s.length()); } }  =>  ok
+!record R(int x) { public R() { this(0); } }  =>  ok
+!record R(int x) { public R(long l) { this((int) l); } }  =>  ok
+!record R(int x) { public R(String s) { int n = s.length(); this(n); } }  =>  ok
+!record R(int x) { public R { int n = switch (x) { case 1 -> 2; default -> 3; }; x = n; } }  =>  ok
+!record R(int x) { public R { Runnable r = () -> { if (false) throw new RuntimeException(); }; } }  =>  ok
+!record R(int x) { public R { class L { int f() { return 1; } } new L().f(); } }  =>  ok
+!record R(int x) { public R { record In(int y) {} new In(1); } }  =>  ok
+!record R(int x) { public R { enum E { X } E.X.ordinal(); } }  =>  ok
+!record R(int x) { public R { if (x < 0) throw new IllegalArgumentException(); } }  =>  ok
+!record R(int x) { public int x() { return x; } }  =>  ok
+!record R(int x) { @Override public int x() { return x; } }  =>  ok
+!record R(int x) { @Override public boolean equals(Object o) { return false; } }  =>  ok
+!record R(int x) { @Override public int hashCode() { return 0; } }  =>  ok
+!record R(int x) { @Override public String toString() { return "R"; } }  =>  ok
+!record R(int x) { public final int x() { return x; } }  =>  ok
+!record R(int x) { public final boolean equals(Object o) { return false; } }  =>  ok
+!record R(int x) { boolean equals(String s) { return false; } }  =>  ok
+!record R(int x) { int hashCode(int a) { return a; } }  =>  ok
+!record R(int x) { String toString(int a) { return ""; } }  =>  ok
+!record R(int x) { static int s = 1; static int g() { return s; } }  =>  ok
+!record R(int x) { static { int s = 1; } }  =>  ok
+!record R(int x) { static class Nest {} }  =>  ok
+!record R(int x) { class In { int f() { return x; } } }  =>  ok
+!record R(int x) { interface I { int f(); } }  =>  ok
+!record R(int x) { enum E { X } }  =>  ok
+!record R(int x) { record Sub(int y) {} }  =>  ok
+!interface I { int x(); } record R(int x) implements I {}  =>  ok
+!interface I { <T> T id(T t); } record R(int x) implements I { public <T> T id(T t) { return t; } }  =>  ok
+!sealed interface S permits R {} record R(int x) implements S {}  =>  ok
+!final record R(int x) {}  =>  ok
+!class O { record R(int x) {} }  =>  ok
+!class O { static record R(int x) {} }  =>  ok
+!class O { private record R(int x) {} }  =>  ok
+!class O { protected record R(int x) {} }  =>  ok
+!class O { class In { record R(int x) {} } }  =>  ok
+!class O { void m() { record R(int x) {} R r = new R(1); int a = r.x(); } }  =>  ok
+!class O { void m() { int a = 1; record R(int x) { int f() { return x + 2; } } } }  =>  ok
+!interface I { record R(int x) {} }  =>  ok
+!record R(int x) { static java.util.function.IntFunction<R> c = R::new; }  =>  ok
+!record R<T>(T v) { static <U> java.util.function.Function<U, R<U>> c() { return R::new; } }  =>  ok
+!record R(int x) { static java.util.function.ToIntFunction<R> f = R::x; }  =>  ok
+!record R(int x) { static Class<R> c = R.class; }  =>  ok
+!record R(int[] a) { boolean eq(R o) { return equals(o); } }  =>  ok
+!record R(float f, double d) {}  =>  ok
+!record R(byte b, short s, char c, int i, long l, boolean z) {}  =>  ok
+!record R(String s, Object o) {}  =>  ok
+!record R(int x) { public R(int x) { if (x < 0) x = 0; this.x = x; } }  =>  ok
+!record R(int x, int y) { public R { if (x > y) { int t = x; x = y; y = t; } } }  =>  ok
+!record R(int x, int y) { public R(int x, int y) { this.x = x; this.y = y; } }  =>  ok
+!record R(int x, int y) { public R(int x) { this(x, 0); } }  =>  ok
+!record R(int x) { public R(int x) { this.x = x; return; } }  =>  ok
+!record R(int x) { public R { if (x == 0) { Runnable r = () -> { return; }; r.run(); } } }  =>  ok
+!record R<T>(java.util.List<T> xs) { public R(java.util.List<T> xs) { this.xs = xs; } }  =>  ok
+!record R<T>(java.util.List<T> xs) { public R { } }  =>  ok
+!record R<T extends Comparable<T>>(T a, T b) { public R { } }  =>  ok
+!record R<T>(T x) { public T x() { return x; } }  =>  ok
+!record R(int x) { R { int y = switch (x) { case 1 -> { yield 2; } default -> 3; }; x = y; } }  =>  ok
+!record R(int x) { int m(Object o) { return switch (o) { case R(int v) -> v; default -> 0; }; } }  =>  ok
+!record R(int x) { int m(R r) { return switch (r) { case R(int v) -> v; }; } }  =>  ok
+!record R() { int m(R r) { return switch (r) { case R() -> 1; }; } }  =>  ok
+!record R(int x) { public R(int x) { this.x = x; } public R() { this(0); } }  =>  ok
+!record R(int x) { public R { } public R() { this(0); } }  =>  ok
+!record R(int x) { @SuppressWarnings("all") public R { } }  =>  ok
+!record R(String s) { public R { s = s.trim(); } }  =>  ok
+!record R(int x) { public R { } int y() { return x; } }  =>  ok
+!record R(int... xs) { public R(int[] xs) { this.xs = xs; } }  =>  1:38: invalid.canonical.constructor.in.record
+!record R(int[] xs) { public R(int... xs) { this.xs = xs; } }  =>  1:38: invalid.canonical.constructor.in.record
+!record R(int x) { public R { return; } }  =>  1:26: invalid.canonical.constructor.in.record
+!record R(int x) { public R { this.x = x; } }  =>  1:34: cant.assign.val.to.var
+!record R(int x) { public R { int a = this.x; } }  =>  1:42: var.might.not.have.been.initialized
+!record R(int x) { public R { super(); } }  =>  1:26: invalid.canonical.constructor.in.record
+!record R(int x) { public R { this(1); } }  =>  1:26: invalid.canonical.constructor.in.record
+!record R(int x) { public R(int x) { super(); this.x = x; } }  =>  1:26: invalid.canonical.constructor.in.record
+!record R(int x) { public R(int x) { this(x, 0); } R(int x, int y) { this(x); } }  =>  1:26: invalid.canonical.constructor.in.record
+!record R(int x) { private R(int x) { this.x = x; } }  =>  1:27: invalid.canonical.constructor.in.record
+!record R(int x) { R(int x) { this.x = x; } }  =>  ok
+!record R(int x) { public R(int y) { this.x = y; } }  =>  1:26: invalid.canonical.constructor.in.record
+!record R(int x) { public R(int _) { this.x = 0; } }  =>  1:32: use.of.underscore.not.allowed.non.variable
+!record R<T>(java.util.List<T> xs) { public R(java.util.List<String> xs) { this.xs = null; } }  =>  1:69: invalid.canonical.constructor.in.record
+!record R<T>(T x) { public <U> R(T x) { this.x = x; } }  =>  1:31: invalid.canonical.constructor.in.record
+!record R(int x) { public R(int x) throws Exception { this.x = x; } }  =>  1:26: invalid.canonical.constructor.in.record
+!record R(int x) { public R throws Exception { } }  =>  1:28: invalid.canonical.constructor.in.record
+!record R(int x) { public R(int x) {} }  =>  1:36: var.might.not.have.been.initialized
+!record R(int x) { int x() { return x; } }  =>  1:23: invalid.accessor.method.in.record
+!record R(int x) { static int x() { return 0; } }  =>  1:30: invalid.accessor.method.in.record
+!record R(int x) { public long x() { return x; } }  =>  1:31: invalid.accessor.method.in.record
+!record R(int x) { public int x() throws Exception { return x; } }  =>  1:30: invalid.accessor.method.in.record
+!record R(int x) { public <T> int x() { return x; } }  =>  1:34: invalid.accessor.method.in.record
+!record R(java.util.List<String> xs) { public java.util.List xs() { return xs; } }  =>  1:61: invalid.accessor.method.in.record
+!record R(int x) { static boolean equals(Object o) { return false; } }  =>  1:34: override.static
+!record R(int x) { public int equals(Object o) { return 0; } }  =>  1:1: does.not.override.abstract
+!record R(int x) { public R(int x, int y) { } }  =>  1:26: non.canonical.constructor.invoke.another.constructor
+!record R(int x) { public R(String s) { super(); } }  =>  1:26: non.canonical.constructor.invoke.another.constructor
+!record R(int x) { public R() { } }  =>  1:26: non.canonical.constructor.invoke.another.constructor
+!record R(int x) { int y; }  =>  1:23: record.cannot.declare.instance.fields
+!record R(int x) { { int a = 1; } }  =>  1:19: instance.initializer.not.allowed.in.records
+!record R(int clone) {}  =>  1:14: illegal.record.component.name
+!record R(int getClass) {}  =>  1:14: illegal.record.component.name
+!record R(int hashCode) {}  =>  1:14: illegal.record.component.name
+!record R(int toString) {}  =>  1:14: illegal.record.component.name
+!record R(int finalize) {}  =>  1:14: illegal.record.component.name
+!record R(int notify) {}  =>  1:14: illegal.record.component.name
+!record R(int notifyAll) {}  =>  1:14: illegal.record.component.name
+!record R(int wait) {}  =>  1:14: illegal.record.component.name
+!record R(void x) {}  =>  1:10: void.not.allowed.here
+!record R(void x[]) {}  =>  1:16: record.component.and.old.array.syntax
+!record R(int... a, int b) {}  =>  1:17: varargs.must.be.last
+!class O { void m() { int a = 1; record R(int x) { int f() { return a; } } } }  =>  1:68: non-static.cant.be.ref
+!class O { int a = 1; void m() { record R(int x) { int f() { return a; } } } }  =>  1:68: non-static.cant.be.ref
+!class O { void m() { int a = 1; record R(int x) { int f() { return O.this.a; } } } int a; }  =>  1:69: non-static.cant.be.ref
+!class O { void m() { static record R(int x) {} } }  =>  1:22: illegal.start.of.expr
+!abstract record R(int x) {}  =>  1:10: mod.not.allowed.here
+!sealed record R(int x) {}  =>  1:1: class.method.or.field.expected
+!non-sealed record R(int x) {}  =>  1:1: class.method.or.field.expected
+!class C extends R {} record R(int x) {}  =>  1:17: cant.inherit.from.final
+!class C extends Record {}  =>  1:1: invalid.supertype.record
+!record R(int x) extends Object {}  =>  1:16: expected
+!record R(int x) { native int f(); }  =>  1:30: mod.not.allowed.here
+!record R(int x) { synchronized int f() { return x; } }  =>  ok
+!record R(int x) { public R { x = 1; } public R(int x) { this.x = x; } }  =>  1:46: already.defined
+!record R(int x) { public R { if (x < 0) { return; } } }  =>  1:26: invalid.canonical.constructor.in.record
+!record R(int x) { public R { int a = x; switch (a) { case 1 -> { return; } default -> {} } } }  =>  1:26: invalid.canonical.constructor.in.record

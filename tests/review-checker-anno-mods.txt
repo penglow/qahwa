@@ -1,0 +1,140 @@
+!import java.lang.annotation.*; @interface Ann { int value() default 0; } @Ann class T {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { int value(); } @Ann(1) class T {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { int value(); } @Ann(value = 1) class T {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { String[] value(); } @Ann({"a", "b"}) class T {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { String[] value(); } @Ann("a") class T {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { String[] value(); } @Ann({}) class T {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { Class<?> value(); } @Ann(String.class) class T {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { Class<?> value(); } @Ann(int.class) class T {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { Class<?> value(); } @Ann(void.class) class T {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { Class<?> value(); } @Ann(int[].class) class T {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { Class<? extends Number> value(); } @Ann(Integer.class) class T {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { Class<String> value(); } @Ann(String.class) class T {}  =>  ok
+!import java.lang.annotation.*; enum E { X, Y } @interface Ann { E value(); } @Ann(E.X) class T {}  =>  ok
+!import java.lang.annotation.*; @interface Inner { int x(); } @interface Outer { Inner value() default @Inner(x = 1); } @Outer class T {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { int x() default (true ? 1 : 2); } @Ann class T {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { byte x() default 1; short y() default 2; char z() default 'a'; boolean b() default true; double d() default 1.5; float f() default 1.5f; long l() default 1L; } @Ann class T {}  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE) @interface Ann {} @Ann class T {}  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE) @interface Ann {} @Ann interface I {}  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE) @interface Ann {} @Ann enum E { X }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE) @interface Ann {} @Ann record R(int x) {}  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.ANNOTATION_TYPE) @interface Ann {} @Ann @interface Other {}  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} @Ann class T {}  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { @Ann T() {} }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { @Ann String m() { return ""; } }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { @Ann int x; }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m(@Ann int x) {} }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { void m() { @Ann int x = 1; } }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} record R(@Ann int x) {}  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.RECORD_COMPONENT) @interface Ann {} record R(@Ann int x) {}  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.FIELD) @interface Ann {} record R(@Ann int x) {}  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.METHOD) @interface Ann {} record R(@Ann int x) {}  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.PARAMETER) @interface Ann {} record R(@Ann int x) {}  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_PARAMETER) @interface Ann {} class T<@Ann U> {}  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_PARAMETER) @interface Ann {} class T { <@Ann U> void m() {} }  =>  ok
+!import java.lang.annotation.*; @Target({}) @interface Ann {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { int x() default 0; } class T { void m() { @Ann int x = 1; } }  =>  ok
+!import java.lang.annotation.*; @interface Ann {} class T { void m(Object o) { if (o instanceof @Ann String s) {} } }  =>  ok
+!import java.lang.annotation.*; @interface Ann {} class T { void m(Object o) { switch (o) { case @Ann String s -> {} default -> {} } } }  =>  ok
+!import java.lang.annotation.*; @interface Ann {} class T { void m(T this) {} }  =>  ok
+!class T { void m(T this, int x) {} }  =>  ok
+!class T { class In { In(T T.this) {} void m(In this) {} } }  =>  ok
+!class T<U> { class In<V> { In(T<U> T.this) {} void m(T<U>.In<V> this) {} } }  =>  ok
+!class T<U> { void m(T<U> this) {} }  =>  ok
+!interface I { default void m(I this) {} }  =>  ok
+!interface I { default void m(I this, int x) {} }  =>  ok
+!enum E { X; void m(E this) {} }  =>  ok
+!record R(int x) { void m(R this) {} }  =>  ok
+!record R(int x) { public R(R this, int x) { this.x = x; } }  =>  1:30: receiver.parameter.not.applicable.constructor.toplevel.class
+!class T { class In { class Deep { Deep(In In.this) {} void m(Deep this) {} } } }  =>  ok
+!class T { void m() { class L { void f(L this) {} } } }  =>  ok
+!class T { static class S { void m(S this) {} } }  =>  ok
+!class T { Class<?>[] cs = { void.class, boolean.class, byte.class, short.class, char.class, int.class, long.class, float.class, double.class, String.class, int[].class, String[][].class, T.class }; }  =>  ok
+!class T { static String f() { return void.class.getName() + int[].class.getSimpleName(); } }  =>  ok
+!class T { static Class<?> f() { return (String.class); } }  =>  ok
+!class T { strictfp void m() {} strictfp class C {} strictfp interface I {} strictfp enum E { X } strictfp record R(int x) {} }  =>  ok
+!class T { synchronized void m() {} static synchronized void s() {} }  =>  ok
+!class T { native void m(); static native int s(int x); }  =>  ok
+!class T { void m(Object o) { synchronized (o) { } } }  =>  ok
+!class T { void m() { assert true; assert false : "msg"; assert 1 == 1 : 42; } }  =>  ok
+!class T { public int hashCode() { return super.hashCode(); } protected Object clone() throws CloneNotSupportedException { return super.clone(); } }  =>  ok
+!class T implements Cloneable { protected T clone() { try { return (T) super.clone(); } catch (CloneNotSupportedException e) { throw new RuntimeException(e); } } }  =>  ok
+!import java.lang.annotation.*; @interface Ann { int value(); int x() default 1; } @Ann(1) class T {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { int x(); int value(); } @Ann(x = 1, value = 2) class T {}  =>  ok
+!import java.lang.annotation.*; @interface Ann { int value(); int x(); } @Ann(value = 1, 2) class T {}  =>  1:89: annotation.value.must.be.name.value
+!import java.lang.annotation.*; @interface Ann { int value(); int x(); } @Ann(1, x = 2) class T {}  =>  1:78: annotation.value.must.be.name.value
+!import java.lang.annotation.*; @interface Ann { int value(); } @Ann(value = 1, 2) class T {}  =>  1:80: annotation.value.must.be.name.value
+!import java.lang.annotation.*; @interface Ann { int value(); } @Ann(1, value = 2) class T {}  =>  1:69: annotation.value.must.be.name.value
+!import java.lang.annotation.*; @interface Ann { int value(); } @Ann(null) class T {}  =>  1:69: prob.found.req
+!import java.lang.annotation.*; @interface Ann { String value(); } @Ann(null) class T {}  =>  1:72: attribute.value.must.be.constant
+!import java.lang.annotation.*; @interface Ann { String value(); } @Ann((String) null) class T {}  =>  1:72: attribute.value.must.be.constant
+!import java.lang.annotation.*; @interface Ann { Class<?> value(); } @Ann(C) class T { static final Class<?> C = String.class; }  =>  1:74: cant.resolve
+!import java.lang.annotation.*; @interface Ann { int value(); } @Ann(f()) class T { static int f() { return 1; } }  =>  1:70: expression.not.allowable.as.annotation.value
+!import java.lang.annotation.*; @interface Ann { int value(); } @Ann(X) class T { static int X = 1; }  =>  1:69: cant.resolve
+!import java.lang.annotation.*; @interface Ann { int value(); } @Ann(X) class T { static final Integer X = 1; }  =>  1:69: cant.resolve
+!import java.lang.annotation.*; enum E { X; static final E Y = X; } @interface Ann { E value(); } @Ann(E.Y) class T {}  =>  1:104: enum.annotation.must.be.enum.constant
+!import java.lang.annotation.*; @interface Ann { int value(); } @Ann({1}) class T {}  =>  1:69: annotation.value.not.allowable.type
+!import java.lang.annotation.*; @interface Ann { int x() default 1 / 0; }  =>  1:67: attribute.value.must.be.constant
+!import java.lang.annotation.*; @interface Ann { byte value(); } @Ann(1000) class T {}  =>  1:70: prob.found.req
+!import java.lang.annotation.*; @interface Ann { Class<? extends Number> value(); } @Ann(String.class) class T {}  =>  1:95: prob.found.req
+!import java.lang.annotation.*; @interface Ann { int x(); } @Ann(x = 1, x = 2) class T {}  =>  1:72: duplicate.annotation.member.value
+!import java.lang.annotation.*; @interface Ann { int x(); } @Ann(y = 1) class T {}  =>  1:65: cant.resolve.location.args
+!import java.lang.annotation.*; @interface Ann { int x(); int y(); } @Ann class T {}  =>  1:69: annotation.missing.default.value.1
+!import java.lang.annotation.*; @interface Ann { int x(); } @Ann class T {}  =>  1:60: annotation.missing.default.value
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} class T { @Ann void m() {} }  =>  1:90: annotation.type.not.applicable
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} enum E { @Ann X }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Ann {} @Ann package p;  =>  1:85: class.method.or.field.expected
+!import java.lang.annotation.*; @Target(ElementType.CONSTRUCTOR) @interface Ann {} record R(@Ann int x) {}  =>  1:92: annotation.type.not.applicable
+!import java.lang.annotation.*; @Target(ElementType.TYPE) @interface Ann {} class T { @Ann void m() {} }  =>  1:86: annotation.type.not.applicable
+!import java.lang.annotation.*; @Target(ElementType.METHOD) @interface Ann {} class T { @Ann int x; }  =>  1:88: annotation.type.not.applicable
+!import java.lang.annotation.*; @Target(ElementType.FIELD) @interface Ann {} class T { @Ann void m() {} }  =>  1:87: annotation.type.not.applicable
+!import java.lang.annotation.*; @Target(ElementType.PARAMETER) @interface Ann {} class T { @Ann int x; }  =>  1:91: annotation.type.not.applicable
+!import java.lang.annotation.*; @Target(ElementType.LOCAL_VARIABLE) @interface Ann {} class T { void m(@Ann int x) {} }  =>  1:103: annotation.type.not.applicable
+!import java.lang.annotation.*; @Target(ElementType.TYPE_PARAMETER) @interface Ann {} @Ann class T {}  =>  1:86: annotation.type.not.applicable
+!import java.lang.annotation.*; @Target(ElementType.TYPE_PARAMETER) @interface Ann {} class T { @Ann void m() {} }  =>  1:96: annotation.type.not.applicable
+!import java.lang.annotation.*; @Target({}) @interface Ann {} @Ann class T {}  =>  1:62: annotation.type.not.applicable
+!import java.lang.annotation.*; @Target({ElementType.TYPE, ElementType.TYPE}) @interface Ann {}  =>  1:70: repeated.annotation.target
+!import java.lang.annotation.*; @interface Ann { int x() default 0; } @Ann @Ann class T {}  =>  1:75: duplicate.annotation.missing.container
+!import java.lang.annotation.*; @interface Ann { int x()[]; }  =>  ok
+!import java.lang.annotation.*; @interface Ann { private int x(); }  =>  1:61: mod.not.allowed.here
+!import java.lang.annotation.*; @interface Ann { static int x(); }  =>  1:60: mod.not.allowed.here
+!import java.lang.annotation.*; @interface Ann { protected int x(); }  =>  1:63: mod.not.allowed.here
+!import java.lang.annotation.*; @interface Ann { int x() throws Exception; }  =>  1:64: throws.not.allowed.in.intf.annotation
+!import java.lang.annotation.*; @interface Ann { <T> int x(); }  =>  1:50: intf.annotation.members.cant.have.type.params
+!import java.lang.annotation.*; @interface Ann { int x(int a); }  =>  1:59: intf.annotation.members.cant.have.params
+!import java.lang.annotation.*; @interface Ann { int hashCode(); }  =>  1:53: intf.annotation.member.clash
+!import java.lang.annotation.*; @interface Ann { String toString(); }  =>  1:56: intf.annotation.member.clash
+!import java.lang.annotation.*; @interface Ann { Class<?> annotationType(); }  =>  1:58: intf.annotation.member.clash
+!import java.lang.annotation.*; @interface Ann extends java.io.Serializable {}  =>  1:62: cant.extend.intf.annotation
+!import java.lang.annotation.*; @interface Ann<T> {}  =>  1:47: intf.annotation.cant.have.type.params
+!class T { void m() { @interface Ann {} } }  =>  1:23: annotation.decl.not.allowed.here
+!class T { static void m(T this) {} }  =>  1:27: non-static.cant.be.ref
+!class T { T(T this) {} }  =>  1:15: receiver.parameter.not.applicable.constructor.toplevel.class
+!class T { void m(String this) {} }  =>  1:18: incorrect.receiver.type
+!class T { void m(T T.this) {} }  =>  ok
+!class T<U> { void m(T this) {} }  =>  1:21: incorrect.receiver.type
+!class T<U> { void m(T<String> this) {} }  =>  1:22: incorrect.receiver.type
+!class T { class In { void m(T T.this) {} } }  =>  1:29: incorrect.receiver.type
+!class T { static class S { S(T T.this) {} } }  =>  1:33: non-static.cant.be.ref
+!class T { static void m() { class L { L(T T.this) {} } } }  =>  1:44: non-static.cant.be.ref
+!class T { void m(int x, T this) {} }  =>  1:27: this.as.identifier
+!class T { record R(int x) { public R { } } void f(Object o) { synchronized (1) {} } }  =>  1:63: type.found.req
+!class T { void m() { synchronized (null) {} } }  =>  1:22: type.found.req
+!class T { void m() { assert "notbool"; } }  =>  1:29: prob.found.req
+!class T { void m() { assert true : f(); } void f() {} }  =>  1:37: void.not.allowed.here
+!class T { native void m() {} }  =>  1:23: native.meth.cant.have.body
+!class T { abstract native void m(); }  =>  1:32: illegal.combination.of.modifiers
+!class T { strictfp native void m(); }  =>  1:32: illegal.combination.of.modifiers
+!class T { abstract synchronized void m(); }  =>  1:38: illegal.combination.of.modifiers
+!class T { final volatile int x; }  =>  1:30: illegal.combination.of.modifiers
+!class T { default void m() {} }  =>  1:24: mod.not.allowed.here
+!interface I { static abstract void m(); }  =>  1:36: illegal.combination.of.modifiers
+!interface I { private abstract void m(); }  =>  1:37: illegal.combination.of.modifiers
+!interface I { default static void m() {} }  =>  1:35: illegal.combination.of.modifiers
+!interface I { default private void m() {} }  =>  1:36: illegal.combination.of.modifiers
+!interface I { strictfp void m(); }  =>  1:29: mod.not.allowed.here
+!class T { abstract private class C {} }  =>  ok
+!class T { final abstract class C {} }  =>  1:26: illegal.combination.of.modifiers
+!class T { public private int x; }  =>  1:30: illegal.combination.of.modifiers
+!class T { private protected int x; }  =>  1:33: illegal.combination.of.modifiers
+!class T { void m(Object o) { if (o instanceof @Ann String s) {} } }  =>  1:48: cant.resolve.location

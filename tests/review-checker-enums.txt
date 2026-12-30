@@ -1,0 +1,127 @@
+!enum E { }  =>  ok
+!enum E { ; }  =>  ok
+!enum E { X, }  =>  ok
+!enum E { X, Y, ; }  =>  ok
+!enum E { X; public static void main(String[] a) { E[] v = E.values(); } }  =>  ok
+!enum E { X; public static E[] f() { return values(); } }  =>  ok
+!enum E { X; public static E f(String s) { return valueOf(s); } }  =>  ok
+!enum E { X; public String f() { return name() + ordinal(); } }  =>  ok
+!enum E { X; int f(E o) { return compareTo(o); } }  =>  ok
+!enum E { X; public String toString() { return "x"; } }  =>  ok
+!enum E { X; public final String toString() { return "x"; } }  =>  ok
+!enum E { X { public String toString() { return "x"; } }; }  =>  ok
+!enum E { X { final void m() {} }; void m() {} }  =>  ok
+!enum E { X { <T> T id(T t) { return t; } }; }  =>  ok
+!enum E { X { <T extends Number> double d(T t) { return t.doubleValue(); } }; }  =>  ok
+!enum E { X { <T> T id(T t) { return t; } }; Object f() { return X; } }  =>  ok
+!enum E { X { int m() { return 1; } }; abstract int m(); }  =>  ok
+!enum E { X { int m() { return 1; } }, Y { int m() { return 2; } }; abstract int m(); }  =>  ok
+!enum E { X { int m() { return s; } }; static final int s = 3; abstract int m(); }  =>  ok
+!enum E { X { int m() { return k; } }; static int k = 3; abstract int m(); }  =>  ok
+!enum E { X { int m() { return priv(); } }; private int priv() { return 9; } abstract int m(); }  =>  1:31: non-static.cant.be.ref
+!enum E { X { int m() { return p; } }; private final int p = 7; abstract int m(); }  =>  1:31: non-static.cant.be.ref
+!enum E { X(1), Y("hi"); E(int i) {} E(String s) {} }  =>  ok
+!enum E { X; E() { this(1); } E(int i) {} }  =>  ok
+!enum E { X; private E() { this(1); } private E(int i) {} }  =>  ok
+!enum E { X; static final int C = 1; E() { int a = C; } }  =>  ok
+!enum E { X; static final String S = "a" + "b"; E() { String s = S; } }  =>  ok
+!enum E { X; static final int C = 1; { int a = C; } }  =>  ok
+!enum E { X; static int s = 1; E() { Runnable r = () -> { int a = s; }; } }  =>  1:66: illegal.enum.static.ref
+!enum E { X; static int s = 1; E() { class L { int g() { return s; } } } }  =>  ok
+!enum E { X; static int s = 1; E() { record R(int v) { int g() { return s + v; } } } }  =>  ok
+!enum E { X; static int s = 1; E() { enum Inner { Z; int g() { return s; } } } }  =>  ok
+!enum E { X; int x = 1; static { int y = X.x; } }  =>  ok
+!enum E { X { static final int K = 2; int f() { return K; } }; }  =>  ok
+!enum E { X { static int K = 2; static int f() { return K; } }; }  =>  ok
+!enum E { X { static { int z = 1; } }; }  =>  ok
+!enum E { X { static int K = 2; int f() { return K; } }; }  =>  ok
+!enum E { X; static E valueOf(int i) { return X; } }  =>  ok
+!enum E { X; static int values(int i) { return i; } }  =>  ok
+!enum E { values, valueOf; static E f() { return valueOf("values"); } }  =>  ok
+!enum E { X; interface I { int f(); } static class S implements I { public int f() { return 1; } } }  =>  ok
+!enum E { X; record R(int v) {} }  =>  ok
+!enum E { X; enum Sub { Z } }  =>  ok
+!enum E { X; class Inner { int f() { return X.ordinal(); } } }  =>  ok
+!enum E { X; static class Nest { E e = X; } }  =>  ok
+!interface I { int f(); default int g() { return f() + 1; } } enum E implements I { X { public int f() { return 2; } }; }  =>  ok
+!interface I { <T> T f(T t); } enum E implements I { X { public <T> T f(T t) { return t; } }; }  =>  ok
+!interface I { enum E { X, Y } } class U { int f() { return I.E.X.ordinal(); } }  =>  ok
+!interface I { static enum E { X } }  =>  ok
+!class O { class In { enum E { X } } }  =>  ok
+!class O { void m() { enum E { X, Y } int n = E.X.ordinal(); } }  =>  ok
+!class O { void m() { int x = 1; enum E { X; int f() { return 2; } } } }  =>  ok
+!class O { void m() { record R(int a) { enum E { X } } } }  =>  ok
+!record R(int a) { enum E { X; int f() { return 1; } } }  =>  ok
+!enum E { X; static java.util.function.Supplier<E[]> s = E::values; }  =>  ok
+!enum E { X; static java.util.function.Function<String, E> f = E::valueOf; }  =>  ok
+!enum E { X; static java.util.function.Function<E, String> f = E::name; }  =>  ok
+!enum E { X; static java.util.function.ToIntFunction<E> f = E::ordinal; }  =>  ok
+!enum E { X; static java.util.function.IntSupplier s = X::ordinal; }  =>  ok
+!enum E { X; int m(E e) { return switch (e) { case X -> 1; }; } }  =>  ok
+!enum E { X, Y; int m(E e) { return switch (e) { case X -> 1; case E.Y -> 2; }; } }  =>  ok
+!enum E { X, Y; int m(E e) { return switch (e) { case E.X -> 1; case null -> 0; case Y -> 2; }; } }  =>  ok
+!enum E { X, Y; int m(E e) { return switch (e) { case X -> 1; case null, default -> 2; }; } }  =>  ok
+!enum E { X, Y; int m(E e) { return switch (e) { case X: yield 1; case Y: yield 2; }; } }  =>  ok
+!enum E { X, Y; void m(E e) { switch (e) { case X: break; case Y: break; } } }  =>  ok
+!enum E { X, Y; int m(Object o) { return switch (o) { case E.X -> 1; case E.Y -> 2; default -> 3; }; } }  =>  ok
+!enum E { X, Y; int m(E e) { int r; switch (e) { case X -> r = 1; case Y -> r = 2; } return r; } }  =>  1:92: var.might.not.have.been.initialized
+!enum E { X, Y; int m(E e) { int r; switch (e) { case X: r = 1; break; case Y: r = 2; break; } return r; } }  =>  1:102: var.might.not.have.been.initialized
+!enum E { X; int f() { return switch (this) { case X -> 1; }; } }  =>  ok
+!enum E { X; E() { int r = switch (this) { case X -> 1; }; } }  =>  ok
+!enum E { X; static int $VAL = 1; }  =>  ok
+!enum E { X; static int VALUES = 1; }  =>  ok
+!sealed interface S permits E {} enum E implements S { X, Y }  =>  ok
+!sealed interface S permits E {} enum E implements S { X {}, Y {} }  =>  ok
+!enum E { X; static void f() { Class<E> c = E.class; E[] e = c.getEnumConstants(); } }  =>  ok
+!class O { static int f(Object o) { return switch (o) { case E.X -> 1; default -> 0; }; } enum E { X } }  =>  ok
+!enum E { X, Y; E self() { return E.valueOf("X"); } static E first() { return E.values()[0]; } }  =>  ok
+!enum E { X { int m() { return 1; } }; abstract int m(); int g() { return this.m(); } }  =>  ok
+!enum E { X; E() {} static final Integer B = 1; int f() { return B; } }  =>  ok
+!enum E { X; static int s = 1; E() { int a = E.s; } }  =>  1:46: illegal.enum.static.ref
+!enum E { X; static int s = 1; E() { s = 2; } }  =>  1:37: illegal.enum.static.ref
+!enum E { X; static int s = 1; { int a = s; } }  =>  1:41: illegal.enum.static.ref
+!enum E { X; static int s = 1; { s = 2; } }  =>  1:33: illegal.enum.static.ref
+!enum E { X; static int s = 1; E() { this(s); } E(int x) {} }  =>  1:42: illegal.enum.static.ref
+!enum E { X; static final int s; static { s = 1; } E() { int a = s; } }  =>  1:65: illegal.enum.static.ref
+!enum E { X; static final int s = foo(); static int foo() { return 1; } E() { int a = s; } }  =>  1:86: illegal.enum.static.ref
+!enum E { X; static final Integer s = 1; E() { int a = s; } }  =>  1:55: illegal.enum.static.ref
+!enum E { X(s); static int s = 1; E(int x) {} }  =>  1:12: illegal.forward.ref
+!enum E { X(s); static final int s = 1; E(int x) {} }  =>  1:12: illegal.forward.ref
+!enum E { X { { int a = s; } }; static int s = 1; }  =>  1:24: illegal.enum.static.ref
+!enum E { X { int m() { return s; } }; static final Integer s = 1; abstract int m(); }  =>  ok
+!enum E { X { static int k = 1; { int a = k; } }; }  =>  1:42: illegal.enum.static.ref
+!enum E { X { E() {} }; }  =>  1:14: invalid.meth.decl.ret.type.req
+!enum E { X; E() { super(); } }  =>  1:19: call.to.super.not.allowed.in.enum.ctor
+!enum E { X; E() { super("X", 0); } }  =>  1:19: call.to.super.not.allowed.in.enum.ctor
+!enum E { X; static E[] values() { return null; } }  =>  1:24: already.defined
+!enum E { X; static E valueOf(String s) { return null; } }  =>  1:22: already.defined
+!enum E { X; public int ordinal() { return 0; } }  =>  1:24: override.meth
+!enum E { X; public String name() { return ""; } }  =>  1:27: override.meth
+!enum E { X; public Object clone() { return this; } }  =>  1:27: override.meth
+!enum E { X; public boolean equals(Object o) { return false; } }  =>  1:28: override.meth
+!enum E { X; public int hashCode() { return 0; } }  =>  1:24: override.meth
+!enum E { X; protected void finalize() {} }  =>  1:28: enum.no.finalize
+!enum E { X { protected void finalize() {} }; }  =>  1:29: enum.no.finalize
+!enum E { X; abstract int m(); }  =>  1:1: does.not.override.abstract
+!enum E { ; abstract int m(); }  =>  1:1: does.not.override.abstract
+!enum E { X {}, Y; abstract int m(); }  =>  1:10: does.not.override.abstract
+!enum E { X { int m() { return 1; } }, Y; abstract int m(); }  =>  1:39: abstract.cant.be.instantiated
+!enum E implements Comparable<E> { X }  =>  ok
+!enum E { X; static int $VALUES; }  =>  ok
+!class O { void m() { int x = 1; enum E { X; int f() { return x; } } } }  =>  1:62: non-static.cant.be.ref
+!class O { int x = 1; void m() { enum E { X; int f() { return x; } } } }  =>  1:62: non-static.cant.be.ref
+!class O { void m() { static enum E { X } } }  =>  1:22: illegal.start.of.expr
+!enum E { X, Y; int m(E e) { return switch (e) { case X -> 1; case E.X -> 2; case Y -> 3; }; } }  =>  1:67: duplicate.case.label
+!enum E { X, Y; int m(E e) { return switch (e) { case X -> 1; }; } }  =>  1:36: not.exhaustive
+!enum E { X, Y; int m(E e) { int r; switch (e) { case X -> r = 1; case Y -> r = 2; default -> r = 3; } return r; } }  =>  ok
+!enum E { X; static E f() { return new E(); } }  =>  1:35: enum.cant.be.instantiated
+!enum E { X; static E f() { return new E() {}; } }  =>  1:35: enum.cant.be.instantiated
+!enum E { X; E() { this(); } }  =>  1:19: recursive.ctor.invocation
+!enum E { X; E() { this(1); } E(int a) { this(); } }  =>  1:41: recursive.ctor.invocation
+!class C extends E {} enum E { X {} }  =>  1:1: non.sealed.sealed.or.final.expected
+!class C extends E {} enum E { X }  =>  1:17: cant.inherit.from.final
+!sealed enum E { X }  =>  1:8: mod.not.allowed.here
+!non-sealed enum E { X }  =>  1:12: mod.not.allowed.here
+!class O { static int f() { enum E { X } return switch (E.X) { case X -> 1; }; } }  =>  ok
+!enum E { X; E() { int a = this.s; } static int s = 1; }  =>  1:31: illegal.enum.static.ref
+!enum E { X; E() { int a = E.s; } static final String s = new String("a"); }  =>  1:28: illegal.enum.static.ref

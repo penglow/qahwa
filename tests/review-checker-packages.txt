@@ -1,0 +1,40 @@
+package p; public sealed interface S permits Sub1, Sub2 {} | package p; public final class Sub1 implements S {} | package p; public final class Sub2 implements S {} | package q; import p.*; public class Main { int f(S s) { return switch (s) { case Sub1 a -> 1; case Sub2 b -> 2; }; } }  =>  ok
+package p; public sealed interface S permits Sub1, Sub2 {} | package p; final class Sub1 implements S {} | package p; public final class Sub2 implements S {} | package q; import p.*; public class Main { int f(S s) { return switch (s) { case Sub2 b -> 2; }; } }  =>  1:64: not.exhaustive
+package p; public sealed interface S permits q.Sub1 {} | package q; public final class Sub1 implements p.S {}  =>  1:47: class.in.unnamed.module.cant.extend.sealed.in.diff.package
+package p; public sealed class S permits q.Sub1 {} | package q; public final class Sub1 extends p.S {}  =>  1:43: class.in.unnamed.module.cant.extend.sealed.in.diff.package
+package p; public sealed interface S permits Sub1 {} | package p; public non-sealed class Sub1 implements S {} | package q; import p.*; public class Sub2 extends Sub1 {}  =>  ok
+package p; public sealed interface S permits Sub1 {} | package p; public final class Sub1 implements S {} | package q; import p.*; public interface I {} class Main { boolean f(S s) { return s instanceof I; } }  =>  1:83: prob.found.req
+package p; public sealed interface S permits Sub1 {} | package p; public non-sealed class Sub1 implements S {} | package q; import p.*; public interface I {} class Main { boolean f(S s) { return s instanceof I; } }  =>  ok
+package p; public sealed class S permits Sub1 {} | package p; public final class Sub1 extends S {} | package q; import p.*; public class Main { int f(S s) { return switch (s) { case Sub1 a -> 1; }; } }  =>  1:64: not.exhaustive
+package p; sealed class S permits Sub1 {} | package p; public final class Sub1 extends S {} | package q; public class Main { int f(p.Sub1 s) { return 1; } }  =>  ok
+package p; public enum E { X, Y } | package q; import p.E; public class Main { int f(E e) { return switch (e) { case X -> 1; case Y -> 2; }; } }  =>  ok
+package p; public enum E { X, Y } | package q; import p.E; public class Main { int f(Object o) { return switch (o) { case E.X -> 1; case E.Y -> 2; default -> 0; }; } }  =>  ok
+package p; public enum E { X, Y } | package q; import static p.E.X; import static p.E.Y; public class Main { int f(p.E e) { return switch (e) { case X -> 1; case Y -> 2; }; } }  =>  ok
+package p; public enum E { X, Y } | package q; import static p.E.X; public class Main { int f(Object o) { return switch (o) { case X -> 1; default -> 0; }; } }  =>  ok
+package p; enum E { X, Y } | package q; import p.E; public class Main { int f(Object o) { return 1; } }  =>  1:20: not.def.public.cant.access
+package p; public enum E { X, Y; int h() { return 1; } protected int k() { return 2; } public int pub() { return 3; } } | package q; import p.E; public class Main { int f() { return E.X.pub(); } }  =>  ok
+package p; public enum E { X, Y; int h() { return 1; } } | package q; import p.E; public class Main { int f() { return E.X.h(); } }  =>  1:64: not.def.public.cant.access
+package p; public enum E { X, Y; protected int k() { return 2; } } | package q; import p.E; public class Main { int f() { return E.X.k(); } }  =>  1:64: report.access
+package p; public enum E { X { public int m() { return 1; } }; public abstract int m(); } | package q; import p.E; public class Main { int f(E e) { return e.m(); } }  =>  ok
+package p; public record R(int x, String y) {} | package q; import p.R; public class Main { int f(Object o) { return switch (o) { case R(int x, String y) -> x + y.length(); default -> 0; }; } }  =>  ok
+package p; public record R(int x, String y) {} | package q; import p.R; public class Main { int f(R r) { return switch (r) { case R(var x, var y) -> x + y.length(); }; } }  =>  ok
+package p; public record R(int x) { R(int x) { this.x = x; } } | package q; import p.R; public class Main { R f() { return new R(1); } }  =>  1:37: invalid.canonical.constructor.in.record
+package p; public record R(int x) { public R(int x) { this.x = x; } } | package q; import p.R; public class Main { R f() { return new R(1); } }  =>  ok
+package p; record R(int x) {} | package q; import p.R; public class Main { int f(Object o) { return switch (o) { case R(int x) -> x; default -> 0; }; } }  =>  1:20: not.def.public.cant.access
+package p; public record R(int x) {} | package q; import p.R; public class Main { int f(Object o) { return o instanceof R(int x) ? x : 0; } }  =>  ok
+package p; public record Box<T>(T v) {} | package q; import p.Box; public class Main { int f(Box<String> b) { return switch (b) { case Box(var s) -> s.length(); }; } }  =>  ok
+package p; public record R(int x) {} | package q; public class Main { int f() { return new p.R(1).x(); } }  =>  ok
+package p; public record R(Hidden h) {} | package p; class Hidden {} | package q; import p.R; public class Main { int f(R r) { return switch (r) { case R(var h) -> 1; }; } }  =>  ok
+package p; public record R(Hidden h) {} | package p; class Hidden {} | package q; import p.R; public class Main { int f(Object o) { return o instanceof R(var h) ? 1 : 0; } }  =>  ok
+package p; public @interface Ann { int value() default 0; } | package q; import p.Ann; @Ann(1) public class Main {}  =>  1:20: class.public.should.be.in.file
+package p; public @interface Ann { int value() default 0; } | package q; import p.Ann; @Ann public class Main {}  =>  1:20: class.public.should.be.in.file
+package p; @interface Ann { int value() default 0; } | package q; import p.Ann; @Ann public class Main {}  =>  1:20: not.def.public.cant.access
+package p; public enum E { X, Y } | package p; public @interface Ann { E value(); } | package q; import p.*; @Ann(E.X) public class Main {}  =>  1:20: class.public.should.be.in.file
+package p; public sealed interface S permits R1, R2 {} | package p; public record R1(int x) implements S {} | package p; public record R2(String s) implements S {} | package q; import p.*; public class Main { int f(S s) { return switch (s) { case R1(int x) -> x; case R2(String t) -> t.length(); }; } }  =>  ok
+package p; public sealed interface S permits R1, R2 {} | package p; public record R1(int x) implements S {} | package p; public record R2(String s) implements S {} | package q; import p.*; public class Main { int f(S s) { return switch (s) { case R1(int x) -> x; }; } }  =>  1:64: not.exhaustive
+package p; public sealed interface S<T> permits Sub1, Sub2 {} | package p; public final class Sub1<T> implements S<T> {} | package p; public final class Sub2 implements S<String> {} | package q; import p.*; public class Main { int f(S<Integer> s) { return switch (s) { case Sub1<Integer> x -> 1; }; } }  =>  ok
+package p; public sealed interface S permits E, R {} | package p; public enum E implements S { X, Y } | package p; public record R(int x) implements S {} | package q; import p.*; public class Main { int f(S s) { return switch (s) { case E.X -> 1; case E.Y -> 2; case R(int x) -> x; }; } }  =>  ok
+package p; public class Base { protected int x = 1; } | package p; public record R(int x) {} | package q; public class Main extends p.Base { int f() { return new p.R(x).x(); } }  =>  ok
+package p; public interface I { default int f(I this) { return 1; } } | package q; public class Main implements p.I { int g() { return f(); } }  =>  ok
+package p; public sealed interface S permits Sub {} | package p; public final class Sub implements S {} | package q; public class Rogue implements p.S {}  =>  1:19: cant.inherit.from.sealed
+package p; public class O { public static final class S { public record R(int x) {} } } | package q; public class Main { int f(Object o) { return switch (o) { case p.O.S.R(int x) -> x; default -> 0; }; } }  =>  ok
