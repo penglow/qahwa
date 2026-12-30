@@ -106,6 +106,7 @@ All of these are guesses. **At the end of this milestone the limit is 630 KB (64
 | 638,000 | errors of enums 2.2 KB and of records 4 KB, groups of regular expressions and `IO.readln` 1 KB, less 3.8 KB of Rust's `sort`; 1.1 KB of room |
 | 643,000 | class literals and facts about classes, `assert`, `synchronized`, `native`, `clone()`: 4.8 KB; 1.3 KB of room |
 | 639,000 | errors of sealed types and of patterns in `switch`, and casts between sealed types: 5.8 KB; less 10.2 KB, because loops are written without Rust's iterators where that is smaller; 1.6 KB of room |
+| 642,000 | `EnumMap`, `EnumSet`, `getEnumConstants` and the other members of `Class`: 2.9 KB; 1.2 KB of room |
 
 ## Risks
 

@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LONG = sys.argv[1:] == ["long"]
-SIZE_LIMIT = 639_000
+SIZE_LIMIT = 642_000
 AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists tests/exceptions tests/lambdas tests/maps tests/collections tests/format tests/patterns tests/input tests/launch tests/streams tests/mixed tests/small tests/records tests/sealed tests/switches tests/jls tests/enumsets"
 # The programs that need something not built yet: class literals and `EnumMap`.
 WAITING = {
