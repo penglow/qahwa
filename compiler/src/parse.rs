@@ -468,19 +468,15 @@ impl P<'_> {
     /// `sealed` or `non-sealed` used as a modifier; returns its length in tokens.
     fn sealed_ahead(&self) -> usize {
         let i = self.i;
-        let non = |at: usize| self.word_at(at, W_NON) && self.t.kind(at + 1) == MINUS && self.word_at(at + 2, W_SEALED) && self.t.pos(at + 2) == self.t.pos(at) + 4;
         let n = if self.word(W_SEALED) {
             1
-        } else if non(i) {
+        } else if self.word(W_NON) && self.peek(1) == MINUS && self.word_at(i + 2, W_SEALED) && self.t.pos(i + 2) == self.t.pos(i) + 4 {
             3
         } else {
             return 0;
         };
         let k = self.peek(n);
-        let next = matches!(k, CLASS | INTERFACE | ENUM)
-            || FLAGS[k as usize] & MODIFIER != 0
-            || k == AT && n == 3
-            || k == IDENT && (self.word_at(i + n, W_SEALED) || non(i + n));
+        let next = matches!(k, CLASS | INTERFACE | ENUM) || FLAGS[k as usize] & MODIFIER != 0 || k == AT && n == 3 || k == IDENT && self.word_at(i + n, W_NON);
         if next { n } else { 0 }
     }
     fn record_ahead(&self) -> bool {
@@ -529,6 +525,11 @@ impl P<'_> {
             }
             self.want(SEMI);
         }
+        let j = self.after_annotations(self.i);
+        let j = j + usize::from(self.word_at(j, W_MODULE + 1));
+        if self.word_at(j, W_MODULE) && self.t.kind(self.after_name(j + 1)) == LBRACE {
+            self.stop(E::ModuleDecl, self.t.pos(j))
+        }
         while self.k != EOF {
             if !self.eat(SEMI) {
                 self.member(Ctx::Top)
@@ -565,12 +566,6 @@ impl P<'_> {
                 if n == 0 {
                     break;
                 }
-                let bit = 1u64 << if self.word(W_SEALED) { 62 } else { 63 };
-                if seen & bit != 0 {
-                    let at = if self.word(W_SEALED) { self.i } else { self.i + 2 };
-                    return self.stop(E::RepeatedModifier, self.t.pos(at));
-                }
-                seen |= bit;
                 first = first.min(self.i);
                 for _ in 0..n {
                     self.bump()
@@ -1382,7 +1377,7 @@ impl P<'_> {
     fn local_var(&mut self, m: usize, one: bool) {
         let t = self.i;
         let infer = self.local_ty();
-        self.declarators(infer, false, false, one);
+        self.declarators(infer, false, one, one);
         self.node(LocalVar, t, m);
     }
     fn expr_stmt(&mut self) {
@@ -1725,10 +1720,6 @@ impl P<'_> {
                 if self.k == FINAL || self.k == AT || (self.k == IDENT || self.flag(PRIM)) && self.declares() {
                     self.modifiers();
                     self.local_var(r, true);
-                    let vd = self.b.len() - 2;
-                    if self.err.is_none() && (self.b.size(vd) == 1 || self.b.kind(vd - 1) == Dims) {
-                        return self.fail(E::Expected);
-                    }
                 } else {
                     self.expr();
                     let e = self.b.len().wrapping_sub(1);

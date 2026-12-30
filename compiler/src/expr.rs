@@ -104,8 +104,16 @@ impl Checker<'_, '_> {
             return true;
         }
         match self.kind(n) {
-            Lambda => return self.fit_lambda(self.sym[n] as usize, to),
-            MethodRef | NewRef => return self.fit_ref(self.sym[n] as usize, to),
+            Lambda | MethodRef | NewRef => {
+                if let Some(e) = self.denied_type(to) {
+                    self.error_at(e, n);
+                }
+                return if self.kind(n) == Lambda {
+                    self.fit_lambda(self.sym[n] as usize, to)
+                } else {
+                    self.fit_ref(self.sym[n] as usize, to)
+                };
+            }
             SwitchExpr => {
                 let mut ok = true;
                 let before = self.p.errors.len();
@@ -989,6 +997,7 @@ impl Checker<'_, '_> {
     /// Makes the class of `n`, which extends or implements the type `t`, and checks it. Returns its type.
     fn anonymous(&mut self, n: usize, t: Ty) -> Ty {
         let (b, above) = (n - 1, self.base(t));
+        let diamond = self.diamond(n);
         let (place, name) = (self.here(), self.words.empty);
         let mut body = Vec::new();
         self.p.tree.children(b, &mut body);
@@ -999,27 +1008,18 @@ impl Checker<'_, '_> {
         if self.has(above, FIN) {
             self.error(E::FinalClass, self.type_place(self.p.tree.before(self.args_of(n))));
         }
-        if self.diamond(n) != NOWHERE
+        if diamond != NOWHERE
             && let Some(e) = self.denied_type(t)
         {
-            let mut at = self.tok(n);
-            let mut j = n + 1;
-            while j < self.p.tree.len() {
-                if self.kind(j) == Call && j + 1 - self.p.tree.size(j) <= n {
-                    at = self.tok(j) + 1;
-                    break;
-                }
-                j += 1;
-            }
-            self.error(e, at);
+            self.error(e, self.tok(n) - 1);
         }
-        if self.diamond(n) != NOWHERE
+        if diamond != NOWHERE
             && self
                 .args(t)
                 .iter()
                 .any(|a| !matches!(self.types[*a as usize], Kind::Var(_)) && self.unnamed_parts(*a))
         {
-            return self.error(E::CannotApplyDiamond, self.diamond(n));
+            return self.error(E::CannotApplyDiamond, diamond);
         }
         let (outer, file) = (place.class, self.env.file);
         let id = self.new_class(Class {
@@ -1040,7 +1040,7 @@ impl Checker<'_, '_> {
             } else {
                 alloc::vec![t]
             },
-            diamond: self.diamond(n) != NOWHERE,
+            diamond: diamond != NOWHERE,
             sort: if self.in_switch_expr() { IN_SWITCH } else { 0 },
             state: 2,
             ..Class::default()

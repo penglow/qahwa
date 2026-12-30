@@ -2141,7 +2141,18 @@ impl<'p, 'a> Checker<'p, 'a> {
         &all[all.iter().rposition(|j| j.kind == JumpKind::Lambda).map_or(0, |i| i + 1)..]
     }
     pub fn in_switch_expr(&self) -> bool {
-        self.jumps().iter().any(|j| j.kind == JumpKind::SwitchExpr)
+        let mut i = self.env.jumps.len();
+        while i > 0 {
+            i -= 1;
+            let k = self.env.jumps[i].kind;
+            if k == JumpKind::Lambda {
+                return false;
+            }
+            if k == JumpKind::SwitchExpr {
+                return true;
+            }
+        }
+        false
     }
     pub fn jump(&mut self, kind: JumpKind, label: u32, node: usize) {
         self.env.jumps.push(Jump { kind, label, node })

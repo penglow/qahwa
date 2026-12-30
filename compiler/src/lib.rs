@@ -85,13 +85,18 @@ pub enum Outcome {
 pub fn compile(files: &[File], main: &[u8], check_only: bool, done: impl FnMut(&'static str)) -> Outcome {
     compile_with(files, main, files.len(), &LIBRARY, check_only, done)
 }
+#[cold]
+#[inline(never)]
+fn unsupported(p: &Program, what: &'static str, at: u32) -> Outcome {
+    let (file, line, column) = p.locate(at);
+    Outcome::Unsupported(what, file, line, column)
+}
 /// The same with the library in `stored`, or in Java: then it is all files from the number `library` on.
 pub fn compile_with(files: &[File], main: &[u8], library: usize, stored: &'static [u8], check_only: bool, mut done: impl FnMut(&'static str)) -> Outcome {
     let mut p = Program::read(files, stored);
     done("lex and parse");
-    if let Some(at) = p.module {
-        let (file, line, column) = p.locate(at);
-        return Outcome::Unsupported("a module declaration", file, line, column);
+    if let Some((crate::errors::Error::ModuleDecl, at)) = p.errors.first().copied() {
+        return unsupported(&p, "a module declaration", at);
     }
     if !p.errors.is_empty() {
         return Outcome::Wrong(p.diagnostics());
@@ -121,8 +126,7 @@ pub fn compile_with(files: &[File], main: &[u8], library: usize, stored: &'stati
         todo = c.unsupported;
     }
     if let Some((what, at)) = todo {
-        let (file, line, column) = p.locate(at);
-        return Outcome::Unsupported(what, file, line, column);
+        return unsupported(&p, what, at);
     }
     if p.errors.is_empty() {
         Outcome::Module(Vec::new())

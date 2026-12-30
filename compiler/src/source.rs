@@ -5,7 +5,6 @@ use crate::literal::{self, Values};
 use crate::names::Names;
 use crate::parse;
 use crate::stored;
-use crate::tok::*;
 use crate::tree::Tree;
 use alloc::vec::Vec;
 
@@ -40,8 +39,6 @@ pub struct Program<'a> {
     pub values: Values,
     /// The `Unit` node of each file.
     pub units: Vec<usize>,
-    /// The start of a module declaration in some file.
-    pub module: Option<u32>,
     pub errors: Vec<(Error, u32)>,
 }
 
@@ -101,7 +98,6 @@ impl<'a> Program<'a> {
             tree: Tree::default(),
             values: Values::default(),
             units: Vec::new(),
-            module: None,
             errors: Vec::new(),
         };
         stored::names(stored, &mut p.names);
@@ -165,11 +161,6 @@ impl<'a> Program<'a> {
                 error = Some((e, p as u32));
             }
             let eof = self.toks.len() - lex::EOFS;
-            if self.module.is_none()
-                && let Some(at) = self.module_start(first, eof)
-            {
-                self.module = Some(at)
-            }
             let nodes = self.tree.len();
             // The parser may stop before the place where the lexer gave up, which can be a number.
             let last = self.toks.pos(eof.max(1) - 1) as usize;
@@ -200,55 +191,6 @@ impl<'a> Program<'a> {
         }
     }
 
-    /// The start of a module declaration at the top of the file, after imports and annotations.
-    fn module_start(&self, first: usize, eof: usize) -> Option<u32> {
-        let mut i = first;
-        loop {
-            match self.toks.kind(i) {
-                SEMI => i += 1,
-                IMPORT => {
-                    while i < eof && self.toks.kind(i) != SEMI {
-                        i += 1
-                    }
-                    i += 1
-                }
-                AT => {
-                    i += 1;
-                    if self.toks.kind(i) != IDENT {
-                        return None;
-                    }
-                    i += 1;
-                    while self.toks.kind(i) == DOT && self.toks.kind(i + 1) == IDENT {
-                        i += 2
-                    }
-                    if self.toks.kind(i) == LPAREN {
-                        let c = self.toks.val(i) as usize;
-                        if c == 0 {
-                            return None;
-                        }
-                        i = c + 1
-                    }
-                }
-                _ => break,
-            }
-        }
-        let start = i;
-        if self.toks.kind(i) == IDENT && self.names.get(self.toks.val(i)) == b"open" {
-            i += 1
-        }
-        if self.toks.kind(i) != IDENT || self.names.get(self.toks.val(i)) != b"module" {
-            return None;
-        }
-        i += 1;
-        if self.toks.kind(i) != IDENT {
-            return None;
-        }
-        i += 1;
-        while self.toks.kind(i) == DOT && self.toks.kind(i + 1) == IDENT {
-            i += 2
-        }
-        (self.toks.kind(i) == LBRACE).then(|| self.toks.pos(start))
-    }
     /// Index of the file that holds a position.
     pub fn file_of(&self, pos: u32) -> usize {
         for i in 0..self.spans.len() {

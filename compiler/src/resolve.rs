@@ -961,25 +961,20 @@ impl Checker<'_, '_> {
         self.report_neither(args);
         let e = match picked {
             Pick::One(mut m, spread) => {
-                if spread && self.methods[m.m as usize].flags & VARIABLE != 0 {
-                    let p = self.params[self.methods[m.m as usize].params.1 - 1];
-                    let mut t = match self.types[p as usize] {
-                        Kind::Array(of) => of,
-                        _ => ERR,
-                    };
+                if spread {
+                    let mut t = self.params[m.asks.1 - 1];
                     while let Kind::Array(of) = self.types[t as usize] {
                         t = of
                     }
                     let c = self.base(t);
-                    if c != NONE && !self.classes[c as usize].library {
-                        let outer = self.classes[c as usize].outer;
-                        let scope = if outer == NONE { c } else { outer };
-                        if !self.accessible(self.classes[c as usize].flags, scope, NONE) {
-                            let var = matches!(self.types[t as usize], Kind::Var(_));
-                            let at = if self.kind(n) == New { self.tok(n) } else { self.tok(n) + 1 };
-                            self.error(if var { E::Incompatible } else { E::CannotApply }, at);
-                            return None;
-                        }
+                    if c != NONE && self.denied_type(self.classes[c as usize].ty).is_some() {
+                        let e = if matches!(self.types[t as usize], Kind::Var(_)) {
+                            E::Incompatible
+                        } else {
+                            E::CannotApply
+                        };
+                        self.error(e, self.tok(n) + usize::from(self.kind(n) != New));
+                        return None;
                     }
                 }
                 self.begin(m);

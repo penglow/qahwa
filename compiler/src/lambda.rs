@@ -519,10 +519,6 @@ impl Checker<'_, '_> {
     /// Gives a lambda its type, or lets it wait for that. Returns false after an error.
     pub fn fit_lambda(&mut self, id: usize, to: Ty) -> bool {
         let n = self.lambdas[id].node;
-        if let Some(e) = self.denied_type(to) {
-            let at = self.tok(self.lambda_parts(n).0);
-            self.error(e, at);
-        }
         self.ty[n] = to;
         if self.lambdas[id].typed.is_some() && !self.lambdas[id].joins && self.open_var(to).is_none() {
             return self.fit_typed(id, to);

@@ -80,13 +80,13 @@ impl Checker<'_, '_> {
             return ERR;
         }
         if new && self.has_wildcard(q) {
-            return self.error(E::TypeNeeded, self.qual_place(q));
+            return self.error(E::TypeNeeded, self.type_place(q));
         }
         let array = matches!(self.types[on as usize], Kind::Array(_));
         let class = self.base(on);
         // Either the class or its constructor can leave its type arguments open, not only one of them.
         if new && !types.is_empty() && self.is_raw(on) {
-            return self.error(E::InvalidRef, self.qual_place(q));
+            return self.error(E::InvalidRef, self.type_place(q));
         }
         if class == NONE {
             return self.error_at(if new { E::TypeNeeded } else { E::InvalidRef }, n);
@@ -97,10 +97,10 @@ impl Checker<'_, '_> {
             }
         } else if new {
             if self.is_enum(class) {
-                return self.error(E::CannotCreateEnum, self.qual_place(q));
+                return self.error(E::CannotCreateEnum, self.type_place(q));
             }
             if self.has(class, ABS) {
-                return self.error(E::CannotCreate, self.qual_place(q));
+                return self.error(E::CannotCreate, self.type_place(q));
             }
         }
         let name = if new { self.words.init } else { self.word(self.tok(n)) };
@@ -246,10 +246,8 @@ impl Checker<'_, '_> {
         let Some((s, spread)) = one else { return false };
         if self.refs[id].stat && !self.refs[id].new && matches!(self.types[on as usize], Kind::Of(..)) && self.methods[s.m as usize].flags & STAT != 0 {
             let n = self.refs[id].node;
-            let (from, _) = self.open(n);
-            let q = self.kids[from];
-            self.done(from);
-            let at = self.qual_place(q);
+            let q = if self.refs[id].given.is_empty() { n - 1 } else { self.p.tree.before(n - 1) };
+            let at = self.type_place(q);
             self.error(E::InvalidRef, at);
             return true;
         }
@@ -283,9 +281,6 @@ impl Checker<'_, '_> {
     /// Gives a reference its type, or lets it wait. Returns false after an error.
     pub fn fit_ref(&mut self, id: usize, to: Ty) -> bool {
         let n = self.refs[id].node;
-        if let Some(e) = self.denied_type(to) {
-            self.error_at(e, n);
-        }
         self.ty[n] = to;
         if self.refs[id].exact && self.open_var(to).is_none() {
             return self.fit_ref_now(id, to);

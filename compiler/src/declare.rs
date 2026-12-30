@@ -124,51 +124,28 @@ impl Checker<'_, '_> {
         text.extend_from_slice(self.p.names.get(name));
         self.p.names.id(&text)
     }
-    /// The error if class `c` is not accessible from the current class.
-    pub fn denied_class(&self, mut c: u32) -> Option<E> {
-        let here = self.env.class;
-        let pkg = match self.classes.get(here as usize) {
-            Some(x) => x.package,
-            None => self.imports.get(self.env.file).map_or(NONE, |i| i.package),
-        };
-        loop {
-            let x = &self.classes[c as usize];
-            if x.library {
-                return None;
-            }
-            let ok = if x.outer == NONE {
-                x.flags & PUB != 0 || x.package == pkg
-            } else {
-                self.accessible(x.flags, x.outer, NONE)
-            };
-            if !ok {
-                return Some(denied(x.flags));
-            }
-            if x.outer == NONE {
-                return None;
-            }
-            c = x.outer;
-        }
-    }
     /// The error if a type that the program cannot name is not accessible here.
+    #[cold]
+    #[inline(never)]
     pub fn denied_type(&self, t: Ty) -> Option<E> {
-        match self.types.get(t as usize)? {
-            Kind::Array(of) | Kind::Wild(_, of) => self.denied_type(*of),
-            Kind::Class(c) | Kind::Of(c, _) | Kind::Mix(c) => {
-                if let Some(e) = self.denied_class(*c) {
+        let k = *self.types.get(t as usize)?;
+        let c = match k {
+            Kind::Class(c) | Kind::Of(c, _) | Kind::Mix(c) => c,
+            _ => return None,
+        };
+        let x = &self.classes[c as usize];
+        let scope = if x.outer == NONE { c } else { x.outer };
+        if !x.library && !self.accessible(x.flags, scope, NONE) {
+            return Some(denied(x.flags));
+        }
+        if let Kind::Of(..) = k {
+            for &a in self.args(t) {
+                if let Some(e) = self.denied_type(a) {
                     return Some(e);
                 }
-                if matches!(self.types[t as usize], Kind::Of(..)) {
-                    for &a in self.args(t) {
-                        if let Some(e) = self.denied_type(a) {
-                            return Some(e);
-                        }
-                    }
-                }
-                None
             }
-            _ => None,
         }
+        None
     }
     fn others(&self, package: u32) -> Option<&'static [u8]> {
         jdk(&[b"+", self.p.names.get(package)].concat())
@@ -647,11 +624,7 @@ impl Checker<'_, '_> {
     }
     /// The token where `javac` puts an error about a type.
     pub fn type_place(&self, n: usize) -> usize {
-        if self.kind(n) == TyQual { self.tok(n) - 1 } else { self.tok(n) }
-    }
-    /// The place of a type in an expression, where a qualified name is a FieldGet.
-    pub fn qual_place(&self, n: usize) -> usize {
-        if self.kind(n) == FieldGet { self.tok(n) - 1 } else { self.type_place(n) }
+        if matches!(self.kind(n), TyQual | FieldGet) { self.tok(n) - 1 } else { self.tok(n) }
     }
     /// Reports a class in the place of an interface, or the other way round, or a final class, as the type `n` above
     /// another one.
@@ -930,14 +903,12 @@ impl Checker<'_, '_> {
         }
         // The class or package that is named, without the last part for one static member.
         let (stop, member) = if k == ImportStatic { (dot, self.word(end - 1)) } else { (end, NONE) };
-        let before = self.p.errors.len();
         let found = self.qualified(t, stop);
-        if k == ImportStar && matches!(found, Named::Wrong(E::NotPublic)) {
-            self.p.errors.truncate(before);
-            self.imports[file].late.push((dot, NONE, NONE));
-            return;
-        }
         match (k, found) {
+            (ImportStar, Named::Wrong(E::NotPublic)) => {
+                let _ = self.p.errors.pop();
+                self.imports[file].late.push((dot, NONE, NONE));
+            }
             (ImportStar, Named::None) => {
                 if self.package_exists(whole) {
                     let others = self.others(whole);

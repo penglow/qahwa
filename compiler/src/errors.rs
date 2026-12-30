@@ -182,6 +182,7 @@ errors! {
     ImportTwiceStatic "already.defined.static.single.import";
     ImportOwn "already.defined.this.unit";
     NoModule "import.module.not.found";
+    ModuleDecl "module";
     OtherModule "package.in.other.module";
     CyclicClass "cyclic.inheritance";
     FinalClass "cant.inherit.from.final";
