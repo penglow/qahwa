@@ -44,6 +44,51 @@ def streams(value):
     return "import java.util.stream.*; class Main { void f() { var v = " + value + "; } }"
 
 
+def record_chain(n):
+    decls = [f"record R0(int x) {{}}"] + [f"record R{i}(R{i - 1} v) {{}}" for i in range(1, n + 1)]
+    pat = "int x"
+    for i in range(n + 1):
+        pat = f"R{i}({pat})"
+    return "class Main { " + " ".join(decls) + f" boolean f(Object o) {{ return o instanceof {pat}; }} }}"
+
+
+def switch_cases(n):
+    arms = " ".join(f"case {i} -> {i % 7};" for i in range(n))
+    return f"class Main {{ static int f(int x) {{ return switch (x) {{ {arms} default -> 0; }}; }} }}"
+
+
+def enum_constants(n):
+    names = ", ".join(f"C{i}" for i in range(n))
+    return f"class Main {{ enum E {{ {names}; int code() {{ return ordinal(); }} }} static int f() {{ return E.C0.code(); }} }}"
+
+
+def record_components(n):
+    comps = ", ".join(f"int a{i}" for i in range(n))
+    return f"class Main {{ record R({comps}) {{}} int f(R r) {{ return r.a0(); }} }}"
+
+
+def sealed_wide(n):
+    names = ", ".join(f"C{i}" for i in range(n))
+    decls = [f"sealed interface S permits {names} {{}}"] + [f"static final class C{i} implements S {{}}" for i in range(n)]
+    arms = " ".join(f"case C{i} c -> {i};" for i in range(n))
+    return "class Main { " + " ".join(decls) + f" static int f(S s) {{ return switch (s) {{ {arms} }}; }} }}"
+
+
+def sealed_deep(n):
+    decls = [f"sealed interface S{i} permits S{i + 1} {{}}" for i in range(n)] + [f"static final class S{n} implements S{n - 1} {{}}"]
+    return "class Main { " + " ".join(decls) + f" static int f(S0 s) {{ return switch (s) {{ case S{n} c -> 1; }}; }} }}"
+
+
+def hard_exhaustive(n):
+    decls = ["sealed interface B permits X, Y {}", "static final class X implements B {}", "static final class Y implements B {}"]
+    comps = ", ".join(f"B b{i}" for i in range(n))
+    arms = []
+    for mask in range(1 << n):
+        pat = ", ".join(f"{'Y' if mask >> i & 1 else 'X'} _" for i in range(n))
+        arms.append(f"case R({pat}) -> {mask % 7};")
+    return "class Main { " + " ".join(decls) + f" record R({comps}) {{}} static int f(R r) {{ return switch (r) {{ " + " ".join(arms) + " }; } } }"
+
+
 # Calls whose type arguments are all open at the same time, and classes inside classes.
 OURS = {
     "calls_deep": (lambda n: around("id", n), (100, 230, 5000)),
@@ -78,6 +123,13 @@ OURS = {
     "collectors_deep": (lambda n: streams("Stream.of(1, 2).collect(" + "Collectors.groupingBy(x -> x, " * n + "Collectors.toList()" + ")" * n + ")"), (5, 50, 200, 5000)),
     "collectors_mapped": (lambda n: streams("Stream.of(1, 2).collect(" + "Collectors.mapping(x -> x, " * n + "Collectors.toList()" + ")" * n + ")"), (5, 50, 200, 5000)),
     "conditions": (lambda n: calls("id(" + "args == null ? id(1) : " * n + 'id("a"))'), (100, 5000)),
+    "record_chain": (record_chain, (5, 30, 100)),
+    "switch_cases": (switch_cases, (1000, 5000, 20000)),
+    "enum_constants": (enum_constants, (1000, 5000, 20000)),
+    "record_components": (record_components, (50, 250, 300)),
+    "sealed_wide": (sealed_wide, (50, 200, 1000)),
+    "sealed_deep": (sealed_deep, (30, 100, 300)),
+    "hard_exhaustive": (hard_exhaustive, (5, 8, 10)),
 }
 
 def answer(path):
