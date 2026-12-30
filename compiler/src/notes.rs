@@ -1,5 +1,6 @@
 //! Annotation interfaces, the checks of their use, and receiver parameters.
 use crate::check::*;
+use crate::declare::Named;
 use crate::errors::Error as E;
 use crate::fold::*;
 use crate::tok::*;
@@ -573,25 +574,72 @@ impl Checker<'_, '_> {
         if class == NONE {
             return;
         }
+        let tok = self.tok(p);
+        let qualified = self.p.toks.kind(tok) == IDENT;
+        let dot = tok + 1;
         if !ctor && stat {
-            let tok = self.tok(p);
-            let at = if self.p.toks.kind(tok) == IDENT { tok + 2 } else { tok };
-            self.error(E::NonStatic, at);
+            self.error(E::NonStatic, if qualified { dot } else { tok });
             return;
         }
         let tr = self.type_child(p);
-        if tr == NOWHERE {
-            return;
-        }
         let outer = self.classes[class as usize].outer;
+        let mut err = None;
+        let mut at = tok;
         if ctor && outer == NONE {
-            return;
+            err = Some(E::ToplevelCtorReceiver);
+        } else if tr != NOWHERE {
+            let ty = self.type_of(tr);
+            let want = self.this_type(if ctor { outer } else { class });
+            if ty != ERR && ty != want {
+                err = Some(if ctor { E::IncorrectCtorReceiverType } else { E::IncorrectReceiverType });
+                at = self.type_place(tr);
+            }
         }
-        let ty = self.type_of(tr);
-        let want = self.this_type(if ctor { outer } else { class });
-        if ty != ERR && ty != want {
-            let e = if ctor { E::IncorrectCtorReceiverType } else { E::IncorrectReceiverType };
-            self.error(e, self.type_place(tr));
+        if err.is_none() {
+            if qualified {
+                let want = if ctor { outer } else { class };
+                match self.find_class(self.word(tok)) {
+                    Named::Class(q) => {
+                        if q != want {
+                            if ctor {
+                                err = Some(if q == class { E::IncorrectCtorReceiverName } else { E::NotEnclosing });
+                            } else {
+                                let mut c = self.classes[class as usize].outer;
+                                let mut enclosing = false;
+                                while c != NONE {
+                                    if c == q {
+                                        enclosing = true;
+                                        break;
+                                    }
+                                    c = self.classes[c as usize].outer;
+                                }
+                                err = Some(if !enclosing {
+                                    E::NotEnclosing
+                                } else if self.classes[class as usize].flags & STAT != 0 {
+                                    E::NonStatic
+                                } else {
+                                    E::IncorrectReceiverName
+                                });
+                            }
+                            at = dot;
+                        } else if ctor && self.classes[class as usize].flags & STAT != 0 {
+                            err = Some(E::NonStatic);
+                            at = dot;
+                        }
+                    }
+                    Named::Wrong(e) => {
+                        err = Some(e);
+                    }
+                    _ => {
+                        err = Some(E::CannotResolve);
+                    }
+                }
+            } else if ctor {
+                err = Some(E::IncorrectCtorReceiverName);
+            }
+        }
+        if let Some(e) = err {
+            self.error(e, at);
         }
     }
     pub fn has_note(&self, n: usize, class: u32) -> Option<usize> {

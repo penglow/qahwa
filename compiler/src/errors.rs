@@ -234,6 +234,9 @@ errors! {
     DuplicateAnnotation "duplicate.annotation.missing.container";
     IncorrectReceiverType "incorrect.receiver.type";
     IncorrectCtorReceiverType "incorrect.constructor.receiver.type";
+    IncorrectReceiverName "incorrect.receiver.name";
+    IncorrectCtorReceiverName "incorrect.constructor.receiver.name";
+    ToplevelCtorReceiver "receiver.parameter.not.applicable.constructor.toplevel.class";
     AbstractBody "abstract.meth.cant.have.body";
     InterfaceBody "intf.meth.cant.have.body";
     NativeBody "native.meth.cant.have.body";
