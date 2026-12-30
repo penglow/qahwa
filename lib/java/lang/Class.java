@@ -57,8 +57,37 @@ public final class Class<T> implements java.io.Serializable, java.lang.constant.
             default -> "short";
         };
     }
-    // Objects never have the class of an interface, so far.
     public String toString() {
-        return "class " + getName();
+        if (isPrimitive()) return getName();
+        return (isInterface() ? "interface " : "class ") + getName();
+    }
+
+    public boolean isInstance(Object o) {
+        return Mem.instance(number, o);
+    }
+
+    public boolean isInterface() {
+        return (Mem.flags(number) & 1) != 0;
+    }
+
+    public boolean isArray() {
+        return (Mem.flags(number) & 2) != 0;
+    }
+
+    public boolean isPrimitive() {
+        return (Mem.flags(number) & 4) != 0;
+    }
+
+    public boolean isEnum() {
+        return (Mem.flags(number) & 8) != 0;
+    }
+
+    public boolean isRecord() {
+        return (Mem.flags(number) & 16) != 0;
+    }
+
+    public Class<?> getComponentType() {
+        int c = Mem.component(number);
+        return c < 0 ? null : of(c);
     }
 }

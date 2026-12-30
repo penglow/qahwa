@@ -53,6 +53,13 @@ impl Checker<'_, '_> {
         if let Some(c) = self.class_type(t) {
             return self.full_name(c);
         }
+        if self.element(t) == ERR {
+            let names: [&[u8]; 9] = [b"?", b"byte", b"short", b"char", b"int", b"long", b"float", b"double", b"boolean"];
+            if t == T_VOID {
+                return b"void".to_vec();
+            }
+            return names[t.min(T_BOOL) as usize].to_vec();
+        }
         let mut name = Vec::new();
         let mut of = t;
         while self.element(of) != ERR {
@@ -2297,7 +2304,7 @@ impl Emitter<'_, '_, '_> {
             return at;
         }
         let mut all = Vec::new();
-        for t in self.l.order.clone() {
+        for t in self.l.order.clone().into_iter().chain(self.l.literals.clone()) {
             let name = self.c.runtime_name(t);
             all.extend_from_slice(&self.text_address(&name).0.to_le_bytes())
         }
@@ -2305,6 +2312,187 @@ impl Emitter<'_, '_, '_> {
         self.s.data.extend_from_slice(&all);
         self.s.names = Some(at);
         at
+    }
+    /// A word table in the module's data, aligned to four bytes.
+    fn word_table(&mut self, words: &[u32]) -> u32 {
+        let at = (CONSTANTS + self.s.data.len() as u32 + 3) & !3;
+        self.s.data.resize((at - CONSTANTS) as usize, 0);
+        for w in words {
+            self.s.data.extend_from_slice(&w.to_le_bytes())
+        }
+        at
+    }
+    /// A byte of bits for each class number: interface, array, primitive, enum or record.
+    fn class_bits(&mut self) -> u32 {
+        if let Some(at) = self.s.bits {
+            return at;
+        }
+        let mut all = Vec::new();
+        for t in self.l.order.clone().into_iter().chain(self.l.literals.clone()) {
+            let mut b = 0u8;
+            match self.c.types[t as usize] {
+                Kind::Class(c) | Kind::Of(c, _) => {
+                    if self.c.has(c, FACE) {
+                        b |= 1
+                    }
+                    if self.c.is_enum(c) {
+                        b |= 8
+                    }
+                    if self.c.is_record(c) {
+                        b |= 16
+                    }
+                }
+                Kind::Array(_) => b |= 2,
+                Kind::Basic => b |= 4,
+                _ => {}
+            }
+            all.push(b)
+        }
+        let at = CONSTANTS + self.s.data.len() as u32;
+        self.s.data.extend_from_slice(&all);
+        self.s.bits = Some(at);
+        at
+    }
+    /// The number of the component type of each class number, or -1.
+    fn component_table(&mut self) -> u32 {
+        if let Some(at) = self.s.parts {
+            return at;
+        }
+        let mut words = Vec::new();
+        for t in self.l.order.clone().into_iter().chain(self.l.literals.clone()) {
+            let c = match self.c.types[t as usize] {
+                Kind::Array(of) => {
+                    let n = self.l.number.get(of as usize).copied().unwrap_or(NONE);
+                    if n == NONE { -1 } else { n as i32 }
+                }
+                _ => -1,
+            };
+            words.push(c as u32)
+        }
+        let at = self.word_table(&words);
+        self.s.parts = Some(at);
+        at
+    }
+    /// The class number after the last subclass of each created class, or 0 for arrays.
+    fn ends_table(&mut self) -> u32 {
+        if let Some(at) = self.s.ends {
+            return at;
+        }
+        let order = self.l.order.clone();
+        let mut words = Vec::new();
+        for (i, t) in order.iter().enumerate() {
+            let mut end = 0;
+            if let Some(cls) = self.c.class_type(*t)
+                && !self.c.has(cls, FACE)
+            {
+                if cls == OBJECT {
+                    end = order.len() as u32;
+                } else {
+                    let mut e = i + 1;
+                    while let Some(next) = order.get(e) {
+                        if let Some(oc) = self.c.class_type(*next) {
+                            if self.c.above[oc as usize].contains(&cls) {
+                                e += 1;
+                                continue;
+                            }
+                        }
+                        break;
+                    }
+                    end = e as u32
+                }
+            }
+            words.push(end)
+        }
+        let at = self.word_table(&words);
+        self.s.ends = Some(at);
+        at
+    }
+    /// Did the type `t` get a number? The bytes for a final `false` share one code path.
+    fn is_instance(&mut self) {
+        let wobj = self.wasm(T_OBJECT);
+        let obj = self.take(wobj);
+        let num = self.take(I32);
+        let res = self.take(I32);
+        let onum = self.take(I32);
+        let end = self.take(I32);
+        self.arg(LOCAL_SET, obj);
+        self.arg(LOCAL_SET, num);
+        self.int(0);
+        self.arg(LOCAL_SET, res);
+        self.arg(LOCAL_GET, obj);
+        self.op(REF_IS_NULL);
+        self.open(IF, EMPTY);
+        self.op(ELSE);
+        let object = self.s.types.class(self.c, OBJECT);
+        self.arg(LOCAL_GET, obj);
+        self.gc(STRUCT_GET, &[object, 0]);
+        self.arg(LOCAL_SET, onum);
+        let count = self.l.order.len() as u32;
+        let ends = self.ends_table();
+        self.arg(LOCAL_GET, num);
+        self.int(count as i32);
+        self.op(I32_LT_U);
+        self.open(IF, EMPTY);
+        self.arg(LOCAL_GET, num);
+        self.int(2);
+        self.op(I32_SHL);
+        self.code.extend_from_slice(&[I32_LOAD, 2]);
+        unsigned(&mut self.code, ends);
+        self.arg(LOCAL_SET, end);
+        self.arg(LOCAL_GET, end);
+        self.open(IF, EMPTY);
+        self.arg(LOCAL_GET, onum);
+        self.arg(LOCAL_GET, num);
+        self.op(I32_SUB);
+        self.arg(LOCAL_GET, end);
+        self.arg(LOCAL_GET, num);
+        self.op(I32_SUB);
+        self.op(I32_LT_U);
+        self.arg(LOCAL_SET, res);
+        self.end();
+        self.end();
+        let order = self.l.order.clone();
+        let types: Vec<Ty> = order.iter().chain(&self.l.literals).copied().collect();
+        for (k, t) in types.into_iter().enumerate() {
+            if k < order.len() && self.c.class_type(t).is_some_and(|c| !self.c.has(c, FACE)) {
+                continue;
+            }
+            let mut groups: Vec<(u32, u32)> = Vec::new();
+            for (i, o) in order.iter().enumerate() {
+                if self.c.is_a(*o, t) {
+                    match groups.last_mut() {
+                        Some(g) if g.0 + g.1 == i as u32 => g.1 += 1,
+                        _ => groups.push((i as u32, 1)),
+                    }
+                }
+            }
+            if groups.is_empty() {
+                continue;
+            }
+            self.arg(LOCAL_GET, num);
+            self.int(k as i32);
+            self.op(I32_EQ);
+            self.open(IF, EMPTY);
+            for (from, len) in groups {
+                self.arg(LOCAL_GET, onum);
+                self.int(from as i32);
+                self.op(I32_SUB);
+                self.int(len as i32);
+                self.op(I32_LT_U);
+                self.open(IF, EMPTY);
+                self.int(1);
+                self.arg(LOCAL_SET, res);
+                self.end();
+            }
+            self.end();
+        }
+        self.end();
+        self.arg(LOCAL_GET, res);
+        self.give(I32, res);
+        self.give(I32, onum);
+        self.give(I32, end);
+        self.give(I32, num);
+        self.give(wobj, obj);
     }
     fn built_in(&mut self, m: u32) {
         let x = &self.c.methods[m as usize];
@@ -2370,6 +2558,20 @@ impl Emitter<'_, '_, '_> {
             b"data" => self.raw(first.unwrap_or(ERR)),
             b"outside" => self.op(I32_GE_U),
             b"number" => self.gc(STRUCT_GET, &[object, 0]),
+            b"flags" => {
+                let at = self.class_bits();
+                self.int(at as i32);
+                self.op(I32_ADD);
+                self.code.extend_from_slice(&[I32_LOAD8_U, 0, 0]);
+            }
+            b"component" => {
+                let at = self.component_table();
+                self.int(2);
+                self.op(I32_SHL);
+                self.code.extend_from_slice(&[I32_LOAD, 2]);
+                unsigned(&mut self.code, at);
+            }
+            b"instance" => self.is_instance(),
             b"hash" => {
                 if count == 1 {
                     self.gc(STRUCT_GET, &[object, 1])
@@ -2377,7 +2579,7 @@ impl Emitter<'_, '_, '_> {
                     self.gc(STRUCT_SET, &[object, 1])
                 }
             }
-            b"classes" => self.int(self.l.order.len() as i32),
+            b"classes" => self.int((self.l.order.len() + self.l.literals.len()) as i32),
             b"name" => {
                 let at = self.class_names();
                 self.int(2);

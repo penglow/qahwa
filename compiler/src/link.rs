@@ -64,8 +64,9 @@ pub enum Need {
     Overflow,
     Match,
     Wrapped,
+    ClassOf,
 }
-const NEEDS: [(&str, &str); 16] = [
+const NEEDS: [(&str, &str); 17] = [
     ("Fail", "none"),
     ("Fail", "index"),
     ("Fail", "size"),
@@ -82,6 +83,7 @@ const NEEDS: [(&str, &str); 16] = [
     ("Fail", "overflow"),
     ("Fail", "match"),
     ("Fail", "wrapped"),
+    ("java.lang.Class", "of"),
 ];
 
 /// The functions that a module can import, in their order. `write` is always there, and `frames` comes with `trace`.
@@ -106,6 +108,8 @@ pub struct Links {
     /// The number of each type of which there are objects, or `NONE`, and the types in that order.
     pub number: Vec<u32>,
     pub order: Vec<Ty>,
+    /// The types that only class literals name, or parts of arrays in `order`, after `order`.
+    pub literals: Vec<Ty>,
     /// For each type the lowest class that all its objects belong to, or `NONE` if there are no objects.
     pub lowest: Vec<u32>,
     /// The interfaces that have all objects of that class.
@@ -378,6 +382,8 @@ pub struct Linker<'c, 'p, 'a> {
     tests: Vec<Ty>,
     /// The types of arrays and values that are put together.
     stores: Vec<(Ty, Ty)>,
+    /// The types named by class literals, before they are numbered.
+    lit: Vec<Ty>,
     /// The number of a call, the type of an object it can meet, and the method it then runs.
     met: Vec<(u32, Ty, u32)>,
     /// Static fields of the library whose first values were not read yet.
@@ -416,6 +422,7 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
         calls: Vec::new(),
         tests: Vec::new(),
         stores: Vec::new(),
+        lit: Vec::new(),
         fields: Vec::new(),
         met: Vec::new(),
         class: NONE,
@@ -447,6 +454,7 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
             }
         }
         k.numbers();
+        k.literals();
         k.reach();
         let (class, name) = (k.c.library("Pool"), k.c.p.names.id("intern"));
         let used = |m: &usize| k.c.methods[*m].class == class && k.c.methods[*m].name == name && k.l.method[*m] != NONE;
@@ -764,7 +772,13 @@ impl Linker<'_, '_, '_> {
         }
     }
     fn library(&mut self, class: &str, name: &str) -> u32 {
-        let class = if class.is_empty() { self.c.throwable } else { self.c.library(class) };
+        let class = if class.is_empty() {
+            self.c.throwable
+        } else if let Some(name) = class.strip_prefix("java.lang.") {
+            self.c.library_class(self.c.words.lang, name)
+        } else {
+            self.c.library(class)
+        };
         let name = self.c.p.names.id(name);
         self.c.read(class);
         let m = self.c.methods.iter().position(|m| m.class == class && m.name == name).map_or(NONE, |m| m as u32);
@@ -981,6 +995,10 @@ impl Linker<'_, '_, '_> {
                         }
                     }
                 }
+                ClassLit if s != NONE && s != ERR => {
+                    self.literal(s);
+                    self.need(Need::ClassOf);
+                }
                 Cast if self.c.ty[n - 1] >= T_NULL && !is_box(self.c.ty[n - 1]) && !self.c.is_function(n - 1) => {
                     let mut from = self.c.ty[n - 1];
                     let mut types = self.c.cast_types(n);
@@ -1189,6 +1207,41 @@ impl Linker<'_, '_, '_> {
         if self.created.contains(&t) {
             self.l.number[t as usize] = self.l.order.len() as u32;
             self.l.order.push(t);
+        }
+    }
+    /// The number of a type that only a class literal names, or of an array's component type.
+    fn add_literal(&mut self, t: Ty) {
+        if t == ERR || t == T_MIXED || t == T_NULL {
+            return;
+        }
+        if self.l.number[t as usize] == NONE {
+            self.l.number[t as usize] = (self.l.order.len() + self.l.literals.len()) as u32;
+            self.l.literals.push(t);
+        }
+        if let Kind::Array(of) = self.c.types[t as usize] {
+            self.add_literal(of);
+        }
+    }
+    /// Records a class literal's type, and the component types of arrays.
+    fn literal(&mut self, t: Ty) {
+        if t == ERR || t == T_MIXED || t == T_NULL {
+            return;
+        }
+        if !self.lit.contains(&t) {
+            self.lit.push(t);
+        }
+        if let Kind::Array(of) = self.c.types[t as usize] {
+            self.literal(of);
+        }
+    }
+    /// Numbers every type that only a class literal names, after the created types.
+    fn literals(&mut self) {
+        let lit = core::mem::take(&mut self.lit);
+        for t in lit {
+            self.add_literal(t);
+        }
+        for t in self.l.order.clone() {
+            self.add_literal(t);
         }
     }
     /// Works out what each call can reach, and builds the table for the calls that reach many methods.

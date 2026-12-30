@@ -65,6 +65,10 @@ pub struct Shared {
     pub values: Vec<u8>,
     /// Where the names of the classes are listed.
     pub names: Option<u32>,
+    /// Where the bits of the classes, their component type numbers and the class ranges are.
+    pub bits: Option<u32>,
+    pub parts: Option<u32>,
+    pub ends: Option<u32>,
 }
 /// A loop that counts through an array.
 struct Count {
@@ -1963,6 +1967,12 @@ impl Emitter<'_, '_, '_> {
             This => self.own_or_outer(n, true),
             New => self.create(n),
             Lambda | MethodRef | NewRef => self.closure(n),
+            ClassLit => {
+                let t = self.c.sym[n];
+                let number = self.l.number.get(t as usize).copied().unwrap_or(NONE);
+                self.int(number as i32);
+                self.needed(Need::ClassOf);
+            }
             NewArray | ArrayInit => self.array_value(n),
             Index => self.element(n),
             InstanceOf => self.instance_of(n),

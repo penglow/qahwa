@@ -182,6 +182,7 @@ errors! {
     NotInterface "intf.expected.here";
     NotClass "no.intf.expected.here";
     TypeNeeded "type.found.req";
+    TypeVarDeref "type.var.cant.be.deref";
     RepeatedInterface "repeated.interface";
     NotAbstract "does.not.override.abstract";
     Clash "types.incompatible";

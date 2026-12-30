@@ -487,7 +487,7 @@ impl Checker<'_, '_> {
                     _ => self.error(E::ArrayNeeded, self.tok(n)),
                 }
             }
-            ClassLit => self.todo("class literals", n),
+            ClassLit => self.class_literal(n),
             Lambda => self.lambda(n),
             MethodRef | NewRef => self.reference(n),
             Super => {
@@ -499,6 +499,67 @@ impl Checker<'_, '_> {
         self.ty[n] = t;
         self.binds.iter_mut().for_each(Vec::clear);
         t
+    }
+    /// The type of `X.class`: `Class<X>`, with the box for a primitive and `Void` for `void`.
+    fn class_literal(&mut self, n: usize) -> Ty {
+        let c = n - 1;
+        let base = match self.kind(c) {
+            Name => {
+                let tok = self.tok(c);
+                let w = self.word(tok);
+                if matches!(w, W_VAR | W_YIELD) {
+                    return self.error(E::RestrictedUse, tok);
+                }
+                match self.find_class(w) {
+                    crate::declare::Named::Class(cl) => self.classes[cl as usize].ty,
+                    crate::declare::Named::Var(_) => return self.error(E::TypeVarDeref, self.tok(n) - 1),
+                    crate::declare::Named::Later => return self.todo("this class of the library", c),
+                    crate::declare::Named::Wrong(e) => return self.error(e, tok),
+                    crate::declare::Named::None => return self.error(self.unknown(self.env.class), tok),
+                }
+            }
+            FieldGet => match self.type_site(c, false) {
+                Place::Class(cl) => self.classes[cl as usize].ty,
+                Place::Package(_) | Place::Value(_) => return ERR,
+                Place::Super(_) | Place::Wrong => return ERR,
+                Place::Later => return self.todo("this class of the library", c),
+            },
+            TyPrim | TyVoid | TyName | TyQual | TyArray | TyArgs => {
+                let t = self.type_of(c);
+                if t == ERR {
+                    return ERR;
+                }
+                let mut leaf = t;
+                while let Kind::Array(of) = self.types[leaf as usize] {
+                    leaf = of;
+                }
+                if matches!(self.types[leaf as usize], Kind::Var(_)) {
+                    let mut node = c;
+                    while !matches!(self.kind(node), TyName | TyQual) {
+                        node = self.p.tree.before_all(node);
+                    }
+                    let _ = self.type_place(node);
+                    return self.error(E::TypeVarDeref, self.tok(n) - 1);
+                }
+                self.validate(c);
+                t
+            }
+            _ => return self.error(E::TypeNeeded, self.tok(c)),
+        };
+        if base == ERR {
+            return ERR;
+        }
+        let arg = if primitive(base) {
+            boxed(base)
+        } else if base == T_VOID {
+            let v = self.library_class(self.words.lang, "Void");
+            self.classes[v as usize].ty
+        } else {
+            base
+        };
+        self.sym[n] = base;
+        let class = self.library_class(self.words.lang, "Class");
+        self.generic(class, &[arg])
     }
     /// Can a cast turn a value of one type into the other?
     fn convertible(&mut self, t: Ty, to: Ty) -> bool {
