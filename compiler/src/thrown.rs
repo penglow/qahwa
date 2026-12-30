@@ -11,7 +11,12 @@ use alloc::vec::Vec;
 /// Lists of types of which none is below another.
 impl Checker<'_, '_> {
     fn covered(&mut self, t: Ty, all: &[Ty]) -> bool {
-        all.iter().any(|u| self.is_below(t, *u))
+        for i in 0..all.len() {
+            if self.is_below(t, all[i]) {
+                return true;
+            }
+        }
+        false
     }
     /// To compare an open type would say something about it, so its bound stands for it.
     fn is_below(&mut self, t: Ty, u: Ty) -> bool {
@@ -28,13 +33,21 @@ impl Checker<'_, '_> {
         }
     }
     fn exclude(&mut self, t: Ty, all: &mut Vec<Ty>) {
-        all.retain(|u| !self.is_below(*u, t))
+        let mut kept = Vec::new();
+        for i in 0..all.len() {
+            let u = all[i];
+            if !self.is_below(u, t) {
+                kept.push(u)
+            }
+        }
+        *all = kept;
     }
     /// What is in both lists.
     pub fn both_thrown(&mut self, a: &[Ty], b: &[Ty]) -> Vec<Ty> {
         let mut all = Vec::new();
         for (x, y) in [(a, b), (b, a)] {
-            for &t in x {
+            for i in 0..x.len() {
+                let t = x[i];
                 if self.covered(t, y) {
                     self.include(t, &mut all)
                 }
@@ -94,9 +107,9 @@ impl Thrown<'_, '_, '_> {
         let (from, to) = self.c.classes[class as usize].members;
         let members = self.c.members[from..to].to_vec();
         let mut kept = Vec::new();
-        for m in &members {
-            if let Member::Class(inner) = m {
-                self.class(*inner, false)
+        for i in 0..members.len() {
+            if let Member::Class(inner) = members[i] {
+                self.class(inner, false)
             }
         }
         self.caught.clear();
@@ -104,13 +117,14 @@ impl Thrown<'_, '_, '_> {
         // A constructor that is not written down is the last member, but it goes first.
         let hidden = |c: &Checker, m: &Member| matches!(m, Member::Method(m) if c.methods[*m as usize].body.is_none() && c.methods[*m as usize].name == c.words.init);
         for first in [true, false] {
-            for m in &members {
-                if let Member::Method(i) = m
+            for j in 0..members.len() {
+                let m = &members[j];
+                if let Member::Method(i) = *m
                     && hidden(self.c, m) == first
                 {
                     self.caught = if first && anonymous { caught.clone() } else { Vec::new() };
                     self.thrown.clear();
-                    self.method(*i, anonymous);
+                    self.method(i, anonymous);
                     if first && anonymous {
                         // Whoever makes the object gets what its initializers throw.
                         kept = core::mem::take(&mut self.thrown)
@@ -139,8 +153,9 @@ impl Thrown<'_, '_, '_> {
     fn method(&mut self, m: u32, anonymous: bool) {
         let x = &self.c.methods[m as usize];
         let (body, call, sup, ctor) = (x.body, x.call, x.sup, x.name == self.c.words.init);
-        for t in x.throws.clone() {
-            self.c.include(t, &mut self.caught)
+        let throws = x.throws.clone();
+        for i in 0..throws.len() {
+            self.c.include(throws[i], &mut self.caught)
         }
         if ctor && call.is_none() {
             if let Some(sup) = sup
@@ -164,12 +179,14 @@ impl Thrown<'_, '_, '_> {
         self.report()
     }
     fn report(&mut self) {
-        for (e, at) in core::mem::take(&mut self.pending) {
-            self.c.error_at_pos(e, at)
+        let pending = core::mem::take(&mut self.pending);
+        for i in 0..pending.len() {
+            self.c.error_at_pos(pending[i].0, pending[i].1)
         }
     }
     fn throw(&mut self, all: &[Ty], e: E, tok: usize) {
-        for &t in all {
+        for i in 0..all.len() {
+            let t = all[i];
             // What a call inside a lambda throws can still be open.
             if self.c.is_open(t) {
                 self.c.include(t, &mut self.thrown)
@@ -183,20 +200,35 @@ impl Thrown<'_, '_, '_> {
     }
     /// What a call or `new` can throw.
     fn thrown_by(&mut self, n: usize) -> Vec<Ty> {
-        match self.c.thrown.binary_search_by_key(&n, |x| x.0) {
-            Ok(i) => self.c.thrown[i].1.clone(),
-            _ if self.c.sym[n] == NONE => Vec::new(),
-            // The `clone` of an array.
-            _ if self.c.kind(n) == Call && matches!(self.c.types[self.c.ty[n] as usize], Kind::Array(_)) && self.c.methods[self.c.sym[n] as usize].class == OBJECT => {
-                Vec::new()
+        let mut lo = 0;
+        let mut hi = self.c.thrown.len();
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2;
+            let key = self.c.thrown[mid].0;
+            if key < n {
+                lo = mid + 1;
+            } else if key > n {
+                hi = mid;
+            } else {
+                return self.c.thrown[mid].1.clone();
             }
-            // The constructor of an anonymous class is that of its superclass here.
-            _ if self.c.kind(n) == New && self.c.kind(n - 1) == Body => {
-                let sup = self.c.methods[self.c.sym[n] as usize].sup;
-                sup.map_or(Vec::new(), |m| self.c.methods[m as usize].throws.clone())
-            }
-            _ => self.c.methods[self.c.sym[n] as usize].throws.clone(),
         }
+        if self.c.sym[n] == NONE {
+            return Vec::new();
+        }
+        // The `clone` of an array.
+        if self.c.kind(n) == Call && matches!(self.c.types[self.c.ty[n] as usize], Kind::Array(_)) && self.c.methods[self.c.sym[n] as usize].class == OBJECT {
+            return Vec::new();
+        }
+        // The constructor of an anonymous class is that of its superclass here.
+        if self.c.kind(n) == New && self.c.kind(n - 1) == Body {
+            let sup = self.c.methods[self.c.sym[n] as usize].sup;
+            return match sup {
+                Some(m) => self.c.methods[m as usize].throws.clone(),
+                None => Vec::new(),
+            };
+        }
+        self.c.methods[self.c.sym[n] as usize].throws.clone()
     }
     /// The nodes stand in the order in which the code runs, but for a few kinds.
     fn walk(&mut self, n: usize) {
@@ -221,7 +253,14 @@ impl Thrown<'_, '_, '_> {
                     LocalClass => self.class(self.c.sym[s - 1], false),
                     Lambda => {
                         let all = self.c.lambda_throws(s);
-                        if all.iter().any(|t| self.c.is_open(*t)) {
+                        let mut open = false;
+                        for j in 0..all.len() {
+                            if self.c.is_open(all[j]) {
+                                open = true;
+                                break;
+                            }
+                        }
+                        if open {
                             i = s + 1;
                             continue;
                         }
@@ -266,12 +305,22 @@ impl Thrown<'_, '_, '_> {
                 Throw => {
                     let (t, v) = (self.c.ty[i - 1], self.c.sym[i - 1]);
                     // The variable of a `catch` that nothing changes is as good as what was caught.
-                    let again = self
-                        .again
-                        .iter()
-                        .find(|a| self.c.kind(i - 1) == Name && a.0 == v && self.c.locals[v as usize].flags & CHANGED == 0);
-                    let all = again.map_or(alloc::vec![t], |a| a.1.clone());
-                    self.throw(&all, E::Unreported, self.c.tok(i))
+                    let mut found = None;
+                    if self.c.kind(i - 1) == Name && self.c.locals[v as usize].flags & CHANGED == 0 {
+                        for j in 0..self.again.len() {
+                            if self.again[j].0 == v {
+                                found = Some(j);
+                                break;
+                            }
+                        }
+                    }
+                    match found {
+                        Some(j) => {
+                            let all = self.again[j].1.clone();
+                            self.throw(&all, E::Unreported, self.c.tok(i))
+                        }
+                        None => self.throw(core::slice::from_ref(&t), E::Unreported, self.c.tok(i)),
+                    }
                 }
                 _ => {}
             }
@@ -284,7 +333,13 @@ impl Thrown<'_, '_, '_> {
         self.c.p.tree.children(n, &mut kids);
         let body = kids.pop();
         let step = kids.pop();
-        for k in kids.into_iter().chain(body).chain(step) {
+        for i in 0..kids.len() {
+            self.walk(kids[i])
+        }
+        if let Some(k) = body {
+            self.walk(k)
+        }
+        if let Some(k) = step {
             self.walk(k)
         }
     }
@@ -293,26 +348,31 @@ impl Thrown<'_, '_, '_> {
         self.c.p.tree.children(n, &mut kids);
         let around = (self.caught.clone(), core::mem::take(&mut self.thrown), core::mem::take(&mut self.pending));
         let mut catches: Vec<(u32, Vec<usize>, usize)> = Vec::new();
-        for &k in &kids {
+        for i in 0..kids.len() {
+            let k = kids[i];
             if self.c.kind(k) == Catch {
                 let p = self.c.p.tree.before(k - 1);
-                let mut types = alloc::vec![p - 1];
+                let mut types = Vec::new();
+                types.push(p - 1);
                 if self.c.kind(p - 1) == TyUnion {
                     types.clear();
                     self.c.p.tree.children(p - 1, &mut types)
                 }
-                for &t in &types {
+                for j in 0..types.len() {
+                    let t = types[j];
                     self.c.include(self.c.ty[t], &mut self.caught)
                 }
                 catches.push((self.c.sym[p], types, k))
             }
         }
-        for &k in &kids {
+        for i in 0..kids.len() {
+            let k = kids[i];
             if self.c.kind(k) == Resource {
                 self.walk(k - 1)
             }
         }
-        for &k in &kids {
+        for i in 0..kids.len() {
+            let k = kids[i];
             if self.c.kind(k) == Resource {
                 // The hidden call of `close`.
                 let (e, tok) = if self.c.kind(k - 1) == LocalVar {
@@ -324,7 +384,8 @@ impl Thrown<'_, '_, '_> {
                 self.throw(&all, e, tok)
             }
         }
-        for &k in &kids {
+        for i in 0..kids.len() {
+            let k = kids[i];
             if self.c.kind(k) == Block {
                 self.walk(k)
             }
@@ -341,15 +402,27 @@ impl Thrown<'_, '_, '_> {
         for (v, types, k) in catches {
             let real = left.clone();
             let mut own = Vec::new();
-            for &n in &types {
+            for j in 0..types.len() {
+                let n = types[j];
                 let t = self.c.ty[n];
                 own.push(t);
                 let tok = if types.len() > 1 { self.c.type_place(n) } else { self.c.tok(k) };
-                let above = [self.c.throwable, self.c.library_class(self.c.words.lang, "Exception")].contains(&self.c.base(t));
+                let base = self.c.base(t);
+                let above = base == self.c.throwable || base == self.c.library_class(self.c.words.lang, "Exception");
                 if self.c.covered(t, &taken) {
                     self.c.error(E::CaughtBefore, tok);
-                } else if self.c.checked(t) && !above && !self.c.covered(t, &inside) && !inside.iter().any(|u| self.c.is_open(*u) || self.c.is_below(*u, t)) {
-                    self.c.error(E::NeverThrown, tok);
+                } else if self.c.checked(t) && !above && !self.c.covered(t, &inside) {
+                    let mut near = false;
+                    for j in 0..inside.len() {
+                        let u = inside[j];
+                        if self.c.is_open(u) || self.c.is_below(u, t) {
+                            near = true;
+                            break;
+                        }
+                    }
+                    if !near {
+                        self.c.error(E::NeverThrown, tok);
+                    }
                 }
                 self.c.include(t, &mut taken);
                 self.c.exclude(t, &mut left)
@@ -366,14 +439,20 @@ impl Thrown<'_, '_, '_> {
             self.walk(last - 1);
             // What happened before is forgotten if it cannot end.
             if self.c.sym[n] == NONE {
-                self.pending.extend(pending);
-                left.extend(thrown)
+                for i in 0..pending.len() {
+                    self.pending.push(pending[i])
+                }
+                for i in 0..thrown.len() {
+                    left.push(thrown[i])
+                }
             } else {
                 left = around.1
             }
         } else {
             let pending = core::mem::replace(&mut self.pending, around.2);
-            self.pending.extend(pending)
+            for i in 0..pending.len() {
+                self.pending.push(pending[i])
+            }
         }
         for t in left {
             self.c.include(t, &mut self.thrown)
