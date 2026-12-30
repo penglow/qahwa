@@ -162,3 +162,9 @@ One entry per decision, newest last. An entry is never rewritten; a later entry 
 - **Reason:** Abdullah's decision; an experienced engineer told them that it is very possible.
 - **Known at the time:** the compiler has 615,078 bytes and takes 11.4 ms. The four libraries were estimated at 47 to 69 KB without the data of the time zones ([trials](research/f15-library-trials.md)), so about 150 to 170 KB have to be saved elsewhere. Whether that works is not measured yet.
 - **Until then** the 650 KB stay as the limit that may not be passed on the way.
+
+## 24. Rarely used code of the compiler is stored densely and interpreted (2026-12-30)
+
+- **Choice:** in the WebAssembly build, code that runs only a few times in an ordinary compilation is stored in a dense form of our own and run by a small interpreter inside the compiler. A tool does that after `wasm-opt`, guided by counts from ordinary programs. The sources and the native build stay as they are. If the interpreter turns out too slow or too large, this is taken back.
+- **Alternatives:** only small savings in the sources, which gave 56 KB in milestone 6 and are largely used up; packing the whole module and letting the host unpack it, which would only hide the size and make the start slower; asking hosts for an engine flag, against decision 11.
+- **Reason:** nothing else that was measured comes near the 150 KB and 4 ms that decision 23 needs. [F17](research/f17-cold-code.md)

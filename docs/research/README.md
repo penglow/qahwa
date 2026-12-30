@@ -19,6 +19,8 @@ One file per topic. The questions come from the research list at the start of th
 | `f12-exceptions-lambdas-maps.md` | F12, step 1 of milestone 4 | `experiments/lambdas/`, `experiments/algorithms/`, `experiments/failures/` |
 | `f13-streams-format-input.md` | F13, step 1 of milestone 5 | `experiments/everyday/` |
 | `f14-new-language-parts.md`, `f14-enums.md`, `f14-records.md`, `f14-switches.md` | F14, step 1 of milestone 6 | `experiments/sealed/` |
+| `f15-library-trials.md` | F15, step 16 of milestone 6 | branch `feature/library-trials` |
+| `f17-cold-code.md` | F17, step 1 of milestone 7 | `experiments/cold-code/` |
 | `f3-liftoff.md`, `f3-locals.md`, `f7-new-wasm-features.md` | F3, F7 | `experiments/liftoff/`, `experiments/locals/` |
 | `g1-testing-java-compilers.md`, `g2-test-programs-and-licenses.md`, `g3-spec-coverage.md` | G1 to G3 | `experiments/testing/` |
 | `h1-j2cl.md`, `h2-other-java-to-wasm.md`, `h3-agent-built-compilers.md` | H1 to H3 | `experiments/prior-art/` |
@@ -36,6 +38,8 @@ These questions were added to the original research list:
 - **F11:** whether the inference of milestone 3 can carry lambdas.
 - **F13:** how streams run, `format`, sorted maps, input and the variables of `instanceof`, before milestone 5.
 - **F14:** enums, records, sealed types and patterns, and the search for newer work on them, before milestone 6.
+- **F15:** what big numbers, regular expressions and dates cost, before milestone 7.
+- **F17:** where the time of the first compilation and the bytes go, and what storing cold code densely would save.
 - **F12:** crowded maps, the order of errors with lambdas, names of lambdas, and how deep programs can go.
 
 ## Format of a note
