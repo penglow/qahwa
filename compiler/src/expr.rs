@@ -506,36 +506,28 @@ impl Checker<'_, '_> {
         let c = n - 1;
         let first = c + 1 - self.p.tree.size(c);
         if (first..=c).any(|i| self.kind(i) == TyArgs) {
-            let mut leaf = c;
-            while self.kind(leaf) == TyArray {
-                leaf = self.p.tree.before_all(leaf)
-            }
             if self.kind(c) == TyArray {
                 return self.error(E::StartOfExpr, self.tok(c));
             }
             return self.error(E::Expected, self.tok(n));
         }
         let base = match self.kind(c) {
-            Name => {
-                let tok = self.tok(c);
-                let w = self.word(tok);
-                if matches!(w, W_VAR | W_YIELD) {
-                    return self.error(E::RestrictedUse, tok);
+            Name | FieldGet => {
+                if self.kind(c) == Name {
+                    let tok = self.tok(c);
+                    let w = self.word(tok);
+                    if matches!(w, W_VAR | W_YIELD) {
+                        return self.error(E::RestrictedUse, tok);
+                    }
+                    if matches!(self.find_class(w), crate::declare::Named::Var(_)) {
+                        return self.error(E::TypeVarDeref, self.tok(n) - 1);
+                    }
                 }
-                match self.find_class(w) {
-                    crate::declare::Named::Class(cl) => self.classes[cl as usize].ty,
-                    crate::declare::Named::Var(_) => return self.error(E::TypeVarDeref, self.tok(n) - 1),
-                    crate::declare::Named::Later => return self.todo("this class of the library", c),
-                    crate::declare::Named::Wrong(e) => return self.error(e, tok),
-                    crate::declare::Named::None => return self.error(self.unknown(self.env.class), tok),
+                match self.type_site(c, false) {
+                    Place::Class(cl) => self.classes[cl as usize].ty,
+                    _ => return ERR,
                 }
             }
-            FieldGet => match self.type_site(c, false) {
-                Place::Class(cl) => self.classes[cl as usize].ty,
-                Place::Package(_) | Place::Value(_) => return ERR,
-                Place::Super(_) | Place::Wrong => return ERR,
-                Place::Later => return self.todo("this class of the library", c),
-            },
             TyPrim | TyVoid | TyName | TyQual | TyArray | TyArgs => {
                 let t = self.type_of(c);
                 if t == ERR {
@@ -546,11 +538,6 @@ impl Checker<'_, '_> {
                     leaf = of;
                 }
                 if matches!(self.types[leaf as usize], Kind::Var(_)) {
-                    let mut node = c;
-                    while !matches!(self.kind(node), TyName | TyQual) {
-                        node = self.p.tree.before_all(node);
-                    }
-                    let _ = self.type_place(node);
                     return self.error(E::TypeVarDeref, self.tok(n) - 1);
                 }
                 self.validate(c);
@@ -558,9 +545,6 @@ impl Checker<'_, '_> {
             }
             _ => return self.error(E::TypeNeeded, self.tok(c)),
         };
-        if base == ERR {
-            return ERR;
-        }
         let arg = if primitive(base) {
             boxed(base)
         } else if base == T_VOID {
