@@ -1,0 +1,9 @@
+javac: ok
+exit: 0
+stdout: 113 bytes
+first caught first
+second caught second
+outside IllegalStateException from catch V
+same=true original
+returned 5
+stderr: 0 bytes

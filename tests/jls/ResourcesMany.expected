@@ -1,0 +1,42 @@
+javac: ok
+exit: 0
+stdout: 382 bytes
+open A
+close A
+caught: init B
+open A
+open B
+close B
+close A
+caught: init C
+open A
+open B
+close B
+close A
+caught: init C | close B | close A
+open A
+open B
+body
+close B
+close A
+caught: V
+open A
+open B
+close B
+close A
+caught: V | close B | close A
+open A
+open B
+body
+close B
+close A
+caught: close B
+open A
+open B
+open C
+body
+close C
+close B
+close A
+caught: close C | close B | close A
+stderr: 0 bytes

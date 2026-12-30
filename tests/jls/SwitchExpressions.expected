@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 137 bytes
+caught selector
+label guard
+null NullPointerException
+rule yield expr
+yield 20
+caught stmt
+caught yield expr
+before yield
+after yield 42
+stderr: 0 bytes

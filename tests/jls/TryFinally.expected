@@ -1,0 +1,28 @@
+javac: ok
+exit: 0
+stdout: 390 bytes
+try normal
+caught finally
+valid
+finally normal
+catch normal V
+outside IllegalStateException S
+catch throws R
+finally after catch
+outside R
+catch throws R
+finally normal
+outside IllegalStateException R
+catch throws R
+finally throws S
+outside IllegalArgumentException S
+finally
+outside V
+finally throws S
+outside S
+finally ran
+other 1
+finally ran
+return preserved 1
+caught S overrides return
+stderr: 0 bytes

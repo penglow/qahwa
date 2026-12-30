@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 169 bytes
+pattern MatchException cause=IllegalStateException
+expression guard
+unboxing NullPointerException
+caught selector
+label guard
+null NullPointerException
+x=1
+caught block
+stderr: 0 bytes
