@@ -26,21 +26,9 @@ public final class Class<T> implements java.io.Serializable, java.lang.constant.
     }
 
     public String getSimpleName() {
+        if (isArray()) return getComponentType().getSimpleName() + "[]";
         String s = getName();
-        int n = 0;
-        while (s.charAt(n) == '[') n++;
-        if (n > 0) s = element(s, n);
-        s = s.substring(s.lastIndexOf('.') + 1);
-        int i = s.lastIndexOf('$');
-        // The class of a lambda has its whole name.
-        if (s.endsWith("$$Lambda")) return s;
-        // `A$B` is B in A, but `$` can also be in a name.
-        if (i > 0 && i < s.length - 1) {
-            // A class in a method has a number in front, and an anonymous class has only that.
-            for (i++; i < s.length && s.charAt(i) <= '9'; i++) { }
-            s = s.substring(i);
-        }
-        return s + "[]".repeat(n);
+        return s.substring(s.length - (Mem.facts(number) >>> 5));
     }
 
     static String element(String s, int n) {
@@ -87,8 +75,7 @@ public final class Class<T> implements java.io.Serializable, java.lang.constant.
     }
 
     public Class<?> getComponentType() {
-        int c = Mem.facts(number) >>> 5;
-        return c == 0 ? null : of(c - 1);
+        return isArray() ? of((Mem.facts(number) >>> 5) - 1) : null;
     }
 
     public T[] getEnumConstants() {
@@ -114,9 +101,6 @@ public final class Class<T> implements java.io.Serializable, java.lang.constant.
     }
 
     public boolean isAnonymousClass() {
-        String s = getName();
-        int i = s.length() - 1;
-        while (s.charAt(i) >= '0' && s.charAt(i) <= '9') i--;
-        return i < s.length() - 1 && s.charAt(i) == '$';
+        return Mem.facts(number) >>> 5 == 0;
     }
 }

@@ -286,7 +286,7 @@ impl Checker<'_, '_> {
         if self.own_method(class, text, (none, none)) == NONE {
             self.made_method(class, text, PUB | FIN, &[], T_STRING, &mut |c, _| {
                 let from = c.p.tree.len();
-                let mut before = c.p.names.get(c.classes[class as usize].name).to_vec();
+                let mut before = c.simple_name(class);
                 before.push(b'[');
                 for i in 0..all.len() {
                     let (f, name, t) = all[i];

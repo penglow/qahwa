@@ -76,6 +76,8 @@ pub const IS_ANNOT: u8 = 16;
 pub const HAS_DEFAULT: u16 = 1 << 15;
 /// A class declared in a switch expression.
 pub const IN_SWITCH: u8 = 32;
+/// Its simple name is the whole one: the class of a lambda, and one declared in the value of a field.
+pub const LONG_NAME: u8 = 64;
 
 // Marks of nodes.
 /// The value goes into a box, or comes out of one, where it is used.
@@ -1710,6 +1712,9 @@ impl<'p, 'a> Checker<'p, 'a> {
         }
         if self.in_switch_expr() {
             self.classes[class as usize].sort |= IN_SWITCH;
+        }
+        if self.env.field != 0 && self.env.lambda == 0 {
+            self.classes[class as usize].sort |= LONG_NAME;
         }
         self.env.scope.push(class | FIELD);
         self.nested(|c| {

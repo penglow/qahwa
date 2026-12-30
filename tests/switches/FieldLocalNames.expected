@@ -1,0 +1,40 @@
+javac: ok
+exit: 0
+stdout: 3106 bytes
+record: FieldLocalNames$1R [FieldLocalNames$1R] FieldLocalNames$1R false class FieldLocalNames$1R
+FieldLocalNames$1R[a=2]
+enum: FieldLocalNames$1E [FieldLocalNames$1E] FieldLocalNames$1E false class FieldLocalNames$1E
+constant with a body: FieldLocalNames$1E$1 [] FieldLocalNames$1E$1 true class FieldLocalNames$1E$1
+FieldLocalNames$1E
+class: FieldLocalNames$1C [FieldLocalNames$1C] FieldLocalNames$1C false class FieldLocalNames$1C
+inner of it: FieldLocalNames$1C$In [In] FieldLocalNames$1C$In false class FieldLocalNames$1C$In
+static in it: FieldLocalNames$1C$Nest [Nest] FieldLocalNames$1C$Nest false class FieldLocalNames$1C$Nest
+local in its method: FieldLocalNames$1C$1Deep [Deep] FieldLocalNames$1C$1Deep false class FieldLocalNames$1C$1Deep
+local in its field: FieldLocalNames$1C$1F [FieldLocalNames$1C$1F] FieldLocalNames$1C$1F false class FieldLocalNames$1C$1F
+anonymous: FieldLocalNames$1 [] FieldLocalNames$1 true class FieldLocalNames$1
+anonymous of the interface: FieldLocalNames$2 [] FieldLocalNames$2 true class FieldLocalNames$2
+array: [LFieldLocalNames$1C; [FieldLocalNames$1C[]] FieldLocalNames$1C[] false class [LFieldLocalNames$1C;
+arrays: [[LFieldLocalNames$1R; [FieldLocalNames$1R[][]] FieldLocalNames$1R[][] false class [[LFieldLocalNames$1R;
+in a lambda: FieldLocalNames$1L [L] FieldLocalNames$1L false class FieldLocalNames$1L
+array: FieldLocalNames$4C [FieldLocalNames$4C] FieldLocalNames$4C false class FieldLocalNames$4C
+static block: FieldLocalNames$5C [C] FieldLocalNames$5C false class FieldLocalNames$5C
+plain: FieldLocalNames$4 [] FieldLocalNames$4 true class FieldLocalNames$4
+Pair[a=C, b=class FieldLocalNames$3C]
+in: FieldLocalNames$5$1C [C] FieldLocalNames$5$1C false class FieldLocalNames$5$1C
+inClassSwitch: FieldLocalNames$6$1C [C] FieldLocalNames$6$1C false class FieldLocalNames$6$1C
+lambdaSwitch: FieldLocalNames$7C [C] FieldLocalNames$7C false class FieldLocalNames$7C
+switchLambda: FieldLocalNames$7 [] FieldLocalNames$7 true class FieldLocalNames$7
+nested: FieldLocalNames$1Out$1C [C] FieldLocalNames$1Out$1C false class FieldLocalNames$1Out$1C
+instance field: FieldLocalNames$2C [FieldLocalNames$2C] FieldLocalNames$2C false class FieldLocalNames$2C
+FieldLocalNames$2R[s=x]
+anonymous in an instance field: FieldLocalNames$3 [] FieldLocalNames$3 true class FieldLocalNames$3
+instance block: FieldLocalNames$6C [C] FieldLocalNames$6C false class FieldLocalNames$6C
+argument of this: FieldLocalNames$Sub$1C [C] FieldLocalNames$Sub$1C false class FieldLocalNames$Sub$1C
+instance field: FieldLocalNames$2C [FieldLocalNames$2C] FieldLocalNames$2C false class FieldLocalNames$2C
+FieldLocalNames$2R[s=x]
+anonymous in an instance field: FieldLocalNames$3 [] FieldLocalNames$3 true class FieldLocalNames$3
+instance block: FieldLocalNames$6C [C] FieldLocalNames$6C false class FieldLocalNames$6C
+argument of a constant: FieldLocalNames$Kind$1C [FieldLocalNames$Kind$1C] FieldLocalNames$Kind$1C false class FieldLocalNames$Kind$1C
+interface field: FieldLocalNames$Holder$1C [FieldLocalNames$Holder$1C] FieldLocalNames$Holder$1C false class FieldLocalNames$Holder$1C
+A 1
+stderr: 0 bytes

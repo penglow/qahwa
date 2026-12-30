@@ -26,6 +26,20 @@ impl Checker<'_, '_> {
         }
         full
     }
+    /// The name of a class as `getClass().getSimpleName()` gives it. Like in the JDK, a class in the value of a field
+    /// has its whole name there.
+    pub fn simple_name(&self, class: u32) -> Vec<u8> {
+        let x = &self.classes[class as usize];
+        if x.outer != NONE && x.sort & LONG_NAME == 0 {
+            return self.p.names.get(x.name).to_vec();
+        }
+        let mut full = self.full_name(class);
+        let mut from = full.len();
+        while from > 0 && full[from - 1] != b'.' {
+            from -= 1
+        }
+        full.split_off(from)
+    }
     /// The name of a class as programs write it, or `null` for one in a method.
     pub fn canonical_name(&self, class: u32) -> Vec<u8> {
         let x = &self.classes[class as usize];

@@ -504,6 +504,7 @@ impl Checker<'_, '_> {
             name: self.p.names.id("$Lambda"),
             outer: class,
             flags: STAT | FIN,
+            sort: LONG_NAME,
             tok: self.tok(n),
             node: n,
             library,

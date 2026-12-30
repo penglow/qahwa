@@ -2609,8 +2609,8 @@ impl Emitter<'_, '_, '_> {
         }
         at
     }
-    /// Words with each class number's bits and its component number: 1 interface, 2 array, 4 primitive,
-    /// 8 enum, 16 record, and (component number + 1) above bit 5.
+    /// Words with each class number's bits: 1 interface, 2 array, 4 primitive, 8 enum, 16 record. Above them is the
+    /// component number + 1 of an array, and for others the length of the simple name, which ends the whole one.
     fn class_facts(&mut self) -> u32 {
         if let Some(at) = self.s.facts {
             return at;
@@ -2630,6 +2630,7 @@ impl Emitter<'_, '_, '_> {
                     if self.c.is_record(c) {
                         b |= 16
                     }
+                    b |= (crate::literal::utf16_len(&self.c.simple_name(c)) as u32) << 5
                 }
                 Kind::Array(of) => {
                     b |= 2;
@@ -2638,7 +2639,7 @@ impl Emitter<'_, '_, '_> {
                         b |= (n + 1) << 5
                     }
                 }
-                Kind::Basic => b |= 4,
+                Kind::Basic => b |= 4 | (self.c.basic(t).len() as u32) << 5,
                 _ => {}
             }
             words.push(b)
