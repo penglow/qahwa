@@ -1327,12 +1327,13 @@ impl Emitter<'_, '_, '_> {
     }
     /// `synchronized (e) { ... }` with one thread: evaluate `e`, check for null, run the block.
     fn sync_stat(&mut self, n: usize) {
-        let kids = self.children(n);
-        self.value(kids[0]);
+        let b = n - 1;
+        let a = self.c.p.tree.before(b);
+        self.value(a);
         self.mark = self.c.tok(n);
-        self.not_null(kids[0], crate::objects::Act::Sync);
+        self.not_null(a, crate::objects::Act::Sync);
         self.op(DROP);
-        self.stat(kids[1]);
+        self.stat(b);
     }
     fn give_result(&mut self, switch: usize, n: usize) {
         let to = if self.switch_ty.0 == switch { self.switch_ty.1 } else { self.c.ty[switch] };
@@ -1984,9 +1985,7 @@ impl Emitter<'_, '_, '_> {
             New => self.create(n),
             Lambda | MethodRef | NewRef => self.closure(n),
             ClassLit => {
-                let t = self.c.sym[n];
-                let number = self.l.number.get(t as usize).copied().unwrap_or(NONE);
-                self.int(number as i32);
+                self.int(self.l.number[self.c.sym[n] as usize] as i32);
                 self.needed(Need::ClassOf);
             }
             NewArray | ArrayInit => self.array_value(n),

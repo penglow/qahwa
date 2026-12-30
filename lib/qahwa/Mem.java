@@ -75,6 +75,10 @@ class Mem {
     static native void hash(Object o, int hash);
     // A shallow copy of the object if its class is Cloneable, or null.
     static native Object copyObject(Object o);
+    // Called when a native method of a program is invoked.
+    static void link(String m) {
+        throw new UnsatisfiedLinkError(m);
+    }
 
     static native void write(int stream, int at, int count);
     // Notes where the program is.

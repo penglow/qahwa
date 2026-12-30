@@ -85,7 +85,7 @@ const NEEDS: [(&str, &str); 18] = [
     ("Fail", "match"),
     ("Fail", "wrapped"),
     ("java.lang.Class", "of"),
-    ("java.lang.Object", "link"),
+    ("Mem", "link"),
 ];
 
 /// The functions that a module can import, in their order. `write` is always there, and `frames` comes with `trace`.
@@ -156,6 +156,11 @@ impl Links {
     pub fn reached(&mut self, method: u32, class: u32) -> Option<&Reach> {
         let id = self.keys.id(Self::key(method, class));
         self.reach.get(id as usize)
+    }
+    /// The type with this class number: first those created, then the literals.
+    pub fn ty_at(&self, i: usize) -> Ty {
+        let n = self.order.len();
+        if i < n { self.order[i] } else { self.literals[i - n] }
     }
     pub fn find(&self, f: Func) -> u32 {
         self.funcs.iter().position(|x| *x == f).map_or(NONE, |i| i as u32)
@@ -1220,7 +1225,8 @@ impl Linker<'_, '_, '_> {
     /// after those of the created types.
     fn literals(&mut self) {
         let mut all = core::mem::take(&mut self.l.literals);
-        for mut t in self.l.order.clone() {
+        for i in 0..self.l.order.len() {
+            let mut t = self.l.order[i];
             while let Kind::Array(of) = self.c.types[t as usize] {
                 all.push(of);
                 t = of

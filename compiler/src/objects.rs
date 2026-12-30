@@ -3,6 +3,7 @@
 use crate::check::*;
 use crate::emit::*;
 use crate::fold::*;
+use crate::generic::T_CLONEABLE;
 use crate::link::{Func, HOST, Need, Target, all_initializers, initializers, instance_fields, may_not_fit, may_throw, text_method};
 use crate::literal::Value;
 use crate::tok::{BOOLEAN, BYTE, CHAR, DOUBLE, FLOAT, INT, LONG, MINUS, PERCENT, PLUS, PLUSPLUS, SHORT, SLASH, VOID};
@@ -2327,7 +2328,8 @@ impl Emitter<'_, '_, '_> {
             return at;
         }
         let mut all = Vec::new();
-        for t in self.l.order.clone().into_iter().chain(self.l.literals.clone()) {
+        for i in 0..self.l.order.len() + self.l.literals.len() {
+            let t = self.l.ty_at(i);
             let name = self.c.runtime_name(t);
             all.push(self.text_address(&name).0)
         }
@@ -2351,7 +2353,8 @@ impl Emitter<'_, '_, '_> {
             return at;
         }
         let mut words = Vec::new();
-        for t in self.l.order.clone().into_iter().chain(self.l.literals.clone()) {
+        for i in 0..self.l.order.len() + self.l.literals.len() {
+            let t = self.l.ty_at(i);
             let mut b = 0u32;
             match self.c.types[t as usize] {
                 Kind::Class(c) | Kind::Of(c, _) => {
@@ -2387,12 +2390,11 @@ impl Emitter<'_, '_, '_> {
         let obj = self.take(wobj);
         self.arg(LOCAL_SET, obj);
         let object = self.s.types.class(self.c, OBJECT);
-        let cloneable = self.c.library_class(self.c.words.lang, "Cloneable");
         let out = self.open(BLOCK, wobj);
         for i in 0..self.l.order.len() {
             let t = self.l.order[i];
             let Some(class) = self.c.class_type(t) else { continue };
-            if cloneable == NONE || !self.c.above[class as usize].contains(&cloneable) {
+            if !self.c.is_a(t, T_CLONEABLE) {
                 continue;
             }
             let number = self.l.number[t as usize];
@@ -2421,23 +2423,21 @@ impl Emitter<'_, '_, '_> {
             }
             self.gc(STRUCT_NEW, &[target]);
             self.br(BR, out);
-            self.give(REF | target, cast);
             self.end();
         }
         self.zero(wobj);
         self.end();
-        self.give(wobj, obj);
     }
     /// The table of isInstance answers, one byte per object class number and row for each target number.
     fn instance_table(&mut self) -> u32 {
         if let Some(at) = self.s.instance {
             return at;
         }
-        let order = self.l.order.clone();
         let mut table = Vec::new();
-        for k in self.l.order.clone().into_iter().chain(self.l.literals.clone()) {
-            for o in &order {
-                table.push(self.c.is_a(*o, k) as u8)
+        for k in 0..self.l.order.len() + self.l.literals.len() {
+            let t = self.l.ty_at(k);
+            for o in &self.l.order {
+                table.push(self.c.is_a(*o, t) as u8)
             }
         }
         let at = CONSTANTS + self.s.data.len() as u32;
@@ -2509,8 +2509,12 @@ impl Emitter<'_, '_, '_> {
             b"data" => self.raw(first.unwrap_or(ERR)),
             b"outside" => self.op(I32_GE_U),
             b"number" => self.gc(STRUCT_GET, &[object, 0]),
-            b"facts" => {
-                let at = self.class_facts();
+            b"facts" | b"name" => {
+                let at = if self.c.p.names.get(x.name) == b"name" {
+                    self.class_names()
+                } else {
+                    self.class_facts()
+                };
                 self.int(2);
                 self.op(I32_SHL);
                 self.code.extend_from_slice(&[I32_LOAD, 2]);
@@ -2538,13 +2542,6 @@ impl Emitter<'_, '_, '_> {
                 }
             }
             b"classes" => self.int((self.l.order.len() + self.l.literals.len()) as i32),
-            b"name" => {
-                let at = self.class_names();
-                self.int(2);
-                self.op(I32_SHL);
-                self.code.extend_from_slice(&[I32_LOAD, 2]);
-                unsigned(&mut self.code, at);
-            }
             b"bits" => self.op(if first == Some(T_FLOAT) { I32_REINTERPRET } else { I64_REINTERPRET }),
             b"real" => self.op(if first == Some(T_INT) { F32_REINTERPRET } else { F64_REINTERPRET }),
             b"zeros" | b"low" | b"ones" => {

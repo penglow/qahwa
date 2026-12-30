@@ -825,12 +825,16 @@ impl Assigned<'_, '_, '_> {
     }
     /// Checks the expressions, then restores definite assignment: an assertion is off.
     fn assert_stmt(&mut self, n: usize) {
-        let kids = children(self.c, n);
+        let (cond, value) = if self.c.p.tree.size(n) == self.c.p.tree.size(n - 1) + 1 {
+            (n - 1, None)
+        } else {
+            (self.c.p.tree.before(n - 1), Some(n - 1))
+        };
         let saved = self.state.clone();
-        self.expr(kids[0]);
+        self.expr(cond);
         let after = self.state.clone();
-        if let Some(&v) = kids.get(1) {
-            if known(self.c, kids[0]) == Some(true) {
+        if let Some(v) = value {
+            if known(self.c, cond) == Some(true) {
                 for w in &mut self.state {
                     w[0] = !0
                 }
