@@ -315,7 +315,7 @@ impl Checker<'_, '_> {
             while i < to {
                 let p = self.kids[i];
                 if self.kind(p) == Param {
-                    let _ = self.notes_of(p, 8, true);
+                    let _ = self.notes_of(p, crate::notes::T_PARAM, true);
                 }
                 i += 1;
             }

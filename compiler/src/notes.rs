@@ -5,9 +5,19 @@ use crate::fold::*;
 use crate::tok::*;
 use crate::tree::*;
 
-const TYPE_USE: u32 = 512;
-const ALL_DECL: u32 = 0xFFF ^ TYPE_USE;
-const TO_TYPE: u32 = 1 << 16;
+pub const T_TYPE: u32 = 1;
+pub const T_FIELD: u32 = 2;
+pub const T_METHOD: u32 = 4;
+pub const T_PARAM: u32 = 8;
+pub const T_CTOR: u32 = 16;
+pub const T_LOCAL: u32 = 32;
+pub const T_ANNOT: u32 = 64;
+pub const T_TPARAM: u32 = 256;
+pub const T_TYPE_USE: u32 = 512;
+pub const T_RECORD: u32 = 1 << 11;
+pub const T_TYPE_POS: u32 = 1 << 16;
+const ALL_DECL: u32 = 0xFFF ^ T_TYPE_USE;
+const TO_TYPE: u32 = T_TYPE_POS;
 const READY: u32 = 1 << 16;
 const TARGET_MASK: u32 = 0xFFF;
 const K_TARGET: u8 = 1;
@@ -59,17 +69,18 @@ impl Checker<'_, '_> {
     }
     pub fn type_child(&self, n: usize) -> usize {
         let first = n + 1 - self.p.tree.size(n);
+        let mut found = NOWHERE;
         let mut c = n - 1;
         loop {
             if c < first {
-                return NOWHERE;
+                return found;
             }
             if is_type(self.kind(c)) {
-                return c;
+                found = c;
             }
             let start = c + 1 - self.p.tree.size(c);
             if start <= first {
-                return NOWHERE;
+                return found;
             }
             c = start - 1;
         }
@@ -110,7 +121,7 @@ impl Checker<'_, '_> {
                     }
                     let ac = self.class_of_ty(t);
                     if ac == NONE || !self.is_annotation(ac) {
-                        let _ = self.error(E::Incompatible, self.type_place(first));
+                        self.error(E::Incompatible, self.type_place(first));
                         i += 1;
                         continue;
                     }
@@ -129,10 +140,13 @@ impl Checker<'_, '_> {
                         self.error(E::DuplicateAnnotation, self.tok(c));
                     }
                     self.check_elements(c, ac);
+                    if kind == K_TARGET {
+                        self.target_repeats(c);
+                    }
                     if self.p.errors.len() == before {
                         let ms = self.meta(ac);
                         let targets = ms & TARGET_MASK;
-                        if targets & (place & TARGET_MASK) == 0 && !(closest && targets & TYPE_USE != 0) {
+                        if targets & (place & TARGET_MASK) == 0 && !(closest && targets & T_TYPE_USE != 0) {
                             let e = if place & TO_TYPE != 0 { E::AnnotationHereToType } else { E::AnnotationHere };
                             self.error(e, self.tok(c));
                         }
@@ -234,7 +248,7 @@ impl Checker<'_, '_> {
         }
         let c = self.class_of_ty(t);
         if c == NONE || !self.is_annotation(c) {
-            let _ = self.error(E::Incompatible, self.type_place(first));
+            self.error(E::Incompatible, self.type_place(first));
             return NONE;
         }
         c
@@ -286,19 +300,33 @@ impl Checker<'_, '_> {
                 if m == NONE {
                     self.error(E::CannotResolveArgs, self.tok(c));
                 } else {
-                    let ret = self.methods[m as usize].ret;
-                    self.check_value(c - 1, ret);
+                    let mut twice = false;
+                    let mut s = from + 1;
+                    while s < i {
+                        let q = self.kids[s];
+                        if self.kind(q) == AnnoPair && self.word(self.tok(q)) == name {
+                            twice = true;
+                            break;
+                        }
+                        s += 1;
+                    }
+                    if twice {
+                        self.error(E::DuplicateMemberValue, self.tok(c));
+                    } else {
+                        let ret = self.methods[m as usize].ret;
+                        self.check_value(c - 1, ret);
+                    }
                 }
             } else if direct == 1 {
                 let m = self.find_element(ac, value_name);
                 if m == NONE {
-                    let _ = self.error_at(E::CannotResolveArgs, c);
+                    self.error_at(E::CannotResolveArgs, c);
                 } else {
                     let ret = self.methods[m as usize].ret;
                     self.check_value(c, ret);
                 }
             } else if direct > 1 {
-                let _ = self.error_at(E::AnnotationMustBeNameValue, c);
+                self.error_at(E::AnnotationMustBeNameValue, c);
             }
             i += 1;
         }
@@ -362,12 +390,12 @@ impl Checker<'_, '_> {
         let kind = self.kind(n);
         let is_anno = self.is_anno_ty(ty);
         if kind == ArrayInit {
-            let _ = self.error_at(E::AnnotationValueNotAllowable, n);
+            self.error_at(E::AnnotationValueNotAllowable, n);
             return;
         }
         if kind == Anno {
             if !is_anno {
-                let _ = self.error_at(E::AnnotationNotValidForType, n);
+                self.error_at(E::AnnotationNotValidForType, n);
                 return;
             }
             let expected = self.class_of_ty(ty);
@@ -375,7 +403,7 @@ impl Checker<'_, '_> {
             if ac != NONE {
                 self.sym[n] = ac + 1;
                 if ac != expected {
-                    let _ = self.error(E::Incompatible, self.type_place(self.p.tree.before_all(n)));
+                    self.error(E::Incompatible, self.type_place(self.p.tree.before_all(n)));
                 } else {
                     self.check_elements(n, ac);
                 }
@@ -383,7 +411,7 @@ impl Checker<'_, '_> {
             return;
         }
         if is_anno {
-            let _ = self.error_at(E::AnnotationMustBeAnnotation, n);
+            self.error_at(E::AnnotationMustBeAnnotation, n);
             return;
         }
         let _ = self.known(n);
@@ -398,7 +426,29 @@ impl Checker<'_, '_> {
             None
         };
         if let Some(e) = e {
-            let _ = self.error_at(e, n);
+            self.error_at(e, n);
+        }
+    }
+    fn target_repeats(&mut self, n: usize) {
+        if let Some(v) = self.member_value(n) {
+            if self.kind(v) == ArrayInit && self.p.tree.size(v) > 1 {
+                let mut seen = 0u32;
+                let (from, to) = self.open(v);
+                let mut i = from;
+                while i < to {
+                    let c = self.kids[i];
+                    let s = self.sym.get(c).copied().unwrap_or(NONE);
+                    if s != NONE && s & crate::check::FIELD != 0 {
+                        let bit = 1 << self.enum_ord(c);
+                        if seen & bit != 0 {
+                            self.error_at(E::RepeatedTarget, c);
+                        }
+                        seen |= bit;
+                    }
+                    i += 1;
+                }
+                self.done(from);
+            }
         }
     }
     pub fn annotation_element(&mut self, m: u32) {

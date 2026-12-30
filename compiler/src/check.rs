@@ -1985,7 +1985,7 @@ impl<'p, 'a> Checker<'p, 'a> {
                         }
                     },
                 };
-                let _ = self.notes_of(p, 32, true);
+                let _ = self.notes_of(p, crate::notes::T_LOCAL, true);
                 let (a, b) = self.open(p);
                 let mut flags = 0;
                 let mut ty = ERR;
@@ -2086,7 +2086,7 @@ impl<'p, 'a> Checker<'p, 'a> {
     }
     /// The variable of a `catch`, for one type or for several.
     fn catch_param(&mut self, p: usize) {
-        let _ = self.notes_of(p, 8, true);
+        let _ = self.notes_of(p, crate::notes::T_PARAM, true);
         let (from, to) = self.open(p);
         let mut fin = false;
         let mut i = from;
@@ -2211,7 +2211,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         false
     }
     fn local_var(&mut self, n: usize) {
-        let _ = self.notes_of(n, 32, true);
+        let _ = self.notes_of(n, crate::notes::T_LOCAL, true);
         let (from, to) = self.open(n);
         let mut i = from;
         let mut flags = 0;

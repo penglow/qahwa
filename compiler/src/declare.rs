@@ -1364,18 +1364,8 @@ impl Checker<'_, '_> {
         }
         let tok = self.tok(n);
         let (from, to) = self.open(n);
-        let mut base = NOWHERE;
-        let mut start = from;
-        while start < to {
-            let c = self.kids[start];
-            if crate::notes::is_type(self.kind(c)) {
-                base = c;
-                break;
-            }
-            start += 1;
-        }
+        let base = self.type_child(n);
         if base == NOWHERE {
-            self.done(from);
             return (Place::Wrong, Vec::new());
         }
         let (mut place, around) = self.qualifier(base);
@@ -1384,7 +1374,11 @@ impl Checker<'_, '_> {
             place = Place::Wrong
         }
         let mut args = Vec::new();
-        let mut i = start + 1;
+        let mut i = from;
+        while i < to && self.kids[i] != base {
+            i += 1;
+        }
+        i += 1;
         while i < to {
             let a = self.kids[i];
             match self.kind(a) {
@@ -1864,12 +1858,12 @@ impl Checker<'_, '_> {
                     self.members.push(Member::Init(n, stat))
                 }
                 EnumConst => {
-                    let _ = self.notes_of(n, 2, true);
+                    let _ = self.notes_of(n, crate::notes::T_FIELD, true);
                     self.field(class, n - 1, self.classes[class as usize].ty, PUB | STAT | FIN | CONSTANT)
                 }
                 Field => {
                     let mods = self.head(&mut i);
-                    let _ = self.notes_of(n, 2, true);
+                    let _ = self.notes_of(n, crate::notes::T_FIELD, true);
                     self.env.stat = interface || mods >> STATIC & 1 != 0;
                     let ty = self.type_of(self.kids[i]);
                     let mut flags = Self::flags(mods);
@@ -1929,7 +1923,7 @@ impl Checker<'_, '_> {
                     let is_method = matches!(k, Method | AnnoMethod);
                     let mut flags = Self::flags(mods);
                     self.env.stat = flags & STAT != 0;
-                    let over = self.notes_of(n, if is_method { 4 } else { 16 }, true);
+                    let over = self.notes_of(n, if is_method { crate::notes::T_METHOD } else { crate::notes::T_CTOR }, true);
                     if annot && !self.classes[class as usize].library && self.typed != NOWHERE {
                         let (a, b) = self.open(self.typed);
                         if a < b {
@@ -2077,7 +2071,11 @@ impl Checker<'_, '_> {
         let node = x.node;
         let annot = self.is_annotation(class);
         self.env = self.header_env(class, true);
-        let place = if annot { 1 | 64 } else { 1 };
+        let place = if annot {
+            crate::notes::T_TYPE | crate::notes::T_ANNOT
+        } else {
+            crate::notes::T_TYPE
+        };
         let _ = self.notes_of(node, place, true);
     }
     /// The type of `name[]`, which adds dimensions to the declared type.
@@ -2166,7 +2164,7 @@ impl Checker<'_, '_> {
             let p = self.kids[i];
             if self.kind(p) == Receiver {
                 if !self.library_file() {
-                    let _ = self.notes_of(p, 1 << 16, true);
+                    let _ = self.notes_of(p, crate::notes::T_TYPE_POS, true);
                     self.receiver_param(p, class, ctor, stat);
                 }
                 i += 1;
@@ -2175,7 +2173,11 @@ impl Checker<'_, '_> {
             if variable {
                 self.error(E::VariableLast, self.tok(self.kids[i - 1]));
             }
-            let place = if components { 2 | 4 | 8 | (1 << 11) } else { 8 };
+            let place = if components {
+                crate::notes::T_FIELD | crate::notes::T_METHOD | crate::notes::T_PARAM | crate::notes::T_RECORD
+            } else {
+                crate::notes::T_PARAM
+            };
             let _ = self.notes_of(p, place, true);
             if components && !self.classes[class as usize].library {
                 let safe = self.library_class(self.words.lang, "SafeVarargs");

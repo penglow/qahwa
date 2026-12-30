@@ -220,6 +220,8 @@ errors! {
     AnnotationMustBeAnnotation "annotation.value.must.be.annotation";
     AnnotationNotValidForType "annotation.not.valid.for.type";
     AnnotationMustBeNameValue "annotation.value.must.be.name.value";
+    DuplicateMemberValue "duplicate.annotation.member.value";
+    RepeatedTarget "repeated.annotation.target";
     AnnotationDeclHere "annotation.decl.not.allowed.here";
     AnnotationExtends "cant.extend.intf.annotation";
     AnnotationTypeParams "intf.annotation.cant.have.type.params";

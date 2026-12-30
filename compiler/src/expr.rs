@@ -610,7 +610,7 @@ impl Checker<'_, '_> {
                 }
             }
             Cast => {
-                let _ = self.notes_of(n, 1 << 16, true);
+                let _ = self.notes_of(n, crate::notes::T_TYPE_POS, true);
                 let to = self.type_of(self.p.tree.before(n - 1));
                 self.validate(self.p.tree.before(n - 1));
                 let before = self.p.errors.len();
@@ -643,7 +643,7 @@ impl Checker<'_, '_> {
                 }
             }
             InstanceOf => {
-                let _ = self.notes_of(n, 1 << 16, true);
+                let _ = self.notes_of(n, crate::notes::T_TYPE_POS, true);
                 let q = self.p.tree.before(n - 1);
                 let t = self.known(q);
                 self.binds = Default::default();
@@ -881,7 +881,7 @@ impl Checker<'_, '_> {
     // ---- new ----
 
     fn create(&mut self, n: usize) -> Ty {
-        let _ = self.notes_of(n, 1 << 16, true);
+        let _ = self.notes_of(n, crate::notes::T_TYPE_POS, true);
         let (from, to) = self.open(n);
         let nodes = self.kids[from..to].to_vec();
         self.done(from);
@@ -1299,18 +1299,9 @@ impl Checker<'_, '_> {
         self.this_type(id)
     }
     fn create_array(&mut self, n: usize) -> Ty {
-        let _ = self.notes_of(n, 1 << 16, true);
+        let _ = self.notes_of(n, crate::notes::T_TYPE_POS, true);
+        let base = self.type_child(n);
         let (from, to) = self.open(n);
-        let mut base = NOWHERE;
-        let mut i = from;
-        while i < to {
-            let c = self.kids[i];
-            if crate::notes::is_type(self.kind(c)) {
-                base = c;
-                break;
-            }
-            i += 1;
-        }
         let mut t = if base != NOWHERE {
             let t = self.type_of(base);
             self.validate(base);
@@ -1319,7 +1310,7 @@ impl Checker<'_, '_> {
             ERR
         };
         let mut values = None;
-        i = from;
+        let mut i = from;
         while i < to {
             let c = self.kids[i];
             match self.kind(c) {

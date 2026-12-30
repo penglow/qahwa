@@ -103,7 +103,7 @@ impl Checker<'_, '_> {
             }
         }
         if self.kind(n) == TypePat {
-            let _ = self.notes_of(n, 32, true);
+            let _ = self.notes_of(n, crate::notes::T_LOCAL, true);
         }
         let infer = inside && self.kind(r) == TyName && self.word(self.tok(r)) == W_VAR;
         let mut to = if infer {
