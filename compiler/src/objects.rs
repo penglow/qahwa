@@ -1237,11 +1237,11 @@ impl Emitter<'_, '_, '_> {
         if direct {
             self.head(class)
         }
-        let hidden = self.c.classes[class as usize].hidden.clone();
-        let done = hidden.len() + self.c.types_of(m).len();
+        let count = self.c.classes[class as usize].hidden.len();
+        let done = count + self.c.types_of(m).len();
         let object = if self.c.kind(n) == New { self.c.outer_object(n) } else { None };
-        for i in 0..hidden.len() {
-            let what = hidden[i].0;
+        for i in 0..count {
+            let what = self.c.classes[class as usize].hidden[i].0;
             match object {
                 _ if what == NAME => {
                     let name = self.c.fields[self.c.constant_at(n) as usize].name;
