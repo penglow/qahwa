@@ -593,7 +593,7 @@ with tempfile.TemporaryDirectory() as d:
             later += 1
         elif a != b and "ok" not in (a, b) and reported(java, path, b):
             order += 1
-        elif b == "ok" and refused(java, path):
+        elif a != b == "ok" and refused(java, path):
             known += 1
         elif a != b:
             different += 1
