@@ -504,6 +504,10 @@ impl Checker<'_, '_> {
                 sup => Place::Super(sup),
             };
         }
+        if self.kind(n - 1) == Name && matches!(self.find_class(self.word(self.tok(n - 1))), Named::Var(_)) {
+            self.error(E::TypeVarDeref, tok - 1);
+            return Place::Wrong;
+        }
         let Place::Class(c) = self.type_site(n - 1, false) else {
             return Place::Wrong;
         };
