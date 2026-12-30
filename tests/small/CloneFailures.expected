@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 70 bytes
+CloneFailures$Plain
+CloneFailures$NoClone
+true
+6
+1 9
+true
+true
+true
+b
+stderr: 0 bytes

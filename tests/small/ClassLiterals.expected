@@ -1,0 +1,27 @@
+javac: ok
+exit: 0
+stdout: 284 bytes
+ClassLiterals
+ClassLiterals
+class ClassLiterals
+true
+true
+true
+ClassLiterals$Nested
+Nested
+class ClassLiterals$Nested
+ClassLiterals$I
+I
+interface ClassLiterals$I
+ClassLiterals$E
+E
+class ClassLiterals$E
+ClassLiterals$R
+R
+class ClassLiterals$R
+Local
+ClassLiterals$1Local
+true
+true
+true
+stderr: 0 bytes

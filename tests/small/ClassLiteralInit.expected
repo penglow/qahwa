@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 65 bytes
+start
+literal A
+literal B
+true
+true
+true
+ClassLiteralInit$A
+done
+stderr: 0 bytes

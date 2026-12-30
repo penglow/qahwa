@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 47 bytes
+1
+true
+true
+3 hi
+true
+3 9
+true
+true
+true
+Point
+stderr: 0 bytes

@@ -1,0 +1,18 @@
+javac: ok
+exit: 0
+stdout: 404 bytes
+'void NativeMethods.s()'
+'int NativeMethods.add(int, long, java.lang.String)'
+'long NativeMethods.inst(java.lang.String)'
+'java.lang.Object NativeMethods.gen(java.lang.Object)'
+'int NativeMethods.both()'
+'java.lang.Object NativeMethods$Inner.make(java.lang.Object[], int[][])'
+'void NativeMethods$Inner.run()'
+Base init
+'void NativeMethods$Base.b()'
+Sub init
+'void NativeMethods$Sub.s2()'
+true
+true
+done
+stderr: 0 bytes

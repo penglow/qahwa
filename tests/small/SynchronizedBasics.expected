@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 33 bytes
+one
+nested
+class
+text
+2
+7
+x
+done
+stderr: 0 bytes

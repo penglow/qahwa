@@ -1,0 +1,10 @@
+javac: ok
+exit: 0
+stdout: 42 bytes
+calls=0
+x=0
+AssertOff$Box
+Box init
+1
+done
+stderr: 0 bytes

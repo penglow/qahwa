@@ -1,0 +1,11 @@
+javac: ok
+exit: 0
+stdout: 369 bytes
+Cannot enter synchronized block because "o" is null
+Cannot enter synchronized block because "s" is null
+Cannot enter synchronized block because "a" is null
+Cannot enter synchronized block because "x.field" is null
+Cannot enter synchronized block because the return value of "SynchronizedNulls.none()" is null
+Cannot enter synchronized block because "null" is null
+done
+stderr: 0 bytes

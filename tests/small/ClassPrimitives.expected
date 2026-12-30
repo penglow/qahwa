@@ -1,0 +1,22 @@
+javac: ok
+exit: 0
+stdout: 415 bytes
+int / int / int
+long / long / long
+double / double / double
+float / float / float
+boolean / boolean / boolean
+char / char / char
+byte / byte / byte
+short / short / short
+void / void / void
+[I / int[] / class [I
+[[I / int[][] / class [[I
+[Ljava.lang.String; / String[] / class [Ljava.lang.String;
+[[Ljava.lang.String; / String[][] / class [[Ljava.lang.String;
+true
+true
+true
+[Ljava.lang.String;
+[[Ljava.lang.String;
+stderr: 0 bytes

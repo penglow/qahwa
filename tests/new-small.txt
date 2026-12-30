@@ -1,0 +1,262 @@
+!class T { void m() { assert 1; } }  =>  1:29: prob.found.req
+!class T { void m() { assert 1L; } }  =>  1:29: prob.found.req
+!class T { void m() { assert "x"; } }  =>  1:29: prob.found.req
+!class T { void m() { assert new Object(); } }  =>  1:29: prob.found.req
+!class T { void m() { int x = 0; assert x; } }  =>  1:40: prob.found.req
+!class T { void m() { int x; assert x > 0; } }  =>  1:36: var.might.not.have.been.initialized
+!class T { void m() { int x; assert true; int y = x; } }  =>  1:50: var.might.not.have.been.initialized
+!class T { void m() { int x; assert (x = 1) > 0; int y = x; } }  =>  1:57: var.might.not.have.been.initialized
+!class T { void m(boolean b) { int x; synchronized (this) { if (b) x = 1; } System.out.println(x); } }  =>  1:95: var.might.not.have.been.initialized
+!class T { void m() { int x; try { synchronized (this) { x = 1; } } catch (RuntimeException e) { System.out.println(x); } } }  =>  1:116: var.might.not.have.been.initialized
+!class T { void m() { return; assert true; } }  =>  1:30: unreachable.stmt
+!class T { int m() { return 1; assert false; } }  =>  1:31: unreachable.stmt
+!class T { void m() { while (true) { break; assert true; } } }  =>  1:44: unreachable.stmt
+!class T { void m() { synchronized (this) { return; } int x = 1; } }  =>  1:58: unreachable.stmt
+!class T { void m() { synchronized (this) { throw new RuntimeException(); } int x = 1; } }  =>  1:80: unreachable.stmt
+!class T { void m() { synchronized (1) { } } }  =>  1:22: type.found.req
+!class T { void m() { synchronized (1L) { } } }  =>  1:22: type.found.req
+!class T { void m() { synchronized ('c') { } } }  =>  1:22: type.found.req
+!class T { void m() { synchronized (true) { } } }  =>  1:22: type.found.req
+!class T { void m() { synchronized (1.5) { } } }  =>  1:22: type.found.req
+!class T<X> { Class<?> c = X.class; }  =>  1:28: type.var.cant.be.deref
+!class T<X> { Class<?> c = X[].class; }  =>  1:30: type.var.cant.be.deref
+!class T<X> { Class<?> c = X[][].class; }  =>  1:32: type.var.cant.be.deref
+!class T { <X> void m() { Class<?> c = X.class; } }  =>  1:40: type.var.cant.be.deref
+!class T { <X> void m() { Class<?> c = X[].class; } }  =>  1:42: type.var.cant.be.deref
+!interface T { native void n(); }  =>  1:27: mod.not.allowed.here
+!class T { native T() {} }  =>  1:18: mod.not.allowed.here
+!native class T {}  =>  1:8: mod.not.allowed.here
+!class T { native int f; }  =>  1:22: mod.not.allowed.here
+!interface T { synchronized void n(); }  =>  1:33: mod.not.allowed.here
+!class T { void m() { assert true : T::new; } }  =>  1:36: unexpected.mref
+!class T { void m() { assert true : String::length; } }  =>  1:36: unexpected.mref
+!class T { void m() { assert true : T::hashCode; } }  =>  1:36: unexpected.mref
+!class T { void m() { assert true : String::valueOf; } }  =>  1:36: unexpected.mref
+!class T { void m() { T t = new T(); assert true : t::hashCode; } }  =>  1:51: unexpected.mref
+!abstract class T { abstract native void n(); }  =>  1:41: illegal.combination.of.modifiers
+!abstract class T { abstract synchronized void n(); }  =>  1:47: illegal.combination.of.modifiers
+!abstract class T { native abstract void n(); }  =>  1:41: illegal.combination.of.modifiers
+!abstract class T { synchronized abstract void n(); }  =>  1:47: illegal.combination.of.modifiers
+!abstract class T { abstract synchronized native void n(); }  =>  1:54: illegal.combination.of.modifiers
+!class T { Class<?> c = Missing.class; }  =>  1:24: cant.resolve.location
+!class T { void m() { Object o = null; Class<?> c = o.class; } }  =>  1:52: cant.resolve.location
+!class T { int x; Class<?> c = x.class; }  =>  1:31: cant.resolve.location
+!class T { static int x; Class<?> c = x.class; }  =>  1:38: cant.resolve.location
+!class T { void m(Object o) { Class<?> c = o.class; } }  =>  1:43: cant.resolve.location
+!class T { static native void n() {} }  =>  1:30: native.meth.cant.have.body
+!class T { native void n() {} }  =>  1:23: native.meth.cant.have.body
+!class T { private native int n() { return 1; } }  =>  1:30: native.meth.cant.have.body
+!class T { static class N { native long n() { return 1; } } }  =>  1:40: native.meth.cant.have.body
+!class T { void m() { class L { native void n() {} } } }  =>  1:44: native.meth.cant.have.body
+!class T { void m() { assert true : nope(); } }  =>  1:36: cant.resolve.location.args
+!class T { void m() { assert true : T.nope(); } }  =>  1:37: cant.resolve.location.args
+!class T { void m() { assert true : nope(1, 2); } }  =>  1:36: cant.resolve.location.args
+!class T { void m() { assert nope(); } }  =>  1:29: cant.resolve.location.args
+!class T { void m() { assert true : "x".nope(); } }  =>  1:39: cant.resolve.location.args
+!class T implements Cloneable { public Object clone() throws CloneNotSupportedException { return super.clone(); } void m() { Object o = super.clone(); } }  =>  1:147: unreported.exception.need.to.catch.or.throw
+!class T implements Cloneable { public Object clone() throws CloneNotSupportedException { return super.clone(); } void m() { Object o = clone(); } }  =>  1:141: unreported.exception.need.to.catch.or.throw
+!class T implements Cloneable { public Object clone() { return super.clone(); } }  =>  1:74: unreported.exception.need.to.catch.or.throw
+!class T implements Cloneable { public Object clone() throws CloneNotSupportedException { return super.clone(); } void m() { clone(); } }  =>  1:130: unreported.exception.need.to.catch.or.throw
+!class T { void m() { assert true : () -> {}; } }  =>  1:36: unexpected.lambda
+!class T { void m() { assert true : x -> x; } }  =>  1:36: unexpected.lambda
+!class T { void m() { assert true : () -> 1; } }  =>  1:36: unexpected.lambda
+!class T { void m() { assert true : (a, b) -> a; } }  =>  1:36: unexpected.lambda
+!class T { void m() { assert true : (x -> x); } }  =>  1:37: unexpected.lambda
+!class T implements Cloneable { protected Object clone() throws CloneNotSupportedException { return super.clone(); } void m() throws Exception { Object o = ((Object) this).clone(); } }  =>  1:171: report.access
+!class T implements Cloneable { protected Object clone() throws CloneNotSupportedException { return super.clone(); } void m() throws Exception { Object o = ((Object) this).clone(); Object p = super.clone(); } }  =>  1:171: report.access
+!class T implements Cloneable { public Object clone() throws CloneNotSupportedException { return super.clone(); } void m() { Object o = ((Object) this).clone(); } }  =>  1:151: report.access
+!class T implements Cloneable { public Object clone() throws CloneNotSupportedException { return super.clone(); } void m() throws Exception { Object o = ((Object) this).clone(); } }  =>  1:168: report.access
+!class T { void m() { Object x = new int[0]; x.clone(); } }  =>  1:46: report.access
+!class T { synchronized void n(); }  =>  1:29: missing.meth.body.or.decl.abstract
+!class T { synchronized int n(); }  =>  1:28: missing.meth.body.or.decl.abstract
+!class T { static synchronized void n(); }  =>  1:36: missing.meth.body.or.decl.abstract
+!class T { private synchronized void n(); }  =>  1:37: missing.meth.body.or.decl.abstract
+!class T { protected synchronized Object n(); }  =>  1:41: missing.meth.body.or.decl.abstract
+!class T { Class<?> c = var.class; }  =>  1:24: illegal.ref.to.restricted.type
+!class T { Class<?> c = yield.class; }  =>  1:24: illegal.ref.to.restricted.type
+!class T { Class<?> c = var[].class; }  =>  1:24: illegal.ref.to.restricted.type
+!class T { Class<?> c = yield[].class; }  =>  1:24: illegal.ref.to.restricted.type
+!class T { Object c = (Class<?>) var.class; }  =>  1:33: illegal.ref.to.restricted.type
+!class T { void m() { synchronized (this) { continue; } } }  =>  1:44: cont.outside.loop
+!class T { void m() { synchronized ("x") { continue; } } }  =>  1:43: cont.outside.loop
+!class T { void m() { synchronized (new int[0]) { continue; } } }  =>  1:50: cont.outside.loop
+!class T { void m() { synchronized (T.class) { continue; } } }  =>  1:47: cont.outside.loop
+!class T { void m() { Object o = null; synchronized (o) { continue; } } }  =>  1:58: cont.outside.loop
+!class T { void m() { synchronized (this) { break; } } }  =>  1:44: break.outside.switch.loop
+!class T { void m() { Object o = new Object(); synchronized (o) { break; } } }  =>  1:66: break.outside.switch.loop
+!class T { void m() { synchronized (T.class) { break; } } }  =>  1:47: break.outside.switch.loop
+!class T { void m() { synchronized ("x") { break; } } }  =>  1:43: break.outside.switch.loop
+!class T { void m() { synchronized (new int[0]) { break; } } }  =>  1:50: break.outside.switch.loop
+!class T { void f() {} void m() { assert true : f(); } }  =>  1:49: void.not.allowed.here
+!class T { void f(int x) {} void m() { assert true : f(1); } }  =>  1:54: void.not.allowed.here
+!class T { void m() { assert true : v(); } void v() {} }  =>  1:37: void.not.allowed.here
+!class T { static void s() {} void m() { assert false : s(); } }  =>  1:57: void.not.allowed.here
+!class T { void m() { assert true : (void) 0; } }  =>  1:37: void.not.allowed.here
+!class T { static void m() { synchronized (this) { } } }  =>  1:43: non-static.cant.be.ref
+!class T { static void m() { synchronized (T.this) { } } }  =>  1:44: non-static.cant.be.ref
+!class T { static class N { void m() { synchronized (T.this) { } } } }  =>  1:54: non-static.cant.be.ref
+!class T { static void m() { Object o = this; synchronized (o) { } } }  =>  1:40: non-static.cant.be.ref
+!class T { static void m() { synchronized (super.toString()) { } } }  =>  1:43: non-static.cant.be.ref
+!class T { void m() { final int x; assert (x = 1) > 0 && (x = 2) > 0; } }  =>  1:58: var.might.already.be.assigned
+!class T { void m() { final int x; assert true : (x = 1) + (x = 2); } }  =>  1:60: var.might.already.be.assigned
+!class T { void m() { final int x; assert (x = 1) > 0; assert (x = 2) > 0; } }  =>  1:63: var.might.already.be.assigned
+!class T { void m() { final int x; assert (x = 1) > 0; x = 2; } }  =>  1:55: var.might.already.be.assigned
+!class T { Class<?> c = null.class; }  =>  1:29: expected
+!class T { Class<?> c = this.class; }  =>  1:29: expected
+!class T { Class<?> c = 1.class; }  =>  1:26: expected
+!class T { Class<?> c = int[5].class; }  =>  1:28: expected
+!class T { Class<?> c = Nope.Inner.class; }  =>  1:28: doesnt.exist
+!class T { Class<?> c = Outer.Inner.class; }  =>  1:29: doesnt.exist
+!class T { Class<?> c = java.lang.Outer.Inner.class; }  =>  1:39: doesnt.exist
+!class T { Class<?> c = Nope.X.class; }  =>  1:28: doesnt.exist
+!class T implements Cloneable { Object clone() throws CloneNotSupportedException { return super.clone(); } }  =>  1:39: override.weaker.access
+!class T { final Object clone() { return this; } }  =>  1:24: override.weaker.access
+!class T { Object clone() { return this; } }  =>  1:18: override.weaker.access
+!class T implements Cloneable { public Object clone() throws Exception { return super.clone(); } }  =>  1:46: override.meth.doesnt.throw
+!class T implements Cloneable { public Object clone() throws Throwable { return super.clone(); } }  =>  1:46: override.meth.doesnt.throw
+!class T { void m() { int x; assert true : x; } }  =>  ok
+!class T { void m() { final int x; assert (x = 1) > 0 && x > 0; } }  =>  ok
+!class T { void m() { final int x; assert (x = 1) > 0; } }  =>  ok
+!class T { void m() { assert true; } }  =>  ok
+!class T { void m() { boolean b = true; assert b; } }  =>  ok
+!class T { void m() { assert true : null; } }  =>  ok
+!class T { void m() { assert true : "msg"; } }  =>  ok
+!class T { void m() { assert true : 1; } }  =>  ok
+!class T { void m() { assert true : 1L; } }  =>  ok
+!class T { void m() { assert true : 1.5; } }  =>  ok
+!class T { void m() { assert true : true; } }  =>  ok
+!class T { void m() { assert true : new Object(); } }  =>  ok
+!class T { void m() { assert 1 == 1; } }  =>  ok
+!class T { void m() { assert !false; } }  =>  ok
+!class T { void m() { boolean b = false; assert b || true; } }  =>  ok
+!class T { void m() { assert true : (Runnable) () -> {}; } }  =>  ok
+!class T { void m() { int x = 0; assert (x = 1) > 0; } }  =>  ok
+!class T { void m() { int x; assert true; } }  =>  ok
+!class T { void m() { final int x; assert (x = 1) > 0; } }  =>  ok
+!class T { void m() { assert false; } }  =>  ok
+!class T { void m() { assert false : "no"; } }  =>  ok
+!class T { void m() { synchronized (this) { } } }  =>  ok
+!class T { void m(Object o) { synchronized (o) { } } }  =>  ok
+!class T { void m() { synchronized ("x") { } } }  =>  ok
+!class T { void m() { synchronized (new int[0]) { } } }  =>  ok
+!class T { void m() { int x; synchronized (this) { x = 1; } int y = x; } }  =>  ok
+!class T { void m(boolean b) { int x; synchronized (this) { if (b) return; x = 1; } int y = x; } }  =>  ok
+!class T { void m() { for (int i = 0; i < 2; i++) { synchronized (this) { continue; } } } }  =>  ok
+!class T { void m() { for (;;) { synchronized (this) { break; } } } }  =>  ok
+!class T { void m() { synchronized (this) { return; } } }  =>  ok
+!class T { int m() { synchronized (this) { return 1; } } }  =>  ok
+!class T { void m() { synchronized (new Object()) { } } }  =>  ok
+!class T { void m() { synchronized (T.class) { } } }  =>  ok
+!class T { void m() { synchronized (new int[1]) { } } }  =>  ok
+!class T { Class<?> c = int.class; }  =>  ok
+!class T { Class<Integer> c = int.class; }  =>  ok
+!class T { Class<Void> c = void.class; }  =>  ok
+!class T { Class<?> c = String.class; }  =>  ok
+!class T { Class<?> c = int[].class; }  =>  ok
+!class T { Class<?> c = String[][].class; }  =>  ok
+!class T { Class<java.util.List> c = java.util.List.class; }  =>  ok
+!class T<X> { Class<?> c = T.class; }  =>  ok
+!class T<X> { Class<?> c = T[].class; }  =>  ok
+!interface I { class M {} } class T<X extends I> { Class<?> c = X.M.class; }  =>  ok
+!class T { static native void n(); }  =>  ok
+!class T { native void n(); }  =>  ok
+!class T { static synchronized void n() {} }  =>  ok
+!class T { native static int n(int x, String... y); }  =>  ok
+!class T { native synchronized void n(); }  =>  ok
+!class T { private native void n(); }  =>  ok
+!class T { protected native void n(); }  =>  ok
+!class T { void m() { Object o = new Object(); synchronized (o) { } } }  =>  ok
+!class T { native void n() throws Exception; }  =>  ok
+!class T { synchronized void n() throws Exception {} }  =>  ok
+!class T implements Cloneable { protected Object clone() throws CloneNotSupportedException { return super.clone(); } }  =>  ok
+!class T implements Cloneable { public Object clone() throws CloneNotSupportedException { return clone(); } }  =>  ok
+!class T extends Object { public Object clone() throws CloneNotSupportedException { return super.clone(); } }  =>  ok
+!class T implements Cloneable { public T clone() { try { return (T) super.clone(); } catch (CloneNotSupportedException e) { throw new RuntimeException(e); } } }  =>  ok
+!class T implements Cloneable { public String clone() throws CloneNotSupportedException { return (String) super.clone(); } }  =>  ok
+!class T implements Cloneable { public Object clone() throws CloneNotSupportedException { return super.clone(); } public String clone(int x) { return ""; } }  =>  ok
+!class T implements Cloneable { public Object clone() throws CloneNotSupportedException { return super.clone(); } }  =>  ok
+!class T { public Object clone() throws CloneNotSupportedException { return super.clone(); } }  =>  ok
+!class T { void m() throws Exception { Object o = super.clone(); } }  =>  ok
+!class T implements Cloneable { public Object clone() throws CloneNotSupportedException { super.clone(); return this; } }  =>  ok
+!class T implements Cloneable { protected Object clone() throws CloneNotSupportedException { return super.clone(); } }  =>  ok
+!class T implements Cloneable { public Object clone() throws CloneNotSupportedException { return super.clone(); } }  =>  ok
+!class T implements Cloneable { public T clone() throws CloneNotSupportedException { return (T) super.clone(); } }  =>  ok
+!class T implements Cloneable { public final Object clone() throws CloneNotSupportedException { return super.clone(); } }  =>  ok
+!class T { protected Object clone() { return this; } }  =>  ok
+!class T { public Object clone() throws CloneNotSupportedException { return super.clone(); } }  =>  ok
+!enum E { A; E copy() throws CloneNotSupportedException { return (E) super.clone(); } }  =>  ok
+!record R(int x) implements Cloneable { R copy() throws CloneNotSupportedException { return (R) super.clone(); } }  =>  ok
+!record R(int x) { R copy() throws CloneNotSupportedException { return (R) super.clone(); } }  =>  ok
+!class T { void m() { int[] a = {1}; int[] b = a.clone(); } }  =>  ok
+!class T { void m() { Object o = new int[1]; Object c = ((int[]) o).clone(); } }  =>  ok
+!class T implements Cloneable { public Object clone() throws CloneNotSupportedException { return super.clone(); } Object m() throws CloneNotSupportedException { return both(); } Object both() throws CloneNotSupportedException { return clone(); } }  =>  ok
+!class T implements Cloneable { public Object clone() throws CloneNotSupportedException { return super.clone(); } Object m() throws CloneNotSupportedException { return clone(); } }  =>  ok
+!class T<X extends Cloneable> { void m(X x) throws Exception { Object o = x.getClass().getSimpleName(); } }  =>  ok
+!class T { void m(Object o) { Object x = o; Class<?> c = x.getClass(); } }  =>  ok
+!class T { void m(int[] a) { Class<?> c = a.getClass(); } }  =>  ok
+!class T { void m() { Class<?> c = int.class; Class<?> d = int[].class; Class<?> e = void.class; } }  =>  ok
+!class T { void m() { int[] x = null; int[] y = x.clone(); } }  =>  ok
+!class T { void m() { String[] x = new String[1]; String[] y = x.clone(); } }  =>  ok
+!class T { Class<?> c = java.util.Nope.Inner.class; }  =>  1:38: doesnt.exist
+!class T { Class<?> c = java.util.List<String>.class; }  =>  1:47: expected
+!class T { void m() { final int x; assert (x = 1) + (x = 2) > 0; } }  =>  1:53: var.might.already.be.assigned
+!class T implements Cloneable { private Object clone() throws CloneNotSupportedException { return super.clone(); } }  =>  1:47: override.weaker.access
+!class T implements Cloneable { Object clone() { return this; } }  =>  1:39: override.weaker.access
+!class T implements Cloneable { private Object clone() { return this; } }  =>  1:47: override.weaker.access
+!class T implements Cloneable { public Object clone() throws java.io.IOException { return null; } }  =>  1:46: override.meth.doesnt.throw
+!class T implements Cloneable { public Object clone() throws Exception { return null; } }  =>  1:46: override.meth.doesnt.throw
+!class T implements Cloneable { public Object clone() throws CloneNotSupportedException { Object o = super.clone(); return o; } }  =>  ok
+!class T { void m() { Object o = new Object(); o.clone(); } }  =>  1:48: report.access
+!class T { void m() { String s = "x"; s.clone(); } }  =>  1:39: report.access
+!class T { void m(boolean b) { assert b; assert b : "x"; } }  =>  ok
+!class T { void m() { assert true : (java.util.function.Supplier<String>) () -> "x"; } }  =>  ok
+!class T { static class B { static { } } void m() { assert false : new B(); } }  =>  ok
+!class T { void m() { assert true : T.class; } }  =>  ok
+!class T { void m() { assert false : this; } }  =>  ok
+!class T { void m() { Object o = null; assert o instanceof String s; } }  =>  ok
+!class T { void m() { assert true : new int[0]; } }  =>  ok
+!class T { void m() { assert true : 1 + 2 * 3; } }  =>  ok
+!class T { void m() { assert false : System.out; } }  =>  ok
+!class T { void m() { assert true : (Object) null; } }  =>  ok
+!class T { void m() { assert true : (Integer) 5; } }  =>  ok
+!class T { void m() { for (int i=0;i<3;i++) { synchronized (this) { if (i==1) continue; if (i==2) break; } } } }  =>  ok
+!class T { void m() { outer: for (int i=0;i<3;i++) { synchronized (this) { break outer; } } } }  =>  ok
+!class T { void m() { synchronized (this) { Runnable r = () -> { return; }; r.run(); } } }  =>  ok
+!class T { static void m(Object o) { synchronized (o) { o.toString(); } } }  =>  ok
+!class T { void m(int[] a) { synchronized (a) { } } }  =>  ok
+!class T { void m(String s) { synchronized (s) { } } }  =>  ok
+!class T { void m(T t) { synchronized (t) { } } }  =>  ok
+!class T { void m() { synchronized (T.class) { } } }  =>  ok
+!class T { void m(boolean b) { int x; synchronized (this) { if (b) x=1; else return; } int y=x; } }  =>  ok
+!class T { void m() { int x; synchronized (this) { x = 1; } int y = x; } }  =>  ok
+!class T { void m() { int x; try { synchronized (this) { x = 1; } } finally { System.out.println(x); } } }  =>  1:97: var.might.not.have.been.initialized
+!class T { static native void n(); native int m(int x); static synchronized native long q(); }  =>  ok
+!class T { private native void n(); protected native void p(); public native Object o(); }  =>  ok
+!class T { strictfp native double d(); native synchronized void s(); native void t() throws Exception; }  =>  1:34: illegal.combination.of.modifiers
+!class T { static native int v(int... xs); static native <X> X g(X x); }  =>  ok
+!class T { static class N { native void n(); static native void s(); } }  =>  ok
+!class T { void m() { class L { native void n(); } } }  =>  ok
+!class T { native void a(); native void b(); }  =>  ok
+!class T { Class<Integer> a = int.class; Class<Long> b = long.class; Class<Character> c = char.class; }  =>  ok
+!class T { Class<Byte> a = byte.class; Class<Short> b = short.class; Class<Boolean> c = boolean.class; }  =>  ok
+!class T { Class<Float> a = float.class; Class<Double> b = double.class; Class<Void> c = void.class; }  =>  ok
+!class T<X> { Class<?> a = T.class; Class<?> b = T[].class; Class<?> c = T[][].class; }  =>  ok
+!class T { Class<?> a = String.class; Class<?> b = java.lang.String.class; Class<?> c = String[][].class; }  =>  ok
+!class T { Class<?> a = int[].class; Class<?> b = boolean[][].class; Class<?> c = void.class; }  =>  ok
+!interface I { class M {} } class T { Class<?> a = I.M.class; Class<?> b = T.class; }  =>  ok
+!class T { void m() { Object c = int.class; System.out.println(int.class); } }  =>  ok
+!class T { Class<?> a = T[].class; Class<?> b = int[].class; }  =>  ok
+!class T implements Cloneable { public Object clone() throws CloneNotSupportedException { return super.clone(); } }  =>  ok
+!class T implements Cloneable { public T clone() throws CloneNotSupportedException { return (T) super.clone(); } }  =>  ok
+!class T implements Cloneable { protected Object clone() throws CloneNotSupportedException { return super.clone(); } }  =>  ok
+!class T { public Object clone() throws CloneNotSupportedException { return super.clone(); } }  =>  ok
+!class T implements Cloneable { public Object clone() { try { return super.clone(); } catch (CloneNotSupportedException e) { return null; } } }  =>  ok
+!record R(int x) implements Cloneable { R copy() throws CloneNotSupportedException { return (R) super.clone(); } }  =>  ok
+!enum E { A; E copy() throws CloneNotSupportedException { return (E) super.clone(); } }  =>  ok
+!class T { void m() { int[] a = {1}; int[] b = a.clone(); } }  =>  ok
+!class T { void m() { String[] a = {"x"}; String[] b = a.clone(); } }  =>  ok
+!class T { void m() { Object[] a = new String[1]; Object[] b = a.clone(); } }  =>  ok
+!class T { void m() { int[][] a = null; int[][] b = a.clone(); } }  =>  ok
+!class T { void m() { T t = new T(); int[] a = null; } }  =>  ok
+!class T implements Cloneable { public Object clone() throws InterruptedException { return null; } }  =>  1:46: override.meth.doesnt.throw
+!class T { Object copy() throws CloneNotSupportedException { return super.clone(); } void m() { Object o = copy(); } }  =>  1:111: unreported.exception.need.to.catch.or.throw

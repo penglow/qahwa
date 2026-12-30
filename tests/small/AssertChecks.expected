@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 21 bytes
+0
+Box init
+7
+finally
+stderr: 0 bytes
