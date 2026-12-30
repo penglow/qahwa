@@ -1,0 +1,16 @@
+javac: ok
+exit: 1
+stdout: 149 bytes
+20 C
+300 K
+0 K
+Temperature[degrees=20, scale=C] Temperature[degrees=300, scale=K] Temperature[degrees=0, scale=K]
+true
+calling failing constructor
+9
+stderr: 377 bytes
+Exception in thread "main" java.lang.IllegalArgumentException: below absolute zero: -3
+	at UncaughtCanonicalThrows$Temperature.check(UncaughtCanonicalThrows.java:16)
+	at UncaughtCanonicalThrows$Temperature.<init>(UncaughtCanonicalThrows.java:8)
+	at UncaughtCanonicalThrows.make(UncaughtCanonicalThrows.java:26)
+	at UncaughtCanonicalThrows.main(UncaughtCanonicalThrows.java:40)

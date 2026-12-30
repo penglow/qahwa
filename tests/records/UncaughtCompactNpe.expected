@@ -1,0 +1,17 @@
+javac: ok
+exit: 1
+stdout: 247 bytes
+Label[text=alpha, priority=1]
+Label[text=beta, priority=2]
+alp bet
+15
+true
+true
+false
+Label[text=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, priority=5]
+about to construct with a null text
+stderr: 289 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "String.length()" because "text" is null
+	at UncaughtCompactNpe$Label.<init>(UncaughtCompactNpe.java:6)
+	at UncaughtCompactNpe.make(UncaughtCompactNpe.java:22)
+	at UncaughtCompactNpe.main(UncaughtCompactNpe.java:37)

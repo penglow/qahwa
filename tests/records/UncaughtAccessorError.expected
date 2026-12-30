@@ -1,0 +1,20 @@
+javac: ok
+exit: 1
+stdout: 89 bytes
+true
+3
+true
+3
+Broken[count=3]
+false
+false
+false
+false
+about to hit the throwing accessor
+stderr: 323 bytes
+Exception in thread "main" java.lang.MatchException: java.lang.AssertionError
+	at UncaughtAccessorError.hasCount(UncaughtAccessorError.java:15)
+	at UncaughtAccessorError.main(UncaughtAccessorError.java:36)
+Caused by: java.lang.AssertionError
+	at UncaughtAccessorError$Broken.count(UncaughtAccessorError.java:6)
+	... 2 more

@@ -1,0 +1,20 @@
+javac: ok
+exit: 1
+stdout: 104 bytes
+Measurement[value=12, unit=cm]
+24
+cm
+true
+true
+false
+false
+1a128
+2b160
+about to match a bad measurement
+stderr: 394 bytes
+Exception in thread "main" java.lang.MatchException: java.lang.IllegalStateException: bad measurement -4
+	at UncaughtAccessorPattern.positive(UncaughtAccessorPattern.java:22)
+	at UncaughtAccessorPattern.main(UncaughtAccessorPattern.java:40)
+Caused by: java.lang.IllegalStateException: bad measurement -4
+	at UncaughtAccessorPattern$Measurement.value(UncaughtAccessorPattern.java:7)
+	... 2 more

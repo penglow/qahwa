@@ -1,0 +1,16 @@
+javac: ok
+exit: 1
+stdout: 130 bytes
+Point[name=alpha, x=1, y=2]
+Point[name=beta, x=3, y=4]
+alpha beta
+10
+true
+true
+5
+unnamed
+about to call name() on an unnamed point
+stderr: 289 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "String.length()" because the return value of "UncaughtNullAccessor$Point.name()" is null
+	at UncaughtNullAccessor.nameLength(UncaughtNullAccessor.java:15)
+	at UncaughtNullAccessor.main(UncaughtNullAccessor.java:34)

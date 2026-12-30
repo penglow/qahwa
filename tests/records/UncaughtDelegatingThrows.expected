@@ -1,0 +1,17 @@
+javac: ok
+exit: 1
+stdout: 166 bytes
+outer sees 4 4
+Range[low=4, high=4] Range[low=1, high=10]
+true true false
+outer sees 4 4
+true 128
+true 41
+about to delegate badly
+outer sees 7 7
+Range[low=7, high=7]
+stderr: 302 bytes
+Exception in thread "main" java.lang.IllegalArgumentException: low 5 above high 4
+	at UncaughtDelegatingThrows$Range.<init>(UncaughtDelegatingThrows.java:19)
+	at UncaughtDelegatingThrows$Range.<init>(UncaughtDelegatingThrows.java:11)
+	at UncaughtDelegatingThrows.main(UncaughtDelegatingThrows.java:41)

@@ -1,0 +1,18 @@
+javac: ok
+exit: 1
+stdout: 199 bytes
+Person[name=Ada, role=engineer]
+Person[name=Bob, role=teacher]
+6
+15
+Ada (engineer)
+Person[name=Robert, role=teacher]
+true
+false
+Cleo (null)
+null (artist)
+about to read the name of the unnamed person
+stderr: 239 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "String.length()" because "this.name" is null
+	at UncaughtNullField$Person.nameLength(UncaughtNullField.java:6)
+	at UncaughtNullField.main(UncaughtNullField.java:42)

@@ -1,0 +1,13 @@
+javac: ok
+exit: 1
+stdout: 113 bytes
+Account[id=1, balance=100]
+Account[id=2, balance=50]
+true
+log: open 1 100 ok 200 open 2 50 ok 100 
+about to fail
+stderr: 282 bytes
+Exception in thread "main" java.lang.IllegalArgumentException: negative balance for 3
+	at UncaughtCompactThrows$Account.<init>(UncaughtCompactThrows.java:10)
+	at UncaughtCompactThrows.open(UncaughtCompactThrows.java:24)
+	at UncaughtCompactThrows.main(UncaughtCompactThrows.java:38)

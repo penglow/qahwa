@@ -1,0 +1,17 @@
+javac: ok
+exit: 1
+stdout: 128 bytes
+Key[alpha,1]
+Key[alpha,1]
+Key[beta,2]
+true
+false
+true
+-1414759837
+caught not a key: text
+Key[bad,-1]
+about to compare a bad key
+stderr: 193 bytes
+Exception in thread "main" java.lang.IllegalStateException: bad version -1
+	at UncaughtUserEquals$Key.equals(UncaughtUserEquals.java:10)
+	at UncaughtUserEquals.main(UncaughtUserEquals.java:47)
