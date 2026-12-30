@@ -1,0 +1,24 @@
+javac: ok
+exit: 0
+stdout: 448 bytes
+0x1.0p0 d=1.0
+0x1.0p0 f=1.0
+-0X1.8P1 d=-3.0
+-0X1.8P1 f=-3.0
+0x.8p0 d=0.5
+0x.8p0 f=0.5
+0x1p1 d=InputMismatchException
+0x1p1 f=InputMismatchException
+0x1.p0 d=InputMismatchException
+0x1.p0 f=InputMismatchException
+0x1.0p1f d=InputMismatchException
+0x1.0p1f f=InputMismatchException
+0x1,0.0p0 d=InputMismatchException
+0x1,0.0p0 f=InputMismatchException
+0x1.0p-2 d=0.25
+0x1.0p-2 f=0.25
+-Infinity d=-Infinity
+-Infinity f=-Infinity
++NaN d=NaN
++NaN f=NaN
+stderr: 0 bytes

@@ -36,7 +36,7 @@ public abstract class InputStream implements Closeable {
 
     public byte[] readNBytes(int len) throws IOException {
         if (len < 0) throw new IllegalArgumentException("len < 0");
-        byte[] all = new byte[len < 8192 ? len : 8192];
+        byte[] all = new byte[len < 16384 ? len : 16384];
         int n = 0;
         while (n < len) {
             if (n == all.length) {

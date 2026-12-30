@@ -27,6 +27,7 @@ class ScannerRegex implements ScannerDelimiter {
     }
 
     public boolean token(Scanner s) {
+        boolean grew = false;
         while (true) {
             int len = s.text.length();
             int p = s.at;
@@ -45,7 +46,10 @@ class ScannerRegex implements ScannerDelimiter {
                 len = s.text.length();
                 end = at(s, p);
                 if ((end == len || pattern.ended) && !s.end) {
-                    if (s.more()) continue;
+                    if (s.more()) {
+                        grew = true;
+                        continue;
+                    }
                 }
                 break;
             }
@@ -66,6 +70,11 @@ class ScannerRegex implements ScannerDelimiter {
                     sync(s);
                     int stop = pattern.match(0, q, seen, -1);
                     if (pattern.ended && !whole) break;
+                    if (q == p && grew && stop > q && stop == len && !s.end) {
+                        if (!s.more()) return false;
+                        len = s.text.length();
+                        continue;
+                    }
                     if (stop > q || stop == q && q > p) {
                         s.from = p;
                         s.to = q;

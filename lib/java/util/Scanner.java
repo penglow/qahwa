@@ -259,6 +259,28 @@ public final class Scanner implements Iterator<String>, java.io.Closeable {
         if (rest == 3 && text.charAt(i) == 'N' && text.charAt(i + 1) == 'a' && text.charAt(i + 2) == 'N') return text.substring(from, to);
         if (rest == 8 && text.charAt(i) == 'I' && text.charAt(i + 1) == 'n' && text.charAt(i + 2) == 'f' && text.charAt(i + 3) == 'i'
             && text.charAt(i + 4) == 'n' && text.charAt(i + 5) == 'i' && text.charAt(i + 6) == 't' && text.charAt(i + 7) == 'y') return text.substring(from, to);
+        if (i + 1 < n && text.charAt(i) == '0' && (text.charAt(i + 1) | 32) == 'x') {
+            i += 2;
+            while (i < n && Character.digit(text.charAt(i), 16) >= 0) i++;
+            if (i >= n || text.charAt(i) != '.') return null;
+            i++;
+            int frac = 0;
+            while (i < n && Character.digit(text.charAt(i), 16) >= 0) {
+                frac++;
+                i++;
+            }
+            if (frac == 0 || i >= n || (text.charAt(i) | 32) != 'p') return null;
+            i++;
+            if (i < n && (text.charAt(i) == '+' || text.charAt(i) == '-')) i++;
+            int exp = 0;
+            while (i < n) {
+                if (Character.digit(text.charAt(i), 10) < 0) return null;
+                exp++;
+                i++;
+            }
+            if (exp == 0) return null;
+            return text.substring(from, to);
+        }
         boolean comma = false;
         for (int j = i; j < n; j++) {
             if (text.charAt(j) == ',') {
