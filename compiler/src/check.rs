@@ -1442,7 +1442,10 @@ impl<'p, 'a> Checker<'p, 'a> {
         self.p.tree.children(params, &mut all);
         for c in all {
             let tok = self.tok(c);
-            if matches!(self.p.names.get(self.word(tok)), b"clone" | b"finalize" | b"getClass" | b"hashCode" | b"notify" | b"notifyAll" | b"toString" | b"wait") {
+            if matches!(
+                self.p.names.get(self.word(tok)),
+                b"clone" | b"finalize" | b"getClass" | b"hashCode" | b"notify" | b"notifyAll" | b"toString" | b"wait"
+            ) {
                 self.error(E::RecordComponentName, tok);
             }
             let mut kids = Vec::new();
@@ -1463,7 +1466,9 @@ impl<'p, 'a> Checker<'p, 'a> {
     }
     /// Is the last component of this record a variable arity one?
     fn record_varargs(&mut self, class: u32) -> bool {
-        let Some(params) = self.child_of(self.classes[class as usize].node, Params) else { return false };
+        let Some(params) = self.child_of(self.classes[class as usize].node, Params) else {
+            return false;
+        };
         let mut all = Vec::new();
         self.p.tree.children(params, &mut all);
         all.last().is_some_and(|p| self.kind(*p) == VarParam)
@@ -1636,10 +1641,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         } else if let Some(&v) = self.binds[1].iter().rev().find(|v| self.locals[**v as usize].name == self.locals[id as usize].name) {
             let prev = self.pat_owners.iter().rev().find(|x| x.0 == v).map_or(NONE, |x| x.1);
             let inside = owner == prev
-                || owner != NONE
-                    && prev != NONE
-                    && (prev as usize) >= (owner as usize) + 1 - self.p.tree.size(owner as usize)
-                    && (prev as usize) <= owner as usize;
+                || owner != NONE && prev != NONE && (prev as usize) >= (owner as usize) + 1 - self.p.tree.size(owner as usize) && (prev as usize) <= owner as usize;
             if inside {
                 self.error(E::BindingExists, tok);
             } else {
