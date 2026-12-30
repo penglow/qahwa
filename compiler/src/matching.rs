@@ -35,12 +35,13 @@ struct Steps {
     /// The variables, with the places of their values. They get these at the end; nothing can notice that.
     vars: Vec<(usize, usize)>,
 }
-/// A value that patterns look at: its local, and its type.
+/// A value that patterns look at: its local, and its type. The local can be that of a variable, `named`.
 #[derive(Clone, Copy)]
 struct Place {
     local: u32,
     w: W,
     ty: Ty,
+    named: bool,
 }
 
 impl Checker<'_, '_> {
@@ -88,9 +89,14 @@ impl Emitter<'_, '_, '_> {
             self.get_field(f)
         }
     }
-    fn new_place(&mut self, ty: Ty, places: &mut Vec<Place>) -> usize {
+    /// A place for a component that the pattern `p` looks at. If a variable of the same type gets it in any case, it
+    /// goes right there: nothing reads the variable before the whole pattern fits.
+    fn new_place(&mut self, ty: Ty, p: usize, total: bool, places: &mut Vec<Place>) -> usize {
         let w = self.wasm(ty);
-        places.push(Place { local: self.take(w), w, ty });
+        let v = self.c.sym[p] as usize;
+        let named = total && self.c.kind(p) == TypePat && self.c.sym[p] != NONE && self.c.locals[v].ty == ty;
+        let local = if named { self.c.locals[v].slot } else { self.take(w) };
+        places.push(Place { local, w, ty, named });
         places.len() - 1
     }
     /// Adds the steps for the components of the record pattern `n`, whose own test is there already. The components of
@@ -111,7 +117,7 @@ impl Emitter<'_, '_, '_> {
             let tested = tests && matches!(before.get(i + 1), Some(Step::Is(..)));
             let to = match before.get(i) {
                 Some(Step::Read(from, to, g, _)) if tested && (*from, *g) == (at, f) && before[..i] == s.all[..] => *to,
-                _ => self.new_place(self.c.fields[f as usize].ty, places),
+                _ => self.new_place(self.c.fields[f as usize].ty, p, total, places),
             };
             s.push(Step::Read(at, to, f, self.c.ty[n]), self.c.tok(n));
             if tests {
@@ -132,7 +138,7 @@ impl Emitter<'_, '_, '_> {
     /// object is `known`, it is not null.
     pub fn rows(&mut self, rows: &[Row], local: u32, ty: Ty, known: bool, other: u32) {
         let w = self.wasm(ty);
-        let mut places = alloc::vec![Place { local, w, ty }];
+        let mut places = alloc::vec![Place { local, w, ty, named: false }];
         let mut all: Vec<Steps> = Vec::new();
         // How many steps each row has in common with the one before.
         let mut common = Vec::new();
@@ -277,17 +283,19 @@ impl Emitter<'_, '_, '_> {
                         break;
                     }
                 }
-                if let Some(local) = found {
-                    self.arg(LOCAL_GET, local)
-                } else {
-                    self.arg(LOCAL_GET, p.local);
-                    if s.contains(Step::Is(at, t)) {
-                        self.known_cast(p, t)
-                    } else if !self.c.is_a(p.ty, t) {
-                        self.recast(p.ty, t)
+                if p.local != self.c.locals[v].slot {
+                    if let Some(local) = found {
+                        self.arg(LOCAL_GET, local)
+                    } else {
+                        self.arg(LOCAL_GET, p.local);
+                        if s.contains(Step::Is(at, t)) {
+                            self.known_cast(p, t)
+                        } else if !self.c.is_a(p.ty, t) {
+                            self.recast(p.ty, t)
+                        }
                     }
+                    self.arg(LOCAL_SET, self.c.locals[v].slot)
                 }
-                self.arg(LOCAL_SET, self.c.locals[v].slot);
                 self.set_raw(v);
             }
             if let Some(g) = r.guard {
@@ -299,7 +307,9 @@ impl Emitter<'_, '_, '_> {
         }
         for i in 1..places.len() {
             let p = places[i];
-            self.give(p.w, p.local)
+            if !p.named {
+                self.give(p.w, p.local)
+            }
         }
         for i in 0..records.len() {
             self.give(records[i].2, records[i].1)

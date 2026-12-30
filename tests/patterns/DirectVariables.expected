@@ -1,0 +1,33 @@
+javac: ok
+exit: 0
+stdout: 627 bytes
+big 1011
+text 5abc
+any 2abc
+number 7
+any 3null
+sum 12345
+P[a=1, b=2] 3x0
+q P[a=1, b=2]P[a=3, b=4]0
+null 1s9
+q P[a=0, b=0]null1
+a2
+b2
+none
+32
+java.lang.MatchException: java.lang.IllegalStateException: b 43
+17 1003 0
+b7
+593
+5:abc
+2:abc
+3:4
+3:null
+y
+java.lang.NullPointerException: Cannot invoke "DirectVariables$E.ordinal()" because "es[i]" is null
+java.lang.ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2
+Cannot read field "a" because "ps[1]" is null
+Cannot invoke "DirectVariables$P.a()" because "p" is null
+cast
+Cannot invoke "String.length()" because the return value of "java.util.List.get(int)" is null
+stderr: 0 bytes
