@@ -242,7 +242,8 @@ impl Emitter<'_, '_, '_> {
             (&[], &[F64]),
             (&[I32, I32], &[I32]),
         ];
-        for (i, (p, r)) in types.into_iter().enumerate() {
+        for i in 0..types.len() {
+            let (p, r) = types[i];
             if self.l.host >> i & 1 != 0 {
                 imports.next();
                 name(&mut imports.bytes, b"host");
@@ -263,7 +264,14 @@ impl Emitter<'_, '_, '_> {
             self.regions.known.clear();
             let values = self.s.values.len();
             let (mut params, mut results) = self.function(self.l.funcs[i]);
-            if self.regions.found.iter().any(|n| *n > 0) {
+            let mut found = false;
+            for j in 0..self.regions.found.len() {
+                if self.regions.found[j] > 0 {
+                    found = true;
+                    break;
+                }
+            }
+            if found {
                 self.regions.known = core::mem::take(&mut self.regions.found);
                 self.s.values.truncate(values);
                 (params, results) = self.function(self.l.funcs[i])
@@ -274,10 +282,17 @@ impl Emitter<'_, '_, '_> {
             // Neighbouring locals of one type are declared together.
             let mut locals = Vec::new();
             let mut groups = 0;
-            for g in self.locals.chunk_by(|a, b| a == b) {
-                unsigned(&mut locals, g.len() as u32);
-                value_type(&mut locals, g[0]);
+            let mut at = 0;
+            while at < self.locals.len() {
+                let ty = self.locals[at];
+                let mut end = at + 1;
+                while end < self.locals.len() && self.locals[end] == ty {
+                    end += 1;
+                }
+                unsigned(&mut locals, (end - at) as u32);
+                value_type(&mut locals, ty);
                 groups += 1;
+                at = end;
             }
             // The engines' limit.
             if self.locals.len() + params.len() > 50_000 {
@@ -296,7 +311,9 @@ impl Emitter<'_, '_, '_> {
             code.bytes.extend_from_slice(&self.code);
             starts.push(start);
             let own = self.shown(self.l.funcs[i]);
-            for (at, tok) in core::mem::take(&mut self.sites) {
+            let taken = core::mem::take(&mut self.sites);
+            for j in 0..taken.len() {
+                let (at, tok) = taken[j];
                 match own {
                     Some((class, _)) if self.c.classes[class as usize].library => {
                         let line = self.c.library_line(tok as usize);
@@ -375,9 +392,9 @@ impl Emitter<'_, '_, '_> {
         let (class, name) = match f {
             Func::Method(m) => match self.l.closure(m) {
                 Some(k) => (self.l.closures[k].class, self.l.names[k]),
-                None => match self.l.bridges.iter().find(|b| b.0 == m) {
-                    Some(&(_, _, NONE)) => return None,
-                    Some(&(_, _, face)) => (face, method(m).1),
+                None => match self.bridge(m) {
+                    Some((_, _, NONE)) => return None,
+                    Some((_, _, face)) => (face, method(m).1),
                     None => method(m),
                 },
             },
@@ -403,14 +420,16 @@ impl Emitter<'_, '_, '_> {
         }
         unsigned(&mut b, self.imports);
         unsigned(&mut b, self.l.funcs.len() as u32);
-        for (i, f) in self.l.funcs.iter().enumerate() {
-            let Some((class, method)) = self
-                .shown(*f)
-                .filter(|(c, _)| !self.c.classes[*c as usize].library || self.named.binary_search(&(i as u32)).is_ok())
-            else {
+        for i in 0..self.l.funcs.len() {
+            let f = self.l.funcs[i];
+            let Some((class, method)) = self.shown(f) else {
                 b.push(0);
                 continue;
             };
+            if self.c.classes[class as usize].library && self.named.binary_search(&(i as u32)).is_err() {
+                b.push(0);
+                continue;
+            }
             let mut full = self.c.full_name(class);
             full.push(b'.');
             full.extend_from_slice(if method == NONE { b"<clinit>" } else { self.c.p.names.get(method) });
@@ -423,9 +442,18 @@ impl Emitter<'_, '_, '_> {
             if made {
                 // The stack of an exception starts below the code that made it: the numbers of the classes that
                 // this code makes, and how many they are.
-                let below = |t: &Ty| self.c.class_type(*t).is_some_and(|c| self.c.above[c as usize].contains(&class));
-                unsigned(&mut b, self.l.order.iter().position(below).unwrap_or(0) as u32);
-                unsigned(&mut b, self.l.order.iter().filter(|t| below(t)).count() as u32);
+                let (mut pos, mut count) = (0, 0);
+                for j in 0..self.l.order.len() {
+                    let t = self.l.order[j];
+                    if self.c.class_type(t).is_some_and(|c| self.c.above[c as usize].contains(&class)) {
+                        if count == 0 {
+                            pos = j;
+                        }
+                        count += 1;
+                    }
+                }
+                unsigned(&mut b, pos as u32);
+                unsigned(&mut b, count as u32);
             }
         }
         unsigned(&mut b, sites.len() as u32);
@@ -448,10 +476,41 @@ impl Emitter<'_, '_, '_> {
 
     // ---- small pieces ----
 
+    /// Keeps the places that stay solid in the block that ends, or starts, here.
+    fn keep_solid(&mut self, inclusive: bool) {
+        let mut kept = 0;
+        for i in 0..self.solid.len() {
+            let s = self.solid[i];
+            if s.1 < self.depth || inclusive && s.1 == self.depth {
+                self.solid[kept] = s;
+                kept += 1;
+            }
+        }
+        self.solid.truncate(kept);
+    }
+    /// The bridge of method `m`, if it has one.
+    fn bridge(&self, m: u32) -> Option<(u32, u32, u32)> {
+        for i in 0..self.l.bridges.len() {
+            let b = self.l.bridges[i];
+            if b.0 == m {
+                return Some(b);
+            }
+        }
+        None
+    }
+    /// The position of the first node of kind `kind` in `nodes`.
+    fn kind_at(&self, nodes: &[usize], kind: u8) -> Option<usize> {
+        for i in 0..nodes.len() {
+            if self.c.kind(nodes[i]) == kind {
+                return Some(i);
+            }
+        }
+        None
+    }
     pub fn op(&mut self, op: u8) {
         self.code.push(op);
         if op == ELSE {
-            self.solid.retain(|s| s.1 < self.depth)
+            self.keep_solid(false)
         }
     }
     /// An instruction for structs or arrays.
@@ -495,7 +554,7 @@ impl Emitter<'_, '_, '_> {
     pub fn end(&mut self) {
         self.code.push(END);
         self.depth -= 1;
-        self.solid.retain(|s| s.1 <= self.depth);
+        self.keep_solid(true);
     }
     pub fn br(&mut self, op: u8, label: u32) {
         self.arg(op, self.depth - label)
@@ -523,8 +582,12 @@ impl Emitter<'_, '_, '_> {
         self.s.types.value(self.c, t)
     }
     pub fn take(&mut self, ty: W) -> u32 {
-        if let Some(i) = self.free.iter().rposition(|f| f.0 == ty) {
-            return self.free.swap_remove(i).1;
+        let mut i = self.free.len();
+        while i > 0 {
+            i -= 1;
+            if self.free[i].0 == ty {
+                return self.free.swap_remove(i).1;
+            }
         }
         self.locals.push(ty);
         self.params + self.locals.len() as u32 - 1
@@ -669,7 +732,10 @@ impl Emitter<'_, '_, '_> {
         self.end();
         let shift = self.code.len() as u32;
         self.code.extend_from_slice(&code);
-        self.sites.extend(sites.into_iter().map(|s| (s.0 + shift, s.1)))
+        for i in 0..sites.len() {
+            let (at, tok) = sites[i];
+            self.sites.push((at + shift, tok))
+        }
     }
     /// Starts to count the stack that a function uses, unless it calls nothing that could come back to it.
     pub fn counts(&mut self, f: Func) {
@@ -683,17 +749,25 @@ impl Emitter<'_, '_, '_> {
             Func::Method(m) | Func::Create(m) => {
                 let x = &self.c.methods[m as usize];
                 let (class, call) = (x.class, x.call);
-                let lambda = self.l.closure(m).map(|k| self.l.closures[k].node).filter(|n| self.c.kind(*n) == Lambda);
+                let mut lambda = None;
+                if let Some(k) = self.l.closure(m) {
+                    let n = self.l.closures[k].node;
+                    if self.c.kind(n) == Lambda {
+                        lambda = Some(n);
+                    }
+                }
                 match x.body.or(lambda.map(|n| n - 1)) {
                     Some(b) => roots.push(b),
                     None => counts = x.name != self.c.words.init,
                 }
                 if x.name == self.c.words.init && call.is_none() {
-                    roots.extend(self.own_initializers(class).into_iter().filter_map(|m| match m {
-                        Member::Init(n, _) => Some(n - 1),
-                        Member::Field(f) => Some(self.c.fields[f as usize].node - 1),
-                        _ => None,
-                    }))
+                    for m in self.own_initializers(class) {
+                        match m {
+                            Member::Init(n, _) => roots.push(n - 1),
+                            Member::Field(f) => roots.push(self.c.fields[f as usize].node - 1),
+                            _ => {}
+                        }
+                    }
                 }
             }
             Func::First(_) | Func::Run => {
@@ -803,7 +877,7 @@ impl Emitter<'_, '_, '_> {
                     self.constructor(m, 0)
                 } else if let Some(b) = body {
                     self.stat(b)
-                } else if let Some(&(_, to, face)) = self.l.bridges.iter().find(|b| b.0 == m) {
+                } else if let Some((_, to, face)) = self.bridge(m) {
                     let x = &self.c.classes[if face == NONE { class } else { face } as usize];
                     self.mark = if x.library {
                         x.tok
@@ -814,8 +888,9 @@ impl Emitter<'_, '_, '_> {
                     let (from, own) = (self.c.types_of(m).to_vec(), self.c.types_of(to).to_vec());
                     // Without its first bound, a type parameter can give a class above the result of `m`.
                     self.cast_from(self.c.methods[to as usize].ret, ret, |e| {
-                        for (i, (from, to)) in from.into_iter().zip(own).enumerate() {
-                            e.cast_from(from, to, |e| e.arg(LOCAL_GET, i as u32))
+                        let count = from.len().min(own.len());
+                        for i in 0..count {
+                            e.cast_from(from[i], own[i], |e| e.arg(LOCAL_GET, i as u32))
                         }
                         e.arg(LOCAL_GET, e.this);
                         e.exact(m, to, class)
@@ -831,10 +906,14 @@ impl Emitter<'_, '_, '_> {
                 sig.0.pop();
                 let own = SOLID | REF | self.s.types.class(self.c, class);
                 sig.1.push(own);
-                let hidden: Vec<Ty> = self.c.classes[class as usize].hidden.iter().map(|h| self.c.fields[h.1 as usize].ty).collect();
+                let mut hidden = Vec::new();
+                for i in 0..self.c.classes[class as usize].hidden.len() {
+                    let f = self.c.classes[class as usize].hidden[i].1;
+                    hidden.push(self.c.fields[f as usize].ty)
+                }
                 self.first = hidden.len() as u32;
-                for (i, t) in hidden.into_iter().enumerate() {
-                    let w = self.wasm(t);
+                for i in 0..hidden.len() {
+                    let w = self.wasm(hidden[i]);
                     sig.0.insert(i, w)
                 }
                 self.params = sig.0.len() as u32;
@@ -980,7 +1059,9 @@ impl Emitter<'_, '_, '_> {
         self.class = x.class;
         (self.ret, self.gives) = (x.ret, x.ret);
         self.places = u32::from(x.flags & STAT == 0);
-        for (i, v) in self.c.parameters(m).into_iter().enumerate() {
+        let params = self.c.parameters(m);
+        for i in 0..params.len() {
+            let v = params[i];
             self.c.locals[v].slot = self.first + i as u32;
             self.places += places(self.c.locals[v].ty);
             self.fixed[v] = true;
@@ -1024,10 +1105,12 @@ impl Emitter<'_, '_, '_> {
         let Some(body) = body else { return };
         self.c.making = m;
         let depth = (self.scope.len(), self.places);
-        for (i, n) in self.children(body).into_iter().enumerate() {
-            if (1..=done).contains(&i) {
+        let body_children = self.children(body);
+        for i in 0..body_children.len() {
+            if i >= 1 && i <= done {
                 continue;
             }
+            let n = body_children[i];
             self.stat(n);
             if call == Some(n.wrapping_sub(1)) && self.c.p.toks.kind(self.c.tok(n - 1)) == SUPER {
                 self.c.making = NONE;
@@ -1058,9 +1141,23 @@ impl Emitter<'_, '_, '_> {
                 if !stat && !self.in_library() {
                     // The first token of the declaration, which may have several fields.
                     let t = &self.c.p.tree;
-                    let all = (node + 1..t.len()).find(|x| t.kind(*x) == Field && x + 1 - t.size(*x) <= node);
-                    let first = all.map_or(node, |x| x + 1 - t.size(x));
-                    self.mark = (first..=node).map(|x| t.tok(x)).min().unwrap_or(self.mark)
+                    let mut first = node;
+                    for x in node + 1..t.len() {
+                        if t.kind(x) == Field && x + 1 - t.size(x) <= node {
+                            first = x + 1 - t.size(x);
+                            break;
+                        }
+                    }
+                    let mut mark = self.mark;
+                    let mut any = false;
+                    for x in first..=node {
+                        let tok = t.tok(x);
+                        if !any || tok < mark {
+                            mark = tok;
+                            any = true;
+                        }
+                    }
+                    self.mark = mark;
                 }
                 if stat {
                     // Every use of a constant already has its value.
@@ -1094,7 +1191,9 @@ impl Emitter<'_, '_, '_> {
             self.catch()
         }
         // The library's classes need no checks, because they start first; the ones found last need no others.
-        for i in (0..self.l.funcs.len()).rev() {
+        let mut i = self.l.funcs.len();
+        while i > 0 {
+            i -= 1;
             if let Func::Static(c) = self.l.funcs[i]
                 && self.c.classes[c as usize].library
             {
@@ -1271,7 +1370,7 @@ impl Emitter<'_, '_, '_> {
             For => {
                 let depth = (self.scope.len(), self.places);
                 let kids = self.children(n);
-                let mark = kids.iter().position(|x| self.c.kind(*x) == LoopMark).unwrap_or(0);
+                let mark = self.kind_at(&kids, LoopMark).unwrap_or(0);
                 if self.c.kind(kids[0]) != ForNone {
                     self.heads(&kids[..mark])
                 }
@@ -1286,8 +1385,9 @@ impl Emitter<'_, '_, '_> {
                 let next = if again { self.open(BLOCK, EMPTY) } else { 0 };
                 self.target(n, end, next);
                 let fits = self.fits.len();
-                let fit = self.counted(n);
-                self.fits.extend(fit);
+                if let Some(fit) = self.counted(n) {
+                    self.fits.push(fit)
+                }
                 self.stat(n - 1);
                 self.fits.truncate(fits);
                 if again {
@@ -1430,7 +1530,7 @@ impl Emitter<'_, '_, '_> {
     /// Is `n` a loop like `for (int i = 0; i < a.length; i++)` that changes `i` nowhere else?
     fn count(&mut self, n: usize) {
         let kids = self.children(n);
-        let mark = kids.iter().position(|x| self.c.kind(*x) == LoopMark).unwrap_or(0);
+        let mark = self.kind_at(&kids, LoopMark).unwrap_or(0);
         let (start, mut cond, update, body) = (kids[0], kids[mark + 1], kids[mark + 3], n - 1);
         while self.c.kind(cond) == And {
             cond = self.c.left(cond)
@@ -1439,19 +1539,39 @@ impl Emitter<'_, '_, '_> {
             return;
         }
         let i = self.c.sym[self.c.left(cond)];
-        let from = self.children(start).into_iter().find(|v| self.c.kind(*v) == VarDecl && self.c.sym[*v] == i);
-        let from = from.filter(|_| self.c.ty[self.c.left(cond)] == T_INT && self.c.locals[i as usize].flags & HAS_INIT != 0);
+        let start_children = self.children(start);
+        let mut from = None;
+        for k in 0..start_children.len() {
+            let v = start_children[k];
+            if self.c.kind(v) == VarDecl && self.c.sym[v] == i {
+                from = Some(v);
+                break;
+            }
+        }
         let Some(from) = from else { return };
+        if !(self.c.ty[self.c.left(cond)] == T_INT && self.c.locals[i as usize].flags & HAS_INIT != 0) {
+            return;
+        }
         let steps = |x: usize| matches!(self.c.kind(x), PreInc | PostInc) && self.c.p.toks.kind(self.c.tok(x)) == crate::tok::PLUSPLUS;
         let first = |x: usize| x + 1 - self.c.p.tree.size(x);
-        let changes = (first(start)..first(body))
-            .filter(|x| match self.c.kind(*x) {
+        let mut change = None;
+        let mut many = false;
+        for x in first(start)..first(body) {
+            let hit = match self.c.kind(x) {
                 PreInc | PostInc => self.c.sym[x - 1] == i,
                 Assign | AssignOp => self.c.sym[self.c.p.tree.before(x - 1)] == i,
                 _ => false,
-            })
-            .collect::<Vec<_>>();
-        if self.changed[i as usize] >= first(body) || changes.len() != 1 || !steps(changes[0]) || changes[0] < first(update) {
+            };
+            if hit {
+                if change.is_some() {
+                    many = true;
+                    break;
+                }
+                change = Some(x);
+            }
+        }
+        let Some(change) = change else { return };
+        if self.changed[i as usize] >= first(body) || many || !steps(change) || change < first(update) {
             return;
         }
         let limit = cond - 1;
@@ -1472,10 +1592,28 @@ impl Emitter<'_, '_, '_> {
     }
     /// If the loop `n` counts through an array: the array, and the counter, which always fits it.
     fn counted(&self, n: usize) -> Option<(u32, u32)> {
-        let c = self.counts.iter().find(|c| c.node == n)?;
+        let mut found = None;
+        for i in 0..self.counts.len() {
+            if self.counts[i].node == n {
+                found = Some(&self.counts[i]);
+                break;
+            }
+        }
+        let c = found?;
         let small = |x: usize| matches!(self.c.value(x), Some(Value::Int(0..=0xffff)));
         // Another counter is far from the largest number, because no array is that long.
-        let counter = |x: usize| self.c.kind(x) == Name && self.fits.iter().any(|f| f.1 == self.c.sym[x]);
+        let counter = |x: usize| {
+            if self.c.kind(x) != Name {
+                return false;
+            }
+            let s = self.c.sym[x];
+            for i in 0..self.fits.len() {
+                if self.fits[i].1 == s {
+                    return true;
+                }
+            }
+            false
+        };
         let s = c.start;
         let start = small(s) || counter(s) || self.c.kind(s) == Binary && self.c.op(s) == PLUS && counter(self.c.left(s)) && small(s - 1);
         let fixed = |v: u32| self.fixed[v as usize];
@@ -1578,12 +1716,14 @@ impl Emitter<'_, '_, '_> {
         let own = self.c.is_enum(self.c.base(object));
         // Constants of an enum that is not the type of the value are looked for one by one, like patterns.
         let mut patterns = object > T_NULL && object != T_STRING && !own && !(is_box(object) && unboxed(object) <= T_INT);
-        let mut bodies = Vec::new();
-        for (i, g) in groups.iter().enumerate() {
-            let mut parts = self.children(*g);
-            let mark = parts.iter().position(|x| self.c.kind(*x) == CaseMark).unwrap_or(0);
-            let guard = parts[..mark].iter().copied().find(|g| self.c.kind(*g) == Guard);
-            for l in &parts[..mark] {
+        let mut bodies: Vec<(Vec<usize>, usize)> = Vec::new();
+        for i in 0..groups.len() {
+            let g = &groups[i];
+            let parts = self.children(*g);
+            let mark = self.kind_at(&parts, CaseMark).unwrap_or(0);
+            let guard = self.kind_at(&parts[..mark], Guard).map(|j| parts[j]);
+            for j in 0..mark {
+                let l = &parts[j];
                 let k = self.c.kind(*l);
                 if k == CaseDefault {
                     default = Some(i as u32);
@@ -1606,8 +1746,7 @@ impl Emitter<'_, '_, '_> {
                     texts.push((*l, i as u32))
                 }
             }
-            parts.drain(..=mark);
-            bodies.push(parts);
+            bodies.push((parts, mark + 1));
         }
         let count = groups.len() as u32;
         for _ in groups {
@@ -1636,7 +1775,9 @@ impl Emitter<'_, '_, '_> {
             self.give(w, local)
         }
         if patterns {
-            rows.iter_mut().for_each(|r| r.to = label - r.to);
+            for r in &mut rows {
+                r.to = label - r.to
+            }
             self.places += 2;
             self.choose_row(kids[0], &rows, null.is_some(), default.map(|d| label - d));
         } else if own {
@@ -1660,14 +1801,16 @@ impl Emitter<'_, '_, '_> {
             self.choose(selector, &cases, label, other);
             self.give(I32, selector);
         }
-        for (g, body) in groups.iter().zip(bodies) {
+        for i in 0..groups.len() {
+            let g = &groups[i];
+            let (body, start) = &bodies[i];
             self.end();
             let inner = self.scope.len();
             if self.c.kind(*g) == CaseArrow && !statement && self.c.kind(g - 1) == ExprStmt {
                 self.mark = self.c.tok(g - 1);
                 self.give_result(n, g - 2);
             } else {
-                self.stats(&body);
+                self.stats(&body[*start..]);
                 if self.c.kind(*g) == CaseArrow && statement {
                     self.br(BR, end)
                 }
@@ -2065,23 +2208,39 @@ impl Emitter<'_, '_, '_> {
             return self.whole.1;
         }
         let (n, t) = (self.chosen(n), &self.c.p.tree);
+        let library = self.in_library();
         // A cast that `javac` adds for a type argument hides what is in front of it.
         let first = n - t.size(n);
-        let front = (first + 1..=n)
-            .rev()
-            .filter(|x| x - t.size(*x) == first)
+        let mut front = None;
+        let mut x = n + 1;
+        while x > first + 1 {
+            x -= 1;
+            if x - t.size(x) != first {
+                continue;
+            }
             // What is in front of an unqualified call are not its arguments.
-            .take_while(|x| t.kind(*x) != Args)
-            .find(|x| t.open_paren(*x).is_some() || self.c.casts(*x));
+            if t.kind(x) == Args {
+                break;
+            }
+            if t.open_paren(x).is_some() || self.c.casts(x) {
+                front = Some(x);
+                break;
+            }
+        }
         if let Some(x) = front
             && t.open_paren(x).is_none()
-            && !self.in_library()
+            && !library
         {
             return place(t, x);
         }
-        let tokens = (n + 1 - t.size(n)..=n).map(|x| t.open_paren(x).unwrap_or(t.tok(x)));
+        let start = n + 1 - t.size(n);
+        let mut token = t.open_paren(start).unwrap_or(t.tok(start));
+        for x in start + 1..=n {
+            let tok = t.open_paren(x).unwrap_or(t.tok(x));
+            token = if library { token.max(tok) } else { token.min(tok) };
+        }
         // In the stored library the operators have the smallest tokens, and those say no line.
-        if self.in_library() { tokens.max() } else { tokens.min() }.unwrap_or(0)
+        token
     }
     pub fn operand_as(&mut self, n: usize, to: Ty) {
         if matches!(self.c.kind(n), Cond | SwitchExpr) && self.c.p.tree.open_paren(n).is_some() {
