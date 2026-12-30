@@ -53,6 +53,8 @@ if (result.module) status = run(result.module, (stream, bytes) => { ... }, ["arg
 | `write(stream, bytes)` | gets the output, stream 1 or 2, as UTF-8. The bytes are only valid during the call, and a character can be cut in two between two calls |
 | `args` | the arguments of `main` |
 | `more.read(bytes)` | fills `bytes` with input and returns how many there are, 0 at the end. Without it there is no input |
+| `more.available()` | how many bytes of input are ready without waiting, or -1 if unknown, as without it. Only `System.in.available()` and long reads ask for it |
+| `more.skip(n)` | leaves out `n` bytes of input and returns how many, or -1 if it cannot, as without it. The program then reads them instead |
 | `more.clock(kind)` | milliseconds since 1970 (kind 0), or nanoseconds from any start (kind 1) |
 | `more.random()` | a number from 0 to below 1, with which random numbers without a seed start |
 
@@ -80,7 +82,7 @@ A module imports up to seven functions from the module `host`, only those that t
 | Import | Meaning |
 |---|---|
 | `write(stream, at, count)` | output, from the module's memory |
-| `read(at, count) -> n` | input into the memory; 0 at the end |
+| `read(at, count) -> n` | input into the memory; 0 at the end. **Two values of `count` are questions:** with 0 it returns how many bytes are ready, with -1 it leaves out `at` bytes and returns how many. A host that cannot do that must return -1 for both |
 | `clock(kind) -> f64` | see above |
 | `random() -> f64` | see above |
 | `exit(status)` | must not return |
