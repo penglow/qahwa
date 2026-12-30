@@ -589,6 +589,7 @@ def batch(seed):
                     counts["wrong_ok"] += 1
                 else:
                     counts["wrong_other"] += 1
+                different.append((name, text, f"first error: java {first}, ours {got.get('error') or 'ok'}", "wrong"))
                 continue
             counts["valid_rejected"] += 1
             different.append((name, text, f"javac rejects a valid program: {first}, ours {got.get('error') or 'ok'}", "valid rejected"))
