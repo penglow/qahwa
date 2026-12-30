@@ -157,23 +157,21 @@ pub fn modified_len(data: &[u8]) -> usize {
 }
 
 pub fn push_utf8(c: u32, out: &mut Vec<u8>) {
-    match c {
-        0..0x80 => out.push(c as u8),
-        0x80..0x800 => {
-            out.push(0xc0 | (c >> 6) as u8);
-            out.push(0x80 | (c & 63) as u8);
-        }
-        0x800..0x10000 => {
-            out.push(0xe0 | (c >> 12) as u8);
-            out.push(0x80 | (c >> 6 & 63) as u8);
-            out.push(0x80 | (c & 63) as u8);
-        }
-        _ => {
-            out.push(0xf0 | (c >> 18) as u8);
-            out.push(0x80 | (c >> 12 & 63) as u8);
-            out.push(0x80 | (c >> 6 & 63) as u8);
-            out.push(0x80 | (c & 63) as u8);
-        }
+    if c < 0x80 {
+        out.push(c as u8);
+        return;
+    }
+    let (tag, mut bits) = if c < 0x800 {
+        (0xc0, 6)
+    } else if c < 0x10000 {
+        (0xe0, 12)
+    } else {
+        (0xf0, 18)
+    };
+    out.push(tag | (c >> bits) as u8);
+    while bits > 0 {
+        bits -= 6;
+        out.push(0x80 | (c >> bits & 63) as u8);
     }
 }
 
