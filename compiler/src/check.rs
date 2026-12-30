@@ -458,6 +458,10 @@ pub struct Checker<'p, 'a> {
     pub levels: Vec<(usize, u32)>,
     /// Errors that `javac` only finds when it writes out a program without others.
     pub lowered: Vec<(E, u32)>,
+    /// How many classes are having their members entered, one because of the other.
+    pub entering: u32,
+    /// The annotations that had errors meanwhile, with their places.
+    pub late_notes: Vec<(usize, u32, bool, Env)>,
     /// The names that stand for a local variable of a method around the class.
     pub held: Vec<usize>,
     /// The variables that a `try` closes although it does not declare them.
@@ -486,7 +490,7 @@ pub struct Checker<'p, 'a> {
     pub fresh: Vec<u32>,
     pub unread: Vec<u32>,
     /// Does `used` have what the members of this class name?
-    noted: Vec<bool>,
+    pub noted: Vec<bool>,
     /// Classes in the types of members of checked classes, which `javac` checks before the next one of the file:
     /// the last list first.
     used: Vec<Vec<u32>>,
@@ -580,6 +584,8 @@ impl<'p, 'a> Checker<'p, 'a> {
             inside: Vec::new(),
             levels: Vec::new(),
             lowered: Vec::new(),
+            entering: 0,
+            late_notes: Vec::new(),
             held: Vec::new(),
             closed: Vec::new(),
             thrown: Vec::new(),
@@ -650,6 +656,7 @@ impl<'p, 'a> Checker<'p, 'a> {
             }
         }
         c.noted = alloc::vec![false; c.classes.len()];
+        c.check_late_notes();
         for class in 0..c.classes.len() as u32 {
             let x = &c.classes[class as usize];
             if !x.library && x.outer == NONE {

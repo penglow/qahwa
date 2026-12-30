@@ -132,17 +132,33 @@ impl Checker<'_, '_> {
             j += 1;
         }
         self.notes.push(c);
-        let ms = self.meta(ac);
+        self.meta(ac);
         let cont = self.classes[ac as usize].container;
         if same && cont == NONE {
             self.error(E::DuplicateAnnotation, self.tok(c));
         }
+        if self.p.errors.len() == before {
+            let lacks = self.unsupported;
+            self.note_values(c, place, closest);
+            if self.entering > 0 && (self.p.errors.len() > before || self.unsupported.is_some() && lacks.is_none()) {
+                // It may need a constant that is not entered yet.
+                self.p.errors.truncate(before);
+                self.unsupported = lacks;
+                self.late_notes.push((c, place, closest, self.env.clone()));
+            }
+        }
+        if self.p.errors.len() == before { kind } else { 0 }
+    }
+    /// Checks the values of the annotation `c`, and whether it may stand at `place`.
+    fn note_values(&mut self, c: usize, place: u32, closest: bool) {
+        let ac = self.sym[c] - 1;
+        let before = self.p.errors.len();
         self.check_elements(c, ac);
-        if kind == K_TARGET {
+        if self.builtin(ac) == K_TARGET {
             self.target_repeats(c);
         }
         if self.p.errors.len() == before {
-            let targets = ms & TARGET_MASK;
+            let targets = self.meta(ac) & TARGET_MASK;
             if targets & (place & TARGET_MASK) == 0 && !(closest && targets & T_TYPE_USE != 0) {
                 let e = if place & TO_TYPE != 0 && (place & T_RECV == 0 || targets & T_PARAM != 0) {
                     E::AnnotationHereToType
@@ -152,7 +168,19 @@ impl Checker<'_, '_> {
                 self.error(e, self.tok(c));
             }
         }
-        if self.p.errors.len() == before { kind } else { 0 }
+    }
+    /// All members are entered: checks the annotations again that had errors before.
+    pub fn check_late_notes(&mut self) {
+        let mut late = core::mem::take(&mut self.late_notes);
+        for i in 0..late.len() {
+            let (c, place, closest, env) = &mut late[i];
+            let env = core::mem::replace(&mut self.env, core::mem::take(env));
+            for n in self.p.tree.before_all(*c) + 1..*c {
+                (self.ty[n], self.need[n], self.sym[n], self.marks[n], self.cst[n]) = (ERR, ERR, NONE, 0, 0)
+            }
+            self.note_values(*c, *place, *closest);
+            self.env = env
+        }
     }
     fn check_repeats(&mut self, place: u32, closest: bool) {
         let n = self.notes.len();

@@ -1841,6 +1841,7 @@ impl Checker<'_, '_> {
         self.done(a);
     }
     pub fn members(&mut self, class: u32) {
+        self.entering += 1;
         let x = &self.classes[class as usize];
         let (nodes, file, implicit, node) = (x.body.clone(), x.file, x.implicit, x.node);
         let interface = self.has(class, FACE);
@@ -2096,6 +2097,10 @@ impl Checker<'_, '_> {
             self.method_decl(oldest, m);
         }
         self.classes[class as usize].members = (start, self.members.len());
+        self.entering -= 1;
+        if self.entering == 0 && !self.noted.is_empty() {
+            self.check_late_notes()
+        }
     }
     /// The annotations of a class.
     pub fn class_notes(&mut self, class: u32) {

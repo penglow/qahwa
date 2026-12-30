@@ -393,3 +393,17 @@ import java.lang.annotation.*; @Retention(RetentionPolicy.RUNTIME) @Target({Elem
 !import java.lang.annotation.*; @Target(ElementType.FIELD) @interface Ann {} class T { void m() throws @Ann Exception {} }  =>  1:103: annotation.type.not.applicable.to.type
 !import java.lang.annotation.*; @Target(ElementType.TYPE) @interface Ann {} class T extends @Ann Object {}  =>  1:92: annotation.type.not.applicable.to.type
 !import java.lang.annotation.*; @Target(ElementType.FIELD) @interface Ann {} class T { void m(Object o) { boolean b = o instanceof @Ann String; } }  =>  1:131: annotation.type.not.applicable.to.type
+!@interface Ann { int value(); } class T { @Ann(X) int f; static final int X = 1; }  =>  ok
+!@interface Ann { int value(); } class A { @Ann(B.X) int a; static final int Y = 1; } class B { @Ann(A.Y) int b; static final int X = 1; }  =>  ok
+!@interface Ann { int value(); } class A { @Ann(B.X + 1) void a() {} static final int Y = 1; static class B { @Ann(Y) void b(@Ann(X) int p) {} static final int X = Y + 1; } }  =>  ok
+!@interface Ann { int[] value(); } class T { void m() { class L { @Ann({X, 2}) int f; static final int X = 1; } } }  =>  ok
+!@interface Ann { int value(); } class T { Object o = new Object() { @Ann(X) int f; static final int X = 1; }; }  =>  ok
+!@interface Ann { String value(); } class T { @Ann(X) int f; static final int X = 1; }  =>  1:51: prob.found.req
+!@interface Ann { int value(); } class T { @Ann(X) int f; int g(Foo x) { return 1; } }  =>  1:64: cant.resolve.location
+!@interface Ann { int value(); } class T { @Ann(X) int f; static int X = 1; Foo g; }  =>  1:76: cant.resolve.location
+!@interface Ann { Class<?> value(); } class T { @Ann(U.class) int f; class U {} }  =>  ok
+!@interface In { int value(); } @interface Ann { In[] value(); } class T { @Ann({@In(X), @In(Y)}) int f; static final int X = 1, Y = X; }  =>  ok
+!@interface Ann { int value(); } class T { @Override @Ann(X) public String toString() { return ""; } static final int X = 1; }  =>  ok
+!@interface Ann { int value(); } record R(@Ann(R.X) int a) { static final int X = 1; }  =>  ok
+!@interface Ann { int value(); } interface I { @Ann(X) void m(); int X = 3; }  =>  ok
+!import java.lang.annotation.*; @Target(ElementType.TYPE) @interface Ann { int value(); } class T { @Ann(X) int f; static final int X = 1; }  =>  1:100: annotation.type.not.applicable
