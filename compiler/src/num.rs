@@ -145,7 +145,11 @@ pub fn text(v: u64, f: &Format) -> Vec<u8> {
     let digits = integer(d);
     let n = digits.len() as i32;
     let e = k + n - 1;
-    let zeros = |out: &mut Vec<u8>, n: i32| (0..n).for_each(|_| out.push(b'0'));
+    let zeros = |out: &mut Vec<u8>, n: i32| {
+        for _ in 0..n {
+            out.push(b'0')
+        }
+    };
     if !(-3..=6).contains(&e) {
         out.extend_from_slice(&digits[..1]);
         out.push(b'.');
@@ -344,12 +348,30 @@ impl Big {
         if n % 32 != 0 {
             self.scale(1 << (n % 32), 0)
         }
-        if !self.0.is_empty() {
-            self.0.splice(0..0, (0..n / 32).map(|_| 0));
+        let zeros = (n / 32) as usize;
+        if !self.0.is_empty() && zeros > 0 {
+            let mut shifted = Vec::with_capacity(self.0.len() + zeros);
+            for _ in 0..zeros {
+                shifted.push(0)
+            }
+            shifted.extend_from_slice(&self.0);
+            self.0 = shifted;
         }
     }
     fn compare(&self, o: &Big) -> core::cmp::Ordering {
-        self.0.len().cmp(&o.0.len()).then_with(|| self.0.iter().rev().cmp(o.0.iter().rev()))
+        use core::cmp::Ordering::*;
+        if self.0.len() != o.0.len() {
+            return self.0.len().cmp(&o.0.len());
+        }
+        let mut i = self.0.len();
+        while i > 0 {
+            i -= 1;
+            match self.0[i].cmp(&o.0[i]) {
+                Equal => {}
+                order => return order,
+            }
+        }
+        Equal
     }
 }
 
