@@ -7,6 +7,7 @@ const SCR_RULES: usize = 163840;    // u16 pairs, 16384 * 2 = 32768
 const SCR_OPS: usize = 196608;      // u16, 8192 * 2 = 16384
 const SCR_STK: usize = 212992;      // u16, 1024 * 2 = 2048
 const SCR_OPLIST: usize = 215040;   // u16, 256 * 2 = 512
+const SCR_SEEN: usize = 215552;     // i32, 128 * 4 = 512
 
 #[repr(C)]
 struct Dec {
@@ -144,10 +145,29 @@ unsafe fn sym_val(dec: &Dec, st_vals: u32, sym: u32) -> i64 {
     *(dec.s.add(SCR_VALS + st_vals as usize) as *const i64).add(sym as usize)
 }
 
-unsafe fn dec_field(kind: u32, op: u32, br: &mut BR, dec: &Dec, h: &mut u32) {
+unsafe fn dec_field(kind: u32, op: u32, br: &mut BR, dec: &Dec, h: &mut u32, lcount: &mut u32) {
     match kind {
         0 => { let s = read_sym(br, dec, dec.block_cb); add(h, sym_val(dec, dec.block_vals, s) as u32); }
-        1 => { let s = read_sym(br, dec, dec.local_cb); add(h, s); }
+        1 => {
+            let ctx = if op == 0x20 { 0u8 } else if op == 0x21 { 1u8 } else { 2u8 };
+            let s = read_sym(br, dec, dec.local_cb + ctx);
+            let seen = dec.s.add(SCR_SEEN) as *mut i32;
+            let v: i32;
+            if s == 0 {
+                v = *lcount as i32;
+                let n = *lcount as usize;
+                let mut j = n;
+                while j > 0 { *seen.add(j) = *seen.add(j - 1); j -= 1; }
+                *seen = v; *lcount += 1;
+            } else {
+                let r = (s - 1) as usize;
+                v = *seen.add(r);
+                let mut j = r;
+                while j > 0 { *seen.add(j) = *seen.add(j - 1); j -= 1; }
+                *seen = v;
+            }
+            add(h, v as u32);
+        }
         2 => { let s = read_sym(br, dec, dec.global_cb); add(h, s); }
         3 => { let s = read_sym(br, dec, dec.const_cb); add(h, sym_val(dec, dec.const_vals, s) as u32); }
         4 => { let s = read_sym(br, dec, dec.const64_cb); add(h, sym_val(dec, dec.const64_vals, s) as u32); }
@@ -265,14 +285,15 @@ unsafe fn decode_all_impl(dec: &Dec, fid: u32, out_off: u32) -> (u32, u32) {
     let oplist = dec.s.add(SCR_OPLIST) as *const u16;
     let mut total = 0u32;
     let mut i = 0usize;
+    let mut lcount = 0u32;
     while i < ops_n {
         let op = *oplist.add(*ops.add(i) as usize) as u32;
         let mut h = 0u32;
         add(&mut h, op);
         let kb = field_kinds(op);
         let cnt = (kb >> 10) & 3;
-        if cnt >= 1 { dec_field(kb & 31, op, &mut br, dec, &mut h); }
-        if cnt >= 2 { dec_field((kb >> 5) & 31, op, &mut br, dec, &mut h); }
+        if cnt >= 1 { dec_field(kb & 31, op, &mut br, dec, &mut h, &mut lcount); }
+        if cnt >= 2 { dec_field((kb >> 5) & 31, op, &mut br, dec, &mut h, &mut lcount); }
         total = total.wrapping_mul(31).wrapping_add(h);
         let outp = dec.out.add((out_off as usize + i) * 8) as *mut u32;
         ptr::write_unaligned(outp, op);
@@ -326,8 +347,11 @@ pub unsafe extern "C" fn decode_all(blob: *const u8, blob_len: u32, out: *mut u8
         }
         p = rules_start.add(((br.bit + 7) >> 3) as usize);
     }
-    // local dense
-    let n = rd_uleb(&mut p) as u32; dec.local_n = n; dec.local_cb = build_cb(&mut dec, &mut p, n);
+    // local dense, 3 opcode contexts (get, set, tee)
+    let n = rd_uleb(&mut p) as u32; dec.local_n = n;
+    let base = dec.next_cb as u8;
+    build_cb(&mut dec, &mut p, n); build_cb(&mut dec, &mut p, n); build_cb(&mut dec, &mut p, n);
+    dec.local_cb = base;
     // global dense
     let n = rd_uleb(&mut p) as u32; dec.global_n = n; dec.global_cb = build_cb(&mut dec, &mut p, n);
     // const sparse

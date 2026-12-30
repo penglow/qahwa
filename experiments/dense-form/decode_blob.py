@@ -5,6 +5,7 @@ from model import runs, ROOT
 from denseformat import Options, DenseFormat, make_blob, canonicalize
 
 RECOMMENDED = dict(
+    local_mode="first_mtf", local_ctx=3,
     grammar=dict(mode="ops", min_count=8), align_keep=False, index_mode="bit", max_bits=12,
 )
 
