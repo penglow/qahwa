@@ -1421,17 +1421,11 @@ impl Assigned<'_, '_, '_> {
             return;
         }
         match k {
-            Assign => {
+            Assign | AssignOp => {
                 let l = self.c.p.tree.before(n - 1);
-                if !self.simple(l) {
+                if k == AssignOp || !self.simple(l) {
                     self.expr(l)
                 }
-                self.expr(n - 1);
-                self.write(l);
-            }
-            AssignOp => {
-                let l = self.c.p.tree.before(n - 1);
-                self.expr(l);
                 self.expr(n - 1);
                 self.write(l);
             }
