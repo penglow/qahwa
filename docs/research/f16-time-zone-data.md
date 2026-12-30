@@ -341,7 +341,7 @@ two canonical codes and repeat-distance code). Measured by compiling
 adds a 168-byte header to incompressible data (24-bit size + 315 × 4-bit code
 lengths + 63-bit pad). [measured]
 
-### Result summary [measured]
+### Measured data size and estimated decoder size
 
 - **Whole blob (no skip index):** 91,590 bytes raw, **19,279 bytes packed**
   (vs **36,602** for the round-1 layout packed with the same packer, and
@@ -590,8 +590,8 @@ Experiments: `experiments/zones/ProbeOrder.java` and `ProbeOrder2.java`.
     `String.hashCode()` spread with `h ^ (h >>> 16)` in a `HashSet` loaded in
     sorted order.
   - `ZoneId.SHORT_IDS` is a `java.util.ImmutableCollections$MapN` of 28 entries
-    in its own probe order (starting `ECT, PRT, CTT, SST, MST, ...`), neither
-    sorted nor sorted by spread hash.
+    whose iteration order varied between fresh JDK processes. Compare the
+    mappings without relying on any particular order.
 - **(b) Default locale dependency:**
   - With `Locale.setDefault(Locale.FRANCE)`, unlocalized
     `DateTimeFormatter.ofPattern("zzzz")` prints `"heure normale de l’Est
@@ -604,13 +604,17 @@ Experiments: `experiments/zones/ProbeOrder.java` and `ProbeOrder2.java`.
 ### Note on `compiler/pack.rs`
 
 Packing the standalone 735-byte `starts` stream in the initial draft panicked
-at `compiler/pack.rs:139` (`the packed library differs`), likely because a byte
-with code length 0 was selected in the final pass and emitted 0 bits. The
+at `compiler/pack.rs:139` (`the packed library differs`). The cause is unknown. The
 full blob (and every other standalone part) packs and round-trips cleanly.
 
 ### Repeat round 2
 
+Generate the zone, name and calendar dumps as in [the experiment instructions](../../experiments/zones/README.md).
+The Rust packer checks the compressed bytes by unpacking them. The Python
+decoder checks the original data and every optional index entry.
+
 ```sh
+tools/cargo build --release --manifest-path experiments/zones/measure_lz/Cargo.toml
 python3 experiments/zones/dense.py experiments/zones/data
 mise x java@temurin-25 -- java experiments/zones/ProbeOrder.java
 mise x java@temurin-25 -- java experiments/zones/ProbeOrder2.java
