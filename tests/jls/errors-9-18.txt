@@ -340,3 +340,186 @@
 /* jls: 14.11.1-410 */ Object o = "x"; switch (o) { case Object _, String _ -> {} }  =>  2:68: pattern.dominated
 !/* jls: 14.20.3-210#2, 14.20.3-210-C */\nclass R implements AutoCloseable { public void close() {} }\nclass B { void m() { try (var a[] = new R[]{new R()}) {} } }  =>  3:27: restricted.type.not.allowed.array
 !/* jls: 14.20-450 */\nclass E1 extends Exception {}\nclass E2 extends Exception {}\nclass B { void m(boolean b) throws E1, E2 { try { if (b) throw new E1(); throw new E2(); } catch (E1 | E2 e) {} } }  =>  ok
+!/* jls: 15.8.2-120#2 */\nclass B<T> { Class<?> c = T.class; }  =>  2:28: type.var.cant.be.deref
+!/* jls: 15.8.2-120#2 */\nclass B { private static class P {} }\nclass C { Class<?> c = B.P.class; }  =>  3:25: report.access
+!/* jls: 15.8.3-100 */\ninterface I { default Object m() { return this; } }\nclass B { int x = this.hashCode(); { this.hashCode(); } B() { this.hashCode(); } Object m() { return this; } }  =>  ok
+/* jls: 15.8.3-210 */ Object o = this;  =>  2:34: non-static.cant.be.ref
+!/* jls: 15.8.3-230 */\nclass P { P() {} }\nclass B extends P { int x; B() { Object o = this; super(); } }  =>  3:45: cant.ref.before.ctor.called
+!/* jls: 15.8.3-230 */\nclass P { P() {} }\nclass B extends P { int x; B() { this.x = 1; super(); } }  =>  ok
+!/* jls: 15.8.3-230 */\nclass P { P() {} }\nclass B extends P { int x; B() { Runnable r = () -> { this.x = 1; }; super(); } }  =>  3:55: cant.ref.before.ctor.called
+!/* jls: 15.8.4-210 */\nclass O { static void m() { O o = O.this; } }  =>  2:36: non-static.cant.be.ref
+!/* jls: 15.8.4-215 */\nclass P { P() {} }\nclass O extends P { int x; O() { Object o = O.this; super(); } }  =>  3:46: cant.ref.before.ctor.called
+!/* jls: 15.8.4-215 */\nclass P { P() {} }\nclass O extends P { int x; O() { O.this.x = 1; super(); } }  =>  ok
+!/* jls: 15.8.4-220 */\nclass O {}\nclass B { void m() { Object o = O.this; } }  =>  3:34: not.encl.class
+!/* jls: 15.8.4-220 */\nclass O { int x; class I { int m() { return O.this.x; } } }  =>  ok
+/* jls: 15.9-300 */ Object o = new <String> java.util.ArrayList<>();  =>  2:64: cant.apply.diamond.1
+/* jls: 15.9-310 */ Object o = new java.util.ArrayList<?>();  =>  2:55: type.found.req
+/* jls: 15.9.1-100 */ Object o = new java.util.ArrayList<String, Integer>();  =>  2:57: wrong.number.type.args
+!/* jls: 15.9.1-100 */\nclass G<T extends Number> {}\nclass B { Object o = new G<String>(); }  =>  3:28: not.within.bounds
+/* jls: 15.9.1-110 */ Object o = new String<>();  =>  2:44: cant.apply.diamond.1
+!/* jls: 15.9.1-200-A.1#2 */\nfinal class F {}\nclass B { Object o = new F() {}; }  =>  3:26: cant.inherit.from.final
+!/* jls: 15.9.1-200-A.1#2 */\nenum E { X }\nclass B { Object o = new E() {}; }  =>  3:22: enum.cant.be.instantiated
+!/* jls: 15.9.1-200-A.1#2 */\nclass P { private interface I {} }\nclass B { Object o = new P.I() {}; }  =>  3:27: report.access
+!/* jls: 15.9.1-200-A.1#2 */\nsealed interface I permits X {}\nfinal class X implements I {}\nclass B { Object o = new I() {}; }  =>  4:30: local.classes.cant.extend.sealed
+!/* jls: 15.9.1-200-A.2#1, 15.9.1-200-A.2#3, 15.9.1-200-A.2#4 */\nclass B { Object o = new Object() {}; }  =>  ok
+!/* jls: 15.9.1-200-A.2#2 */\nclass G<T> {}\nclass B { Object o = new G<String>() {}; Object p = new G<>() {}; }  =>  ok
+!/* jls: 15.9.1-200-B.1#2 */\nclass O { final class I {} }\nclass B { Object o = new O().new I() {}; }  =>  3:34: cant.inherit.from.final
+!/* jls: 15.9.1-200-B.1#2 */\nclass O { class I {} }\nclass B { Object o = new O().new I() {}; }  =>  ok
+!/* jls: 15.9.1-300-A.1#2 */\nabstract class F {}\nclass B { Object o = new F(); }  =>  3:22: abstract.cant.be.instantiated
+!/* jls: 15.9.1-300-A.1#2 */\nenum E { X }\nclass B { Object o = new E(); }  =>  3:22: enum.cant.be.instantiated
+!/* jls: 15.9.1-300-A.1#2 */\ninterface F {}\nclass B { Object o = new F(); }  =>  3:22: abstract.cant.be.instantiated
+!/* jls: 15.9.1-300-A.1#2 */\nclass P { private static class F {} }\nclass B { Object o = new P.F(); }  =>  3:27: report.access
+/* jls: 15.10.1-200#1 */ Object o = new java.util.ArrayList<String>[1];  =>  2:37: generic.array.creation
+!/* jls: 15.10.1-200#2 */\nabstract class Ab {}\ninterface I {}\nclass B { Object a = new Ab[1]; Object b = new I[1]; }  =>  ok
+/* jls: 15.10.1-210 */ int[] a = new int[1.0];  =>  2:42: prob.found.req
+/* jls: 15.10.1-210 */ int[] a = new int["x"];  =>  2:42: prob.found.req
+/* jls: 15.10.1-220#1, 15.10.1-220#2 */ long n = 1; int[] a = new int[n];  =>  2:71: prob.found.req
+/* jls: 15.10.1-220#1, 15.10.1-220#2 */ byte n = 1; int[] a = new int[n];  =>  ok
+/* jls: 15.10.3-200 */ Object o = new Object(); int x = o[0];  =>  2:58: array.req.but.found
+/* jls: 15.10.3-210#1, 15.10.3-210#2 */ int[] a = {1}; long i = 0; int x = a[i];  =>  2:78: prob.found.req
+/* jls: 15.10.3-210#1, 15.10.3-210#2 */ int[] a = {1}; byte i = 0; int x = a[i];  =>  ok
+/* jls: 15.11.1-100 */ int x = 1; int y = x.length;  =>  2:44: cant.deref
+!/* jls: 15.11.1-110-A */\ninterface X { int f = 1; } interface Y { int f = 2; } interface Z extends X, Y {} class B { int m(Z z) { return z.f; } }  =>  2:114: ref.ambiguous
+!/* jls: 15.11.1-110-B */\nclass B { private int x = 1; } class C { int m(B b) { return b.x; } }  =>  2:63: report.access
+!/* jls: 15.11.1-110-B */\nclass B {} class C { int m(B b) { return b.y; } }  =>  2:43: cant.resolve.location
+!/* jls: 15.11.2-210 */\nclass P { int f; } class B extends P { static int m() { return super.f; } }  =>  2:64: non-static.cant.be.ref
+!/* jls: 15.11.2-210 */\nclass P { int f; } class B extends P { B() { int x = super.f; super(); } }  =>  2:54: cant.ref.before.ctor.called
+!/* jls: 15.11.2-230-A */\ninterface I { int f = 1; } class B implements I { int m() { return I.super.f; } }  =>  2:69: not.encl.class
+!/* jls: 15.11.2-230-A */\nclass P { int f; } class O extends P { class I { int m() { return Object.super.f; } } }  =>  2:73: not.encl.class
+!/* jls: 15.11.2-230-B#2 */\nclass P { int f; } class O extends P {} class B { int m(O o) { return O.super.f; } }  =>  2:72: not.encl.class
+!/* jls: 15.11.2-230-B#2 */\nclass P { int f; } class O extends P { class I { int m() { return O.super.f; } } }  =>  ok
+!/* jls: 15.11.2-300#1, 15.11.2-300#2 */\nclass P { int f = 1; } class B extends P { int f = 2; int m() { return super.f; } }  =>  ok
+!/* jls: 15.11.2-300#3 */\nclass P { private int f = 1; } class B extends P { int m() { return super.f; } }  =>  2:74: report.access
+!/* jls: 15.11.2-400#1, 15.11.2-400#2 */\nclass P { int f = 1; } class O extends P { int f = 2; class I { int m() { return O.super.f; } } }  =>  ok
+!/* jls: 15.11.2-400#3 */\nclass P { private int f = 1; } class O extends P { class I { int m() { return O.super.f; } } }  =>  2:86: report.access
+/* jls: 15.12.1-120-D.1 */ int x = 1; x.toString();  =>  2:40: cant.deref
+!/* jls: 15.12.1-120-E.1#2 */\ninterface I { default String m() { return super.toString(); } }  =>  2:43: cant.resolve.location
+!/* jls: 15.12.1-120-F-A */\nclass B<T> { void m() { T.super.toString(); } }  =>  2:26: type.var.cant.be.deref
+!/* jls: 15.12.1-120-F-B.1 */\nclass P { void m() {} } class B { void n() { P.super.m(); } }  =>  2:47: not.encl.class
+!/* jls: 15.12.1-120-F-B.1 */\nclass B { void n() { Object.super.toString(); } }  =>  2:28: not.encl.class
+!/* jls: 15.12.1-120-F-C.1#2 */\ninterface I { default void m() {} } interface J extends I {} class B implements J { void n() { I.super.m(); } }  =>  2:97: not.encl.class
+!/* jls: 15.12.1-120-F-C.1#2 */\ninterface I { default void m() {} } interface J extends I { default void m() {} } class B implements I, J { void n() { I.super.m(); } }  =>  2:121: illegal.default.super.call
+!/* jls: 15.12.2.1-210 */\nclass B { void m(int x) {} void n() { m(1, 2); } }  =>  2:39: cant.apply.symbol
+!/* jls: 15.12.2.4-210 */\nclass B { void m(String... x) {} void n() { m(1); } }  =>  2:45: cant.apply.symbol
+!/* jls: 15.12.2.5-530-C */\nclass B { void f(String s) {} void f(Integer i) {} void n() { f(null); } }  =>  2:63: ref.ambiguous
+!/* jls: 15.12.3-200 */\nclass B { static <T> void m(T x) {} void n() { m(() -> {}); } }  =>  2:49: prob.found.req
+!/* jls: 15.12.3-210 */\nclass B { private static class P {} public void m(P... x) {} }\nclass C { void n(B b) { b.m(); } }  =>  3:28: cant.apply.symbol
+/* jls: 15.12.3-220#1 */ int x = System.out.println();  =>  2:52: prob.found.req
+!/* jls: 15.12.3-300-A-A */\nclass B { void m() {} static void s() { m(); } }  =>  2:41: non-static.cant.be.ref
+!/* jls: 15.12.3-300-A-B#2 */\nclass P { P() {} } class B extends P { B() { m(); super(); } void m() {} }  =>  2:46: cant.ref.before.ctor.called
+/* jls: 15.12.3-300-B */ int x = String.length();  =>  2:40: non-static.cant.be.ref
+!/* jls: 15.12.3-300-C */\ninterface I { static void m() {} } class B { void n() { I i = null; i.m(); } }  =>  2:72: illegal.static.intf.meth.call
+!/* jls: 15.12.3-300-D-A */\nabstract class P { abstract void m(); } class B extends P { void m() {} void n() { super.m(); } }  =>  2:89: abstract.cant.be.accessed.directly
+!/* jls: 15.12.3-300-D-B */\nclass P { void m() {} } class B extends P { static void s() { super.m(); } }  =>  2:63: non-static.cant.be.ref
+!/* jls: 15.12.3-300-D-B */\nclass P { P() {} void m() {} } class B extends P { B() { super.m(); super(); } }  =>  2:58: cant.ref.before.ctor.called
+!/* jls: 15.12.3-300-E-A */\nabstract class P { abstract void m(); } class O extends P { void m() {} class I { void n() { O.super.m(); } } }  =>  2:101: abstract.cant.be.accessed.directly
+!/* jls: 15.12.3-300-E-B */\nclass P { void m() {} } class O extends P { static class N { static void n() { O.super.m(); } } }  =>  2:81: non-static.cant.be.ref
+!/* jls: 15.12.3-300-E-B */\nclass P { P() {} void m() {} } class O extends P { O() { O.super.m(); super(); } }  =>  2:59: cant.ref.before.ctor.called
+!/* jls: 15.12.3-300-E-C */\nclass P { void m() {} } class O extends P { static class N { void n() { O.super.m(); } } }  =>  2:74: non-static.cant.be.ref
+!/* jls: 15.12.4.1-100-A-B.1 */\nclass O { void m() {} static class S { void n() { m(); } } }  =>  2:51: non-static.cant.be.ref
+/* jls: 15.13-210 */ int x = 1; java.util.function.Supplier<String> s = x::toString;  =>  2:73: invalid.mref
+!/* jls: 15.13-220#2 */\ninterface I { default void m() { java.util.function.Supplier<String> s = super::toString; } }  =>  2:74: cant.resolve.location
+!/* jls: 15.13-230-A, 15.13.1-200-A-D.1 */\nclass Q { void m() {} } class P extends Q {} class B { Runnable r = P.super::m; }  =>  2:70: not.encl.class
+!/* jls: 15.13-230-B#2 */\ninterface I { default void m() {} } interface J extends I {} class B implements J { Runnable r = I.super::m; }  =>  2:99: not.encl.class
+!/* jls: 15.13-230-B#2, 15.13.1-200-A-D.3 */\ninterface I { default void m() {} } interface J extends I { default void m() {} } class B implements I, J { Runnable r = I.super::m; }  =>  2:123: illegal.default.super.call
+!/* jls: 15.13-230-C */\nclass B<T> { void n() { Runnable r = T.super::toString; } }  =>  2:39: type.var.cant.be.deref
+!/* jls: 15.13-240, 15.13.1-320 */\nclass P { void m() {} } class B extends P { static void n() { Runnable r = super::m; } }  =>  2:76: non-static.cant.be.ref
+!/* jls: 15.13-240, 15.13.1-320 */\nclass P { void m() {} } class B extends P { B() { Runnable r = super::m; super(); } }  =>  2:64: cant.ref.before.ctor.called
+!/* jls: 15.13-250-A */\nclass B { java.util.function.Supplier<Object> s = java.util.AbstractList::new; }  =>  2:60: abstract.cant.be.instantiated
+!/* jls: 15.13-250-A */\nenum E { X }\nclass B { java.util.function.Supplier<E> s = E::new; }  =>  3:46: enum.cant.be.instantiated
+!/* jls: 15.13-250-A */\nclass P { private static class C { C() {} } }\nclass B { java.util.function.Supplier<Object> s = P.C::new; }  =>  3:52: report.access
+!/* jls: 15.13-250-B */\nclass B { java.util.function.Supplier<Object> s = java.util.ArrayList<?>::new; }  =>  2:70: type.found.req
+!/* jls: 15.13-250-C */\nclass B { java.util.function.Supplier<java.util.ArrayList> s = java.util.ArrayList::<String>new; }  =>  2:73: invalid.mref
+!/* jls: 15.13-260 */\nclass B { java.util.function.Supplier<Object> s = java.util.List<String>[]::new; }  =>  2:73: generic.array.creation
+/* jls: 15.13-410 */ Object o = (String::length) == null;  =>  2:34: unexpected.mref
+!/* jls: 15.13.1-200-A-C.1#2 */\ninterface I { default void m() { Runnable r = super::toString; } }  =>  2:47: cant.resolve.location
+!/* jls: 15.13.1-300 */\nclass G<T> { static void m() {} } class B { Runnable r = G<String>::m; }  =>  2:59: invalid.mref
+!/* jls: 15.13.1-310 */\nabstract class P { abstract void m(); } class B extends P { void m() {} Runnable r = super::m; }  =>  2:86: abstract.cant.be.accessed.directly
+!/* jls: 15.13.1-330 */\nclass P { void m() {} } class O extends P { static class N { void n() { Runnable r = O.super::m; } } }  =>  2:87: non-static.cant.be.ref
+!/* jls: 15.13.1-350 */\nclass O { class I { I() {} } static void s() { java.util.function.Supplier<I> sup = I::new; } }  =>  2:85: non-static.cant.be.ref
+!/* jls: 15.13.2-410 */\nclass B { private interface F { void run(); } static void use(F f) {} } class C { void m() { B.use(this::n); } void n() {} }  =>  2:100: report.access
+!/* jls: 15.13.2-430 */\ninterface U { void run(); } class P { void m() throws java.io.IOException {} } class B { U u = new P()::m; }  =>  2:96: incompatible.thrown.types.in.mref
+/* jls: 15.14.2-120 */ String s = ""; s++;  =>  2:40: operator.cant.be.applied
+/* jls: 15.14.3-120 */ String s = ""; s--;  =>  2:40: operator.cant.be.applied
+/* jls: 15.15.1-110 */ String s = ""; ++s;  =>  2:39: operator.cant.be.applied
+/* jls: 15.15.2-110 */ String s = ""; --s;  =>  2:39: operator.cant.be.applied
+/* jls: 15.15.3-100 */ Object o = +"x";  =>  2:35: operator.cant.be.applied
+/* jls: 15.15.4-100 */ Object o = -true;  =>  2:35: operator.cant.be.applied
+/* jls: 15.15.5-100 */ Object o = ~1.0;  =>  2:35: operator.cant.be.applied
+/* jls: 15.15.6-100 */ Object o = !1;  =>  2:35: operator.cant.be.applied
+!/* jls: 15.16-210, 15.16-210-A */\nclass B<T> { Object m(T t) { return (T & Runnable) t; } }  =>  2:42: type.var.may.not.be.followed.by.other.bounds
+!/* jls: 15.16-210, 15.16-210-B */\nclass B { Object o = (Runnable & Runnable) null; }  =>  2:34: repeated.interface
+!/* jls: 15.16-210, 15.16-210-C */\nclass B { Object o = (Comparable<String> & Comparable<Integer>) null; }  =>  2:54: repeated.interface
+!/* jls: 15.16-310 */\nclass B { void m() { Integer i = (Integer) "x"; } }  =>  2:44: prob.found.req
+/* jls: 15.17-200 */ String s = "x"; int y = s * 2;  =>  2:48: operator.cant.be.applied.1
+/* jls: 15.18-210 */ boolean b = true; int y = b + 1;  =>  2:50: operator.cant.be.applied.1
+/* jls: 15.18-300 */ boolean b = true; int y = b - 1;  =>  2:50: operator.cant.be.applied.1
+/* jls: 15.19-210 */ int y = 1 << 1.0;  =>  2:32: operator.cant.be.applied.1
+/* jls: 15.20.1-100 */ boolean b = 1 < true;  =>  2:38: operator.cant.be.applied.1
+/* jls: 15.20.2-200-A */ int x = 1; boolean b = x instanceof Object;  =>  2:52: preview.feature.disabled.plural
+/* jls: 15.20.2-200-B */ String s = "x"; boolean b = s instanceof Integer;  =>  2:54: prob.found.req
+/* jls: 15.20.2-300-A */ int x = 1; boolean b = x instanceof Object o;  =>  2:52: preview.feature.disabled.plural
+/* jls: 15.20.2-300-B */ String s = "x"; boolean b = s instanceof Integer i;  =>  2:54: prob.found.req
+/* jls: 15.21-200#1, 15.21-200#2 */ boolean b = 1 == "x";  =>  2:51: operator.cant.be.applied.1
+/* jls: 15.21-200#1 */ boolean a = 1 == 1L; boolean b = true == Boolean.TRUE; boolean c = null == "x";  =>  ok
+!/* jls: 15.21.3-110#1 */\nclass B { boolean m(String s, Integer i) { return s == i; } }  =>  2:53: incomparable.types
+/* jls: 15.22-200#1 */ int x = 1 & 2; boolean b = true | false;  =>  ok
+/* jls: 15.22-200#2 */ boolean b = true & 1;  =>  2:41: operator.cant.be.applied.1
+/* jls: 15.23-200 */ boolean b = 1 && true;  =>  2:36: operator.cant.be.applied.1
+/* jls: 15.24-200 */ boolean b = 1 || true;  =>  2:36: operator.cant.be.applied.1
+/* jls: 15.25-210 */ int x = 1 ? 2 : 3;  =>  2:30: prob.found.req
+/* jls: 15.25-220 */ Object o = true ? System.out.println() : null;  =>  2:58: prob.found.req
+/* jls: 15.25-220 */ Object o = false ? null : System.out.println();  =>  2:66: prob.found.req
+/* jls: 15.26-200 */ int x = 1; (x + 1) = 2;  =>  2:36: unexpected.type
+/* jls: 15.26.1-100 */ int x = 1; x = 1.5;  =>  2:39: prob.found.req
+/* jls: 15.27-210 */ Object o = (() -> {}) == null;  =>  2:34: unexpected.lambda
+!/* jls: 15.27.1-150#1 */\ninterface F { void m(int... x); }\nclass B { F f = (int... x) -> {}; }  =>  ok
+!/* jls: 15.27.1-150#2, 15.27.1-150#3 */\ninterface F { void m(int[] x, int[] y); }\nclass B { F f = (int... x, int... y) -> {}; }  =>  3:25: varargs.must.be.last
+!/* jls: 15.27.1-150#3 */\ninterface F { void m(int[] x, int y); }\nclass B { F f = (int... x, int y) -> {}; }  =>  3:25: varargs.must.be.last
+!/* jls: 15.27.1-220 */\ninterface F { void m(int x, String y); }\nclass B { F f = (int x, y) -> {}; }  =>  3:17: invalid.lambda.parameter.declaration
+!/* jls: 15.27.1-310 */\ninterface F { void m(int x); }\nclass B { F f = (final final int x) -> {}; }  =>  3:24: repeated.modifier
+!/* jls: 15.27.1-320 */\ninterface F { void m(int[] x); }\nclass B { F f = (var x[]) -> {}; }  =>  3:22: restricted.type.not.allowed.array
+!/* jls: 15.27.1-350#1 */\ninterface F { void m(int x, int y); }\nclass B { F f = (int x, int x) -> {}; }  =>  3:29: already.defined
+!/* jls: 15.27.1-360 */\ninterface F { void m(int x); }\nclass B { F f = (final int x) -> { x = 1; }; }  =>  3:36: final.parameter.may.not.be.assigned
+!/* jls: 15.27.2-220 */\ninterface F { int m(boolean b); }\nclass B { F f = (boolean b) -> { if (b) return; return 1; }; }  =>  3:41: prob.found.req
+/* jls: 15.27.2-310 */ int x; Runnable r = () -> System.out.println(x);  =>  2:69: var.might.not.have.been.initialized
+!/* jls: 15.27.3-410 */\nclass B { private interface F { void run(); } static void use(F f) {} } class C { void m() { B.use(() -> {}); } }  =>  2:100: report.access
+!/* jls: 15.28-200#2 */\nclass B { int m() { return switch (1L) { default -> 0; }; } }  =>  2:35: preview.feature.disabled.plural
+!/* jls: 15.28.1-110 */\nclass B { int m() { return switch (1) { case 1 -> { int y = 2; } default -> 0; }; } }  =>  2:64: rule.completes.normally
+!/* jls: 15.28.1-120 */\nclass B { int m() { return switch (1) { case 1: yield 1; default: int y = 2; }; } }  =>  2:78: switch.expression.completes.normally
+!/* jls: 15.28.1-130 */\nclass B { int m() { return switch (1) { case 1 -> 2; }; } }  =>  2:28: not.exhaustive
+!/* jls: 15.28.1-210 */\nclass B { int m() { return switch (1) { default -> throw new RuntimeException(); }; } }  =>  2:28: switch.expression.no.result.expressions
+!/* jls: 15.28.1-210 */\nclass B { int m() { return switch (1) {}; } }  =>  2:28: switch.expression.empty
+!/* jls: 15.12-210 */\nclass B { <T> T m() { return null; } void n() { Object o = this.<?>m(); } }  =>  2:66: illegal.start.of.type
+!/* jls: 15.13-200 */\ninterface F { Object get(); } class B { <T> T m() { return null; } void n() { F f = this::<?>m; } }  =>  2:92: illegal.start.of.type
+!/* jls: 15.11.2-220-A */\ninterface J { int f = 1; } interface I extends J { default int m() { return super.f; } }  =>  2:77: cant.resolve.location
+!/* jls: 15.12.3-300-E-D#2 */\ninterface I { default void m() {} }\nclass P implements I { public void m() {} }\nclass B extends P implements I { void n() { I.super.m(); } }  =>  4:46: illegal.default.super.call
+!/* jls: 15.13.1-340 */\ninterface I { default void m() {} }\nclass P implements I { public void m() {} }\nclass B extends P implements I { Runnable r = I.super::m; }  =>  4:48: illegal.default.super.call
+!/* jls: 15.13.2-420 */\ninterface U { String get(); }\nclass P { int m() { return 1; } }\nclass B { U u = new P()::m; }  =>  4:17: prob.found.req
+!/* jls: 15.27.3-420 */\ninterface U { String get(); }\nclass B { U u = () -> 1; }  =>  3:23: prob.found.req
+!/* jls: 15.28.1-120 */\nclass B { int m() { return switch (1) { case 1: yield 1; default: }; } }  =>  2:67: switch.expression.completes.normally
+!/* jls: 15.9-310 */\nclass B { <T> B() {} }\nclass C { Object o = new <?> B(); }  =>  3:27: illegal.start.of.type
+!/* jls: 15.12-200 */\nclass B { void m() { foo.bar(); } }  =>  2:22: cant.resolve.location
+!/* jls: 15.9.2-100-A-A.2#2 */\nclass O { static void s() { class L {} class X { static void t() { new L() {}; } } } }  =>  2:68: local.cant.be.inst.static
+!/* jls: 15.9.2-100-B-A.2#2 */\nclass O { static void s() { class C {} class X { static void t() { new C(); } } } }  =>  2:68: local.cant.be.inst.static
+!/* jls: 15.9.2-100-B-B */\nclass O { void m() { class C {} class X { static void t() { new C(); } } } }  =>  2:61: local.cant.be.inst.static
+!/* jls: 15.9.2-100-B-C.1 */\nclass O { void m() { class C {} interface I { default void n() { new C(); } } } }  =>  2:66: no.encl.instance.of.type.in.scope
+!/* jls: 15.9.2-100-C-A-A */\nclass O { class C {} static void m() { new C(); } }  =>  2:40: non-static.cant.be.ref
+!/* jls: 15.9.2-100-C-A-C.1 */\nclass O { class C {} void m() { interface U { default void n() { new C(); } } } }  =>  2:66: non-static.cant.be.ref
+!/* jls: 15.9.2-100-C-A-C.1.1 */\nclass P { P() {} }\nclass O extends P { class C {} O() { new C(); super(); } }  =>  3:38: cant.ref.before.ctor.called
+!/* jls: 15.9.2-200-A-B */\nclass O { void m() { class S {} class X { static void t() { new S() {}; } } } }  =>  2:61: local.cant.be.inst.static
+!/* jls: 15.9.2-200-A-C.1 */\nclass O { void m() { class S {} interface U { default void n() { new S() {}; } } } }  =>  2:74: no.encl.instance.of.type.in.scope
+!/* jls: 15.9.2-200-B-A-A */\nclass O { class S {} static void m() { new S() {}; } }  =>  2:40: non-static.cant.be.ref
+!/* jls: 15.9.2-200-B-A-C.1 */\nclass O { class S {} void m() { interface U { default void n() { new S() {}; } } } }  =>  2:66: non-static.cant.be.ref
+!/* jls: 15.9.2-200-B-A-C.1.1 */\nclass P { P() {} }\nclass O extends P { class S {} O() { new S() {}; super(); } }  =>  3:38: cant.ref.before.ctor.called
+!/* jls: 15.9.3-120-A-A.2 */\nclass B { B(String s) {} B(Integer i) {} } class C { Object o = new B(null); }  =>  2:65: ref.ambiguous
+!/* jls: 15.9.3-120-A-B.2 */\nclass B { B(String s) {} B(Integer i) {} } class C { Object o = new B(null) {}; }  =>  2:65: ref.ambiguous
+!/* jls: 15.9.3-120-B.5 */\nclass G<T> { G(Integer i) {} G(String s) {} } class C { G<Object> g = new G<>(null); }  =>  2:71: ref.ambiguous
+!/* jls: 15.9.3-120-B.9-C */\nclass G<T> {}\nclass P { private static class Q {} static void use(G<Q> g) {} }\nclass C { void m() { P.use(new G<>() {}); } }  =>  4:27: report.access
+!/* jls: 15.9.3-200 */\nclass B<T> { B(T x) {} }\nclass C { B<String> b = new B<>(1); }  =>  3:30: prob.found.req
+!/* jls: 15.9.3-210 */\nclass B { private static class P {} public B(P... x) {} }\nclass C { Object o = new B(); }  =>  3:22: cant.apply.symbol
+!/* jls: 15.9.3-120-B.9, 15.9.3-120-B.9-B */\nclass G<T> { G(T x) {} }\nclass B { Object o = new G<>((Runnable & java.io.Serializable) null) {}; }  =>  3:27: cant.apply.diamond.1
+!/* jls: 15.9.2-100-C-A-B */\npackage p;\nimport p.P.C;\nclass B { void m() { new C(); } }\nclass P { class C {} }  =>  4:22: encl.class.required
+!/* jls: 15.9.2-200-B-A-B */\npackage p;\nimport p.P.S;\nclass B { void m() { new S() {}; } }\nclass P { class S {} }  =>  4:22: encl.class.required
+!/* jls: 15.9.3-120-B.9-A */\nclass G<T> { G(T x) {} }\nclass B { void m(java.util.List<?> l) { l.forEach(x -> { G<?> g = new G<>(x) {}; }); } }  =>  ok
+!/* jls: 15.13.1-200-A-D.2 */\nclass B { java.util.function.Supplier<String> s = Object.super::toString; }  =>  2:57: not.encl.class

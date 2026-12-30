@@ -20,3 +20,33 @@
 14.20.3-240	Cross-reference to section 14.4.1; states where the resource variable type is specified, with no check of its own.
 14.21-310#2	Restates 14.21-310#1 (no non-local jumps); tested by that row.
 14.30.1-210#1	Cross-reference to section 14.4; the local variable rules are tested under 14.4, and this sentence adds no check of its own.
+15.9.1-200-A	Lead-in for the unqualified anonymous-class creation rules; states no error of its own (the error is 15.9.1-200-A.1#2, tested).
+15.9.1-300-A	Lead-in for the unqualified non-anonymous class creation rules; states no error of its own (the error is 15.9.1-300-A.1#2, tested).
+15.9.2-100-A-A.2#1	Defines S, the nearest static declaration enclosing the local class; the error is 15.9.2-100-A-A.2#2, tested.
+15.9.2-100-B-A.2#1	Defines S, the nearest static declaration enclosing the local class; the error is 15.9.2-100-B-A.2#2, tested.
+15.9.2-200-B-A-D	Unreachable catch-all after the earlier conditions: each case either gives one of the errors in 15.9.2-200-B-A-A to -C.1.1 or defines the enclosing instance.
+15.11.2-230-B#1	Defines U, the immediately enclosing class or interface declaration; the error is 15.11.2-230-B#2, tested.
+15.12.1-120-E.1#1	Defines E, the immediately enclosing class or interface declaration; the error is 15.12.1-120-E.1#2, tested.
+15.12.1-120-F-B.2#1	Defines E, the immediately enclosing class or interface declaration; the error is 15.12.1-120-F-B.2#2.
+15.12.1-120-F-B.2#2	Requires the immediately enclosing declaration to be java.lang.Object itself; source in package java.lang cannot be compiled against module java.base in this harness.
+15.12.1-120-F-C.1#1	Defines E, the immediately enclosing class or interface declaration; the error is 15.12.1-120-F-C.1#2, tested.
+15.12.2.5-110#1	States the informal intuition of method specificity; the error is 15.12.2.5-530-C, tested.
+15.12.3-300-A-B#1	Defines T, the class or interface to search; the error is 15.12.3-300-A-B#2, tested.
+15.12.3-300-E-D#1	Defines E when TypeName denotes an interface; the error is 15.12.3-300-E-D#2, tested.
+15.12.4.4-200-A#1	Describes the run-time static invocation mode; there is no compile-time check of its own.
+15.12.4.4-200-B-A#1	Describes the run-time super invocation mode; there is no compile-time check of its own.
+15.12.4.4-400	Introduces run-time errors of dynamic method lookup; there is no compile-time check of its own.
+15.13-220#1	Defines E, the immediately enclosing class or interface declaration; the error is 15.13-220#2, tested.
+15.13-230	Lead-in for method references of the form TypeName.super; the error rules are 15.13-230-A to -C, tested.
+15.13-230-B#1	Defines E when TypeName denotes an interface; the error is 15.13-230-B#2, tested.
+15.13-250	Lead-in for ClassType::new method references; the error rules are 15.13-250-A to -C, tested.
+15.13.1-200-A-C.1#1	Defines T, the immediately enclosing class or interface declaration; the error is 15.13.1-200-A-C.1#2, tested.
+15.20.2-200	Introduces the rules for instanceof as the type comparison operator; the error rules are 15.20.2-200-A and -B, tested.
+15.20.2-300	Introduces the rules for instanceof as the pattern match operator; the error rules are 15.20.2-300-A and -B, tested.
+15.21.3-110#2	Explains why an impossible conversion is rejected; the error rule is 15.21.3-110#1, tested.
+15.27.1-300	Cross-reference to sections 9.7.4 and 9.7.5; states no checkable behaviour of its own (tested by rows 9.7.4-300 and 9.7.5-100).
+15.27.1-350#2	Explains 15.27.1-350#1 (the same Identifier); states no separate check of its own.
+15.27.3-430	Cross-reference to section 11.2.3; the lambda checked-exception error is tested by row 11.2.3-110.
+15.28-200#1	Names the selector expression; states no checkable behaviour of its own (the type rule 15.28-200#2 is tested).
+15.28.1-100	Introduces the further rules for switch expression blocks; states no error of its own (15.28.1-110 to -210 are tested).
+15.28.2-200-B	Describes the run-time NullPointerException or MatchException when no switch label applies; there is no compile-time check of its own.
