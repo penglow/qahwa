@@ -193,17 +193,62 @@ fn unescape(s: &[u8], mut p: usize, end: usize, out: &mut Vec<u8>) {
 
 /// How many bytes and characters of white space `l` starts with, or where the white space at its end starts.
 fn blank(l: &[u8], end: bool) -> (usize, usize) {
-    let (mut kept, mut count) = (0, 0);
-    let text = core::str::from_utf8(l).unwrap_or_default();
-    for (i, c) in text.char_indices() {
-        let blank = matches!(c, '\t'..='\r' | '\x1c'..=' ' | '\u{1680}' | '\u{2000}'..='\u{200a}' | '\u{2028}' | '\u{2029}' | '\u{205f}' | '\u{3000}') && c != '\u{2007}';
-        match (blank, end) {
-            (true, _) => count += 1,
-            (false, false) => return (i, count),
-            (false, true) => kept = i + c.len_utf8(),
+    let (mut kept, mut count, mut i, mut stop, mut stopped) = (0, 0, 0, 0, false);
+    while i < l.len() {
+        let a = l[i];
+        let (c, len) = if a < 0x80 {
+            (a as u32, 1)
+        } else if a < 0xe0 {
+            if a < 0xc2 || i + 1 >= l.len() || l[i + 1] & 0xc0 != 0x80 {
+                return (0, 0);
+            }
+            (((a & 0x1f) as u32) << 6 | (l[i + 1] & 0x3f) as u32, 2)
+        } else if a < 0xf0 {
+            if i + 2 >= l.len() {
+                return (0, 0);
+            }
+            let (b, d) = (l[i + 1], l[i + 2]);
+            let c = ((a & 0x0f) as u32) << 12 | ((b & 0x3f) as u32) << 6 | (d & 0x3f) as u32;
+            if b & 0xc0 != 0x80 || d & 0xc0 != 0x80 || c < 0x800 || (0xd800..0xe000).contains(&c) {
+                return (0, 0);
+            }
+            (c, 3)
+        } else if a < 0xf5 {
+            if i + 3 >= l.len() {
+                return (0, 0);
+            }
+            let (b, d, e) = (l[i + 1], l[i + 2], l[i + 3]);
+            let c = ((a & 0x07) as u32) << 18 | ((b & 0x3f) as u32) << 12 | ((d & 0x3f) as u32) << 6 | (e & 0x3f) as u32;
+            if b & 0xc0 != 0x80 || d & 0xc0 != 0x80 || e & 0xc0 != 0x80 || !(0x10000..=0x10ffff).contains(&c) {
+                return (0, 0);
+            }
+            (c, 4)
+        } else {
+            return (0, 0);
+        };
+        let blank = matches!(c, 0x09..=0x0d | 0x1c..=0x20 | 0x1680 | 0x2000..=0x2006 | 0x2008..=0x200a | 0x2028 | 0x2029 | 0x205f | 0x3000);
+        if !stopped {
+            if blank {
+                count += 1
+            } else if end {
+                kept = i + len
+            } else {
+                stopped = true;
+                stop = i
+            }
         }
+        i += len
     }
-    (if end { kept } else { l.len() }, count)
+    (
+        if end {
+            kept
+        } else if stopped {
+            stop
+        } else {
+            l.len()
+        },
+        count,
+    )
 }
 /// JLS 3.10.6: line ends become `\n`, the common indentation and trailing blanks go, then escapes.
 fn text_block(s: &[u8]) -> Vec<u8> {
