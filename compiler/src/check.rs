@@ -2382,10 +2382,17 @@ impl<'p, 'a> Checker<'p, 'a> {
                     }
                     TypePat | RecPat | AnyPat => {
                         self.marks[n] |= NEEDS_ALL;
-                        if j == a + 1 {
-                            self.binds = Default::default()
-                        }
+                        let prev = if j == a + 1 {
+                            self.binds = Default::default();
+                            Vec::new()
+                        } else {
+                            core::mem::take(&mut self.binds[1])
+                        };
                         self.pattern(l, object, false, None, NONE);
+                        if !prev.is_empty() && !self.no_double(&prev, &self.binds[1]) {
+                            self.error(E::BindingExists, self.tok(l + 1 - self.p.tree.size(l)));
+                        }
+                        self.binds[1].extend(prev);
                         labels.push((l, false))
                     }
                     _ if other => {

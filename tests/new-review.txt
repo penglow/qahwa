@@ -75,3 +75,11 @@
 !enum E { X, Y; int m(Enum<E> e) { return switch (e) { case E.X -> 1; default -> 2; }; } }  =>  ok
 !enum E { X, Y; int m(Comparable<E> c) { return switch (c) { case E.X -> 1; default -> 2; }; } }  =>  ok
 !enum E { X, Y; int m(CharSequence s) { return switch (s) { case E.X -> 1; default -> 2; }; } }  =>  1:66: prob.found.req
+!class T { int f(Object o) { return switch (o) { case String s, Integer s -> 1; default -> 2; }; } }  =>  1:64: match.binding.exists
+!class T { int f(Object o) { return switch (o) { case String s, String s -> 1; default -> 2; }; } }  =>  1:64: match.binding.exists
+!class T { record R(int a) {} int f(Object o) { return switch (o) { case R(int x), R(int x) -> 1; default -> 2; }; } }  =>  1:83: match.binding.exists
+!class T { record R(int a) {} int f(Object o) { return switch (o) { case R(int x), Integer x -> 1; default -> 2; }; } }  =>  1:83: match.binding.exists
+!class T { int f(Object o) { return switch (o) { case null, String s, Integer s -> 1; default -> 2; }; } }  =>  1:70: match.binding.exists
+!class T { void f(Object o) { switch (o) { case String s, Integer s: break; default: break; } } }  =>  1:58: match.binding.exists
+!class T { int f(Object o) { return switch (o) { case String s -> 1; case Integer s -> 2; default -> 3; }; } }  =>  ok
+!class T { record R(int a, int b) {} int f(R r) { return switch (r) { case R(int x, int x) -> x; }; } }  =>  1:88: match.binding.exists
