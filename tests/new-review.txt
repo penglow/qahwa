@@ -83,3 +83,16 @@
 !class T { void f(Object o) { switch (o) { case String s, Integer s: break; default: break; } } }  =>  1:58: match.binding.exists
 !class T { int f(Object o) { return switch (o) { case String s -> 1; case Integer s -> 2; default -> 3; }; } }  =>  ok
 !class T { record R(int a, int b) {} int f(R r) { return switch (r) { case R(int x, int x) -> x; }; } }  =>  1:88: match.binding.exists
+!class T { record Pair<X, Y>(X a, Y b) {} void f(Object o) { if (o instanceof Pair(int a, int b)) { } } }  =>  1:83: preview.feature.disabled.plural
+!class T { record Pair<X, Y>(X a, Y b) {} void f(Pair<Object, Object> p) { if (p instanceof Pair(int a, int b)) { } } }  =>  1:97: preview.feature.disabled.plural
+!class T { record Pair<X, Y>(X a, Y b) {} void f(Pair<String, String> p) { if (p instanceof Pair(int a, int b)) { } } }  =>  1:97: prob.found.req
+!class T { record Pair<X, Y>(X a, Y b) {} void f(Pair<Integer, Integer> p) { if (p instanceof Pair(int a, int b)) { } } }  =>  1:99: preview.feature.disabled.plural
+!class T { record Pair<X, Y>(X a, Y b) {} void f(Pair<Number, Number> p) { if (p instanceof Pair(int a, int b)) { } } }  =>  1:97: preview.feature.disabled.plural
+!class T { record Pair<X, Y>(X a, Y b) {} <U> void f(Pair<U, U> p) { if (p instanceof Pair(int a, int b)) { } } }  =>  1:91: preview.feature.disabled.plural
+!class T { record Pair<X, Y>(X a, Y b) {} <U extends Number> void f(Pair<U, U> p) { if (p instanceof Pair(int a, int b)) { } } }  =>  1:106: preview.feature.disabled.plural
+!class T { record Pair<X, Y>(X a, Y b) {} <U extends CharSequence> void f(Pair<U, U> p) { if (p instanceof Pair(int a, int b)) { } } }  =>  1:112: prob.found.req
+!class T { record Pair<X, Y>(X a, Y b) {} void f(Pair<?, ?> p) { if (p instanceof Pair(int a, int b)) { } } }  =>  1:87: preview.feature.disabled.plural
+!class T { record Pair<X, Y>(X a, Y b) {} void f(Pair<? extends Number, ? extends Number> p) { if (p instanceof Pair(int a, int b)) { } } }  =>  1:117: preview.feature.disabled.plural
+!class T { record Pair<X, Y>(X a, Y b) {} void f(Pair<? extends String, ? extends String> p) { if (p instanceof Pair(int a, int b)) { } } }  =>  1:117: prob.found.req
+!class T { record Pair<X, Y>(X a, Y b) {} void f(Pair<? super Integer, ? super Integer> p) { if (p instanceof Pair(int a, int b)) { } } }  =>  1:115: preview.feature.disabled.plural
+!class T { record Pair<X, Y>(X a, Y b) {} void f(Pair<? super String, ? super String> p) { if (p instanceof Pair(int a, int b)) { } } }  =>  1:113: preview.feature.disabled.plural

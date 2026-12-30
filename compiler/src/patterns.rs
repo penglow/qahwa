@@ -185,8 +185,9 @@ impl Checker<'_, '_> {
             } else if t < T_NULL {
                 self.subtype(boxed(t), to)
             } else {
+                let up = self.end_of(t);
                 let mut p = T_BYTE;
-                while p <= T_BOOL && !(widens(p, to) && self.subtype(boxed(p), t)) {
+                while p <= T_BOOL && !(widens(p, to) && self.subtype(boxed(p), up)) {
                     p += 1;
                 }
                 p <= T_BOOL
