@@ -155,7 +155,7 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 - About one unknown class name in 300 has the same hash as a class of the JDK and is reported as "not supported yet" instead of `cant.resolve`.
 - Three wrong programs get another error key than `javac`'s at the same place: `(var final x) ->`, `catch (void e)` and `catch (Exception e[])`; so does a type with more than 255 dimensions.
 - An exception that a comparison throws while two sorted parts are merged (32 elements or more) lacks the lines of the JDK's merge methods.
-- `clone()` of a class of the program below `ArrayList`, `LinkedList`, `HashMap`, `HashSet` or one of their relatives stops with an error that says it is not supported yet.
+- `clone()` of a class of the program below `ArrayList` gives an `ArrayList`, not that class; below `LinkedList`, `HashMap`, `HashSet` or one of their relatives it stops with an error that says it is not supported yet.
 - `reversed()` of a sorted map or set that the program wrote itself stops with an error that says it is not supported yet. `reversed()` and `lastEntry()` of `Collections.unmodifiableSortedMap` ask the comparator less often than in the JDK.
 - `nextGaussian(mean, stddev)` of `Random` is "not supported yet", and so is `nextGaussian` of a generator other than `Random`.
 - Not there yet: the `checked` wrappers of `Collections`, `Arrays.compare`, `mismatch`, `equals` for ranges and `parallelSort`.

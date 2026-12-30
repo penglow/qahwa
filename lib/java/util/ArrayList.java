@@ -78,7 +78,6 @@ public class ArrayList<E> extends AbstractList<E> implements List<E>, RandomAcce
         size = n;
     }
     public Object clone() {
-        if (!own(this)) Fail.later("clone() of a class below ArrayList");
         return new ArrayList<E>(this);
     }
     public boolean contains(Object o) {
