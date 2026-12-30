@@ -3,7 +3,6 @@ package java.lang;
 public final class StringBuilder implements java.io.Serializable, Comparable<StringBuilder>, CharSequence {
     Chars value;
     private int count;
-    private boolean wide;
 
     public StringBuilder() {
         value = Mem.chars(16);
@@ -24,31 +23,12 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
         append(seq);
     }
 
-    static boolean high(Chars c, int from, int to) {
-        for (int i = from; i < to; i++) if (Mem.get(c, i) > 255) return true;
-        return false;
-    }
-
-    static boolean high(CharSequence s, int from, int to) {
-        for (int i = from; i < to; i++) if (s.charAt(i) > 255) return true;
-        return false;
-    }
-
     // Makes room for this many characters in all.
     void room(int n) {
-        room(n, false);
-    }
-
-    void room(int n, boolean high) {
         if (n < 0 || n == 2147483647) Fail.raise(new OutOfMemoryError("Required length exceeds implementation limit"), "");
-        int old = Mem.size(value), size = old;
+        int old = Mem.size(value);
         if (n > old) {
-            boolean first = high && !wide;
-            size = first ? (n > old + 2 ? n : old + 2) : (n > 2 * old + 2 || old > 200000000 ? n : 2 * old + 2);
-        }
-        if (high) wide = true;
-        if (size != old) {
-            Chars c = Text.room(size);
+            Chars c = Text.room(n > 2 * old + 2 || old > 200000000 ? n : 2 * old + 2);
             Mem.copy(c, 0, value, 0, old);
             value = c;
         }
@@ -56,26 +36,14 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
 
     // Moves what is behind `at` to make a gap of `n` characters.
     void gap(int at, int n) {
-        gap(at, n, false);
-    }
-
-    void gap(int at, int n, boolean high) {
         if (Mem.outside(at, count + 1)) Fail.range(at, count, count, null);
-        room(count + n, high);
+        room(count + n);
         Mem.copy(value, at + n, value, at, count - at);
         count += n;
     }
 
     void append(Chars c, int from, int to) {
-        room(count + to - from, high(c, from, to));
-        Mem.copy(value, count, c, from, to - from);
-        count += to - from;
-    }
-
-    void appendArray(Chars c, int from, int to) {
-        boolean h = high(c, from, to);
         room(count + to - from);
-        if (h) wide = true;
         Mem.copy(value, count, c, from, to - from);
         count += to - from;
     }
@@ -128,7 +96,7 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
 
     public StringBuilder append(char c) {
         int n = count;
-        room(n + 1, c > 255);
+        if (n == Mem.size(value)) room(n + 1);
         Mem.set(value, n, c);
         count = n + 1;
         return this;
@@ -136,14 +104,14 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
 
     public StringBuilder append(char[] str) {
         int n = str.length;
-        appendArray(Mem.data(str), 0, n);
+        append(Mem.data(str), 0, n);
         return this;
     }
 
     public StringBuilder append(char[] str, int offset, int len) {
         int n = str.length, end = offset + len;
         if (offset < 0 || offset > end || end > n) Fail.raise(new IndexOutOfBoundsException(Fail.ends(offset, end, n)), "");
-        appendArray(Mem.data(str), offset, end);
+        append(Mem.data(str), offset, end);
         return this;
     }
 
@@ -227,7 +195,7 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
     }
 
     StringBuilder insert(int at, Chars c, int from, int to) {
-        gap(at, to - from, high(c, from, to));
+        gap(at, to - from);
         Mem.copy(value, at, c, from, to - from);
         return this;
     }
@@ -268,7 +236,7 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
     }
 
     public StringBuilder insert(int offset, char c) {
-        gap(offset, 1, c > 255);
+        gap(offset, 1);
         Mem.set(value, offset, c);
         return this;
     }
@@ -344,7 +312,7 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
         if (start < 0 || start > end) Fail.range(start, end, count, null);
         int m = str.length();
         String s = str;
-        room(count + m - (end - start), high(s.text(), 0, m));
+        room(count + m - (end - start));
         Mem.copy(value, start + m, value, end, count - end);
         Mem.copy(value, start, s.text(), 0, m);
         count += m - (end - start);
@@ -373,7 +341,6 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
 
     public void setCharAt(int index, char ch) {
         if (Mem.outside(index, count)) Fail.outside(index, count, "java.lang.AbstractStringBuilder.setCharAt(AbstractStringBuilder.java:598)\njava.lang.StringBuilder.setCharAt(StringBuilder.java:91)");
-        if (ch > 255) wide = true;
         Mem.set(value, index, ch);
     }
 
