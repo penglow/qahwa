@@ -473,7 +473,7 @@ impl P<'_> {
             return 0;
         };
         let k = self.peek(n);
-        let next = k == CLASS || k == INTERFACE || k == AT || FLAGS[k as usize] & MODIFIER != 0;
+        let next = matches!(k, CLASS | INTERFACE | ENUM | AT) || FLAGS[k as usize] & MODIFIER != 0;
         if next { n } else { 0 }
     }
     fn record_ahead(&self) -> bool {
@@ -793,6 +793,9 @@ impl P<'_> {
                 self.stop(E::ComponentModifier, self.t.pos(self.b.tok(n)))
             }
         }
+        if self.k == EXTENDS && kind == Enum {
+            self.missing(E::Expected)
+        }
         if self.k == EXTENDS {
             self.types(Extends, if kind == Interface { COMMA } else { EOF })
         }
@@ -800,6 +803,9 @@ impl P<'_> {
             self.types(Implements, COMMA)
         }
         if self.word(W_PERMITS) {
+            if kind == Enum {
+                self.missing(E::Expected)
+            }
             self.types(Permits, COMMA)
         }
         self.body(kind);

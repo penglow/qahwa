@@ -339,14 +339,9 @@ impl Checker<'_, '_> {
             return;
         }
         let here = self.env.class;
-        let class = if self.is_enum(here) {
-            here
-        } else if self.classes[here as usize].name == self.words.empty && self.is_enum(self.classes[here as usize].sup) {
-            self.classes[here as usize].sup
-        } else {
-            return;
-        };
-        if v.class == class {
+        let c = &self.classes[here as usize];
+        let constant = c.name == self.words.empty && self.is_enum(c.sup);
+        if (v.class == here && (constant || self.is_enum(here))) || (constant && v.class == c.sup) {
             self.error(E::IllegalEnumStaticRef, tok);
         }
     }
@@ -644,7 +639,7 @@ impl Checker<'_, '_> {
                 }
                 self.sym[n] = f | FIELD;
                 let t = self.use_field(f);
-                self.enum_static(f, tok);
+                self.enum_static(f, tok - 1);
                 let on = self.site_type(before);
                 let t = self.seen(t, self.fields[f as usize].class, on);
                 // Only a name, not the field of a value, is a constant.

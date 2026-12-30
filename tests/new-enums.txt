@@ -477,3 +477,114 @@ enum L { X { int secret() { return 1; } } } int y = L.X.secret();  =>  2:56: can
 !enum E { X; static E valueOf(String s) { return null; } }  =>  1:22: already.defined
 !class Outer { enum E { X; static final E valueOf(String s) { return null; } } }  =>  1:42: already.defined
 enum L { X; static L valueOf(String s) { return null; }  =>  3:4: premature.eof
+!enum E { A, B; static int c; static final int K = 3; static final Integer L = 4; int x = K; int y = L; }  =>  1:104: illegal.enum.static.ref
+!enum E { A; static int c; E() { E.c++; } }  =>  1:37: illegal.enum.static.ref
+!enum E { A; static int c; { Runnable r = () -> c++; } }  =>  1:51: illegal.enum.static.ref
+!enum E { A; static int c; E() { new Object() { int q = c; }; } }  =>  ok
+!enum E { A; static int c; E() { this(c); } E(int i) { } }  =>  1:41: illegal.enum.static.ref
+!enum E { A; static int c; void m() { c++; } static { c++; } }  =>  ok
+!enum E { A { int q = c; }; static int c; }  =>  1:25: illegal.enum.static.ref
+!enum E { A { void m() { c++; } }; static int c; }  =>  ok
+!enum E { A; E() { E e = A; } }  =>  1:28: illegal.enum.static.ref
+!enum E { A, B; E() { values(); } }  =>  ok
+!enum E { A; protected void finalize() { } }  =>  1:31: enum.no.finalize
+!enum E { A; void finalize(int i) { } }  =>  ok
+!enum E { A { protected void finalize() { } } }  =>  1:32: enum.no.finalize
+!enum E { A; public int ordinal() { return 1; } }  =>  1:27: override.meth
+!enum E { A; public String name() { return ""; } }  =>  1:30: override.meth
+!enum E { A; public final int hashCode() { return 1; } }  =>  1:33: override.meth
+!enum E { A; static E valueOf(String s) { return A; } }  =>  1:25: already.defined
+!enum E { A; static E[] values() { return null; } }  =>  1:27: already.defined
+!enum E { A; void values(int i) { } int valueOf; }  =>  ok
+!enum E { A, A }  =>  1:16: already.defined
+!enum E { A; int A; }  =>  1:20: already.defined
+!enum E { A(1); }  =>  1:14: cant.apply.symbol
+!enum E { A(1); E(String s) { } }  =>  1:14: cant.apply.symbol
+!enum E { A(1) { }; E(String s) { } }  =>  1:14: cant.apply.symbol
+!enum E { A { }; E(int s) { } }  =>  1:15: cant.apply.symbol
+!enum E { A; E() throws Exception { } }  =>  1:10: unreported.exception.need.to.catch.or.throw
+!enum E { A(); E() throws Exception { } }  =>  1:10: unreported.exception.need.to.catch.or.throw
+!enum E { A(f()); E(int i) { } static int f() throws Exception { return 1; } }  =>  1:16: unreported.exception.need.to.catch.or.throw
+!enum E { , }  =>  ok
+!enum E { ,; int x; }  =>  ok
+!enum E { A,, B }  =>  1:15: enum.constant.expected
+!enum E { A B }  =>  1:14: expected3
+!enum E { A; B }  =>  1:17: expected
+!enum E { int x; }  =>  1:10: enum.constant.expected
+!enum E { ; int x; }  =>  ok
+!enum E { A, int x; }  =>  1:16: enum.constant.expected
+!enum E { A }  class F extends E { }  =>  1:34: cant.inherit.from.final
+!enum E { A { } }  class F extends E { }  =>  1:22: non.sealed.sealed.or.final.expected
+!enum E { A { } }  final class F extends E { }  =>  1:28: enum.types.not.extensible
+!enum E { A }  final class F extends E { }  =>  1:40: cant.inherit.from.final
+!class F extends Enum<F> { }  =>  1:1: enum.no.subclassing
+!class F extends Enum { F() { super("", 1); } }  =>  1:1: enum.no.subclassing
+!abstract class F extends Enum<F> implements Runnable { }  =>  1:10: enum.no.subclassing
+!enum E extends Object { A }  =>  1:7: expected
+!enum E<T> { A }  =>  1:8: enum.cant.be.generic
+!enum E { A; <T> E() { } }  =>  ok
+!enum E { A; abstract void m(); }  =>  1:1: does.not.override.abstract
+!enum E { A { }; abstract void m(); }  =>  1:10: does.not.override.abstract
+!enum E { A { void m() { } }, B; abstract void m(); }  =>  1:33: abstract.cant.be.instantiated
+!abstract enum E { A }  =>  1:10: mod.not.allowed.here
+!sealed enum E { A }  =>  1:8: mod.not.allowed.here
+!enum E permits F { A } final class F { }  =>  1:7: expected
+!interface I { } enum E implements I, I { A }  =>  1:38: repeated.interface
+!enum E { A } class B { E e = new E(); }  =>  1:33: enum.cant.be.instantiated
+!enum E { A } class B { Object e = new E() { }; }  =>  1:38: enum.cant.be.instantiated
+!enum E { A } class B { void m(E e) { switch (e) { case E.A: case A: } } }  =>  1:72: duplicate.case.label
+!enum E { A } class B { void m(E e) { switch (e) { case C: } } }  =>  1:59: cant.resolve.location
+!enum E { A } class B { static final E C = E.A; void m(E e) { switch (e) { case C: } } }  =>  1:86: enum.label.must.be.enum.constant
+!enum E { A } class B { void m(E e) { switch (e) { case E: } } }  =>  1:59: enum.label.must.be.enum.constant
+!enum E { A } class B { void m(E e) { switch (e) { case 1: } } }  =>  1:59: prob.found.req
+!enum E { A } class B { void m(E e) { switch (e) { case (A): } } }  =>  1:60: cant.resolve.location
+!enum E { A } class B { void m(E e) { switch (e) { case null, A: } } }  =>  1:65: invalid.case.label.combination
+!enum E { A } enum G { A } class B { void m(E e) { switch (e) { case G.A: } } }  =>  1:76: prob.found.req
+!enum E { A } class B { void m(Object e) { switch (e) { case E.A: default: } } }  =>  ok
+!enum E { A } class B { void m(Object e) { switch (e) { case A: default: } } }  =>  1:64: cant.resolve.location
+!enum E { A } class B { void m(Object e) { switch (e) { case String: default: } } }  =>  1:64: pattern.expected
+!enum E { A } class B { int m(E e) { return switch (e) { }; } }  =>  1:47: switch.expression.empty
+!enum E { A, B } class B { int m(E e) { return switch (e) { case A -> 1; }; } }  =>  1:50: not.exhaustive
+!enum E { A, B } class B { void m(E e) { switch (e) { case A -> { } case null -> { } } } }  =>  1:44: not.exhaustive.statement
+enum E { A } E x = E.A; int y = x;  =>  2:39: prob.found.req
+enum E { A; int k() { return args.length; } }  =>  2:33: non-static.cant.be.ref
+class E { enum F { A } } F x = null;  =>  2:29: cant.resolve.location
+int enum = 1;  =>  2:5: enum.as.identifier
+String s = enum;  =>  2:12: enum.as.identifier
+enum E { A } class F extends E { }  =>  2:33: cant.inherit.from.final
+enum E { A { } } class F extends E { }  =>  2:21: local.classes.cant.extend.sealed
+!enum E { A { static int q; { q = 1; } } }  =>  1:33: illegal.enum.static.ref
+!enum E { A { static int q; E z = B; }, B }  =>  1:37: illegal.enum.static.ref
+!enum E { A; private E() { } class I { int k = c; } static int c; }  =>  ok
+!enum E { @Deprecated A, @Override B }  =>  1:28: annotation.type.not.applicable
+!enum E { public A }  =>  1:10: enum.constant.expected
+!enum E { A; E(int i) { } E() { super(); } }  =>  1:35: call.to.super.not.allowed.in.enum.ctor
+!enum E { A; record R(E e) { } interface I { E e = A; } }  =>  ok
+!class F { enum E { A { E m() { return super.k(); } }; private E k() { return this; } } }  =>  ok
+!class F { F() { enum E { A } E.A = null; } }  =>  1:34: cant.assign.val.to.var
+!enum E { A; Class<E> c() { return getDeclaringClass(); } Class<String> d() { return getDeclaringClass(); } }  =>  1:105: prob.found.req
+!sealed enum E { A }  =>  1:8: mod.not.allowed.here
+!public sealed enum E { A }  =>  1:15: class.public.should.be.in.file
+!non-sealed enum E { A }  =>  1:12: mod.not.allowed.here
+!class C { sealed enum E { A } }  =>  1:18: mod.not.allowed.here
+!class C { static non-sealed enum E { A } }  =>  1:29: mod.not.allowed.here
+sealed enum E { A }  =>  2:1: sealed.or.non.sealed.local.classes.not.allowed
+!@Deprecated sealed enum E { A }  =>  1:20: mod.not.allowed.here
+!sealed public enum E { A }  =>  1:15: class.public.should.be.in.file
+!enum E extends Object { A }  =>  1:7: expected
+!enum E permits F { A } final class F { }  =>  1:7: expected
+!enum E implements Runnable permits F { A }  =>  1:27: expected
+!enum E { A { static int q; { q = 1; } } }  =>  1:33: illegal.enum.static.ref
+!enum E { A { static int q; int r = q; } }  =>  1:39: illegal.enum.static.ref
+!enum E { A { static int q; void m() { q = 1; } } }  =>  ok
+!enum E { A { static final int q = 1; int r = q; } }  =>  ok
+!enum E { A; static int c; E() { E.c++; } }  =>  1:37: illegal.enum.static.ref
+!enum E { A; static int c; E() { int x = E.c; } }  =>  1:45: illegal.enum.static.ref
+!enum E { A; static int c; E() { int x = this.c; } }  =>  1:48: illegal.enum.static.ref
+!class C { enum E { A; static int c; E() { int x = C.E.c; } } }  =>  1:57: illegal.enum.static.ref
+!enum E { A; static int[] c; E() { int x = E.c[0]; } }  =>  1:47: illegal.enum.static.ref
+!enum E { A; static String c; E() { int x = E.c.length(); } }  =>  1:48: illegal.enum.static.ref
+!enum E { A; static int c; E() { (E.c) = 1; } }  =>  1:38: illegal.enum.static.ref
+!enum E { A { int r = E.c; }; static int c; }  =>  1:26: illegal.enum.static.ref
+!enum E { A; static int c; int x = new Object() { int m() { return c; } }.m(); }  =>  ok
+!enum E { A; static int c; E() { class L { int m() { return c; } } } }  =>  ok
