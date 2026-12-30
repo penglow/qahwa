@@ -1,8 +1,16 @@
 javac: ok
 exit: 1
-stdout: 17 bytes
+stdout: 165 bytes
+shapes 3
+CIRCLE sides=1 perimeter=5
+SQUARE sides=4 perimeter=20
+TRIANGLE sides=3 perimeter=15
+looked up CIRCLE true
+ordinal 1 2
+compare -2
 via Enum.valueOf
+TRIANGLE
 stderr: 245 bytes
-Exception in thread "main" java.lang.IllegalArgumentException: No enum constant UncaughtEnumValueOfUnknown.Shape.TRIANGLE
+Exception in thread "main" java.lang.IllegalArgumentException: No enum constant UncaughtEnumValueOfUnknown.Shape.HEXAGON
 	at java.base/java.lang.Enum.valueOf(Enum.java:293)
-	at UncaughtEnumValueOfUnknown.main(UncaughtEnumValueOfUnknown.java:9)
+	at UncaughtEnumValueOfUnknown.main(UncaughtEnumValueOfUnknown.java:34)

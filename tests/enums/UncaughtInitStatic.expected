@@ -1,11 +1,17 @@
 javac: ok
 exit: 1
-stdout: 21 bytes
+stdout: 125 bytes
+safe count 2
+safe ALPHA alpha 0
+safe BETA beta 1
+safe lookup BETA
+safe compare -1
+ready to touch Broken
 before reading value
-stderr: 322 bytes
+stderr: 324 bytes
 Exception in thread "main" java.lang.ExceptionInInitializerError
-	at UncaughtInitStatic.main(UncaughtInitStatic.java:12)
+	at UncaughtInitStatic.main(UncaughtInitStatic.java:44)
 Caused by: java.lang.IllegalArgumentException: bad static
-	at UncaughtInitStatic$Broken.compute(UncaughtInitStatic.java:7)
-	at UncaughtInitStatic$Broken.<clinit>(UncaughtInitStatic.java:5)
+	at UncaughtInitStatic$Broken.compute(UncaughtInitStatic.java:23)
+	at UncaughtInitStatic$Broken.<clinit>(UncaughtInitStatic.java:19)
 	... 1 more

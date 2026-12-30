@@ -1,9 +1,17 @@
 javac: ok
 exit: 1
-stdout: 12 bytes
+stdout: 182 bytes
+colors 3
+RED ordinal=0 warm=true weight=1
+GREEN ordinal=1 warm=false weight=2
+BLUE ordinal=2 warm=false weight=3
+valueOf RED RED
+valueOf BLUE BLUE
+compare 1
 before null
+name is null
 stderr: 232 bytes
 Exception in thread "main" java.lang.NullPointerException: Name is null
 	at java.base/java.lang.Enum.valueOf(Enum.java:291)
 	at NullColor.valueOf(UncaughtValueOfNull.java:2)
-	at UncaughtValueOfNull.main(UncaughtValueOfNull.java:10)
+	at UncaughtValueOfNull.main(UncaughtValueOfNull.java:32)

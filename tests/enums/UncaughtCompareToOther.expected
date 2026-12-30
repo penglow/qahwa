@@ -1,8 +1,17 @@
 javac: ok
 exit: 1
-stdout: 26 bytes
+stdout: 165 bytes
+first X 10
+first Y 11
+first Z 12
+second P 20
+second Q 21
+same enum compare -2
+same enum compare 1
+raw name X ordinal 0
+raw self compare -1
 comparing different enums
 stderr: 174 bytes
 Exception in thread "main" java.lang.ClassCastException
 	at java.base/java.lang.Enum.compareTo(Enum.java:220)
-	at UncaughtCompareToOther.main(UncaughtCompareToOther.java:15)
+	at UncaughtCompareToOther.main(UncaughtCompareToOther.java:44)

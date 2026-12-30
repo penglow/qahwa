@@ -1,8 +1,13 @@
 javac: ok
 exit: 1
-stdout: 15 bytes
+stdout: 124 bytes
+RED code=1 switch=1 old=10
+GREEN code=2 switch=2 old=20
+BLUE code=3 switch=3 old=30
+compare -2
+valueOf GREEN
 switch on null
-stderr: 241 bytes
+stderr: 242 bytes
 Exception in thread "main" java.lang.NullPointerException: Cannot invoke "UncaughtSwitchNull$Color.ordinal()" because "c" is null
-	at UncaughtSwitchNull.code(UncaughtSwitchNull.java:8)
-	at UncaughtSwitchNull.main(UncaughtSwitchNull.java:16)
+	at UncaughtSwitchNull.code(UncaughtSwitchNull.java:14)
+	at UncaughtSwitchNull.main(UncaughtSwitchNull.java:40)

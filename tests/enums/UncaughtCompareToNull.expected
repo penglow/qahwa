@@ -1,8 +1,19 @@
 javac: ok
 exit: 1
-stdout: 16 bytes
+stdout: 200 bytes
+count 3
+item X#0
+item Y#1
+item Z#2
+X#0 vs X#0 = 0 after=false
+X#0 vs Y#1 = -1 after=false
+Y#1 vs X#0 = 1 after=true
+Z#2 vs Y#1 = 1 after=true
+min check true
+max check true
+equals true
 compare to null
-stderr: 232 bytes
+stderr: 233 bytes
 Exception in thread "main" java.lang.NullPointerException: Cannot invoke "Object.getClass()" because "other" is null
 	at java.base/java.lang.Enum.compareTo(Enum.java:218)
-	at UncaughtCompareToNull.main(UncaughtCompareToNull.java:9)
+	at UncaughtCompareToNull.main(UncaughtCompareToNull.java:35)

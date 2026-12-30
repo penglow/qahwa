@@ -1,9 +1,17 @@
 javac: ok
 exit: 1
-stdout: 18 bytes
+stdout: 143 bytes
+count 3
+RED=red(R0)
+GREEN=GREEN(G1)
+BLUE=BLUE(B2)
+found RED=red(R0) same=true
+compare -2
+lookup GREEN GREEN
+lookup BLUE BLUE
 looking up VIOLET
 stderr: 274 bytes
 Exception in thread "main" java.lang.IllegalArgumentException: No enum constant UncaughtColor.VIOLET
 	at java.base/java.lang.Enum.valueOf(Enum.java:293)
 	at UncaughtColor.valueOf(UncaughtValueOfUnknown.java:2)
-	at UncaughtValueOfUnknown.main(UncaughtValueOfUnknown.java:14)
+	at UncaughtValueOfUnknown.main(UncaughtValueOfUnknown.java:30)

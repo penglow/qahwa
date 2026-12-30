@@ -1,11 +1,17 @@
 javac: ok
 exit: 1
-stdout: 20 bytes
+stdout: 96 bytes
+safe values
+ONE 1 2
+TWO 2 4
+safe compare -1
+safe lookup TWO
+safe text ONE 0
 initializing Broken
-stderr: 351 bytes
+stderr: 352 bytes
 Exception in thread "main" java.lang.ExceptionInInitializerError
-	at UncaughtInitConstructor.main(UncaughtInitConstructor.java:16)
+	at UncaughtInitConstructor.main(UncaughtInitConstructor.java:45)
 Caused by: java.lang.IllegalStateException: bad constant
-	at UncaughtInitConstructor$Broken.<init>(UncaughtInitConstructor.java:10)
-	at UncaughtInitConstructor$Broken.<clinit>(UncaughtInitConstructor.java:5)
+	at UncaughtInitConstructor$Broken.<init>(UncaughtInitConstructor.java:27)
+	at UncaughtInitConstructor$Broken.<clinit>(UncaughtInitConstructor.java:20)
 	... 1 more
