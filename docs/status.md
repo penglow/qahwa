@@ -127,6 +127,7 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 | 10 Library | done: `$1` to `$9` and longer group numbers in replacements, `\R`, `\h`, `\v`, `\Q..\E`, `\A`, `\z`, `\Z`, `(?i)` at the start, `IO.readln`, `getDeclaringClass`, `Collector.Characteristics` as an enum; still to do: `EnumMap`, `EnumSet`, methods of `Class` |
 | 11 Random programs | `tools/fuzz/patterns.py` writes sealed families, records and enums with switches over them, 40% wrong; the other writers know the new syntax. In 11,698 valid programs no difference. Found and fixed: records and enums inside a local class were refused. Two last runs with new seeds follow when the errors of sealed types are in |
 | 12 Whole programs | 60 new ones in `tests/programs6`, 20 of them wrong, by a model that has not seen the compiler: 47 agree with the JDK, 10 wait for class literals, `EnumMap` and `EnumSet`, 3 for errors of sealed types and record patterns. They found that `case Box<?>(var v)` was refused; fixed |
+| 13 Table of rules | exceptions: done, 225 of the 335 sentences have a test (`tests/jls`), 110 are left out with a reason (`experiments/testing/jls/waived-throws.tsv`). No difference came out, except that `finalize()` never runs. The 687 sentences about errors are being tested |
 
 ## Done before
 
@@ -146,6 +147,7 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 - A `sealed` type without subclasses inside a local class is accepted; `javac` refuses it. So is a lambda directly behind a cast in a guard, `when ((I) x -> true).t(1)`, where `javac` reads the arrow as the end of the label.
 - A sum of texts as a statement, such as `"a" + "b" + 1;`, is refused like in `javac`, but at another `+` or operand in some forms.
 - An enum with a method whose result does not fit its interface, and a constant that replaces this method: `javac` reports the enum's method first, we report the constant's.
+- `finalize()` never runs: WebAssembly has no hook for objects that are collected. `System.gc()` does nothing.
 - In a static class inside a local class, `outer.new Inner() { ... }` for an inner class of the local one that uses variables of the method is accepted; `javac` refuses it.
 - A class of a program that extends a map, set or queue and replaces only `size`, `iterator`, `toArray`, `forEach` or a method for a view sees some calls of it less often, or in another order, than with the JDK (`tools/compare/overrides.py` leaves these out). Those of methods that change or look up something are the same.
 - `trySplit()` of the spliterators that the library makes stops with "not supported yet". A parallel stream runs like any other, so `reduce` with a start value that is not neutral adds it once and not once per part.
