@@ -140,8 +140,15 @@ class Pattern {
             choice();
             if (!take(')')) refuse();
             if (look >= 0) {
+                int limit = 0;
+                boolean loop = false;
+                for (int k = start + 3; k < size; k += 3) {
+                    if (code[k] <= CLASS) limit += code[k] == CHAR && code[k + 1] > 0xFFFF ? 2 : 1;
+                    else if (code[k] == JUMP && code[k + 1] < 0) loop = true;
+                }
                 add(DONE, 0);
                 code[start + 1] = size - start;
+                code[start + 2] = loop ? -1 : limit;
             } else if (marks) add(MARK, -g);
         } else if (c == '[') {
             add(CLASS, at);
@@ -487,7 +494,9 @@ class Pattern {
                 else {
                     int kind = what - LOOK;
                     boolean found = false;
-                    for (int from = i; from >= 0 && !found; from--) {
+                    int n = code[p + 2];
+                    int low = kind < 2 || n < 0 ? 0 : i > n ? i - n : 0;
+                    for (int from = i; from >= low && !found; from--) {
                         int before = undoN;
                         found = match(p + 3, from, table(), kind < 2 ? -1 : i) >= 0;
                         if (found && capStart != null) commit(before);

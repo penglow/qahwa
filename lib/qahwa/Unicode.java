@@ -169,6 +169,9 @@ class Unicode {
                 x = Text.codePoint(c, i, n);
                 if (step > 0) i++;
             }
+            if (x >= 0x300 && x <= 0x36F || x >= 0x1AB0 && x <= 0x1AFF || x >= 0x1DC0 && x <= 0x1DFF || x >= 0x20D0 && x <= 0x20FF
+                || x >= 0xFE00 && x <= 0xFE0F || x >= 0xFE20 && x <= 0xFE2F || x == 0xAD || x == 0x93C || x == 0x903
+                || x >= 0x200B && x <= 0x200F || x >= 0x202A && x <= 0x202E || x >= 0x2060 && x <= 0x206F || x == 0xFEFF) continue;
             if (Character.isLetter(x) && (x < 128 || cased(x, 0) != 0 || cased(x, 1) != 0) && !small(x) || x >= 0x2160 && x < 0x2180 || step > 0 && x == 0x345) return true;
             if (Character.isLetter(x) || Character.isAlphabetic(x) || Character.getNumericValue(x) != -1) continue;
             // Some signs belong to a word if letters are on both sides, or digits.

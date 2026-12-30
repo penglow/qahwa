@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 118 bytes
+[4:a😀b]
+[1:a][2:😀][1:b]
+[4:a😀b]
+[4:a😀b]
+[3:a😀][1:b]
+[4:a😀b]
+[2:ab]
+[1:a][1:a][1:a]
+[2:ab][1:b][1:b]
+stderr: 0 bytes

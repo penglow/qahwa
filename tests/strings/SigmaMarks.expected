@@ -1,0 +1,20 @@
+javac: ok
+exit: 0
+stdout: 218 bytes
+ΑΣ̀Α 963
+mark end 962
+mark before 768
+mark before x 768
+two marks 962
+two marks x 963
+soft hyphen 962
+soft hyphen x 963
+zwj 962
+zwj x 963
+space 962
+start 768
+start x 768
+high mark 962
+high mark x 963
+enclosing 962
+stderr: 0 bytes
