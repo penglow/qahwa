@@ -467,3 +467,13 @@ enum L { X { int secret() { return 1; } } } int y = L.X.secret();  =>  2:56: can
 !class G<T> { enum E { X { int secret() { return 1; } } } int f() { return E.X.secret(); } }  =>  1:78: cant.resolve.location.args
 !interface I { enum E { X { int secret() { return 1; } } } int value = E.X.secret(); }  =>  1:74: cant.resolve.location.args
 !enum E { X { abstract void f(); } }  =>  1:10: does.not.override.abstract
+!enum E { X; public int compareTo(E o) { return 0; } }  =>  1:24: override.meth
+!enum E { X; public boolean equals(Object o) { return false; } }  =>  1:28: override.meth
+!enum E { X; public Object clone() { return null; } }  =>  1:27: override.meth
+!enum E { X; public Class<?> getClass() { return null; } }  =>  1:29: override.meth
+!enum E { X; static E[] values() { return null; } }  =>  1:24: already.defined
+!class Outer { enum E { X; E[] values() { return null; } } }  =>  1:31: already.defined
+!enum E { X; <T> T[] values() { return null; } }  =>  1:21: already.defined
+!enum E { X; static E valueOf(String s) { return null; } }  =>  1:22: already.defined
+!class Outer { enum E { X; static final E valueOf(String s) { return null; } } }  =>  1:42: already.defined
+enum L { X; static L valueOf(String s) { return null; }  =>  3:4: premature.eof
