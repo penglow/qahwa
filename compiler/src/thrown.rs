@@ -239,7 +239,7 @@ impl Thrown<'_, '_, '_> {
                     }
                     _ => {
                         let all = self.thrown_by(s + 1);
-                        self.throw(&all, E::Unreported, place(&self.c.p.tree, s + 1));
+                        self.throw(&all, E::Unreported, self.c.constant_init_tok(s + 1));
                         let caught = self.caught.clone();
                         for t in all {
                             self.c.include(t, &mut self.caught)
@@ -261,7 +261,7 @@ impl Thrown<'_, '_, '_> {
                 }
                 New if self.c.kind(i - 1) != Body => {
                     let all = self.thrown_by(i);
-                    self.throw(&all, E::Unreported, place(&self.c.p.tree, i))
+                    self.throw(&all, E::Unreported, self.c.constant_init_tok(i))
                 }
                 Throw => {
                     let (t, v) = (self.c.ty[i - 1], self.c.sym[i - 1]);

@@ -843,7 +843,7 @@ impl Checker<'_, '_> {
         let found = if body && self.has(c, FACE) {
             self.interface_type(n, &mut t, given.diamond)
         } else {
-            self.find_constructor(t, args, self.tok(n), n, &given).map(|s| s.gives)
+            self.find_constructor(t, args, self.constant_init_tok(n), n, &given).map(|s| s.gives)
         };
         self.p.errors.truncate(before);
         if wrong && given.diamond {

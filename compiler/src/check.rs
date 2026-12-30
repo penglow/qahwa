@@ -879,6 +879,15 @@ impl<'p, 'a> Checker<'p, 'a> {
     pub fn args_of(&self, n: usize) -> usize {
         if self.kind(n - 1) == Body { self.p.tree.before(n - 1) } else { n - 1 }
     }
+    /// Where javac points for the constructor call of an enum constant: its `(` when it has arguments, else its name.
+    pub fn constant_init_tok(&self, n: usize) -> usize {
+        let args = self.args_of(n);
+        if self.kind(self.p.tree.before(args)) == TyOwn && self.p.tree.size(args) > 1 {
+            self.tok(args)
+        } else {
+            self.tok(n)
+        }
+    }
     /// The object in front of `.new`. A `new` of the stored library has only its arguments.
     pub fn outer_object(&self, n: usize) -> Option<usize> {
         let q = self.p.tree.before_all(n);
