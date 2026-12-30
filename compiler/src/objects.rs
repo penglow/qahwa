@@ -107,11 +107,8 @@ impl Checker<'_, '_> {
         self.type_name(&mut s, x.ret, false);
         s.push(b' ');
         s.extend_from_slice(&self.full_name(x.class));
-        s.push(b'.');
-        s.extend_from_slice(self.p.names.get(x.name));
-        s.push(b'(');
-        self.show_params(&mut s, m, false);
-        s.extend_from_slice(b")'");
+        self.show_signature(&mut s, m, x.name, false);
+        s.push(b'\'');
         s
     }
     fn show_params(&self, s: &mut Vec<u8>, m: u32, full: bool) {
@@ -139,12 +136,16 @@ impl Checker<'_, '_> {
         } else {
             self.type_name(&mut s, on, true);
         }
-        s.push(b'.');
-        s.extend_from_slice(self.p.names.get(x.name));
-        s.push(b'(');
-        self.show_params(&mut s, m, true);
-        s.push(b')');
+        self.show_signature(&mut s, m, x.name, true);
         s
+    }
+    #[inline(never)]
+    fn show_signature(&self, s: &mut Vec<u8>, m: u32, name: u32, short: bool) {
+        s.push(b'.');
+        s.extend_from_slice(self.p.names.get(name));
+        s.push(b'(');
+        self.show_params(s, m, short);
+        s.push(b')');
     }
     /// `java.lang.Integer.intValue()`: the method that takes the value out of the box `t`.
     pub fn shown_unboxing(&self, t: Ty) -> Vec<u8> {
