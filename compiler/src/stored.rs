@@ -174,7 +174,10 @@ impl Checker<'_, '_> {
         let mut var = 0;
         for id in 0..count as usize {
             let (own, outer, flags) = (self.classes[id].own as u32, self.classes[id].outer, self.classes[id].flags);
-            let mut params: Vec<u32> = (var..var + own).collect();
+            let mut params: Vec<u32> = Vec::new();
+            for p in var..var + own {
+                params.push(p)
+            }
             var += own;
             if outer != NONE && flags & STAT == 0 {
                 params.extend_from_slice(&self.classes[outer as usize].params)
@@ -188,11 +191,18 @@ impl Checker<'_, '_> {
                 0 => _ = self.array_of(rest),
                 1 => _ = self.wild((rest & 3) as u8, rest >> 2),
                 2 => {
-                    let args: Vec<Ty> = (0..self.classes[rest as usize].params.len()).map(|_| r.number()).collect();
+                    let count = self.classes[rest as usize].params.len();
+                    let mut args = Vec::with_capacity(count);
+                    for _ in 0..count {
+                        args.push(r.number())
+                    }
                     self.generic(rest, &args);
                 }
                 _ => {
-                    let parts: Vec<Ty> = (0..rest).map(|_| r.number()).collect();
+                    let mut parts = Vec::with_capacity(rest as usize);
+                    for _ in 0..rest {
+                        parts.push(r.number())
+                    }
                     self.made(Kind::Mix(0), &parts);
                 }
             }
@@ -201,8 +211,15 @@ impl Checker<'_, '_> {
             self.g.vars[v as usize].upper = r.number()
         }
         for id in 0..count {
-            let direct: Vec<Ty> = (0..r.number()).map(|_| r.number()).collect();
-            let mut all: Vec<u32> = direct.iter().map(|t| self.base(*t)).collect();
+            let count = r.number();
+            let mut direct = Vec::with_capacity(count as usize);
+            for _ in 0..count {
+                direct.push(r.number())
+            }
+            let mut all: Vec<u32> = Vec::with_capacity(direct.len());
+            for i in 0..direct.len() {
+                all.push(self.base(direct[i]))
+            }
             let sup = match all.first() {
                 Some(c) if !self.has(*c, FACE) => all.remove(0),
                 _ if id == OBJECT => NONE,
@@ -213,11 +230,26 @@ impl Checker<'_, '_> {
         }
         // The boxes come before what is above them; all others come after it.
         let last = (T_STRING - T_OBJECT + T_BOOL + 1).min(count);
-        for id in (0..1).chain(last..count).chain(1..last) {
-            self.above[id as usize] = self.all_above(id);
-            self.classes[id as usize].rank = self.rank(id);
-            if self.above[id as usize].iter().any(|c| !self.classes[*c as usize].params.is_empty()) {
-                self.classes[id as usize].unset = true
+        for part in 0..3 {
+            let (from, to) = match part {
+                0 => (0u32, 1),
+                1 => (last, count),
+                _ => (1, last),
+            };
+            for id in from..to {
+                self.above[id as usize] = self.all_above(id);
+                self.classes[id as usize].rank = self.rank(id);
+                let mut found = false;
+                for i in 0..self.above[id as usize].len() {
+                    let c = self.above[id as usize][i];
+                    if !self.classes[c as usize].params.is_empty() {
+                        found = true;
+                        break;
+                    }
+                }
+                if found {
+                    self.classes[id as usize].unset = true
+                }
             }
         }
         let texts = r.text();
@@ -234,13 +266,21 @@ impl Checker<'_, '_> {
             at += r.number() as usize
         }
         for x in &mut self.classes[..count as usize] {
-            x.unread.iter_mut().for_each(|u| u.at += r.at)
+            if let Some(u) = &mut x.unread {
+                u.at += r.at
+            }
         }
         let none = || Method { name: NONE, ..Method::default() };
         self.methods.resize_with(methods as usize, none);
         self.fields.resize_with(fields as usize, Var::default);
         // Loops over an `Iterable` call their methods without looking for them.
-        [OBJECT, ITERABLE, ITERATOR].into_iter().filter(|c| *c < count).for_each(|c| self.read(c))
+        let roots = [OBJECT, ITERABLE, ITERATOR];
+        for i in 0..roots.len() {
+            let c = roots[i];
+            if c < count {
+                self.read(c)
+            }
+        }
     }
     /// Reads the members that a class of the library declares or inherits, unless that has happened. Everything that
     /// looks for members of a class calls this first.
@@ -261,8 +301,12 @@ impl Checker<'_, '_> {
         };
         if known == NONE {
             let first = |x: &Class| if field { x.firsts.0 } else { x.firsts.1 };
-            let after = self.classes.partition_point(|x| first(x) <= member);
-            self.read(after as u32 - 1)
+            let (mut left, mut right) = (0, self.classes.len());
+            while left < right {
+                let mid = left + (right - left) / 2;
+                if first(&self.classes[mid]) <= member { left = mid + 1 } else { right = mid }
+            }
+            self.read(left as u32 - 1)
         }
     }
     fn read_own(&mut self, class: u32, from: Unread) {
@@ -288,7 +332,12 @@ impl Checker<'_, '_> {
                     self.params.push(r.number())
                 }
                 if count & 2 != 0 {
-                    throws = (0..r.number()).map(|_| r.number()).collect()
+                    let count = r.number();
+                    let mut list = Vec::new();
+                    for _ in 0..count {
+                        list.push(r.number())
+                    }
+                    throws = list
                 }
             }
             let name = r.number();
@@ -329,6 +378,10 @@ impl Checker<'_, '_> {
                 NONE => self.method_of[name as usize] = method,
                 b => self.methods[b as usize].next = method,
             }
+            let mut vars = Vec::new();
+            for v in var..var + own {
+                vars.push(v)
+            }
             self.methods[method as usize] = Method {
                 class,
                 name,
@@ -336,7 +389,7 @@ impl Checker<'_, '_> {
                 params: (first, self.params.len()),
                 ret: ty,
                 throws,
-                vars: (var..var + own).collect(),
+                vars,
                 flags,
                 next,
                 ..Method::default()
