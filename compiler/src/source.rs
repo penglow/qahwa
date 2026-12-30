@@ -62,8 +62,9 @@ impl Lines<'_, '_> {
         if starts.is_empty() {
             let text = self.p.files[f].text;
             starts.push(0);
-            for (i, b) in text.iter().enumerate() {
-                if *b == b'\n' || *b == b'\r' && at(text, i + 1) != b'\n' {
+            for i in 0..text.len() {
+                let b = text[i];
+                if b == b'\n' || b == b'\r' && at(text, i + 1) != b'\n' {
                     starts.push(i as u32 + 1)
                 }
             }
@@ -78,7 +79,10 @@ const MAX_SOURCE: usize = 1 << 23;
 impl<'a> Program<'a> {
     /// `stored` is the library if that is not among the files, or nothing.
     pub fn read(files: &'a [File<'a>], stored: &[u8]) -> Program<'a> {
-        let size = files.iter().map(|f| f.text.len() + PAD).sum::<usize>();
+        let mut size = 0;
+        for f in files {
+            size += f.text.len() + PAD
+        }
         let mut p = Program {
             files,
             spans: Vec::new(),
@@ -121,7 +125,14 @@ impl<'a> Program<'a> {
                     // Everything before the broken escape was read; an earlier error counts first. A comment or
                     // text that only ends here is none.
                     use Error::*;
-                    let line = |q: usize| self.src[q..end].iter().any(|b| matches!(b, b'\n' | b'\r'));
+                    let line = |q: usize| {
+                        for b in &self.src[q..end] {
+                            if matches!(b, b'\n' | b'\r') {
+                                return true;
+                            }
+                        }
+                        false
+                    };
                     let cut = match r {
                         Ok(p) => p >= end,
                         Err(Stop::Bad(UnclosedComment | UnclosedText, _)) => true,
@@ -166,21 +177,33 @@ impl<'a> Program<'a> {
             end: self.src.len() as u32,
             map,
         });
-        self.errors.extend(error);
-        self.errors.extend(extra);
+        if let Some(error) = error {
+            self.errors.push(error)
+        }
+        if let Some(extra) = extra {
+            self.errors.push(extra)
+        }
     }
 
     /// Index of the file that holds a position.
     pub fn file_of(&self, pos: u32) -> usize {
-        self.spans.iter().position(|s| pos < s.end).unwrap_or(0)
+        for i in 0..self.spans.len() {
+            if pos < self.spans[i].end {
+                return i;
+            }
+        }
+        0
     }
     pub fn locate(&self, pos: u32) -> (usize, u32, u32) {
         let f = self.file_of(pos);
         let span = &self.spans[f];
-        let raw = match span.map.iter().rev().find(|m| m.0 <= pos) {
-            Some(m) => pos - m.0 + m.1,
-            None => pos - span.start,
-        };
+        let mut raw = pos - span.start;
+        for i in (0..span.map.len()).rev() {
+            if span.map[i].0 <= pos {
+                raw = pos - span.map[i].0 + span.map[i].1;
+                break;
+            }
+        }
         let text = self.files[f].text;
         let raw = (raw as usize).min(text.len());
         let (mut line, mut start, mut p) = (1, 0, 0);
@@ -213,26 +236,35 @@ impl<'a> Program<'a> {
     pub fn noted(&self, pos: u32) -> u32 {
         let f = self.file_of(pos);
         let text = &self.files[f].text[(pos - self.spans[f].start) as usize..];
-        let line = text.split(|b| *b == b'\n').next().unwrap_or(&[]);
-        let digits = line.windows(3).position(|w| w == b"//@").map_or(&[][..], |i| &line[i + 3..]);
-        digits.iter().fold(0, |n, d| n * 10 + (*d - b'0') as u32)
+        let mut end = 0;
+        while end < text.len() && text[end] != b'\n' {
+            end += 1;
+        }
+        let line = &text[..end];
+        let mut at = line.len();
+        for i in 0..line.len().saturating_sub(2) {
+            if &line[i..i + 3] == b"//@" {
+                at = i + 3;
+                break;
+            }
+        }
+        let mut n = 0;
+        for d in &line[at..] {
+            n = n * 10 + (*d - b'0') as u32;
+        }
+        n
     }
     /// For the lines of many positions.
     pub fn lines(&self) -> Lines<'_, 'a> {
         Lines { p: self, starts: Vec::new() }
     }
     pub fn diagnostics(&self) -> Vec<Diagnostic> {
-        self.errors
-            .iter()
-            .map(|(error, pos)| {
-                let (file, line, column) = self.locate(*pos);
-                Diagnostic {
-                    error: *error,
-                    file,
-                    line,
-                    column,
-                }
-            })
-            .collect()
+        let mut all = Vec::with_capacity(self.errors.len());
+        for i in 0..self.errors.len() {
+            let (error, pos) = self.errors[i];
+            let (file, line, column) = self.locate(pos);
+            all.push(Diagnostic { error, file, line, column })
+        }
+        all
     }
 }
