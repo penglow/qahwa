@@ -89,6 +89,15 @@ From [F14](research/f14-new-language-parts.md), in `patterns.rs`:
 - `javac` only looks into a sealed type if a pattern is about something below it, so we do the same.
 - This question is asked during flow analysis, like in `javac`, so it does not appear beside a type error.
 
+### Annotations
+
+From [F14, annotations](research/f14-annotations.md), in `notes.rs`:
+
+- An annotation interface is an interface whose class has a mark. Its elements are ordinary abstract methods; a default value is only checked. Nothing about annotations gets into the output, because they cannot be read at run time.
+- One routine checks all annotations of a declaration or a type: the names and types of the values, that they are constants, what is missing, what is given twice, and whether the annotation may stand there. The places are bits of a number, and so is what `@Target` allows.
+- The annotations of the library (`@Override`, `@Target` and the others) are real classes, but the stored library has no annotations. What theirs would say is a small table in `notes.rs`, in the order of `lib/files`.
+- A receiver parameter (`void m(A this)`) is checked and then left out.
+
 ### Errors
 
 From [A6](research/a6-error-recovery.md) and [A5](research/a5-javac-vs-spec.md):
@@ -153,6 +162,7 @@ The cast cannot fail: only `Circle` was ever created among the shapes, and a val
 - **A record** is written out by the parser: its fields, accessors and constructor become ordinary nodes, and `made.rs` adds `equals`, `hashCode` and `toString` as checked trees that call small helpers in `Record`. The last component is compared first, like in the JDK.
 - **A `switch` on an enum** reads the number and uses a jump table.
 - **A `switch` with patterns** (`matching.rs`) is a list of rows. Each row is a list of steps: test a value for a type, read a component. A row begins with the steps it has in common with the row before; their results are kept in locals. If a step fails, the code goes on at the next row that does not have this step in common. So every row is written once, and accessors run as often and in the same order as with `javac`. The variables get their values after the last step.
+- **A sealed type** is only a rule for the checker: which classes may extend it, which casts can never work and which cases a `switch` needs.
 - A component is read straight from its field unless the program wrote the accessor. What such an accessor throws comes back inside a `MatchException`.
 
 ### Generics, boxing, arrays, strings
@@ -290,7 +300,7 @@ Leet70's sandbox cannot start programs, so it would use the WebAssembly build an
 | Source, all files | 8 MB, because positions have 24 bits |
 | Errors shown | 100 |
 
-- Planned but not built: limits for one method call, for all string constants together, for the output module and for the tables of calls and classes. Limits for `switch` over patterns and for inlining come with those features. Until now only methods that do nothing but return a value that cannot fail are inlined, so nothing grows.
+- Planned but not built: limits for one method call, for all string constants together, for the output module and for the tables of calls and classes. The question whether a `switch` with patterns has a case for everything has its own limit (section 3). Until now only methods that do nothing but return a value that cannot fail are inlined, so nothing grows.
 - A least upper bound nested 32 deep becomes `?`, which is a correct wider type.
 - The class depth comes from the engine: Node 22 refuses a chain of 65 struct types. It also refuses more than 50,000 locals, 10,000 fields, or 10,000 elements in one array instruction, so long array initializers are written in pieces.
 - Any other limit stops the compilation with an error that names it. It never counts as "no", because overload resolution might then quietly choose another method.
@@ -324,9 +334,9 @@ The native build should be 2 to 3 times faster, as the parser is.
 
 For the WebAssembly build, uncompressed.
 
-The target was 300 KB until 2026-12-24, when Abdullah set 400 KB, 500 KB on 2026-12-25, and 650 KB on 2026-12-29 ([decision 18](decisions.md)). The parts are counted in [milestone-3.md](milestone-3.md), [milestone-4.md](milestone-4.md) and [milestone-5.md](milestone-5.md).
+The target was 300 KB until 2026-12-24, when Abdullah set 400 KB, 500 KB on 2026-12-25, and 650 KB on 2026-12-29 ([decision 18](decisions.md)). The parts are counted in [milestone-3.md](milestone-3.md), [milestone-4.md](milestone-4.md), [milestone-5.md](milestone-5.md) and [milestone-6.md](milestone-6.md).
 
-Rust settings: `opt-level = "z"` for the WebAssembly build and `"s"` for the native one ([decision 13](decisions.md)), one code unit, link-time optimization, stop on panic. Compiling the parser for three tree types made it 4.3 times bigger, so no large generic code ([E6](research/e6-small-fast-rust.md)).
+Rust settings: `opt-level = "z"` for the WebAssembly build and `"s"` for the native one ([decision 13](decisions.md)), one code unit, link-time optimization, stop on panic. Compiling the parser for three tree types made it 4.3 times bigger, so no large generic code ([E6](research/e6-small-fast-rust.md)). The same is true for Rust's iterators: each `map`, `filter` or `collect` with another closure is compiled again. Written as loops with an index, the checker, the linker and the emitter became 47 KB smaller in milestone 6, with the same output for 17,475 programs, byte for byte. So the compiler has plain loops where Rust code usually has chains.
 
 ### Optimizations, in order of expected gain
 
@@ -369,7 +379,7 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 | `_`, module imports, compact files, instance `main` | parser and pass 3; a compact file is a class without a name. Launching follows JLS 12.1.4: `main(String[])` wins over `main()`, static or not, and an inherited `main` counts |
 | `var`, for-each, labels, text blocks, concatenation, Unicode escapes | escapes in the lexer; the rest in passes 2 and 4 |
 | Definite assignment, unreachable code, checked exceptions | two walks of their own at the end of pass 4 (`compiler/src/flow.rs`), as in `javac`, only if there are no errors so far |
-| Annotations | parsed and resolved; the built-in ones are checked |
+| Annotations | section 3; checked, then left out |
 | `assert`, `synchronized`, `strictfp`, `volatile` | `assert` is off, as in Java by default; with one thread, `synchronized` checks for null and runs the block |
 | Threads, reflection, files, networking, class loading | a clear "not supported" error that names the feature |
 
@@ -377,7 +387,7 @@ First-run gains from hand-written modules ([F1](research/f1-optimizations.md)). 
 
 | # | Risk | Earliest test |
 |---|---|---|
-| 1 | The finished compiler does not fit in 650 KB. After milestone 5 it has 587, the estimate for the end is about 627, and every part took more than planned | The size check, after every step |
+| 1 | The finished compiler does not fit in 650 KB. After milestone 6 it has about 600 with the whole language; what is left depends on how much more of Java's library comes | The size check, after every step |
 | 2 | The checker is wrong in rare mixes of overloads, generics and lambdas | Milestone 3: the traces of A1 and A2 as tests, then generated programs against `javac` |
 | 3 | Writing library methods from trees is too slow in a cold run | Measured for 100 methods: 0.27 ms cold ([E10](research/e10-emitting-from-trees.md)). Again in milestone 2, with real classes, inlining and numbering |
 | 4 | Checking is slow under Liftoff | Milestone 1: time every pass in both builds from the first working program |
