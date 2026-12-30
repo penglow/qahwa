@@ -875,7 +875,7 @@ impl<'p, 'a> Checker<'p, 'a> {
         let (mut n, end) = (root + 1, root + 1 - self.p.tree.size(root));
         while n > end {
             n -= 1;
-            if matches!(self.kind(n), LocalClass | Body) {
+            if matches!(self.kind(n), LocalClass | Body) || own && self.kind(n) == Assert {
                 n = n + 1 - self.p.tree.size(n)
             } else {
                 all.push(n);
@@ -1691,28 +1691,24 @@ impl<'p, 'a> Checker<'p, 'a> {
     // ---- statements ----
 
     /// Checks both parts of an assert statement. Assertions are off, so it leaves no pattern variables.
-    fn assert_stmt(&mut self, n: usize) -> Vec<u32> {
-        let (from, to) = self.open(n);
-        let cond = self.kids[from];
-        let value = (to - from == 2).then(|| self.kids[from + 1]);
+    fn assert_stmt(&mut self, n: usize) {
+        let (cond, value) = if self.p.tree.size(n) == self.p.tree.size(n - 1) + 1 {
+            (n - 1, None)
+        } else {
+            (self.p.tree.before(n - 1), Some(n - 1))
+        };
         self.assign(cond, T_BOOL);
         if let Some(v) = value {
-            let t = self.known(v);
-            if t == T_VOID {
+            if self.known(v) == T_VOID {
                 self.error_before(E::VoidHere, v);
             }
         }
-        self.done(from);
         self.binds = Default::default();
-        Vec::new()
     }
     /// Checks `synchronized (e) { ... }`: `e` must be a reference, and the block is a block.
-    fn sync_stmt(&mut self, n: usize) -> Vec<u32> {
-        let (from, _) = self.open(n);
-        let expr = self.kids[from];
-        let block = self.kids.get(from + 1).copied();
-        self.done(from);
-        let t = self.known(expr);
+    fn sync_stmt(&mut self, n: usize) {
+        let block = n - 1;
+        let t = self.known(self.p.tree.before(block));
         if t != ERR {
             if t == T_VOID {
                 self.error(E::StartOfType, self.tok(n));
@@ -1720,11 +1716,8 @@ impl<'p, 'a> Checker<'p, 'a> {
                 self.error(E::TypeNeeded, self.tok(n));
             }
         }
-        if let Some(b) = block {
-            self.stmt(b)
-        }
+        self.stmt(block);
         self.binds = Default::default();
-        Vec::new()
     }
     fn stmts(&mut self, from: usize, to: usize) {
         for i in from..to {
@@ -1753,8 +1746,8 @@ impl<'p, 'a> Checker<'p, 'a> {
         match k {
             Empty | BlockMark => {}
             ExprStmt => _ = self.known(n - 1),
-            Assert => _ = self.assert_stmt(n),
-            Sync => _ = self.sync_stmt(n),
+            Assert => self.assert_stmt(n),
+            Sync => self.sync_stmt(n),
             Block => {
                 let depth = self.env.scope.len();
                 let (from, to) = self.open(n);

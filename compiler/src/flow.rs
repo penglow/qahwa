@@ -260,9 +260,9 @@ impl Alive<'_, '_, '_> {
             }
             ReturnVoid => self.alive = Life::No,
             Sync => {
-                let kids = children(self.c, n);
-                self.expr(kids[0]);
-                self.stat(kids[1]);
+                let b = n - 1;
+                self.expr(self.c.p.tree.before(b));
+                self.stat(b);
             }
             _ => self.expr(n),
         }
@@ -814,9 +814,9 @@ impl Assigned<'_, '_, '_> {
             ExprStmt => self.expr(n - 1),
             Assert => self.assert_stmt(n),
             Sync => {
-                let kids = children(self.c, n);
-                self.expr(kids[0]);
-                self.stat(kids[1]);
+                let b = n - 1;
+                self.expr(self.c.p.tree.before(b));
+                self.stat(b);
             }
             LocalClass => self.nested(self.c.sym[n - 1]),
             Body => self.nested(self.c.sym[n]),

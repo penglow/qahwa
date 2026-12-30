@@ -900,21 +900,7 @@ impl Linker<'_, '_, '_> {
         }
     }
     pub fn scan(&mut self, root: usize) {
-        let nodes = self.c.code_of(root);
-        let mut skip: Vec<(usize, usize)> = Vec::new();
-        for &n in &nodes {
-            if self.c.kind(n) == Assert {
-                skip.push((n + 1 - self.c.p.tree.size(n), n))
-            }
-        }
-        let mut at = 0;
-        for n in nodes {
-            while at < skip.len() && skip[at].1 < n {
-                at += 1
-            }
-            if at < skip.len() && skip[at].0 <= n && n <= skip[at].1 {
-                continue;
-            }
+        for n in self.c.code_of(root) {
             if self.c.marks[n] & BOX != 0 {
                 self.boxing(self.c.ty[n])
             }
