@@ -1,0 +1,26 @@
+javac: ok
+exit: 0
+stdout: 1021 bytes
+string name=java.lang.String pkg='java.lang' anon=false
+integer name=java.lang.Integer pkg='java.lang' anon=false
+entry name=java.util.Map$Entry pkg='java.util' anon=false
+custom name=ClassOptional pkg='' anon=false
+nested name=ClassOptional$Nested pkg='' anon=false
+inner name=ClassOptional$Inner pkg='' anon=false
+named name=ClassOptional$Named pkg='' anon=false
+body name=ClassOptional$Body pkg='' anon=false
+body const name=ClassOptional$Body$1 pkg='' anon=true
+body plain name=ClassOptional$Body pkg='' anon=false
+int name=int pkg='java.lang' anon=false
+void name=void pkg='java.lang' anon=false
+int[] name=[I pkg='java.lang' anon=false
+int[][] name=[[I pkg='java.lang' anon=false
+string[] name=[Ljava.lang.String; pkg='java.lang' anon=false
+body[] name=[LClassOptional$Body; pkg='' anon=false
+anon name=ClassOptional$1 pkg='' anon=true
+local name=ClassOptional$1Local pkg='' anon=false
+lambda anon false pkg=''
+packages java.util java.util java.util
+arrays java.lang java.util java.lang
+anon checks true true false
+stderr: 0 bytes

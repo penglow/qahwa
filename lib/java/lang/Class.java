@@ -104,4 +104,18 @@ public final class Class<T> implements java.io.Serializable, java.lang.constant.
     public String getTypeName() {
         return isArray() ? getComponentType().getTypeName() + "[]" : getName();
     }
+
+    public String getPackageName() {
+        if (isArray()) return getComponentType().getPackageName();
+        if (isPrimitive()) return "java.lang";
+        String n = getName();
+        int i = n.lastIndexOf('.');
+        return i < 0 ? "" : n.substring(0, i);
+    }
+
+    public boolean isAnonymousClass() {
+        String s = getName();
+        int i = s.lastIndexOf('$') + 1;
+        return i > 0 && s.substring(i).matches("[0-9]+");
+    }
 }
