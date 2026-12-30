@@ -2056,13 +2056,17 @@ impl P<'_> {
             } else if k == INSTANCEOF {
                 self.bump();
                 let p = self.b.len();
+                let is_final = self.k == FINAL;
                 self.only_final();
+                let of = self.i;
                 if self.k == VOID && self.peek(1) == IDENT {
                     self.fail(E::VoidHere)
                 }
                 self.ty();
                 if matches!(self.k, IDENT | UNDERSCORE | LPAREN) {
                     self.pattern_rest(p)
+                } else if is_final {
+                    self.stop(E::ModifierHere, self.t.pos(of))
                 }
                 self.node(InstanceOf, t, m);
                 continue;

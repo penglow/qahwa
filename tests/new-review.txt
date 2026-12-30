@@ -142,3 +142,9 @@
 !sealed interface Root<X> permits Leaf {} record Leaf<N extends Number>(N data) implements Root<N> {} class T { <Z extends Number> int f(Root<Z> v) { return v instanceof Leaf(var n) ? n.intValue() : 0; } }  =>  ok
 !record R(Object o) {} class T { int f(Object o) { return switch (o) { case R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(int a)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) -> 1; case R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(String a)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) -> 1; default -> 0; }; } }  =>  1:196: preview.feature.disabled.plural
 !record R(Object o) {} class T { int f(Object o) { return switch (o) { case R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(R(String a)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) -> 1; default -> 0; }; } }  =>  ok
+Object o = ""; boolean b = o instanceof final String;  =>  2:47: mod.not.allowed.here
+Object o = ""; boolean b = o instanceof final String s;  =>  ok
+Object o = ""; boolean b = o instanceof final java.util.List<?> && true;  =>  2:47: mod.not.allowed.here
+Object o = ""; if (o instanceof final Object[]) { }  =>  2:39: mod.not.allowed.here
+Object o = ""; if (o instanceof final Strin) { }  =>  2:39: mod.not.allowed.here
+Object o = ""; if (!(o instanceof final String t)) return; int x = t;  =>  2:68: prob.found.req
