@@ -511,7 +511,12 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
         self.c.set(n, v)
     }
     fn local(&mut self, kind: u8, name: u32, ty: Ty, flags: u16, from: usize) {
-        let id = self.c.locals.len() as u32;
+        let id = self.enter_local(name, ty, flags);
+        self.c.locals[id].node = self.push(kind, 0, from, ERR, id as u32);
+    }
+    #[inline(never)]
+    fn enter_local(&mut self, name: u32, ty: Ty, flags: u16) -> usize {
+        let id = self.c.locals.len();
         self.c.locals.push(Var {
             name,
             ty,
@@ -519,7 +524,7 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
             class: self.class,
             ..Var::default()
         });
-        self.c.locals[id as usize].node = self.push(kind, 0, from, ERR, id);
+        id
     }
     /// The number of a member of the class itself, whose first one is given, or of any class.
     fn member(&mut self, first: u32) -> u32 {
@@ -604,14 +609,7 @@ impl<'x, 'p, 'a> Unpacker<'x, 'p, 'a> {
         let from = self.len();
         let (name, ty) = (self.r.number(), self.r.number());
         // It gets its number before those in its first value.
-        let id = self.c.locals.len();
-        self.c.locals.push(Var {
-            name,
-            ty,
-            flags: if op == O_VAR { 0 } else { HAS_INIT },
-            class: self.class,
-            ..Var::default()
-        });
+        let id = self.enter_local(name, ty, if op == O_VAR { 0 } else { HAS_INIT });
         if op != O_VAR {
             self.code();
         }
