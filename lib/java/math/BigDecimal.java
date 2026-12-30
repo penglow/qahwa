@@ -565,7 +565,12 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
         if (om == 0 || om == 2) inc = true;
         else if (om == 1 || om == 3) inc = false;
         if (inc) base = base.add(BigInteger.ONE);
-        return new BigDecimal(base, q);
+        BigDecimal r = new BigDecimal(base, q);
+        // Drop trailing zeros toward the preferred scale, and while the result has more digits than asked.
+        while ((r.scale > pref || r.precision() > p) && r.intVal.remainder(BigInteger.TEN).signum() == 0) {
+            r = new BigDecimal(r.intVal.divide(BigInteger.TEN), r.scale - 1);
+        }
+        return r;
     }
 
     public BigDecimal pow(int n) {
@@ -576,20 +581,18 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
     public BigDecimal pow(int n, MathContext mc) {
         if (mc.precision == 0) return pow(n);
         if (n < -999999999 || n > 999999999) Fail.arithmetic("Invalid operation");
-        long limit = 1;
-        for (int i = 0; i < mc.precision && limit <= 999999999; i++) limit *= 10;
-        long an = n < 0 ? -(long) n : n;
-        if (an >= limit) Fail.arithmetic("Invalid operation");
+        int an = n < 0 ? -n : n;
+        int elength = 1;
+        for (int t = an; t >= 10; t /= 10) elength++;
+        if (elength > mc.precision) Fail.arithmetic("Invalid operation");
         if (n == 0) return ONE;
         boolean inv = n < 0;
-        int exp = inv ? -n : n;
-        MathContext work = new MathContext(mc.precision + 20, mc.getRoundingMode());
-        BigDecimal base = this;
+        MathContext work = new MathContext(mc.precision + elength + 1, mc.getRoundingMode());
         BigDecimal res = ONE;
-        while (exp > 0) {
-            if ((exp & 1) != 0) res = res.multiply(base, work);
-            exp >>>= 1;
-            if (exp > 0) base = base.multiply(base, work);
+        int bits = 32 - Integer.numberOfLeadingZeros(an);
+        for (int i = bits - 1; i >= 0; i--) {
+            res = res.multiply(res, work);
+            if (((an >>> i) & 1) != 0) res = res.multiply(this, work);
         }
         if (inv) res = ONE.divide(res, work);
         return doRound(res, mc);

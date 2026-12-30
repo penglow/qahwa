@@ -400,7 +400,14 @@ public class BigInteger extends Number implements Comparable<BigInteger> {
     }
 
     static int[] mulMag(int[] a, int[] b) {
+        int[] r = a.length >= 80 && b.length >= 80 ? karatsuba(a, b) : schoolbook(a, b);
+        int n = stripLen(r);
+        return n == 0 ? EMPTY : n == r.length ? r : trim(r, n);
+    }
+
+    static int[] schoolbook(int[] a, int[] b) {
         int n = a.length, m = b.length;
+        if (n == 0 || m == 0) return EMPTY;
         int[] r = new int[n + m];
         for (int i = 0; i < n; i++) {
             long ai = a[i] & MASK;
@@ -413,6 +420,48 @@ public class BigInteger extends Number implements Comparable<BigInteger> {
             r[i + m] = (int) carry;
         }
         return r;
+    }
+
+    static int[] karatsuba(int[] a, int[] b) {
+        int half = ((a.length > b.length ? a.length : b.length) + 1) >>> 1;
+        int[] a0 = slice(a, 0, half), a1 = slice(a, half, a.length);
+        int[] b0 = slice(b, 0, half), b1 = slice(b, half, b.length);
+        int[] z0 = mulMag(a0, b0);
+        int[] z2 = a1.length == 0 || b1.length == 0 ? EMPTY : mulMag(a1, b1);
+        int[] z1 = mulMag(addMag(a0, a1), addMag(b0, b1));
+        z1 = subMag(subMag(z1, z0), z2);
+        int[] r = new int[a.length + b.length];
+        addInto(r, z0, 0);
+        addInto(r, z1, half);
+        addInto(r, z2, half << 1);
+        return r;
+    }
+
+    static int[] slice(int[] a, int from, int to) {
+        if (from >= a.length || from >= to) return EMPTY;
+        if (to > a.length) to = a.length;
+        int n = to - from;
+        while (n > 0 && a[from + n - 1] == 0) n--;
+        if (n <= 0) return EMPTY;
+        int[] r = new int[n];
+        System.arraycopy(a, from, r, 0, n);
+        return r;
+    }
+
+    static void addInto(int[] r, int[] a, int off) {
+        int len = stripLen(a);
+        long carry = 0;
+        int i = 0;
+        for (; i < len; i++) {
+            carry += (r[off + i] & MASK) + (a[i] & MASK);
+            r[off + i] = (int) carry;
+            carry >>>= 32;
+        }
+        for (int k = off + i; carry != 0 && k < r.length; k++) {
+            carry += r[k] & MASK;
+            r[k] = (int) carry;
+            carry >>>= 32;
+        }
     }
 
     public BigInteger divide(BigInteger val) {
