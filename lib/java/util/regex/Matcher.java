@@ -245,8 +245,8 @@ public final class Matcher implements MatchResult {
     private int targetEnd = -1;
     private int depth;
 
-    private boolean runFrom(int pos, int mustEnd) {
-        clearGroups();
+    private boolean runFrom(int pos, int mustEnd, boolean clear) {
+        if (clear) clearGroups();
         undoLen = 0;
         hitEnd = false;
         requireEnd = false;
@@ -259,16 +259,17 @@ public final class Matcher implements MatchResult {
             matched = true;
             return true;
         }
+        rollback(0);
         matched = false;
         return false;
     }
 
     public boolean matches() {
-        return runFrom(regionStart, regionEnd);
+        return runFrom(regionStart, regionEnd, true);
     }
 
     public boolean lookingAt() {
-        return runFrom(regionStart, -1);
+        return runFrom(regionStart, -1, true);
     }
 
     public boolean find() {
@@ -289,6 +290,7 @@ public final class Matcher implements MatchResult {
     }
 
     private boolean findFrom(int start) {
+        clearGroups();
         int startBound = anchoringBounds ? regionStart : 0;
         if (pattern.root.kind == Pattern.ANCHOR && (pattern.root.a == 'A' || pattern.root.a == '^' && (pattern.root.flags & Pattern.MULTILINE) == 0)) {
             if (start != startBound) {
@@ -296,7 +298,7 @@ public final class Matcher implements MatchResult {
                 requireEnd = false;
                 return false;
             }
-            return runFrom(start, -1);
+            return runFrom(start, -1, false);
         }
         int maxStart = regionEnd - Pattern.searchMinLen(pattern.root);
         if (maxStart < start) {
@@ -306,7 +308,7 @@ public final class Matcher implements MatchResult {
         }
         boolean anyReq = false;
         for (int i = start; i <= maxStart; i++) {
-            if (runFrom(i, -1)) return true;
+            if (runFrom(i, -1, false)) return true;
             if (requireEnd) anyReq = true;
             if (i < regionEnd && Character.isHighSurrogate(text.charAt(i)) && i + 1 < regionEnd && Character.isLowSurrogate(text.charAt(i + 1))) {
                 i++;
@@ -350,11 +352,15 @@ public final class Matcher implements MatchResult {
         return matchNode(c.node, pos, c.prev, 0);
     }
 
-    private static boolean isSimpleAtom(Pattern.Node c) {
+    private static boolean isSimpleAtom(Pattern.Node c, int min, int max) {
         if (c == null || c.next != null) return false;
         int k = c.kind;
         if (k == Pattern.LIT) return (c.flags & Pattern.CANON_EQ) == 0;
-        return k == Pattern.ANY || k == Pattern.KIND || k == Pattern.CLASS || k == Pattern.PROP || k == Pattern.GRAPHEME;
+        return k == Pattern.ANY || k == Pattern.KIND || k == Pattern.CLASS || k == Pattern.PROP || k == Pattern.LINEBREAK || k == Pattern.GRAPHEME;
+    }
+
+    private static boolean isSimpleAtom(Pattern.Node c) {
+        return isSimpleAtom(c, 1, -1);
     }
 
     private int stepSimple(Pattern.Node c, int pos) {
@@ -473,11 +479,42 @@ public final class Matcher implements MatchResult {
         if (gs == null || gs.kind != Pattern.GROUP_START) return false;
         Pattern.Node atom = gs.next;
         if (atom == null || atom.next == null || atom.next.kind != Pattern.GROUP_END || atom.next.next != null) return false;
-        if (!isSimpleAtom(atom) || atom.kind == Pattern.GRAPHEME) return false;
+        if (!isSimpleAtom(atom, q.min, q.max) || atom.kind == Pattern.GRAPHEME) return false;
         // Handle (atom)*, (atom)+, (atom)?, (atom){n,m} iteratively without recursing per char.
         int g = gs.a, min = q.min, max = q.max, mode = q.mode;
-        int n = 0, cur = pos, prev = pos;
         int startMark = undoLen;
+        if (atom.kind == Pattern.LINEBREAK) {
+            int[] starts = new int[8], ends = new int[8];
+            int n = 0, cur = pos;
+            while (max < 0 || n < max) {
+                int np = stepSimple(atom, cur);
+                if (np < 0) break;
+                if (n == ends.length) {
+                    int[] a = new int[n * 2], b = new int[n * 2];
+                    System.arraycopy(starts, 0, a, 0, n);
+                    System.arraycopy(ends, 0, b, 0, n);
+                    starts = a; ends = b;
+                }
+                starts[n] = cur; ends[n] = cur = np; n++;
+            }
+            if (n < min) return false;
+            if (mode == 2) {
+                if (n > 0) { save(g); gStart[g] = starts[n - 1]; gEnd[g] = ends[n - 1]; }
+                if (callCont(next, cur)) return true;
+                rollback(startMark);
+                return false;
+            }
+            int from = mode == 1 ? min : n, to = mode == 1 ? n : min, step = mode == 1 ? 1 : -1;
+            for (int i = from; mode == 1 ? i <= to : i >= to; i += step) {
+                int afterMark = undoLen;
+                if (i > 0) { save(g); gStart[g] = starts[i - 1]; gEnd[g] = ends[i - 1]; }
+                if (callCont(next, i == 0 ? pos : ends[i - 1])) return true;
+                rollback(afterMark);
+            }
+            rollback(startMark);
+            return false;
+        }
+        int n = 0, cur = pos, prev = pos;
         if (mode == 1) {
             while (n < min) {
                 int np = stepSimple(atom, cur);
@@ -522,10 +559,10 @@ public final class Matcher implements MatchResult {
     }
 
     private boolean stepQuant(Pattern.Node q, int pos, Cont next, int count, int lastPos) {
-        if (isSimpleAtom(q.child)) return stepSimpleQuant(q, pos, next);
+        if (isSimpleAtom(q.child, q.min, q.max)) return stepSimpleQuant(q, pos, next);
         if (q.child != null && q.child.kind == Pattern.GROUP_START) {
             Pattern.Node a = q.child.next;
-            if (a != null && a.next != null && a.next.kind == Pattern.GROUP_END && a.next.next == null && isSimpleAtom(a) && a.kind != Pattern.GRAPHEME) {
+            if (a != null && a.next != null && a.next.kind == Pattern.GROUP_END && a.next.next == null && isSimpleAtom(a, q.min, q.max) && a.kind != Pattern.GRAPHEME) {
                 return stepSimpleGroupQuant(q, pos, next);
             }
         }
@@ -783,7 +820,8 @@ public final class Matcher implements MatchResult {
                         targetEnd = savedTarget;
                         matchPos = savedMatch;
                         if (found != posLook) {
-                            rollback(mark);
+                            if (found) undoLen = mark;
+                            else rollback(mark);
                             return false;
                         }
                         if (!found) rollback(mark);
