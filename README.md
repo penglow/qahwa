@@ -33,3 +33,7 @@ Qahwa supports a subset of Java 25, including generics, records, pattern matchin
 ## License
 
 [MIT](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+
+Qahwa does not rely on OpenJDK or other (L)GPL code. It has its own compiler and its own implementation of the Java class library, with some math routines adapted from [fdlibm](https://www.netlib.org/fdlibm/).
+
+If you contribute to the class library, please make sure your code is not based on OpenJDK or other (L)GPL code.
