@@ -244,14 +244,12 @@ public final class Matcher implements MatchResult {
     private int matchPos = -1;
     private int targetEnd = -1;
     private int depth;
-    private boolean sawBoundEnd;
 
     private boolean runFrom(int pos, int mustEnd, boolean clear) {
         if (clear) clearGroups();
         undoLen = 0;
         hitEnd = false;
         requireEnd = false;
-        sawBoundEnd = false;
         targetEnd = mustEnd;
         depth = 0;
         if (matchNode(pattern.root, pos, null, 0)) {
@@ -259,7 +257,6 @@ public final class Matcher implements MatchResult {
             gEnd[0] = matchPos;
             lastEnd = matchPos;
             matched = true;
-            if (sawBoundEnd) requireEnd = true;
             return true;
         }
         rollback(0);
@@ -310,10 +307,13 @@ public final class Matcher implements MatchResult {
             return false;
         }
         boolean anyReq = false;
+        boolean skipPair = !(pattern.root.kind == Pattern.LOOK && pattern.root.a >= 2 && pattern.root.child != null
+            && pattern.root.child.kind == Pattern.ANY
+            && (pattern.root.next == null || pattern.root.next.kind == Pattern.DONE || pattern.root.next.kind == Pattern.ANY || pattern.root.next.kind == Pattern.QUANT));
         for (int i = start; i <= maxStart; i++) {
             if (runFrom(i, -1, false)) return true;
             if (requireEnd) anyReq = true;
-            if (i < regionEnd && Character.isHighSurrogate(text.charAt(i)) && i + 1 < regionEnd && Character.isLowSurrogate(text.charAt(i + 1))) {
+            if (skipPair && i < regionEnd && Character.isHighSurrogate(text.charAt(i)) && i + 1 < regionEnd && Character.isLowSurrogate(text.charAt(i + 1))) {
                 i++;
             }
         }
@@ -370,8 +370,17 @@ public final class Matcher implements MatchResult {
         return isSimpleAtom(c, 1, -1);
     }
 
+    private boolean splitPairAtEnd(int pos) {
+        return pos + 1 == regionEnd && regionEnd < text.length()
+            && Character.isHighSurrogate(text.charAt(pos)) && Character.isLowSurrogate(text.charAt(pos + 1));
+    }
+
     private int stepSimple(Pattern.Node c, int pos) {
         if (pos >= regionEnd) {
+            hitEnd = true;
+            return -1;
+        }
+        if ((c.kind == Pattern.CLASS || c.kind == Pattern.KIND) && splitPairAtEnd(pos)) {
             hitEnd = true;
             return -1;
         }
@@ -382,6 +391,7 @@ public final class Matcher implements MatchResult {
             }
             case Pattern.ANY: {
                 int cp = Pattern.cpAt(text, pos, regionEnd);
+                if ((c.flags & Pattern.CANON_EQ) != 0 && cp == '\r' && pos + 1 < regionEnd && text.charAt(pos + 1) == '\n') return -1;
                 return (c.flags & Pattern.DOTALL) != 0 || !Pattern.isLineTerm(cp, c.flags) ? pos + (cp > 0xFFFF ? 2 : 1) : -1;
             }
             case Pattern.KIND: {
@@ -390,10 +400,12 @@ public final class Matcher implements MatchResult {
             }
             case Pattern.CLASS: {
                 int cp = Pattern.cpAt(text, pos, regionEnd);
+                if ((c.flags & Pattern.CANON_EQ) != 0 && cp == '\r' && pos + 1 < regionEnd && text.charAt(pos + 1) == '\n') return -1;
                 return Pattern.inClass(c, cp, c.flags) ? pos + (cp > 0xFFFF ? 2 : 1) : -1;
             }
             case Pattern.PROP: {
                 int cp = Pattern.cpAt(text, pos, regionEnd);
+                if ((c.flags & Pattern.CANON_EQ) != 0 && cp == '\r' && pos + 1 < regionEnd && text.charAt(pos + 1) == '\n') return -1;
                 return Pattern.inProp(c, cp) ? pos + (cp > 0xFFFF ? 2 : 1) : -1;
             }
             case Pattern.LINEBREAK: {
@@ -666,18 +678,19 @@ public final class Matcher implements MatchResult {
                         continue;
                     }
                     case Pattern.ANY: {
-                        if (pos >= regionEnd) {
+                        if (pos >= regionEnd || splitPairAtEnd(pos)) {
                             hitEnd = true;
                             return false;
                         }
                         int c = Pattern.cpAt(text, pos, regionEnd);
+                        if ((n.flags & Pattern.CANON_EQ) != 0 && c == '\r' && pos + 1 < regionEnd && text.charAt(pos + 1) == '\n') return false;
                         if ((n.flags & Pattern.DOTALL) == 0 && Pattern.isLineTerm(c, n.flags)) return false;
                         pos += c > 0xFFFF ? 2 : 1;
                         n = n.next;
                         continue;
                     }
                     case Pattern.KIND: {
-                        if (pos >= regionEnd) {
+                        if (pos >= regionEnd || splitPairAtEnd(pos)) {
                             hitEnd = true;
                             return false;
                         }
@@ -688,22 +701,24 @@ public final class Matcher implements MatchResult {
                         continue;
                     }
                     case Pattern.CLASS: {
-                        if (pos >= regionEnd) {
+                        if (pos >= regionEnd || splitPairAtEnd(pos)) {
                             hitEnd = true;
                             return false;
                         }
                         int c = Pattern.cpAt(text, pos, regionEnd);
+                        if ((n.flags & Pattern.CANON_EQ) != 0 && c == '\r' && pos + 1 < regionEnd && text.charAt(pos + 1) == '\n') return false;
                         if (!Pattern.inClass(n, c, n.flags)) return false;
                         pos += c > 0xFFFF ? 2 : 1;
                         n = n.next;
                         continue;
                     }
                     case Pattern.PROP: {
-                        if (pos >= regionEnd) {
+                        if (pos >= regionEnd || splitPairAtEnd(pos)) {
                             hitEnd = true;
                             return false;
                         }
                         int c = Pattern.cpAt(text, pos, regionEnd);
+                        if ((n.flags & Pattern.CANON_EQ) != 0 && c == '\r' && pos + 1 < regionEnd && text.charAt(pos + 1) == '\n') return false;
                         if (!Pattern.inProp(n, c)) return false;
                         pos += c > 0xFFFF ? 2 : 1;
                         n = n.next;
@@ -721,7 +736,7 @@ public final class Matcher implements MatchResult {
                     case Pattern.GB: {
                         if (pos >= high && high > low) {
                             hitEnd = true;
-                            sawBoundEnd = true;
+                            requireEnd = true;
                         }
                         if (!Pattern.graphemeBound(text, pos, low, high)) return false;
                         n = n.next;
@@ -806,10 +821,15 @@ public final class Matcher implements MatchResult {
                         boolean found = false;
                         int savedTarget = targetEnd;
                         int savedMatch = matchPos;
+                        int savedEnd = regionEnd;
+                        boolean savedHit = hitEnd;
                         int mark = undoLen;
                         if (kind < 2) {
+                            hitEnd = false;
                             targetEnd = -1;
+                            if (transparentBounds) regionEnd = high;
                             found = matchNode(n.child, pos, null, 0);
+                            regionEnd = savedEnd;
                         } else {
                             int minL = Pattern.minLen(n.child);
                             int maxL = Pattern.maxLen(n.child);
@@ -831,6 +851,8 @@ public final class Matcher implements MatchResult {
                         }
                         targetEnd = savedTarget;
                         matchPos = savedMatch;
+                        boolean innerHit = hitEnd;
+                        hitEnd = savedHit || innerHit;
                         if (found != posLook) {
                             if (found) undoLen = mark;
                             else rollback(mark);
@@ -838,7 +860,7 @@ public final class Matcher implements MatchResult {
                         }
                         if (!found) {
                             rollback(mark);
-                            if (kind == 1 && hitEnd) requireEnd = true;
+                            if (kind == 1 && innerHit && (!transparentBounds || pos >= text.length())) requireEnd = true;
                         }
                         n = n.next;
                         continue;
@@ -937,16 +959,14 @@ public final class Matcher implements MatchResult {
             case 'b': {
                 if (pos == high) {
                     hitEnd = true;
-                    sawBoundEnd = true;
-                    if (Pattern.searchMinLen(pattern.root) == 0) requireEnd = true;
+                    requireEnd = true;
                 }
                 return isWord(pos - 1, flags, low, high) != isWord(pos, flags, low, high);
             }
             case 'B': {
                 if (pos == high) {
                     hitEnd = true;
-                    sawBoundEnd = true;
-                    if (Pattern.searchMinLen(pattern.root) == 0) requireEnd = true;
+                    requireEnd = true;
                 }
                 return isWord(pos - 1, flags, low, high) == isWord(pos, flags, low, high);
             }

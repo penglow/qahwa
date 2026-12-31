@@ -588,6 +588,7 @@ public final class Pattern implements java.io.Serializable {
         int pos;
         int flags;
         int groups;
+        int groupDepth;
         int qeRemoved;
         String[] nameKeys;
         int[] nameVals;
@@ -853,7 +854,7 @@ public final class Pattern implements java.io.Serializable {
             int savedFlags = flags;
             if (pos < len && s.charAt(pos) == '?') {
                 pos++;
-                if (pos >= len) throw err("Unclosed group");
+                if (pos >= len) throw err("Unknown inline modifier");
                 char c = s.charAt(pos);
                 if (c == ':') {
                     pos++;
@@ -884,9 +885,11 @@ public final class Pattern implements java.io.Serializable {
                         pos++;
                         Node n = new Node(LOOK);
                         n.a = d == '=' ? 2 : 3;
+                        groupDepth++;
                         n.child = parseAlt();
                         checkLookbehind(n.child, pos - 1);
                         expect(')');
+                        groupDepth--;
                         return n;
                     }
                     String name = readGroupName();
@@ -933,8 +936,10 @@ public final class Pattern implements java.io.Serializable {
         Node wrapGroup(int g) {
             Node st = new Node(GROUP_START);
             st.a = g;
+            groupDepth++;
             Node body = parseAlt();
             expect(')');
+            groupDepth--;
             Node en = new Node(GROUP_END);
             en.a = g;
             st.next = body == null ? en : append(body, en);
@@ -1004,7 +1009,7 @@ public final class Pattern implements java.io.Serializable {
         }
 
         Node parseEscape(int startPos) {
-            if (pos >= len) throw err("Unescaped trailing backslash", pos);
+            if (pos >= len) throw err(groupDepth > 0 ? "Unclosed group" : "Unescaped trailing backslash", groupDepth > 0 ? pos + 1 : pos);
             int c = nextChar();
             switch (c) {
                 case 'b': {
@@ -1327,10 +1332,13 @@ public final class Pattern implements java.io.Serializable {
                     lo = maybePair(escapeChar(e));
                 }
                 int hi = lo;
-                if (pos + 1 < len && s.charAt(pos) == '-' && s.charAt(pos + 1) != ']') {
-                    pos++;
-                    hi = readEscapedOrChar();
-                    if (hi < lo) throw err("Illegal character range", pos - 1);
+                if (pos < len && s.charAt(pos) == '-') {
+                    if (pos + 1 >= len) throw err("Illegal character range", pos + 1);
+                    if (s.charAt(pos + 1) != ']') {
+                        pos++;
+                        hi = readEscapedOrChar();
+                        if (hi < lo) throw err("Illegal character range", pos - 1);
+                    }
                 }
                 ranges = grow(ranges, rn + 2);
                 ranges[rn++] = lo;

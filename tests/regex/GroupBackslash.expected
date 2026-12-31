@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 104 bytes
+Unknown inline modifier @2
+Illegal character range @4
+Unclosed group @5
+Unescaped trailing backslash @2
+stderr: 0 bytes
