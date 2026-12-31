@@ -3,16 +3,13 @@
 
     tools/fuzz/hostile.py
 
-Most programs come from experiments/javac-behavior/hostile.py, where javac itself crashes on many. Ours has to
-answer each one within the limit of computing time, with a module, an error or "not supported yet".
+The compiler must answer each program within the limit of computing time, with a module, an error or "not supported yet".
 """
 import pathlib, resource, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "experiments/javac-behavior"))
-sys.dont_write_bytecode = True
-import hostile
+from hostile_cases import CASES
 
 SECONDS = 10
 
@@ -142,7 +139,7 @@ def answer(path):
 
 with tempfile.TemporaryDirectory() as folder:
     paths = []
-    for name, (program, sizes) in {**hostile.CASES, **OURS}.items():
+    for name, (program, sizes) in {**CASES, **OURS}.items():
         for size in sizes:
             path = pathlib.Path(folder, f"{name}_{size}.java")
             # Our library has no lists yet, but these programs only need the names.

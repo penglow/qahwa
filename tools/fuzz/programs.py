@@ -10,7 +10,7 @@ import json, os, pathlib, random, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "experiments/testing/oracle"))
+sys.path.insert(0, str(ROOT / "tools/testing/oracle"))
 sys.dont_write_bytecode = True
 import oracle
 

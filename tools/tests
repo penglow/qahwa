@@ -108,7 +108,7 @@ def record(paths):
     java = subprocess.run(["mise", "where", "java@temurin-25"], capture_output=True, text=True, check=True).stdout.strip()
     os.environ["PATH"] = f"{java}/bin{os.pathsep}{os.environ['PATH']}"
     sys.dont_write_bytecode = True
-    sys.path.insert(0, str(ROOT / "experiments/testing/oracle"))
+    sys.path.insert(0, str(ROOT / "tools/testing/oracle"))
     import oracle
     oracle.TIMEOUT = 300  # for all tests together; the server gives each program 10 s
     if not oracle.CLASSES.exists():

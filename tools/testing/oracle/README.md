@@ -3,7 +3,7 @@
 From the repository root, rebuild and compare the runtime and rejection probes.
 
 ```sh
-mise x java@25 -- sh -c 'python3 -B experiments/testing/oracle/oracle.py build && python3 -B experiments/testing/oracle/oracle.py diagnostics && python3 -B experiments/testing/oracle/oracle.py traps'
+mise x java@25 -- sh -c 'python3 -B tools/testing/oracle/oracle.py build && python3 -B tools/testing/oracle/oracle.py diagnostics && python3 -B tools/testing/oracle/oracle.py traps'
 ```
 
 Verified with Temurin 25.0.5.1+2 and Python 3.14.10 on macOS arm64. The reference is a stock `javac -XDrawDiagnostics` compile followed, on success, by a fresh `java -cp` run. `diagnostics` checks ordered file, line, column, and error keys for the three rejection fixtures, both with default phases and with `--should-stop=ifError=FLOW`. `traps` checks stdout, stderr, and exit status for the default server. It compares the `-g` run of `Messages` against a fresh stock `-g` compile as well.

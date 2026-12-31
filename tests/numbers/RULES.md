@@ -1,6 +1,6 @@
 # Number rules and their tests
 
-Rule names are those of `experiments/testing/jls`.
+Rule names are those of `tools/testing/jls`.
 
 | Rule | Tests |
 | --- | --- |

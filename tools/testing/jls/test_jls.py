@@ -1,4 +1,4 @@
-"""Checks jls.py itself: python3 -m unittest discover -s experiments/testing/jls"""
+"""Checks jls.py itself: python3 -m unittest discover -s tools/testing/jls"""
 
 import subprocess
 import sys

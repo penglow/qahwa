@@ -3,7 +3,7 @@
 From the repository root, verify both indexes and report the rows referenced by the oracle probes.
 
 ```sh
-mkdir -p .tools/testing-tmp && TMPDIR="$PWD/.tools/testing-tmp" python3 -B -m unittest discover -s experiments/testing/jls -v && python3 -B experiments/testing/jls/jls.py report experiments/testing/oracle/traps
+mkdir -p .tools/testing-tmp && TMPDIR="$PWD/.tools/testing-tmp" python3 -B -m unittest discover -s tools/testing/jls -v && python3 -B tools/testing/jls/jls.py report tools/testing/oracle/traps
 ```
 
 The first run with an empty cache fetches the JLS chapter HTML into ignored `.tools/jls25/`. `jls.py extract` regenerates the two TSVs. `rows.tsv` stores the row ID, containing section, heuristic classification, HTML class and a 12-digit hash of normalized sentence text. `sections.tsv` stores section IDs and row counts. Use `jls.py check --edition 21` to see edition drift. The comparison exits nonzero when the indexes differ.

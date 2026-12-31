@@ -1,6 +1,6 @@
 # Control-flow tests: rules covered
 
-Rule names are the sentence names of experiments/testing/jls (JLS 25).
+Rule names are the sentence names of tools/testing/jls (JLS 25).
 
 | Rule | Tests |
 |---|---|
