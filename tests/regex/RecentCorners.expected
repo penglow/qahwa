@@ -1,0 +1,16 @@
+javac: ok
+exit: 0
+stdout: 177 bytes
+Dangling meta character '*' near index 6
+a{1}*		b
+     	^
+Unclosed character family near index 6
+\p{L#}
+Unclosed character class near index 4
+	ab	[
+	  	^
+true C 2:3
+0:1
+2:3
+4:5
+stderr: 0 bytes
