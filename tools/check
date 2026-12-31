@@ -33,6 +33,7 @@ GROUPS = [
         "packages": "tools/compare/packages check",
         **{f"packages, {f.stem}": f"tools/compare/packages check {f.relative_to(ROOT)}" for f in sorted([*ROOT.glob("tests/jls/packages*.txt"), *ROOT.glob("tests/review-checker-p*.txt")])},
         "compiler reuse": "mise x node@22 -- node tests/host/compiler-reuse.mjs",
+        "lazy library": "mise x node@22 -- node tests/host/lazy-library.mjs",
         "counted stack": "mise x node@24 -- node tests/host/stack.mjs",
         "input": "mise x node@24 -- node tests/host/input.mjs",
         "examples": "mise x node@22 -- node tests/host/examples.mjs",
