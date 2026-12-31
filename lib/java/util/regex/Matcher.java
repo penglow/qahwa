@@ -355,11 +355,15 @@ public final class Matcher implements MatchResult {
         return matchNode(c.node, pos, c.prev, 0);
     }
 
-    private static boolean isSimpleAtom(Pattern.Node c, int min, int max) {
-        if (c == null || c.next != null) return false;
+    private static boolean isSingleNode(Pattern.Node c) {
+        if (c == null) return false;
         int k = c.kind;
         if (k == Pattern.LIT) return (c.flags & Pattern.CANON_EQ) == 0;
         return k == Pattern.ANY || k == Pattern.KIND || k == Pattern.CLASS || k == Pattern.PROP || k == Pattern.LINEBREAK || k == Pattern.GRAPHEME;
+    }
+
+    private static boolean isSimpleAtom(Pattern.Node c, int min, int max) {
+        return c != null && c.next == null && isSingleNode(c);
     }
 
     private static boolean isSimpleAtom(Pattern.Node c) {
@@ -482,7 +486,7 @@ public final class Matcher implements MatchResult {
         if (gs == null || gs.kind != Pattern.GROUP_START) return false;
         Pattern.Node atom = gs.next;
         if (atom == null || atom.next == null || atom.next.kind != Pattern.GROUP_END || atom.next.next != null) return false;
-        if (!isSimpleAtom(atom, q.min, q.max) || atom.kind == Pattern.GRAPHEME) return false;
+        if (!isSingleNode(atom) || atom.kind == Pattern.GRAPHEME) return false;
         // Handle (atom)*, (atom)+, (atom)?, (atom){n,m} iteratively without recursing per char.
         int g = gs.a, min = q.min, max = q.max, mode = q.mode;
         int startMark = undoLen;
@@ -565,7 +569,7 @@ public final class Matcher implements MatchResult {
         if (isSimpleAtom(q.child, q.min, q.max)) return stepSimpleQuant(q, pos, next);
         if (q.child != null && q.child.kind == Pattern.GROUP_START) {
             Pattern.Node a = q.child.next;
-            if (a != null && a.next != null && a.next.kind == Pattern.GROUP_END && a.next.next == null && isSimpleAtom(a, q.min, q.max) && a.kind != Pattern.GRAPHEME) {
+            if (a != null && a.next != null && a.next.kind == Pattern.GROUP_END && a.next.next == null && isSingleNode(a) && a.kind != Pattern.GRAPHEME) {
                 return stepSimpleGroupQuant(q, pos, next);
             }
         }
