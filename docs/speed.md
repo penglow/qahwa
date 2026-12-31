@@ -5,6 +5,38 @@ Measured on the development Mac (Apple M6) with Node 22.24.0 and `--liftoff-only
 - Compile time and size: `tools/bench tools/speed/speed.mjs`. The input is `tools/speed/Main.java`, 4.8 KB. Cold means the first compilation in a fresh process, without starting Node: the median of 21 processes. Warm is the fastest of 200 later ones.
 - Run time: `RESULT=bench-qahwa ENGINES=teavm,qahwa ROUNDS=5 tools/bench mise x node@22.24.0 java@temurin-25 -- node --liftoff-only experiments/baseline/bench.mjs` and the names of the programs. It needs a copy of Leet70 for TeaVM; see `experiments/baseline/README.md`.
 
+## 2026-12-31, source lines, printed traces and repeated text
+
+Compared `9036b4a7` with `f9dd674a`. Run the same script against each build and its
+matching host with `tools/bench mise x node@22 -- node --liftoff-only tools/speed/paths.mjs`.
+Each row is the median of 11 runs after one warmup. Compilation uses a loaded
+WebAssembly compiler. Program timings include instantiation and discard output
+at the host boundary. Each repetition test builds 50 results of 100,000 copies.
+
+| Workload | Before (ms) | After (ms) | Speedup |
+|---|---:|---:|---:|
+| Compile tools/speed/Main.java | 2.230 | 2.225 | 1.00× |
+| Compile 2,500 calls | 19.448 | 19.081 | 1.02× |
+| Same with a Unicode escape in a comment | 57.659 | 19.182 | 3.01× |
+| Compile 10,000 calls | 74.433 | 74.253 | 1.00× |
+| Same with a Unicode escape in a comment | 683.944 | 74.768 | 9.15× |
+| Print 500 stack traces | 7.934 | 3.231 | 2.46× |
+| Same with 2,500 additional call sites | 28.135 | 6.173 | 4.56× |
+| `"x".repeat(100000)` | 38.099 | 2.072 | 18.39× |
+| StringBuilder.repeat with U+1F600 | 35.639 | 3.648 | 9.77× |
+| StringBuilder.repeat with "xy" | 41.933 | 3.700 | 11.33× |
+
+A single escape used to force a scan from the beginning of the file for
+every source line lookup. The compiler now maps each position back to the
+original text and uses the same line index as for plain files. The host
+decodes the Java location table on the first printed trace and reuses it
+for the life of the prepared program. Repetition doubles the filled prefix
+with bulk copies, reducing 100,000 individual copies to 17 after the first.
+
+The compiler grew by 159 bytes to 635,223. All 31 programs in
+`experiments/baseline/bench` compiled to identical bytes across builds.
+These timings measure the specific operations above.
+
 ## 2026-12-31, milestone 7 checkpoint
 
 Measured on `main` at `27085914` after integrating big numbers, regular expressions
