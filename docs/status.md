@@ -136,7 +136,7 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 
 The [plan](milestone-7.md) is written. The measurements are in [F17](research/f17-cold-code.md).
 
-Work resumed on 2026-12-30. Steps 8, 11 and 12 are in progress.
+Work resumed on 2026-12-30. Steps 8, 11 and 12 still have open targets.
 
 | Step | State |
 |---|---|
@@ -150,7 +150,7 @@ Work resumed on 2026-12-30. Steps 8, 11 and 12 are in progress.
 | 8 Unpacking the library where needed | [F19](research/f19-packing.md) merged. The library shrank 3.01% and allocation plus initial unpacking took 0.46 ms. Both targets (8% and 0.4 ms) remain open. The compiler is 606,789 bytes. |
 | 9 Less work | done. Later compilations take 1.97 ms, inside the 2.3 ms budget. The first takes 11.22 ms. The compiler shrank from 599,658 to 599,442 bytes. All 1,605 test programs gave the same output as before. |
 | 10 `BigInteger`, `BigDecimal` | Merged with `MathContext`, `RoundingMode`, scanner and formatting support. Five million random operations matched JDK 25, including exception messages. Independent review found failures for non-ASCII zero and decimal digits. Both are fixed and covered by JDK comparisons. The build is 609,832 bytes. |
-| 11 `java.util.regex` | in work, branch `feature/regex`. The first full trial added 28,222 bytes before step 8. Differences in surrogate handling and random comparisons remain under investigation. |
+| 11 `java.util.regex` | Merged. Five seeds covering 1,000,000 generated cases matched JDK 25. [Timings and remaining differences](reviews/regex.md) include the unsupported character-name escape. |
 | 12 `java.time` without zones | Foundation on `feature/time-base`. See [deferred trace differences and comparison limits](reviews/time-foundation.md). The formatter is still pending. |
 | 13 to 18 | not started; zones and the other calendars wait for the interfaces of 12 |
 
@@ -186,7 +186,7 @@ Work resumed on 2026-12-30. Steps 8, 11 and 12 are in progress.
 - `reversed()` of a sorted map or set that the program wrote itself stops with an error that says it is not supported yet. `reversed()` and `lastEntry()` of `Collections.unmodifiableSortedMap` ask the comparator less often than in the JDK.
 - `nextGaussian(mean, stddev)` is "not supported yet", and so is `nextGaussian` of a generator other than `Random`.
 - Not there yet: the `checked` wrappers of `Collections`, `Arrays.compare`, `mismatch`, `equals` for ranges and `parallelSort`.
-- `split`, `matches`, `replaceAll` and `replaceFirst` understand the common part of regular expressions, and replacements use `$0` to `$9`, longer group numbers up to the groups there are, `\$` and `\\`, with the JDK's messages; a group that took no part gives nothing, and `${name}` stops with "not supported yet". Back references, flags other than `(?i)` at the very start, `\p{..}`, possessive loops, `&&` in classes, `\X`, `\N`, `\G`, `\a`, `\e`, `\cA`, `\0101`, `\x{61}`, `(?<name>..)` and `(?>..)` stop the program with an `UnsupportedOperationException` that says so, and so do patterns that are wrong, where Java has a `PatternSyntaxException`. `\b` does not know the marks that stand on top of a letter. Looking back over a loop without an end follows the plain meaning; the JDK refuses some such patterns, as `(?<=\w\w+?)`, and rarely finds something else, in 9 of 11,023 random ones. A loop around a group with only `\R` in it, as `(\R)+\n`, can split `\r\n` here where the JDK does not. The stack trace of `compareTo` between constants of two enums lacks the JDK's own frame when it is called through `Comparable`, and so does `Collector.Characteristics.valueOf` with a wrong name. `\Q\E` directly before a quantifier is refused.
+- The stack trace of `compareTo` between constants of two enums lacks the JDK's own frame when it is called through `Comparable`, and so does `Collector.Characteristics.valueOf` with a wrong name.
 - `StringBuilder.capacity()` differs once a character above 255 was added. The JDK's number would need a look at every character that is appended.
 - `toLowerCase` of a capital sigma skips the common combining marks and format characters, but next to other Asian or rare scripts the JDK sometimes decides otherwise.
 - `Math.sin`, `cos` and the like give the results of `StrictMath`. The JDK's `Math` differs from it in the last bit for about 5% of all `sin` and `cos` on this Mac.
@@ -211,7 +211,7 @@ Work resumed on 2026-12-30. Steps 8, 11 and 12 are in progress.
 - An array above about 1 GB, or a text above 536 million characters, ends with `OutOfMemoryError: Java heap space`. The JDK may still have room.
 - Which strings are the same object can differ in rare cases: the names of classes (`getName() == "Main"`), texts of special numbers (`Double.toString(0) == "0.0"`), a dynamic string with the text of a constant in a static field that is interned before anything uses that field, and strings that the JDK has interned for itself, such as `"java"` and some texts of one character (we take all of one ASCII character).
 - A class with more than 9,998 fields, a method with more than 50,000 variables, or a class with more than 60 superclasses is "not supported yet": the engines allow no more.
-- `split` with a pattern that needs a table of more than 2 billion entries (text length times choices in the pattern) stops with an `UnsupportedOperationException`. A pattern that starts with half of a surrogate pair and goes on with other characters is never found in the middle of a pair; the JDK sometimes finds it.
+- Regex character names such as `\N{LATIN CAPITAL LETTER A}` are unsupported. The parser limits recursive groups, alternatives and nested classes to 512 levels. The JDK limit depends on the available stack.
 - `super.x = 1` before `super()`, in a class that has its own field `x`: `javac` accepts it by mistake and the JVM then refuses the class. We report `cant.ref.before.ctor.called`.
 - A `CharSequence` that appends more than 14 characters to the same `StringBuilder` it is being inserted into leaves other characters behind the inserted ones than in the JDK.
 - The error about a cycle such as `class T extends A.B {} class A extends T { static class B {} }` names the other class. An error in the members of a class whose types are imported with `import p.U.*` can come after the one for a missing static import. `"\uD83D\\u..."`, a backslash right behind an escaped first half of a pair, is an error in `javac` only.
