@@ -234,9 +234,6 @@ java/io/Reader.java
 java/io/StringReader.java
 java/io/InputStreamReader.java
 java/io/BufferedReader.java
-java/util/ScannerDelimiter.java
-java/util/ScannerRegex.java
-java/util/Scanner.java
 java/lang/Enum.java
 java/lang/Record.java
 java/lang/annotation/Annotation.java
@@ -285,7 +282,11 @@ java/math/BigInteger.java
 java/math/BigDecimal.java
 qahwa/RegexData.java
 qahwa/RegexTables.java
+qahwa/Rx.java
 java/util/regex/PatternSyntaxException.java
 java/util/regex/MatchResult.java
 java/util/regex/Pattern.java
 java/util/regex/Matcher.java
+java/util/ScannerDelimiter.java
+java/util/ScannerRegex.java
+java/util/Scanner.java

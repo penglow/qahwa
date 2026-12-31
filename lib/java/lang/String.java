@@ -452,6 +452,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
         if (n == 0) return false;
         for (int i = 0; i < n; i++) {
             char c = regex.charAt(i);
+            if (c >= 0xD800 && c <= 0xDFFF) return false;
             if (c < 128 && ".$|()[]{}?*+\\^$".indexOf(c) >= 0) return false;
         }
         return true;
@@ -465,14 +466,12 @@ public final class String implements java.io.Serializable, Comparable<String>, C
         while (at <= n - m && (limit <= 0 || count < limit - 1)) {
             int found = s.indexOf(regex, at);
             if (found < 0) break;
-            if (found > 0 || count > 0 || limit != 0) {
-                if (count == parts.length) {
-                    String[] a = new String[count * 2];
-                    System.arraycopy(parts, 0, a, 0, count);
-                    parts = a;
-                }
-                parts[count++] = s.cut(from, found);
+            if (count == parts.length) {
+                String[] a = new String[count * 2];
+                System.arraycopy(parts, 0, a, 0, count);
+                parts = a;
             }
+            parts[count++] = s.cut(from, found);
             from = found + m;
             at = from == found ? found + 1 : from;
         }
@@ -492,13 +491,26 @@ public final class String implements java.io.Serializable, Comparable<String>, C
     public boolean matches(String regex) {
         if (regex == null) Fail.nothing("Cannot invoke \"String.isEmpty()\" because \"this.pattern\" is null");
         if (literalPattern(regex)) return equals(regex);
-        return java.util.regex.Pattern.matches(regex, this);
+        return Rx.matches(this, regex);
     }
     public String replaceAll(String regex, String replacement) {
-        return java.util.regex.Pattern.compile(regex).matcher(this).replaceAll(replacement);
+        if (regex == null) Fail.nothing("Cannot invoke \"String.isEmpty()\" because \"this.pattern\" is null");
+        if (literalPattern(regex)) {
+            int i = indexOf(regex);
+            if (i < 0) return this;
+            if (replacement == null) Fail.nothing("Cannot invoke \"String.length()\" because \"replacement\" is null");
+            if (replacement.indexOf('$') < 0 && replacement.indexOf('\\') < 0) return replace(regex, replacement);
+        }
+        return Rx.replaceAll(this, regex, replacement);
     }
     public String replaceFirst(String regex, String replacement) {
-        return java.util.regex.Pattern.compile(regex).matcher(this).replaceFirst(replacement);
+        if (regex == null) Fail.nothing("Cannot invoke \"String.isEmpty()\" because \"this.pattern\" is null");
+        if (replacement == null) Fail.nothing("replacement");
+        if (literalPattern(regex) && replacement.indexOf('$') < 0 && replacement.indexOf('\\') < 0) {
+            int i = indexOf(regex);
+            return i < 0 ? this : cut(0, i) + replacement + cut(i + regex.length(), length);
+        }
+        return Rx.replaceFirst(this, regex, replacement);
     }
 
     public String[] split(String regex) {
@@ -512,11 +524,12 @@ public final class String implements java.io.Serializable, Comparable<String>, C
             // A single space is a literal in split, unlike most one-character patterns.
             return splitLiteral(this, regex, limit);
         }
-        return java.util.regex.Pattern.compile(regex).split(this, limit);
+        return Rx.split(this, regex, limit);
     }
 
     public String[] splitWithDelimiters(String regex, int limit) {
-        return java.util.regex.Pattern.compile(regex).splitWithDelimiters(this, limit);
+        if (regex == null) Fail.nothing("Cannot invoke \"String.length()\" because \"regex\" is null");
+        return Rx.splitWithDelimiters(this, regex, limit);
     }
 
     public boolean startsWith(String prefix) {

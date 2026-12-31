@@ -3,18 +3,29 @@ package java.util;
 // The delimiter of a Scanner that useDelimiter made from a regular expression.
 class ScannerRegex implements ScannerDelimiter {
     final java.util.regex.Pattern pattern;
-    java.util.regex.Matcher last;
+    private final boolean empty;
 
     ScannerRegex(String regex) {
-        pattern = java.util.regex.Pattern.compile(regex);
+        this(java.util.regex.Pattern.compile(regex));
     }
 
     ScannerRegex(java.util.regex.Pattern pattern) {
         this.pattern = pattern;
+        this.empty = pattern.pattern().length() == 0;
+    }
+
+    private int matchAt(java.util.regex.Matcher m, int p, int len, boolean[] hit) {
+        m.region(p, len);
+        m.useTransparentBounds(true);
+        m.useAnchoringBounds(false);
+        boolean ok = m.lookingAt();
+        hit[0] = m.hitEnd();
+        return ok ? m.end() : -1;
     }
 
     public boolean token(Scanner s) {
         boolean grew = false;
+        boolean[] hit = new boolean[1];
         while (true) {
             int len = s.text.length();
             int p = s.at;
@@ -22,68 +33,71 @@ class ScannerRegex implements ScannerDelimiter {
                 if (!s.more()) return false;
                 continue;
             }
+            if (empty) {
+                s.from = p;
+                s.to = p + 1;
+                return true;
+            }
             java.util.regex.Matcher m = pattern.matcher(s.text);
-            m.region(p, len);
-            m.useTransparentBounds(true);
-            m.useAnchoringBounds(!s.end);
             int end;
             while (true) {
                 len = s.text.length();
-                m.region(p, len);
-                if (m.lookingAt() && m.end() > p) {
-                    end = m.end();
-                    break;
+                end = matchAt(m, p, len, hit);
+                if ((end == len || hit[0]) && !s.end) {
+                    if (s.more()) {
+                        grew = true;
+                        m.reset(s.text);
+                        continue;
+                    }
                 }
+                break;
+            }
+            if (end > p) p = end;
+            boolean whole = false;
+            while (true) {
+                len = s.text.length();
                 if (p >= len) {
-                    end = p;
-                    break;
+                    if (!s.more()) return false;
+                    m.reset(s.text);
+                    len = s.text.length();
                 }
-                p += Character.charCount(Character.isHighSurrogate(s.text.charAt(p)) && p + 1 < len && Character.isLowSurrogate(s.text.charAt(p + 1))
-                    ? Character.toCodePoint(s.text.charAt(p), s.text.charAt(p + 1)) : s.text.charAt(p));
-                if (p > len) p = len;
-            }
-            // Find the next delimiter after a non-empty token.
-            int start = s.at;
-            if (end > start && (m.lookingAt() || true)) {
-                // restart search from start
-            }
-            p = start;
-            int hit = -1, hitEnd = -1;
-            while (p <= len) {
-                m.region(p, len);
-                if (m.lookingAt() && (m.end() > p || p > start)) {
-                    hit = p;
-                    hitEnd = m.end();
-                    break;
+                int q = p;
+                hit[0] = false;
+                while (q < len) {
+                    int stop = matchAt(m, q, len, hit);
+                    if (hit[0] && !whole) break;
+                    if (q == p && grew && stop > q && stop == len && !s.end) {
+                        if (!s.more()) return false;
+                        m.reset(s.text);
+                        len = s.text.length();
+                        continue;
+                    }
+                    if (stop > q || stop == q && q > p) {
+                        s.from = p;
+                        s.to = q;
+                        return true;
+                    }
+                    char c = s.text.charAt(q);
+                    if (Character.isHighSurrogate(c) && q + 1 < len && Character.isLowSurrogate(s.text.charAt(q + 1))) q += 2;
+                    else q++;
                 }
-                if (p == len) break;
-                p += p < len && Character.isHighSurrogate(s.text.charAt(p)) && p + 1 < len && Character.isLowSurrogate(s.text.charAt(p + 1)) ? 2 : 1;
-            }
-            if (hit < 0) {
-                if (!s.end && s.more()) {
-                    grew = true;
+                // Was it only the end of what was read so far?
+                if (hit[0] && !whole) {
+                    whole = s.end || !s.more();
+                    if (!whole) m.reset(s.text);
                     continue;
                 }
-                if (len > start) {
-                    s.from = start;
-                    s.to = len;
-                    last = m;
-                    return true;
+                if (!s.more()) {
+                    len = s.text.length();
+                    if (len > p) {
+                        s.from = p;
+                        s.to = len;
+                        return true;
+                    }
+                    return false;
                 }
-                return false;
+                m.reset(s.text);
             }
-            if (hit == start && hitEnd == start) {
-                s.at = start + (start < len ? 1 : 0);
-                continue;
-            }
-            if (hit == start) {
-                s.at = hitEnd;
-                continue;
-            }
-            s.from = start;
-            s.to = hit;
-            last = m;
-            return true;
         }
     }
 }

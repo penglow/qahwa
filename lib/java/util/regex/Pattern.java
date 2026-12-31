@@ -250,6 +250,26 @@ public final class Pattern implements java.io.Serializable {
         return match;
     }
 
+    static int searchMinLen(Node n) {
+        int sum = 0;
+        for (; n != null && n.kind != DONE; n = n.next) {
+            switch (n.kind) {
+                case LIT: sum += n.a > 0xFFFF ? 2 : 1; break;
+                case ANY: case KIND: case CLASS: case LINEBREAK: case PROP: case GRAPHEME: sum++; break;
+                case BACKREF: return 0;
+                case BRANCH:
+                    if (n.next == null || n.next.kind == DONE) {
+                        sum += Math.min(searchMinLen(n.child), searchMinLen(n.alt));
+                    }
+                    break;
+                case QUANT: sum += n.min * searchMinLen(n.child); break;
+                case ATOMIC: sum += searchMinLen(n.child); break;
+                default: break;
+            }
+        }
+        return sum;
+    }
+
     static int minLen(Node n) {
         int sum = 0;
         for (; n != null && n.kind != DONE; n = n.next) {
@@ -275,13 +295,28 @@ public final class Pattern implements java.io.Serializable {
         return sum;
     }
 
+    static boolean classWide(Node n) {
+        if (n.ranges != null) {
+            for (int i = 0; i < n.ranges.length; i += 2) {
+                if (n.ranges[i] != -1 && (n.ranges[i] > 0xFFFF || n.ranges[i + 1] > 0xFFFF)) return true;
+            }
+        }
+        if (n.classNodes != null) {
+            for (Node sub : n.classNodes) {
+                if (sub.kind == CLASS && classWide(sub)) return true;
+            }
+        }
+        return n.alt != null && classWide(n.alt);
+    }
+
     static int maxLen(Node n) {
         int sum = 0;
         for (; n != null && n.kind != DONE; n = n.next) {
             int cur;
             switch (n.kind) {
                 case LIT: cur = n.a > 0xFFFF ? 2 : 1; break;
-                case ANY: case KIND: case CLASS: case PROP: cur = 2; break;
+                case ANY: case KIND: case PROP: cur = 1; break;
+                case CLASS: cur = classWide(n) ? 2 : 1; break;
                 case LINEBREAK: case GRAPHEME: cur = 16; break;
                 case BACKREF: return -1;
                 case BRANCH:
@@ -702,7 +737,7 @@ public final class Pattern implements java.io.Serializable {
                     if (max < 0) throw err("Unclosed counted closure");
                 }
             }
-            if (pos >= len || s.charAt(pos) != '}') return null;
+            if (pos >= len || s.charAt(pos) != '}') throw err("Unclosed counted closure");
             pos++;
             if (max >= 0 && max < min) throw err("Illegal repetition range");
             return new int[] { min, max };
@@ -861,15 +896,15 @@ public final class Pattern implements java.io.Serializable {
             if (pos >= len) throw err("Named capturing group is missing trailing '>'");
             String name = s.substring(start, pos);
             pos++;
-            if (name.length() == 0) throw err("Capturing group name cannot be empty", start);
+            if (name.length() == 0) throw err("capturing group name does not start with a Latin letter", start);
             char f = name.charAt(0);
             if (!((f >= 'a' && f <= 'z') || (f >= 'A' && f <= 'Z'))) {
-                throw err("named capturing group is missing trailing '>'", start);
+                throw err("capturing group name does not start with a Latin letter", start);
             }
             for (int i = 1; i < name.length(); i++) {
                 char ch = name.charAt(i);
                 if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9'))) {
-                    throw err("Illegal character in group name", start + i);
+                    throw err("named capturing group is missing trailing '>'", start + i);
                 }
             }
             return name;
@@ -924,7 +959,7 @@ public final class Pattern implements java.io.Serializable {
                     pos++;
                     String name = readGroupName();
                     Integer idx = names == null ? null : names.get(name);
-                    if (idx == null) throw err("Named capturing group <" + name + "> does not exist", pos - 1);
+                    if (idx == null) throw err("named capturing group <" + name + "> does not exist", pos - 1);
                     Node n = new Node(BACKREF);
                     n.a = idx.intValue();
                     n.flags = flags;
@@ -960,7 +995,7 @@ public final class Pattern implements java.io.Serializable {
                     return n;
                 }
                 default:
-                    return lit(escapeChar(c));
+                    return lit(maybePair(escapeChar(c)));
             }
         }
 
@@ -1016,6 +1051,30 @@ public final class Pattern implements java.io.Serializable {
             }
         }
 
+        int maybePair(int c) {
+            if (!Character.isHighSurrogate((char) c)) return c;
+            int saved = pos;
+            if (pos + 1 < len && s.charAt(pos) == '\\') {
+                int kind = s.charAt(pos + 1);
+                if (kind == 'u' || kind == 'x') {
+                    pos += 2;
+                    int d = kind == 'u' ? readHex(4) : escapeChar('x');
+                    if (d >= 0xDC00 && d <= 0xDFFF) return Character.toCodePoint((char) c, (char) d);
+                }
+            }
+            pos = saved;
+            return c;
+        }
+
+        int readEscapedOrChar() {
+            int c = nextChar();
+            if (c == '\\') {
+                int e = nextChar();
+                return maybePair(escapeChar(e));
+            }
+            return c;
+        }
+
         int readHex(int n) {
             int v = 0;
             for (int i = 0; i < n; i++) {
@@ -1036,10 +1095,11 @@ public final class Pattern implements java.io.Serializable {
                 if (pos >= len) throw err("Unclosed character family", pos);
                 name = s.substring(start, pos);
                 pos++;
+                if (name.length() == 0) throw err("Empty character family", pos);
             } else if (pos < len) {
                 name = s.substring(pos, pos + 1);
                 pos++;
-            } else throw err("Unknown character property name {}", pos);
+            } else throw err("Unknown character property name {\0}", pos);
             Node n = resolveProp(name, startPos);
             n.negated = neg;
             return n;
@@ -1155,13 +1215,12 @@ public final class Pattern implements java.io.Serializable {
                         subs.add(cl);
                         continue;
                     }
-                    lo = escapeChar(e);
+                    lo = maybePair(escapeChar(e));
                 }
                 int hi = lo;
                 if (pos + 1 < len && s.charAt(pos) == '-' && s.charAt(pos + 1) != ']') {
                     pos++; // '-'
-                    hi = nextChar();
-                    if (hi == '\\') hi = escapeChar(nextChar());
+                    hi = readEscapedOrChar();
                     if (hi < lo) throw err("Illegal character range", pos - 1);
                 }
                 ranges = grow(ranges, rn + 2);
@@ -1211,13 +1270,12 @@ public final class Pattern implements java.io.Serializable {
                         subs.add(cl);
                         continue;
                     }
-                    lo = escapeChar(e);
+                    lo = maybePair(escapeChar(e));
                 }
                 int hi = lo;
                 if (pos + 1 < len && s.charAt(pos) == '-' && s.charAt(pos + 1) != ']') {
                     pos++;
-                    hi = nextChar();
-                    if (hi == '\\') hi = escapeChar(nextChar());
+                    hi = readEscapedOrChar();
                     if (hi < lo) throw err("Illegal character range", pos - 1);
                 }
                 ranges = grow(ranges, rn + 2);

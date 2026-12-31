@@ -143,7 +143,7 @@ public final class Matcher implements MatchResult {
     }
 
     public String toString() {
-        String last = matched ? group() : "null";
+        String last = matched ? group() : "";
         return getClass().getName() + "[pattern=" + pattern.pattern() + " region=" + regionStart + "," + regionEnd + " lastmatch=" + last + "]";
     }
 
@@ -257,7 +257,6 @@ public final class Matcher implements MatchResult {
             gEnd[0] = matchPos;
             lastEnd = matchPos;
             matched = true;
-            if (matchPos == regionEnd && hitEnd) requireEnd = true;
             return true;
         }
         matched = false;
@@ -290,13 +289,31 @@ public final class Matcher implements MatchResult {
     }
 
     private boolean findFrom(int start) {
-        for (int i = start; i <= regionEnd; i++) {
+        int startBound = anchoringBounds ? regionStart : 0;
+        if (pattern.root.kind == Pattern.ANCHOR && (pattern.root.a == 'A' || pattern.root.a == '^' && (pattern.root.flags & Pattern.MULTILINE) == 0)) {
+            if (start != startBound) {
+                hitEnd = false;
+                requireEnd = false;
+                return false;
+            }
+            return runFrom(start, -1);
+        }
+        int maxStart = regionEnd - Pattern.searchMinLen(pattern.root);
+        if (maxStart < start) {
+            hitEnd = true;
+            requireEnd = false;
+            return false;
+        }
+        boolean anyReq = false;
+        for (int i = start; i <= maxStart; i++) {
             if (runFrom(i, -1)) return true;
+            if (requireEnd) anyReq = true;
             if (i < regionEnd && Character.isHighSurrogate(text.charAt(i)) && i + 1 < regionEnd && Character.isLowSurrogate(text.charAt(i + 1))) {
                 i++;
             }
         }
         hitEnd = true;
+        requireEnd = anyReq;
         return false;
     }
 
@@ -326,66 +343,244 @@ public final class Matcher implements MatchResult {
             return true;
         }
         if (c.node.kind == Pattern.QUANT) {
-            return stepQuant(c.node, pos, c.prev, c.count, c.lastPos);
+            if (c.lastPos >= 0) return stepQuant(c.node, pos, c.prev, c.count, c.lastPos);
+            Cont after = c.node.next == null ? c.prev : new Cont(c.node.next, c.prev);
+            return stepQuant(c.node, pos, after, 0, -1);
         }
         return matchNode(c.node, pos, c.prev, 0);
     }
 
+    private static boolean isSimpleAtom(Pattern.Node c) {
+        if (c == null || c.next != null) return false;
+        int k = c.kind;
+        if (k == Pattern.LIT) return (c.flags & Pattern.CANON_EQ) == 0;
+        return k == Pattern.ANY || k == Pattern.KIND || k == Pattern.CLASS || k == Pattern.PROP || k == Pattern.GRAPHEME;
+    }
+
+    private int stepSimple(Pattern.Node c, int pos) {
+        if (pos >= regionEnd) {
+            hitEnd = true;
+            return -1;
+        }
+        switch (c.kind) {
+            case Pattern.LIT: {
+                int cp = Pattern.cpAt(text, pos, regionEnd);
+                return Pattern.sameChar(cp, c.a, c.flags) ? pos + (cp > 0xFFFF ? 2 : 1) : -1;
+            }
+            case Pattern.ANY: {
+                int cp = Pattern.cpAt(text, pos, regionEnd);
+                return (c.flags & Pattern.DOTALL) != 0 || !Pattern.isLineTerm(cp, c.flags) ? pos + (cp > 0xFFFF ? 2 : 1) : -1;
+            }
+            case Pattern.KIND: {
+                int cp = Pattern.cpAt(text, pos, regionEnd);
+                return Pattern.isKind(c.a, cp, c.flags) ? pos + (cp > 0xFFFF ? 2 : 1) : -1;
+            }
+            case Pattern.CLASS: {
+                int cp = Pattern.cpAt(text, pos, regionEnd);
+                return Pattern.inClass(c, cp, c.flags) ? pos + (cp > 0xFFFF ? 2 : 1) : -1;
+            }
+            case Pattern.PROP: {
+                int cp = Pattern.cpAt(text, pos, regionEnd);
+                return Pattern.inProp(c, cp) ? pos + (cp > 0xFFFF ? 2 : 1) : -1;
+            }
+            case Pattern.LINEBREAK: {
+                if (text.charAt(pos) == '\r' && pos + 1 < regionEnd && text.charAt(pos + 1) == '\n') return pos + 2;
+                int cp = Pattern.cpAt(text, pos, regionEnd);
+                return Pattern.isKind('v', cp, c.flags) ? pos + (cp > 0xFFFF ? 2 : 1) : -1;
+            }
+            case Pattern.GRAPHEME:
+                return Pattern.graphemeEnd(text, pos, regionEnd);
+            default:
+                return -1;
+        }
+    }
+
+    private int prevPos(int cur, int start) {
+        if (cur - 2 >= start && Character.isLowSurrogate(text.charAt(cur - 1)) && Character.isHighSurrogate(text.charAt(cur - 2))) return cur - 2;
+        return cur - 1;
+    }
+
+    private boolean stepSimpleQuant(Pattern.Node q, int pos, Cont next) {
+        Pattern.Node child = q.child;
+        int min = q.min, max = q.max, mode = q.mode;
+        if (mode == 2) {
+            int n = 0, cur = pos;
+            while (max < 0 || n < max) {
+                int np = stepSimple(child, cur);
+                if (np < 0) break;
+                cur = np;
+                n++;
+            }
+            return n >= min && callCont(next, cur);
+        }
+        if (mode == 1) {
+            int n = 0, cur = pos;
+            while (n < min) {
+                int np = stepSimple(child, cur);
+                if (np < 0) return false;
+                cur = np;
+                n++;
+            }
+            while (true) {
+                if (callCont(next, cur)) return true;
+                if (max >= 0 && n >= max) return false;
+                int np = stepSimple(child, cur);
+                if (np < 0) return false;
+                cur = np;
+                n++;
+            }
+        }
+        // Greedy: for single-code-point atoms, backtrack without allocating an ends array.
+        boolean oneCp = child.kind != Pattern.LINEBREAK && child.kind != Pattern.GRAPHEME;
+        if (oneCp) {
+            int n = 0, cur = pos;
+            while (max < 0 || n < max) {
+                int np = stepSimple(child, cur);
+                if (np < 0) break;
+                cur = np;
+                n++;
+            }
+            if (n < min) return false;
+            while (n >= min) {
+                if (callCont(next, cur)) return true;
+                if (n == min) break;
+                cur = prevPos(cur, pos);
+                n--;
+            }
+            return false;
+        }
+        int[] ends = new int[8];
+        int n = 0, cur = pos;
+        while (max < 0 || n < max) {
+            int np = stepSimple(child, cur);
+            if (np < 0) break;
+            if (n == ends.length) {
+                int[] a = new int[n * 2];
+                System.arraycopy(ends, 0, a, 0, n);
+                ends = a;
+            }
+            ends[n++] = cur = np;
+        }
+        if (n < min) return false;
+        for (int i = n; i >= min; i--) {
+            if (callCont(next, i == 0 ? pos : ends[i - 1])) return true;
+        }
+        return false;
+    }
+
+    private boolean stepSimpleGroupQuant(Pattern.Node q, int pos, Cont next) {
+        Pattern.Node gs = q.child;
+        if (gs == null || gs.kind != Pattern.GROUP_START) return false;
+        Pattern.Node atom = gs.next;
+        if (atom == null || atom.next == null || atom.next.kind != Pattern.GROUP_END || atom.next.next != null) return false;
+        if (!isSimpleAtom(atom) || atom.kind == Pattern.GRAPHEME) return false;
+        // Handle (atom)*, (atom)+, (atom)?, (atom){n,m} iteratively without recursing per char.
+        int g = gs.a, min = q.min, max = q.max, mode = q.mode;
+        int n = 0, cur = pos, prev = pos;
+        int startMark = undoLen;
+        if (mode == 1) {
+            while (n < min) {
+                int np = stepSimple(atom, cur);
+                if (np < 0) { rollback(startMark); return false; }
+                prev = cur; cur = np; n++;
+            }
+            while (true) {
+                int afterMark = undoLen;
+                if (n > 0) { save(g); gStart[g] = prev; gEnd[g] = cur; }
+                if (callCont(next, cur)) return true;
+                rollback(afterMark);
+                if (max >= 0 && n >= max) { rollback(startMark); return false; }
+                int np = stepSimple(atom, cur);
+                if (np < 0) { rollback(startMark); return false; }
+                prev = cur; cur = np; n++;
+            }
+        }
+        while (max < 0 || n < max) {
+            int np = stepSimple(atom, cur);
+            if (np < 0) break;
+            prev = cur; cur = np; n++;
+        }
+        if (n < min) return false;
+        if (mode == 2) {
+            if (n > 0) { save(g); gStart[g] = prev; gEnd[g] = cur; }
+            if (callCont(next, cur)) return true;
+            rollback(startMark);
+            return false;
+        }
+        while (n >= min) {
+            int afterMark = undoLen;
+            if (n > 0) { save(g); gStart[g] = prev; gEnd[g] = cur; }
+            if (callCont(next, cur)) return true;
+            rollback(afterMark);
+            if (n == min) break;
+            cur = prev;
+            n--;
+            if (n > 0) prev = prevPos(cur, pos);
+        }
+        rollback(startMark);
+        return false;
+    }
+
     private boolean stepQuant(Pattern.Node q, int pos, Cont next, int count, int lastPos) {
+        if (isSimpleAtom(q.child)) return stepSimpleQuant(q, pos, next);
+        if (q.child != null && q.child.kind == Pattern.GROUP_START) {
+            Pattern.Node a = q.child.next;
+            if (a != null && a.next != null && a.next.kind == Pattern.GROUP_END && a.next.next == null && isSimpleAtom(a) && a.kind != Pattern.GRAPHEME) {
+                return stepSimpleGroupQuant(q, pos, next);
+            }
+        }
         if (++depth > 8000) {
             depth--;
             throw new StackOverflowError();
         }
         try {
-            if (count >= q.min && lastPos == pos) return callCont(next, pos);
-            int[] ends = new int[8];
-            int[] marks = new int[8];
-            int n = 0;
-            int cur = pos;
+            if (count > 0 && count >= q.min && lastPos == pos) return callCont(next, pos);
             int startMark = undoLen;
-            int savedTarget = targetEnd;
-            targetEnd = -1;
-            while (q.max < 0 || n < q.max) {
-                int mark = undoLen;
-                int prev = cur;
-                if (!matchNode(q.child, cur, null, 0)) {
-                    rollback(mark);
-                    break;
+            if (q.mode == 2) {
+                int savedTarget = targetEnd;
+                targetEnd = -1;
+                int n = 0, cur = pos;
+                while (q.max < 0 || n < q.max) {
+                    int mark = undoLen;
+                    int prev = cur;
+                    if (!matchNode(q.child, cur, null, 0)) {
+                        rollback(mark);
+                        break;
+                    }
+                    cur = matchPos;
+                    n++;
+                    if (cur == prev && n >= q.min) break;
                 }
-                cur = matchPos;
-                if (n == ends.length) {
-                    int[] a = new int[n * 2], b = new int[n * 2];
-                    System.arraycopy(ends, 0, a, 0, n);
-                    System.arraycopy(marks, 0, b, 0, n);
-                    ends = a;
-                    marks = b;
+                targetEnd = savedTarget;
+                if (n < q.min) {
+                    rollback(startMark);
+                    return false;
                 }
-                ends[n] = cur;
-                marks[n] = undoLen;
-                n++;
-                if (cur == prev && n >= q.min) break;
-            }
-            targetEnd = savedTarget;
-            if (n < q.min) {
+                if (callCont(next, cur)) return true;
                 rollback(startMark);
                 return false;
             }
-            if (q.mode == 2) return callCont(next, cur);
             if (q.mode == 1) {
-                for (int i = q.min; i <= n; i++) {
-                    rollback(i == 0 ? startMark : marks[i - 1]);
-                    int at = i == 0 ? pos : ends[i - 1];
-                    if (callCont(next, at)) return true;
+                if (count >= q.min) {
+                    if (callCont(next, pos)) return true;
+                    rollback(startMark);
                 }
+                if (q.max >= 0 && count >= q.max) return false;
+                Cont loop = new Cont(q, next, q.min, q.max, count + 1, pos);
+                if (matchNode(q.child, pos, loop, 0)) return true;
                 rollback(startMark);
                 return false;
             }
-            for (int i = n; i >= q.min; i--) {
-                rollback(i == 0 ? startMark : marks[i - 1]);
-                int at = i == 0 ? pos : ends[i - 1];
-                if (callCont(next, at)) return true;
+            // Greedy: full CPS backtracking across child alternatives and repetitions.
+            if (q.max < 0 || count < q.max) {
+                Cont loop = new Cont(q, next, q.min, q.max, count + 1, pos);
+                if (matchNode(q.child, pos, loop, 0)) return true;
+                rollback(startMark);
             }
-            rollback(startMark);
+            if (count >= q.min) {
+                if (callCont(next, pos)) return true;
+                rollback(startMark);
+            }
             return false;
         } finally {
             depth--;
@@ -489,12 +684,15 @@ public final class Matcher implements MatchResult {
                             return false;
                         }
                         if (text.charAt(pos) == '\r' && pos + 1 < regionEnd && text.charAt(pos + 1) == '\n') {
-                            pos += 2;
-                        } else {
-                            int c = Pattern.cpAt(text, pos, regionEnd);
-                            if (!Pattern.isKind('v', c, n.flags)) return false;
-                            pos += c > 0xFFFF ? 2 : 1;
+                            Cont after = n.next == null ? next : new Cont(n.next, next);
+                            int mark = undoLen;
+                            if (callCont(after, pos + 2)) return true;
+                            rollback(mark);
+                            return callCont(after, pos + 1);
                         }
+                        int c = Pattern.cpAt(text, pos, regionEnd);
+                        if (!Pattern.isKind('v', c, n.flags)) return false;
+                        pos += c > 0xFFFF ? 2 : 1;
                         n = n.next;
                         continue;
                     }
@@ -570,8 +768,12 @@ public final class Matcher implements MatchResult {
                             int hi = Math.max(low - 1, pos - minL);
                             targetEnd = pos;
                             for (int start = hi; start >= lo; start--) {
+                                int at = start;
+                                if (at > low && at < high && Character.isLowSurrogate(text.charAt(at)) && Character.isHighSurrogate(text.charAt(at - 1))) {
+                                    at--;
+                                }
                                 int m2 = undoLen;
-                                if (matchNode(n.child, start, null, 0)) {
+                                if (matchNode(n.child, at, null, 0)) {
                                     found = true;
                                     break;
                                 }
@@ -618,8 +820,17 @@ public final class Matcher implements MatchResult {
                     requireEnd = true;
                     return true;
                 }
-                if (pos == endBound - 1 && Pattern.isLineTerm(text.charAt(pos), flags)) return true;
-                if ((flags & Pattern.UNIX_LINES) == 0 && pos == endBound - 2 && text.charAt(pos) == '\r' && text.charAt(pos + 1) == '\n') return true;
+                if (pos == endBound - 1 && Pattern.isLineTerm(text.charAt(pos), flags)) {
+                    if ((flags & Pattern.UNIX_LINES) == 0 && text.charAt(pos) == '\n' && pos > startBound && text.charAt(pos - 1) == '\r') return false;
+                    hitEnd = true;
+                    requireEnd = true;
+                    return true;
+                }
+                if ((flags & Pattern.UNIX_LINES) == 0 && pos == endBound - 2 && text.charAt(pos) == '\r' && text.charAt(pos + 1) == '\n') {
+                    hitEnd = true;
+                    requireEnd = true;
+                    return true;
+                }
                 return false;
             case '^':
                 if (pos == startBound) return true;
@@ -641,18 +852,31 @@ public final class Matcher implements MatchResult {
                     if (c == '\n' && pos > startBound && text.charAt(pos - 1) == '\r' && (flags & Pattern.UNIX_LINES) == 0) return false;
                     return Pattern.isLineTerm(c, flags);
                 }
-                if (pos == endBound - 1 && Pattern.isLineTerm(text.charAt(pos), flags)) return true;
-                if ((flags & Pattern.UNIX_LINES) == 0 && pos == endBound - 2 && text.charAt(pos) == '\r' && text.charAt(pos + 1) == '\n') return true;
+                if (pos == endBound - 1 && Pattern.isLineTerm(text.charAt(pos), flags)) {
+                    if ((flags & Pattern.UNIX_LINES) == 0 && text.charAt(pos) == '\n' && pos > startBound && text.charAt(pos - 1) == '\r') return false;
+                    hitEnd = true;
+                    requireEnd = true;
+                    return true;
+                }
+                if ((flags & Pattern.UNIX_LINES) == 0 && pos == endBound - 2 && text.charAt(pos) == '\r' && text.charAt(pos + 1) == '\n') {
+                    hitEnd = true;
+                    requireEnd = true;
+                    return true;
+                }
                 return false;
             case 'b': {
-                boolean yes = isWord(pos - 1, flags, low, high) != isWord(pos, flags, low, high);
-                if (yes && pos == endBound) requireEnd = true;
-                return yes;
+                if (pos == endBound) {
+                    hitEnd = true;
+                    if (Pattern.searchMinLen(pattern.root) == 0) requireEnd = true;
+                }
+                return isWord(pos - 1, flags, low, high) != isWord(pos, flags, low, high);
             }
             case 'B': {
-                boolean yes = isWord(pos - 1, flags, low, high) == isWord(pos, flags, low, high);
-                if (yes && pos == endBound) requireEnd = true;
-                return yes;
+                if (pos == endBound) {
+                    hitEnd = true;
+                    if (Pattern.searchMinLen(pattern.root) == 0) requireEnd = true;
+                }
+                return isWord(pos - 1, flags, low, high) == isWord(pos, flags, low, high);
             }
             case 'G': return pos == (lastEnd < 0 ? regionStart : lastEnd);
             default: return false;
@@ -701,6 +925,9 @@ public final class Matcher implements MatchResult {
                     int end = replacement.indexOf('}', i + 1);
                     if (end < 0) Fail.argument("named capturing group is missing trailing '}'");
                     String name = replacement.substring(i + 1, end);
+                    if (name.length() == 0) Fail.argument("named capturing group has 0 length name");
+                    char nf = name.charAt(0);
+                    if (nf >= '0' && nf <= '9') Fail.argument("capturing group name {" + name + "} starts with digit character");
                     Integer idx = pattern.namedGroups.get(name);
                     if (idx == null) Fail.argument("No group with name {" + name + "}");
                     String g = group(idx.intValue());
