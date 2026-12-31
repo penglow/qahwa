@@ -1,6 +1,6 @@
 ![Qahwa — Java to WebAssembly](docs/assets/qahwa.png)
 
-Qahwa is a Java compiler written in Rust. It compiles source directly to WebAssembly, so you can run Java in a browser or Node.js without a JDK.
+Qahwa is a Java compiler written in Rust. It compiles source directly to WebAssembly, so you can run Java in a browser or Node.js without a JDK. The WebAssembly compiler includes its Java library and weighs [about 620 KiB](docs/performance.md#compiler-size).
 
 [Examples](examples/) · [Embedding guide](docs/embedding.md) · [Java library](docs/api.md) · [Build and test](docs/build.md)
 
