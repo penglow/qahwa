@@ -28,9 +28,7 @@ function child(opt) {
   // execution load on the chosen stack interpreter (same as question 2)
   const programs = JSON.parse(readFileSync(join(root, "target/dense-form/programs.json"), "utf8"));
   const stackMod = new WebAssembly.Module(readFileSync(join(root, "target/dense-form/wasm/stack-z.wasm")));
-  const se = new WebAssembly.Instance(stackMod).exports;
-  const S = new Uint8Array(se.memory.buffer);
-  const SDV = new DataView(se.memory.buffer);
+  const instances = programs.programs.map(() => new WebAssembly.Instance(stackMod).exports);
   const PROG = 0x20000, FRAME = 0x30000, STACK = 0x31000, INIT = 0x30080, DATA = 0x40000;
   const iters = programs.programs.map(p => Math.max(1, Math.round(150000 / (3 * p.wasm_instructions))));
   const execTs = [];
@@ -38,6 +36,9 @@ function child(opt) {
     // reset data and programs before each sample
     for (let j = 0; j < programs.programs.length; j++) {
       const p = programs.programs[j];
+      const se = instances[j];
+      const S = new Uint8Array(se.memory.buffer);
+      const SDV = new DataView(se.memory.buffer);
       S.fill(0, DATA, DATA + 0x10000);
       for (const [off, val, size] of p.init_data) {
         if (size === 1) S[DATA + off] = val; else SDV.setInt32(DATA + off, val, true);
@@ -46,8 +47,12 @@ function child(opt) {
       for (let i = 0; i < 8; i++) init[i] = p.init_locals[i] ?? 0;
       S.set(new Uint8Array(p.stack), PROG);
     }
+    if (k === 0) programs.programs.forEach((p, j) => {
+      const S = new Uint8Array(instances[j].memory.buffer);
+      if (!p.stack.every((byte, i) => S[PROG + i] === byte)) throw new Error(p.name + " was overwritten");
+    });
     const t0 = performance.now();
-    for (let j = 0; j < programs.programs.length; j++) se.run(PROG, FRAME, STACK, INIT, iters[j]);
+    for (let j = 0; j < programs.programs.length; j++) instances[j].run(PROG, FRAME, STACK, INIT, iters[j]);
     const t1 = performance.now();
     execTs.push(t1 - t0);
   }
