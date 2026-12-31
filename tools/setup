@@ -1,12 +1,19 @@
 #!/bin/sh
-# Install the test-only tools into .tools/ (ignored by git). The compiler itself does not need them.
+# Install WebAssembly build and test tools into .tools/ (ignored by git).
 set -e
 cd "$(dirname "$0")/.."
 mkdir -p .tools
 [ -x .tools/bin/wasm-tools ] || cargo install wasm-tools --locked --root .tools
 if [ ! -x .tools/binaryen/bin/wasm-opt ]; then
+  case "$(uname -s)-$(uname -m)" in
+    Darwin-arm64) platform=arm64-macos ;;
+    Darwin-x86_64) platform=x86_64-macos ;;
+    Linux-aarch64) platform=aarch64-linux ;;
+    Linux-x86_64) platform=x86_64-linux ;;
+    *) echo "Install Binaryen manually in .tools/binaryen" >&2; exit 1 ;;
+  esac
   version=version_134.a
-  curl -fsSL "https://github.com/WebAssembly/binaryen/releases/download/$version/binaryen-$version-arm64-macos.tar.gz" | tar -xz -C .tools
+  curl -fsSL "https://github.com/WebAssembly/binaryen/releases/download/$version/binaryen-$version-$platform.tar.gz" | tar -xz -C .tools
   rm -rf .tools/binaryen
   mv ".tools/binaryen-$version" .tools/binaryen
 fi

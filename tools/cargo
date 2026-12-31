@@ -1,8 +1,10 @@
 #!/bin/sh
-# Cargo of the Rust version that this repository is built with. It is called directly, because `mise` and
-# `rustup` can install or update toolchains on the way. Its library for WebAssembly is in .tools/rust-wasm.
-bin="${RUSTUP_HOME:-$HOME/.rustup}/toolchains/1.100.1-aarch64-apple-darwin/bin"
-[ -x "$bin/cargo" ] || { echo "tools/cargo needs Rust 1.100.1 in $bin" >&2; exit 1; }
-# Its tool that strips debug information does not find this library by itself.
-export DYLD_FALLBACK_LIBRARY_PATH="${bin%/bin}/lib"
-PATH="$bin:$PATH" exec "$bin/cargo" "$@"
+# Use the same Rust release as the WebAssembly standard library in tools/setup.
+set -e
+cargo=$(rustup which --toolchain 1.100.1 cargo)
+bin=${cargo%/*}
+# The macOS linker needs Rust's libraries when stripping debug information.
+if [ "$(uname -s)" = Darwin ]; then
+  export DYLD_FALLBACK_LIBRARY_PATH="${bin%/bin}/lib"
+fi
+PATH="$bin:$PATH" exec "$cargo" "$@"
