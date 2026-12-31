@@ -512,3 +512,130 @@ mod calls {
 
 #[cfg(feature = "decoder")]
 mod decoder;
+
+#[cfg(any(feature = "dec_v2_lut12", feature = "dec_v2_lut9", feature = "dec_v2_lut8", feature = "dec_v2_canon"))]
+mod decoder_v2;
+
+#[cfg(any(feature = "dec_v3_u32", feature = "dec_v3_u64"))]
+mod decoder_v3;
+
+#[cfg(feature = "dec_v4")]
+mod decoder_v4;
+
+#[cfg(feature = "dec_qdf1")]
+mod decoder_qdf1;
+
+#[cfg(any(feature = "dec_qdf1_tiny", feature = "dec_qdf1_fast"))]
+mod decoder_qdf1_tiny;
+
+#[cfg(feature = "dec_qdf1_micro")]
+mod decoder_qdf1_micro;
+
+#[cfg(any(feature = "dec_qdf2", feature = "dec_qdf2_fast"))]
+mod decoder_qdf2;
+
+// ---------------- (1b) stack_v2: single-dispatch match, u16 unaligned loads ----------------
+#[cfg(feature = "stack_v2")]
+#[no_mangle]
+pub unsafe extern "C" fn run(prog: *const u8, frame: *mut i32, stack: *mut i32, init: *const i32, iters: u32) -> i32 {
+    let mut it = 0u32;
+    while it < iters {
+        copy_locals(frame, init);
+        let mut pc = prog;
+        let mut sp = stack;
+        loop {
+            let op = *pc;
+            pc = pc.add(1);
+            match op {
+                0 => break,
+                1 => { let i = *pc as usize; pc = pc.add(1); *sp = *frame.add(i); sp = sp.add(1); }
+                2 => { let i = *pc as usize; pc = pc.add(1); sp = sp.sub(1); *frame.add(i) = *sp; }
+                3 => { let i = *pc as usize; pc = pc.add(1); *frame.add(i) = *sp.sub(1); }
+                4 => { *sp = r32(pc) as i32; pc = pc.add(4); sp = sp.add(1); }
+                5 => { let off = core::ptr::read_unaligned(pc as *const u16) as i32; pc = pc.add(2); *sp.sub(1) = ld32((*sp.sub(1)).wrapping_add(off)); }
+                6 => { let off = core::ptr::read_unaligned(pc as *const u16) as i32; pc = pc.add(2); *sp.sub(1) = ld8((*sp.sub(1)).wrapping_add(off)); }
+                7 => { let off = core::ptr::read_unaligned(pc as *const u16) as i32; pc = pc.add(2); sp = sp.sub(2); st32((*sp).wrapping_add(off), *sp.add(1)); }
+                8 => { let off = core::ptr::read_unaligned(pc as *const u16) as i32; pc = pc.add(2); sp = sp.sub(2); st8((*sp).wrapping_add(off), *sp.add(1)); }
+                9 => { sp = sp.sub(1); *sp.sub(1) = (*sp.sub(1)).wrapping_add(*sp); }
+                10 => { sp = sp.sub(1); *sp.sub(1) = (*sp.sub(1)).wrapping_sub(*sp); }
+                11 => { sp = sp.sub(1); *sp.sub(1) |= *sp; }
+                12 => { sp = sp.sub(1); *sp.sub(1) &= *sp; }
+                13 => { sp = sp.sub(1); *sp.sub(1) ^= *sp; }
+                14 => { sp = sp.sub(1); *sp.sub(1) = (*sp.sub(1)).wrapping_shl(*sp as u32); }
+                15 => { sp = sp.sub(1); *sp.sub(1) = (*sp.sub(1) == *sp) as i32; }
+                16 => { sp = sp.sub(1); *sp.sub(1) = (*sp.sub(1) != *sp) as i32; }
+                17 => { sp = sp.sub(1); *sp.sub(1) = ((*sp.sub(1) as u32) < (*sp as u32)) as i32; }
+                18 => { sp = sp.sub(1); *sp.sub(1) = ((*sp.sub(1) as u32) > (*sp as u32)) as i32; }
+                19 => { pc = prog.add(core::ptr::read_unaligned(pc as *const u16) as usize); }
+                20 => { let t = core::ptr::read_unaligned(pc as *const u16) as usize; pc = pc.add(2); sp = sp.sub(1); if *sp != 0 { pc = prog.add(t); } }
+                21 => { let t = core::ptr::read_unaligned(pc as *const u16) as usize; pc = pc.add(2); sp = sp.sub(1); if *sp == 0 { pc = prog.add(t); } }
+                22 => {
+                    let kind = *pc as usize & 1; pc = pc.add(1);
+                    let target = core::ptr::read_unaligned(pc as *const u16) as i32; pc = pc.add(2);
+                    sp = sp.sub(2);
+                    let a = *sp; let b = *sp.add(1);
+                    if kind == 0 { TABLE_VOID[kind](target, a, b); }
+                    else { *sp = TABLE_I32[kind](target, a, b); sp = sp.add(1); }
+                }
+                _ => break,
+            }
+        }
+        it += 1;
+    }
+    0
+}
+
+// ---------------- (3b) regs_v2: single-dispatch match, single u32 header load ----------------
+#[cfg(feature = "regs_v2")]
+#[no_mangle]
+pub unsafe extern "C" fn run(prog: *const u8, frame: *mut i32, _stack: *mut i32, init: *const i32, iters: u32) -> i32 {
+    let mut it = 0u32;
+    while it < iters {
+        copy_locals(frame, init);
+        let mut ip = 0usize;
+        loop {
+            let base = prog.add(ip << 3);
+            let w = r32(base);
+            let op = w & 255;
+            let dst = ((w >> 8) & 255) as usize;
+            let a = ((w >> 16) & 255) as usize;
+            let b = (w >> 24) as usize;
+            let imm = r32(base.add(4)) as i32;
+            match op {
+                0 => break,
+                4 => { *frame.add(dst) = imm; ip += 1; }
+                5 => { *frame.add(dst) = ld32((*frame.add(a)).wrapping_add(imm)); ip += 1; }
+                6 => { *frame.add(dst) = ld8((*frame.add(a)).wrapping_add(imm)); ip += 1; }
+                7 => { st32((*frame.add(a)).wrapping_add(imm), *frame.add(b)); ip += 1; }
+                8 => { st8((*frame.add(a)).wrapping_add(imm), *frame.add(b)); ip += 1; }
+                9 => { *frame.add(dst) = (*frame.add(a)).wrapping_add(*frame.add(b)); ip += 1; }
+                10 => { *frame.add(dst) = (*frame.add(a)).wrapping_sub(*frame.add(b)); ip += 1; }
+                11 => { *frame.add(dst) = *frame.add(a) | *frame.add(b); ip += 1; }
+                12 => { *frame.add(dst) = *frame.add(a) & *frame.add(b); ip += 1; }
+                13 => { *frame.add(dst) = *frame.add(a) ^ *frame.add(b); ip += 1; }
+                14 => { *frame.add(dst) = (*frame.add(a)).wrapping_shl(*frame.add(b) as u32); ip += 1; }
+                15 => { *frame.add(dst) = (*frame.add(a) == *frame.add(b)) as i32; ip += 1; }
+                16 => { *frame.add(dst) = (*frame.add(a) != *frame.add(b)) as i32; ip += 1; }
+                17 => { *frame.add(dst) = ((*frame.add(a) as u32) < (*frame.add(b) as u32)) as i32; ip += 1; }
+                18 => { *frame.add(dst) = ((*frame.add(a) as u32) > (*frame.add(b) as u32)) as i32; ip += 1; }
+                19 => { ip = imm as usize; }
+                20 => { if *frame.add(a) != 0 { ip = imm as usize; } else { ip += 1; } }
+                21 => { if *frame.add(a) == 0 { ip = imm as usize; } else { ip += 1; } }
+                22 => {
+                    let k = ((imm as usize) ^ a ^ b) & 1;
+                    *frame.add(dst) = TABLE_I32[k](imm, *frame.add(a), *frame.add(b));
+                    ip += 1;
+                }
+                23 => {
+                    let k = ((imm as usize) ^ a ^ b) & 1;
+                    TABLE_VOID[k](imm, *frame.add(a), *frame.add(b));
+                    ip += 1;
+                }
+                36 => { *frame.add(dst) = *frame.add(a); ip += 1; }
+                _ => break,
+            }
+        }
+        it += 1;
+    }
+    0
+}
