@@ -33,3 +33,15 @@ length-limited Huffman codes and canonical codes. `denseformat.py` builds and de
 dense formats. `programs.py` turns functions 130, 684 and 1152 into the three plain forms.
 `interp/src/lib.rs` holds the interpreters and the call benchmark; `interp/src/decoder.rs` decodes
 the recommended dense format. All generated files are in `target/dense-form/`.
+
+For [F18b](../../docs/research/f18b-dense-decoder.md), use the same counts, programs,
+decoder input and interpreter build as above, then run
+
+    python3 experiments/dense-form/qdf.py
+    python3 experiments/dense-form/qdf2.py
+    tools/bench mise x node@22.24.0 -- node --liftoff-only experiments/dense-form/interp/bench-followup.mjs
+
+The trial uses raw pointers to measure reads and writes at fixed offsets in
+WebAssembly memory without Rust slice checks. The harness supplies the memory
+layout and trusted test data. The decoders assume the buffers fit and cannot
+safely handle arbitrary input. The measurements use the original F18 workload.

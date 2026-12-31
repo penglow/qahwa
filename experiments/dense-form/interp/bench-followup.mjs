@@ -150,7 +150,9 @@ if (process.argv[2] === "child") {
     for (let i = 0; i < samples; i++) {
       const r = spawnSync(process.execPath, ["--liftoff-only", fileURLToPath(import.meta.url), "child", "dec", name, blobName], { encoding: "utf8" });
       if (r.status !== 0) throw new Error(`${name}: ${r.stderr}`);
-      runs.push(JSON.parse(r.stdout));
+      const result = JSON.parse(r.stdout);
+      if (!result.ok) throw new Error(`${name} failed verification: ${r.stdout}`);
+      runs.push(result);
     }
     const o = { ...runs[0] };
     o.decodeMsMedian = median(runs.map(x => x.decodeMsMedian));
@@ -165,7 +167,9 @@ if (process.argv[2] === "child") {
     for (let i = 0; i < samples; i++) {
       const r = spawnSync(process.execPath, ["--liftoff-only", fileURLToPath(import.meta.url), "child", "int", name, ""], { encoding: "utf8" });
       if (r.status !== 0) throw new Error(`${name}: ${r.stderr}`);
-      runs.push(JSON.parse(r.stdout));
+      const result = JSON.parse(r.stdout);
+      if (!result.ok) throw new Error(`${name} failed verification: ${r.stdout}`);
+      runs.push(result);
     }
     const o = { ...runs[0] };
     o.loadMsMedian = median(runs.map(x => x.loadMsMedian));

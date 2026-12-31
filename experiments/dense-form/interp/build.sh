@@ -5,7 +5,7 @@ root="$(cd "$(dirname "$0")/../../.." && pwd)"
 cd "$root"
 mkdir -p target/dense-form/wasm
 for opt in z s; do
-  for variant in stack pairs regs dispatch_loop dispatch_tail; do
+  for variant in stack pairs regs dispatch_loop dispatch_tail stack_v2 regs_v2 dec_v4 dec_qdf1 dec_qdf1_tiny dec_qdf1_micro dec_qdf2 dec_qdf2_fast; do
     extra=""
     [ "$variant" = dispatch_tail ] && extra="-C target-feature=+tail-call"
     dir="target/dense-form/interp-build-$variant-$opt"
