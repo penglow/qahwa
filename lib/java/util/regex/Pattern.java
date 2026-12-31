@@ -487,13 +487,24 @@ public final class Pattern implements java.io.Serializable {
             return head;
         }
 
+        // Bound recursive groups, alternatives and nested character classes before the Wasm stack runs out.
+        int depth;
+
+        void enter() {
+            if (++depth > 512) throw err("Stack overflow during pattern compilation");
+        }
+
         Node parseAlt() {
+            enter();
             Node first = parseSeq();
-            if (!accept('|')) return first;
-            Node b = new Node(BRANCH);
-            b.child = first;
-            b.alt = parseAlt();
-            return b;
+            if (accept('|')) {
+                Node b = new Node(BRANCH);
+                b.child = first;
+                b.alt = parseAlt();
+                first = b;
+            }
+            depth--;
+            return first;
         }
 
         Node parseSeq() {
@@ -1002,6 +1013,7 @@ public final class Pattern implements java.io.Serializable {
 
         // What stands between brackets, up to the closing one. As `tail` it is what follows `&&`, and the bracket is left.
         Node parseClass(boolean tail) {
+            enter();
             Node n = new Node(CLASS);
             n.flags = flags;
             int[] ranges = new int[8];
@@ -1132,6 +1144,7 @@ public final class Pattern implements java.io.Serializable {
             if (!tail) pos++;
             n.ranges = Arrays.copyOf(ranges, rn);
             if (subs.size() > 0) n.classNodes = subs.toArray(new Node[0]);
+            depth--;
             return n;
         }
 

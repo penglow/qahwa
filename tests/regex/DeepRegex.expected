@@ -1,0 +1,6 @@
+javac: ok
+exit: 0
+stdout: 84 bytes
+Stack overflow during pattern compilation
+Stack overflow during pattern compilation
+stderr: 0 bytes
