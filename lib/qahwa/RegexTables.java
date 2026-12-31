@@ -193,11 +193,11 @@ class RegexTables {
             case 3: return Character.isLowerCase(cp);
             case 4: return Character.isUpperCase(cp);
             case 5: return category(cp) == 3;
-            case 6: { int t = category(cp); return t >= 20 && t <= 24; }
+            case 6: return posix(6, cp, true);
             case 7: return category(cp) == 15;
-            case 8: return inProp(1, cp);
+            case 8: return posix(12, cp, true);
             case 9: return Character.isDigit(cp);
-            case 10: return inProp(2, cp);
+            case 10: return posix(11, cp, true);
             case 11: return inProp(3, cp);
             case 12: return inProp(4, cp);
             case 13: return category(cp) != 0;
@@ -206,8 +206,15 @@ class RegexTables {
             case 16: return inProp(7, cp);
             case 17: return inProp(8, cp);
             case 18: return inProp(9, cp);
-            default: return inProp(10, cp);
+            case 19: return inProp(10, cp);
+            default: return word(cp);
         }
+    }
+
+    // What \w is with UNICODE_CHARACTER_CLASS.
+    static boolean word(int cp) {
+        int t = category(cp);
+        return Character.isAlphabetic(cp) || t >= 6 && t <= 9 || t == 23 || inProp(3, cp);
     }
 
     static boolean javaProp(int id, int cp) {
@@ -223,7 +230,7 @@ class RegexTables {
             case 7: t = category(cp); return t >= 1 && t <= 5 || t == 10 || t == 23 || t == 26;
             case 8: t = category(cp); return t >= 1 && t <= 5 || t == 10 || t == 23 || t == 26 || t == 6 || t == 8 || t == 9 || ignorable(cp);
             case 9: t = category(cp); return t >= 1 && t <= 5 || t == 10 || cp == 0x1885 || cp == 0x1886 || cp == 0x2118 || cp == 0x212E || cp == 0x309B || cp == 0x309C;
-            case 10: return javaProp(9, cp) || (t = category(cp)) >= 22 || t == 6 || t == 8 || t == 9 || t == 23 || ignorable(cp) || cp == 0xB7 || cp == 0x387
+            case 10: return javaProp(9, cp) || (t = category(cp)) == 6 || t == 8 || t == 9 || t == 23 || ignorable(cp) || cp == 0xB7 || cp == 0x387
                 || cp >= 0x1369 && cp <= 0x1371 || cp == 0x19DA || cp == 0x2118 || cp == 0x212E || cp >= 0x309B && cp <= 0x309C || cp == 0x30FB || cp == 0xFF65;
             case 11: return ignorable(cp);
             case 12: return cp <= 31 || cp >= 127 && cp <= 159;
@@ -240,6 +247,7 @@ class RegexTables {
     }
 
     static boolean posix(int id, int cp, boolean uni) {
+        int t;
         if (!uni) {
             switch (id) {
                 case 0: return cp >= 'a' && cp <= 'z';
@@ -264,35 +272,29 @@ class RegexTables {
             case 3: return Character.isAlphabetic(cp);
             case 4: return Character.isDigit(cp);
             case 5: return Character.isAlphabetic(cp) || Character.isDigit(cp);
-            case 6: { int t = category(cp); return t >= 20 && t <= 24; }
-            case 7: { int t = category(cp); return !inProp(1, cp) && t != 15 && t != 19 && t != 0; }
-            case 8: return posix(7, cp, true) || posix(9, cp, true);
-            case 9: { int t = category(cp); return inProp(1, cp) && t != 13 && t != 14 && cp != 10 && cp != 11 && cp != 12 && cp != 13 && cp != 0x85; }
+            case 6: t = category(cp); return t >= 20 && t <= 24 || t == 29 || t == 30;
+            case 7: t = category(cp); return !posix(12, cp, true) && t != 15 && t != 19 && t != 0;
+            case 8: return posix(7, cp, true) || category(cp) == 12;
+            case 9: return cp == 9 || category(cp) == 12;
             case 10: return category(cp) == 15;
             case 11: return category(cp) == 9 || inProp(2, cp);
-            default: return inProp(1, cp);
+            default: t = category(cp); return t >= 12 && t <= 14 || cp >= 9 && cp <= 13 || cp == 0x85;
         }
     }
 
-    static int foldName(String name, char[] in) {
-        int n = 0;
-        for (int i = 0; i < name.length(); i++) {
-            char c = name.charAt(i);
-            if (c == ' ' || c == '_' || c == '-') continue;
-            if (c >= 'a' && c <= 'z') c -= 32;
-            in[n++] = c;
-        }
-        return n;
-    }
-
-    static boolean sameFolded(int at, int l, char[] in, int inLen) {
+    // Whether the name stands at `at` in the table. Form 0: as it is. 1: without its blanks. 2: with underscores for all blanks and hyphens.
+    static boolean sameName(int at, int l, String name, int form) {
         int i = 0;
         for (int k = 0; k < l; k++) {
             int c = Mem.get(src, at + k) & 255;
-            if (c == ' ' || c == '_' || c == '-') continue;
-            if (i >= inLen || in[i++] != c) return false;
+            if (form == 1 && c == ' ') continue;
+            if (form == 2 && (c == ' ' || c == '-')) c = '_';
+            if (i >= name.length()) return false;
+            int d = name.charAt(i++);
+            if (d >= 'a' && d <= 'z') d -= 32;
+            if (c != d) return false;
         }
-        return i == inLen;
+        return i == name.length();
     }
 
     static int readNullLen() {
@@ -302,40 +304,36 @@ class RegexTables {
     }
 
     static int scriptId(String name) {
-        char[] in = new char[name.length()];
-        int inLen = foldName(name, in);
         open(RegexData.SNAMES);
         int n = var();
         for (int id = 0; id < n; id++) {
             int at = srcAt, l = readNullLen();
             srcAt += l + 1;
-            if (sameFolded(at, l, in, inLen)) return id;
+            if (sameName(at, l, name, 0)) return id;
         }
         int m = var();
         for (int i = 0; i < m; i++) {
             int id = var();
-            if (sameFolded(srcAt, 4, in, inLen)) return id;
+            if (sameName(srcAt, 4, name, 0)) return id;
             srcAt += 4;
         }
         return -1;
     }
 
     static int blockId(String name) {
-        char[] in = new char[name.length()];
-        int inLen = foldName(name, in);
         open(RegexData.BNAMES);
         int n = var();
         for (int id = 0; id < n; id++) {
             int at = srcAt, l = readNullLen();
             srcAt += l + 1;
-            if (sameFolded(at, l, in, inLen) && derivedOk(id, name)) return id;
+            if (sameName(at, l, name, 0) || sameName(at, l, name, 1) || sameName(at, l, name, 2) && derivedOk(id, name)) return id;
         }
         open(RegexData.BEXTRA);
         int m = var();
         for (int i = 0; i < m; i++) {
             int id = var(), at = srcAt, l = readNullLen();
             srcAt += l + 1;
-            if (sameFolded(at, l, in, inLen)) return id;
+            if (sameName(at, l, name, 0)) return id;
         }
         return -1;
     }

@@ -282,6 +282,7 @@ java/math/BigInteger.java
 java/math/BigDecimal.java
 qahwa/RegexData.java
 qahwa/RegexTables.java
+qahwa/RegexText.java
 qahwa/Rx.java
 java/util/regex/PatternSyntaxException.java
 java/util/regex/MatchResult.java

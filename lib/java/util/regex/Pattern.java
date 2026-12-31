@@ -16,9 +16,16 @@ public final class Pattern implements java.io.Serializable {
         ATOMIC = 12, SEQ = 13, LINEBREAK = 14, PROP = 15, GRAPHEME = 16, GB = 17;
     static final int ALL_FLAGS = UNIX_LINES | CASE_INSENSITIVE | COMMENTS | MULTILINE | LITERAL | DOTALL | UNICODE_CASE | CANON_EQ | UNICODE_CHARACTER_CLASS;
 
+    // How a repeated part runs. TIGHT: one character after the other. ONCE: each round is a match of its own that is never entered again,
+    // MAYBE the same for `?`. LOOP: every round can be entered again.
+    static final int TIGHT = 0, ONCE = 1, MAYBE = 2, LOOP = 3;
+    // How one character is read where a region cuts a pair. WHOLE: past the end. UNIT: only its first half. TEXT: past the end, if it is right at all.
+    // CLUSTER: with its marks, for CANON_EQ.
+    static final int WHOLE = 0, UNIT = 1, TEXT = 2, CLUSTER = 3;
+
     static final class Node {
         final int kind;
-        int a, b, min, max, mode, flags;
+        int a, b, min, max, mode, form, flags;
         Node next, child, alt;
         int[] ranges;
         Node[] classNodes;
@@ -27,12 +34,22 @@ public final class Pattern implements java.io.Serializable {
         Node(int kind) {
             this.kind = kind;
         }
+
+        Node(int kind, int a, int flags) {
+            this.kind = kind;
+            this.a = a;
+            this.flags = flags;
+        }
     }
 
     final String regex;
     final int flags;
     final Node root;
     final int groupCount;
+    final int minLen;
+    final boolean pairs;
+    // How many loops remember where they failed. Node.b is the number of such a loop, from 1.
+    final int memos;
     final String[] nameKeys;
     final int[] nameVals;
     private Map<String, Integer> namedMap;
@@ -46,6 +63,9 @@ public final class Pattern implements java.io.Serializable {
         Compiler c = new Compiler(regex, flags);
         this.root = c.compile();
         this.groupCount = c.groups;
+        this.minLen = c.shortest(root);
+        this.pairs = c.pairs;
+        this.memos = c.backrefs ? 0 : c.loopN;
         if (c.nameN == 0) {
             this.nameKeys = null;
             this.nameVals = null;
@@ -135,7 +155,6 @@ public final class Pattern implements java.io.Serializable {
                 list.add(input.subSequence(index, input.length()).toString());
                 parts++;
                 index = m.end();
-                break;
             }
         }
         if (index == 0) return new String[] { input.toString() };
@@ -190,8 +209,8 @@ public final class Pattern implements java.io.Serializable {
         boolean is;
         switch (kind) {
             case 'd': case 'D': is = uni ? Character.isDigit(c) : (c >= '0' && c <= '9'); break;
-            case 's': case 'S': is = uni ? Character.isWhitespace(c) : (c == ' ' || c == '\t' || c == '\n' || c == '\f' || c == '\r' || c == 0x0B); break;
-            case 'w': case 'W': is = uni ? (c == '_' || Character.isLetterOrDigit(c)) : (c < 128 && (c == '_' || Character.isLetterOrDigit(c))); break;
+            case 's': case 'S': is = uni ? RegexTables.posix(12, c, true) : (c == ' ' || c == '\t' || c == '\n' || c == '\f' || c == '\r' || c == 0x0B); break;
+            case 'w': case 'W': is = uni ? RegexTables.word(c) : c == '_' || RegexTables.posix(5, c, false); break;
             case 'h': case 'H': is = c == ' ' || c == '\t' || c == 0xA0 || c == 0x1680 || c == 0x180E || (c >= 0x2000 && c <= 0x200A) || c == 0x202F || c == 0x205F || c == 0x3000; break;
             case 'v': case 'V': is = (c >= 0x0A && c <= 0x0D) || c == 0x85 || c == 0x2028 || c == 0x2029; break;
             default: is = false;
@@ -199,405 +218,120 @@ public final class Pattern implements java.io.Serializable {
         return is == (kind >= 'a');
     }
 
+    static boolean single(Node n) {
+        return n.next == null && (n.kind >= LIT && n.kind <= CLASS || n.kind == PROP);
+    }
+
+    static int fold(int c) {
+        return Character.toLowerCase(Character.toUpperCase(c));
+    }
+
+    static int asciiFold(int c) {
+        return c >= 'A' && c <= 'Z' ? c + 32 : c;
+    }
+
     static boolean sameChar(int a, int b, int flags) {
-        if (a == b) return true;
-        if ((flags & CASE_INSENSITIVE) == 0) return false;
-        if ((flags & UNICODE_CASE) != 0) {
-            return Character.toUpperCase(a) == Character.toUpperCase(b) || Character.toLowerCase(a) == Character.toLowerCase(b);
+        return a == b || (flags & CASE_INSENSITIVE) != 0 && ((flags & UNICODE_CASE) != 0 ? fold(a) == fold(b) : asciiFold(a) == asciiFold(b));
+    }
+
+    static boolean is(Node n, int c) {
+        switch (n.kind) {
+            case LIT: return sameChar(n.a, c, n.flags);
+            case ANY: return (n.flags & DOTALL) != 0 || !isLineTerm(c, n.flags);
+            case KIND: return isKind(n.a, c, n.flags);
+            case CLASS: return inClass(n, c, n.flags);
+            default: return inProp(n, c);
         }
-        if (a < 128 && b < 128) {
-            int la = a >= 'A' && a <= 'Z' ? a + 32 : a;
-            int lb = b >= 'A' && b <= 'Z' ? b + 32 : b;
-            return la == lb;
-        }
-        return false;
     }
 
     static boolean inClass(Node n, int c, int flags) {
         boolean match = false;
-        if (n.ranges != null) {
-            for (int i = 0; i < n.ranges.length; i += 2) {
-                int lo = n.ranges[i], hi = n.ranges[i + 1];
-                if (lo == -1) {
-                    if (isKind(hi, c, flags)) {
-                        match = true;
-                        break;
-                    }
-                } else {
-                    if (c >= lo && c <= hi) {
-                        match = true;
-                        break;
-                    }
-                    if ((flags & CASE_INSENSITIVE) != 0) {
-                        int alt = (flags & UNICODE_CASE) != 0
-                            ? (Character.isUpperCase(c) ? Character.toLowerCase(c) : Character.toUpperCase(c))
-                            : (c >= 'A' && c <= 'Z' ? c + 32 : c >= 'a' && c <= 'z' ? c - 32 : c);
-                        if (alt >= lo && alt <= hi) {
-                            match = true;
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-        if (!match && n.classNodes != null) {
-            for (Node sub : n.classNodes) {
-                if (sub.kind == PROP ? inProp(sub, c) : inClass(sub, c, flags)) {
-                    match = true;
-                    break;
-                }
-            }
-        }
-        if (n.negated) match = !match;
-        if (match && n.alt != null) {
-            return inClass(n.alt, c, flags);
-        }
-        return match;
-    }
-
-    static int searchMinLen(Node n) {
-        int sum = 0;
-        for (; n != null && n.kind != DONE; n = n.next) {
-            switch (n.kind) {
-                case LIT:
-                    if ((n.flags & CANON_EQ) != 0) return 0;
-                    sum += n.a > 0xFFFF ? 2 : 1;
-                    break;
-                case ANY: case KIND: case CLASS: case LINEBREAK: case PROP: case GRAPHEME: sum++; break;
-                case BACKREF: return 0;
-                case BRANCH:
-                    if (n.next == null || n.next.kind == DONE) {
-                        sum += Math.min(searchMinLen(n.child), searchMinLen(n.alt));
-                    }
-                    break;
-                case QUANT: sum += n.min * searchMinLen(n.child); break;
-                case ATOMIC: sum += searchMinLen(n.child); break;
-                default: break;
-            }
-        }
-        return sum;
-    }
-
-    static int minLen(Node n) {
-        int sum = 0;
-        for (; n != null && n.kind != DONE; n = n.next) {
-            switch (n.kind) {
-                case LIT: case ANY: case KIND: case CLASS: case BACKREF: case LINEBREAK: case PROP: case GRAPHEME:
-                    if (n.kind == BACKREF) return 0;
-                    sum += n.kind == LIT && n.a > 0xFFFF ? 2 : n.kind == GRAPHEME ? 1 : 1;
-                    break;
-                case BRANCH:
-                    int m1 = minLen(n.child), m2 = minLen(n.alt);
-                    sum += Math.min(m1, m2);
-                    break;
-                case QUANT:
-                    sum += n.min * minLen(n.child);
-                    break;
-                case ATOMIC:
-                    sum += minLen(n.child);
-                    break;
-                default:
-                    break;
-            }
-        }
-        return sum;
-    }
-
-    static boolean classWide(Node n) {
-        if (n.ranges != null) {
-            for (int i = 0; i < n.ranges.length; i += 2) {
-                if (n.ranges[i] != -1 && (n.ranges[i] > 0xFFFF || n.ranges[i + 1] > 0xFFFF)) return true;
+        int[] r = n.ranges;
+        for (int i = 0; i < r.length && !match; i += 2) {
+            int lo = r[i], hi = r[i + 1];
+            if (lo == -1) match = isKind(hi, c, flags);
+            else if (lo == hi) match = sameChar(lo, c, flags);
+            else if (c >= lo && c <= hi) match = true;
+            else if ((flags & CASE_INSENSITIVE) != 0) {
+                boolean all = (flags & UNICODE_CASE) != 0;
+                int up = all ? Character.toUpperCase(c) : c >= 'a' && c <= 'z' ? c - 32 : c, low = all ? Character.toLowerCase(up) : asciiFold(c);
+                match = up >= lo && up <= hi || low >= lo && low <= hi;
             }
         }
         if (n.classNodes != null) {
-            for (Node sub : n.classNodes) {
-                if (sub.kind == CLASS && classWide(sub)) return true;
-            }
+            for (int i = 0; i < n.classNodes.length && !match; i++) match = is(n.classNodes[i], c);
         }
-        return n.alt != null && classWide(n.alt);
-    }
-
-    static int maxLen(Node n) {
-        int sum = 0;
-        for (; n != null && n.kind != DONE; n = n.next) {
-            int cur;
-            switch (n.kind) {
-                case LIT: cur = n.a > 0xFFFF ? 2 : 1; break;
-                case ANY: case KIND: case PROP: cur = 1; break;
-                case CLASS: cur = classWide(n) ? 2 : 1; break;
-                case LINEBREAK: case GRAPHEME: cur = 16; break;
-                case BACKREF: return -1;
-                case BRANCH:
-                    int m1 = maxLen(n.child), m2 = maxLen(n.alt);
-                    if (m1 < 0 || m2 < 0) return -1;
-                    cur = Math.max(m1, m2);
-                    break;
-                case QUANT:
-                    if (n.max < 0) return -1;
-                    int cm = maxLen(n.child);
-                    if (cm < 0) return -1;
-                    cur = n.max * cm;
-                    break;
-                case ATOMIC:
-                    cur = maxLen(n.child);
-                    if (cur < 0) return -1;
-                    break;
-                default:
-                    cur = 0;
-                    break;
-            }
-            if (cur > 1000000 || sum > 1000000 - cur) return -1;
-            sum += cur;
-        }
-        return sum;
+        if (n.alt != null) match = match && inClass(n.alt, c, flags);
+        return match != n.negated;
     }
 
     static boolean inProp(Node n, int c) {
-        boolean yes;
-        switch (n.a) {
-            case 0: yes = RegexTables.posix(n.b, c, (n.flags & UNICODE_CHARACTER_CLASS) != 0); break;
-            case 1: yes = RegexTables.javaProp(n.b, c); break;
-            case 2: yes = RegexTables.binary(n.b, c); break;
-            case 3:
-                yes = inCategory(n.b, c);
-                if (!yes && (n.flags & CASE_INSENSITIVE) != 0 && (n.b == 1 || n.b == 2 || n.b == 3)) {
-                    yes = inCategory(n.b, Character.toUpperCase(c)) || inCategory(n.b, Character.toLowerCase(c));
-                }
-                break;
-            case 4: yes = RegexTables.script(c) == n.b; break;
-            default: yes = RegexTables.block(c) == n.b; break;
+        int a = n.a, b = n.b;
+        boolean uni = (n.flags & UNICODE_CHARACTER_CLASS) != 0, yes;
+        // Without regard to case, each of the lower, upper and title case properties is all three.
+        if ((n.flags & CASE_INSENSITIVE) != 0 && (a == 3 ? b >= 1 && b <= 3 : a == 2 ? b >= 3 && b <= 5 : a == 1 ? b <= 2 : a == 0 && b <= 1)) {
+            yes = a == 3 ? inCategory(-2, c) : a == 0 && !uni ? RegexTables.posix(3, c, false)
+                : Character.isLowerCase(c) || Character.isUpperCase(c) || RegexTables.category(c) == 3;
+            return yes != n.negated;
+        }
+        switch (a) {
+            case 0: yes = RegexTables.posix(b, c, uni); break;
+            case 1: yes = RegexTables.javaProp(b, c); break;
+            case 2: yes = RegexTables.binary(b, c); break;
+            case 3: yes = inCategory(b, c); break;
+            case 4: yes = RegexTables.script(c) == b; break;
+            default: yes = RegexTables.block(c) == b; break;
         }
         return yes != n.negated;
     }
 
     static boolean inCategory(int id, int c) {
         int t = RegexTables.category(c);
-        if (id == -1) return t >= 1 && t <= 5;
+        if (id == -11) return t >= 1 && t <= 5;
         if (id == -2) return t >= 1 && t <= 3;
-        if (id == -3) return t >= 1 && t <= 5 || t >= 9 && t <= 11;
+        if (id == -3) return t >= 1 && t <= 5 || t == 9;
         if (id == -4) return t >= 6 && t <= 8;
         if (id == -5) return t >= 9 && t <= 11;
         if (id == -6) return t >= 20 && t <= 24 || t == 29 || t == 30;
         if (id == -7) return t >= 25 && t <= 28;
         if (id == -8) return t >= 12 && t <= 14;
         if (id == -9) return t == 0 || t == 15 || t == 16 || t == 18 || t == 19;
-        return t == id;
+        if (id == -12) return c < 256;
+        return t == id || id == -13;
     }
 
-    static int posixId(String name) {
-        if (name.equals("Lower")) return 0;
-        if (name.equals("Upper")) return 1;
-        if (name.equals("ASCII")) return 2;
-        if (name.equals("Alpha")) return 3;
-        if (name.equals("Digit")) return 4;
-        if (name.equals("Alnum")) return 5;
-        if (name.equals("Punct")) return 6;
-        if (name.equals("Graph")) return 7;
-        if (name.equals("Print")) return 8;
-        if (name.equals("Blank")) return 9;
-        if (name.equals("Cntrl")) return 10;
-        if (name.equals("XDigit")) return 11;
-        if (name.equals("Space")) return 12;
-        return -1;
-    }
-
-    static int javaId(String name) {
-        if (name.equals("javaLowerCase")) return 0;
-        if (name.equals("javaUpperCase")) return 1;
-        if (name.equals("javaTitleCase")) return 2;
-        if (name.equals("javaDigit")) return 3;
-        if (name.equals("javaDefined")) return 4;
-        if (name.equals("javaLetter")) return 5;
-        if (name.equals("javaLetterOrDigit")) return 6;
-        if (name.equals("javaJavaIdentifierStart")) return 7;
-        if (name.equals("javaJavaIdentifierPart")) return 8;
-        if (name.equals("javaUnicodeIdentifierStart")) return 9;
-        if (name.equals("javaUnicodeIdentifierPart")) return 10;
-        if (name.equals("javaIdentifierIgnorable")) return 11;
-        if (name.equals("javaISOControl")) return 12;
-        if (name.equals("javaMirrored")) return 13;
-        if (name.equals("javaWhitespace")) return 14;
-        if (name.equals("javaSpaceChar")) return 15;
-        if (name.equals("javaAlphabetic")) return 16;
-        if (name.equals("javaIdeographic")) return 17;
-        return -1;
-    }
-
-    static int categoryId(String name) {
-        if (name.equals("L")) return -1;
-        if (name.equals("LC")) return -2;
-        if (name.equals("LD")) return -3;
-        if (name.equals("Lu")) return 1;
-        if (name.equals("Ll")) return 2;
-        if (name.equals("Lt")) return 3;
-        if (name.equals("Lm")) return 4;
-        if (name.equals("Lo")) return 5;
-        if (name.equals("M")) return -4;
-        if (name.equals("Mn")) return 6;
-        if (name.equals("Me")) return 7;
-        if (name.equals("Mc")) return 8;
-        if (name.equals("N")) return -5;
-        if (name.equals("Nd")) return 9;
-        if (name.equals("Nl")) return 10;
-        if (name.equals("No")) return 11;
-        if (name.equals("P")) return -6;
-        if (name.equals("Pd")) return 20;
-        if (name.equals("Ps")) return 21;
-        if (name.equals("Pe")) return 22;
-        if (name.equals("Pc")) return 23;
-        if (name.equals("Po")) return 24;
-        if (name.equals("Pi")) return 29;
-        if (name.equals("Pf")) return 30;
-        if (name.equals("S")) return -7;
-        if (name.equals("Sm")) return 25;
-        if (name.equals("Sc")) return 26;
-        if (name.equals("Sk")) return 27;
-        if (name.equals("So")) return 28;
-        if (name.equals("Z")) return -8;
-        if (name.equals("Zs")) return 12;
-        if (name.equals("Zl")) return 13;
-        if (name.equals("Zp")) return 14;
-        if (name.equals("C")) return -9;
-        if (name.equals("Cn")) return 0;
-        if (name.equals("Cc")) return 15;
-        if (name.equals("Cf")) return 16;
-        if (name.equals("Co")) return 18;
-        if (name.equals("Cs")) return 19;
-        return -10;
-    }
-
-    static int binaryId(String name) {
-        String n = name.replace("_", "");
-        if (n.equals("Ideographic")) return 0;
-        if (n.equals("Alphabetic")) return 1;
-        if (n.equals("Letter")) return 2;
-        if (n.equals("Lowercase")) return 3;
-        if (n.equals("Uppercase")) return 4;
-        if (n.equals("Titlecase")) return 5;
-        if (n.equals("Punctuation")) return 6;
-        if (n.equals("Control")) return 7;
-        if (n.equals("WhiteSpace")) return 8;
-        if (n.equals("Digit")) return 9;
-        if (n.equals("HexDigit")) return 10;
-        if (n.equals("JoinControl")) return 11;
-        if (n.equals("NoncharacterCodePoint")) return 12;
-        if (n.equals("Assigned")) return 13;
-        if (n.equals("Emoji")) return 14;
-        if (n.equals("EmojiPresentation")) return 15;
-        if (n.equals("EmojiModifier")) return 16;
-        if (n.equals("EmojiModifierBase")) return 17;
-        if (n.equals("EmojiComponent")) return 18;
-        if (n.equals("ExtendedPictographic")) return 19;
-        return -1;
-    }
-
-    static int canonMatchSeq(CharSequence s, int pos, int end, Node[] afterOut, Node first) {
-        int[] want = new int[16];
-        int wn = 0;
-        Node cur = first;
-        int flags = first.flags;
-        while (cur != null && cur.kind == LIT && (cur.flags & CANON_EQ) != 0) {
-            if (wn + 4 > want.length) {
-                int[] a = new int[want.length * 2];
-                System.arraycopy(want, 0, a, 0, wn);
-                want = a;
-            }
-            wn += RegexTables.decompose(cur.a, want, wn);
-            cur = cur.next;
+    // The place of a name in a list with single blanks, or -1.
+    static int place(String names, String name) {
+        int id = 0, i = 0;
+        while (true) {
+            int end = names.indexOf(' ', i);
+            if (end < 0) end = names.length();
+            if (names.substring(i, end).equals(name)) return id;
+            if (end == names.length()) return -1;
+            i = end + 1;
+            id++;
         }
-        afterOut[0] = cur;
-        wn = canonOrder(want, wn);
-        int[] got = new int[wn + 8];
-        int gn = 0, i = pos;
-        while (i < end && gn < got.length) {
-            int c = cpAt(s, i, end);
-            int n = RegexTables.decompose(c, got, gn);
-            gn += n;
-            i += c > 0xFFFF ? 2 : 1;
-            int cn = canonOrder(got, gn);
-            if (cn == wn) {
-                boolean same = true;
-                for (int k = 0; k < cn; k++) if (!sameChar(got[k], want[k], flags) && got[k] != want[k]) { same = false; break; }
-                if (same) return i;
-            }
-            if (cn > wn) return -1;
-            gn = cn;
-        }
-        return -1;
-    }
-
-    static int canonOrder(int[] a, int n) {
-        // Canonical decomposition then combining-class order, Hangul already expanded.
-        int[] tmp = new int[n * 3 + 4];
-        int m = 0;
-        for (int i = 0; i < n; i++) m += RegexTables.decompose(a[i], tmp, m);
-        for (int i = 1; i < m; i++) {
-            int c = tmp[i], cc = RegexTables.ccc(c), j = i;
-            while (j > 0 && RegexTables.ccc(tmp[j - 1]) > cc && cc != 0) {
-                tmp[j] = tmp[j - 1];
-                j--;
-            }
-            tmp[j] = c;
-        }
-        for (int i = 0; i < m; i++) a[i] = tmp[i];
-        return m;
-    }
-
-    static int graphemeEnd(CharSequence s, int pos, int end) {
-        int c = cpAt(s, pos, end);
-        int i = pos + (c > 0xFFFF ? 2 : 1);
-        if (c == '\r' && i < end && s.charAt(i) == '\n') return i + 1;
-        if (c == '\r' || c == '\n') return i;
-        // Hangul
-        while (i < end) {
-            int d = cpAt(s, i, end);
-            int t = RegexTables.category(d);
-            boolean extend = t == 6 || t == 7 || t == 8 || d == 0x200D || d >= 0x1F3FB && d <= 0x1F3FF
-                || c >= 0x1100 && c <= 0x115F && d >= 0x1161 && d <= 0x1175
-                || c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 == 0 && d >= 0x11A8 && d <= 0x11C2
-                || d >= 0x1161 && d <= 0x1175 && c >= 0x1161 && c <= 0x1175
-                || d >= 0x11A8 && d <= 0x11C2 && (c >= 0x11A8 && c <= 0x11C2 || c >= 0x1161 && c <= 0x1175);
-            if (!extend && !(i > pos && s.charAt(i - 1) != 0 && cpAt(s, Math.max(pos, i - 2), end) == 0x200D)) break;
-            if (d == 0x200D) {
-                i += d > 0xFFFF ? 2 : 1;
-                if (i < end) {
-                    int e = cpAt(s, i, end);
-                    i += e > 0xFFFF ? 2 : 1;
-                    c = e;
-                    continue;
-                }
-                break;
-            }
-            if (!extend) break;
-            i += d > 0xFFFF ? 2 : 1;
-            c = d;
-        }
-        return i;
-    }
-
-    static boolean graphemeBound(CharSequence s, int pos, int low, int high) {
-        if (pos <= low || pos >= high) return true;
-        int i = low;
-        while (i < pos) {
-            int n = graphemeEnd(s, i, high);
-            if (n == pos) return true;
-            if (n > pos) return false;
-            i = n;
-        }
-        return i == pos;
     }
 
     private static final class Compiler {
-        final String s;
-        final int len;
+        final String shown;
+        int[] p;
+        int len;
         int pos;
         int flags;
         int groups;
-        int groupDepth;
-        int qeRemoved;
         String[] nameKeys;
         int[] nameVals;
         int nameN;
+        // The pattern has something outside the first 65,536 characters, so a search steps over whole pairs.
+        boolean pairs;
+        // The open-ended greedy loops that are in no other repeated group.
+        Node[] loops = new Node[4];
+        int loopN;
+        boolean backrefs;
+        // Whether the item just read was a group, and its number if it has one.
+        boolean grouped;
+        int own;
 
         int findName(String name) {
             for (int i = 0; i < nameN; i++) if (nameKeys[i].equals(name)) return nameVals[i];
@@ -609,12 +343,8 @@ public final class Pattern implements java.io.Serializable {
                 nameKeys = new String[4];
                 nameVals = new int[4];
             } else if (nameN == nameKeys.length) {
-                String[] nk = new String[nameN * 2];
-                int[] nv = new int[nameN * 2];
-                System.arraycopy(nameKeys, 0, nk, 0, nameN);
-                System.arraycopy(nameVals, 0, nv, 0, nameN);
-                nameKeys = nk;
-                nameVals = nv;
+                nameKeys = Arrays.copyOf(nameKeys, nameN * 2);
+                nameVals = Arrays.copyOf(nameVals, nameN * 2);
             }
             nameKeys[nameN] = name;
             nameVals[nameN] = g;
@@ -622,68 +352,128 @@ public final class Pattern implements java.io.Serializable {
         }
 
         Compiler(String s, int flags) {
-            this.s = s;
-            this.len = s.length();
+            boolean literal = (flags & LITERAL) != 0;
+            if ((flags & CANON_EQ) != 0 && !literal) s = RegexText.spellings(s);
+            shown = s;
             this.flags = flags;
+            p = new int[s.length()];
+            for (int i = 0; i < s.length(); len++) {
+                int c = p[len] = cpAt(s, i, s.length());
+                if (wide(c)) pairs = true;
+                i += Character.charCount(c);
+            }
+            if (!literal) unquote();
+        }
+
+        static boolean wide(int c) {
+            return c > 0xFFFF || c >> 11 == 27;
+        }
+
+        static boolean word(int c) {
+            return c >= '0' && c <= '9' || (c | 32) >= 'a' && (c | 32) <= 'z';
+        }
+
+        // Writes \Q..\E with single escapes. The places in error messages count these.
+        void unquote() {
+            int i = 0;
+            while (i < len && !(p[i] == '\\' && at(i + 1) == 'Q')) i += p[i] == '\\' ? 2 : 1;
+            if (i >= len) return;
+            int[] out = new int[i + (len - i) * 3];
+            System.arraycopy(p, 0, out, 0, i);
+            int n = i;
+            boolean in = false, start = false;
+            while (i < len) {
+                int c = p[i++], d = at(i);
+                if (!in) {
+                    if (c == '\\' && d == 'Q') {
+                        in = start = true;
+                        i++;
+                        continue;
+                    }
+                    out[n++] = c;
+                    if (c == '\\' && i < len) out[n++] = p[i++];
+                    continue;
+                }
+                if (c == '\\' && d == 'E') {
+                    in = false;
+                    i++;
+                    continue;
+                }
+                if (c < 128 && !word(c)) out[n++] = '\\';
+                else if (start && c <= '9') {
+                    out[n++] = '\\';
+                    out[n++] = 'x';
+                    out[n++] = '3';
+                }
+                start = false;
+                out[n++] = c;
+            }
+            p = out;
+            len = n;
         }
 
         PatternSyntaxException err(String msg) {
-            return new PatternSyntaxException(msg, s, pos - qeRemoved);
+            return err(msg, pos);
         }
 
         PatternSyntaxException err(String msg, int at) {
-            return new PatternSyntaxException(msg, s, at < 0 ? at : Math.max(0, at - qeRemoved));
+            return new PatternSyntaxException(msg, shown, at);
         }
 
-        void skipComments() {
-            if ((flags & COMMENTS) == 0) return;
-            while (pos < len) {
-                char c = s.charAt(pos);
-                if (c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == 0x0B) {
+        int at(int i) {
+            return i < len ? p[i] : -1;
+        }
+
+        // The next character, after blanks and comments if the pattern may have them. -1 at the end.
+        int peek() {
+            while ((flags & COMMENTS) != 0 && pos < len) {
+                int c = p[pos];
+                if (c == '#') {
+                    while (pos < len && !isLineTerm(p[pos], flags)) pos++;
+                } else if (c == ' ' || c >= 9 && c <= 13) {
                     pos++;
-                } else if (c == '#') {
-                    pos++;
-                    while (pos < len && s.charAt(pos) != '\n') pos++;
                 } else {
                     break;
                 }
             }
+            return at(pos);
         }
 
-        int nextChar() {
-            if (pos >= len) throw err("Unexpected end of pattern");
-            int c = cpAt(s, pos, len);
-            pos += c > 0xFFFF ? 2 : 1;
+        boolean accept(int c) {
+            if (peek() != c) return false;
+            pos++;
+            return true;
+        }
+
+        int read() {
+            int c = peek();
+            pos++;
             return c;
         }
 
         Node compile() {
             if ((flags & LITERAL) != 0) {
-                Node head = null, tail = null;
-                while (pos < len) {
-                    int c = nextChar();
-                    Node n = lit(c);
-                    if (head == null) head = tail = n;
-                    else { tail.next = n; tail = n; }
-                }
-                Node done = new Node(DONE);
-                if (head == null) return done;
-                tail.next = done;
-                return head;
+                Node head = new Node(SEQ), tail = head;
+                while (pos < len) tail = tail.next = text(lit(p[pos++]));
+                tail.next = new Node(DONE);
+                return head.next;
             }
-            Node r = parseAlt();
-            skipComments();
-            if (pos < len) {
-                if (s.charAt(pos) == ')') throw err("Unmatched closing ')'", pos - 1);
-                throw err("Unexpected character", pos);
-            }
-            return append(r, new Node(DONE));
+            Node r = append(parseAlt(), new Node(DONE));
+            if (peek() == ')') throw err("Unmatched closing ')'", pos - 1);
+            if (pos > len) throw err("Unescaped trailing backslash", pos - 1);
+            return r;
         }
 
         Node lit(int c) {
-            Node n = new Node(LIT);
-            n.a = c;
-            n.flags = flags;
+            Node n = new Node(LIT, c, flags);
+            int both = CASE_INSENSITIVE | UNICODE_CASE;
+            n.mode = wide(c) || (flags & both) == both && fold(c) != Character.toUpperCase(c) ? WHOLE : UNIT;
+            return n;
+        }
+
+        // One of several characters in a row.
+        static Node text(Node n) {
+            n.mode = wide(n.a) ? TEXT : UNIT;
             return n;
         }
 
@@ -697,428 +487,327 @@ public final class Pattern implements java.io.Serializable {
 
         Node parseAlt() {
             Node first = parseSeq();
-            skipComments();
-            if (pos < len && s.charAt(pos) == '|') {
-                pos++;
-                Node b = new Node(BRANCH);
-                b.child = first;
-                b.alt = parseAlt();
-                return b;
-            }
-            return first;
+            if (!accept('|')) return first;
+            Node b = new Node(BRANCH);
+            b.child = first;
+            b.alt = parseAlt();
+            return b;
         }
 
         Node parseSeq() {
-            Node head = null, tail = null;
+            Node head = null, tail = null, before = null;
+            boolean alone = false;
             while (true) {
-                skipComments();
-                if (pos >= len) break;
-                char ch = s.charAt(pos);
-                if (ch == '|' || ch == ')') break;
-                Node item = parseItem();
-                if (item != null) {
-                    if (item.kind == SEQ && item.next != null) {
-                        // \Q..\E prefix nodes emitted before the last character so quantifiers bind only to the last char.
-                        if (head == null) head = item.next;
-                        else tail.next = item.next;
-                        tail = item.next;
-                        while (tail.next != null) tail = tail.next;
-                        item = item.child;
-                    }
-                    if (head == null) head = item;
-                    else tail.next = item;
-                    tail = item;
-                    while (tail.next != null) tail = tail.next;
+                int c = peek();
+                Node item = c < 0 || c == '|' || c == ')' ? null : parseItem();
+                boolean lone = item != null && item.kind == LIT && !grouped;
+                if (lone && before != null) {
+                    text(before);
+                    text(item);
+                    alone = false;
+                } else {
+                    if (alone && before.mode == WHOLE) pairs = true;
+                    alone = lone;
                 }
+                before = lone ? item : null;
+                if (item == null) {
+                    if (c < 0 || c == '|' || c == ')') return head;
+                    continue;
+                }
+                if (head == null) head = item;
+                else tail.next = item;
+                tail = item;
+                while (tail.next != null) tail = tail.next;
             }
-            return head;
+        }
+
+        boolean counted() {
+            int d = at(pos + 1);
+            return peek() == '{' && d >= '0' && d <= '9';
         }
 
         Node parseItem() {
-            int savedFlags = flags;
-            Node atom = parseAtom();
+            grouped = false;
+            int before = loopN;
+            Node atom = counted() ? new Node(SEQ) : parseAtom();
             if (atom == null) return null;
-            Node prefix = null;
-            if (atom.kind == SEQ && atom.next != null) {
-                prefix = atom.next;
-                atom = atom.child;
-            }
-            skipComments();
-            if (pos < len) {
-                char c = s.charAt(pos);
-                int min = -1, max = -1;
-                if (c == '*') { min = 0; max = -1; pos++; }
-                else if (c == '+') { min = 1; max = -1; pos++; }
-                else if (c == '?') { min = 0; max = 1; pos++; }
-                else if (c == '{') {
-                    int start = pos;
-                    int[] mm = parseRepeat();
-                    if (mm != null) {
-                        min = mm[0];
-                        max = mm[1];
-                    } else {
-                        pos = start;
-                    }
-                }
-                if (min >= 0) {
-                    if (atom.kind == ANCHOR || atom.kind == LOOK) {
-                        // Match JDK: standalone anchors can be quantified only in certain cases; wrap safely
-                    }
-                    int mode = 0;
-                    skipComments();
-                    if (pos < len) {
-                        char q = s.charAt(pos);
-                        if (q == '?') { mode = 1; pos++; }
-                        else if (q == '+') { mode = 2; pos++; }
-                    }
-                    if (pos < len) {
-                        char d = s.charAt(pos);
-                        if (d == '*' || d == '+' || d == '?') throw err("Dangling meta character '" + d + "'", pos);
-                    }
-                    Node qn = new Node(QUANT);
-                    qn.child = atom;
-                    qn.min = min;
-                    qn.max = max;
-                    qn.mode = mode;
-                    qn.flags = savedFlags;
-                    if (prefix != null) {
-                        Node wrap = new Node(SEQ);
-                        wrap.next = prefix;
-                        wrap.child = qn;
-                        return wrap;
-                    }
-                    return qn;
-                }
-            }
-            if (prefix != null) {
-                Node wrap = new Node(SEQ);
-                wrap.next = prefix;
-                wrap.child = atom;
-                return wrap;
-            }
-            return atom;
-        }
-
-        int[] parseRepeat() {
-            pos++; // '{'
-            int min = readNum();
-            if (min < 0) return null;
-            int max = min;
-            if (pos < len && s.charAt(pos) == ',') {
+            boolean group = grouped;
+            int c = peek(), min = 0, max = -1;
+            if (counted()) {
                 pos++;
-                if (pos < len && s.charAt(pos) == '}') {
-                    max = -1;
-                } else {
-                    max = readNum();
-                    if (max < 0) throw err("Unclosed counted closure");
+                min = max = readNum();
+                if (at(pos) == ',') {
+                    pos++;
+                    max = at(pos) == '}' ? -1 : readNum();
                 }
-            }
-            if (pos >= len || s.charAt(pos) != '}') throw err("Unclosed counted closure");
+                if (at(pos) != '}') throw err("Unclosed counted closure");
+                if (max >= 0 && max < min) throw err("Illegal repetition range");
+            } else if (c == '+') min = 1;
+            else if (c == '?') max = 1;
+            else if (c != '*') return atom;
             pos++;
-            if (max >= 0 && max < min) throw err("Illegal repetition range", pos - 1);
-            return new int[] { min, max };
+            int d = peek(), mode = d == '?' ? 1 : d == '+' ? 2 : 0;
+            if (mode != 0) pos++;
+            // A count after a count repeats nothing at all: it is the next item.
+            d = peek();
+            if (d == '*' || d == '+' || d == '?') throw err("Dangling meta character '" + (char) d + "'");
+            grouped = false;
+            if (group) while (loopN > before) loops[--loopN].b = 0;
+            if (group && c == '?' && mode < 2) {
+                Node b = new Node(BRANCH);
+                if (mode == 0) b.child = atom;
+                else b.alt = atom;
+                return b;
+            }
+            Node q = new Node(QUANT, group ? own : 0, 0);
+            q.child = atom;
+            q.min = min;
+            q.max = max;
+            q.mode = mode;
+            boolean one = !group && single(atom);
+            if (one && atom.kind != ANY && atom.mode == WHOLE) pairs = true;
+            q.form = one && mode == 0 && max < 0 && atom.mode != CLUSTER ? TIGHT : !group ? c == '?' ? MAYBE : ONCE : mode == 2 || fixed(atom) ? ONCE : LOOP;
+            if (q.form == LOOP && mode == 0 && max < 0) {
+                if (loopN == loops.length) loops = Arrays.copyOf(loops, loopN * 2);
+                loops[loopN++] = q;
+                q.b = loopN;
+            }
+            return q;
         }
 
         int readNum() {
-            int start = pos;
             int v = 0;
-            while (pos < len) {
-                char c = s.charAt(pos);
-                if (c < '0' || c > '9') break;
-                if (v < 10000000) v = v * 10 + (c - '0');
+            while (true) {
+                int d = at(pos) - '0';
+                if (d < 0 || d > 9) return v;
+                if (v > (Integer.MAX_VALUE - d) / 10) throw err("Illegal repetition range");
+                v = v * 10 + d;
                 pos++;
             }
-            return pos == start ? -1 : v;
         }
 
         Node parseAtom() {
-            int startPos = pos;
-            int c = nextChar();
-            if (c == '(') return parseGroup();
-            if (c == '[') return parseClass();
-            if (c == '.') {
-                Node n = new Node(ANY);
-                n.flags = flags;
-                return n;
+            int startPos = pos, c = p[pos++];
+            switch (c) {
+                case '(': return parseGroup();
+                case '[': return classMode(parseClass(false));
+                case '.': return new Node(ANY, 0, flags);
+                case '^': case '$': return new Node(ANCHOR, c, flags);
+                case '*': case '+': case '?': throw err("Dangling meta character '" + (char) c + "'", startPos);
+                case '{': throw err("Illegal repetition", startPos + 1);
+                case '\\': return parseEscape();
+                default: return lit(c);
             }
-            if (c == '^' || c == '$') {
-                Node n = new Node(ANCHOR);
-                n.a = c;
-                n.flags = flags;
-                return n;
-            }
-            if (c == '*' || c == '+' || c == '?') {
-                throw err("Dangling meta character '" + (char) c + "'", startPos);
-            }
-            if (c == '{') throw err("Illegal repetition", startPos + 1);
-            if (c == '\\') return parseEscape(startPos);
-            return lit(c);
+        }
+
+        void close() {
+            if (!accept(')')) throw err("Unclosed group");
         }
 
         Node parseGroup() {
-            int savedFlags = flags;
-            if (pos < len && s.charAt(pos) == '?') {
-                pos++;
-                if (pos >= len) throw err("Unknown inline modifier");
-                char c = s.charAt(pos);
-                if (c == ':') {
-                    pos++;
-                    groupDepth++;
-                    Node body = parseAlt();
-                    expect(')');
-                    groupDepth--;
-                    return body == null ? new Node(SEQ) : body;
-                }
-                if (c == '>') {
-                    pos++;
-                    Node n = new Node(ATOMIC);
-                    groupDepth++;
-                    n.child = parseAlt();
-                    expect(')');
-                    groupDepth--;
-                    return n;
-                }
-                if (c == '=' || c == '!') {
-                    pos++;
-                    Node n = new Node(LOOK);
-                    n.a = c == '=' ? 0 : 1;
-                    groupDepth++;
-                    n.child = parseAlt();
-                    expect(')');
-                    groupDepth--;
-                    return n;
-                }
-                if (c == '<') {
-                    pos++;
-                    if (pos >= len) throw err("capturing group name does not start with a Latin letter");
-                    char d = s.charAt(pos);
+            int savedFlags = flags, g = 0;
+            grouped = false;
+            if (accept('?')) {
+                int c = read();
+                Node n = null;
+                if (c == '>') n = new Node(ATOMIC);
+                else if (c == '=' || c == '!') n = new Node(LOOK, c == '=' ? 0 : 1, 0);
+                else if (c == '<') {
+                    int d = at(pos);
                     if (d == '=' || d == '!') {
-                        pos++;
-                        Node n = new Node(LOOK);
-                        n.a = d == '=' ? 2 : 3;
-                        groupDepth++;
-                        n.child = parseAlt();
-                        checkLookbehind(n.child, pos - 1);
-                        expect(')');
-                        groupDepth--;
-                        return n;
-                    }
-                    String name = readGroupName();
-                    int g = ++groups;
-                    if (findName(name) >= 0) throw err("Named capturing group <" + name + "> is already defined", pos - 1);
-                    putName(name, g);
-                    return wrapGroup(g);
-                }
-                // Inline flags: (?idmsuxU-idmsuxU) or (?idmsuxU-idmsuxU:...)
-                boolean neg = false;
-                int f = flags;
-                boolean saw = false;
-                while (pos < len) {
-                    c = s.charAt(pos);
-                    int bit = flagBit(c);
-                    if (bit != 0) {
-                        f = neg ? (f & ~bit) : (f | bit);
-                        saw = true;
-                        pos++;
-                    } else if (c == '-' && !neg) {
-                        neg = true;
-                        pos++;
+                        n = new Node(LOOK, d == '=' ? 2 : 3, 0);
+                        for (int i = pos++; i < len; i++) if (wide(p[i])) n.mode = 1;
                     } else {
-                        break;
+                        String name = readGroupName();
+                        if (findName(name) >= 0) throw err("Named capturing group <" + name + "> is already defined", pos - 1);
+                        putName(name, g = ++groups);
                     }
-                }
-                if (!saw && !neg) throw err("Unknown inline modifier");
-                if (pos >= len) throw err("Unknown inline modifier");
-                if (pos < len && s.charAt(pos) == ':') {
+                } else if (c != ':') {
+                    pos--;
+                    boolean on = true;
+                    while (true) {
+                        c = peek();
+                        int bit = "dixmsuU".indexOf(c);
+                        if (c < 0 || bit < 0) {
+                            if (c != '-' || !on) break;
+                            on = false;
+                        } else {
+                            bit = "\001\002\004\010\040\100\u0100".charAt(bit);
+                            if (bit == UNICODE_CHARACTER_CLASS) bit |= UNICODE_CASE;
+                            flags = on ? flags | bit : flags & ~bit;
+                        }
+                        pos++;
+                    }
                     pos++;
-                    flags = f;
-                    groupDepth++;
-                    Node body = parseAlt();
-                    expect(')');
-                    groupDepth--;
-                    flags = savedFlags;
-                    return body == null ? new Node(SEQ) : body;
+                    if (c == ')') return null;
+                    if (c != ':') throw err("Unknown inline modifier", pos - 1);
                 }
-                expect(')');
-                flags = f;
-                return null;
+                if (n != null) {
+                    n.child = parseAlt();
+                    if (n.a >= 2) {
+                        shortest(n.child);
+                        if (!known) throw err("Look-behind group does not have an obvious maximum length", pos - 1);
+                        n.min = least;
+                        n.max = most;
+                    }
+                    close();
+                    flags = savedFlags;
+                    grouped = false;
+                    return n;
+                }
+            } else {
+                g = ++groups;
             }
-            int g = ++groups;
-            return wrapGroup(g);
-        }
-
-        Node wrapGroup(int g) {
-            Node st = new Node(GROUP_START);
-            st.a = g;
-            groupDepth++;
             Node body = parseAlt();
-            expect(')');
-            groupDepth--;
-            Node en = new Node(GROUP_END);
-            en.a = g;
-            st.next = body == null ? en : append(body, en);
+            close();
+            flags = savedFlags;
+            grouped = true;
+            own = g;
+            if (g == 0) return body == null ? new Node(SEQ) : body;
+            Node st = new Node(GROUP_START, g, 0);
+            st.next = append(body, new Node(GROUP_END, g, 0));
             return st;
         }
 
-        void checkLookbehind(Node n, int at) {
-            for (; n != null && n.kind != DONE; n = n.next) {
-                if (n.kind == QUANT && n.max < 0) {
-                    boolean bad = n.mode == 1 && n.next != null && n.next.kind != DONE;
-                    if (n.child != null && n.child.kind == GROUP_START) {
-                        Node inner = n.child.next;
-                        if (inner != null && inner.kind == BRANCH) {
-                            int mn = minLen(inner), mx = maxLen(inner);
-                            if (mn != mx) bad = true;
-                        }
+        // What is known of a part: its least and most characters, whether there is a most, and whether it can match in one way only.
+        // The JDK stops adding at a LOOP and lets sums run over; both can be seen in what a search tries.
+        int least, most;
+        boolean known, sure;
+
+        int shortest(Node n) {
+            least = most = 0;
+            known = sure = true;
+            study(n);
+            return least;
+        }
+
+        boolean fixed(Node n) {
+            shortest(n);
+            return sure;
+        }
+
+        void study(Node n) {
+            for (; n != null; n = n.next) {
+                int min = least, max = most;
+                switch (n.kind) {
+                    case LIT: case ANY: case KIND: case CLASS: case PROP:
+                        least++;
+                        most++;
+                        if (n.mode == CLUSTER) sure = false;
+                        break;
+                    case LINEBREAK:
+                        least++;
+                        most += 2;
+                        break;
+                    case GRAPHEME:
+                        least++;
+                        sure = false;
+                        break;
+                    case BACKREF:
+                        known = false;
+                        break;
+                    case ATOMIC:
+                        study(n.child);
+                        break;
+                    case BRANCH: {
+                        least = most = 0;
+                        study(n.child);
+                        int l = least, m = most;
+                        least = most = 0;
+                        study(n.alt);
+                        least = min + Math.min(l, least);
+                        most = max + Math.max(m, most);
+                        sure = false;
+                        break;
                     }
-                    if (!bad && n.child != null && n.child.kind == KIND && n.mode == 1) bad = true;
-                    if (bad) throw err("Look-behind group does not have an obvious maximum length", at);
+                    case QUANT: {
+                        if (n.form == LOOP) {
+                            known = sure = false;
+                            return;
+                        }
+                        int times = n.max < 0 ? Integer.MAX_VALUE : n.max;
+                        if (n.form == TIGHT) {
+                            least += n.min;
+                            most += times;
+                            sure = false;
+                            break;
+                        }
+                        least = most = 0;
+                        study(n.child);
+                        least = min + n.min * least;
+                        most = max + times * most;
+                        if (n.form == ONCE && most < max) known = false;
+                        if (n.min != n.max) sure = false;
+                        break;
+                    }
+                    default:
+                        break;
                 }
-                if (n.kind == BRANCH) {
-                    checkLookbehind(n.child, at);
-                    checkLookbehind(n.alt, at);
-                } else if (n.kind == GROUP_START || n.kind == ATOMIC) {
-                    checkLookbehind(n.child, at);
-                }
-            }
-        }
-
-        void expect(char ch) {
-            skipComments();
-            if (pos >= len || s.charAt(pos) != ch) throw err("Unclosed group");
-            pos++;
-        }
-
-        int flagBit(char c) {
-            switch (c) {
-                case 'd': return UNIX_LINES;
-                case 'i': return CASE_INSENSITIVE;
-                case 'x': return COMMENTS;
-                case 'm': return MULTILINE;
-                case 's': return DOTALL;
-                case 'u': return UNICODE_CASE;
-                case 'U': return UNICODE_CHARACTER_CLASS;
-                default: return 0;
             }
         }
 
         String readGroupName() {
-            int start = pos;
-            while (pos < len && s.charAt(pos) != '>') pos++;
-            if (pos >= len) throw err("named capturing group is missing trailing '>'");
-            String name = s.substring(start, pos);
-            pos++;
-            if (name.length() == 0) throw err("capturing group name does not start with a Latin letter", start);
-            char f = name.charAt(0);
-            if (!((f >= 'a' && f <= 'z') || (f >= 'A' && f <= 'Z'))) {
-                throw err("capturing group name does not start with a Latin letter", start);
-            }
-            for (int i = 1; i < name.length(); i++) {
-                char ch = name.charAt(i);
-                if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9'))) {
-                    throw err("named capturing group is missing trailing '>'", start + i);
-                }
-            }
-            return name;
+            StringBuilder b = new StringBuilder();
+            int c = read();
+            if (!word(c) || c <= '9') throw err("capturing group name does not start with a Latin letter", pos - 1);
+            do {
+                b.append((char) c);
+                c = read();
+            } while (word(c));
+            if (c != '>') throw err("named capturing group is missing trailing '>'", pos - 1);
+            return b.toString();
         }
 
-        Node parseEscape(int startPos) {
-            if (pos >= len) throw err(groupDepth > 0 ? "Unclosed group" : "Unescaped trailing backslash", groupDepth > 0 ? pos + 1 : pos);
-            int c = nextChar();
+        Node parseEscape() {
+            int c = at(pos++);
+            // An open group is the first complaint, so compile() looks at this one.
+            if (c < 0) return lit(0);
             switch (c) {
-                case 'b': {
-                    if (pos + 2 < len && s.charAt(pos) == '{' && s.charAt(pos + 1) == 'g' && s.charAt(pos + 2) == '}') {
-                        pos += 3;
-                        Node n = new Node(GB);
-                        n.flags = flags;
-                        return n;
+                case 'b':
+                    if (peek() == '{' && at(pos + 1) == 'g') {
+                        pos += 2;
+                        if (!accept('}')) throw err("Illegal/unsupported escape sequence");
+                        return new Node(GB);
                     }
-                    Node n = new Node(ANCHOR);
-                    n.a = c;
-                    n.flags = flags;
-                    return n;
-                }
-                case 'B': case 'A': case 'z': case 'Z': case 'G': {
-                    Node n = new Node(ANCHOR);
-                    n.a = c;
-                    n.flags = flags;
-                    return n;
-                }
-                case 'X': {
-                    Node n = new Node(GRAPHEME);
-                    n.flags = flags;
-                    return n;
-                }
-                case 'p': case 'P':
-                    return parseProp(c == 'P', startPos);
-                case 'N':
-                    Fail.unsupported("not supported yet: \\N{..}");
-                    return null;
-                case 'd': case 'D': case 's': case 'S': case 'w': case 'W':
-                case 'h': case 'H': case 'v': case 'V': {
-                    Node n = new Node(KIND);
-                    n.a = c;
-                    n.flags = flags;
-                    return n;
-                }
-                case 'R': {
-                    Node n = new Node(LINEBREAK);
-                    n.flags = flags;
-                    return n;
-                }
+                    return new Node(ANCHOR, c, flags);
+                case 'B': case 'A': case 'z': case 'Z': case 'G':
+                    return new Node(ANCHOR, c, flags);
+                case 'X':
+                    return new Node(GRAPHEME);
+                case 'R':
+                    return new Node(LINEBREAK);
                 case 'k': {
-                    if (pos >= len || s.charAt(pos) != '<') throw err("\\k is not followed by '<' for named capturing group");
-                    pos++;
+                    if (!accept('<')) throw err("\\k is not followed by '<' for named capturing group");
                     String name = readGroupName();
                     int idx = findName(name);
                     if (idx < 0) throw err("named capturing group <" + name + "> does not exist", pos - 1);
-                    Node n = new Node(BACKREF);
-                    n.a = idx;
-                    n.flags = flags;
-                    return n;
-                }
-                case 'Q': {
-                    qeRemoved += 2;
-                    Node head = null, tail = null, prev = null;
-                    while (pos < len) {
-                        if (s.charAt(pos) == '\\' && pos + 1 < len && s.charAt(pos + 1) == 'E') {
-                            pos += 2;
-                            qeRemoved += 2;
-                            break;
-                        }
-                        Node ch = lit(nextChar());
-                        if (prev != null) {
-                            if (head == null) head = tail = prev;
-                            else { tail.next = prev; tail = prev; }
-                        }
-                        prev = ch;
-                    }
-                    if (prev == null) return null;
-                    if (head == null) return prev;
-                    Node wrap = new Node(SEQ);
-                    wrap.next = head;
-                    wrap.child = prev;
-                    return wrap;
-                }
-                case '1': case '2': case '3': case '4': case '5':
-                case '6': case '7': case '8': case '9': {
-                    int ref = c - '0';
-                    while (pos < len) {
-                        char d = s.charAt(pos);
-                        if (d < '0' || d > '9') break;
-                        int next = ref * 10 + (d - '0');
-                        if (next > groups) break;
-                        ref = next;
-                        pos++;
-                    }
-                    Node n = new Node(BACKREF);
-                    n.a = ref;
-                    n.flags = flags;
-                    return n;
+                    return backref( idx, flags);
                 }
                 default:
-                    return lit(maybePair(escapeChar(c)));
+                    break;
             }
+            if (c >= '1' && c <= '9') {
+                int ref = c - '0';
+                while (true) {
+                    int d = peek() - '0';
+                    if (d < 0 || d > 9 || ref * 10 + d > groups) return backref( ref, flags);
+                    ref = ref * 10 + d;
+                    pos++;
+                }
+            }
+            Node n = set(c);
+            return n != null ? classMode(n) : lit(escapeChar(c));
+        }
+
+        Node backref(int g, int flags) {
+            backrefs = true;
+            return new Node(BACKREF, g, flags);
+        }
+
+        // \d, \p{..} and the like, or null if the letter is not one of them.
+        Node set(int c) {
+            if (c == 'p' || c == 'P') return parseProp(c == 'P');
+            return c < 128 && "dDsSwWhHvV".indexOf(c) >= 0 ? new Node(KIND, c, flags) : null;
         }
 
         int escapeChar(int c) {
@@ -1127,16 +816,14 @@ public final class Pattern implements java.io.Serializable {
                 case 'n': return '\n';
                 case 'r': return '\r';
                 case 'f': return '\f';
-                case 'a': return 0x07;
-                case 'e': return 0x1B;
+                case 'a': return 7;
+                case 'e': return 27;
                 case '0': {
                     int v = 0, count = 0;
-                    while (count < 3 && pos < len) {
-                        char d = s.charAt(pos);
-                        if (d < '0' || d > '7') break;
-                        int nv = (v << 3) | (d - '0');
-                        if (nv > 0377) break;
-                        v = nv;
+                    while (count < 3) {
+                        int d = peek() - '0';
+                        if (d < 0 || d > 7 || v * 8 + d > 255) break;
+                        v = v * 8 + d;
                         pos++;
                         count++;
                     }
@@ -1144,228 +831,224 @@ public final class Pattern implements java.io.Serializable {
                     return v;
                 }
                 case 'x': {
-                    if (pos < len && s.charAt(pos) == '{') {
-                        int open = pos;
+                    if (!accept('{')) return hex(2, "Illegal hexadecimal escape sequence");
+                    int open = pos - 1, v = 0;
+                    if (Character.digit(peek(), 16) < 0) throw err("Illegal hexadecimal escape sequence", open);
+                    while (true) {
+                        int d = Character.digit(peek(), 16);
+                        if (d < 0) break;
+                        v = v * 16 + d;
+                        if (v > 0x10FFFF) throw err("Hexadecimal codepoint is too big");
                         pos++;
-                        int v = 0, count = 0;
-                        while (pos < len && s.charAt(pos) != '}') {
-                            int d = Character.digit(s.charAt(pos++), 16);
-                            if (d < 0) throw err("Illegal hexadecimal escape sequence", open);
-                            v = (v << 4) | d;
-                            count++;
-                        }
-                        if (count == 0) throw err("Illegal hexadecimal escape sequence", open);
-                        if (pos >= len) throw err("Unclosed hexadecimal escape sequence");
-                        pos++;
-                        if (v > 0x10FFFF) throw err("Hexadecimal codepoint is too big", pos - 2);
-                        return v;
                     }
-                    return readHex(2);
+                    if (!accept('}')) throw err("Unclosed hexadecimal escape sequence");
+                    return v;
                 }
-                case 'u':
-                    return readHex(4);
+                case 'u': {
+                    int v = hex(4, "Illegal Unicode escape sequence"), saved = pos;
+                    if (v >> 10 == 54 && at(pos) == '\\' && at(pos + 1) == 'u') {
+                        pos += 2;
+                        int d = hex(4, "Illegal Unicode escape sequence");
+                        if (d >> 10 == 55) return Character.toCodePoint((char) v, (char) d);
+                        pos = saved;
+                    }
+                    return v;
+                }
                 case 'c':
                     if (pos >= len) throw err("Illegal control escape sequence", pos - 1);
-                    return s.charAt(pos++) ^ 64;
+                    return read() ^ 64;
+                case 'N': {
+                    if (!accept('{')) throw err("Illegal character name escape sequence");
+                    int i = pos;
+                    while (i < len && p[i] != '}') i++;
+                    if (i == len) throw err("Unclosed character name escape sequence");
+                    Fail.unsupported("not supported yet: \\N{..}");
+                    return 0;
+                }
                 default:
-                    if (c < 128 && Character.isLetterOrDigit(c)) {
-                        throw err("Illegal/unsupported escape sequence", pos - 1);
-                    }
+                    if (word(c)) throw err("Illegal/unsupported escape sequence", pos - 1);
                     return c;
             }
         }
 
-        int maybePair(int c) {
-            if (!Character.isHighSurrogate((char) c)) return c;
-            int saved = pos;
-            if (pos + 1 < len && s.charAt(pos) == '\\') {
-                int kind = s.charAt(pos + 1);
-                if (kind == 'u' || kind == 'x') {
-                    pos += 2;
-                    int d = kind == 'u' ? readHex(4) : escapeChar('x');
-                    if (d >= 0xDC00 && d <= 0xDFFF) return Character.toCodePoint((char) c, (char) d);
-                }
-            }
-            pos = saved;
-            return c;
-        }
-
-        int readEscapedOrChar() {
-            int c = nextChar();
-            if (c == '\\') {
-                int e = nextChar();
-                return maybePair(escapeChar(e));
-            }
-            return c;
-        }
-
-        int readHex(int n) {
+        int hex(int n, String msg) {
             int v = 0;
-            for (int i = 0; i < n; i++) {
-                if (pos >= len) throw err(n == 4 ? "Illegal Unicode escape sequence" : "Illegal hexadecimal escape sequence");
-                int d = Character.digit(s.charAt(pos++), 16);
-                if (d < 0) throw err(n == 4 ? "Illegal Unicode escape sequence" : "Illegal hexadecimal escape sequence");
-                v = (v << 4) | d;
+            while (n-- > 0) {
+                int d = Character.digit(peek(), 16);
+                if (d < 0) throw err(msg);
+                v = v * 16 + d;
+                pos++;
             }
             return v;
         }
 
-        Node parseProp(boolean neg, int startPos) {
+        Node parseProp(boolean neg) {
             String name;
-            if (pos < len && s.charAt(pos) == '{') {
-                pos++;
+            int c = read();
+            if (c == '{') {
+                peek();
                 int start = pos;
-                while (pos < len && s.charAt(pos) != '}') pos++;
-                if (pos >= len) throw err("Unclosed character family", pos);
-                name = s.substring(start, pos);
+                while (pos < len && p[pos] != '}') pos++;
+                if (pos >= len) throw err("Unclosed character family");
+                name = new String(p, start, pos - start);
+                if (name.length() == 0) throw err("Empty character family");
                 pos++;
-                if (name.length() == 0) throw err("Empty character family", pos - 1);
-            } else if (pos < len) {
-                name = s.substring(pos, pos + 1);
-                pos++;
-            } else throw err("Unknown character property name {\0}", pos);
-            Node n = resolveProp(name, startPos);
+            } else {
+                name = c < 0 ? "\0" : Character.toString(c);
+            }
+            Node n = new Node(PROP);
+            n.flags = flags;
             n.negated = neg;
+            if (neg) pairs = true;
+            if (!resolve(n, name)) throw err("Unknown character property name {" + name + "}", pos - 1);
             return n;
         }
 
-        Node resolveProp(String name, int startPos) {
-            Node n = new Node(PROP);
-            n.flags = flags;
-            String raw = name;
-            if (name.startsWith("Is") || name.startsWith("In") || name.startsWith("is") || name.startsWith("in")) {
-                // prefixes handled below
-            }
+        boolean property(Node n, int kind, int id) {
+            n.a = kind;
+            n.b = id;
+            return id != -1;
+        }
+
+        // The names that need no `Is`.
+        boolean plain(Node n, String name) {
+            if (property(n, 0, place("Lower Upper ASCII Alpha Digit Alnum Punct Graph Print Blank Cntrl XDigit Space", name))
+                || property(n, 3, place("Cn Lu Ll Lt Lm Lo Mn Me Mc Nd Nl No Zs Zl Zp Cc Cf } Co Cs Pd Ps Pe Pc Po Sm Sc Sk So Pi Pf", name))) return true;
+            n.b = -2 - place("LC LD M N P S Z C } L L1 all", name);
+            return n.b < -1 || name.startsWith("java") && property(n, 1, place("LowerCase UpperCase TitleCase Digit Defined Letter LetterOrDigit JavaIdentifierStart JavaIdentifierPart UnicodeIdentifierStart UnicodeIdentifierPart IdentifierIgnorable ISOControl Mirrored Whitespace SpaceChar Alphabetic Ideographic", name.substring(4)));
+        }
+
+        boolean resolve(Node n, String name) {
             int eq = name.indexOf('=');
-            String key = eq < 0 ? "" : name.substring(0, eq).toLowerCase();
-            String val = eq < 0 ? name : name.substring(eq + 1);
             if (eq >= 0) {
-                if (key.equals("gc") || key.equals("general_category")) {
-                    int id = categoryId(val);
-                    if (id == -10) throw err("Unknown character property name {" + raw + "}", pos - 1);
-                    n.a = 3; n.b = id; return n;
-                }
-                if (key.equals("sc") || key.equals("script")) {
-                    int id = RegexTables.scriptId(val);
-                    if (id < 0) throw err("Unknown character property name {" + raw + "}", pos - 1);
-                    n.a = 4; n.b = id; return n;
-                }
-                if (key.equals("blk") || key.equals("block")) {
-                    int id = RegexTables.blockId(val);
-                    if (id < 0) throw err("Unknown character property name {" + raw + "}", pos - 1);
-                    n.a = 5; n.b = id; return n;
-                }
-                throw err("Unknown character property name {" + raw + "}", pos - 1);
+                String key = name.substring(0, eq).toLowerCase(), val = name.substring(eq + 1);
+                if (key.equals("gc") || key.equals("general_category") ? plain(n, val)
+                    : key.equals("sc") || key.equals("script") ? property(n, 4, RegexTables.scriptId(val))
+                    : (key.equals("blk") || key.equals("block")) && property(n, 5, RegexTables.blockId(val))) return true;
+                throw err("Unknown Unicode property {name=<" + key + ">, value=<" + val + ">}", pos - 1);
             }
-            int posix = posixId(name);
-            if (posix >= 0) { n.a = 0; n.b = posix; return n; }
-            if (name.startsWith("java")) {
-                int id = javaId(name);
-                if (id >= 0) { n.a = 1; n.b = id; return n; }
+            if (name.startsWith("In")) return property(n, 5, RegexTables.blockId(name.substring(2)));
+            if (!name.startsWith("Is")) return plain(n, name);
+            name = name.substring(2);
+            String up = name.toUpperCase();
+            int id = place("LOWER UPPER ASCII ALPHA DIGIT ALNUM PUNCT GRAPH PRINT BLANK CNTRL XDIGIT SPACE", up);
+            if (id >= 0) {
+                n.flags |= UNICODE_CHARACTER_CLASS;
+                return property(n, 0, id);
             }
-            int cat = categoryId(name);
-            if (cat != -10) { n.a = 3; n.b = cat; return n; }
-            if (name.startsWith("Is") || name.startsWith("In")) {
-                String rest = name.substring(2);
-                if (name.startsWith("In")) {
-                    int id = RegexTables.blockId(rest);
-                    if (id >= 0) { n.a = 5; n.b = id; return n; }
-                } else {
-                    int b = binaryId(rest);
-                    if (b >= 0) { n.a = 2; n.b = b; return n; }
-                    int sc = RegexTables.scriptId(rest);
-                    if (sc >= 0) { n.a = 4; n.b = sc; return n; }
-                    int c = categoryId(rest);
-                    if (c != -10) { n.a = 3; n.b = c; return n; }
-                    posix = posixId(rest);
-                    if (posix >= 0) { n.a = 0; n.b = posix; return n; }
-                }
-            }
-            throw err("Unknown character property name {" + raw + "}", pos - 1);
+            id = place("IDEOGRAPHIC ALPHABETIC LETTER LOWERCASE UPPERCASE TITLECASE PUNCTUATION CONTROL WHITE_SPACE DIGIT HEX_DIGIT JOIN_CONTROL "
+                + "NONCHARACTER_CODE_POINT ASSIGNED EMOJI EMOJI_PRESENTATION EMOJI_MODIFIER EMOJI_MODIFIER_BASE EMOJI_COMPONENT EXTENDED_PICTOGRAPHIC "
+                + "WORD WHITESPACE HEXDIGIT JOINCONTROL NONCHARACTERCODEPOINT", up);
+            return property(n, 2, id == 21 ? 8 : id > 21 ? id - 12 : id) || plain(n, name) || property(n, 4, RegexTables.scriptId(name));
         }
 
-        Node parseClass() {
-            return parseClassBody(false);
+        // Sets how the characters of a class are read.
+        Node classMode(Node n) {
+            n.mode = (flags & CANON_EQ) != 0 && n.kind != KIND ? CLUSTER : small(n) ? UNIT : WHOLE;
+            if (n.mode == WHOLE) pairs = true;
+            return n;
         }
 
-        Node parseClassBody(boolean tail) {
+        // Whether the JDK reads the class char by char.
+        static boolean small(Node n) {
+            boolean uni = (n.flags & UNICODE_CHARACTER_CLASS) != 0;
+            if (n.negated) return false;
+            if (n.kind == KIND) return smallKind(n.a, uni);
+            if (n.kind == PROP) return n.a == 0 && !uni;
+            boolean fold = (n.flags & CASE_INSENSITIVE) != 0, all = fold && (n.flags & UNICODE_CASE) != 0;
+            for (int i = 0; i < n.ranges.length; i += 2) {
+                int lo = n.ranges[i], hi = n.ranges[i + 1];
+                if (lo == -1) {
+                    if (!smallKind(hi, uni)) return false;
+                } else if (lo == hi ? wide(lo) || all && fold(lo) != Character.toUpperCase(lo) && (lo > 255 || outside(lo))
+                    : fold || hi > 0xFFFF || lo <= 0xDFFF && hi >= 0xD800) return false;
+            }
+            for (int i = 0; n.classNodes != null && i < n.classNodes.length; i++) if (!small(n.classNodes[i])) return false;
+            return n.alt == null || small(n.alt);
+        }
+
+        static boolean smallKind(int k, boolean uni) {
+            return k == 'h' || k == 'v' || k >= 'a' && !uni;
+        }
+
+        // Letters below 256 that have another case above.
+        static boolean outside(int c) {
+            return "IiSsKk\u00b5\u00c5\u00e5\u00ff".indexOf(c) >= 0;
+        }
+
+        // What stands between brackets. As `tail`: what follows `&&`, up to the next `&&` or the bracket.
+        Node parseClass(boolean tail) {
             Node n = new Node(CLASS);
             n.flags = flags;
-            if (!tail && pos < len && s.charAt(pos) == '^') {
+            int[] ranges = new int[8];
+            int rn = 0;
+            ArrayList<Node> subs = null;
+            boolean first = !tail;
+            if (first && at(pos) == '^') {
                 n.negated = true;
                 pos++;
             }
-            int[] ranges = new int[tail ? 8 : 16];
-            int rn = 0;
-            ArrayList<Node> subs = null;
-            Node interTail = null;
-            boolean first = !tail;
-            while (pos < len) {
-                char ch = s.charAt(pos);
-                if (tail && (ch == ']' || (ch == '&' && pos + 1 < len && s.charAt(pos + 1) == '&')) || !tail && !first && ch == ']') {
-                    if (!tail) pos++;
-                    int[] r = new int[rn];
-                    System.arraycopy(ranges, 0, r, 0, rn);
-                    n.ranges = r;
-                    if (subs != null) n.classNodes = subs.toArray(new Node[0]);
-                    return n;
-                }
+            while (true) {
+                int c = peek();
+                boolean and = c == '&' && at(pos + 1) == '&';
+                if (c == ']' && !first || and && tail) break;
+                if (c < 0) throw err("Unclosed character class", pos - 1);
                 first = false;
-                if (ch == '[') {
-                    pos++;
-                    if (subs == null) subs = new ArrayList<>();
-                    subs.add(parseClass());
-                    continue;
-                }
-                if (!tail && ch == '&' && pos + 1 < len && s.charAt(pos + 1) == '&') {
+                if (and) {
                     pos += 2;
-                    Node rhs = parseClassBody(true);
-                    if (interTail == null) n.alt = interTail = rhs;
-                    else { interTail.alt = rhs; interTail = rhs; }
+                    Node rhs = parseClass(true);
+                    if (rhs.ranges.length == 0 && rhs.classNodes == null) continue;
+                    if (rn == 0 && subs == null && n.alt == null) {
+                        ranges = rhs.ranges;
+                        rn = ranges.length;
+                        if (rhs.classNodes != null) subs = new ArrayList<>(Arrays.asList(rhs.classNodes));
+                        continue;
+                    }
+                    Node end = n;
+                    while (end.alt != null) end = end.alt;
+                    end.alt = rhs;
                     continue;
                 }
-                int lo = nextChar();
-                if (lo == '\\') {
-                    int e = nextChar();
-                    if (e == 'd' || e == 'D' || e == 's' || e == 'S' || e == 'w' || e == 'W'
-                        || e == 'h' || e == 'H' || e == 'v' || e == 'V') {
-                        ranges = grow(ranges, rn + 2);
-                        ranges[rn++] = -1;
-                        ranges[rn++] = e;
-                        continue;
-                    }
-                    if (e == 'p' || e == 'P') {
-                        if (subs == null) subs = new ArrayList<>();
-                        Node p = parseProp(e == 'P', pos);
-                        Node cl = new Node(CLASS);
-                        cl.classNodes = new Node[] { p };
-                        cl.flags = flags;
-                        subs.add(cl);
-                        continue;
-                    }
-                    lo = maybePair(escapeChar(e));
+                pos++;
+                Node sub = null;
+                int lo = c, e = c == '\\' ? at(pos) : 0;
+                if (c == '[') sub = parseClass(false);
+                else if (e == 'd' || e == 'D' || e == 's' || e == 'S' || e == 'w' || e == 'W' || e == 'h' || e == 'H' || e == 'v' || e == 'V') {
+                    pos++;
+                    lo = -1;
+                } else if (e == 'p' || e == 'P') {
+                    pos++;
+                    sub = parseProp(e == 'P');
+                } else if (e != 0) lo = escaped();
+                if (sub != null) {
+                    if (subs == null) subs = new ArrayList<>();
+                    subs.add(sub);
+                    continue;
                 }
-                int hi = lo;
-                if (pos < len && s.charAt(pos) == '-') {
-                    if (pos + 1 >= len) throw err("Illegal character range", pos + 1);
-                    if (s.charAt(pos + 1) != ']') {
+                int hi = lo < 0 ? e : lo;
+                if (lo >= 0 && peek() == '-') {
+                    int d = at(pos + 1);
+                    if (d < 0) throw err("Illegal character range", pos + 1);
+                    if (d != ']' && d != '[') {
                         pos++;
-                        hi = readEscapedOrChar();
+                        hi = read();
+                        if (hi == '\\') hi = escaped();
                         if (hi < lo) throw err("Illegal character range", pos - 1);
                     }
                 }
-                ranges = grow(ranges, rn + 2);
+                if (rn == ranges.length) ranges = Arrays.copyOf(ranges, rn * 2 + 2);
                 ranges[rn++] = lo;
                 ranges[rn++] = hi;
             }
-            throw err("Unclosed character class", pos - 1);
+            if (!tail) pos++;
+            n.ranges = Arrays.copyOf(ranges, rn);
+            if (subs != null) n.classNodes = subs.toArray(new Node[0]);
+            return n;
         }
 
-        private static int[] grow(int[] a, int need) {
-            if (need <= a.length) return a;
-            int[] b = new int[Math.max(a.length * 2, need)];
-            System.arraycopy(a, 0, b, 0, a.length);
-            return b;
+        int escaped() {
+            if (pos >= len) throw err("Unclosed character class", pos);
+            return escapeChar(p[pos++]);
         }
     }
 }
