@@ -22,13 +22,17 @@ export function run(bytes, write, args = [], more = {}) {
 
 /** The same in parts, for a host that wants to do something between them: what the module imports, and how to start it. */
 export function prepare(module, write, args = [], more = {}) {
-  let memory;
+  let memory, locations;
+  function frames(error, exception = -1) {
+    locations ??= readLocations(module);
+    return formatFrames(locations, error, exception);
+  }
   const text = (s) => write(2, new TextEncoder().encode(s));
   const host = {
     write: (stream, at, count) => write(stream, new Uint8Array(memory.buffer, at, count)),
     trace: () => new Error(),
     frames(error, number, at, room) {
-      const all = new TextEncoder().encode(frames(module, error, number));
+      const all = new TextEncoder().encode(frames(error, number));
       new Uint8Array(memory.buffer, at, Math.min(room, all.length)).set(all.subarray(0, room));
       return all.length;
     },
@@ -70,7 +74,7 @@ export function prepare(module, write, args = [], more = {}) {
       // The engine reports a full stack with this error, which a program cannot catch.
       if (!(error instanceof RangeError)) throw error;
       exports.flush();
-      text(`Exception in thread "main" java.lang.StackOverflowError\n${frames(module, error)}`);
+      text(`Exception in thread "main" java.lang.StackOverflowError\n${frames(error)}`);
       return 1;
     } finally {
       Error.stackTraceLimit = limit;
@@ -79,11 +83,8 @@ export function prepare(module, write, args = [], more = {}) {
   return { imports: { host }, start };
 }
 
-/**
- * The Java lines of a stack, from the positions that the compiler left in the section `java`. For an exception, whose
- * class has this number, they start below its constructors.
- */
-function frames(module, error, exception = -1) {
+function readLocations(module) {
+  const decoder = new TextDecoder();
   const [section] = WebAssembly.Module.customSections(module, "java");
   const bytes = new Uint8Array(section);
   let p = 0;
@@ -104,7 +105,7 @@ function frames(module, error, exception = -1) {
   const string = () => {
     const n = number();
     p += n;
-    return new TextDecoder().decode(bytes.subarray(p - n, p));
+    return decoder.decode(bytes.subarray(p - n, p));
   };
   const files = Array.from({ length: number() }, string);
   const imports = number();
@@ -126,6 +127,14 @@ function frames(module, error, exception = -1) {
     line += difference();
     lines.set(offset, line);
   }
+  return { imports, functions, lines };
+}
+
+/**
+ * The Java lines of a stack, from the positions that the compiler left in the section `java`. For an exception, whose
+ * class has this number, they start below its constructors.
+ */
+function formatFrames({ imports, functions, lines }, error, exception) {
   let out = "";
   let shown = 0;
   let inside = true;
