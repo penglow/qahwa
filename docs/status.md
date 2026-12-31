@@ -136,7 +136,7 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 
 The [plan](milestone-7.md) is written. The measurements are in [F17](research/f17-cold-code.md).
 
-Work resumed on 2026-12-30. Steps 7, 8, 11 and 12 are in progress.
+Work resumed on 2026-12-30. Steps 8, 11 and 12 are in progress.
 
 | Step | State |
 |---|---|
@@ -146,7 +146,7 @@ Work resumed on 2026-12-30. Steps 7, 8, 11 and 12 are in progress.
 | 4 Other constants | done: 615,078 became 599,601 bytes. Unpacking takes 0.1 ms longer until step 8 |
 | 5 Splitting | the tool `compiler/squeeze` works and is merged, but not used by default: `SQUEEZE=1 tools/build`. The output is the same as that of the native build, also with everything split off. The first compilation gets about 2.7 ms faster, the module 23 KB larger until step 7. **Not good enough yet:** 220 KB are in functions that are cold as a whole, 90 KB of cold code are still inside hot functions. With this split the finished compiler would be about 57 KB over the budget. Next: hand many values over through memory, regions with different stacks and with `br_table`, and a higher limit for cold code (up to 10 runs cost hardly any time) |
 | 6 Interpreter | waits for 5. A stack machine with one `match`, as F18 recommends |
-| 7 Dense form | studied: [F18](research/f18-dense-form.md). 291 KB of cold code become 119 KB, 6 KB less than planned, but the decoder of the trial has 6 KB instead of 1.5, and decoding and running take 1.1 ms instead of 0.8 if 40,000 instructions have to be decoded. To be built after 6 |
+| 7 Dense form | [F18](research/f18-dense-form.md) and [F18b](research/f18b-dense-decoder.md) studied. QDF2 takes 125,663 bytes plus a 1,857-byte decoder. Separate decoder and interpreter timings added up to 0.521 and 0.758 ms in two trials. Executable bytecode and end-to-end startup still need testing after step 6. |
 | 8 Unpacking the library where needed | in work, branch `feature/lazy-library` |
 | 9 Less work | done. Later compilations take 1.97 ms, inside the 2.3 ms budget. The first takes 11.22 ms. The compiler shrank from 599,658 to 599,442 bytes. All 1,605 test programs gave the same output as before. |
 | 10 `BigInteger`, `BigDecimal` | Merged with `MathContext`, `RoundingMode`, scanner and formatting support. Five million random operations matched JDK 25, including exception messages. Independent review found failures for non-ASCII zero and decimal digits. Both are fixed and covered by JDK comparisons. The build is 609,832 bytes. |

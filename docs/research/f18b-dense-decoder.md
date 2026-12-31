@@ -1,4 +1,4 @@
-# F18b: Closing the dense-code decoder and load-budget gap
+# F18b: Size and speed of the decoder prototypes
 
 Searched: 2026-12-30/31. Follow-up to [F18](f18-dense-form.md) (left untouched). Versions: Node 22.24.0 run with `--liftoff-only`, Binaryen 134, Rust 1.100.1 with `.tools/rust-wasm`, Python 3.14.10, Apple M6. All code is in [`experiments/dense-form`](../../experiments/dense-form/README.md); `compiler/` was not touched.
 
@@ -13,7 +13,7 @@ Can we close both misses on the unchanged workload (same 715 runs / 40,463 instr
 ## Short answer
 
 - **On the unchanged `recommended_mtf12` format (`decode-40k.bin`, 118,542 B = 40.9%):** optimizing the decoder alone (`dec_v4`) drops wasm size from **5,956 B to 3,902 B** (`z`, -34.5%) and **4,546 B** (`s`), and cuts decode time from **0.840 ms (20.8 ns/instr)** to **0.519 ms (12.8 ns/instr, min 0.408 ms)** at `s`. Combined with `stack-s` (0.158 ms) that is **0.677 ms**, beating **0.8 ms** with zero format change. Header/LUT initialization takes only **0.021 ms**, so 12-bit direct LUTs beat both smaller hybrid LUTs and pure canonical tables.
-- **With a simpler zero-Huffman format (`QDF2`, 125,663 B = 43.3% at limit 5, still smaller than gzip's 126,696 B):** replacing all 13 Huffman codebooks with an LSB-first single-pass interleaved stream using Re-Pair grammar + branchless Rice/Exp-Golomb (`i64.ctz`) and storing each terminal's 1-byte field kind in the header shrinks the decoder to **1,857 B** (`dec_qdf2-z`, **-68.8%**) at **0.363 ms (9.0 ns/instr)**, or **2,482 B** (`dec_qdf2_fast-z`, **-58.3%**) at **0.231 ms (5.7 ns/instr, min 0.197 ms)**. Combined with `stack-s` (0.158 ms) that is **0.521 ms** (`dec_qdf2-z`) or **0.389 ms** (`dec_qdf2_fast-z`), **2× faster than 0.8 ms** and **+3.0 KB total module bytes (blob + decoder)** vs `recommended_mtf12 + dec_v4-z`.
+- **With a simpler zero-Huffman format (`QDF2`, 125,663 B = 43.3% at limit 5, still smaller than gzip's 126,696 B):** replacing all 13 Huffman codebooks with an LSB-first single-pass interleaved stream using Re-Pair grammar + branchless Rice/Exp-Golomb (`i64.ctz`) and storing each terminal's 1-byte field kind in the header shrinks the decoder to **1,857 B** (`dec_qdf2-z`, **-68.8%**) at **0.363 ms (9.0 ns/instr)**, or **2,482 B** (`dec_qdf2_fast-z`, **-58.3%**) at **0.231 ms (5.7 ns/instr, min 0.197 ms)**. Combined with `stack-s` (0.158 ms) that is **0.521 ms** (`dec_qdf2-z`) or **0.389 ms** (`dec_qdf2_fast-z`), with 5,076 or 5,701 more bytes respectively than `recommended_mtf12 + dec_v4-z`.
 - **On interpreters:** single-dispatch `regs_v2` with a packed `u32` header load is the fastest tested form at **0.133 ms (0.88 ns/instr, 1,049 B at `s`)**, beating both `stack-s` (0.158 ms, 889 B) and `pairs-s` (0.148 ms, 1,268 B). Single-dispatch `stack_v2` (0.171 ms, 1,046 B) was slower and larger than `stack-s` and should not be used.
 - **Byte-for-byte verification:** all 11 decoders match baseline `decoder-z` on every one of the 80,926 `u32` words of `(op, digest)` (`diffs=0`, checksum `908572782`). All 9 interpreters match all three reference checksums. `QDF2` round-trips all runs across limits 1, 2, 5, 10 and 20.
 - **Benchmark bug noted in F18:** `bench-decoder.mjs` overwrote `PROG` with `f1152` inside its setup loop, so its `exec150k` ran `f1152` three times (~0.32 ms instead of ~0.16 ms). Even against that inflated ~0.32 ms, both `dec_qdf2-z` (0.683 ms) and `dec_qdf2_fast-z` (0.551 ms) stay well under 0.8 ms.
@@ -77,10 +77,20 @@ Each function (`f130`, `f684`, `f1152`) runs in its own instance with its own by
 
 ## What it means for Qahwa
 
-- **The load-budget miss is closed.** Either `dec_v4-s` on the unchanged format (**0.677 ms** combined with `stack-s`, **4,546 B** decoder, **123,088 B** total at limit 5) or **`QDF2`** with `dec_qdf2-z` (**0.521 ms** combined, **1,857 B** decoder, **127,520 B** total) or `dec_qdf2_fast-z` (**0.389 ms** combined, **2,482 B** decoder, **128,145 B** total) clears 0.8 ms by a wide margin.
-- **For the smallest decoder and simplest production implementation, pick `QDF2` + `dec_qdf2-z` (or `dec_qdf2_fast-z` if decoding dominates startup).** It has zero Huffman codebooks, zero LUT RAM (0 B vs 106 KB), zero byte swaps, zero opcode range table, and decodes 40k instructions in 0.23 to 0.36 ms at a cost of ~4.4 to 5.1 KB total bytes at limit 5 vs `recommended_mtf12 + dec_v4-z`.
+- **The first benchmark run met the timing budget.** Either `dec_v4-s` on the unchanged format (**0.677 ms** combined with `stack-s`, **4,546 B** decoder, **123,088 B** total at limit 5) or **`QDF2`** with `dec_qdf2-z` (**0.521 ms** combined, **1,857 B** decoder, **127,520 B** total) or `dec_qdf2_fast-z` (**0.389 ms** combined, **2,482 B** decoder, **128,145 B** total) clears 0.8 ms by a wide margin.
+- **For the smallest decoder and simplest production implementation, pick `QDF2` + `dec_qdf2-z` (or `dec_qdf2_fast-z` if decoding dominates startup).** It has zero Huffman codebooks, zero LUT RAM (0 B vs 106 KB), zero byte swaps, zero opcode range table, and decodes 40k instructions in 0.23 to 0.36 ms at a cost of 5,076 to 5,701 additional bytes at limit 5 vs `recommended_mtf12 + dec_v4-z`.
 - **For the absolute fewest total bytes (blob + decoder), keep `recommended_mtf12` + `dec_v4-s` (123,088 B, 0.677 ms)** or `dec_v4-z` (122,444 B, 0.843 ms, borderline on 0.8 ms).
 - **For the interpreter,** `stack-s` (889 B, 0.158 ms) remains the simplest choice; `regs_v2-s` (1,049 B, 0.133 ms) is faster if the decoder emits register bytecode directly.
+
+## Repeat measurement on 2026-12-31
+
+After rebuilding from source with the original F18 inputs, all 11 decoders
+and 9 interpreters passed in all five processes. Adding the separate medians
+for decoding and stack execution gave 0.758 ms for `dec_qdf2-z`, 0.633 ms
+for `dec_qdf2_fast-z` and 0.914 ms for `dec_v4-s`. Only the two QDF2
+variants in this comparison met 0.8 ms in both runs. These sums exclude
+first-call compilation and the cost of generating executable bytecode.
+The original F18 benchmark now keeps each program in a separate instance.
 
 ## Still unknown
 

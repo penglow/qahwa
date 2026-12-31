@@ -22,6 +22,7 @@ One file per topic. The questions come from the research list at the start of th
 | `f15-library-trials.md` | F15, step 16 of milestone 6 | branch `feature/library-trials` |
 | `f16-time-zone-data.md` | F16, step 2 of milestone 7 | `experiments/zones/` |
 | `f17-cold-code.md` | F17, step 1 of milestone 7 | `experiments/cold-code/` |
+| `f18b-dense-decoder.md` | F18b, decoder prototypes | `experiments/dense-form/` |
 | `f18-dense-form.md` | F18, step 7 of milestone 7 | `experiments/dense-form/` |
 | `f3-liftoff.md`, `f3-locals.md`, `f7-new-wasm-features.md` | F3, F7 | `experiments/liftoff/`, `experiments/locals/` |
 | `g1-testing-java-compilers.md`, `g2-test-programs-and-licenses.md`, `g3-spec-coverage.md` | G1 to G3 | `experiments/testing/` |
