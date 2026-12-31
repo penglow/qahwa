@@ -2,7 +2,9 @@
 
 Qahwa is a compiler that turns Java source code straight into WebAssembly, with no Java bytecode in between. The command is `qahwac`. It is written from scratch in Rust.
 
-It compiles the whole language of Java 25 except threads and module declarations: classes, interfaces, generics, inner classes, enums, records, sealed types, patterns, lambdas, exceptions, annotations and all the rest. Of Java's library it has strings, the usual collections (lists, hash, linked and sorted maps and sets, queues), streams, text formatting and input. Regular expressions as classes, big numbers, dates and files are not there yet. See `docs/status.md` for where things stand, and `docs/api.md` for the part of Java's library that is there.
+Qahwa supports Java 25 language features including generics, records, sealed types, pattern matching and lambdas. Threads and module declarations are unsupported.
+
+The library includes strings, collections, streams, formatting, input, big numbers and regular expressions. The current build does not include `java.time` or file I/O. See the [API list](docs/api.md) for supported members and [project status](docs/status.md) for known differences from Java.
 
 - `docs/research/`: what we found out, with sources and measurements
 - `docs/design.md`: how the compiler will work
