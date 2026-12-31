@@ -1,0 +1,15 @@
+javac: ok
+exit: 0
+stdout: 257 bytes
+Unclosed character name escape sequence near index 4
+\N{\x
+    ^
+Unclosed character name escape sequence near index 5
+\N{abc
+     ^
+Unclosed character name escape sequence near index 3
+\N{
+Unclosed character name escape sequence near index 4
+\N{😀a
+    ^
+stderr: 0 bytes

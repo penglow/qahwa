@@ -885,7 +885,7 @@ public final class Pattern implements java.io.Serializable {
                     if (!accept('{')) throw err("Illegal character name escape sequence");
                     int i = pos;
                     while (i < len && p[i] != '}') i++;
-                    if (i == len) throw err("Unclosed character name escape sequence");
+                    if (i == len) throw err("Unclosed character name escape sequence", Math.max(pos, i - 1));
                     Fail.unsupported("not supported yet: \\N{..}");
                     return 0;
                 }
