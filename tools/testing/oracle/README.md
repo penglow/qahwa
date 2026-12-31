@@ -1,4 +1,4 @@
-# JDK oracle experiment
+# JDK reference runner
 
 From the repository root, rebuild and compare the runtime and rejection probes.
 

@@ -26,7 +26,7 @@ if (isMainThread) {
   });
   const compiler = readFileSync(join(target, "wasm32-unknown-unknown/wasm/qahwa.wasm"));
   const texts = [
-    ...globSync(join(root, "{tests,lib,experiments,tools}/**/*.java")).map((f) => readFileSync(f, "latin1")),
+    ...globSync(join(root, "{tests,lib,tools}/**/*.java")).map((f) => readFileSync(f, "latin1")),
     ...readFileSync(join(root, "tests/snippets.txt"), "latin1").split("\n").filter(Boolean).map((l) => {
       const s = l.split("  =>  ")[0].replaceAll("\\n", "\n");
       return s[0] === "!" ? s.slice(1) : `class A { static void main(String[] args) {\n${s}\n} }`;

@@ -1,4 +1,4 @@
-/* The traces T1 to T5 of experiments/inference without lambdas, with small collections of their own. */
+/* Type inference traces T1 to T5 without lambdas, with small collections of their own. */
 interface Coll<E> { Flow<E> stream(); }
 interface Li<E> extends Coll<E> { E get(int i); E set(int i, E e); boolean add(E e); }
 class ArrLi<E> implements Li<E> {

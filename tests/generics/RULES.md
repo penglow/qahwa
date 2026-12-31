@@ -1,6 +1,6 @@
 # Rules for generics, boxes, inner classes and lists
 
-By section of JLS 25, for milestone 3. "Snippets" are lines of `tests/snippets.txt`, which compare the first error with `javac`. "Traces" are the programs in `experiments/inference/traces`, whose types are compared with `javac`'s. A gap is a rule without a test; it gets one in the step that builds it. The steps are those of [the plan](../../docs/milestone-3.md).
+The section numbers refer to JLS 25. Snippets in `tests/snippets.txt` compare the first error with `javac`. A gap is a rule without a test.
 
 | Section | Tests | Gaps |
 |---|---|---|

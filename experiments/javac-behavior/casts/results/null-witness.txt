@@ -1,3 +1,0 @@
-as Object: 7
-as String: ClassCastException in main
-bounded: ClassCastException in pass

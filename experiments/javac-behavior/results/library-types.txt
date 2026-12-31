@@ -1,5 +1,0 @@
-1504 public or protected types, 1918 declared supertypes, 0 with ? super
-920 type-parameter bounds, 13 with ? super, 0 nested deeper than one argument
-deepest type 3: allSuccessfulOrThrow: java.util.concurrent.StructuredTaskScope$Joiner<T, java.util.stream.Stream<java.util.concurrent.StructuredTaskScope$Subtask<T>>>
-largest type 11 nodes: reduceEntries: java.util.function.BiFunction<java.util.Map$Entry<K, V>, java.util.Map$Entry<K, V>, ? extends java.util.Map$Entry<K, V>>
-longest superclass chain 7

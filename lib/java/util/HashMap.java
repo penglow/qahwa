@@ -1,7 +1,6 @@
 package java.util;
 
-// The order of the keys is the JDK's; experiments/algorithms/CrowdedProbe.java is the model that found its rules. A
-// bucket is a list. One with many keys is a red-black tree as well: the list has the order, the tree finds the keys.
+// The order of the keys is the JDK's. A bucket is a list. One with many keys is a red-black tree as well: the list has the order, the tree finds the keys.
 public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Cloneable, java.io.Serializable {
     // The most buckets that a map can have.
     private static final int MOST = 1 << 30;

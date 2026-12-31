@@ -1,9 +1,0 @@
-optz   qfront.wasm  median 0.456 min 0.414
-optz   o3.wasm      median 0.570 min 0.466
-optz   oz.wasm      median 0.614 min 0.535
-opts   qfront.wasm  median 0.445 min 0.323
-opts   o3.wasm      median 0.786 min 0.449
-opts   oz.wasm      median 0.466 min 0.347
-opt3   qfront.wasm  median 0.462 min 0.358
-opt3   o3.wasm      median 0.482 min 0.383
-opt3   oz.wasm      median 0.485 min 0.380

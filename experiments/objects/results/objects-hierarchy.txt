@@ -1,8 +1,0 @@
-[java/util, java/util/function]
-  426 concrete classes, 57 implemented interfaces
-  id ranges per interface -> interfaces: {1=22, 2=13, 3=5, 4=2, 5=4, 6=2, 7=6, 9=1, 10=1, 14=1}; more than 3 ranges but within 64 ids: 1
-  334 selectors with 2+ targets, 7489 entries, table length 8692 (86.2% full), cold packing 16065 us; separate full vtables would need 11823 slots
-[java/io, java/lang, java/math, java/util, java/util/function, java/util/stream]
-  1158 concrete classes, 131 implemented interfaces
-  id ranges per interface -> interfaces: {1=59, 2=19, 3=11, 4=8, 5=9, 6=2, 7=5, 8=3, 9=4, 10=2, 12=4, 14=1, 15=2, 16=2}; more than 3 ranges but within 64 ids: 2
-  815 selectors with 2+ targets, 18365 entries, table length 18941 (97.0% full), cold packing 22510 us; separate full vtables would need 34128 slots

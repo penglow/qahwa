@@ -1,6 +1,5 @@
 #!/bin/sh
 # Run one timing command at a time on this machine: tools/bench <command...>
-# Several agents measure in parallel; without a lock they would time each other.
 lock="$(cd "$(dirname "$0")/.." && pwd)/.tools/bench.lock"
 mkdir -p "$(dirname "$lock")"
 until mkdir "$lock" 2>/dev/null; do

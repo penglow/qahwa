@@ -1,6 +1,6 @@
 # Rules for switch with patterns, guards, records and exhaustiveness
 
-By section of JLS 25. Tests are the programs in `tests/switches` (`Bad*` programs must be rejected with one error); snippets are lines of `tests/new-switches.txt`, named by a short quote. Sealed class and cast rules are in `tests/sealed/RULES.md`; `experiments/sealed/families.py` generates random families and switches.
+By section of JLS 25. Tests are the programs in `tests/switches` (`Bad*` programs must be rejected with one error); snippets are lines of `tests/new-switches.txt`, named by a short quote. Sealed class and cast rules are in `tests/sealed/RULES.md`.
 
 | Section | Rule | Tests | Snippets | Gap |
 |---|---|---|---|---|
@@ -48,7 +48,7 @@ By section of JLS 25. Tests are the programs in `tests/switches` (`Bad*` program
 | 14.11.1.1 | Record pattern exhaustiveness rewrites combinations (e.g. all pairs, same record class components) | switches/RecordExhaustive | `Pair(A,A), Pair(A,B), ...`; `Pair(A,I), Pair(B,I)` | 3-deep combinations in snippets |
 | 14.11.1.1 | A switch expression or statement is exhaustive iff its block is exhaustive for selector | switches/BadNotExhaustive, switches/BadNotExhaustiveStatement | not.exhaustive vs not.exhaustive.statement | |
 | 14.11.1.1 | A concrete (non-abstract) sealed class is not covered by listing its permitted subclasses; only an unconditional pattern covers it (javac follows JLS) | switches/SealedFamilyExhaustive | `!sealed class S permits B, C ... case B b -> 1; case C c -> 2;` is not.exhaustive | |
-| 14.11.1.2 | Runtime label selection: null matches a null literal label; otherwise find first applicable label | switches/NullCases, switches/ObjectPatterns | runtime in `experiments/sealed/SwitchProbe.java` | |
+| 14.11.1.2 | Runtime label selection: null matches a null literal label; otherwise find first applicable label | switches/NullCases, switches/ObjectPatterns |  | |
 | 14.11.1.2 | Constant label applies by unboxing and equality to Byte/Short/Character/Integer, and by ==/String.equals/enum identity | switches/BoxedConstants, switches/EnumSwitch | `case 1` on Integer, char/int duplicate, String constants | float/long constants |
 | 14.11.1.2 | Pattern label applies in list order; first matching pattern, then guard evaluated and Boolean unboxed | switches/Guards, switches/AccessorOrder | runtime in SwitchProbe and AccessorOrder | |
 | 14.11.1.2 | Abrupt completion of matching or guard exits the whole label-selection process | switches/OrderOfTests | guard throws, accessor throws | |

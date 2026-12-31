@@ -1,6 +1,6 @@
 # Rules for sealed classes, sealed interfaces and their casts
 
-By section of JLS 25. Tests are the programs in `tests/sealed` (`Bad*` programs must be rejected with one error); snippets are lines of `tests/new-sealed.txt`, named by a short quote. `experiments/sealed/casts.py` adds 648 generated pairs of `(T) s` and `s instanceof T` over random sealed families.
+By section of JLS 25. Tests are the programs in `tests/sealed` (`Bad*` programs must be rejected with one error); snippets are lines of `tests/new-sealed.txt`, named by a short quote.
 
 | Section | Rule | Tests | Snippets | Gap |
 |---|---|---|---|---|
@@ -59,4 +59,4 @@ By section of JLS 25. Tests are the programs in `tests/sealed` (`Bad*` programs 
 | 8.1.1.2 / 9.1.1.4 | A sealed interface is not a functional interface: lambda, method reference and `@FunctionalInterface` are rejected | sealed/BadSealedLambda | `!@FunctionalInterface sealed interface S permits Impl { int f(); } ...`, `!sealed interface S permits Impl { int f(int x); } ... class T { S s = x -> x + 1; }`, method reference, generic lambda | lambda in nested/anonymous class contexts |
 | 8.1.1.2 / 9.1.1.4 | Non-sealed subinterface is a functional interface when it has one abstract method | | ok: `!sealed interface S permits A2 { int f(); } non-sealed interface A2 extends S {}` (checked in experiments) | no recorded test of lambda with non-sealed interface |
 
-The generated cast table in `experiments/sealed/casts.py` checks all ordered pairs in 4 random families (648 programs: 528 rejected with `prob.found.req`, 120 accepted). Every line of `tests/new-sealed.txt` is recorded from javac; 46 of 200 are accepted and 154 are rejected.
+Every line of `tests/new-sealed.txt` is recorded from javac; 46 of 200 are accepted and 154 are rejected.
