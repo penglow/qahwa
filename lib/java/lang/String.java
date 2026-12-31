@@ -514,16 +514,12 @@ public final class String implements java.io.Serializable, Comparable<String>, C
     }
 
     public String[] split(String regex) {
-        return split(regex, 0);
+        return split(regex, 0); //@3512
     }
 
     public String[] split(String regex, int limit) {
-        if (regex == null) Fail.nothing("Cannot invoke \"String.isEmpty()\" because \"this.pattern\" is null");
-        if (literalPattern(regex) && !regex.equals(" ") && regex.length() > 0) return splitLiteral(this, regex, limit);
-        if (regex.equals(" ")) {
-            // A single space is a literal in split, unlike most one-character patterns.
-            return splitLiteral(this, regex, limit);
-        }
+        int n = regex.length(); //@3404
+        if (n > 0 && literalPattern(regex)) return splitLiteral(this, regex, limit);
         return Rx.split(this, regex, limit);
     }
 
