@@ -59,9 +59,9 @@ public final class Pattern implements java.io.Serializable {
         if ((flags & ~ALL_FLAGS) != 0) Fail.argument("Unknown flag 0x" + Integer.toHexString(flags));
         if ((flags & UNICODE_CHARACTER_CLASS) != 0) flags |= UNICODE_CASE;
         this.regex = regex;
-        this.flags = flags;
         Compiler c = new Compiler(regex, flags);
         this.root = c.compile();
+        this.flags = c.flags;
         this.groupCount = c.groups;
         this.minLen = c.shortest(root);
         this.pairs = c.pairs;
@@ -261,7 +261,7 @@ public final class Pattern implements java.io.Serializable {
         if (n.classNodes != null) {
             for (int i = 0; i < n.classNodes.length && !match; i++) match = is(n.classNodes[i], c);
         }
-        if (n.alt != null) match = match && inClass(n.alt, c, flags);
+        if (n.alt != null) match = match && is(n.alt, c);
         return match != n.negated;
     }
 
@@ -329,6 +329,8 @@ public final class Pattern implements java.io.Serializable {
         Node[] loops = new Node[4];
         int loopN;
         boolean backrefs;
+        // The pattern ends in the middle of an escape.
+        boolean slash;
         // Whether the item just read was a group, and its number if it has one.
         boolean grouped;
         int own;
@@ -460,7 +462,7 @@ public final class Pattern implements java.io.Serializable {
             }
             Node r = append(parseAlt(), new Node(DONE));
             if (peek() == ')') throw err("Unmatched closing ')'", pos - 1);
-            if (pos > len) throw err("Unescaped trailing backslash", pos - 1);
+            if (pos > len) throw err(slash ? "Unescaped trailing backslash" : "Unexpected internal error", pos - 1);
             return r;
         }
 
@@ -545,15 +547,16 @@ public final class Pattern implements java.io.Serializable {
             } else if (c == '+') min = 1;
             else if (c == '?') max = 1;
             else if (c != '*') return atom;
+            boolean maybe = min == 0 && max == 1;
             pos++;
             int d = peek(), mode = d == '?' ? 1 : d == '+' ? 2 : 0;
             if (mode != 0) pos++;
             // A count after a count repeats nothing at all: it is the next item.
             d = peek();
-            if (d == '*' || d == '+' || d == '?') throw err("Dangling meta character '" + (char) d + "'");
+            if (d == '*' || d == '+' || d == '?') return parseAtom();
             grouped = false;
             if (group) while (loopN > before) loops[--loopN].b = 0;
-            if (group && c == '?' && mode < 2) {
+            if (group && maybe && mode < 2) {
                 Node b = new Node(BRANCH);
                 if (mode == 0) b.child = atom;
                 else b.alt = atom;
@@ -566,7 +569,7 @@ public final class Pattern implements java.io.Serializable {
             q.mode = mode;
             boolean one = !group && single(atom);
             if (one && atom.kind != ANY && atom.mode == WHOLE) pairs = true;
-            q.form = one && mode == 0 && max < 0 && atom.mode != CLUSTER ? TIGHT : !group ? c == '?' ? MAYBE : ONCE : mode == 2 || fixed(atom) ? ONCE : LOOP;
+            q.form = one && mode == 0 && max < 0 && atom.mode != CLUSTER ? TIGHT : maybe ? MAYBE : !group ? ONCE : mode == 2 || fixed(atom) ? ONCE : LOOP;
             if (q.form == LOOP && mode == 0 && max < 0) {
                 if (loopN == loops.length) loops = Arrays.copyOf(loops, loopN * 2);
                 loops[loopN++] = q;
@@ -593,7 +596,9 @@ public final class Pattern implements java.io.Serializable {
                 case '[': return classMode(parseClass(false));
                 case '.': return new Node(ANY, 0, flags);
                 case '^': case '$': return new Node(ANCHOR, c, flags);
-                case '*': case '+': case '?': throw err("Dangling meta character '" + (char) c + "'", startPos);
+                case '*': case '+': case '?':
+                    peek();
+                    throw err("Dangling meta character '" + (char) c + "'", pos - 1);
                 case '{': throw err("Illegal repetition", startPos + 1);
                 case '\\': return parseEscape();
                 default: return lit(c);
@@ -623,16 +628,16 @@ public final class Pattern implements java.io.Serializable {
                         putName(name, g = ++groups);
                     }
                 } else if (c != ':') {
-                    pos--;
+                    int start = --pos;
                     boolean on = true;
                     while (true) {
                         c = peek();
-                        int bit = "dixmsuU".indexOf(c);
+                        int bit = "dixmsuUc".indexOf(c);
                         if (c < 0 || bit < 0) {
                             if (c != '-' || !on) break;
                             on = false;
                         } else {
-                            bit = "\001\002\004\010\040\100\u0100".charAt(bit);
+                            bit = "\001\002\004\010\040\100\u0100\u0080".charAt(bit);
                             if (bit == UNICODE_CHARACTER_CLASS) bit |= UNICODE_CASE;
                             flags = on ? flags | bit : flags & ~bit;
                         }
@@ -640,7 +645,7 @@ public final class Pattern implements java.io.Serializable {
                     }
                     pos++;
                     if (c == ')') return null;
-                    if (c != ':') throw err("Unknown inline modifier", pos - 1);
+                    if (c != ':') throw err(pos == start + 1 && (c == '$' || c == '@') ? "Unknown group type" : "Unknown inline modifier", pos - 1);
                 }
                 if (n != null) {
                     n.child = parseAlt();
@@ -663,8 +668,13 @@ public final class Pattern implements java.io.Serializable {
             flags = savedFlags;
             grouped = true;
             own = g;
-            if (g == 0) return body == null ? new Node(SEQ) : body;
-            Node st = new Node(GROUP_START, g, 0);
+            // A search looks at one place only if the pattern itself starts with ^ or \A, not a group in it.
+            if (g == 0 && body != null && body.kind != ANCHOR) return body;
+            Node st = new Node(g == 0 ? SEQ : GROUP_START, g, 0);
+            if (g == 0) {
+                st.next = body;
+                return st;
+            }
             st.next = append(body, new Node(GROUP_END, g, 0));
             return st;
         }
@@ -692,8 +702,9 @@ public final class Pattern implements java.io.Serializable {
                 switch (n.kind) {
                     case LIT: case ANY: case KIND: case CLASS: case PROP:
                         least++;
-                        most++;
+                        // The JDK forgets the most for these, as for \X.
                         if (n.mode == CLUSTER) sure = false;
+                        else most++;
                         break;
                     case LINEBREAK:
                         least++;
@@ -715,10 +726,14 @@ public final class Pattern implements java.io.Serializable {
                         int l = least, m = most;
                         least = most = 0;
                         study(n.alt);
-                        least = min + Math.min(l, least);
-                        most = max + Math.max(m, most);
+                        l = min + Math.min(l, least);
+                        m = max + Math.max(-1, Math.max(m, most));
+                        least = most = 0;
+                        study(n.next);
+                        least += l;
+                        most += m;
                         sure = false;
-                        break;
+                        return;
                     }
                     case QUANT: {
                         if (n.form == LOOP) {
@@ -732,11 +747,17 @@ public final class Pattern implements java.io.Serializable {
                             sure = false;
                             break;
                         }
+                        if (n.form == MAYBE) {
+                            study(n.child);
+                            least = min;
+                            sure = false;
+                            break;
+                        }
                         least = most = 0;
                         study(n.child);
                         least = min + n.min * least;
                         most = max + times * most;
-                        if (n.form == ONCE && most < max) known = false;
+                        if (most < max) known = false;
                         if (n.min != n.max) sure = false;
                         break;
                     }
@@ -761,7 +782,10 @@ public final class Pattern implements java.io.Serializable {
         Node parseEscape() {
             int c = at(pos++);
             // An open group is the first complaint, so compile() looks at this one.
-            if (c < 0) return lit(0);
+            if (c < 0) {
+                slash = true;
+                return lit(0);
+            }
             switch (c) {
                 case 'b':
                     if (peek() == '{' && at(pos + 1) == 'g') {
@@ -832,8 +856,8 @@ public final class Pattern implements java.io.Serializable {
                 }
                 case 'x': {
                     if (!accept('{')) return hex(2, "Illegal hexadecimal escape sequence");
-                    int open = pos - 1, v = 0;
-                    if (Character.digit(peek(), 16) < 0) throw err("Illegal hexadecimal escape sequence", open);
+                    int v = 0;
+                    if (Character.digit(peek(), 16) < 0) throw err("Illegal hexadecimal escape sequence", pos - 1);
                     while (true) {
                         int d = Character.digit(peek(), 16);
                         if (d < 0) break;
@@ -888,7 +912,7 @@ public final class Pattern implements java.io.Serializable {
             if (c == '{') {
                 peek();
                 int start = pos;
-                while (pos < len && p[pos] != '}') pos++;
+                while (peek() >= 0 && p[pos] != '}') pos++;
                 if (pos >= len) throw err("Unclosed character family");
                 name = new String(p, start, pos - start);
                 if (name.length() == 0) throw err("Empty character family");
@@ -913,8 +937,8 @@ public final class Pattern implements java.io.Serializable {
         // The names that need no `Is`.
         boolean plain(Node n, String name) {
             if (property(n, 0, place("Lower Upper ASCII Alpha Digit Alnum Punct Graph Print Blank Cntrl XDigit Space", name))
-                || property(n, 3, place("Cn Lu Ll Lt Lm Lo Mn Me Mc Nd Nl No Zs Zl Zp Cc Cf } Co Cs Pd Ps Pe Pc Po Sm Sc Sk So Pi Pf", name))) return true;
-            n.b = -2 - place("LC LD M N P S Z C } L L1 all", name);
+                || property(n, 3, place("Cn Lu Ll Lt Lm Lo Mn Me Mc Nd Nl No Zs Zl Zp Cc Cf }} Co Cs Pd Ps Pe Pc Po Sm Sc Sk So Pi Pf", name))) return true;
+            n.b = -2 - place("LC LD M N P S Z C }} L L1 all", name);
             return n.b < -1 || name.startsWith("java") && property(n, 1, place("LowerCase UpperCase TitleCase Digit Defined Letter LetterOrDigit JavaIdentifierStart JavaIdentifierPart UnicodeIdentifierStart UnicodeIdentifierPart IdentifierIgnorable ISOControl Mirrored Whitespace SpaceChar Alphabetic Ideographic", name.substring(4)));
         }
 
@@ -976,13 +1000,18 @@ public final class Pattern implements java.io.Serializable {
             return "IiSsKk\u00b5\u00c5\u00e5\u00ff".indexOf(c) >= 0;
         }
 
-        // What stands between brackets. As `tail`: what follows `&&`, up to the next `&&` or the bracket.
+        // What stands between brackets, up to the closing one. As `tail` it is what follows `&&`, and the bracket is left.
         Node parseClass(boolean tail) {
             Node n = new Node(CLASS);
             n.flags = flags;
             int[] ranges = new int[8];
             int rn = 0;
-            ArrayList<Node> subs = null;
+            ArrayList<Node> subs = new ArrayList<>();
+            // The last item if it was not a low character, and whether there was any such item.
+            Node last = null;
+            boolean more = false, again = false;
+            int[] lows = new int[8];
+            int lowN = 0;
             boolean first = !tail;
             if (first && at(pos) == '^') {
                 n.negated = true;
@@ -990,29 +1019,60 @@ public final class Pattern implements java.io.Serializable {
             }
             while (true) {
                 int c = peek();
-                boolean and = c == '&' && at(pos + 1) == '&';
-                if (c == ']' && !first || and && tail) break;
+                boolean plain = false;
+                if (c == ']' && !first) break;
                 if (c < 0) throw err("Unclosed character class", pos - 1);
                 first = false;
-                if (and) {
-                    pos += 2;
-                    Node rhs = parseClass(true);
-                    if (rhs.ranges.length == 0 && rhs.classNodes == null) continue;
-                    if (rn == 0 && subs == null && n.alt == null) {
-                        ranges = rhs.ranges;
-                        rn = ranges.length;
-                        if (rhs.classNodes != null) subs = new ArrayList<>(Arrays.asList(rhs.classNodes));
-                        continue;
+                pos++;
+                if (c == '&' && peek() != '&') {
+                    // The JDK steps back one place only. With COMMENTS that may be a blank, and then the & is lost.
+                    pos--;
+                    c = read();
+                    plain = true;
+                } else if (c == '&') {
+                    pos++;
+                    Node all = null;
+                    int d = peek();
+                    while (d != ']' && d != '&') {
+                        if (d == '[') pos++;
+                        Node part = parseClass(d != '[');
+                        if (all == null) {
+                            all = new Node(CLASS);
+                            all.flags = flags;
+                            all.ranges = new int[0];
+                            all.classNodes = new Node[] { part };
+                        } else {
+                            all.classNodes = Arrays.copyOf(all.classNodes, all.classNodes.length + 1);
+                            all.classNodes[all.classNodes.length - 1] = part;
+                        }
+                        d = peek();
                     }
-                    Node end = n;
-                    while (end.alt != null) end = end.alt;
-                    end.alt = rhs;
+                    boolean none = rn == 0 && subs.size() == 0;
+                    if (all == null) {
+                        if (none) throw err("Bad class syntax", pos - 1);
+                        if (last == null && more) throw err("Bad intersection syntax", pos - 1);
+                    }
+                    if (none) {
+                        subs.add(all);
+                    } else {
+                        Node left = new Node(CLASS);
+                        left.flags = flags;
+                        left.ranges = Arrays.copyOf(ranges, rn);
+                        left.classNodes = subs.toArray(new Node[0]);
+                        // With nothing after it, && takes the last item once more. Only the JDK knows why.
+                        left.alt = all != null ? all : last;
+                        rn = 0;
+                        subs.clear();
+                        subs.add(left);
+                        if (all == null) all = last == null ? left : last;
+                    }
+                    last = all;
+                    more = again = true;
                     continue;
                 }
-                pos++;
                 Node sub = null;
                 int lo = c, e = c == '\\' ? at(pos) : 0;
-                if (c == '[') sub = parseClass(false);
+                if (c == '[' && !plain) sub = parseClass(false);
                 else if (e == 'd' || e == 'D' || e == 's' || e == 'S' || e == 'w' || e == 'W' || e == 'h' || e == 'H' || e == 'v' || e == 'V') {
                     pos++;
                     lo = -1;
@@ -1021,28 +1081,57 @@ public final class Pattern implements java.io.Serializable {
                     sub = parseProp(e == 'P');
                 } else if (e != 0) lo = escaped();
                 if (sub != null) {
-                    if (subs == null) subs = new ArrayList<>();
-                    subs.add(sub);
+                    subs.add(last = sub);
+                    more = true;
                     continue;
                 }
                 int hi = lo < 0 ? e : lo;
+                // Single characters below 256 are kept apart from the rest.
+                boolean low = lo >= 0 && lo < 256 && !((flags & UNICODE_CASE) != 0 && (flags & CASE_INSENSITIVE) != 0 && outside(lo));
                 if (lo >= 0 && peek() == '-') {
                     int d = at(pos + 1);
                     if (d < 0) throw err("Illegal character range", pos + 1);
                     if (d != ']' && d != '[') {
                         pos++;
+                        low = false;
                         hi = read();
-                        if (hi == '\\') hi = escaped();
-                        if (hi < lo) throw err("Illegal character range", pos - 1);
+                        if (hi == '\\') {
+                            hi = at(pos);
+                            if (hi < 0) throw err("Illegal character range");
+                            if (hi < 128 && "dDsSwWhHvV".indexOf(hi) >= 0) throw err("Illegal character range");
+                            hi = escaped();
+                        }
+                        if (hi < lo) {
+                            if (d != '\\') peek();
+                            throw err("Illegal character range", pos - 1);
+                        }
                     }
                 }
                 if (rn == ranges.length) ranges = Arrays.copyOf(ranges, rn * 2 + 2);
                 ranges[rn++] = lo;
                 ranges[rn++] = hi;
+                last = null;
+                if (low) {
+                    // The JDK gathers these in one set, and each new one brings back those from before an &&.
+                    if (lowN == lows.length) lows = Arrays.copyOf(lows, lowN * 2);
+                    lows[lowN++] = lo;
+                    lows[lowN++] = lo;
+                    if (again) {
+                        if (rn + lowN > ranges.length) ranges = Arrays.copyOf(ranges, rn + lowN + 8);
+                        System.arraycopy(lows, 0, ranges, rn, lowN);
+                        rn += lowN;
+                        again = false;
+                    }
+                    continue;
+                }
+                last = new Node(CLASS);
+                last.flags = flags;
+                last.ranges = new int[] { lo, hi };
+                more = true;
             }
             if (!tail) pos++;
             n.ranges = Arrays.copyOf(ranges, rn);
-            if (subs != null) n.classNodes = subs.toArray(new Node[0]);
+            if (subs.size() > 0) n.classNodes = subs.toArray(new Node[0]);
             return n;
         }
 

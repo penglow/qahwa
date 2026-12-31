@@ -299,7 +299,7 @@ public final class Matcher implements MatchResult {
             oldLast = before;
             if (found(i)) return true;
             rollback(0);
-            if (pattern.pairs && i < limit && Character.isHighSurrogate(text.charAt(i)) && Character.isLowSurrogate(text.charAt(i + 1))) i++;
+            if (pattern.pairs && i < limit && i + 1 < text.length() && Character.isHighSurrogate(text.charAt(i)) && Character.isLowSurrogate(text.charAt(i + 1))) i++;
         }
         first = -1;
         oldLast = last;
@@ -388,7 +388,7 @@ public final class Matcher implements MatchResult {
             } else if (sub(c, cur)) {
                 to = matchPos;
             }
-            if (to < 0 || to == cur && n >= min) break;
+            if (to < 0 || to == cur && n >= min && q.form != Pattern.MAYBE) break;
             if (ends != null) {
                 if (n == ends.length) ends = Arrays.copyOf(ends, n * 2);
                 ends[n] = to;
@@ -402,7 +402,14 @@ public final class Matcher implements MatchResult {
                 groups[g] = n == 0 ? start : n == 1 ? pos : ends[n - 2];
                 groups[g + 1] = n == 0 ? end : cur;
             }
-            if (go(next, cur)) return true;
+            if (go(next, cur)) {
+                // The JDK writes the group again here, over what a later round of a loop around this one took.
+                if (g > 0 && n > min) {
+                    groups[g] = n == 1 ? pos : ends[n - 2];
+                    groups[g + 1] = cur;
+                }
+                return true;
+            }
             rollback(mark);
             if (n == min) break;
             n--;
@@ -449,7 +456,7 @@ public final class Matcher implements MatchResult {
         deeper();
         int mark = undoLen, key = q.b > 0 && pattern.memos > 0 && count > 0 && count >= q.min ? pos * pattern.memos + q.b : 0;
         boolean ok = false, more = (q.max < 0 || count < q.max) && !(key > 0 && failed != null && failed[slot(key)] == key);
-        if (count > 0 && count >= q.min && from == pos) {
+        if (count > 0 && from == pos) {
             ok = go(next, pos);
         } else {
             if (q.mode == 1 && count >= q.min) {
@@ -474,6 +481,12 @@ public final class Matcher implements MatchResult {
         int from = pos - n.max, at = pos - n.min, mark = undoLen, target = targetEnd;
         if (pairs) {
             from = back(pos, n.max);
+            if (n.max < 0) {
+                // A longest length that ran over counts forwards here, or not at all.
+                from = pos;
+                for (int i = n.max; i < 0 && i > Integer.MIN_VALUE && from < text.length(); i++) from += Character.charCount(Pattern.cpAt(text, from, text.length()));
+                from = pos * 2 - from;
+            }
             at = back(pos, n.min);
         }
         if (from < regionStart) from = regionStart;
@@ -489,13 +502,13 @@ public final class Matcher implements MatchResult {
         return ok;
     }
 
-    // `n` whole characters before `pos`, or -1.
+    // `n` whole characters before `pos`, or the start of the text.
     private int back(int pos, int n) {
-        while (n != 0 && --pos >= 0) {
+        while (n > 0 && --pos >= 0) {
             if (pos > 0 && Character.isLowSurrogate(text.charAt(pos)) && Character.isHighSurrogate(text.charAt(pos - 1))) pos--;
             n--;
         }
-        return pos;
+        return pos < 0 ? 0 : pos;
     }
 
     private boolean matchNode(Pattern.Node n, int pos, Cont next) {
@@ -528,8 +541,8 @@ public final class Matcher implements MatchResult {
                     } else if (Character.isLowSurrogate(text.charAt(pos)) && Character.isHighSurrogate(text.charAt(pos - 1))) {
                         return false;
                     } else {
-                        text.charAt(last);
                         if (last > high) Fail.bounds("Range [" + last + ", " + high + ") out of bounds for length " + text.length());
+                        text.charAt(last);
                         if (pos < RegexText.clusterEnd(text, last, high)) return false;
                     }
                     break;
@@ -567,8 +580,9 @@ public final class Matcher implements MatchResult {
                         hitEnd = true;
                         return false;
                     }
+                    boolean fold = (n.flags & Pattern.CASE_INSENSITIVE) != 0;
                     while (from < to) {
-                        int a = Pattern.cpAt(text, from, text.length()), b = Pattern.cpAt(text, pos, text.length());
+                        int a = fold ? Pattern.cpAt(text, from, text.length()) : text.charAt(from), b = fold ? Pattern.cpAt(text, pos, text.length()) : text.charAt(pos);
                         if (!Pattern.sameChar(a, b, n.flags)) return false;
                         from += Character.charCount(a);
                         pos += Character.charCount(b);
@@ -655,7 +669,7 @@ public final class Matcher implements MatchResult {
                     return true;
                 }
                 if (pos >= endBound - 1 && Pattern.isLineTerm(text.charAt(pos), flags)) {
-                    if ((flags & Pattern.UNIX_LINES) == 0 && text.charAt(pos) == '\n' && pos > startBound && text.charAt(pos - 1) == '\r') return false;
+                    if ((flags & Pattern.UNIX_LINES) == 0 && text.charAt(pos) == '\n' && pos > 0 && text.charAt(pos - 1) == '\r') return false;
                     hitEnd = true;
                     requireEnd = true;
                     return true;
@@ -683,11 +697,11 @@ public final class Matcher implements MatchResult {
                 }
                 if (multi) {
                     char c = text.charAt(pos);
-                    if (c == '\n' && pos > startBound && text.charAt(pos - 1) == '\r' && (flags & Pattern.UNIX_LINES) == 0) return false;
+                    if (c == '\n' && pos > 0 && text.charAt(pos - 1) == '\r' && (flags & Pattern.UNIX_LINES) == 0) return false;
                     return Pattern.isLineTerm(c, flags);
                 }
                 if (pos >= endBound - 1 && Pattern.isLineTerm(text.charAt(pos), flags)) {
-                    if ((flags & Pattern.UNIX_LINES) == 0 && text.charAt(pos) == '\n' && pos > startBound && text.charAt(pos - 1) == '\r') return false;
+                    if ((flags & Pattern.UNIX_LINES) == 0 && text.charAt(pos) == '\n' && pos > 0 && text.charAt(pos - 1) == '\r') return false;
                     hitEnd = true;
                     requireEnd = true;
                     return true;

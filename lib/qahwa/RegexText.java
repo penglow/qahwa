@@ -48,7 +48,7 @@ class RegexText {
         boolean picture = c > 160 && RegexTables.inProp(10, c), odd = k == FLAG;
         int letter = in(LETTERS, c) ? 1 : 0;
         while (i < end) {
-            int d = Pattern.cpAt(s, i, end), m = kind(d);
+            int d = Pattern.cpAt(s, i, s.length()), m = kind(d);
             boolean joins;
             if (k == CONTROL || m == CONTROL) joins = c == '\r' && d == '\n';
             else if (m == MARK || m == JOINER || k == PREPEND) joins = true;
@@ -173,9 +173,12 @@ class RegexText {
     static String spellings(String s) {
         StringBuilder out = new StringBuilder();
         int n = s.length();
+        // Whether a class is never closed. What follows counts as plain text then.
+        boolean open = false;
         for (int i = 0; i < n;) {
             char c = s.charAt(i);
-            int e = c == '[' ? classEnd(s, i) : 0;
+            int e = c == '[' && !open ? classEnd(s, i) : 0;
+            if (c == '[' && e == 0) open = true;
             if (e > 0) {
                 out.append(text(composed(decomposed(s, i, e))));
                 i = e;

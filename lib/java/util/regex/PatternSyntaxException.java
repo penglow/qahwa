@@ -32,7 +32,7 @@ public class PatternSyntaxException extends IllegalArgumentException {
         sb.append('\n').append(pattern);
         if (index >= 0 && pattern != null && index < pattern.length()) {
             sb.append('\n');
-            for (int i = 0; i < index; i++) sb.append(' ');
+            for (int i = 0; i < index; i++) sb.append(pattern.charAt(i) == '\t' ? '\t' : ' ');
             sb.append('^');
         }
         return sb.toString();
