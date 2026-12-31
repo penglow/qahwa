@@ -77,7 +77,11 @@ impl Named {
 impl Checker<'_, '_> {
     /// The lists of names, and before them a byte that goes into every hash.
     fn jdk_lists(&self) -> (u32, &'static [u8]) {
-        self.p.data.jdk.split_first().map_or((0, self.p.data.jdk), |(salt, lists)| (*salt as u32, lists))
+        #[cfg(target_arch = "wasm32")]
+        let jdk = crate::web::need_part(crate::packed::JDK);
+        #[cfg(not(target_arch = "wasm32"))]
+        let jdk = self.p.data.jdk;
+        jdk.split_first().map_or((0, jdk), |(salt, lists)| (*salt as u32, lists))
     }
     /// The names that the JDK has under a key, as hashes of two bytes, most frequent first.
     fn jdk(&self, key: &[u8]) -> Option<&'static [u8]> {

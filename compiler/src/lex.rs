@@ -342,6 +342,11 @@ pub fn utf8(s: &[u8], p: usize) -> (u32, usize) {
 /// The run of characters of one kind around `c`: its start, its end, and the kind.
 /// `identifiers` is the list that tools/Identifiers.java gives.
 fn run(c: u32, identifiers: &[u8]) -> (u32, u32, u8) {
+    #[cfg(target_arch = "wasm32")]
+    let identifiers = {
+        let _ = identifiers;
+        crate::web::need_part(crate::packed::IDS)
+    };
     let (mut from, mut v, mut shift) = (128, 0u32, 0);
     for b in identifiers {
         v |= (*b as u32 & 127) << shift;

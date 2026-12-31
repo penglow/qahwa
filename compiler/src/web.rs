@@ -13,7 +13,7 @@
 //!
 //! This is the only file with `unsafe`. Rust's interface for allocators is unsafe, and so is reading bytes
 //! that something outside Rust has written. The module has one thread, so nothing here can race.
-use crate::{File, Outcome, compile_with, library};
+use crate::{File, Outcome, compile_with, packed_library};
 use alloc::vec::Vec;
 use core::alloc::{GlobalAlloc, Layout};
 use core::arch::wasm32::{memory_grow, memory_size, unreachable};
@@ -27,9 +27,97 @@ static HEAP: Bump = Bump;
 static mut NEXT: usize = 0;
 static mut END: usize = 0;
 static mut NEWEST: usize = 0;
-/// The unpacked library, which stays for all compilations, and where the memory after it starts.
-static mut LIBRARY: &[u8] = &[];
+/// The unpacked library blocks live in one initialized, fixed buffer divided into disjoint block ranges.
+/// A slice into a range is only created after that range has been completely unpacked, and is never mutated again.
+static mut IMAGE: *mut u8 = null_mut();
+static mut IMAGE_LEN: usize = 0;
 static mut START: usize = 0;
+/// Bitmask of blocks already unpacked: prefix, hot members, cold members, JDK names, identifiers, keys.
+static mut FILLED: u8 = 0;
+/// Returns an immutable slice over a range that is already completely filled and will never be mutated again.
+fn filled_slice(start: usize, len: usize) -> &'static [u8] {
+    unsafe { core::slice::from_raw_parts(IMAGE.add(start), len) }
+}
+/// Fills one disjoint block range. Only already-filled prior bytes are borrowed as `dict`, and only the
+/// unfilled range `[start..start + len]` is borrowed mutably as `dst`. The module has one thread, so nothing races.
+#[inline(never)]
+fn fill(part: usize) {
+    unsafe {
+        if FILLED & (1 << part) != 0 {
+            return;
+        }
+        let packed = packed_library();
+        let Some((start, len)) = crate::packed::block_bounds(packed, part) else {
+            return;
+        };
+        let end = match start.checked_add(len) {
+            Some(end) if end <= IMAGE_LEN => end,
+            _ => return,
+        };
+        let prefix_end = crate::packed::prefix_end(packed);
+        let hot_end = prefix_end.saturating_add(crate::packed::hot_len(packed));
+        let dict_len = match part {
+            crate::packed::HOT if prefix_end <= start && (FILLED & (1 << crate::packed::PREFIX)) != 0 => prefix_end,
+            crate::packed::COLD if hot_end <= start && (FILLED & (1 << crate::packed::HOT)) != 0 => hot_end,
+            _ => 0,
+        };
+        let dict = core::slice::from_raw_parts(IMAGE, dict_len);
+        let dst = core::slice::from_raw_parts_mut(IMAGE.add(start), end - start);
+        crate::packed::unpack_block(packed, dict, dst, part);
+        FILLED |= 1 << part
+    }
+}
+fn start_library() {
+    unsafe {
+        let packed = packed_library();
+        IMAGE_LEN = crate::packed::image_len(packed);
+        let image = alloc::vec![0u8; IMAGE_LEN];
+        IMAGE = image.leak().as_mut_ptr();
+        FILLED = 0;
+        fill(crate::packed::PREFIX)
+    }
+}
+/// Returns the immutable slice containing only the completed prefix of the library.
+fn prefix_data() -> crate::Data {
+    let packed = packed_library();
+    let head = crate::stored::HEAD;
+    let prefix_end = crate::packed::prefix_end(packed);
+    let len = prefix_end.saturating_sub(head);
+    crate::Data {
+        all: filled_slice(head, len),
+        jdk: &[],
+        identifiers: &[],
+        keys: &[],
+    }
+}
+/// Unpacks the members of the class at `at` (relative to `stored::HEAD`) and returns an immutable slice
+/// covering the prefix plus all unpacked member blocks.
+pub fn need_members(at: usize) -> &'static [u8] {
+    let packed = packed_library();
+    let head = crate::stored::HEAD;
+    let prefix_end = crate::packed::prefix_end(packed);
+    let hot_len = crate::packed::hot_len(packed);
+    let hot_end = prefix_end.saturating_add(hot_len);
+    let hot = head.saturating_add(at) < hot_end;
+    fill(crate::packed::HOT);
+    if !hot {
+        fill(crate::packed::COLD)
+    }
+    let end = if unsafe { FILLED } & (1 << crate::packed::COLD) != 0 {
+        crate::packed::block_bounds(packed, crate::packed::COLD).map_or(hot_end, |(s, l)| s.saturating_add(l))
+    } else {
+        hot_end
+    };
+    filled_slice(head, end.saturating_sub(head))
+}
+/// Unpacks the JDK names, the identifier table or the error keys on first use, and returns that block's slice.
+pub fn need_part(part: usize) -> &'static [u8] {
+    fill(part);
+    match crate::packed::block_bounds(packed_library(), part) {
+        Some((start, len)) => filled_slice(start, len),
+        None => &[],
+    }
+}
 
 unsafe extern "C" {
     /// The linker puts this after the stack and the constants.
@@ -110,7 +198,7 @@ extern "C" fn alloc(len: usize) -> *mut u8 {
         NEWEST = 0;
         if START == 0 {
             NEXT = &raw const __heap_base as usize;
-            LIBRARY = library().leak();
+            start_library();
             START = NEXT
         }
         NEXT = START
@@ -134,15 +222,16 @@ extern "C" fn compile_files(input: *const u8, len: usize) -> *const u8 {
         rest = tail;
     }
     let mut out = Vec::new();
-    let data = crate::stored::open(unsafe { LIBRARY });
+    let data = prefix_data();
     let status = match compile_with(&files, main, files.len(), data, false, done) {
         Outcome::Module(module) => {
             out = module;
             0u32
         }
         Outcome::Wrong(errors) => {
+            let keys = need_part(crate::packed::KEYS);
             for d in errors {
-                line(&mut out, d.file, d.line, d.column, ["compiler.err.", d.error.key(data.keys)], "")
+                line(&mut out, d.file, d.line, d.column, ["compiler.err.", d.error.key(keys)], "")
             }
             1
         }

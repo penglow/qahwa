@@ -30,16 +30,19 @@ pub struct Data {
 }
 /// The bytes before `all` in the unpacked block hold the starts of the three parts behind it.
 pub const HEAD: usize = 12;
+#[cfg(not(target_arch = "wasm32"))]
 fn number_at(block: &[u8], at: usize) -> usize {
     match block.get(at..).and_then(|b| b.first_chunk::<4>()) {
         Some(b) => u32::from_le_bytes(*b) as usize,
         None => 0,
     }
 }
+#[cfg(not(target_arch = "wasm32"))]
 fn part(block: &'static [u8], from: usize, to: usize) -> &'static [u8] {
     if from <= to { block.get(from..to).unwrap_or(&[]) } else { &[] }
 }
 /// Separates the unpacked block into the library and the parts behind it.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn open(block: &'static [u8]) -> Data {
     if block.len() < HEAD {
         return Data::default();
@@ -160,14 +163,19 @@ impl<'a> Reader<'a> {
         self.number().wrapping_sub(1)
     }
 }
-/// Enters the names of the library, which come first in this form and get the first numbers.
+/// Enters the names of the library, which come first in front-coded sorted order and get the first numbers.
 pub fn names(library: &[u8], names: &mut Names) {
     let mut r = Reader::new(library, 0);
+    let mut buf = Vec::with_capacity(128);
     for _ in 0..r.number() {
-        let n = r.number() as usize;
-        // Much more than eight bytes follow the names.
-        names.intern(library, r.at, r.at + n);
-        r.at += n
+        let same = (r.number() as usize).min(buf.len());
+        let rest = r.number() as usize;
+        buf.truncate(same);
+        buf.extend_from_slice(r.bytes(rest));
+        let len = buf.len();
+        buf.resize(len + 8, 0);
+        names.intern(&buf, 0, len);
+        buf.truncate(len)
     }
 }
 
@@ -202,6 +210,7 @@ impl Checker<'_, '_> {
     pub fn read_library(&mut self, library: &'static [u8]) {
         let r = &mut Reader::new(library, 0);
         for _ in 0..r.number() {
+            r.number();
             r.text();
         }
         self.stored.signs = self.p.toks.signs();
@@ -317,18 +326,23 @@ impl Checker<'_, '_> {
         (self.stored.all, self.stored.texts) = (library, texts);
         self.params.reserve(ROOM);
         self.members.reserve(ROOM);
-        let (mut methods, mut fields, mut at) = (0, 0, 0);
+        let (mut methods, mut fields) = (0, 0);
         for x in &mut self.classes[..count as usize] {
             x.firsts = (fields, methods);
-            x.unread = Some(Unread { at, var });
+            x.unread = Some(Unread { at: 0, var });
             methods += r.number();
             fields += r.number();
             var += r.number();
-            at += r.number() as usize
         }
+        let offsets_at = r.at;
+        for _ in 0..count {
+            r.number();
+        }
+        let members_at = r.at;
+        r.at = offsets_at;
         for x in &mut self.classes[..count as usize] {
             if let Some(u) = &mut x.unread {
-                u.at += r.at
+                u.at = members_at + r.number() as usize
             }
         }
         let none = || Method { name: NONE, ..Method::default() };
@@ -371,6 +385,10 @@ impl Checker<'_, '_> {
         }
     }
     fn read_own(&mut self, class: u32, from: Unread) {
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.stored.all = crate::web::need_members(from.at);
+        }
         let r = &mut Reader::new(self.stored.all, from.at);
         let start = self.members.len();
         let mut var = from.var;

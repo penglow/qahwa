@@ -23,7 +23,61 @@ fn text(out: &mut Vec<u8>, t: &[u8]) {
     out.extend_from_slice(t)
 }
 
-pub fn store(c: &mut Checker) -> Vec<u8> {
+/// Classes whose members `tools/speed/Main.java` reads, besides all enums and annotations (which `notes.rs` reads).
+/// The rest stay packed until a program needs them.
+const HOT: &[&[u8]] = &[
+    b"Object",
+    b"String",
+    b"Character",
+    b"Integer",
+    b"Serializable",
+    b"Comparable",
+    b"Iterable",
+    b"Iterator",
+    b"Constable",
+    b"ConstantDesc",
+    b"Number",
+    b"CharSequence",
+    b"Class",
+    b"System",
+    b"PrintStream",
+    b"Mem",
+    b"Numbers",
+    b"Out",
+    b"Uncaught",
+    b"Fail",
+    b"Start",
+    b"Text",
+    b"Utf8",
+    b"Throwable",
+    b"Exception",
+    b"Error",
+    b"RuntimeException",
+    b"IndexOutOfBoundsException",
+    b"ArrayIndexOutOfBoundsException",
+    b"StringIndexOutOfBoundsException",
+    b"NegativeArraySizeException",
+    b"NullPointerException",
+    b"VirtualMachineError",
+    b"OutOfMemoryError",
+    b"Traces",
+    b"Enum",
+    b"Annotation",
+];
+fn hot(c: &Checker, class: usize) -> bool {
+    if c.classes[class].sort & (IS_ANNOT | IS_ENUM) != 0 {
+        return true;
+    }
+    let name = c.p.names.get(c.classes[class].name);
+    HOT.iter().any(|h| *h == name)
+}
+/// The stored library, where its members start, and how long the hot members are.
+pub struct Image {
+    pub bytes: Vec<u8>,
+    pub members_at: usize,
+    pub hot_len: usize,
+}
+pub fn store(c: &mut Checker) -> Image {
     c.all_code();
     let keys = c.p.data.keys;
     assert!(
@@ -41,12 +95,20 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
     // Code only needs what is left of types at run time.
     let fields_full: Vec<Ty> = c.fields.iter().map(|f| f.ty).collect();
     c.erase();
+    let (_, mut sorted) = build_image(c, &fields_full, &[]);
+    sorted.sort();
+    build_image(c, &fields_full, &sorted).0
+}
+fn build_image(c: &Checker, fields_full: &[Ty], preset: &[Vec<u8>]) -> (Image, Vec<Vec<u8>>) {
     let mut names = Used {
-        list: Vec::new(),
+        list: preset.to_vec(),
         names: Names::new(),
         types: (0..T_OBJECT).chain(c.classes.iter().filter(|x| x.name != NONE).map(|x| x.ty)).collect(),
         made: Vec::new(),
     };
+    for n in preset {
+        names.names.id(n);
+    }
     // The variables come first: those of the classes, then those of the methods.
     let own = c.classes.iter().filter(|x| x.name != NONE).flat_map(|x| &x.params[..x.own]);
     let vars: Vec<u32> = own.chain(c.methods.iter().flat_map(|m| &m.vars)).copied().collect();
@@ -86,16 +148,18 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
     let members = head.len();
     // How much each class has, and how long its part is, so that it can be read when a program needs it.
     let mut index = Vec::new();
+    let mut parts = Vec::new();
     let (mut methods, mut fields) = (0, 0);
     for class in 0..count as u32 {
         let (from, to) = c.classes[class as usize].members;
-        let (start, first) = (head.len(), (methods, fields));
-        number(&mut head, (to - from) as u64);
+        let first = (methods, fields);
+        let mut part = Vec::new();
+        number(&mut part, (to - from) as u64);
         for i in from..to {
             match c.members[i] {
                 Member::Class(k) => {
-                    number(&mut head, 0);
-                    number(&mut head, k as u64)
+                    number(&mut part, 0);
+                    number(&mut part, k as u64)
                 }
                 Member::Init(..) => panic!("the stored form has no initializer blocks yet"),
                 Member::Field(f) => {
@@ -103,13 +167,13 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
                     fields += 1;
                     let v = &c.fields[f as usize];
                     let has = v.flags & HAS_INIT != 0;
-                    number(&mut head, (v.flags as u64) << 3 | (PLAIN | if has { CODE } else { 0 }) as u64);
-                    number(&mut head, names.ty(c, fields_full[f as usize]) as u64);
-                    number(&mut head, names.id(c, v.name) as u64);
+                    number(&mut part, (v.flags as u64) << 3 | (PLAIN | if has { CODE } else { 0 }) as u64);
+                    number(&mut part, names.ty(c, fields_full[f as usize]) as u64);
+                    number(&mut part, names.id(c, v.name) as u64);
                     if has {
                         let mut w = Writer::new(c, &mut names, &mut texts, class);
                         w.code(v.node - 1);
-                        text(&mut head, &w.out)
+                        text(&mut part, &w.out)
                     }
                 }
                 Member::Method(m) => {
@@ -119,22 +183,22 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
                     let ctor = x.name == c.words.init;
                     let (params, ret) = x.full.unwrap_or((x.params, x.ret));
                     let has = x.body.is_some() && x.flags & LATER == 0 || ctor && x.flags & LATER == 0;
-                    number(&mut head, (x.flags as u64) << 3 | (METHOD | if has { CODE } else { 0 }) as u64);
-                    number(&mut head, names.ty(c, ret) as u64);
-                    number(&mut head, ((params.1 - params.0) << 2 | (!x.throws.is_empty() as usize) << 1 | !x.vars.is_empty() as usize) as u64);
+                    number(&mut part, (x.flags as u64) << 3 | (METHOD | if has { CODE } else { 0 }) as u64);
+                    number(&mut part, names.ty(c, ret) as u64);
+                    number(&mut part, ((params.1 - params.0) << 2 | (!x.throws.is_empty() as usize) << 1 | !x.vars.is_empty() as usize) as u64);
                     if !x.vars.is_empty() {
-                        number(&mut head, x.vars.len() as u64)
+                        number(&mut part, x.vars.len() as u64)
                     }
                     for t in &c.params[params.0..params.1] {
-                        number(&mut head, names.ty(c, *t) as u64)
+                        number(&mut part, names.ty(c, *t) as u64)
                     }
                     if !x.throws.is_empty() {
-                        number(&mut head, x.throws.len() as u64)
+                        number(&mut part, x.throws.len() as u64)
                     }
                     for t in &x.throws {
-                        number(&mut head, names.ty(c, *t) as u64)
+                        number(&mut part, names.ty(c, *t) as u64)
                     }
-                    number(&mut head, names.id(c, x.name) as u64);
+                    number(&mut part, names.id(c, x.name) as u64);
                     if !has {
                         continue;
                     }
@@ -158,19 +222,45 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
                             w.number(0)
                         }
                     }
-                    text(&mut head, &w.out)
+                    text(&mut part, &w.out)
                 }
             }
         }
         let own: usize = (first.0..methods).map(|m| c.methods[m as usize].vars.len()).sum();
-        for n in [methods - first.0, fields - first.1, own as u32, (head.len() - start) as u32] {
+        for n in [methods - first.0, fields - first.1, own as u32] {
             number(&mut index, n as u64)
         }
+        parts.push(part)
+    }
+    let mut offsets = vec![0; count];
+    let mut body = Vec::new();
+    for pass in [true, false] {
+        for id in 0..count {
+            if hot(c, id) == pass {
+                offsets[id] = body.len();
+                body.extend_from_slice(&parts[id])
+            }
+        }
+    }
+    let mut hot_len = 0;
+    for id in 0..count {
+        if hot(c, id) {
+            hot_len += parts[id].len()
+        }
+        number(&mut index, offsets[id] as u64)
     }
     let mut out = Vec::new();
     number(&mut out, names.list.len() as u64);
+    let mut prev: &[u8] = &[];
     for n in &names.list {
-        text(&mut out, n)
+        let mut same = 0;
+        while same < prev.len() && same < n.len() && prev[same] == n[same] {
+            same += 1
+        }
+        number(&mut out, same as u64);
+        number(&mut out, (n.len() - same) as u64);
+        out.extend_from_slice(&n[same..]);
+        prev = n
     }
     out.extend(&head[..classes]);
     number(&mut out, names.made.len() as u64);
@@ -180,8 +270,16 @@ pub fn store(c: &mut Checker) -> Vec<u8> {
     out.extend(&head[classes..members]);
     text(&mut out, &texts.bytes);
     out.extend(index);
-    out.extend(&head[members..]);
-    out
+    let members_at = out.len();
+    out.extend(body);
+    (
+        Image {
+            bytes: out,
+            members_at,
+            hot_len,
+        },
+        names.list,
+    )
 }
 
 /// All string constants. One that is part of another one is stored once.

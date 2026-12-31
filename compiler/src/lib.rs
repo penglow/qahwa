@@ -56,9 +56,13 @@ pub use errors::Error;
 pub use source::{Diagnostic, File, Program};
 pub use stored::Data;
 
+/// The packed library, as `compiler/pack.rs` writes it.
+pub fn packed_library() -> &'static [u8] {
+    include_bytes!(concat!(env!("OUT_DIR"), "/library.bin"))
+}
 /// The library, as `stored.rs` describes it. The build script makes it from the sources in `lib`.
 pub fn library() -> Vec<u8> {
-    packed::unpack(include_bytes!(concat!(env!("OUT_DIR"), "/library.bin")))
+    packed::unpack_all(packed_library())
 }
 #[cfg(not(target_arch = "wasm32"))]
 static LIBRARY: std::sync::LazyLock<Vec<u8>> = std::sync::LazyLock::new(library);

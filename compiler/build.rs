@@ -34,6 +34,11 @@ fn main() {
     };
     let mut p = Program::read(&files, data);
     let library = store::store(&mut check::Checker::new(&mut p, 0));
-    let block = stored::join(&library, JDK, IDENTIFIERS, KEYS);
-    std::fs::write(format!("{}/library.bin", std::env::var("OUT_DIR").unwrap()), pack::pack(&block)).unwrap();
+    let block = stored::join(&library.bytes, JDK, IDENTIFIERS, KEYS);
+    let prefix_end = stored::HEAD + library.members_at;
+    std::fs::write(
+        format!("{}/library.bin", std::env::var("OUT_DIR").unwrap()),
+        pack::pack_library(&block, prefix_end, library.hot_len),
+    )
+    .unwrap();
 }
