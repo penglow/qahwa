@@ -1,6 +1,6 @@
 #!/usr/bin/env -S mise x node@22 -- node
 // Measures the compiler: sizes, and the time of each pass in both builds, for tools/speed/Main.java.
-// Usage: tools/bench tools/speed/speed.mjs    (takes about 5 seconds; prints rows for docs/speed.md)
+// Usage: tools/bench tools/speed/speed.mjs
 //
 // Cold: the first compilation in a fresh process, median of 21 processes. Warm: the fastest of 200 later
 // ones in the same process, again the median. Node runs with --liftoff-only.

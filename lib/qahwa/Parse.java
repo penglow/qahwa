@@ -104,8 +104,7 @@ class Parse {
         return true;
     }
 
-    // Decimal or hexadecimal text to the bits of a number with `bits` bits of fraction; see
-    // docs/research/f8-printing-numbers.md. The other numbers are as in `Numbers.real`.
+    // Decimal or hexadecimal text to the bits of a number with `bits` bits of fraction. The other numbers are as in `Numbers.real`.
     static long real(String s, int bits, int bias, int max, int place, String caller) {
         last = caller;
         if (s == null) {

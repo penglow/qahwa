@@ -73,7 +73,7 @@ A module can only do what the host's functions do: there are no files, no networ
 - **Output:** `write` can count bytes and throw to stop the program.
 - **Stack:** a program that calls itself without end stops with Java's `StackOverflowError`. How deep it can go depends on the stack that the host gives: `resourceLimits.stackSizeMb` of a worker, `--stack-size` of Node.
 
-The compiler has [limits](design.md#7-limits) of its own that count work, so a hostile source ends with an error. It needs no time limit for that, but one does no harm.
+The compiler limits the work it does on a single input. Apply time and memory limits to compilation as well as execution when accepting untrusted source.
 
 ## Without JavaScript
 

@@ -2,7 +2,7 @@
 //! and where a value is kept as a more general type than its use needs, it has a cast.
 //!
 //! Where these casts are is decided by erased types alone, never by what the checker has proved, because
-//! programs with unchecked casts can break that. The places are those of `javac`; docs/research/a4 lists them.
+//! programs with unchecked casts can break that. The places are those of `javac`.
 use crate::check::*;
 use crate::fold::*;
 use crate::tok::*;

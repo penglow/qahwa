@@ -1,5 +1,5 @@
 //! Decimal text to `double` and `float` and back, exactly as Java does it, without tables: the one power
-//! of ten needed is computed in 192-bit arithmetic. See `docs/research/f8-printing-numbers.md`.
+//! of ten needed is computed in 192-bit arithmetic.
 use alloc::vec::Vec;
 
 /// Mantissa with the top bit set, lowest limb first.

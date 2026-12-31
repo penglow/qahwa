@@ -1,6 +1,6 @@
 # Rules for annotation interfaces, annotations and receiver parameters
 
-By JLS 25 sections, for milestone 6 step 2. Tests are the programs in `tests/annotations` (`Bad*` must be rejected); snippets are lines of `tests/new-annotations.txt` (300 lines, 230 wrong). A gap is a rule with no test or snippet. The second-round implementation meets the size limit by omitting the rare checks listed in `docs/research/f14-annotations.md`; those snippet lines remain recorded.
+By JLS 25 sections, for milestone 6 step 2. Tests are the programs in `tests/annotations` (`Bad*` must be rejected); snippets are lines of `tests/new-annotations.txt` (300 lines, 230 wrong). A gap is a rule with no test or snippet.
 
 ### 9.6 Annotation interfaces
 

@@ -23,7 +23,7 @@ panic = "abort"
 strip = "symbols"
 
 # For the WebAssembly build. Node compiles each function the first time it runs, so less code also means a
-# faster first compilation: see docs/decisions.md, 13.
+# faster first compilation.
 [profile.wasm]
 inherits = "release"
 opt-level = "z"
