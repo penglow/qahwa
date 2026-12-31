@@ -19,10 +19,16 @@ if (isMainThread) {
   const seconds = Number(process.argv[2] ?? 10);
   const seed = Number(process.argv[3] ?? Date.now() % 1e6);
   const target = join(root, "compiler/target/fuzz");
-  execFileSync("mise", "x rust -- cargo build --quiet --lib --profile wasm --target wasm32-unknown-unknown".split(" "), {
+  execFileSync(join(root, "tools/cargo"), "build --quiet --lib --profile wasm --target wasm32-unknown-unknown".split(" "), {
     cwd: join(root, "compiler"),
     stdio: "inherit",
-    env: { ...process.env, CARGO_TARGET_DIR: target, CARGO_PROFILE_WASM_STRIP: "none", CARGO_PROFILE_WASM_OVERFLOW_CHECKS: "true" },
+    env: {
+      ...process.env,
+      RUSTFLAGS: `--sysroot=${join(root, ".tools/rust-wasm")}`,
+      CARGO_TARGET_DIR: target,
+      CARGO_PROFILE_WASM_STRIP: "none",
+      CARGO_PROFILE_WASM_OVERFLOW_CHECKS: "true",
+    },
   });
   const compiler = readFileSync(join(target, "wasm32-unknown-unknown/wasm/qahwa.wasm"));
   const texts = [
