@@ -70,6 +70,7 @@ Both tables are estimates. They are counted again after steps 4, 5, 7, 8 and eac
 | 600,500 | error keys, names of the JDK and the identifier table are packed with the library: 615,078 became 599,601 |
 | 610,000 | After step 9 the build was 599,442 bytes. The four math classes and their support in Scanner and formatting added 10,392 bytes, bringing it to 609,834. |
 | 607,000 | The step 8 packer and lazy reader reduced the module from 609,832 to 606,789 bytes. |
+| 635,500 | The regex engine, its Unicode tables and the changes to String and Scanner added 28,275 bytes. The module is 635,064 bytes. |
 
 ## How the cold code works
 
