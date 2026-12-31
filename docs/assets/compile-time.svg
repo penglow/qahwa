@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="322" viewBox="0 0 720 322" role="img" aria-labelledby="title desc">
+  <title id="title">Median Java to WebAssembly compilation time in milliseconds</title>
+  <desc id="desc">Qahwa and TeaVM compile five Java programs. Warm compiler, 15 measured runs per program. Lower is better.</desc>
+  <style>
+    text { font-family: system-ui, sans-serif; font-size: 17px; fill: #ffebca; font-variant-numeric: tabular-nums }
+    .q { fill: #ffb333; font-weight: 700 }
+    .t { fill: #ff8668; font-weight: 700 }
+    .note { font-size: 14px; fill: #d8bfc5 }
+    .tick { text-anchor: middle; font-size: 13px; fill: #d8bfc5 }
+  </style>
+  <rect width="720" height="322" rx="16" fill="#2b1422"/>
+  <text x="24" y="34" font-weight="700">Warm compile time · ms</text>
+  <text x="696" y="34" class="note" text-anchor="end">Lower is better</text>
+  <path stroke="#593341" d="M24 50H696 M208 87V291 M328 87V291 M448 87V291 M508 87V291"/>
+  <text x="208" y="76" class="tick">0</text>
+  <text x="328" y="76" class="tick">100</text>
+  <text x="448" y="76" class="tick">200</text>
+  <text x="508" y="76" class="tick">250</text>
+  <g text-anchor="end">
+    <text x="600" y="76" class="q">Qahwa</text>
+    <text x="696" y="76" class="t">TeaVM</text>
+  </g>
+  <g transform="translate(0 104)">
+    <text x="24" y="6">Binary search</text>
+    <rect x="208" y="-10" width="2.04" height="8" fill="#ffb333"/>
+    <rect x="208" y="2" width="61.07" height="8" fill="#ff8668"/>
+    <text x="600" y="6" text-anchor="end" class="q">1.70</text>
+    <text x="696" y="6" text-anchor="end" class="t">50.89</text>
+  </g>
+  <g transform="translate(0 147)">
+    <text x="24" y="6">Grid search</text>
+    <rect x="208" y="-10" width="2.57" height="8" fill="#ffb333"/>
+    <rect x="208" y="2" width="65.41" height="8" fill="#ff8668"/>
+    <text x="600" y="6" text-anchor="end" class="q">2.14</text>
+    <text x="696" y="6" text-anchor="end" class="t">54.51</text>
+  </g>
+  <g transform="translate(0 190)">
+    <text x="24" y="6">Matrix multiply</text>
+    <rect x="208" y="-10" width="4.66" height="8" fill="#ffb333"/>
+    <rect x="208" y="2" width="286.86" height="8" fill="#ff8668"/>
+    <text x="600" y="6" text-anchor="end" class="q">3.88</text>
+    <text x="696" y="6" text-anchor="end" class="t">239.05</text>
+  </g>
+  <g transform="translate(0 233)">
+    <text x="24" y="6">Streams</text>
+    <rect x="208" y="-10" width="8.86" height="8" fill="#ffb333"/>
+    <rect x="208" y="2" width="137.26" height="8" fill="#ff8668"/>
+    <text x="600" y="6" text-anchor="end" class="q">7.38</text>
+    <text x="696" y="6" text-anchor="end" class="t">114.38</text>
+  </g>
+  <g transform="translate(0 276)">
+    <text x="24" y="6">Word count</text>
+    <rect x="208" y="-10" width="9.74" height="8" fill="#ffb333"/>
+    <rect x="208" y="2" width="179.40" height="8" fill="#ff8668"/>
+    <text x="600" y="6" text-anchor="end" class="q">8.12</text>
+    <text x="696" y="6" text-anchor="end" class="t">149.50</text>
+  </g>
+  <text x="24" y="307" class="note">15 runs per program · Node.js 22.24.0 · Apple M6</text>
+</svg>
