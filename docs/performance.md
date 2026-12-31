@@ -34,6 +34,20 @@ b38442811d458a9f117070067f9749bb9f1d5bf240c47b4435a40d248d7799a8  qahwa.wasm
 f266a67498ca3ac190be2c447e509ca132494feac5061c4c7e8ddc8fc12c6cbd  compiler.wasm
 ```
 
+## Compiler size
+
+The files loaded for the [compilation benchmark](#compilation) total **662,223 bytes for Qahwa** and **7,528,148 bytes for TeaVM**. Qahwa’s compiler bundle is **91.2% smaller** by uncompressed size.
+
+| Component | Qahwa (bytes) | TeaVM (bytes) |
+| --- | ---: | ---: |
+| WebAssembly compiler | 635,223 | 4,858,640 |
+| JavaScript loader | 27,000 | 17,549 |
+| Compile-time class library | Built in | 211,542 |
+| Runtime class library | Built in | 2,440,417 |
+| **Total** | **662,223** | **7,528,148** |
+
+Qahwa’s WebAssembly module includes its Java library. The totals exclude the runner and generated programs. After [setting up the comparison](#reproduce-the-comparison), check the file sizes with `wc -c compiler/target/qahwa.wasm host/compiler.mjs target/teavm/{compiler.wasm,compiler.wasm-runtime.mjs,compile-classlib-teavm.bin,runtime-classlib-teavm.bin}` in Bash or Zsh.
+
 ## Application benchmark
 
 A separate local benchmark timed a code grader on 25 Java exercises with 117 test cases. This includes source preparation, compilation, worker startup, execution and output comparison. It excludes HTTP and database access. The grader ran both backends under Node.js 22.24.0 with `--liftoff-only` and the same process limits. Its TeaVM library includes a compatibility fix for iterators.
