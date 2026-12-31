@@ -7,6 +7,7 @@ public final class Matcher implements MatchResult {
     private int regionEnd;
     private int appendPos;
     private int lastEnd = -1;
+    private int gbLast = -1;
     private int[] gStart;
     private int[] gEnd;
     private boolean matched;
@@ -55,6 +56,7 @@ public final class Matcher implements MatchResult {
         regionEnd = text.length();
         appendPos = 0;
         lastEnd = -1;
+        gbLast = -1;
         matched = false;
         hitEnd = false;
         requireEnd = false;
@@ -256,6 +258,7 @@ public final class Matcher implements MatchResult {
             gStart[0] = pos;
             gEnd[0] = matchPos;
             lastEnd = matchPos;
+            gbLast = matchPos;
             matched = true;
             return true;
         }
@@ -432,6 +435,7 @@ public final class Matcher implements MatchResult {
     private boolean stepSimpleQuant(Pattern.Node q, int pos, Cont next) {
         Pattern.Node child = q.child;
         int min = q.min, max = q.max, mode = q.mode;
+        boolean setGb = max >= 0 && min < max;
         if (mode == 2) {
             int n = 0, cur = pos;
             while (max < 0 || n < max) {
@@ -440,6 +444,7 @@ public final class Matcher implements MatchResult {
                 cur = np;
                 n++;
             }
+            if (setGb) gbLast = cur;
             return n >= min && callCont(next, cur);
         }
         if (mode == 1) {
@@ -451,6 +456,7 @@ public final class Matcher implements MatchResult {
                 n++;
             }
             while (true) {
+                if (setGb) gbLast = cur;
                 if (callCont(next, cur)) return true;
                 if (max >= 0 && n >= max) return false;
                 int np = stepSimple(child, cur);
@@ -469,6 +475,7 @@ public final class Matcher implements MatchResult {
                 cur = np;
                 n++;
             }
+            if (setGb) gbLast = cur;
             if (n < min) return false;
             while (n >= min) {
                 if (callCont(next, cur)) return true;
@@ -490,6 +497,7 @@ public final class Matcher implements MatchResult {
             }
             ends[n++] = cur = np;
         }
+        if (setGb) gbLast = cur;
         if (n < min) return false;
         for (int i = n; i >= min; i--) {
             if (callCont(next, i == 0 ? pos : ends[i - 1])) return true;
@@ -505,6 +513,7 @@ public final class Matcher implements MatchResult {
         if (!isSingleNode(atom) || atom.kind == Pattern.GRAPHEME) return false;
         // Handle (atom)*, (atom)+, (atom)?, (atom){n,m} iteratively without recursing per char.
         int g = gs.a, min = q.min, max = q.max, mode = q.mode;
+        boolean setGb = max >= 0 && min < max;
         int startMark = undoLen;
         if (atom.kind == Pattern.LINEBREAK) {
             int[] starts = new int[8], ends = new int[8];
@@ -520,6 +529,7 @@ public final class Matcher implements MatchResult {
                 }
                 starts[n] = cur; ends[n] = cur = np; n++;
             }
+            if (setGb) gbLast = cur;
             if (n < min) return false;
             if (mode == 2) {
                 if (n > 0) { save(g); gStart[g] = starts[n - 1]; gEnd[g] = ends[n - 1]; }
@@ -545,6 +555,7 @@ public final class Matcher implements MatchResult {
                 prev = cur; cur = np; n++;
             }
             while (true) {
+                if (setGb) gbLast = cur;
                 int afterMark = undoLen;
                 if (n > 0) { save(g); gStart[g] = prev; gEnd[g] = cur; }
                 if (callCont(next, cur)) return true;
@@ -560,6 +571,7 @@ public final class Matcher implements MatchResult {
             if (np < 0) break;
             prev = cur; cur = np; n++;
         }
+        if (setGb) gbLast = cur;
         if (n < min) return false;
         if (mode == 2) {
             if (n > 0) { save(g); gStart[g] = prev; gEnd[g] = cur; }
@@ -738,11 +750,20 @@ public final class Matcher implements MatchResult {
                         continue;
                     }
                     case Pattern.GB: {
-                        if (pos >= high && high > low) {
-                            hitEnd = true;
-                            requireEnd = true;
+                        if (pos == regionStart || pos == high) {
+                            if (pos == high && high > low) {
+                                hitEnd = true;
+                                requireEnd = true;
+                            }
+                            n = n.next;
+                            continue;
                         }
-                        if (!Pattern.graphemeBound(text, pos, low, high)) return false;
+                        int origin = gbLast >= 0 ? gbLast : 0;
+                        if (origin >= text.length()) {
+                            throw new StringIndexOutOfBoundsException("Index " + origin + " out of bounds for length " + text.length());
+                        }
+                        int nb = Pattern.graphemeEnd(text, origin, text.length());
+                        if (pos < nb) return false;
                         n = n.next;
                         continue;
                     }
@@ -833,6 +854,7 @@ public final class Matcher implements MatchResult {
                             targetEnd = -1;
                             if (transparentBounds) regionEnd = high;
                             found = matchNode(n.child, pos, null, 0);
+                            if (found && kind == 0) gbLast = matchPos;
                             regionEnd = savedEnd;
                         } else {
                             int minL = Pattern.minLen(n.child);

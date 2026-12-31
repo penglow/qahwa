@@ -1,0 +1,21 @@
+javac: ok
+exit: 0
+stdout: 942 bytes
+\b{g}\w ~ 1a11a: [0,1] [2,3] [4,5] h=true r=false
+\b{g}. ~ abcde: [0,1] [2,3] [4,5] h=true r=false
+a|\b{g}. ~ abcde: [0,1] [2,3] [4,5] h=true r=false
+\b{g}.. ~ abcdef: [0,2] [3,5] h=true r=false
+.\b{g} ~ abcde: [0,1] [1,2] [2,3] [3,4] [4,5] h=true r=false
+\b{g}. ~ ab́cde: [0,1] [3,4] [5,6] h=true r=false
+\b{g} ~ ab́cde: [0,0] [1,1] [3,3] [4,4] [5,5] [6,6] h=true r=true
+\b{g}a* ~ ab: [0,1] [2,2] h=true r=true
+\b{g}a*? ~ aaa: [0,0] [1,1] [2,2] [3,3] h=true r=true
+a|\b{g} ~ aaa: [0,1] [1,2] [2,3] [3,3] h=true r=true
+\b{g}[^a] ~ \r,: [0,1] h=true r=false
+fresh find(1): true [1,2]
+after find: true true [1,2]
+reg tb=false: [2,2] [3,3] [4,4] h=true r=true
+reg tb=true: [2,2] [3,3] [4,4] h=true r=true
+\b{g}[^a]{0,2}x ~ abc:\b{g}[^a]{0,2}x ~ abc THREW StringIndexOutOfBoundsException: Index 3 out of bounds for length 3
+\b{g}.{0,2}(?<=a) ~ bc:\b{g}.{0,2}(?<=a) ~ bc THREW StringIndexOutOfBoundsException: Index 2 out of bounds for length 2
+stderr: 0 bytes
