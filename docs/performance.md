@@ -4,15 +4,15 @@
 
 Both compilers ran as WebAssembly inside Node.js 22.24.0 on an Apple M6 running macOS. Each received the same Java source in memory and returned a WebAssembly module. TeaVM used its playground's `javac` front end and synchronous WebAssembly backend. Qahwa compiled the source directly.
 
-| Program | Qahwa | TeaVM | TeaVM time / Qahwa time |
-| --- | ---: | ---: | ---: |
-| [Binary search](../tests/student/BinarySearch.java) | 1.70 ms | 50.89 ms | 30.0× |
-| [Grid search](../tests/student/BfsGrid.java) | 2.14 ms | 54.51 ms | 25.5× |
-| [Matrix multiplication](../tests/student/MatrixMultiply.java) | 3.88 ms | 239.05 ms | 61.5× |
-| [Streams](../tests/student/StreamBasics.java) | 7.38 ms | 114.38 ms | 15.5× |
-| [Word count](../tests/student/WordCount.java) | 8.12 ms | 149.50 ms | 18.4× |
+| Program | Qahwa | TeaVM | Speedup | Time saved |
+| --- | ---: | ---: | ---: | ---: |
+| [Binary search](../tests/student/BinarySearch.java) | 1.70 ms | 50.89 ms | 30.0× | 96.7% |
+| [Grid search](../tests/student/BfsGrid.java) | 2.14 ms | 54.51 ms | 25.5× | 96.1% |
+| [Matrix multiplication](../tests/student/MatrixMultiply.java) | 3.88 ms | 239.05 ms | 61.5× | 98.4% |
+| [Streams](../tests/student/StreamBasics.java) | 7.38 ms | 114.38 ms | 15.5× | 93.5% |
+| [Word count](../tests/student/WordCount.java) | 8.12 ms | 149.50 ms | 18.4× | 94.6% |
 
-The [benchmark](../tools/speed/compare.mjs) loads each compiler once, cycles through all five programs and alternates compiler order each round. It discards five warm-up rounds and reports the median of the next 15 for each program. Ratios use unrounded times. Every output passed `WebAssembly.validate` outside the timer. These numbers exclude startup, disk reads and program execution. They describe small programs on one machine. Generated code speed and large projects need separate measurements.
+The [benchmark](../tools/speed/compare.mjs) loads each compiler once, cycles through all five programs and alternates compiler order each round. It discards five warm-up rounds and reports the median of the next 15 for each program. Speedup divides TeaVM time by Qahwa time. Time saved is the percentage reduction relative to TeaVM. Both use unrounded times. Every output passed `WebAssembly.validate` outside the timer. These numbers exclude startup, disk reads and program execution. They describe small programs on one machine. Generated code speed and large projects need separate measurements.
 
 ### Reproduce the comparison
 
