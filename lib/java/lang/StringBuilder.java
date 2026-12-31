@@ -295,15 +295,20 @@ public final class StringBuilder implements java.io.Serializable, Comparable<Str
         if (count > 2147483647 / n) room(-1);
         room(at + n * count);
         put(at, cs, 0, n, at + n * count);
-        for (int i = 1; i < count; i++) Mem.copy(value, at + i * n, value, at, n);
+        Text.repeat(value, at, n, n * count);
         return this;
     }
 
     public StringBuilder repeat(int codePoint, int count) {
         if (count < 0) Fail.argument("count is negative: " + count);
-        if (count > 0 && !Character.isValidCodePoint(codePoint)) Fail.codePoint(codePoint);
-        room(this.count + count * Character.charCount(codePoint));
-        for (; count > 0; count--) appendCodePoint(codePoint);
+        if (count == 0) return this;
+        if (!Character.isValidCodePoint(codePoint)) Fail.codePoint(codePoint);
+        int at = this.count, n = Character.charCount(codePoint);
+        if (count > 2147483647 / n) room(-1);
+        room(at + n * count);
+        appendCodePoint(codePoint);
+        Text.repeat(value, at, n, n * count);
+        this.count = at + n * count;
         return this;
     }
 

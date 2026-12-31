@@ -83,6 +83,15 @@ class Text {
         return codePoint(c, i, end);
     }
 
+    // The first copy is in place. Double the filled prefix until the remaining part fits.
+    static void repeat(Chars c, int at, int n, int total) {
+        while (n < total) {
+            int more = n < total - n ? n : total - n;
+            Mem.copy(c, at + n, c, at, more);
+            n += more;
+        }
+    }
+
     // The first place from `from` on where the first `n` units of `c` have the `m` units of `d`, or -1.
     static int find(Chars c, int n, Chars d, int m, int from) {
         if (from < 0) from = 0;

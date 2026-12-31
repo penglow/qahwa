@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 340 bytes
+!:
+!ab😀x:abc
+!abab😀😀xx:abcabc
+!ababab😀😀😀xxx:abcabcabc
+!ababababababab😀😀😀😀😀😀😀xxxxxxx:abcabcabcabcabcabcabc
+!abababababababab😀😀😀😀😀😀😀😀xxxxxxxx:abcabcabcabcabcabcabcabc
+!ababababababababab😀😀😀😀😀😀😀😀😀xxxxxxxxx:abcabcabcabcabcabcabcabcabc
+abcabcabcabcabcabc
+stderr: 0 bytes
