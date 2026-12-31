@@ -1,4 +1,4 @@
-# Qahwa
+![Qahwa — Java to WebAssembly](docs/assets/qahwa.png)
 
 Qahwa compiles Java source directly to WebAssembly. The compiler is written in Rust and runs as a native command or inside a WebAssembly engine. You can compile and run Java in a browser tab, a Node.js process, or a code editor without installing a JDK.
 

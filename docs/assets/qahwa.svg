@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Qahwa</title>
+  <rect width="128" height="128" rx="28" fill="#2b1422"/>
+  <ellipse cx="64" cy="101" rx="50" ry="11" fill="#fa653d"/>
+  <ellipse cx="64" cy="100" rx="29" ry="6" fill="#902929"/>
+  <path fill="#ffe7b5" d="M27 56Q26 46 64 46T101 56C92 68 91 87 82 99Q64 106 46 99C37 87 36 68 27 56Z"/>
+  <ellipse cx="64" cy="55" rx="32" ry="5.5" fill="#511b20"/>
+  <path fill="#ee9016" d="M64 68l7 12-7 12-7-12zM45 67l5 10-3 10-6-11zM83 67l-5 10 3 10 6-11z"/>
+  <g fill="#ffae27">
+    <path d="M53 43C39 19 79 27 80 10C87 32 51 24 53 43ZM63 48C51 30 86 34 86 20C94 39 63 32 63 48Z"/>
+    <path d="M89 9h7v7h-7zM99 18h4v4h-4zM32 24q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8M106 34q1 5 5 6-4 1-5 6-1-5-5-6 4-1 5-6"/>
+  </g>
+</svg>
