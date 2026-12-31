@@ -111,8 +111,11 @@ public final class Integer extends Number implements Comparable<Integer>, java.l
     }
     // The shared ones, made when they are asked for.
     static Integer[] small;
+    // Short, so that the engine puts it in place of its calls.
     public static Integer valueOf(int a) {
-        if (a + 128 >>> 8 != 0) return new Integer(a);
+        return a + 128 >>> 8 != 0 ? new Integer(a) : shared(a);
+    }
+    private static Integer shared(int a) {
         if (small == null) small = new Integer[256];
         Integer x = small[a + 128];
         if (x == null) {
