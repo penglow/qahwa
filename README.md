@@ -67,3 +67,7 @@ tools/check
 ```
 
 Use `tools/check fixed` for the repeatable checks or `tools/check random` for randomized comparisons.
+
+## License
+
+Qahwa is available under the [MIT License](LICENSE). The math routines in [Sun.java](lib/qahwa/Sun.java) and [Angle.java](lib/qahwa/Angle.java) include code adapted from fdlibm. Its [original notice](THIRD_PARTY_NOTICES.md) applies to those routines.
