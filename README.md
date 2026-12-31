@@ -6,11 +6,11 @@ Qahwa is a Java compiler written in Rust. It compiles source directly to WebAsse
 
 ## Performance
 
-With both compilers warm, Qahwa compiled these five Java programs **15–62× faster** than TeaVM with its `javac` front end.
+With both compilers warm, Qahwa compiled these five Java programs **15.5–61.5× faster** than TeaVM with its `javac` front end.
 
 [![Median compile time in milliseconds. Qahwa took 1.70–8.12 ms and TeaVM took 50.89–239.05 ms.](docs/assets/compile-time.svg)](docs/performance.md)
 
-In a separate [grading benchmark](docs/performance.md#application-benchmark) across 25 Java exercises, median time per answer with a warm runner fell from **132 ms to 21 ms**, including test execution. [Reproduce the compiler comparison](docs/performance.md#reproduce-the-comparison).
+In a separate [grading benchmark](docs/performance.md#application-benchmark) across 25 Java exercises, median time per answer with a warm runner fell from **132 ms to 21 ms (6.3× speedup)**, including test execution. [Reproduce the compiler comparison](docs/performance.md#reproduce-the-comparison).
 
 ## Quick start
 
