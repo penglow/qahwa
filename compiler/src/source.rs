@@ -21,6 +21,16 @@ struct Span {
     /// (position in the joined text, position in the file) after each Unicode escape.
     map: Vec<(u32, u32)>,
 }
+impl Span {
+    fn raw(&self, pos: u32) -> u32 {
+        let i = self.map.partition_point(|&(at, _)| at <= pos);
+        if i == 0 {
+            return pos - self.start;
+        }
+        let (at, raw) = self.map[i - 1];
+        raw + (pos - at)
+    }
+}
 pub struct Diagnostic {
     pub error: Error,
     pub file: usize,
@@ -53,9 +63,6 @@ impl Lines<'_, '_> {
     pub fn line(&mut self, pos: u32) -> u32 {
         let f = self.p.file_of(pos);
         let span = &self.p.spans[f];
-        if !span.map.is_empty() {
-            return self.p.locate(pos).1;
-        }
         if self.starts.is_empty() {
             self.starts.resize(self.p.files.len(), Vec::new())
         }
@@ -70,7 +77,7 @@ impl Lines<'_, '_> {
                 }
             }
         }
-        let target = pos - span.start;
+        let target = span.raw(pos);
         let (mut lo, mut hi) = (0, starts.len());
         while lo < hi {
             let mid = lo + (hi - lo) / 2;
@@ -206,13 +213,7 @@ impl<'a> Program<'a> {
     pub fn locate(&self, pos: u32) -> (usize, u32, u32) {
         let f = self.file_of(pos);
         let span = &self.spans[f];
-        let mut raw = pos - span.start;
-        for i in (0..span.map.len()).rev() {
-            if span.map[i].0 <= pos {
-                raw = pos - span.map[i].0 + span.map[i].1;
-                break;
-            }
-        }
+        let raw = span.raw(pos);
         let text = self.files[f].text;
         let raw = (raw as usize).min(text.len());
         let (mut line, mut start, mut p) = (1, 0, 0);
