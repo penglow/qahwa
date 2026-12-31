@@ -1,0 +1,5 @@
+javac: ok
+exit: 0
+stdout: 43 bytes
+Unescaped trailing backslash near index 1
+\stderr: 0 bytes

@@ -244,12 +244,14 @@ public final class Matcher implements MatchResult {
     private int matchPos = -1;
     private int targetEnd = -1;
     private int depth;
+    private boolean sawBoundEnd;
 
     private boolean runFrom(int pos, int mustEnd, boolean clear) {
         if (clear) clearGroups();
         undoLen = 0;
         hitEnd = false;
         requireEnd = false;
+        sawBoundEnd = false;
         targetEnd = mustEnd;
         depth = 0;
         if (matchNode(pattern.root, pos, null, 0)) {
@@ -257,6 +259,7 @@ public final class Matcher implements MatchResult {
             gEnd[0] = matchPos;
             lastEnd = matchPos;
             matched = true;
+            if (sawBoundEnd) requireEnd = true;
             return true;
         }
         rollback(0);
@@ -646,10 +649,11 @@ public final class Matcher implements MatchResult {
                         }
                         int c = Pattern.cpAt(text, pos, regionEnd);
                         if ((n.flags & Pattern.CANON_EQ) != 0) {
-                            int canonNext = Pattern.canonMatch(text, pos, regionEnd, n.a, n.flags);
+                            Pattern.Node[] after = new Pattern.Node[1];
+                            int canonNext = Pattern.canonMatchSeq(text, pos, regionEnd, after, n);
                             if (canonNext < 0) return false;
                             pos = canonNext;
-                            n = n.next;
+                            n = after[0];
                             continue;
                         }
                         if (!Pattern.sameChar(c, n.a, n.flags)) return false;
@@ -711,6 +715,10 @@ public final class Matcher implements MatchResult {
                         continue;
                     }
                     case Pattern.GB: {
+                        if (pos >= high && high > low) {
+                            hitEnd = true;
+                            sawBoundEnd = true;
+                        }
                         if (!Pattern.graphemeBound(text, pos, low, high)) return false;
                         n = n.next;
                         continue;
@@ -824,7 +832,10 @@ public final class Matcher implements MatchResult {
                             else rollback(mark);
                             return false;
                         }
-                        if (!found) rollback(mark);
+                        if (!found) {
+                            rollback(mark);
+                            if (kind == 1 && hitEnd) requireEnd = true;
+                        }
                         n = n.next;
                         continue;
                     }
@@ -837,7 +848,24 @@ public final class Matcher implements MatchResult {
     }
 
     private boolean isWord(int i, int flags, int low, int high) {
-        return i >= low && i < high && Pattern.isKind('w', text.charAt(i), flags);
+        if (i < low || i >= high) return false;
+        int c = Pattern.cpAt(text, i, high);
+        if (c < 128) return c == '_' || c >= '0' && c <= '9' || (c | 32) >= 'a' && (c | 32) <= 'z';
+        if (Pattern.isKind('w', c, flags)) return true;
+        int t = RegexTables.category(c);
+        if (t == 6 || t == 7 || t == 8) {
+            while (i > low) {
+                i--;
+                int p = text.charAt(i);
+                if (Character.isLowSurrogate((char) p) && i > low && Character.isHighSurrogate(text.charAt(i - 1))) {
+                    i--;
+                    p = Character.toCodePoint(text.charAt(i), text.charAt(i + 1));
+                }
+                int pt = RegexTables.category(p);
+                if (pt != 6 && pt != 7 && pt != 8) return Pattern.isKind('w', p, flags);
+            }
+        }
+        return false;
     }
 
     private boolean checkAnchor(int kind, int pos, int flags, int low, int high) {
@@ -903,15 +931,17 @@ public final class Matcher implements MatchResult {
                 }
                 return false;
             case 'b': {
-                if (pos == endBound) {
+                if (pos == high) {
                     hitEnd = true;
+                    sawBoundEnd = true;
                     if (Pattern.searchMinLen(pattern.root) == 0) requireEnd = true;
                 }
                 return isWord(pos - 1, flags, low, high) != isWord(pos, flags, low, high);
             }
             case 'B': {
-                if (pos == endBound) {
+                if (pos == high) {
                     hitEnd = true;
+                    sawBoundEnd = true;
                     if (Pattern.searchMinLen(pattern.root) == 0) requireEnd = true;
                 }
                 return isWord(pos - 1, flags, low, high) == isWord(pos, flags, low, high);

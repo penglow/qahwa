@@ -120,24 +120,26 @@ public final class Pattern implements java.io.Serializable {
     }
 
     private String[] splitImpl(CharSequence input, int limit, boolean withDelims) {
-        int index = 0;
+        int index = 0, parts = 0;
         boolean matchLimited = limit > 0;
         ArrayList<String> list = new ArrayList<>();
         Matcher m = matcher(input);
         while (m.find()) {
-            if (!matchLimited || list.size() < limit - 1) {
+            if (!matchLimited || parts < limit - 1) {
                 if (index == 0 && index == m.start() && m.start() == m.end()) continue;
                 list.add(input.subSequence(index, m.start()).toString());
                 if (withDelims) list.add(input.subSequence(m.start(), m.end()).toString());
+                parts++;
                 index = m.end();
-            } else if (list.size() == limit - 1) {
+            } else if (parts == limit - 1) {
                 list.add(input.subSequence(index, input.length()).toString());
+                parts++;
                 index = m.end();
                 break;
             }
         }
         if (index == 0) return new String[] { input.toString() };
-        if (!matchLimited || list.size() < limit) list.add(input.subSequence(index, input.length()).toString());
+        if (!matchLimited || parts < limit) list.add(input.subSequence(index, input.length()).toString());
         int resultSize = list.size();
         if (limit == 0) while (resultSize > 0 && list.get(resultSize - 1).length() == 0) resultSize--;
         String[] res = new String[resultSize];
@@ -257,7 +259,10 @@ public final class Pattern implements java.io.Serializable {
         int sum = 0;
         for (; n != null && n.kind != DONE; n = n.next) {
             switch (n.kind) {
-                case LIT: sum += n.a > 0xFFFF ? 2 : 1; break;
+                case LIT:
+                    if ((n.flags & CANON_EQ) != 0) return 0;
+                    sum += n.a > 0xFFFF ? 2 : 1;
+                    break;
                 case ANY: case KIND: case CLASS: case LINEBREAK: case PROP: case GRAPHEME: sum++; break;
                 case BACKREF: return 0;
                 case BRANCH:
@@ -481,13 +486,25 @@ public final class Pattern implements java.io.Serializable {
         return -1;
     }
 
-    static int canonMatch(CharSequence s, int pos, int end, int lit, int flags) {
-        int[] want = new int[8];
-        int wn = RegexTables.decompose(lit, want, 0);
+    static int canonMatchSeq(CharSequence s, int pos, int end, Node[] afterOut, Node first) {
+        int[] want = new int[16];
+        int wn = 0;
+        Node cur = first;
+        int flags = first.flags;
+        while (cur != null && cur.kind == LIT && (cur.flags & CANON_EQ) != 0) {
+            if (wn + 4 > want.length) {
+                int[] a = new int[want.length * 2];
+                System.arraycopy(want, 0, a, 0, wn);
+                want = a;
+            }
+            wn += RegexTables.decompose(cur.a, want, wn);
+            cur = cur.next;
+        }
+        afterOut[0] = cur;
         wn = canonOrder(want, wn);
-        int[] got = new int[16];
+        int[] got = new int[wn + 8];
         int gn = 0, i = pos;
-        while (i < end && gn < 16) {
+        while (i < end && gn < got.length) {
             int c = cpAt(s, i, end);
             int n = RegexTables.decompose(c, got, gn);
             gn += n;
@@ -571,6 +588,7 @@ public final class Pattern implements java.io.Serializable {
         int pos;
         int flags;
         int groups;
+        int qeRemoved;
         String[] nameKeys;
         int[] nameVals;
         int nameN;
@@ -604,11 +622,11 @@ public final class Pattern implements java.io.Serializable {
         }
 
         PatternSyntaxException err(String msg) {
-            return new PatternSyntaxException(msg, s, pos);
+            return new PatternSyntaxException(msg, s, pos - qeRemoved);
         }
 
         PatternSyntaxException err(String msg, int at) {
-            return new PatternSyntaxException(msg, s, at);
+            return new PatternSyntaxException(msg, s, at < 0 ? at : Math.max(0, at - qeRemoved));
         }
 
         void skipComments() {
@@ -693,6 +711,14 @@ public final class Pattern implements java.io.Serializable {
                 if (ch == '|' || ch == ')') break;
                 Node item = parseItem();
                 if (item != null) {
+                    if (item.kind == SEQ && item.next != null) {
+                        // \Q..\E prefix nodes emitted before the last character so quantifiers bind only to the last char.
+                        if (head == null) head = item.next;
+                        else tail.next = item.next;
+                        tail = item.next;
+                        while (tail.next != null) tail = tail.next;
+                        item = item.child;
+                    }
                     if (head == null) head = item;
                     else tail.next = item;
                     tail = item;
@@ -706,6 +732,11 @@ public final class Pattern implements java.io.Serializable {
             int savedFlags = flags;
             Node atom = parseAtom();
             if (atom == null) return null;
+            Node prefix = null;
+            if (atom.kind == SEQ && atom.next != null) {
+                prefix = atom.next;
+                atom = atom.child;
+            }
             skipComments();
             if (pos < len) {
                 char c = s.charAt(pos);
@@ -744,8 +775,20 @@ public final class Pattern implements java.io.Serializable {
                     qn.max = max;
                     qn.mode = mode;
                     qn.flags = savedFlags;
+                    if (prefix != null) {
+                        Node wrap = new Node(SEQ);
+                        wrap.next = prefix;
+                        wrap.child = qn;
+                        return wrap;
+                    }
                     return qn;
                 }
+            }
+            if (prefix != null) {
+                Node wrap = new Node(SEQ);
+                wrap.next = prefix;
+                wrap.child = atom;
+                return wrap;
             }
             return atom;
         }
@@ -766,7 +809,7 @@ public final class Pattern implements java.io.Serializable {
             }
             if (pos >= len || s.charAt(pos) != '}') throw err("Unclosed counted closure");
             pos++;
-            if (max >= 0 && max < min) throw err("Illegal repetition range");
+            if (max >= 0 && max < min) throw err("Illegal repetition range", pos - 1);
             return new int[] { min, max };
         }
 
@@ -835,13 +878,14 @@ public final class Pattern implements java.io.Serializable {
                 }
                 if (c == '<') {
                     pos++;
-                    if (pos >= len) throw err("Unclosed group");
+                    if (pos >= len) throw err("capturing group name does not start with a Latin letter");
                     char d = s.charAt(pos);
                     if (d == '=' || d == '!') {
                         pos++;
                         Node n = new Node(LOOK);
                         n.a = d == '=' ? 2 : 3;
                         n.child = parseAlt();
+                        checkLookbehind(n.child, pos - 1);
                         expect(')');
                         return n;
                     }
@@ -895,6 +939,29 @@ public final class Pattern implements java.io.Serializable {
             en.a = g;
             st.next = body == null ? en : append(body, en);
             return st;
+        }
+
+        void checkLookbehind(Node n, int at) {
+            for (; n != null && n.kind != DONE; n = n.next) {
+                if (n.kind == QUANT && n.max < 0) {
+                    boolean bad = n.mode == 1 && n.next != null && n.next.kind != DONE;
+                    if (n.child != null && n.child.kind == GROUP_START) {
+                        Node inner = n.child.next;
+                        if (inner != null && inner.kind == BRANCH) {
+                            int mn = minLen(inner), mx = maxLen(inner);
+                            if (mn != mx) bad = true;
+                        }
+                    }
+                    if (!bad && n.child != null && n.child.kind == KIND && n.mode == 1) bad = true;
+                    if (bad) throw err("Look-behind group does not have an obvious maximum length", at);
+                }
+                if (n.kind == BRANCH) {
+                    checkLookbehind(n.child, at);
+                    checkLookbehind(n.alt, at);
+                } else if (n.kind == GROUP_START || n.kind == ATOMIC) {
+                    checkLookbehind(n.child, at);
+                }
+            }
         }
 
         void expect(char ch) {
@@ -992,17 +1059,27 @@ public final class Pattern implements java.io.Serializable {
                     return n;
                 }
                 case 'Q': {
-                    Node head = null, tail = null;
+                    qeRemoved += 2;
+                    Node head = null, tail = null, prev = null;
                     while (pos < len) {
                         if (s.charAt(pos) == '\\' && pos + 1 < len && s.charAt(pos + 1) == 'E') {
                             pos += 2;
+                            qeRemoved += 2;
                             break;
                         }
                         Node ch = lit(nextChar());
-                        if (head == null) head = tail = ch;
-                        else { tail.next = ch; tail = ch; }
+                        if (prev != null) {
+                            if (head == null) head = tail = prev;
+                            else { tail.next = prev; tail = prev; }
+                        }
+                        prev = ch;
                     }
-                    return head == null ? new Node(SEQ) : head;
+                    if (prev == null) return null;
+                    if (head == null) return prev;
+                    Node wrap = new Node(SEQ);
+                    wrap.next = head;
+                    wrap.child = prev;
+                    return wrap;
                 }
                 case '1': case '2': case '3': case '4': case '5':
                 case '6': case '7': case '8': case '9': {
@@ -1049,17 +1126,19 @@ public final class Pattern implements java.io.Serializable {
                 }
                 case 'x': {
                     if (pos < len && s.charAt(pos) == '{') {
+                        int open = pos;
                         pos++;
                         int v = 0, count = 0;
                         while (pos < len && s.charAt(pos) != '}') {
                             int d = Character.digit(s.charAt(pos++), 16);
-                            if (d < 0) throw err("Illegal hexadecimal escape sequence");
+                            if (d < 0) throw err("Illegal hexadecimal escape sequence", open);
                             v = (v << 4) | d;
                             count++;
                         }
-                        if (count == 0 || pos >= len) throw err("Illegal hexadecimal escape sequence");
+                        if (pos >= len) throw err("Unclosed hexadecimal escape sequence");
+                        if (count == 0) throw err("Illegal hexadecimal escape sequence", open);
                         pos++;
-                        if (v > 0x10FFFF) throw err("Hexadecimal codepoint is too big", pos - 1);
+                        if (v > 0x10FFFF) throw err("Hexadecimal codepoint is too big", pos - 2);
                         return v;
                     }
                     return readHex(2);
@@ -1067,11 +1146,11 @@ public final class Pattern implements java.io.Serializable {
                 case 'u':
                     return readHex(4);
                 case 'c':
-                    if (pos >= len) throw err("Illegal control escape sequence");
+                    if (pos >= len) throw err("Illegal control escape sequence", pos - 1);
                     return s.charAt(pos++) ^ 64;
                 default:
                     if (c < 128 && Character.isLetterOrDigit(c)) {
-                        throw err("Illegal/unsupported escape sequence");
+                        throw err("Illegal/unsupported escape sequence", pos - 1);
                     }
                     return c;
             }
@@ -1121,7 +1200,7 @@ public final class Pattern implements java.io.Serializable {
                 if (pos >= len) throw err("Unclosed character family", pos);
                 name = s.substring(start, pos);
                 pos++;
-                if (name.length() == 0) throw err("Empty character family", pos);
+                if (name.length() == 0) throw err("Empty character family", pos - 1);
             } else if (pos < len) {
                 name = s.substring(pos, pos + 1);
                 pos++;
@@ -1144,20 +1223,20 @@ public final class Pattern implements java.io.Serializable {
             if (eq >= 0) {
                 if (key.equals("gc") || key.equals("general_category")) {
                     int id = categoryId(val);
-                    if (id == -10) throw err("Unknown character property name {" + raw + "}", pos);
+                    if (id == -10) throw err("Unknown character property name {" + raw + "}", pos - 1);
                     n.a = 3; n.b = id; return n;
                 }
                 if (key.equals("sc") || key.equals("script")) {
                     int id = RegexTables.scriptId(val);
-                    if (id < 0) throw err("Unknown character property name {" + raw + "}", pos);
+                    if (id < 0) throw err("Unknown character property name {" + raw + "}", pos - 1);
                     n.a = 4; n.b = id; return n;
                 }
                 if (key.equals("blk") || key.equals("block")) {
                     int id = RegexTables.blockId(val);
-                    if (id < 0) throw err("Unknown character property name {" + raw + "}", pos);
+                    if (id < 0) throw err("Unknown character property name {" + raw + "}", pos - 1);
                     n.a = 5; n.b = id; return n;
                 }
-                throw err("Unknown character property name {" + raw + "}", pos);
+                throw err("Unknown character property name {" + raw + "}", pos - 1);
             }
             int posix = posixId(name);
             if (posix >= 0) { n.a = 0; n.b = posix; return n; }
@@ -1183,7 +1262,7 @@ public final class Pattern implements java.io.Serializable {
                     if (posix >= 0) { n.a = 0; n.b = posix; return n; }
                 }
             }
-            throw err("Unknown character property name {" + raw + "}", pos);
+            throw err("Unknown character property name {" + raw + "}", pos - 1);
         }
 
         Node parseClass() {

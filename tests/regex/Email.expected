@@ -1,0 +1,8 @@
+javac: ok
+exit: 0
+stdout: 50 bytes
+a@b.co true
+bad false
+x.y@z.org true
+@x.com false
+stderr: 0 bytes

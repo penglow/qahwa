@@ -1,0 +1,6 @@
+javac: ok
+exit: 0
+stdout: 82 bytes
+capturing group name does not start with a Latin letter near index 3
+(?<1a>x)
+   ^stderr: 0 bytes

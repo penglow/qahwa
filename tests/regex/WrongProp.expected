@@ -1,0 +1,6 @@
+javac: ok
+exit: 0
+stdout: 66 bytes
+Unknown character property name {Foo} near index 6
+\p{Foo}
+      ^stderr: 0 bytes

@@ -1,0 +1,6 @@
+javac: ok
+exit: 0
+stdout: 72 bytes
+java.util.regex.Matcher[pattern=a+ region=0,5 lastmatch=aaa]
+true false
+stderr: 0 bytes

@@ -1,0 +1,6 @@
+javac: ok
+exit: 0
+stdout: 19 bytes
+Hello Qahwa!
+a:b:c
+stderr: 0 bytes

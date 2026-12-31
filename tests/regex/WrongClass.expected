@@ -1,0 +1,6 @@
+javac: ok
+exit: 0
+stdout: 47 bytes
+Illegal character range near index 3
+[z-a]
+   ^stderr: 0 bytes

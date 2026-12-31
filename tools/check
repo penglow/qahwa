@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LONG = sys.argv[1:] == ["long"]
 SIZE_LIMIT = 607_000
-AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists tests/exceptions tests/lambdas tests/maps tests/collections tests/format tests/patterns tests/input tests/launch tests/streams tests/mixed tests/small tests/records tests/sealed tests/switches tests/jls tests/enumsets tests/enums tests/annotations tests/student tests/programs tests/programs6 tests/review-code tests/bignumbers"
+AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists tests/exceptions tests/lambdas tests/maps tests/collections tests/format tests/patterns tests/input tests/launch tests/streams tests/mixed tests/small tests/records tests/sealed tests/switches tests/jls tests/enumsets tests/enums tests/annotations tests/student tests/programs tests/programs6 tests/review-code tests/bignumbers tests/regex"
 # Checks in one group run at the same time, a few at once. A search uses all processors, so it is alone.
 GROUPS = [
     {"build": "tools/build"},
@@ -44,6 +44,7 @@ GROUPS = [
         **{f"tests, Node {v}": f"QAHWA_NODE={v} tools/tests check --compiler tools/qahwac {AREAS}" for v in (22, 24, 26)},
         "format": f"tools/compare/run tools/compare/Formats.java {20 if LONG else 1}",
         "readers": f"tools/compare/run tools/compare/Input.java {20 if LONG else 1}",
+        "regex": f"tools/compare/run tools/compare/Regex.java {4 if LONG else 1}",
         "printing": f"tools/compare/run tools/compare/Printing.java {200 if LONG else 2}",
     },
     {"crashes": f"tools/fuzz/crash {600 if LONG else 5}"},

@@ -1,0 +1,6 @@
+javac: ok
+exit: 0
+stdout: 66 bytes
+Hexadecimal codepoint is too big near index 8
+\x{110000}
+        ^stderr: 0 bytes
