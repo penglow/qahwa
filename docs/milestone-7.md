@@ -1,6 +1,8 @@
 # Milestone 7: four whole libraries, 500 KB and 7 ms
 
-After this milestone Qahwa has `java.math`, `java.util.regex` and `java.time` whole, the compiler has at most 512,000 bytes, and its first compilation takes at most 7 ms ([decision 23](decisions.md)). The measurements behind this plan are in [F17](research/f17-cold-code.md), the trials of the libraries in [F15](research/f15-library-trials.md). The state of each step is in [status.md](status.md).
+**Paused on 2026-12-31.** See the [checkpoint and remaining work](status.md#milestone-7).
+
+The goal is to support `java.math`, `java.util.regex` and `java.time` in full, keep the compiler within 512,000 bytes and complete the first compilation in at most 7 ms ([decision 23](decisions.md)). The measurements behind this plan are in [F17](research/f17-cold-code.md), the trials of the libraries in [F15](research/f15-library-trials.md). The state of each step is in [status.md](status.md).
 
 **Where it starts from** (measured on 2026-12-30): 615,078 bytes; first compilation 11.0 to 11.7 ms, later ones 2.4 to 2.8.
 

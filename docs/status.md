@@ -1,6 +1,10 @@
 # Status
 
-**Stage:** milestones 1 to 6 are built and reviewed: the whole language of Java 25 except threads, and the everyday library. The long runs of random programs are done once, at the end of the project ([decision 20](decisions.md)). **Now: milestone 7**, four whole libraries, 500 KB and 7 ms ([its plan](milestone-7.md)). This page is updated after every step.
+**Milestones 1–6 are complete. [Milestone 7](#milestone-7) is paused.**
+The current build includes big numbers and regular expressions. See the
+[API list](api.md) and [known problems](#known-problems) for coverage.
+The final long random runs remain scheduled for the end of the project
+([decision 20](decisions.md)).
 
 ## Milestone 1
 
@@ -134,29 +138,37 @@ The [plan](milestone-6.md) is written. Notes: [enums](research/f14-enums.md), [r
 
 ## Milestone 7
 
-The [plan](milestone-7.md) is written. The measurements are in [F17](research/f17-cold-code.md).
+**Paused on 2026-12-31.** The [latest measurements](speed.md) on `main`
+are 635,064 bytes, 9.77 ms for the first compilation and 2.10 ms for later
+ones. The [plan](milestone-7.md) still targets 512,000 bytes, 7 ms and
+under 3 ms respectively. The size and first-compilation targets remain open.
 
-Work resumed on 2026-12-30. Steps 8, 11 and 12 still have open targets.
+The `java.time` foundation is saved on `feature/time-base` at `70c4b4ad`.
+It predates the regex merge. When work resumes, measure the combined build
+before integrating it. The formatter, zones and other calendars remain
+unfinished. The cold-code interpreter is still experimental.
+
+The table records each step at the time it was measured.
 
 | Step | State |
 |---|---|
-| 1 Measure and plan | done: of the first compilation 6.8 ms are the engine compiling our code, 1.3 unpacking, 2.9 our work. Two thirds of the code run at most 5 times per compilation. Storing them densely and interpreting them brings both goals into reach by estimate, with little room |
+| 1 Measure and plan | done: of the first compilation 6.8 ms are the engine compiling our code, 1.3 unpacking, 2.9 our work. Two thirds of the code run at most 5 times per compilation. The initial estimates are in [F17](research/f17-cold-code.md) |
 | 2 Data of the time zones | [F16](research/f16-time-zone-data.md) verified 604 zones, US and ROOT names and calendar data in 18,946 bytes packed, or 19,437 with an index. The Java decoder is still an estimate. Step 13 adds the data to the compiler. |
 | 3 Order of static initializers | done: the build refuses an initializer that can read a field which gets its value later, and names the calls between them; a finished program runs them in the order of `lib/files` |
 | 4 Other constants | done: 615,078 became 599,601 bytes. Unpacking takes 0.1 ms longer until step 8 |
 | 5 Splitting | the tool `compiler/squeeze` works and is merged, but not used by default: `SQUEEZE=1 tools/build`. The output is the same as that of the native build, also with everything split off. The first compilation gets about 2.7 ms faster, the module 23 KB larger until step 7. **Not good enough yet:** 220 KB are in functions that are cold as a whole, 90 KB of cold code are still inside hot functions. With this split the finished compiler would be about 57 KB over the budget. Next: hand many values over through memory, regions with different stacks and with `br_table`, and a higher limit for cold code (up to 10 runs cost hardly any time) |
 | 6 Interpreter | waits for 5. A stack machine with one `match`, as F18 recommends |
 | 7 Dense form | [F18](research/f18-dense-form.md) and [F18b](research/f18b-dense-decoder.md) studied. QDF2 takes 125,663 bytes plus a 1,857-byte decoder. Separate decoder and interpreter timings added up to 0.521 and 0.758 ms in two trials. Executable bytecode and end-to-end startup still need testing after step 6. |
-| 8 Unpacking the library where needed | [F19](research/f19-packing.md) merged. The library shrank 3.01% and allocation plus initial unpacking took 0.46 ms. Both targets (8% and 0.4 ms) remain open. The compiler is 606,789 bytes. |
+| 8 Unpacking the library where needed | [F19](research/f19-packing.md) merged. The library shrank 3.01% and allocation plus initial unpacking took 0.46 ms. Both targets (8% and 0.4 ms) remain open. The step 8 build was 606,789 bytes. |
 | 9 Less work | done. Later compilations take 1.97 ms, inside the 2.3 ms budget. The first takes 11.22 ms. The compiler shrank from 599,658 to 599,442 bytes. All 1,605 test programs gave the same output as before. |
-| 10 `BigInteger`, `BigDecimal` | Merged with `MathContext`, `RoundingMode`, scanner and formatting support. Five million random operations matched JDK 25, including exception messages. Independent review found failures for non-ASCII zero and decimal digits. Both are fixed and covered by JDK comparisons. The build is 609,832 bytes. |
+| 10 `BigInteger`, `BigDecimal` | Merged with `MathContext`, `RoundingMode`, scanner and formatting support. Five million random operations matched JDK 25, including exception messages. Independent review found failures for non-ASCII zero and decimal digits. Both are fixed and covered by JDK comparisons. The step 10 build was 609,832 bytes. |
 | 11 `java.util.regex` | Merged. Five seeds covering 1,000,000 generated cases matched JDK 25. [Timings and remaining differences](reviews/regex.md) include the unsupported character-name escape. |
 | 12 `java.time` without zones | Foundation on `feature/time-base`. See [deferred trace differences and comparison limits](reviews/time-foundation.md). The formatter is still pending. |
 | 13 to 18 | not started; zones and the other calendars wait for the interfaces of 12 |
 
 ## Done before
 
-- Research: one note for every question in the original research list, plus the ones we added. Start at the [index](research/README.md).
+- Research: one note for every question from the start of the project, plus the ones we added. Start at the [index](research/README.md).
 - [Design](design.md), corrected after four reviews. The cases are kept in [reviews](reviews/) and become tests.
 - [Decisions](decisions.md).
 
