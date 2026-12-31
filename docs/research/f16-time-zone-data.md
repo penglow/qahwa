@@ -343,6 +343,10 @@ lengths + 63-bit pad). [measured]
 
 ### Measured data size and estimated decoder size
 
+The figures below use the original packer. A repeat on 2026-12-31 with
+the [step 8 packer](f19-packing.md) verified the same data at 18,946 bytes
+without the index and 19,437 bytes with it.
+
 - **Whole blob (no skip index):** 91,590 bytes raw, **19,279 bytes packed**
   (vs **36,602** for the round-1 layout packed with the same packer, and
   **28,054** for the initial round-2 columnar draft).

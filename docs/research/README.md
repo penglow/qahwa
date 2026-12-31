@@ -24,6 +24,7 @@ One file per topic. The questions come from the research list at the start of th
 | `f17-cold-code.md` | F17, step 1 of milestone 7 | `experiments/cold-code/` |
 | `f18b-dense-decoder.md` | F18b, decoder prototypes | `experiments/dense-form/` |
 | `f18-dense-form.md` | F18, step 7 of milestone 7 | `experiments/dense-form/` |
+| `f19-packing.md` | F19, step 8 of milestone 7 | `experiments/packing/` |
 | `f3-liftoff.md`, `f3-locals.md`, `f7-new-wasm-features.md` | F3, F7 | `experiments/liftoff/`, `experiments/locals/` |
 | `g1-testing-java-compilers.md`, `g2-test-programs-and-licenses.md`, `g3-spec-coverage.md` | G1 to G3 | `experiments/testing/` |
 | `h1-j2cl.md`, `h2-other-java-to-wasm.md`, `h3-agent-built-compilers.md` | H1 to H3 | `experiments/prior-art/` |
@@ -45,6 +46,7 @@ These questions were added to the original research list:
 - **F16:** how many bytes the rules and names of all time zones take, and why the host cannot supply them.
 - **F17:** where the time of the first compilation and the bytes go, and what storing cold code densely would save.
 - **F18:** how densely cold code can be stored, what its decoder costs, and which plain form a small interpreter runs best.
+- **F19:** how the stored library can be unpacked only where a program needs it, and packed more densely.
 - **F12:** crowded maps, the order of errors with lambdas, names of lambdas, and how deep programs can go.
 
 ## Format of a note

@@ -6,7 +6,7 @@ Usage:
   python3 experiments/zones/dense.py experiments/zones/data
 
 Every form is packed through the shipped library packer (`compiler/pack.rs`,
-PLACES = 1 + 40) via `experiments/zones/measure_lz/target/release/measure_lz`.
+PLACES = 2 + 40) via `experiments/zones/measure_lz/target/release/measure_lz`.
 The decoder unpacks the packed blob and asserts exact equality with the JDK 25
 public-API dumps: all 604 zone ids, 349 rule sets, 18,029 wall transitions,
 1,110 standard-offset transitions, 34 non-empty last-rule lists, every
