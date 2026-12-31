@@ -1,6 +1,6 @@
 # What Qahwa has of Java's library
 
-Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 240 classes, 2657 members.
+Written by `tools/api`, which also checks that every class and member here has exactly the JDK 25's signature. A number in brackets counts methods with the same name. 245 classes, 2809 members.
 
 ## java.io
 
@@ -1086,6 +1086,7 @@ String(char[], int, int)
 String(int[], int, int)
 String[] split(String)
 String[] split(String, int)
+String[] splitWithDelimiters(String, int)
 boolean contains(CharSequence)
 boolean contentEquals(CharSequence)
 boolean endsWith(String)
@@ -1138,7 +1139,67 @@ static final Comparator<String> CASE_INSENSITIVE_ORDER
 void getChars(int, int, char[], int)
 ```
 
-Not there yet: `codePointBefore`, `codePoints`, `constructors`, `contentEquals`, `describeConstable`, `getBytes`, `indent`, `offsetByCodePoints`, `resolveConstantDesc`, `splitWithDelimiters`, `stripIndent`, `transform`, `translateEscapes`
+Not there yet: `codePointBefore`, `codePoints`, `constructors`, `contentEquals`, `describeConstable`, `getBytes`, `indent`, `offsetByCodePoints`, `resolveConstantDesc`, `stripIndent`, `transform`, `translateEscapes`
+
+### StringBuffer
+
+```java
+CharSequence subSequence(int, int)
+String substring(int)
+String substring(int, int)
+String toString()
+StringBuffer append(CharSequence)
+StringBuffer append(CharSequence, int, int)
+StringBuffer append(Object)
+StringBuffer append(String)
+StringBuffer append(StringBuffer)
+StringBuffer append(boolean)
+StringBuffer append(char)
+StringBuffer append(char[])
+StringBuffer append(char[], int, int)
+StringBuffer append(double)
+StringBuffer append(float)
+StringBuffer append(int)
+StringBuffer append(long)
+StringBuffer appendCodePoint(int)
+StringBuffer delete(int, int)
+StringBuffer deleteCharAt(int)
+StringBuffer insert(int, CharSequence)
+StringBuffer insert(int, CharSequence, int, int)
+StringBuffer insert(int, Object)
+StringBuffer insert(int, String)
+StringBuffer insert(int, boolean)
+StringBuffer insert(int, char)
+StringBuffer insert(int, char[])
+StringBuffer insert(int, char[], int, int)
+StringBuffer insert(int, double)
+StringBuffer insert(int, float)
+StringBuffer insert(int, int)
+StringBuffer insert(int, long)
+StringBuffer repeat(CharSequence, int)
+StringBuffer repeat(int, int)
+StringBuffer replace(int, int, String)
+StringBuffer reverse()
+StringBuffer()
+StringBuffer(CharSequence)
+StringBuffer(String)
+StringBuffer(int)
+char charAt(int)
+int capacity()
+int codePointAt(int)
+int compareTo(StringBuffer)
+int indexOf(String)
+int indexOf(String, int)
+int lastIndexOf(String)
+int lastIndexOf(String, int)
+int length()
+void ensureCapacity(int)
+void getChars(int, int, char[], int)
+void setCharAt(int, char)
+void setLength(int)
+```
+
+Not there yet: `chars`, `codePointBefore`, `codePointCount`, `codePoints`, `offsetByCodePoints`, `trimToSize`
 
 ### StringBuilder
 
@@ -2913,6 +2974,11 @@ Not there yet: `from`
 BigDecimal nextBigDecimal()
 BigInteger nextBigInteger()
 BigInteger nextBigInteger(int)
+MatchResult match()
+Pattern delimiter()
+Scanner skip(Pattern)
+Scanner skip(String)
+Scanner useDelimiter(Pattern)
 Scanner useDelimiter(String)
 Scanner useLocale(Locale)
 Scanner(InputStream)
@@ -2920,9 +2986,20 @@ Scanner(InputStream, Charset)
 Scanner(InputStream, String)
 Scanner(Readable)
 Scanner(String)
+Stream<MatchResult> findAll(Pattern)
+Stream<MatchResult> findAll(String)
+Stream<String> tokens()
+String findInLine(Pattern)
+String findInLine(String)
+String findWithinHorizon(Pattern, int)
+String findWithinHorizon(String, int)
 String next()
+String next(Pattern)
+String next(String)
 String nextLine()
 boolean hasNext()
+boolean hasNext(Pattern)
+boolean hasNext(String)
 boolean hasNextBigDecimal()
 boolean hasNextBigInteger()
 boolean hasNextBigInteger(int)
@@ -2947,7 +3024,7 @@ void close()
 void remove()
 ```
 
-Not there yet: `constructors` (9), `delimiter`, `findAll` (2), `findInLine` (2), `findWithinHorizon` (2), `hasNext` (2), `hasNextByte`, `hasNextLong`, `hasNextShort`, `ioException`, `locale`, `match`, `next` (2), `nextByte`, `nextLong`, `nextShort`, `radix`, `reset`, `skip` (2), `toString`, `tokens`, `useDelimiter`, `useRadix`
+Not there yet: `constructors` (9), `hasNextByte`, `hasNextLong`, `hasNextShort`, `ioException`, `locale`, `nextByte`, `nextLong`, `nextShort`, `radix`, `reset`, `toString`, `useRadix`
 
 ### SequencedCollection
 
@@ -3606,6 +3683,110 @@ void nextBytes(byte[])
 ```
 
 Not there yet: `equiDoubles`, `getDefault`, `isDeprecated`, `nextExponential`, `nextGaussian`, `of`
+
+## java.util.regex
+
+### MatchResult
+
+```java
+Map<String, Integer> namedGroups()
+String group()
+String group(String)
+String group(int)
+boolean hasMatch()
+int end()
+int end(String)
+int end(int)
+int groupCount()
+int start()
+int start(String)
+int start(int)
+```
+
+### Matcher
+
+```java
+Map<String, Integer> namedGroups()
+MatchResult toMatchResult()
+Matcher appendReplacement(StringBuffer, String)
+Matcher appendReplacement(StringBuilder, String)
+Matcher region(int, int)
+Matcher reset()
+Matcher reset(CharSequence)
+Matcher useAnchoringBounds(boolean)
+Matcher usePattern(Pattern)
+Matcher useTransparentBounds(boolean)
+Pattern pattern()
+Stream<MatchResult> results()
+String group()
+String group(String)
+String group(int)
+String replaceAll(Function<MatchResult, String>)
+String replaceAll(String)
+String replaceFirst(Function<MatchResult, String>)
+String replaceFirst(String)
+String toString()
+StringBuffer appendTail(StringBuffer)
+StringBuilder appendTail(StringBuilder)
+boolean find()
+boolean find(int)
+boolean hasAnchoringBounds()
+boolean hasMatch()
+boolean hasTransparentBounds()
+boolean hitEnd()
+boolean lookingAt()
+boolean matches()
+boolean requireEnd()
+int end()
+int end(String)
+int end(int)
+int groupCount()
+int regionEnd()
+int regionStart()
+int start()
+int start(String)
+int start(int)
+static String quoteReplacement(String)
+```
+
+### Pattern
+
+```java
+Map<String, Integer> namedGroups()
+Matcher matcher(CharSequence)
+Predicate<String> asMatchPredicate()
+Predicate<String> asPredicate()
+Stream<String> splitAsStream(CharSequence)
+String pattern()
+String toString()
+String[] split(CharSequence)
+String[] split(CharSequence, int)
+String[] splitWithDelimiters(CharSequence, int)
+int flags()
+static Pattern compile(String)
+static Pattern compile(String, int)
+static String quote(String)
+static boolean matches(String, CharSequence)
+static final int CANON_EQ
+static final int CASE_INSENSITIVE
+static final int COMMENTS
+static final int DOTALL
+static final int LITERAL
+static final int MULTILINE
+static final int UNICODE_CASE
+static final int UNICODE_CHARACTER_CLASS
+static final int UNIX_LINES
+```
+
+### PatternSyntaxException
+
+```java
+PatternSyntaxException(String, String, int)
+String getDescription()
+String getMessage()
+String getPattern()
+int getIndex()
+```
 
 ## java.util.stream
 
