@@ -191,7 +191,7 @@ impl Checker<'_, '_> {
     /// A token for library code that no stack trace shows. The ones beside it are the same.
     pub fn nowhere(&self) -> usize {
         match self.stored.signs {
-            // The library is there as sources. Its last line has no note.
+            // The library is there as sources. Reserve the closing token for calls with no line.
             0 if self.stored.made > 0 => self.stored.made - 2,
             0 => self.p.toks.len() - 2,
             signs => signs + 1,
@@ -202,6 +202,9 @@ impl Checker<'_, '_> {
         // Without a stored library, its sources say it. That is only for tests.
         #[cfg(not(target_arch = "wasm32"))]
         if self.stored.signs == 0 {
+            if tok.abs_diff(self.nowhere()) <= 1 {
+                return 0;
+            }
             return self.p.noted(self.p.toks.pos(tok));
         }
         self.p.toks.val(tok)
