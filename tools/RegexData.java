@@ -405,13 +405,13 @@ public class RegexData {
             if (got != want) die("CCC " + c);
         }
 
-        // Block names: official spelling. Derived underscore form is accepted except three.
+        // Block names: uppercase official spelling, NUL-delimited. Derived underscore form is accepted except three.
         o = new Out();
         o.var(nb);
         for (String name : official) {
             byte[] nbts = name.toUpperCase(Locale.ROOT).getBytes(java.nio.charset.StandardCharsets.US_ASCII);
-            o.var(nbts.length);
             for (byte x : nbts) o.byte_(x);
+            o.byte_(0);
         }
         byte[] BNAMES = o.done();
         String[] extra = { "GREEK", "CYRILLIC_SUPPLEMENTARY", "COMBINING_MARKS_FOR_SYMBOLS", "PRIVATE_USE_AREA" };
@@ -425,8 +425,8 @@ public class RegexData {
         for (int i = 0; i < extra.length; i++) {
             o.var(extraId[i]);
             byte[] nbts = extra[i].getBytes(java.nio.charset.StandardCharsets.US_ASCII);
-            o.var(nbts.length);
             for (byte x : nbts) o.byte_(x);
+            o.byte_(0);
         }
         byte[] BEXTRA = o.done();
         // Bit i set: derived underscore form of official name i is accepted by Pattern.
@@ -447,14 +447,14 @@ public class RegexData {
             checkName("\\p{block=" + name + "}", true);
         }
 
-        // Script names: enum name, then 4-letter aliases Pattern accepts.
+        // Script names: enum name (NUL-delimited), then 4-letter aliases Pattern accepts.
         Character.UnicodeScript[] scripts = Character.UnicodeScript.values();
         o = new Out();
         o.var(scripts.length);
         for (Character.UnicodeScript s : scripts) {
             byte[] nbts = s.name().getBytes(java.nio.charset.StandardCharsets.US_ASCII);
-            o.var(nbts.length);
             for (byte x : nbts) o.byte_(x);
+            o.byte_(0);
         }
         List<int[]> aliases = new ArrayList<>();
         List<String> aliasNames = new ArrayList<>();
@@ -511,7 +511,7 @@ public class RegexData {
         out.append("package qahwa;\n\n// Written by tools/regex-data from the answers of JDK 25. Bytes are Latin-1 characters.\nclass RegexData {\n");
         Object[][] fields = {
             { "CAT", CAT }, { "SCR", SCR }, { "BLK", BLK }, { "PROPS", PROPS }, { "MIR", MIR },
-            { "CCC", CCC }, { "NFD1", NFD1 }, { "NFD2", NFD2 }, { "EXCL", EXCL }, { "BD", BD },
+            { "CCC", CCC }, { "NFD1", NFD1 }, { "NFD2", NFD2 }, { "BD", BD },
             { "BNAMES", BNAMES }, { "BEXTRA", BEXTRA }, { "SNAMES", SNAMES },
         };
         int total = 0;

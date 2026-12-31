@@ -129,9 +129,9 @@ public final class Matcher implements MatchResult {
     }
 
     int groupIndex(String name) {
-        Integer g = pattern.namedGroups().get(name);
-        if (g == null) Fail.argument("No group with name <" + name + ">");
-        return g.intValue();
+        int g = pattern.groupIndexOf(name);
+        if (g < 0) Fail.argument("No group with name <" + name + ">");
+        return g;
     }
 
     public boolean hasMatch() {
@@ -966,9 +966,9 @@ public final class Matcher implements MatchResult {
                     if (name.length() == 0) Fail.argument("named capturing group has 0 length name");
                     char nf = name.charAt(0);
                     if (nf >= '0' && nf <= '9') Fail.argument("capturing group name {" + name + "} starts with digit character");
-                    Integer idx = pattern.namedGroups.get(name);
-                    if (idx == null) Fail.argument("No group with name {" + name + "}");
-                    String g = group(idx.intValue());
+                    int idx = pattern.groupIndexOf(name);
+                    if (idx < 0) Fail.argument("No group with name {" + name + "}");
+                    String g = group(idx);
                     if (g != null) sb.append(g);
                     i = end;
                 } else if (c >= '0' && c <= '9') {

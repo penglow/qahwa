@@ -33,7 +33,9 @@ public final class Pattern implements java.io.Serializable {
     final int flags;
     final Node root;
     final int groupCount;
-    final Map<String, Integer> namedGroups;
+    final String[] nameKeys;
+    final int[] nameVals;
+    private Map<String, Integer> namedMap;
 
     private Pattern(String regex, int flags) {
         if (regex == null) Fail.nothing("regex");
@@ -44,7 +46,22 @@ public final class Pattern implements java.io.Serializable {
         Compiler c = new Compiler(regex, flags);
         this.root = c.compile();
         this.groupCount = c.groups;
-        this.namedGroups = c.names == null ? Collections.emptyMap() : Collections.unmodifiableMap(c.names);
+        if (c.nameN == 0) {
+            this.nameKeys = null;
+            this.nameVals = null;
+        } else {
+            this.nameKeys = new String[c.nameN];
+            this.nameVals = new int[c.nameN];
+            System.arraycopy(c.nameKeys, 0, this.nameKeys, 0, c.nameN);
+            System.arraycopy(c.nameVals, 0, this.nameVals, 0, c.nameN);
+        }
+    }
+
+    int groupIndexOf(String name) {
+        if (nameKeys != null) {
+            for (int i = 0; i < nameKeys.length; i++) if (nameKeys[i].equals(name)) return nameVals[i];
+        }
+        return -1;
     }
 
     public static Pattern compile(String regex) {
@@ -90,10 +107,19 @@ public final class Pattern implements java.io.Serializable {
     }
 
     public Map<String, Integer> namedGroups() {
-        return namedGroups;
+        if (namedMap == null) {
+            if (nameKeys == null) {
+                namedMap = Collections.emptyMap();
+            } else {
+                HashMap<String, Integer> m = new HashMap<>();
+                for (int i = 0; i < nameKeys.length; i++) m.put(nameKeys[i], Integer.valueOf(nameVals[i]));
+                namedMap = Collections.unmodifiableMap(m);
+            }
+        }
+        return namedMap;
     }
 
-    public String[] splitWithDelimiters(CharSequence input, int limit) {
+    private String[] splitImpl(CharSequence input, int limit, boolean withDelims) {
         int index = 0;
         boolean matchLimited = limit > 0;
         ArrayList<String> list = new ArrayList<>();
@@ -102,7 +128,7 @@ public final class Pattern implements java.io.Serializable {
             if (!matchLimited || list.size() < limit - 1) {
                 if (index == 0 && index == m.start() && m.start() == m.end()) continue;
                 list.add(input.subSequence(index, m.start()).toString());
-                list.add(input.subSequence(m.start(), m.end()).toString());
+                if (withDelims) list.add(input.subSequence(m.start(), m.end()).toString());
                 index = m.end();
             } else if (list.size() == limit - 1) {
                 list.add(input.subSequence(index, input.length()).toString());
@@ -119,39 +145,16 @@ public final class Pattern implements java.io.Serializable {
         return res;
     }
 
+    public String[] splitWithDelimiters(CharSequence input, int limit) {
+        return splitImpl(input, limit, true);
+    }
+
     public String[] split(CharSequence input) {
         return split(input, 0);
     }
 
     public String[] split(CharSequence input, int limit) {
-        int index = 0;
-        boolean matchLimited = limit > 0;
-        ArrayList<String> list = new ArrayList<>();
-        Matcher m = matcher(input);
-        while (m.find()) {
-            if (!matchLimited || list.size() < limit - 1) {
-                if (index == 0 && index == m.start() && m.start() == m.end()) {
-                    continue;
-                }
-                list.add(input.subSequence(index, m.start()).toString());
-                index = m.end();
-            } else if (list.size() == limit - 1) {
-                list.add(input.subSequence(index, input.length()).toString());
-                index = m.end();
-                break;
-            }
-        }
-        if (index == 0) return new String[] { input.toString() };
-        if (!matchLimited || list.size() < limit) {
-            list.add(input.subSequence(index, input.length()).toString());
-        }
-        int resultSize = list.size();
-        if (limit == 0) {
-            while (resultSize > 0 && list.get(resultSize - 1).length() == 0) resultSize--;
-        }
-        String[] res = new String[resultSize];
-        for (int i = 0; i < resultSize; i++) res[i] = list.get(i);
-        return res;
+        return splitImpl(input, limit, false);
     }
 
     public Stream<String> splitAsStream(CharSequence input) {
@@ -568,7 +571,31 @@ public final class Pattern implements java.io.Serializable {
         int pos;
         int flags;
         int groups;
-        HashMap<String, Integer> names;
+        String[] nameKeys;
+        int[] nameVals;
+        int nameN;
+
+        int findName(String name) {
+            for (int i = 0; i < nameN; i++) if (nameKeys[i].equals(name)) return nameVals[i];
+            return -1;
+        }
+
+        void putName(String name, int g) {
+            if (nameKeys == null) {
+                nameKeys = new String[4];
+                nameVals = new int[4];
+            } else if (nameN == nameKeys.length) {
+                String[] nk = new String[nameN * 2];
+                int[] nv = new int[nameN * 2];
+                System.arraycopy(nameKeys, 0, nk, 0, nameN);
+                System.arraycopy(nameVals, 0, nv, 0, nameN);
+                nameKeys = nk;
+                nameVals = nv;
+            }
+            nameKeys[nameN] = name;
+            nameVals[nameN] = g;
+            nameN++;
+        }
 
         Compiler(String s, int flags) {
             this.s = s;
@@ -820,9 +847,8 @@ public final class Pattern implements java.io.Serializable {
                     }
                     String name = readGroupName();
                     int g = ++groups;
-                    if (names == null) names = new HashMap<>();
-                    if (names.containsKey(name)) throw err("Named capturing group <" + name + "> is already defined", pos - 1);
-                    names.put(name, Integer.valueOf(g));
+                    if (findName(name) >= 0) throw err("Named capturing group <" + name + "> is already defined", pos - 1);
+                    putName(name, g);
                     return wrapGroup(g);
                 }
                 // Inline flags: (?idmsuxU-idmsuxU) or (?idmsuxU-idmsuxU:...)
@@ -958,10 +984,10 @@ public final class Pattern implements java.io.Serializable {
                     if (pos >= len || s.charAt(pos) != '<') throw err("\\k is not followed by '<' for named capturing group");
                     pos++;
                     String name = readGroupName();
-                    Integer idx = names == null ? null : names.get(name);
-                    if (idx == null) throw err("named capturing group <" + name + "> does not exist", pos - 1);
+                    int idx = findName(name);
+                    if (idx < 0) throw err("named capturing group <" + name + "> does not exist", pos - 1);
                     Node n = new Node(BACKREF);
-                    n.a = idx.intValue();
+                    n.a = idx;
                     n.flags = flags;
                     return n;
                 }
@@ -1161,21 +1187,25 @@ public final class Pattern implements java.io.Serializable {
         }
 
         Node parseClass() {
+            return parseClassBody(false);
+        }
+
+        Node parseClassBody(boolean tail) {
             Node n = new Node(CLASS);
             n.flags = flags;
-            if (pos < len && s.charAt(pos) == '^') {
+            if (!tail && pos < len && s.charAt(pos) == '^') {
                 n.negated = true;
                 pos++;
             }
-            int[] ranges = new int[16];
+            int[] ranges = new int[tail ? 8 : 16];
             int rn = 0;
             ArrayList<Node> subs = null;
             Node interTail = null;
-            boolean first = true;
+            boolean first = !tail;
             while (pos < len) {
                 char ch = s.charAt(pos);
-                if (!first && ch == ']') {
-                    pos++;
+                if (tail && (ch == ']' || (ch == '&' && pos + 1 < len && s.charAt(pos + 1) == '&')) || !tail && !first && ch == ']') {
+                    if (!tail) pos++;
                     int[] r = new int[rn];
                     System.arraycopy(ranges, 0, r, 0, rn);
                     n.ranges = r;
@@ -1189,66 +1219,11 @@ public final class Pattern implements java.io.Serializable {
                     subs.add(parseClass());
                     continue;
                 }
-                if (ch == '&' && pos + 1 < len && s.charAt(pos + 1) == '&') {
+                if (!tail && ch == '&' && pos + 1 < len && s.charAt(pos + 1) == '&') {
                     pos += 2;
-                    Node rhs = parseClassTail();
+                    Node rhs = parseClassBody(true);
                     if (interTail == null) n.alt = interTail = rhs;
                     else { interTail.alt = rhs; interTail = rhs; }
-                    continue;
-                }
-                int lo = nextChar();
-                if (lo == '\\') {
-                    int e = nextChar();
-                    if (e == 'd' || e == 'D' || e == 's' || e == 'S' || e == 'w' || e == 'W'
-                        || e == 'h' || e == 'H' || e == 'v' || e == 'V') {
-                        ranges = grow(ranges, rn + 2);
-                        ranges[rn++] = -1;
-                        ranges[rn++] = e;
-                        continue;
-                    }
-                    if (e == 'p' || e == 'P') {
-                        if (subs == null) subs = new ArrayList<>();
-                        Node p = parseProp(e == 'P', pos);
-                        Node cl = new Node(CLASS);
-                        cl.classNodes = new Node[] { p };
-                        cl.flags = flags;
-                        subs.add(cl);
-                        continue;
-                    }
-                    lo = maybePair(escapeChar(e));
-                }
-                int hi = lo;
-                if (pos + 1 < len && s.charAt(pos) == '-' && s.charAt(pos + 1) != ']') {
-                    pos++; // '-'
-                    hi = readEscapedOrChar();
-                    if (hi < lo) throw err("Illegal character range", pos - 1);
-                }
-                ranges = grow(ranges, rn + 2);
-                ranges[rn++] = lo;
-                ranges[rn++] = hi;
-            }
-            throw err("Unclosed character class", pos - 1);
-        }
-
-        Node parseClassTail() {
-            Node n = new Node(CLASS);
-            n.flags = flags;
-            int[] ranges = new int[8];
-            int rn = 0;
-            ArrayList<Node> subs = null;
-            while (pos < len) {
-                char ch = s.charAt(pos);
-                if (ch == ']' || (ch == '&' && pos + 1 < len && s.charAt(pos + 1) == '&')) {
-                    int[] r = new int[rn];
-                    System.arraycopy(ranges, 0, r, 0, rn);
-                    n.ranges = r;
-                    if (subs != null) n.classNodes = subs.toArray(new Node[0]);
-                    return n;
-                }
-                if (ch == '[') {
-                    pos++;
-                    if (subs == null) subs = new ArrayList<>();
-                    subs.add(parseClass());
                     continue;
                 }
                 int lo = nextChar();

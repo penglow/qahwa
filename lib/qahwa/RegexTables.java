@@ -181,14 +181,8 @@ class RegexTables {
 
     static boolean mirrored(int cp) {
         if (mirStart == null) loadMir();
-        int lo = 0, hi = mirStart.length - 1;
-        while (lo <= hi) {
-            int mid = lo + hi >>> 1;
-            if (cp < mirStart[mid]) hi = mid - 1;
-            else if (cp >= mirEnd[mid]) lo = mid + 1;
-            else return true;
-        }
-        return false;
+        int i = search(mirStart, mirStart.length, cp);
+        return i >= 0 && cp < mirEnd[i];
     }
 
     static boolean binary(int id, int cp) {
@@ -301,14 +295,20 @@ class RegexTables {
         return i == inLen;
     }
 
+    static int readNullLen() {
+        int l = 0;
+        while (Mem.get(src, srcAt + l) != 0) l++;
+        return l;
+    }
+
     static int scriptId(String name) {
         char[] in = new char[name.length()];
         int inLen = foldName(name, in);
         open(RegexData.SNAMES);
         int n = var();
         for (int id = 0; id < n; id++) {
-            int l = var(), at = srcAt;
-            srcAt += l;
+            int at = srcAt, l = readNullLen();
+            srcAt += l + 1;
             if (sameFolded(at, l, in, inLen)) return id;
         }
         int m = var();
@@ -326,16 +326,16 @@ class RegexTables {
         open(RegexData.BNAMES);
         int n = var();
         for (int id = 0; id < n; id++) {
-            int l = var(), at = srcAt;
-            srcAt += l;
+            int at = srcAt, l = readNullLen();
+            srcAt += l + 1;
             if (sameFolded(at, l, in, inLen) && derivedOk(id, name)) return id;
         }
         open(RegexData.BEXTRA);
         int m = var();
         for (int i = 0; i < m; i++) {
-            int id = var(), l = var();
-            if (sameFolded(srcAt, l, in, inLen)) return id;
-            srcAt += l;
+            int id = var(), at = srcAt, l = readNullLen();
+            srcAt += l + 1;
+            if (sameFolded(at, l, in, inLen)) return id;
         }
         return -1;
     }
@@ -429,18 +429,6 @@ class RegexTables {
         }
     }
 
-    static int findNfd2(int cp) {
-        if (nfd2Cp == null) loadNfd2();
-        int lo = 0, hi = nfd2Cp.length - 1;
-        while (lo <= hi) {
-            int mid = lo + hi >>> 1;
-            if (nfd2Cp[mid] < cp) lo = mid + 1;
-            else if (nfd2Cp[mid] > cp) hi = mid - 1;
-            else return mid;
-        }
-        return -1;
-    }
-
     static int decompose(int cp, int[] out, int at) {
         if (cp >= 0xAC00 && cp <= 0xD7A3) {
             int s = cp - 0xAC00;
@@ -452,94 +440,19 @@ class RegexTables {
             return 3;
         }
         if (nfd2Cp == null) loadNfd2();
-        int i = findNfd2(cp);
-        if (i >= 0) {
+        int i = search(nfd2Cp, nfd2Cp.length, cp);
+        if (i >= 0 && nfd2Cp[i] == cp) {
             int len = nfd2Len[i], off = nfd2Off[i];
             for (int k = 0; k < len; k++) out[at + k] = nfd2Data[off + k];
             return len;
         }
         if (nfd1Cp == null) loadNfd1();
-        int lo = 0, hi = nfd1Cp.length - 1;
-        while (lo <= hi) {
-            int mid = lo + hi >>> 1;
-            if (nfd1Cp[mid] < cp) lo = mid + 1;
-            else if (nfd1Cp[mid] > cp) hi = mid - 1;
-            else { out[at] = nfd1To[mid]; return 1; }
+        i = search(nfd1Cp, nfd1Cp.length, cp);
+        if (i >= 0 && nfd1Cp[i] == cp) {
+            out[at] = nfd1To[i];
+            return 1;
         }
         out[at] = cp;
         return 1;
-    }
-
-    static long[] compKey;
-    static int[] compVal;
-    static int compMask;
-    static int[] excl;
-
-    static int mix(long k) {
-        k ^= k >>> 33;
-        k *= 0xff51afd7ed558ccdL;
-        k ^= k >>> 33;
-        return (int) k;
-    }
-
-    static void loadExcl() {
-        open(RegexData.EXCL);
-        int n = var();
-        excl = new int[n];
-        int at = 0;
-        for (int i = 0; i < n; i++) {
-            at += var();
-            excl[i] = at;
-        }
-    }
-
-    static boolean excluded(int cp) {
-        if (excl == null) loadExcl();
-        int lo = 0, hi = excl.length - 1;
-        while (lo <= hi) {
-            int mid = lo + hi >>> 1;
-            if (excl[mid] < cp) lo = mid + 1;
-            else if (excl[mid] > cp) hi = mid - 1;
-            else return true;
-        }
-        return false;
-    }
-
-    static void loadComp() {
-        if (nfd2Cp == null) loadNfd2();
-        int n = nfd2Cp.length;
-        int cap = 4;
-        while (cap < n * 4) cap <<= 1;
-        long[] keys = new long[cap];
-        int[] vals = new int[cap];
-        for (int i = 0; i < cap; i++) keys[i] = -1;
-        int mask = cap - 1;
-        for (int i = 0; i < n; i++) {
-            if (nfd2Len[i] != 2 || excluded(nfd2Cp[i])) continue;
-            int off = nfd2Off[i];
-            long key = ((long) nfd2Data[off] << 21) | nfd2Data[off + 1];
-            int p = mix(key) & mask;
-            while (keys[p] != -1) p = p + 1 & mask;
-            keys[p] = key;
-            vals[p] = nfd2Cp[i];
-        }
-        compKey = keys;
-        compVal = vals;
-        compMask = mask;
-    }
-
-    static int compose(int a, int b) {
-        if (a >= 0x1100 && a <= 0x1112 && b >= 0x1161 && b <= 0x1175)
-            return 0xAC00 + ((a - 0x1100) * 21 + b - 0x1161) * 28;
-        if (a >= 0xAC00 && a <= 0xD7A3 && (a - 0xAC00) % 28 == 0 && b >= 0x11A8 && b <= 0x11C2)
-            return a + b - 0x11A7;
-        if (compKey == null) loadComp();
-        long key = ((long) a << 21) | b;
-        int p = mix(key) & compMask;
-        while (compKey[p] != -1) {
-            if (compKey[p] == key) return compVal[p];
-            p = p + 1 & compMask;
-        }
-        return -1;
     }
 }
