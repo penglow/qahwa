@@ -376,11 +376,15 @@ public final class Matcher implements MatchResult {
     }
 
     private int stepSimple(Pattern.Node c, int pos) {
+        return stepSimple(c, pos, false);
+    }
+
+    private int stepSimple(Pattern.Node c, int pos, boolean allowSplit) {
         if (pos >= regionEnd) {
             hitEnd = true;
             return -1;
         }
-        if ((c.kind == Pattern.CLASS || c.kind == Pattern.KIND) && splitPairAtEnd(pos)) {
+        if (!allowSplit && c.kind != Pattern.LIT && splitPairAtEnd(pos)) {
             hitEnd = true;
             return -1;
         }
@@ -460,7 +464,7 @@ public final class Matcher implements MatchResult {
         if (oneCp) {
             int n = 0, cur = pos;
             while (max < 0 || n < max) {
-                int np = stepSimple(child, cur);
+                int np = stepSimple(child, cur, max < 0);
                 if (np < 0) break;
                 cur = np;
                 n++;

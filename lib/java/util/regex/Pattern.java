@@ -358,7 +358,12 @@ public final class Pattern implements java.io.Serializable {
             case 0: yes = RegexTables.posix(n.b, c, (n.flags & UNICODE_CHARACTER_CLASS) != 0); break;
             case 1: yes = RegexTables.javaProp(n.b, c); break;
             case 2: yes = RegexTables.binary(n.b, c); break;
-            case 3: yes = inCategory(n.b, c); break;
+            case 3:
+                yes = inCategory(n.b, c);
+                if (!yes && (n.flags & CASE_INSENSITIVE) != 0 && (n.b == 1 || n.b == 2 || n.b == 3)) {
+                    yes = inCategory(n.b, Character.toUpperCase(c)) || inCategory(n.b, Character.toLowerCase(c));
+                }
+                break;
             case 4: yes = RegexTables.script(c) == n.b; break;
             default: yes = RegexTables.block(c) == n.b; break;
         }
@@ -858,23 +863,29 @@ public final class Pattern implements java.io.Serializable {
                 char c = s.charAt(pos);
                 if (c == ':') {
                     pos++;
+                    groupDepth++;
                     Node body = parseAlt();
                     expect(')');
+                    groupDepth--;
                     return body == null ? new Node(SEQ) : body;
                 }
                 if (c == '>') {
                     pos++;
                     Node n = new Node(ATOMIC);
+                    groupDepth++;
                     n.child = parseAlt();
                     expect(')');
+                    groupDepth--;
                     return n;
                 }
                 if (c == '=' || c == '!') {
                     pos++;
                     Node n = new Node(LOOK);
                     n.a = c == '=' ? 0 : 1;
+                    groupDepth++;
                     n.child = parseAlt();
                     expect(')');
+                    groupDepth--;
                     return n;
                 }
                 if (c == '<') {
@@ -917,11 +928,14 @@ public final class Pattern implements java.io.Serializable {
                     }
                 }
                 if (!saw && !neg) throw err("Unknown inline modifier");
+                if (pos >= len) throw err("Unknown inline modifier");
                 if (pos < len && s.charAt(pos) == ':') {
                     pos++;
                     flags = f;
+                    groupDepth++;
                     Node body = parseAlt();
                     expect(')');
+                    groupDepth--;
                     flags = savedFlags;
                     return body == null ? new Node(SEQ) : body;
                 }
@@ -991,7 +1005,7 @@ public final class Pattern implements java.io.Serializable {
         String readGroupName() {
             int start = pos;
             while (pos < len && s.charAt(pos) != '>') pos++;
-            if (pos >= len) throw err("Named capturing group is missing trailing '>'");
+            if (pos >= len) throw err("named capturing group is missing trailing '>'");
             String name = s.substring(start, pos);
             pos++;
             if (name.length() == 0) throw err("capturing group name does not start with a Latin letter", start);
@@ -1140,8 +1154,8 @@ public final class Pattern implements java.io.Serializable {
                             v = (v << 4) | d;
                             count++;
                         }
-                        if (pos >= len) throw err("Unclosed hexadecimal escape sequence");
                         if (count == 0) throw err("Illegal hexadecimal escape sequence", open);
+                        if (pos >= len) throw err("Unclosed hexadecimal escape sequence");
                         pos++;
                         if (v > 0x10FFFF) throw err("Hexadecimal codepoint is too big", pos - 2);
                         return v;

@@ -1,0 +1,13 @@
+javac: ok
+exit: 0
+stdout: 175 bytes
+true
+true
+true 1
+true 0
+Unknown inline modifier @3
+Unclosed group @5
+Unclosed group @5
+named capturing group is missing trailing '>' @4
+Illegal hexadecimal escape sequence @6
+stderr: 0 bytes
