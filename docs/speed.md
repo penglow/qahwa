@@ -5,6 +5,22 @@ Measured on the development Mac (Apple M6) with Node 22.24.0 and `--liftoff-only
 - Compile time and size: `tools/bench tools/speed/speed.mjs`. The input is `tools/speed/Main.java`, 4.8 KB. Cold means the first compilation in a fresh process, without starting Node: the median of 21 processes. Warm is the fastest of 200 later ones.
 - Run time: `RESULT=bench-qahwa ENGINES=teavm,qahwa ROUNDS=5 tools/bench mise x node@22.24.0 java@temurin-25 -- node --liftoff-only experiments/baseline/bench.mjs` and the names of the programs. It needs a copy of Leet70 for TeaVM; see `experiments/baseline/README.md`.
 
+## 2026-12-31, milestone 7 checkpoint
+
+Measured on `main` at `27085914` after integrating big numbers, regular expressions
+and lazy library loading. The default build leaves cold-code splitting off.
+The separate `java.time` branch is excluded.
+
+| Build | Bytes | First compilation (ms) | Later compilation (ms) |
+|---|---:|---:|---:|
+| WebAssembly | 635,064 | 9.77 | 2.10 |
+| Native | 1,262,480 | 1.98 | 0.48 |
+
+The WebAssembly run measured 0.63 ms for loading separately. The first
+compilation includes 1.90 ms for lexing and parsing, 4.32 ms for checking,
+1.29 ms for linking and 2.03 ms for emitting. Each median is calculated
+separately, so the pass times need not add up to the whole.
+
 ## 2026-12-30, milestone 6: enums, records, sealed types, patterns
 
 Other work was running on the machine, so compare the columns and not the dates. For the compile time both compilers ran one after the other, twice:
