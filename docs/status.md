@@ -141,16 +141,16 @@ Work resumed on 2026-12-30. Steps 8, 11 and 12 are in progress.
 | Step | State |
 |---|---|
 | 1 Measure and plan | done: of the first compilation 6.8 ms are the engine compiling our code, 1.3 unpacking, 2.9 our work. Two thirds of the code run at most 5 times per compilation. Storing them densely and interpreting them brings both goals into reach by estimate, with little room |
-| 2 Data of the time zones | [F16](research/f16-time-zone-data.md) verified 604 zones, US and ROOT names and calendar data in 19,279 bytes packed, or 19,782 with an index. The Java decoder is still an estimate. Step 13 adds the data to the compiler. |
+| 2 Data of the time zones | [F16](research/f16-time-zone-data.md) verified 604 zones, US and ROOT names and calendar data in 18,946 bytes packed, or 19,437 with an index. The Java decoder is still an estimate. Step 13 adds the data to the compiler. |
 | 3 Order of static initializers | done: the build refuses an initializer that can read a field which gets its value later, and names the calls between them; a finished program runs them in the order of `lib/files` |
 | 4 Other constants | done: 615,078 became 599,601 bytes. Unpacking takes 0.1 ms longer until step 8 |
 | 5 Splitting | the tool `compiler/squeeze` works and is merged, but not used by default: `SQUEEZE=1 tools/build`. The output is the same as that of the native build, also with everything split off. The first compilation gets about 2.7 ms faster, the module 23 KB larger until step 7. **Not good enough yet:** 220 KB are in functions that are cold as a whole, 90 KB of cold code are still inside hot functions. With this split the finished compiler would be about 57 KB over the budget. Next: hand many values over through memory, regions with different stacks and with `br_table`, and a higher limit for cold code (up to 10 runs cost hardly any time) |
 | 6 Interpreter | waits for 5. A stack machine with one `match`, as F18 recommends |
 | 7 Dense form | [F18](research/f18-dense-form.md) and [F18b](research/f18b-dense-decoder.md) studied. QDF2 takes 125,663 bytes plus a 1,857-byte decoder. Separate decoder and interpreter timings added up to 0.521 and 0.758 ms in two trials. Executable bytecode and end-to-end startup still need testing after step 6. |
-| 8 Unpacking the library where needed | in work, branch `feature/lazy-library` |
+| 8 Unpacking the library where needed | [F19](research/f19-packing.md) merged. The library shrank 3.01% and allocation plus initial unpacking took 0.46 ms. Both targets (8% and 0.4 ms) remain open. The compiler is 606,789 bytes. |
 | 9 Less work | done. Later compilations take 1.97 ms, inside the 2.3 ms budget. The first takes 11.22 ms. The compiler shrank from 599,658 to 599,442 bytes. All 1,605 test programs gave the same output as before. |
 | 10 `BigInteger`, `BigDecimal` | Merged with `MathContext`, `RoundingMode`, scanner and formatting support. Five million random operations matched JDK 25, including exception messages. Independent review found failures for non-ASCII zero and decimal digits. Both are fixed and covered by JDK comparisons. The build is 609,832 bytes. |
-| 11 `java.util.regex` | in work, branch `feature/regex`. The tables for scripts, blocks and other properties take 18 KB in a first form, more than the 14 KB for all of regex; they are being made smaller |
+| 11 `java.util.regex` | in work, branch `feature/regex`. The first full trial added 28,222 bytes before step 8. Differences in surrogate handling and random comparisons remain under investigation. |
 | 12 `java.time` without zones | in work, branch `feature/time-base`: the interfaces first, then the classes. The formatter follows when the interfaces are there |
 | 13 to 18 | not started; zones and the other calendars wait for the interfaces of 12 |
 

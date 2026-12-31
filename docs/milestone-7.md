@@ -47,7 +47,7 @@ After this milestone Qahwa has `java.math`, `java.util.regex` and `java.time` wh
 | Decoder and interpreter | | 12,000 | the decoder of the trial has 6,000; the interpreter of the trial has 900 but knows only a few instructions |
 | Stored library of today | 126,000 | 112,000 | denser form; `xz` reaches 111,000 |
 | The four libraries | | 60,000 | 47 to 69 KB by the trials, less the denser form |
-| Data of the time zones and their names | | 24,000 | [F16](research/f16-time-zone-data.md) measured 19,279 bytes packed, plus 503 for an optional index. The decoder is estimated at 1,431 bytes. |
+| Data of the time zones and their names | | 24,000 | [F16](research/f16-time-zone-data.md) measured 18,946 bytes packed after step 8, plus 491 for an optional index. The decoder is estimated at 1,431 bytes. |
 | Other constants | 37,000 | 19,000 | what `gzip` makes of them |
 | Rest of the file | 2,000 | 2,000 | |
 | **Together** | **615,000** | **513,000** | 1 KB **over** the goal, to be found in the other parts |
@@ -69,6 +69,7 @@ Both tables are estimates. They are counted again after steps 4, 5, 7, 8 and eac
 | 616,000 | as at the end of milestone 6 |
 | 600,500 | error keys, names of the JDK and the identifier table are packed with the library: 615,078 became 599,601 |
 | 610,000 | After step 9 the build was 599,442 bytes. The four math classes and their support in Scanner and formatting added 10,392 bytes, bringing it to 609,834. |
+| 607,000 | The step 8 packer and lazy reader reduced the module from 609,832 to 606,789 bytes. |
 
 ## How the cold code works
 
