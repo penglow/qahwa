@@ -20,19 +20,30 @@ class Numbers {
     }
 
     static int text(long x) {
-        if (x == (int) x) return text((int) x);
+        return finish(x < 0, digits(x < 0 ? x : -x));
+    }
+
+    // Writes the digits of -x in front of DIGITS + 24, and returns where they start.
+    private static int digits(long x) {
         int at = DIGITS + 24;
-        long rest = x < 0 ? x : -x;
-        while (rest != (int) rest) {
-            at--;
-            Mem.store8(at, (int) ('0' - rest % 10));
-            rest /= 10;
+        // Eight at a time, because steps with an int are faster.
+        while (x != (int) x) {
+            long rest = x / 100000000;
+            int part = (int) (x - rest * 100000000);
+            for (int i = 0; i < 8; i++) {
+                at--;
+                Mem.store8(at, '0' - part % 10);
+                part /= 10;
+            }
+            x = rest;
         }
-        for (int small = (int) rest; small != 0; small /= 10) {
+        int small = (int) x;
+        do {
             at--;
             Mem.store8(at, '0' - small % 10);
-        }
-        return finish(x < 0, at);
+            small /= 10;
+        } while (small != 0);
+        return at;
     }
 
     static int finish(boolean negative, int at) {
@@ -43,6 +54,12 @@ class Numbers {
         int n = DIGITS + 24 - at;
         Mem.copy(TEXT, at, n);
         return n;
+    }
+
+    // For a few bytes this is faster than the instruction. Returns the place after them.
+    private static int copy(int to, int from, int n) {
+        for (int i = 0; i < n; i++) Mem.store8(to + i, Mem.load8(from + i));
+        return to + n;
     }
 
     // In base 2, 8 or 16: `shift` bits a digit, without a sign.
@@ -142,13 +159,15 @@ class Numbers {
             d = keep ? s : s + 1;
         }
         k += extra;
+        if (d % 100000000 == 0) {
+            d /= 100000000;
+            k += 8;
+        }
         while (d % 10 == 0) {
             d /= 10;
             k++;
         }
-        int from = DIGITS;
-        int n = text(d);
-        Mem.copy(from, TEXT, n);
+        int from = digits(-d), n = DIGITS + 24 - from;
         int at = TEXT;
         if (negative) at = put(at, '-');
         int e = k + n - 1;
@@ -156,8 +175,7 @@ class Numbers {
             at = put(at, Mem.load8(from));
             at = put(at, '.');
             if (n == 1) at = put(at, '0');
-            Mem.copy(at, from + 1, n - 1);
-            at = put(at + n - 1, 'E');
+            at = put(copy(at, from + 1, n - 1), 'E');
             if (e < 0) {
                 at = put(at, '-');
                 e = -e;
@@ -170,20 +188,16 @@ class Numbers {
             at = put(at, '0');
             at = put(at, '.');
             for (; e < -1; e++) at = put(at, '0');
-            Mem.copy(at, from, n);
-            return at + n - TEXT;
+            return copy(at, from, n) - TEXT;
         }
         if (k >= 0) {
-            Mem.copy(at, from, n);
-            at += n;
+            at = copy(at, from, n);
             for (; k > 0; k--) at = put(at, '0');
             at = put(at, '.');
             return put(at, '0') - TEXT;
         }
-        Mem.copy(at, from, e + 1);
-        at = put(at + e + 1, '.');
-        Mem.copy(at, from + e + 1, n - e - 1);
-        return at + n - e - 1 - TEXT;
+        at = put(copy(at, from, e + 1), '.');
+        return copy(at, from + e + 1, n - e - 1) - TEXT;
     }
 
     static long pair(int at) {
