@@ -1203,6 +1203,7 @@ impl Emitter<'_, '_, '_> {
         [self.s.types.class(self.c, class), self.s.field[f as usize]]
     }
     pub fn set_field(&mut self, f: u32) {
+        self.s.types.changed[f as usize] = true;
         let at = self.place(f);
         self.gc(STRUCT_SET, &at)
     }

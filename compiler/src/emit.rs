@@ -229,6 +229,7 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
     };
     s.types.lowest = l.lowest.clone();
     s.types.packed = l.packed.clone();
+    s.types.changed.resize(c.fields.len(), false);
     let imports = l.host.count_ones();
     let mut e = Emitter {
         c,
