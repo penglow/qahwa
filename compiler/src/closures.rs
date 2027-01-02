@@ -67,7 +67,6 @@ impl Checker<'_, '_> {
             return None;
         }
         let class = self.library_class(self.words.lang, "Number");
-        self.read(class);
         let name = match to {
             T_BYTE => "byteValue",
             T_SHORT => "shortValue",
@@ -77,12 +76,7 @@ impl Checker<'_, '_> {
             _ => "doubleValue",
         };
         let name = self.p.names.id(name);
-        for m in 0..self.methods.len() {
-            if self.methods[m].class == class && self.methods[m].name == name {
-                return Some(m as u32);
-            }
-        }
-        None
+        Some(self.method_named(class, name))
     }
     /// The value of a condition for which `javac` writes no code, because its left side decides it.
     pub fn decided(&self, mut n: usize) -> Option<bool> {

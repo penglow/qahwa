@@ -68,16 +68,8 @@ impl Emitter<'_, '_, '_> {
     /// The number of the constant that `n` gives, whose value is on the stack.
     pub fn ordinal(&mut self, n: usize) {
         let (class, name) = (self.c.enumeration, self.c.p.names.id(b"ordinal"));
-        let mut method = None;
-        for m in 0..self.c.methods.len() {
-            if self.c.methods[m].class == class && self.c.methods[m].name == name {
-                method = Some(m as u32);
-                break;
-            }
-        }
-        if let Some(m) = method {
-            self.not_null(n, Act::Call(m, self.c.ty[n]))
-        }
+        let m = self.c.method_named(class, name);
+        self.not_null(n, Act::Call(m, self.c.ty[n]));
         let mut field = None;
         for f in 0..self.c.fields.len() {
             if self.c.fields[f].class == class && self.c.fields[f].name == name {

@@ -1050,15 +1050,7 @@ impl Linker<'_, '_, '_> {
             self.c.library(class)
         };
         let name = self.c.p.names.id(name);
-        self.c.read(class);
-        let mut found = NONE;
-        for m in 0..self.c.methods.len() {
-            if self.c.methods[m].class == class && self.c.methods[m].name == name {
-                found = m as u32;
-                break;
-            }
-        }
-        let m = found;
+        let m = self.c.method_named(class, name);
         if m != NONE {
             self.method(m)
         }
