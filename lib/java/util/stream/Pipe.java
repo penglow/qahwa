@@ -139,6 +139,11 @@ abstract class Pipe<T, S extends BaseStream<T, S>> implements BaseStream<T, S> {
         take();
         return (Iterator<T>) (Object) new Pull(this, true);
     }
+    // `boxed` if the compiler found that no box is needed.
+    S same() {
+        check();
+        return (S) this;
+    }
     public boolean isParallel() {
         return source.parallel;
     }

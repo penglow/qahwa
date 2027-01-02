@@ -46,6 +46,7 @@ mod thrown;
 mod tok;
 mod tree;
 mod types;
+mod unboxed;
 mod wasm;
 #[cfg(target_arch = "wasm32")]
 mod web;

@@ -19,7 +19,7 @@ use alloc::vec::Vec;
 pub struct Lambda {
     pub node: usize,
     /// The types of its parameters if they are written down, in `Checker::params`.
-    typed: Option<(usize, usize)>,
+    pub typed: Option<(usize, usize)>,
     /// Does it wait although it has those, because something next to it does?
     pub joins: bool,
     /// Can it stand for a method without a result, and for one with a result?
