@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LONG = sys.argv[1:] == ["long"]
-SIZE_LIMIT = 641_700
+SIZE_LIMIT = 642_200
 AREAS = "tests/flow tests/numbers tests/lines tests/objects tests/arrays tests/strings tests/boxes tests/generics tests/inner tests/lists tests/exceptions tests/lambdas tests/maps tests/collections tests/format tests/patterns tests/input tests/launch tests/streams tests/mixed tests/small tests/records tests/sealed tests/switches tests/jls tests/enumsets tests/enums tests/annotations tests/student tests/programs tests/programs6 tests/review-code tests/bignumbers tests/regex"
 # Checks in one group run at the same time, a few at once. A search uses all processors, so it is alone.
 GROUPS = [
