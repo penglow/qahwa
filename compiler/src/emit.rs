@@ -2177,6 +2177,9 @@ impl Emitter<'_, '_, '_> {
                     self.end();
                 } else {
                     self.truth(kids[0]);
+                    if other.is_none() && self.count_up(kids[2]) {
+                        break;
+                    }
                     self.open(IF, EMPTY);
                     self.stat(kids[2]);
                     if other.is_some() {
@@ -2200,6 +2203,37 @@ impl Emitter<'_, '_, '_> {
         while self.depth > base {
             self.end()
         }
+    }
+    /// If the statement `n` is `x++` for an `int`, adds the condition on the stack, which is 0 or 1. Without a branch,
+    /// there is nothing that a processor could guess wrong.
+    fn count_up(&mut self, mut n: usize) -> bool {
+        if self.c.kind(n) == Block
+            && let [only] = self.children(n)[..]
+        {
+            n = only
+        }
+        if self.c.kind(n) != ExprStmt || !matches!(self.c.kind(n - 1), PreInc | PostInc) || self.c.p.toks.kind(self.c.tok(n - 1)) != crate::tok::PLUSPLUS {
+            return false;
+        }
+        let l = n - 2;
+        let s = self.c.sym[l];
+        if !matches!(self.c.kind(l), Name | NameLv) || self.c.ty[l] != T_INT {
+            return false;
+        }
+        let (get, set, at) = if s < FIELD {
+            (LOCAL_GET, LOCAL_SET, self.c.locals[s as usize].slot)
+        } else {
+            let f = s & !FIELD;
+            let x = &self.c.fields[f as usize];
+            if x.flags & STAT == 0 || x.class != self.class && self.l.first[x.class as usize] != NONE {
+                return false;
+            }
+            (GLOBAL_GET, GLOBAL_SET, self.field(f))
+        };
+        self.arg(get, at);
+        self.op(I32_ADD);
+        self.arg(set, at);
+        true
     }
     /// A switch statement or expression.
     fn switch(&mut self, n: usize, ty: Ty) {
