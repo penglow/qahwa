@@ -41,8 +41,9 @@ pub enum Func {
 pub struct Reach {
     /// The class numbers it can meet, in order: the first of each group, and the method for the group.
     pub groups: Vec<(u32, u32)>,
-    /// Where the table has the methods, as the distance from the class number, or `NONE` for comparisons.
-    pub offset: u32,
+    /// Which of the arrays of functions has the methods, or `NONE` for comparisons, and where, as the distance from the class number.
+    pub array: u32,
+    pub offset: i32,
 }
 /// The method of the library that the emitter needs for something Java does by itself.
 #[derive(Clone, Copy)]
@@ -116,7 +117,7 @@ pub struct Links {
     pub lowest: Vec<u32>,
     /// The interfaces that have all objects of that class.
     pub whole: Vec<bool>,
-    /// Methods called through the table; those of them whose result is given as `Object`.
+    /// Methods called through an array of functions; those of them whose result is given as `Object`.
     pub indirect: Vec<bool>,
     pub wide: Vec<bool>,
     /// The methods that `javac` adds: the number of each, and the method that it calls.
@@ -125,9 +126,9 @@ pub struct Links {
     pub closures: Vec<Closure>,
     pub names: Vec<u32>,
     keys: Names,
-    reach: Vec<Reach>,
-    /// The table: methods, or `NONE` where no call looks.
-    pub table: Vec<u32>,
+    pub reach: Vec<Reach>,
+    /// For each call that reaches many methods its place in `reach`, and the method for each class number.
+    pub rows: Vec<(usize, Vec<(u32, u32)>)>,
     pub needs: [u32; NEEDS.len()],
     pub entry: u32,
     /// The constructor for the object that an instance `main` runs on.
@@ -1565,7 +1566,7 @@ impl Linker<'_, '_, '_> {
             }
         }
     }
-    /// Works out what each call can reach, and builds the table for the calls that reach many methods.
+    /// Works out what each call can reach, and the rows of the calls that reach many methods.
     fn reach(&mut self) {
         let mut rows: Vec<Vec<(u32, u32)>> = Vec::with_capacity(self.calls.len());
         for _ in 0..self.calls.len() {
@@ -1602,7 +1603,8 @@ impl Linker<'_, '_, '_> {
             }
             self.l.reach.push(Reach {
                 groups,
-                offset: if many { 0 } else { NONE },
+                array: if many { 0 } else { NONE },
+                offset: 0,
             });
             if !many {
                 row.clear()
@@ -1635,48 +1637,17 @@ impl Linker<'_, '_, '_> {
             }
         }
         // The longest rows first; the short ones then fill the holes.
-        let mut places: Vec<usize> = Vec::new();
         for i in 0..rows.len() {
             if !rows[i].is_empty() {
-                places.push(i)
+                self.l.rows.push((i, core::mem::take(&mut rows[i])))
             }
         }
-        for i in 1..places.len() {
+        for i in 1..self.l.rows.len() {
             let mut j = i;
-            while j > 0 && rows[places[j]].len() > rows[places[j - 1]].len() {
-                places.swap(j, j - 1);
+            while j > 0 && self.l.rows[j].1.len() > self.l.rows[j - 1].1.len() {
+                self.l.rows.swap(j, j - 1);
                 j -= 1
             }
-        }
-        for pi in 0..places.len() {
-            let i = places[pi];
-            let row = &rows[i];
-            // The offset may not be negative, so that the sum is always a place in the table.
-            let mut offset = 0;
-            loop {
-                let mut conflict = false;
-                for j in 0..row.len() {
-                    let (number, m) = row[j];
-                    let at = (offset + number) as usize;
-                    if !matches!(self.l.table.get(at), None | Some(&NONE)) && self.l.table[at] != m {
-                        conflict = true;
-                        break;
-                    }
-                }
-                if !conflict {
-                    break;
-                }
-                offset += 1
-            }
-            for j in 0..row.len() {
-                let (number, m) = row[j];
-                let at = (offset + number) as usize;
-                if self.l.table.len() <= at {
-                    self.l.table.resize(at + 1, NONE)
-                }
-                self.l.table[at] = m
-            }
-            self.l.reach[i].offset = offset;
         }
     }
 }

@@ -20,6 +20,8 @@ pub enum Def {
     Array(Store),
     /// An array of boxes of this class.
     Boxes(u32),
+    /// An array of functions of this type.
+    Functions(u32),
     /// Its bytes.
     Function(Vec<u8>),
 }
@@ -105,6 +107,9 @@ impl Types {
         self.shared.push((class, t, g));
         (t, g)
     }
+    pub fn functions(&mut self, t: u32) -> u32 {
+        self.add(Def::Functions(t))
+    }
     pub fn array(&mut self, c: &Checker, s: Store) -> u32 {
         if self.arrays[s] == 0 {
             self.class(c, OBJECT);
@@ -187,6 +192,11 @@ impl Types {
                     bytes.push(0x5e);
                     let t = [T_BYTE, T_SHORT, T_INT, T_LONG, T_FLOAT, T_DOUBLE, T_OBJECT][s];
                     self.field(c, t, &mut bytes);
+                }
+                Def::Functions(t) => {
+                    bytes.push(0x5e);
+                    value_type(&mut bytes, SOLID | REF | t);
+                    bytes.push(0);
                 }
                 Def::Boxes(class) => {
                     bytes.push(0x5e);

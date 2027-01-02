@@ -131,6 +131,8 @@ pub struct Emitter<'c, 'p, 'a> {
     /// The place in `funcs` of the function being written.
     owner: usize,
     aparts: Vec<Apart>,
+    /// The type of the functions, the type of the array and its global, for each array of functions.
+    pub arrays: Vec<(u32, u32, u32)>,
     /// How many of them, at the start of a `new`, are for hidden fields.
     first: u32,
     /// Locals whose scope has ended, by type.
@@ -232,6 +234,7 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         looped: false,
         owner: 0,
         aparts: Vec::new(),
+        arrays: Vec::new(),
         first: 0,
         free: Vec::new(),
         scope: Vec::new(),
@@ -308,6 +311,7 @@ impl Emitter<'_, '_, '_> {
         if self.l.needs[Need::Overflow as usize] != NONE {
             self.left = self.global(I32, Some(Value::Int(0)))
         }
+        self.tables();
         let mut functions = List::default();
         let mut code = List::default();
         let mut starts = Vec::new();
@@ -370,8 +374,6 @@ impl Emitter<'_, '_, '_> {
         self.s.types.section(self.c, &mut out);
         section(&mut out, 2, &imports);
         section(&mut out, 3, &functions);
-        let (tables, elements) = self.tables();
-        section(&mut out, 4, &tables);
         let mut memory = List::default();
         memory.next();
         memory.bytes.push(0);
@@ -392,7 +394,6 @@ impl Emitter<'_, '_, '_> {
             unsigned(&mut exports.bytes, i);
         }
         section(&mut out, 7, &exports);
-        section(&mut out, 9, &elements);
         let mut data = List::default();
         if !(self.s.data.is_empty() && self.s.values.is_empty()) {
             data.next();

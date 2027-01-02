@@ -519,34 +519,71 @@ impl Emitter<'_, '_, '_> {
         let result = if ret == T_VOID { Vec::new() } else { alloc::vec![self.result_type(m)] };
         (params, result)
     }
-    /// The table for calls that reach many methods.
-    pub fn tables(&mut self) -> (List, List) {
-        let (mut tables, mut elements) = (List::default(), List::default());
-        let table = core::mem::take(&mut self.l.table);
-        let mut any = NONE;
-        let mut found = false;
-        for i in 0..table.len() {
-            if table[i] != NONE {
-                any = table[i];
-                found = true;
-                break;
+    /// The arrays with the functions of the calls that reach many methods, one for each type of function. Engines can guess
+    /// what `call_ref` calls, and put it in place of the call.
+    pub fn tables(&mut self) {
+        let mut all: Vec<(u32, Vec<u32>)> = Vec::new();
+        let rows = core::mem::take(&mut self.l.rows);
+        for i in 0..rows.len() {
+            let (call, row) = &rows[i];
+            let (params, result) = self.signature(row[0].1);
+            let t = self.s.types.function(&params, &result);
+            let span = row[row.len() - 1].0 - row[0].0;
+            let mut k = 0;
+            // Engines fill at most 10,000 places.
+            while k < all.len() && (all[k].0 != t || all[k].1.len() as u32 + span >= 10_000) {
+                k += 1
             }
+            if k == all.len() {
+                all.push((t, Vec::new()))
+            }
+            let table = &mut all[k].1;
+            let mut offset = -(row[0].0 as i32);
+            loop {
+                let mut conflict = false;
+                for j in 0..row.len() {
+                    let (number, m) = row[j];
+                    if !matches!(table.get((offset + number as i32) as usize), None | Some(&NONE)) && table[(offset + number as i32) as usize] != m {
+                        conflict = true;
+                        break;
+                    }
+                }
+                if !conflict {
+                    break;
+                }
+                offset += 1
+            }
+            for j in 0..row.len() {
+                let (number, m) = row[j];
+                let at = (offset + number as i32) as usize;
+                if table.len() <= at {
+                    table.resize(at + 1, NONE)
+                }
+                table[at] = m
+            }
+            (self.l.reach[*call].array, self.l.reach[*call].offset) = (k as u32, offset);
         }
-        if found {
-            tables.next();
-            tables.bytes.extend_from_slice(&[0x70, 0]);
-            unsigned(&mut tables.bytes, table.len() as u32);
-            elements.next();
-            elements.bytes.extend_from_slice(&[0, I32_CONST, 0, END]);
-            unsigned(&mut elements.bytes, table.len() as u32);
-            for i in 0..table.len() {
+        for i in 0..all.len() {
+            let (t, table) = &all[i];
+            let array = self.s.types.functions(*t);
+            let mut code = Vec::new();
+            value_type(&mut code, SOLID | REF | array);
+            code.push(0);
+            for j in 0..table.len() {
                 // No call looks at the holes.
-                let m = if table[i] == NONE { any } else { table[i] };
+                let m = if table[j] == NONE { table[0] } else { table[j] };
+                code.push(REF_FUNC);
                 let f = self.index(self.l.method[m as usize]);
-                unsigned(&mut elements.bytes, f);
+                unsigned(&mut code, f);
             }
+            code.extend_from_slice(&[GC, ARRAY_NEW_FIXED]);
+            unsigned(&mut code, array);
+            unsigned(&mut code, table.len() as u32);
+            code.push(END);
+            self.s.globals.bytes.extend_from_slice(&code);
+            let global = self.s.globals.next();
+            self.arrays.push((*t, array, global));
         }
-        (tables, elements)
     }
 
     // ---- texts ----
@@ -1543,8 +1580,8 @@ impl Emitter<'_, '_, '_> {
     }
     /// Calls the method that `m` means for the object on the stack.
     pub fn dispatch(&mut self, m: u32, class: u32) {
-        let (groups, offset) = match self.l.reached(m, class) {
-            Some(r) => (r.groups.clone(), r.offset),
+        let (groups, array, offset) = match self.l.reached(m, class) {
+            Some(r) => (r.groups.clone(), r.array, r.offset),
             None => {
                 self.c.todo("this combination", self.mark.min(self.c.p.tree.len() - 1));
                 return;
@@ -1561,20 +1598,20 @@ impl Emitter<'_, '_, '_> {
         let object = self.s.types.class(self.c, OBJECT);
         let this = self.take(on);
         self.arg(LOCAL_TEE, this);
-        if offset != NONE {
+        if array != NONE {
             let to = groups[0].1;
-            let (params, result) = self.signature(to);
-            let t = self.s.types.function(&params, &result);
+            let (t, array, global) = self.arrays[array as usize];
             self.op(REF_AS_NON_NULL);
+            self.arg(GLOBAL_GET, global);
             self.arg(LOCAL_GET, this);
             self.gc(STRUCT_GET, &[object, 0]);
             if offset != 0 {
-                self.int(offset as i32);
+                self.int(offset);
                 self.op(I32_ADD);
             }
+            self.gc(ARRAY_GET, &[array]);
             self.site();
-            self.arg(CALL_INDIRECT, t);
-            self.op(0);
+            self.arg(CALL_REF, t);
             self.give(on, this);
             return self.narrow(to, m);
         }
