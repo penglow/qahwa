@@ -1543,7 +1543,8 @@ impl Emitter<'_, '_, '_> {
         let (class, ret) = (x.class, x.ret);
         if x.flags & STAT == 0 {
             let own = self.own_type(m);
-            types.push(own)
+            // Not solid, so that `empty` can empty it. A text has nothing else in it that would stay with it.
+            types.push(if self.c.classes[class as usize].ty == T_STRING { own } else { own & !SOLID })
         }
         let mut locals = Vec::with_capacity(types.len());
         for i in 0..types.len() {
