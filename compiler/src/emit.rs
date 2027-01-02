@@ -2289,6 +2289,11 @@ impl Emitter<'_, '_, '_> {
             self.value_as(n, to)
         }
     }
+    /// Is `n` a constant, or a number in a variable, which can be read whether it is needed or not?
+    fn at_hand(&self, n: usize) -> bool {
+        let s = self.c.sym[n];
+        self.c.value(n).is_some() || self.c.kind(n) == Name && primitive(self.c.ty[n]) && s != NONE && s != LENGTH && s & FIELD == 0
+    }
     fn conditional(&mut self, n: usize, ty: Ty, marks: bool) {
         if self.patterned && !self.hosted {
             return self.host(n, |e| e.conditional(n, ty, marks));
@@ -2321,8 +2326,9 @@ impl Emitter<'_, '_, '_> {
                 if marks {
                     self.mark = self.place_mark(c)
                 }
-                if self.c.value(a).is_some() && self.c.value(b).is_some() {
-                    // Choosing between two constants needs no jump.
+                let simple = self.c.kind(c) == Binary && [a, b, c - 1, self.c.left(c)].iter().all(|&x| self.at_hand(x));
+                if self.c.value(a).is_some() && self.c.value(b).is_some() || simple && primitive(ty) {
+                    // Choosing between two values that are there needs no jump.
                     let mark = self.mark;
                     part(self, a);
                     part(self, b);

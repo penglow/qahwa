@@ -110,8 +110,11 @@ public final class Long extends Number implements Comparable<Long>, java.lang.co
     }
     // The shared ones, made when they are asked for.
     static Long[] small;
+    // Short, so that the engine puts it in place of its calls.
     public static Long valueOf(long a) {
-        if (a + 128 >>> 8 != 0) return new Long(a);
+        return a + 128 >>> 8 != 0 ? new Long(a) : shared(a);
+    }
+    private static Long shared(long a) {
         if (small == null) small = new Long[256];
         Long x = small[(int) a + 128];
         if (x == null) {

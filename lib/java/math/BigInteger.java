@@ -406,6 +406,8 @@ public class BigInteger extends Number implements Comparable<BigInteger> {
     }
 
     static int[] schoolbook(int[] a, int[] b) {
+        // The longer number in the inner loop, which costs less for each word.
+        if (a.length > b.length) return schoolbook(b, a);
         int n = a.length, m = b.length;
         if (n == 0 || m == 0) return EMPTY;
         int[] r = new int[n + m];
