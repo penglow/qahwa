@@ -18,7 +18,10 @@ public final class System {
     public static void gc() {
     }
     public static int identityHashCode(Object a) {
-        if (a == null) return 0;
+        return a == null ? 0 : identity(a);
+    }
+    // Apart from the method above, because a program without that can have smaller objects: see `Linker::pack`.
+    static int identity(Object a) {
         int h = Mem.hash(a);
         if (h == 0) {
             // Marsaglia's xorshift; it never gives 0. Java's numbers are not known in advance either.
