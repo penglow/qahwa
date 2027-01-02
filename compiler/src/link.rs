@@ -131,6 +131,9 @@ pub struct Links {
     pub rows: Vec<(usize, Vec<(u32, u32)>)>,
     pub needs: [u32; NEEDS.len()],
     pub entry: u32,
+    /// Classes whose objects have their first field, an `int`, in the place of the hidden hash, as do those of all
+    /// classes below.
+    pub packed: Vec<bool>,
     /// The constructor for the object that an instance `main` runs on.
     pub start: u32,
     pub throws: bool,
@@ -510,6 +513,8 @@ pub struct Linker<'c, 'p, 'a> {
     at: usize,
     /// Does the program use `Mem.constants`?
     constants: bool,
+    /// Can the program ask for the hidden hash of an object whose class has a `hashCode`?
+    asked: bool,
 }
 pub fn link(c: &mut Checker, entry: u32) -> Links {
     let mut l = Links {
@@ -545,6 +550,7 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
         class: NONE,
         at: 0,
         constants: false,
+        asked: false,
     };
     for class in 0..k.c.classes.len() as u32 {
         if !k.c.classes[class as usize].library {
@@ -573,6 +579,7 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
                 k.l.funcs.push(Func::Test(t))
             }
         }
+        k.pack();
         k.numbers();
         k.literals();
         k.reach();
@@ -591,6 +598,41 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
     k.l
 }
 impl Linker<'_, '_, '_> {
+    /// Notes a call of exactly the method `m`. `super.hashCode()` can need the hidden hash of any object.
+    pub fn asks(&mut self, m: u32) {
+        let x = &self.c.methods[m as usize];
+        self.asked |= x.class == OBJECT && self.c.p.names.get(x.name) == b"hashCode" && !self.c.classes[self.class as usize].library
+    }
+    /// Finds the classes whose objects do not need the hidden hash, as they have a `hashCode` of their own and nothing
+    /// asks for the other one. If their first field is an `int`, it gets that place.
+    fn pack(&mut self) {
+        self.l.packed = alloc::vec![false; self.c.classes.len()];
+        let (identity, hash) = (self.c.p.names.id("identityHashCode"), self.c.p.names.id("hashCode"));
+        for m in 0..self.l.method.len() {
+            self.asked |= self.l.method[m] != NONE && self.c.methods[m].name == identity
+        }
+        if self.asked {
+            return;
+        }
+        let hash = self.c.method_named(OBJECT, hash);
+        for class in 0..self.l.packed.len() {
+            if self.c.classes[class].unread.is_some() || self.c.classes[class].flags & FACE != 0 {
+                continue;
+            }
+            let Some(&first) = instance_fields(self.c, class as u32).first() else { continue };
+            if self.c.fields[first as usize].ty != T_INT {
+                continue;
+            }
+            let mut k = self.c.classes[class].sup;
+            while k != NONE && instance_fields(self.c, k).is_empty() {
+                k = self.c.classes[k as usize].sup
+            }
+            if k == NONE {
+                let own = self.c.chosen(class as u32, hash, true);
+                self.l.packed[class] = own != NONE && own != hash
+            }
+        }
+    }
     /// Does `main` do anything with its parameter?
     fn reads_arguments(&self, m: u32) -> bool {
         let x = &self.c.methods[m as usize];
@@ -1394,6 +1436,7 @@ impl Linker<'_, '_, '_> {
                 return;
             }
             Target::Exact(m) => {
+                self.asks(m);
                 let x = &self.c.methods[m as usize];
                 if x.name != self.c.words.init || !self.l.plain[x.class as usize] {
                     self.method(m)

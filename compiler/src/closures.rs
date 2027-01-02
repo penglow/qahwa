@@ -449,7 +449,10 @@ impl Linker<'_, '_, '_> {
                 self.use_class(class);
                 self.method(m)
             }
-            Target::Exact(m) => self.method(m),
+            Target::Exact(m) => {
+                self.asks(m);
+                self.method(m)
+            }
             Target::Virtual(m, on) => self.call(m, on),
             Target::Copy(t) => {
                 if self.l.find(Func::Clone(t)) == NONE {

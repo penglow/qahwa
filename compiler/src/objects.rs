@@ -1090,10 +1090,12 @@ impl Emitter<'_, '_, '_> {
         }
         out
     }
-    /// The first two fields of every object.
+    /// The number of its class and the hidden hash, if it has one, of a new object.
     pub fn head(&mut self, class: u32) {
         self.int(self.l.number[self.c.classes[class as usize].ty as usize] as i32);
-        self.int(0);
+        if !self.s.types.is_packed(self.c, class) {
+            self.int(0)
+        }
     }
     /// A new object of the class, with its first values. Its constructor knows some more.
     pub fn allocate(&mut self, class: u32, known: &[(u32, usize)]) {
@@ -1187,7 +1189,7 @@ impl Emitter<'_, '_, '_> {
     fn place(&mut self, f: u32) -> [u32; 2] {
         let class = self.c.fields[f as usize].class;
         if self.s.field[f as usize] == NONE {
-            let mut at = 2;
+            let mut at = 2 - self.s.types.is_packed(self.c, class) as u32;
             let mut k = self.c.classes[class as usize].sup;
             while k != NONE {
                 at += instance_fields(self.c, k).len() as u32;
@@ -2718,8 +2720,7 @@ impl Emitter<'_, '_, '_> {
             self.gc(REF_CAST, &[target]);
             let cast = self.take(REF | target);
             self.arg(LOCAL_SET, cast);
-            self.int(number as i32);
-            self.int(0);
+            self.head(class);
             let mut j = self.c.above[class as usize].len();
             while j > 0 {
                 j -= 1;

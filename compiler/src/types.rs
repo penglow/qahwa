@@ -1,8 +1,9 @@
 //! The WebAssembly types of a program: one group of structs, arrays and functions.
 //!
 //! An object is a struct with the number of its class, its hidden hash, and its fields, those of the
-//! superclass first. A Java array is an object with one field, the raw array. All arrays of references
-//! have one type; the class number tells them apart.
+//! superclass first. In a packed class, the first field takes the place of the hash. A Java array is an
+//! object with one field, the raw array. All arrays of references have one type; the class number tells
+//! them apart.
 use crate::check::*;
 use crate::fold::*;
 use crate::link::instance_fields;
@@ -39,6 +40,8 @@ pub struct Types {
     pub shared: Vec<(u32, u32, u32)>,
     /// For each type, the class whose struct its values have: see `Links::lowest`.
     pub lowest: Vec<u32>,
+    /// See `Links::packed`.
+    pub packed: Vec<bool>,
 }
 
 pub fn storage(t: Ty) -> Store {
@@ -78,6 +81,13 @@ impl Types {
             self.classes[class as usize] = self.add(Def::Class(class)) + 1
         }
         self.classes[class as usize] - 1
+    }
+    /// Does the first field have the place of the hidden hash?
+    pub fn is_packed(&self, c: &Checker, mut class: u32) -> bool {
+        while class != NONE && !self.packed[class as usize] {
+            class = c.classes[class as usize].sup
+        }
+        class != NONE
     }
     /// The struct of a value of the type `t`, a class, interface or array.
     pub fn heap(&mut self, c: &Checker, t: Ty) -> u32 {
@@ -184,8 +194,9 @@ impl Types {
                     let sup = c.classes[class as usize].sup;
                     let sup = if sup == NONE { None } else { Some(self.class(c, sup)) };
                     header(&mut bytes, !extended[class as usize] && class != OBJECT, sup);
-                    unsigned(&mut bytes, fields.count + 2);
-                    bytes.extend_from_slice(&HEADER);
+                    let packed = self.is_packed(c, class);
+                    unsigned(&mut bytes, fields.count + 2 - packed as u32);
+                    bytes.extend_from_slice(if packed { &HEADER[..2] } else { &HEADER });
                     bytes.extend_from_slice(&fields.bytes);
                 }
                 Def::Raw(s) => {
