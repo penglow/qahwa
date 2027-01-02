@@ -92,7 +92,9 @@ class Numbers {
         return n;
     }
 
-    
+    // The powers of ten that `real` needed so far, in two parts each. Every one takes long to work out.
+    private static long[] powers;
+
     static int real(long v, int bits, int bias, int max, int sign, int tiny) {
         boolean negative = (v >>> sign & 1) != 0;
         int exponent = (int) (v >>> bits) & max;
@@ -110,12 +112,20 @@ class Numbers {
         }
         int k = q * 315653 - (irregular ? 131008 : 0) >> 20;
         int h = q + (-k * 1741647 >> 19) + 2;
-        power(-k);
-        long high = pair(POWER + 16), low = pair(POWER + 8);
-        long g0 = high << 62 | low >>> 2;
-        g0++;
-        long g1 = high >>> 2;
-        if (g0 == 0) g1++;
+        // `k` is from -324 to 292.
+        int place = k + 324 << 1;
+        if (powers == null) powers = new long[1234];
+        long g0 = powers[place], g1 = powers[place + 1];
+        if (g1 == 0) {
+            power(-k);
+            long high = pair(POWER + 16), low = pair(POWER + 8);
+            g0 = high << 62 | low >>> 2;
+            g0++;
+            g1 = high >>> 2;
+            if (g0 == 0) g1++;
+            powers[place] = g0;
+            powers[place + 1] = g1;
+        }
         long odd = c & 1, cb = c << 2;
         long vb = scaled(g1, g0, cb << h);
         long lower = scaled(g1, g0, cb - (irregular ? 1 : 2) << h) + odd;
