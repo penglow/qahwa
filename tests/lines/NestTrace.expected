@@ -1,0 +1,27 @@
+javac: ok
+exit: 1
+stdout: 574 bytes
+java.lang.IllegalStateException: made here
+    fail 7
+    nest 19
+    main 47
+java.lang.ArithmeticException: / by zero
+    fail 8
+    nest 19
+    main 47
+java.lang.ArrayIndexOutOfBoundsException: Index 80 out of bounds for length 80
+    nest 21
+    main 47
+java.lang.NullPointerException: Cannot store to int array because "NestTrace.rows[i]" is null
+    nest 23
+    main 47
+java.lang.ArithmeticException: from a constructor
+    <init> 35
+    nest 26
+    main 47
+java.lang.NullPointerException: Cannot invoke "String.length()" because "none" is null
+    nest 16
+    main 47
+stderr: 149 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "String.length()" because "s" is null
+	at NestTrace.main(NestTrace.java:56)
