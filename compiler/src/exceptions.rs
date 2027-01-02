@@ -28,7 +28,7 @@ pub struct Guard {
     /// The local with the way: 0 for the end of the statement, 1 for an exception, or the place in the list, plus 2.
     way: u32,
     /// Each with the local for its value, if it has one.
-    exits: Vec<(Exit, Option<(W, u32)>)>,
+    pub exits: Vec<(Exit, Option<(W, u32)>)>,
 }
 /// The failures inside each `try` of the function, in order.
 #[derive(Default)]
@@ -116,12 +116,7 @@ impl Emitter<'_, '_, '_> {
         self.int(0);
         self.arg(LOCAL_SET, way);
         let end = self.open(BLOCK, EMPTY);
-        self.guards.push(Guard {
-            targets: self.targets.len(),
-            end,
-            way,
-            exits: Vec::new(),
-        });
+        self.guard(end, way);
         let error = self.protect(|e| {
             body(e);
             e.br(BR, end)
@@ -143,24 +138,38 @@ impl Emitter<'_, '_, '_> {
                 self.arg(THROW, FAILED);
                 self.end()
             }
-            for (i, (x, value)) in exits.iter().enumerate() {
-                self.if_way(way, i as i32 + 2);
-                if let Some((_, local)) = value {
-                    self.arg(LOCAL_GET, *local)
-                }
-                self.exit(*x, value.map(|v| v.0));
-                self.end()
-            }
-        }
-        self.give(I32, way);
-        for i in 0..exits.len() {
-            if let Some((w, local)) = exits[i].1 {
-                self.give(w, local)
-            }
+            self.go_on(way, &exits);
+        } else {
+            self.give(I32, way)
         }
         if let Some(error) = error {
             let w = self.thrown();
             self.give(w, error)
+        }
+    }
+    pub fn guard(&mut self, end: u32, way: u32) {
+        self.guards.push(Guard {
+            targets: self.targets.len(),
+            end,
+            way,
+            exits: Vec::new(),
+        })
+    }
+    /// Goes on with the way that `way` names, and frees the locals.
+    pub fn go_on(&mut self, way: u32, exits: &[(Exit, Option<(W, u32)>)]) {
+        for (i, (x, value)) in exits.iter().enumerate() {
+            self.if_way(way, i as i32 + 2);
+            if let Some((_, local)) = value {
+                self.arg(LOCAL_GET, *local)
+            }
+            self.exit(*x, value.map(|v| v.0));
+            self.end()
+        }
+        self.give(I32, way);
+        for (_, value) in exits {
+            if let Some((w, local)) = value {
+                self.give(*w, *local)
+            }
         }
     }
     fn if_way(&mut self, way: u32, i: i32) {
