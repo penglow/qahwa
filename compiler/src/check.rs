@@ -2049,6 +2049,7 @@ impl<'p, 'a> Checker<'p, 'a> {
     fn unless_left(&mut self, vars: Vec<u32>, n: usize, body: usize) -> Vec<u32> {
         if vars.is_empty() || flow::leaves(self, n, body) { Vec::new() } else { vars }
     }
+    #[inline(never)]
     fn try_stmt(&mut self, n: usize) {
         let depth = self.env.scope.len();
         let (from, to) = self.open(n);

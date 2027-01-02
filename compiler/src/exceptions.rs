@@ -256,6 +256,11 @@ impl Emitter<'_, '_, '_> {
         if self.c.kind(k) != Resource {
             return self.stat(k);
         }
+        self.resource(start, parts)
+    }
+    #[inline(never)]
+    fn resource(&mut self, start: usize, parts: &[usize]) {
+        let k = parts[0];
         let scope = (self.scope.len(), self.places);
         let ty = self.c.resource_type(k);
         let w = self.wasm(ty);

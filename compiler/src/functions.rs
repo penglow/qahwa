@@ -151,6 +151,7 @@ impl Emitter<'_, '_, '_> {
         }
     }
     /// What the reference `n` does, whose class and local with the object are in `object`. `javac` makes a method for it if `shown`.
+    #[inline(never)]
     fn reference(&mut self, n: usize, a: Adapter, declared: &[Ty], types: &[Ty], object: (u32, u32), shown: bool) {
         let nowhere = self.c.nowhere();
         let own = match () {

@@ -532,6 +532,7 @@ impl Alive<'_, '_, '_> {
         }
         self.arrive();
     }
+    #[inline(never)]
     fn tries(&mut self, n: usize) {
         let kids = children(self.c, n);
         let before = self.targets.clone();
@@ -1067,6 +1068,7 @@ impl Assigned<'_, '_, '_> {
             self.state[i][1] = after[i][1];
         }
     }
+    #[inline(never)]
     fn tries(&mut self, n: usize) {
         let kids = children(self.c, n);
         let last = self.c.kind(n - 1) == Finally;
