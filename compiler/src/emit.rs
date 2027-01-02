@@ -79,6 +79,8 @@ struct Count {
     limit: u32,
     array: u32,
     counter: u32,
+    /// The limit as `sum` gives it.
+    end: Option<(u32, i32)>,
 }
 pub struct Emitter<'c, 'p, 'a> {
     pub c: &'c mut Checker<'p, 'a>,
@@ -112,6 +114,8 @@ pub struct Emitter<'c, 'p, 'a> {
     pub solid: Vec<(usize, u32)>,
     /// For each variable that starts as the length of an array variable, that variable.
     sizes: Vec<u32>,
+    /// Each variable that starts as a new array, and its length: a variable, and what is added to it.
+    lengths: Vec<(u32, (u32, i32))>,
     counts: Vec<Count>,
     /// The arrays and counters of the loops around the code: such a counter fits the array.
     pub fits: Vec<(u32, u32)>,
@@ -196,6 +200,7 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         fixed: Vec::new(),
         solid: Vec::new(),
         sizes: Vec::new(),
+        lengths: Vec::new(),
         counts: Vec::new(),
         fits: Vec::new(),
         this: 0,
@@ -851,6 +856,7 @@ impl Emitter<'_, '_, '_> {
         self.waiting = 0;
         self.solid.clear();
         self.counts.clear();
+        self.lengths.clear();
         (self.last_set.1, self.last_cast.1, self.last_rest.1) = (usize::MAX, usize::MAX, usize::MAX);
         self.depth = 0;
         self.params = 0;
@@ -1413,9 +1419,7 @@ impl Emitter<'_, '_, '_> {
                 let next = if again { self.open(BLOCK, EMPTY) } else { 0 };
                 self.target(n, end, next);
                 let fits = self.fits.len();
-                if let Some(fit) = self.counted(n) {
-                    self.fits.push(fit)
-                }
+                self.counted(n);
                 self.stat(n - 1);
                 self.fits.truncate(fits);
                 if again {
@@ -1489,7 +1493,15 @@ impl Emitter<'_, '_, '_> {
                     self.changed[s] = n;
                     self.fixed[s] = self.c.locals[s].flags & HAS_INIT != 0;
                     if self.fixed[s] {
-                        self.sizes[s] = self.length_of(n - 1)
+                        self.sizes[s] = self.length_of(n - 1);
+                        if self.c.kind(n - 1) == NewArray {
+                            let kids = self.children(n - 1);
+                            if let Some(d) = self.kind_at(&kids, DimExpr)
+                                && let Some(sum) = self.sum(kids[d] - 1)
+                            {
+                                self.lengths.push((s as u32, sum))
+                            }
+                        }
                     }
                 }
                 TypePat if self.c.sym[n] != NONE => {
@@ -1555,6 +1567,42 @@ impl Emitter<'_, '_, '_> {
             NONE
         }
     }
+    /// `n` as a variable and a number that is added to it, or as a number alone.
+    fn sum(&self, n: usize) -> Option<(u32, i32)> {
+        if let Some(Value::Int(v)) = self.c.value(n) {
+            return Some((NONE, v));
+        }
+        let name = |n: usize| self.c.kind(n) == Name && self.c.ty[n] == T_INT && self.c.sym[n] & FIELD == 0;
+        if name(n) {
+            return Some((self.c.sym[n], 0));
+        }
+        let (l, op) = if self.c.kind(n) == Binary { (self.c.left(n), self.c.op(n)) } else { return None };
+        match self.c.value(n - 1) {
+            Some(Value::Int(v @ 0..=0xffff)) if name(l) && matches!(op, PLUS | MINUS) => Some((self.c.sym[l], if op == PLUS { v } else { -v })),
+            _ => None,
+        }
+    }
+    /// The constant that a variable starts with, if it never changes.
+    pub fn start_of(&self, v: u32) -> Option<Value> {
+        let (v, n) = (v as usize, self.changed[v as usize]);
+        if !self.fixed[v] || self.c.kind(n) != VarDecl {
+            return None;
+        }
+        match self.c.value(n - 1)? {
+            x if primitive(self.c.locals[v].ty) => Some(convert(x, self.c.locals[v].ty)),
+            _ => None,
+        }
+    }
+    /// The length of the array in a variable, if that is a constant or another variable, and neither changes.
+    pub fn known_length(&self, v: u32) -> Option<(u32, i32)> {
+        for i in 0..self.lengths.len() {
+            let (a, (n, d)) = self.lengths[i];
+            if a == v && self.fixed[v as usize] && (n == NONE || d == 0 && self.fixed[n as usize]) {
+                return Some((n, d));
+            }
+        }
+        None
+    }
     /// Is `n` a loop like `for (int i = 0; i < a.length; i++)` that changes `i` nowhere else?
     fn count(&mut self, n: usize) {
         let kids = self.children(n);
@@ -1563,7 +1611,7 @@ impl Emitter<'_, '_, '_> {
         while self.c.kind(cond) == And {
             cond = self.c.left(cond)
         }
-        if self.c.kind(start) != LocalVar || self.c.kind(cond) != Binary || self.c.op(cond) != LT || self.c.kind(self.c.left(cond)) != Name {
+        if self.c.kind(start) != LocalVar || self.c.kind(cond) != Binary || !matches!(self.c.op(cond), LT | LE) || self.c.kind(self.c.left(cond)) != Name {
             return;
         }
         let i = self.c.sym[self.c.left(cond)];
@@ -1608,18 +1656,24 @@ impl Emitter<'_, '_, '_> {
             held = self.c.sym[limit];
             array = self.sizes[held as usize];
         }
-        if array != NONE {
+        let less = self.c.op(cond) == LT;
+        if !less {
+            array = NONE
+        }
+        let end = self.sum(limit).map(|(v, d)| (v, d.saturating_add(!less as i32)));
+        if array != NONE || end.is_some() {
             self.counts.push(Count {
                 node: n,
                 start: from - 1,
                 limit: held,
                 array,
                 counter: i,
+                end,
             })
         }
     }
     /// If the loop `n` counts through an array: the array, and the counter, which always fits it.
-    fn counted(&self, n: usize) -> Option<(u32, u32)> {
+    fn counted(&mut self, n: usize) {
         let mut found = None;
         for i in 0..self.counts.len() {
             if self.counts[i].node == n {
@@ -1627,7 +1681,7 @@ impl Emitter<'_, '_, '_> {
                 break;
             }
         }
-        let c = found?;
+        let Some(c) = found else { return };
         let small = |x: usize| matches!(self.c.value(x), Some(Value::Int(0..=0xffff)));
         // Another counter is far from the largest number, because no array is that long.
         let counter = |x: usize| {
@@ -1645,7 +1699,23 @@ impl Emitter<'_, '_, '_> {
         let s = c.start;
         let start = small(s) || counter(s) || self.c.kind(s) == Binary && self.c.op(s) == PLUS && counter(self.c.left(s)) && small(s - 1);
         let fixed = |v: u32| self.fixed[v as usize];
-        (start && fixed(c.array) && (c.limit == NONE || fixed(c.limit))).then_some((c.array, c.counter))
+        if !start {
+            return;
+        }
+        let mut all = Vec::new();
+        if c.array != NONE && fixed(c.array) && (c.limit == NONE || fixed(c.limit)) {
+            all.push((c.array, c.counter))
+        }
+        if let Some((v, d)) = c.end
+            && (v == NONE || fixed(v))
+        {
+            for (a, size) in &self.lengths {
+                if size.0 == v && size.1 >= d && fixed(*a) {
+                    all.push((*a, c.counter))
+                }
+            }
+        }
+        self.fits.extend_from_slice(&all)
     }
     pub fn new_raw(&mut self, v: usize) {
         if self.raws[v] != NONE {
@@ -1668,7 +1738,10 @@ impl Emitter<'_, '_, '_> {
         if init {
             self.value_as(v - 1, ty);
             self.arg(LOCAL_SET, local);
-            self.set_raw(i)
+            self.set_raw(i);
+            if self.fixed[i] && self.raws[i] != NONE && self.c.never_null(v - 1) {
+                self.solid.push((i, self.depth))
+            }
         }
     }
     fn if_stat(&mut self, n: usize) {

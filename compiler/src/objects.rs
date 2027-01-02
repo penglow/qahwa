@@ -1291,7 +1291,10 @@ impl Emitter<'_, '_, '_> {
     /// The value of a local variable, which can be in a hidden field.
     pub fn variable(&mut self, v: u32) {
         if !self.is_captured(v) {
-            return self.arg(LOCAL_GET, self.c.locals[v as usize].slot);
+            return match self.start_of(v) {
+                Some(x) => self.constant(x),
+                None => self.arg(LOCAL_GET, self.c.locals[v as usize].slot),
+            };
         }
         let mut class = self.class;
         self.arg(LOCAL_GET, self.this);
@@ -2122,7 +2125,13 @@ impl Emitter<'_, '_, '_> {
             self.op(DROP);
             return data;
         }
-        self.gc(ARRAY_LEN, &[]);
+        match if self.c.kind(a) == Name { self.known_length(names.0) } else { None } {
+            Some((v, d)) => {
+                self.op(DROP);
+                if v == NONE { self.int(d) } else { self.variable(v) }
+            }
+            None => self.gc(ARRAY_LEN, &[]),
+        }
         self.held(index);
         self.op(I32_LE_U);
         self.leave_if(Cold::Index(index, data));
