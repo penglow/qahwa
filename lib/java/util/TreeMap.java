@@ -34,6 +34,11 @@ public class TreeMap<K, V> extends AbstractMap<K, V> implements NavigableMap<K, 
         return ((Comparable<Object>) k1).compareTo(k2); //@1605
     }
 
+    // The same for a key that was compared before, so that it is known to be Comparable.
+    static int compare(Comparable<Object> k1, Object k2) {
+        return k1.compareTo(k2); //@1605
+    }
+
     static final class Entry<K, V> implements Map.Entry<K, V> {
         K key;
         V value;
@@ -127,21 +132,21 @@ public class TreeMap<K, V> extends AbstractMap<K, V> implements NavigableMap<K, 
     }
     Entry<K, V> near(Object key, boolean below, boolean equal) {
         Entry<K, V> x = root, best = null;
-        while (x != null) {
-            int c = compare(key, x.key);
-            if (c == 0) {
-                if (equal) return x;
-                if (below) x = x.left;
-                else x = x.right;
-            } else if (c < 0) {
-                if (!below) best = x;
+        if (x == null) return null;
+        int c = compare(key, x.key);
+        Comparable<Object> k = comparator == null ? (Comparable<Object>) key : null;
+        while (true) {
+            if (c == 0 && equal) return x;
+            if (c == 0 ? below : c < 0) {
+                if (c != 0 && !below) best = x;
                 x = x.left;
             } else {
-                if (below) best = x;
+                if (c != 0 && below) best = x;
                 x = x.right;
             }
+            if (x == null) return best;
+            c = k != null ? compare(k, x.key) : compare(key, x.key);
         }
-        return best;
     }
 
     void replace(Entry<K, V> old, Entry<K, V> y) {

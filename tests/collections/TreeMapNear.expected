@@ -1,0 +1,46 @@
+javac: ok
+exit: 0
+stdout: 3051 bytes
+null null
+null 0 null 0;null 0 null 0;0 0 null 2
+0 2 0 2;2 2 0 4;2 4 2 4;4 4 2 6;4 6 4 6;6 6 4 8;6 8 6 8;8 8 6 10
+8 10 8 10;10 10 8 12;10 12 10 12;12 12 10 14;12 14 12 14;14 14 12 16;14 16 14 16;16 16 14 18
+16 18 16 18;18 18 16 20;18 20 18 20;20 20 18 22;20 22 20 22;22 22 20 24;22 24 22 24;24 24 22 26
+24 26 24 26;26 26 24 28;26 28 26 28;28 28 26 30;28 30 28 30;30 30 28 32;30 32 30 32;32 32 30 34
+32 34 32 34;34 34 32 36;34 36 34 36;36 36 34 38;36 38 36 38;38 38 36 40;38 40 38 40;40 40 38 42
+40 42 40 42;42 42 40 44;42 44 42 44;44 44 42 46;44 46 44 46;46 46 44 48;46 48 46 48;48 48 46 50
+48 50 48 50;50 50 48 52;50 52 50 52;52 52 50 54;52 54 52 54;54 54 52 56;54 56 54 56;56 56 54 58
+56 58 56 58;58 58 56 60;58 60 58 60;60 60 58 62;60 62 60 62;62 62 60 64;62 64 62 64;64 64 62 66
+64 66 64 66;66 66 64 70;66 70 66 70;66 70 66 70;66 70 66 70;70 70 66 72;70 72 70 72;72 72 70 74
+72 74 72 74;74 74 72 76;74 76 74 76;76 76 74 78;76 78 76 78;78 78 76 80;78 80 78 80;80 80 78 null
+80 null 80 null;80 null 80 null;80 null 80 null;
+null: java.lang.NullPointerException: Cannot invoke "java.lang.Comparable.compareTo(Object)" because "k1" is null
+  compare:1605
+null null
+0 null 0 null;0 null 0 null;0 0 2 null
+2 0 2 0;2 2 4 0;4 2 4 2;4 4 6 2;6 4 6 4;6 6 8 4;8 6 8 6;8 8 10 6
+10 8 10 8;10 10 12 8;12 10 12 10;12 12 14 10;14 12 14 12;14 14 16 12;16 14 16 14;16 16 18 14
+18 16 18 16;18 18 20 16;20 18 20 18;20 20 22 18;22 20 22 20;22 22 24 20;24 22 24 22;24 24 26 22
+26 24 26 24;26 26 28 24;28 26 28 26;28 28 30 26;30 28 30 28;30 30 32 28;32 30 32 30;32 32 34 30
+34 32 34 32;34 34 36 32;36 34 36 34;36 36 38 34;38 36 38 36;38 38 40 36;40 38 40 38;40 40 42 38
+42 40 42 40;42 42 44 40;44 42 44 42;44 44 46 42;46 44 46 44;46 46 48 44;48 46 48 46;48 48 50 46
+50 48 50 48;50 50 52 48;52 50 52 50;52 52 54 50;54 52 54 52;54 54 56 52;56 54 56 54;56 56 58 54
+58 56 58 56;58 58 60 56;60 58 60 58;60 60 62 58;62 60 62 60;62 62 64 60;64 62 64 62;64 64 66 62
+66 64 66 64;66 66 70 64;70 66 70 66;70 66 70 66;70 66 70 66;70 70 72 66;72 70 72 70;72 72 74 70
+74 72 74 72;74 74 76 72;76 74 76 74;76 76 78 74;78 76 78 76;78 78 80 76;80 78 80 78;80 80 null 78
+null 80 null 80;null 80 null 80;null 80 null 80;
+null: java.lang.NullPointerException: Cannot invoke "java.lang.Integer.intValue()" because "a" is null
+  compare:1606
+null null
+not comparable: java.lang.ClassCastException: class java.lang.Object cannot be cast to class java.lang.Comparable (java.lang.Object and java.lang.Comparable are in module java.base of loader 'bootstrap')
+  compare:1605
+another class: java.lang.ClassCastException: class TreeMapNear$Picky cannot be cast to class java.lang.String (TreeMapNear$Picky is in unnamed module of loader 'app'; java.lang.String is in module java.base of loader 'bootstrap')
+  compare:1605
+null key: java.lang.NullPointerException: Cannot invoke "java.lang.Comparable.compareTo(Object)" because "k1" is null
+  compare:1605
+later: java.lang.IllegalStateException: at 31
+  compare:1605
+Picky[n=39] Picky[n=8]
+first: java.lang.IllegalStateException: at 66
+  compare:1605
+stderr: 0 bytes
