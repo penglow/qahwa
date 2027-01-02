@@ -42,6 +42,9 @@ pub struct Types {
     pub lowest: Vec<u32>,
     /// See `Links::packed`.
     pub packed: Vec<bool>,
+    /// The fields that code sets after the object is made. The others never change, and an engine that knows that does
+    /// not read them again after a call.
+    pub changed: Vec<bool>,
 }
 
 pub fn storage(t: Ty) -> Store {
@@ -178,6 +181,7 @@ impl Types {
         while i < self.defs.len() {
             match self.defs[i] {
                 Def::Class(class) => {
+                    let packed = self.is_packed(c, class);
                     let mut fields = List::default();
                     let mut chain = Vec::new();
                     let mut k = class;
@@ -187,14 +191,16 @@ impl Types {
                     }
                     while let Some(k) = chain.pop() {
                         for f in instance_fields(c, k) {
-                            fields.next();
                             self.field(c, c.fields[f as usize].ty, &mut fields.bytes);
+                            // The place of the hidden hash can change in the superclass.
+                            if !(fields.next() == 0 && packed || self.changed[f as usize]) {
+                                *fields.bytes.last_mut().unwrap_or(&mut 0) = 0
+                            }
                         }
                     }
                     let sup = c.classes[class as usize].sup;
                     let sup = if sup == NONE { None } else { Some(self.class(c, sup)) };
                     header(&mut bytes, !extended[class as usize] && class != OBJECT, sup);
-                    let packed = self.is_packed(c, class);
                     unsigned(&mut bytes, fields.count + 2 - packed as u32);
                     bytes.extend_from_slice(if packed { &HEADER[..2] } else { &HEADER });
                     bytes.extend_from_slice(&fields.bytes);

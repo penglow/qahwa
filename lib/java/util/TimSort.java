@@ -35,7 +35,7 @@ class TimSort {
                 else left = mid + 1;
             }
             Mem.copy(a, left + 1, a, left, start - left);
-            a[left] = pivot;
+            Mem.put(a, left, pivot);
         }
     }
     private static int countRunAndMakeAscending(Object[] a, int lo, int hi, Comparator<Object> c) {
@@ -45,8 +45,8 @@ class TimSort {
             while (runHi < hi && c.compare(a[runHi], a[runHi - 1]) < 0) runHi++; //@356
             for (int i = lo, j = runHi - 1; i < j; i++, j--) {
                 Object t = a[i];
-                a[i] = a[j];
-                a[j] = t;
+                Mem.put(a, i, a[j]);
+                Mem.put(a, j, t);
             }
         } else {
             while (runHi < hi && c.compare(a[runHi], a[runHi - 1]) >= 0) runHi++; //@360

@@ -1,0 +1,12 @@
+javac: ok
+exit: 0
+stdout: 278 bytes
+below 0 5 0 null 0 false 0 true
+below 6 5 0 null 0 false 0 true
+below 6 5 0 set below 8589934601 false 0 false
+below 6 5 0 set below 8589934601 false 0 false
+below 6 5 0 set below! 8589934601 true 0 false
+40040 5 -3 0 0.25
+below 6 50 4 set below 8589934601 false 0 false
+edcba5
+stderr: 0 bytes

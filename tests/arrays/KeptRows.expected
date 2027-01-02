@@ -1,0 +1,43 @@
+javac: ok
+exit: 1
+stdout: 2081 bytes
+6 22 0 0 0
+null row: java.lang.NullPointerException: Cannot load from int array because "a[i]" is null at sum:29
+no row: java.lang.ArrayIndexOutOfBoundsException: Index 4 out of bounds for length 4 at sum:29
+negative row: java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 4 at sum:29
+no rows: java.lang.NullPointerException: Cannot load from object array because "a" is null at sum:29
+short row: java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3 at sum:29
+empty row: java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0 at sum:29
+0 1 store: no failure
+0 1 2 store, short: java.lang.ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2 at fill:35
+0 store, from null: java.lang.NullPointerException: Cannot load from long array because "a[i]" is null at fill:35
+0 store, no row: java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 3 at fill:35
+[[5, 6, 3], [4, 5], null]
+  index
+  value
+  index
+  value
+order: no failure
+  index
+  value
+order, null row: java.lang.NullPointerException: Cannot store to int array because "a[i]" is null at order:40
+order, no row: java.lang.ArrayIndexOutOfBoundsException: Index 4 out of bounds for length 4 at order:40
+  index
+  value
+order, empty: java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0 at order:40
+sum, null row: java.lang.NullPointerException: Cannot load from int array because "a[i]" is null at orderOfSum:44
+sum, no row: java.lang.ArrayIndexOutOfBoundsException: Index 4 out of bounds for length 4 at orderOfSum:44
+divide, null row: java.lang.NullPointerException: Cannot store to int array because "a[i]" is null at quiet:48
+[5, 0]
+divide by 0 after null row: java.lang.ArithmeticException: / by zero at quiet:48
+divide by 0 before null row: java.lang.ArithmeticException: / by zero at quiet:48
+106978
+1161165837
+1719224
+1 Cannot load from int array because "a[...]" is null
+2 Index 0 out of bounds for length 0
+1161165846
+[[0.0, 1.0, 2.0, 3.0], [1.0, 3.0, 5.0, 7.0], [4.0, 8.0, 12.0, 16.0]]
+stderr: 141 bytes
+Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 5 out of bounds for length 4
+	at KeptRows.main(KeptRows.java:147)

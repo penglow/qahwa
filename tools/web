@@ -12,17 +12,19 @@ CARGO_TARGET_DIR=$folder RUSTC_BOOTSTRAP=1 RUSTFLAGS="-Zlocation-detail=none --s
 # Giving the functions with the most calls the smallest numbers (`--reorder-functions`) saves 5 KB.
 # Taking the code apart (`--flatten`) and not inlining (`-ocimfs=0`) makes it 6 KB smaller than `-Oz` alone. Only the
 # features that every supported engine has: with `--all-features`, `--flatten` writes types that Node 22 does not know.
+# Doing that twice saves 0.5 KB, and keeping constants that are used often in locals (`--const-hoisting`) 1.5 KB.
+smaller="--flatten --rereloop -Oz -Oz --flatten --rereloop -Oz -Oz -ocimfs=0 --const-hoisting --reorder-locals --reorder-functions"
 features="--enable-bulk-memory --enable-bulk-memory-opt --enable-gc --enable-multivalue --enable-mutable-globals \
   --enable-nontrapping-float-to-int --enable-reference-types --enable-sign-ext"
 if [ "${SQUEEZE:-0}" = "0" ]; then
-  ../.tools/binaryen/bin/wasm-opt $features --zero-filled-memory --flatten --rereloop -Oz -Oz -ocimfs=0 --reorder-functions \
+  ../.tools/binaryen/bin/wasm-opt $features --zero-filled-memory $smaller \
     $WASM_OPT "$folder/wasm32-unknown-unknown/wasm/qahwa.wasm" -o "$out"
   exit 0
 fi
 mkdir -p "$folder/squeeze"
 first="$folder/squeeze/first.wasm"
 work="$folder/squeeze"
-../.tools/binaryen/bin/wasm-opt $features --zero-filled-memory --flatten --rereloop -Oz -Oz -ocimfs=0 --reorder-functions \
+../.tools/binaryen/bin/wasm-opt $features --zero-filled-memory $smaller \
   $WASM_OPT "$folder/wasm32-unknown-unknown/wasm/qahwa.wasm" -o "$first"
 squeeze="$PWD/squeeze/target/release/squeeze"
 if [ ! -x "$squeeze" ]; then
