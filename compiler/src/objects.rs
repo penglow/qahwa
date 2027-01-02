@@ -2997,6 +2997,20 @@ impl Emitter<'_, '_, '_> {
                     self.give(ty, local)
                 }
             }
+            b"put" => {
+                let t = first.unwrap_or(ERR);
+                let w = self.wasm(T_OBJECT);
+                let (value, at) = (self.take(w), self.take(I32));
+                self.arg(LOCAL_SET, value);
+                self.arg(LOCAL_SET, at);
+                self.raw(t);
+                self.arg(LOCAL_GET, at);
+                self.arg(LOCAL_GET, value);
+                let r = self.s.types.raw(REFS);
+                self.gc(ARRAY_SET, &[r]);
+                self.give(w, value);
+                self.give(I32, at)
+            }
             b"chars" => {
                 let r = self.s.types.raw(1);
                 self.gc(ARRAY_NEW_DEFAULT, &[r])

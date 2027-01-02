@@ -116,7 +116,7 @@ class Merge {
     private boolean low(int b1, int n1, int b2, int n2) {
         Object[] a = this.a, t = Copy.part(a, b1, n1, n1);
         int i = 0, j = b2, d = b1, least = gallop;
-        a[d++] = a[j++];
+        Mem.put(a, d++, a[j++]);
         n2--;
         outer:
         if (n2 > 0 && n1 > 1) {
@@ -124,12 +124,12 @@ class Merge {
                 int w1 = 0, w2 = 0;
                 do {
                     if (c.compare(a[j], t[i]) < 0) {
-                        a[d++] = a[j++];
+                        Mem.put(a, d++, a[j++]);
                         w2++;
                         w1 = 0;
                         if (--n2 == 0) break outer;
                     } else {
-                        a[d++] = t[i++];
+                        Mem.put(a, d++, t[i++]);
                         w1++;
                         w2 = 0;
                         if (--n1 == 1) break outer;
@@ -144,7 +144,7 @@ class Merge {
                         n1 -= w1;
                         if (n1 <= 1) break outer;
                     }
-                    a[d++] = a[j++];
+                    Mem.put(a, d++, a[j++]);
                     if (--n2 == 0) break outer;
                     w2 = place(t[i], a, j, n2, 0, false);
                     if (w2 != 0) {
@@ -154,7 +154,7 @@ class Merge {
                         n2 -= w2;
                         if (n2 == 0) break outer;
                     }
-                    a[d++] = t[i++];
+                    Mem.put(a, d++, t[i++]);
                     if (--n1 == 1) break outer;
                     least--;
                 } while (w1 >= 7 || w2 >= 7);
@@ -164,7 +164,7 @@ class Merge {
         gallop = Math.max(least, 1);
         if (n1 == 1) {
             Mem.copy(a, d, a, j, n2);
-            a[d + n2] = t[i];
+            Mem.put(a, d + n2, t[i]);
         } else if (n1 == 0) {
             return false;
         } else {
@@ -176,7 +176,7 @@ class Merge {
     private boolean high(int b1, int n1, int b2, int n2) {
         Object[] a = this.a, t = Copy.part(a, b2, n2, n2);
         int i = b1 + n1 - 1, j = n2 - 1, d = b2 + n2 - 1, least = gallop;
-        a[d--] = a[i--];
+        Mem.put(a, d--, a[i--]);
         n1--;
         outer:
         if (n1 > 0 && n2 > 1) {
@@ -184,12 +184,12 @@ class Merge {
                 int w1 = 0, w2 = 0;
                 do {
                     if (c.compare(t[j], a[i]) < 0) {
-                        a[d--] = a[i--];
+                        Mem.put(a, d--, a[i--]);
                         w1++;
                         w2 = 0;
                         if (--n1 == 0) break outer;
                     } else {
-                        a[d--] = t[j--];
+                        Mem.put(a, d--, t[j--]);
                         w2++;
                         w1 = 0;
                         if (--n2 == 1) break outer;
@@ -204,7 +204,7 @@ class Merge {
                         Mem.copy(a, d + 1, a, i + 1, w1);
                         if (n1 == 0) break outer;
                     }
-                    a[d--] = t[j--];
+                    Mem.put(a, d--, t[j--]);
                     if (--n2 == 1) break outer;
                     w2 = n2 - place(a[i], t, 0, n2, n2 - 1, false);
                     if (w2 != 0) {
@@ -214,7 +214,7 @@ class Merge {
                         Mem.copy(a, d + 1, t, j + 1, w2);
                         if (n2 <= 1) break outer;
                     }
-                    a[d--] = a[i--];
+                    Mem.put(a, d--, a[i--]);
                     if (--n1 == 0) break outer;
                     least--;
                 } while (w1 >= 7 || w2 >= 7);
@@ -226,7 +226,7 @@ class Merge {
             d -= n1;
             i -= n1;
             Mem.copy(a, d + 1, a, i + 1, n1);
-            a[d] = t[j];
+            Mem.put(a, d, t[j]);
         } else if (n2 == 0) {
             return false;
         } else {

@@ -62,6 +62,8 @@ class Mem {
     static native void copy(double[] to, int at, double[] from, int start, int count);
     // This one does not check whether the array takes the objects.
     static native void copy(Object[] to, int at, Object[] from, int start, int count);
+    // Nor does this one. The engine stops the program if the place is outside.
+    static native void put(Object[] to, int at, Object value);
     // A new array of the class with this number, which holds objects.
     static native Object[] array(int number, int size);
     // Is `i` negative or not below `size`?
