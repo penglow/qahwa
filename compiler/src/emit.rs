@@ -82,6 +82,14 @@ struct Count {
     /// The limit as `sum` gives it.
     end: Option<(u32, i32)>,
 }
+/// The code of a function.
+struct Apart {
+    params: Vec<W>,
+    results: Vec<W>,
+    locals: Vec<W>,
+    code: Vec<u8>,
+    sites: Vec<(u32, u32)>,
+}
 pub struct Emitter<'c, 'p, 'a> {
     pub c: &'c mut Checker<'p, 'a>,
     pub l: &'c mut Links,
@@ -284,56 +292,24 @@ impl Emitter<'_, '_, '_> {
                 self.s.values.truncate(values);
                 (params, results) = self.function(self.l.funcs[i])
             }
-            let t = self.s.types.function(&params, &results);
-            functions.next();
-            unsigned(&mut functions.bytes, t);
-            // Neighbouring locals of one type are declared together.
-            let mut locals = Vec::new();
-            let mut groups = 0;
-            let mut at = 0;
-            while at < self.locals.len() {
-                let ty = self.locals[at];
-                let mut end = at + 1;
-                while end < self.locals.len() && self.locals[end] == ty {
-                    end += 1;
-                }
-                unsigned(&mut locals, (end - at) as u32);
-                value_type(&mut locals, ty);
-                groups += 1;
-                at = end;
-            }
             // The engines' limit.
             if self.locals.len() + params.len() > 50_000 {
                 self.c.todo("a method with this many variables", self.mark.min(self.c.p.tree.len() - 1));
             }
-            let mut head = Vec::new();
-            unsigned(&mut head, groups);
-            head.extend_from_slice(&locals);
             if self.frame.0 != NONE {
                 self.spend(params.len() as u32)
             }
-            code.next();
-            unsigned(&mut code.bytes, (head.len() + self.code.len()) as u32);
-            code.bytes.extend_from_slice(&head);
-            let start = code.bytes.len() as u32;
-            code.bytes.extend_from_slice(&self.code);
-            starts.push(start);
-            let own = self.shown(self.l.funcs[i]);
-            let taken = core::mem::take(&mut self.sites);
-            for j in 0..taken.len() {
-                let (at, tok) = taken[j];
-                match own {
-                    Some((class, _)) if self.c.classes[class as usize].library => {
-                        let line = self.c.library_line(tok as usize);
-                        if line > 0 {
-                            self.named.push(i as u32);
-                            sites.push((start + at, line | LIBRARY))
-                        }
-                    }
-                    Some(_) if tok as usize != self.c.nowhere() => sites.push((start + at, tok)),
-                    _ => {}
-                }
-            }
+            let own = Apart {
+                params,
+                results,
+                locals: core::mem::take(&mut self.locals),
+                code: core::mem::take(&mut self.code),
+                sites: core::mem::take(&mut self.sites),
+            };
+            self.write(&own, i, &mut functions, &mut code, &mut starts, &mut sites);
+            // The next function reuses the memory.
+            (self.locals, self.code, self.sites) = (own.locals, own.code, own.sites);
+            self.sites.clear()
         }
 
         let mut out = Vec::with_capacity(code.bytes.len() + self.s.data.len() + 512);
@@ -392,6 +368,51 @@ impl Emitter<'_, '_, '_> {
         section(&mut out, 11, &data);
         self.positions(&mut out, start, &sites);
         out
+    }
+    /// Adds the function at `i` in `funcs` to the module.
+    fn write(&mut self, f: &Apart, i: usize, functions: &mut List, code: &mut List, starts: &mut Vec<u32>, sites: &mut Vec<(u32, u32)>) {
+        let t = self.s.types.function(&f.params, &f.results);
+        functions.next();
+        unsigned(&mut functions.bytes, t);
+        // Neighbouring locals of one type are declared together.
+        let mut locals = Vec::new();
+        let mut groups = 0;
+        let mut at = 0;
+        while at < f.locals.len() {
+            let ty = f.locals[at];
+            let mut end = at + 1;
+            while end < f.locals.len() && f.locals[end] == ty {
+                end += 1;
+            }
+            unsigned(&mut locals, (end - at) as u32);
+            value_type(&mut locals, ty);
+            groups += 1;
+            at = end;
+        }
+        let mut head = Vec::new();
+        unsigned(&mut head, groups);
+        head.extend_from_slice(&locals);
+        code.next();
+        unsigned(&mut code.bytes, (head.len() + f.code.len()) as u32);
+        code.bytes.extend_from_slice(&head);
+        let start = code.bytes.len() as u32;
+        code.bytes.extend_from_slice(&f.code);
+        starts.push(start);
+        let own = self.shown(self.l.funcs[i]);
+        for j in 0..f.sites.len() {
+            let (at, tok) = f.sites[j];
+            match own {
+                Some((class, _)) if self.c.classes[class as usize].library => {
+                    let line = self.c.library_line(tok as usize);
+                    if line > 0 {
+                        self.named.push(i as u32);
+                        sites.push((start + at, line | LIBRARY))
+                    }
+                }
+                Some(_) if tok as usize != self.c.nowhere() => sites.push((start + at, tok)),
+                _ => {}
+            }
+        }
     }
     /// The class and method that a stack trace names for a function, if it does not leave it out. A static
     /// initializer has the method `NONE`.
