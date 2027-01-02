@@ -1307,6 +1307,7 @@ impl Emitter<'_, '_, '_> {
     }
     fn run(&mut self) {
         let entry = self.l.entry;
+        self.fill_shared();
         if self.l.throws {
             self.catch()
         }

@@ -134,17 +134,9 @@ public final class Character implements java.io.Serializable, Comparable<Charact
     public Character(char a) {
         value = a;
     }
-    // The shared ones, made when they are asked for.
-    static Character[] small;
+    // Short, so that the engine puts it in place of its calls.
     public static Character valueOf(char a) {
-        if (a >= 128) return new Character(a);
-        if (small == null) small = new Character[128];
-        Character x = small[a];
-        if (x == null) {
-            x = new Character(a);
-            small[a] = x;
-        }
-        return x;
+        return a >= 128 ? new Character(a) : Mem.sharedChar(a);
     }
     public char charValue() {
         return value;

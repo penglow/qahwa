@@ -18,6 +18,8 @@ pub enum Def {
     Class(u32),
     Raw(Store),
     Array(Store),
+    /// An array of boxes of this class.
+    Boxes(u32),
     /// Its bytes.
     Function(Vec<u8>),
 }
@@ -31,6 +33,8 @@ pub struct Types {
     classes: Vec<u32>,
     raw: [u32; 7],
     arrays: [u32; 7],
+    /// By class, the type of the array with its shared boxes and the global that has it.
+    pub shared: Vec<(u32, u32, u32)>,
     /// For each type, the class whose struct its values have: see `Links::lowest`.
     pub lowest: Vec<u32>,
 }
@@ -88,6 +92,18 @@ impl Types {
             self.raw[s] = self.add(Def::Raw(s)) + 1
         }
         self.raw[s] - 1
+    }
+    /// The array for the boxes of a class that all code shares, as its type and its global, which `make` adds.
+    pub fn shared(&mut self, class: u32, make: impl FnOnce(u32) -> u32) -> (u32, u32) {
+        for &(k, t, g) in &self.shared {
+            if k == class {
+                return (t, g);
+            }
+        }
+        let t = self.add(Def::Boxes(class));
+        let g = make(t);
+        self.shared.push((class, t, g));
+        (t, g)
     }
     pub fn array(&mut self, c: &Checker, s: Store) -> u32 {
         if self.arrays[s] == 0 {
@@ -171,6 +187,12 @@ impl Types {
                     bytes.push(0x5e);
                     let t = [T_BYTE, T_SHORT, T_INT, T_LONG, T_FLOAT, T_DOUBLE, T_OBJECT][s];
                     self.field(c, t, &mut bytes);
+                }
+                Def::Boxes(class) => {
+                    bytes.push(0x5e);
+                    let box_type = self.class(c, class);
+                    value_type(&mut bytes, REF | box_type);
+                    bytes.push(1);
                 }
                 Def::Array(s) => {
                     let raw = self.raw(s);

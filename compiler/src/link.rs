@@ -885,7 +885,7 @@ impl Linker<'_, '_, '_> {
             return;
         }
         if x.flags & LATER != 0 {
-            let (name, class) = (x.name, x.class);
+            let (name, class, ret) = (x.name, x.class, x.ret);
             let owner = &self.c.classes[class as usize];
             if !owner.library {
                 self.l.method[slot] = self.l.funcs.len() as u32;
@@ -901,6 +901,8 @@ impl Linker<'_, '_, '_> {
             let name = self.c.p.names.get(name);
             if name == b"constants" {
                 self.constants = true;
+            } else if name.starts_with(b"shared") {
+                self.created(ret);
             } else {
                 for i in 0..HOST.len() {
                     if HOST[i] == name {

@@ -2747,6 +2747,54 @@ impl Emitter<'_, '_, '_> {
         self.s.instance = Some(at);
         at
     }
+    /// The array with the shared boxes of the type `t`: its type and the global with it.
+    fn shared(&mut self, t: Ty) -> (u32, u32) {
+        let class = self.c.class_type(t).unwrap_or(OBJECT);
+        let globals = &mut self.s.globals;
+        self.s.types.shared(class, |array| {
+            value_type(&mut globals.bytes, SOLID | REF | array);
+            globals.bytes.push(0);
+            // 256 places.
+            globals.bytes.extend_from_slice(&[I32_CONST, 0x80, 2, GC, ARRAY_NEW_DEFAULT]);
+            unsigned(&mut globals.bytes, array);
+            globals.bytes.push(END);
+            globals.next()
+        })
+    }
+    /// Makes the shared boxes, which is work for the start of the program.
+    pub fn fill_shared(&mut self) {
+        for i in 0..self.s.types.shared.len() {
+            let (class, array, global) = self.s.types.shared[i];
+            let ty = self.c.fields[instance_fields(self.c, class)[0] as usize].ty;
+            let at = self.take(I32);
+            self.int(0);
+            self.arg(LOCAL_SET, at);
+            let top = self.open(LOOP, EMPTY);
+            self.arg(GLOBAL_GET, global);
+            self.arg(LOCAL_GET, at);
+            self.head(class);
+            self.arg(LOCAL_GET, at);
+            if ty != T_CHAR {
+                self.int(-128);
+                self.op(I32_ADD);
+            }
+            if ty == T_LONG {
+                self.op(I64_EXTEND_S)
+            }
+            let object = self.s.types.class(self.c, class);
+            self.gc(STRUCT_NEW, &[object]);
+            self.gc(ARRAY_SET, &[array]);
+            self.arg(LOCAL_GET, at);
+            self.int(1);
+            self.op(I32_ADD);
+            self.arg(LOCAL_TEE, at);
+            self.int(256);
+            self.op(I32_LT_U);
+            self.br(BR_IF, top);
+            self.end();
+            self.give(I32, at)
+        }
+    }
     fn built_in(&mut self, m: u32) {
         let x = &self.c.methods[m as usize];
         let first = self.c.params.get(x.params.0).copied();
@@ -2814,6 +2862,15 @@ impl Emitter<'_, '_, '_> {
             b"set" => {
                 let r = self.s.types.raw(1);
                 self.gc(ARRAY_SET, &[r])
+            }
+            b"sharedByte" | b"sharedShort" | b"sharedInt" | b"sharedLong" | b"sharedChar" => {
+                let (array, global) = self.shared(x.ret);
+                let at = self.take(I32);
+                self.arg(LOCAL_SET, at);
+                self.arg(GLOBAL_GET, global);
+                self.arg(LOCAL_GET, at);
+                self.gc(ARRAY_GET, &[array]);
+                self.give(I32, at)
             }
             b"size" => self.gc(ARRAY_LEN, &[]),
             b"data" => self.raw(first.unwrap_or(ERR)),

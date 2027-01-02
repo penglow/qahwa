@@ -109,20 +109,9 @@ public final class Integer extends Number implements Comparable<Integer>, java.l
     public static Integer valueOf(String a, int b) {
         return valueOf((int) Parse.integer(a, b, false, "\njava.lang.Integer.valueOf(Integer.java:886)"));
     }
-    // The shared ones, made when they are asked for.
-    static Integer[] small;
     // Short, so that the engine puts it in place of its calls.
     public static Integer valueOf(int a) {
-        return a + 128 >>> 8 != 0 ? new Integer(a) : shared(a);
-    }
-    private static Integer shared(int a) {
-        if (small == null) small = new Integer[256];
-        Integer x = small[a + 128];
-        if (x == null) {
-            x = new Integer(a);
-            small[a + 128] = x;
-        }
-        return x;
+        return a + 128 >>> 8 != 0 ? new Integer(a) : Mem.sharedInt(a + 128);
     }
     public byte byteValue() {
         return (byte) value;
