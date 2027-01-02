@@ -2354,7 +2354,12 @@ impl Emitter<'_, '_, '_> {
                 }
                 self.change(n, l);
             }
+            let start = self.code.len();
             self.arg(GLOBAL_SET, g);
+            if primitive(self.c.ty[l]) {
+                let w = self.wasm(self.c.ty[l]);
+                self.last_store = (start, self.code.len(), g, w)
+            }
             if keep && k != PostInc {
                 self.arg(GLOBAL_GET, g)
             }

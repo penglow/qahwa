@@ -206,6 +206,8 @@ pub struct Emitter<'c, 'p, 'a> {
     named: Vec<u32>,
     /// The newest `local.set`: its start and end in `code`, and the local.
     last_set: (usize, usize, u32),
+    /// The same for a static field with a number, and its type.
+    pub last_store: (usize, usize, u32, W),
     /// The newest cast that lets null through: its start and end in `code`, and the type.
     last_cast: (usize, usize, W),
     /// The newest rest of a division by a power of two: its start and end in `code`, and its lowest bits.
@@ -279,6 +281,7 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         sites: Vec::new(),
         named: Vec::new(),
         last_set: (0, usize::MAX, 0),
+        last_store: (0, usize::MAX, 0, I32),
         last_cast: (0, usize::MAX, 0),
         last_rest: (0, usize::MAX, 0),
         spine: Vec::new(),
@@ -632,6 +635,16 @@ impl Emitter<'_, '_, '_> {
             self.code[self.last_set.0] = LOCAL_TEE;
             return self.last_set.1 = usize::MAX;
         }
+        // A static field that was just set is not read again.
+        if op == GLOBAL_GET && self.last_store.1 == self.code.len() && self.last_store.2 == v {
+            let (start, _, _, w) = self.last_store;
+            self.code.truncate(start);
+            let value = self.take(w);
+            self.arg(LOCAL_TEE, value);
+            self.arg(GLOBAL_SET, v);
+            self.arg(LOCAL_GET, value);
+            return self.give(w, value);
+        }
         let start = self.code.len();
         self.code.push(op);
         if self.looped && matches!(op, LOCAL_GET..=LOCAL_TEE) {
@@ -851,7 +864,7 @@ impl Emitter<'_, '_, '_> {
         };
         let code = core::mem::take(&mut self.code);
         let sites = core::mem::take(&mut self.sites);
-        self.last_set.1 = usize::MAX;
+        (self.last_set.1, self.last_store.1) = (usize::MAX, usize::MAX);
         self.arg(GLOBAL_GET, self.left);
         self.arg(LOCAL_TEE, self.frame.0);
         self.int((size + 15 & !15) as i32);
@@ -975,7 +988,7 @@ impl Emitter<'_, '_, '_> {
         self.solid.clear();
         self.counts.clear();
         self.lengths.clear();
-        (self.last_set.1, self.last_cast.1, self.last_rest.1) = (usize::MAX, usize::MAX, usize::MAX);
+        (self.last_set.1, self.last_store.1, self.last_cast.1, self.last_rest.1) = (usize::MAX, usize::MAX, usize::MAX, usize::MAX);
         self.depth = 0;
         self.params = 0;
         self.takes.clear();
@@ -1512,7 +1525,7 @@ impl Emitter<'_, '_, '_> {
     }
     /// The newest instructions are not those that the next ones follow.
     fn forget(&mut self) {
-        (self.last_set.1, self.last_cast.1, self.last_rest.1) = (usize::MAX, usize::MAX, usize::MAX)
+        (self.last_set.1, self.last_store.1, self.last_cast.1, self.last_rest.1) = (usize::MAX, usize::MAX, usize::MAX, usize::MAX)
     }
     /// Is `n` a variable that no code from `from` on changes?
     fn unchanged(&self, n: usize, from: usize) -> bool {
@@ -3005,7 +3018,7 @@ impl Emitter<'_, '_, '_> {
             while self.uses.last().is_some_and(|u| u.0 >= start) {
                 self.uses.pop();
             }
-            (self.last_set.1, self.last_rest.1) = (usize::MAX, usize::MAX);
+            (self.last_set.1, self.last_store.1, self.last_rest.1) = (usize::MAX, usize::MAX, usize::MAX);
             self.constant(convert(Value::Long(mask), on));
             self.arithmetic(AMP, on);
         }
