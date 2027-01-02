@@ -42,6 +42,8 @@ pub struct Target {
     pub node: usize,
     pub end: u32,
     pub again: u32,
+    /// How many loops had ended before it.
+    pub ended: u32,
 }
 /// Things numbered while code is written, because only code that is written needs them.
 #[derive(Default)]
@@ -131,6 +133,10 @@ pub struct Emitter<'c, 'p, 'a> {
     /// The place in `funcs` of the function being written.
     owner: usize,
     aparts: Vec<Apart>,
+    /// How many loops have ended.
+    ended: u32,
+    /// Has the local been set since it was last emptied?
+    full: Vec<bool>,
     /// The type of the functions, the type of the array and its global, for each array of functions.
     pub arrays: Vec<(u32, u32, u32)>,
     /// How many of them, at the start of a `new`, are for hidden fields.
@@ -234,6 +240,8 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         looped: false,
         owner: 0,
         aparts: Vec::new(),
+        ended: 0,
+        full: Vec::new(),
         arrays: Vec::new(),
         first: 0,
         free: Vec::new(),
@@ -638,6 +646,13 @@ impl Emitter<'_, '_, '_> {
         if op == LOCAL_SET {
             self.last_set = (start, self.code.len(), v)
         }
+        if matches!(op, LOCAL_SET | LOCAL_TEE) {
+            let v = v as usize;
+            if v >= self.full.len() {
+                self.full.resize(v + 1, false)
+            }
+            self.full[v] = true
+        }
     }
     pub fn int(&mut self, v: i32) {
         self.code.push(I32_CONST);
@@ -710,6 +725,19 @@ impl Emitter<'_, '_, '_> {
                 }
                 self.solid.truncate(kept);
                 self.free.push(l)
+            }
+        }
+    }
+    /// Empties the locals that are free, at the end of a round: the first code of an engine keeps what they refer to until
+    /// the function ends, and a collector would copy it again and again. Not earlier, because V8 would keep a local that
+    /// was just set in a register for the whole next loop.
+    fn empty(&mut self) {
+        for i in 0..self.free.len() {
+            let (w, local) = self.free[i];
+            if w & (REF | SOLID) == REF && self.full.get(local as usize) == Some(&true) {
+                self.zero(w);
+                self.arg(LOCAL_SET, local);
+                self.full[local as usize] = false
             }
         }
     }
@@ -935,6 +963,7 @@ impl Emitter<'_, '_, '_> {
         self.looped = false;
         self.locals.clear();
         self.free.clear();
+        self.full.clear();
         self.scope.clear();
         self.sites.clear();
         self.cold.clear();
@@ -1391,7 +1420,12 @@ impl Emitter<'_, '_, '_> {
         v
     }
     pub fn target(&mut self, node: usize, end: u32, again: u32) {
-        self.targets.push(Target { node, end, again })
+        self.targets.push(Target {
+            node,
+            end,
+            again,
+            ended: self.ended,
+        })
     }
     /// A constant condition.
     pub fn known(&self, n: usize) -> Option<bool> {
@@ -1559,9 +1593,13 @@ impl Emitter<'_, '_, '_> {
     /// The end of a loop. If it is split, another call goes on, and the function ends here: it gets the locals it uses
     /// and gives back those it sets.
     pub fn join(&mut self, part: Option<Part>, top: u32, end: u32) {
+        // Without a loop inside, the next round soon sets them again.
+        if self.targets.pop().is_some_and(|t| t.ended != self.ended) {
+            self.empty()
+        }
+        self.ended += 1;
         self.br(BR, top);
         self.end();
-        self.targets.pop();
         let Some(part) = part else { return self.end() };
         self.end();
         if part.limit.is_some() {
