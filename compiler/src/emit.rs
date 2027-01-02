@@ -163,6 +163,9 @@ pub struct Emitter<'c, 'p, 'a> {
     sizes: Vec<u32>,
     /// Each variable that starts as a new array, and its length: a variable, and what is added to it.
     lengths: Vec<(u32, (u32, i32))>,
+    /// The rows `a[i + 1]` that the loops around keep: the variables `a` and `i`, the number, and the local with the raw
+    /// array of the row, or null if there is none.
+    pub rows: Vec<(u32, (u32, i32), u32)>,
     counts: Vec<Count>,
     /// The arrays and counters of the loops around the code: such a counter fits the array.
     pub fits: Vec<(u32, u32)>,
@@ -260,6 +263,7 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         solid: Vec::new(),
         sizes: Vec::new(),
         lengths: Vec::new(),
+        rows: Vec::new(),
         counts: Vec::new(),
         fits: Vec::new(),
         this: 0,
@@ -1464,7 +1468,15 @@ impl Emitter<'_, '_, '_> {
         let before = self.places;
         self.places += own.0;
         self.stay = 0;
+        let (rows, scope) = (self.rows.len(), self.scope.len());
+        if matches!(k, While | Do | For | ForEach) {
+            self.keep_rows(n)
+        }
         self.one(n, k);
+        if self.rows.len() > rows {
+            self.rows.truncate(rows);
+            self.leave(scope)
+        }
         self.hosted = outer;
         self.stay = if hosts || k == Label { self.stay + own.1 } else { 0 };
         if k != LocalVar {
@@ -1972,7 +1984,7 @@ impl Emitter<'_, '_, '_> {
         }
     }
     /// `n` as a variable and a number that is added to it, or as a number alone.
-    fn sum(&self, n: usize) -> Option<(u32, i32)> {
+    pub fn sum(&self, n: usize) -> Option<(u32, i32)> {
         if let Some(Value::Int(v)) = self.c.value(n) {
             return Some((NONE, v));
         }

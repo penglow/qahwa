@@ -1878,6 +1878,110 @@ impl Emitter<'_, '_, '_> {
         let raw = *self.raws.get(self.c.sym[n] as usize)?;
         (self.c.kind(n) == Name && raw != NONE && self.stays(n, until).is_some()).then_some(raw)
     }
+    /// The array of arrays and the index of the row `n`, if these are variables.
+    fn row_of(&self, n: usize) -> Option<(u32, (u32, i32))> {
+        if self.c.kind(n) != Index {
+            return None;
+        }
+        let a = self.c.p.tree.before(n - 1);
+        let whole = self.c.kind(a) == Name && self.c.sym[a] & FIELD == 0 && !self.c.casts(a) && !self.c.casts(n);
+        if whole { Some((self.c.sym[a], self.sum(n - 1)?)) } else { None }
+    }
+    /// The local with the raw array of the row `n`, if a loop around keeps it. Without a row there, `again` has the code
+    /// that fails as Java does. That code does not come back: an engine would not find out much about a loop where
+    /// the two ways meet again.
+    fn kept_row(&mut self, n: usize, again: impl FnOnce(&mut Self)) -> Option<u32> {
+        let (a, i) = self.row_of(n)?;
+        let raw = self.rows.iter().find(|r| (r.0, r.1) == (a, i))?.2;
+        self.arg(LOCAL_GET, raw);
+        self.op(REF_IS_NULL);
+        self.open(IF, EMPTY);
+        let (rows, mark) = (core::mem::take(&mut self.rows), self.mark);
+        again(self);
+        (self.rows, self.mark) = (rows, mark);
+        self.op(UNREACHABLE);
+        self.end();
+        Some(raw)
+    }
+    /// Finds the rows that the loop `n` uses and does not change, and gives each a local.
+    pub fn keep_rows(&mut self, n: usize) {
+        let (mut found, mut changed) = (Vec::new(), Vec::new());
+        for x in self.c.code_of(n) {
+            match self.c.kind(x) {
+                Index => found.push(self.c.p.tree.before(x - 1)),
+                VarDecl | Param | TypePat => changed.push(self.c.sym[x]),
+                PreInc | PostInc => changed.push(self.c.sym[x - 1]),
+                Assign | AssignOp => {
+                    let l = self.c.p.tree.before(x - 1);
+                    if self.c.kind(l) == Index && self.c.ty[l] > T_NULL || self.c.ty[l] == T_STRING {
+                        return;
+                    }
+                    changed.push(self.c.sym[l])
+                }
+                // Code that could change a row: of the program, or called with its objects.
+                Call => {
+                    let m = &self.c.methods[self.c.sym[x] as usize];
+                    let class = &self.c.classes[m.class as usize];
+                    let simple = |t: &Ty| primitive(*t) || *t == T_STRING;
+                    if !(class.library && (m.flags & STAT != 0 || class.ty == T_STRING) && self.c.types_of(self.c.sym[x]).iter().all(simple)) {
+                        return;
+                    }
+                }
+                ForEach if self.c.element(self.c.ty[self.children(x)[1]]) == ERR => return,
+                Binary if self.c.ty[x] == T_STRING => return,
+                New | RecPat | Try | SwitchExpr | Lambda => return,
+                Name | NameLv | FieldGet if self.c.sym[x] & FIELD != 0 && self.c.sym[x] < LENGTH => {
+                    let class = self.c.fields[(self.c.sym[x] & !FIELD) as usize].class;
+                    if class != self.class && self.l.first[class as usize] != NONE {
+                        return;
+                    }
+                }
+                _ => {}
+            }
+        }
+        for x in found {
+            let Some((a, i)) = self.row_of(x) else { continue };
+            if changed.contains(&a) || changed.contains(&i.0) || self.rows.iter().any(|r| (r.0, r.1) == (a, i)) {
+                continue;
+            }
+            let w = self.raw_type(self.c.ty[x]);
+            let local = self.take(w);
+            self.zero(NULLREF);
+            self.arg(LOCAL_SET, local);
+            self.scope.push((w, local));
+            self.rows.push((a, i, local));
+            self.find_row(self.c.ty[x], (a, i), local)
+        }
+    }
+    /// Puts the raw array of a row of type `t` in `local`, if there is one.
+    fn find_row(&mut self, t: Ty, (a, (i, d)): (u32, (u32, i32)), local: u32) {
+        let whole = self.c.locals[a as usize].ty;
+        let w = self.raw_type(whole);
+        let (all, at) = (self.take(w), self.take(I32));
+        let end = self.open(BLOCK, EMPTY);
+        self.variable(a);
+        self.br(BR_ON_NULL, end);
+        self.raw(whole);
+        self.arg(LOCAL_TEE, all);
+        self.gc(ARRAY_LEN, &[]);
+        self.int(d);
+        if i != NONE {
+            self.variable(i);
+            self.op(I32_ADD)
+        }
+        self.arg(LOCAL_TEE, at);
+        self.op(I32_LE_U);
+        self.br(BR_IF, end);
+        self.arg(LOCAL_GET, all);
+        self.arg(LOCAL_GET, at);
+        self.load(t);
+        self.br(BR_ON_NULL, end);
+        self.raw(t);
+        self.arg(LOCAL_SET, local);
+        self.end();
+        self.give(w, all);
+        self.give(I32, at)
+    }
     /// Goes from the Java array on the stack, of type `t`, to its raw array.
     fn raw(&mut self, t: Ty) {
         let a = self.s.types.array(self.c, storage(self.c.element(t)));
@@ -2150,7 +2254,11 @@ impl Emitter<'_, '_, '_> {
         if let Some(r) = raw {
             self.arg(LOCAL_GET, r)
         }
-        self.not_null(a, if store { Act::Store(of) } else { Act::Load(of) });
+        if raw.is_some() && self.c.kind(a) == Index {
+            self.op(REF_AS_NON_NULL)
+        } else {
+            self.not_null(a, if store { Act::Store(of) } else { Act::Load(of) })
+        }
         let data = match raw {
             Some(r) => r,
             None => {
@@ -2191,7 +2299,7 @@ impl Emitter<'_, '_, '_> {
     }
     pub fn element(&mut self, n: usize) {
         let a = self.c.p.tree.before(n - 1);
-        let raw = self.kept_raw(a, &[n - 1]);
+        let raw = self.kept_raw(a, &[n - 1]).or_else(|| self.kept_row(a, |e| e.element(n)));
         if raw.is_none() {
             self.value(a)
         }
@@ -2521,7 +2629,11 @@ impl Emitter<'_, '_, '_> {
         };
         let check = ty > T_NULL && may_not_fit(self.c, &self.l.order, t, value);
         // Checking the value needs the Java array.
-        let raw = if check { None } else { self.kept_raw(a, &[i, n - 1]) };
+        let raw = if check {
+            None
+        } else {
+            self.kept_raw(a, &[i, n - 1]).or_else(|| self.kept_row(a, |e| e.assign_element(n, l, keep)))
+        };
         let mut kept = None;
         let mut keep_new = |e: &mut Self| {
             let v = e.take(w);
@@ -2597,21 +2709,23 @@ impl Emitter<'_, '_, '_> {
                 keep_new(self)
             }
         } else {
-            let array = self.hold(a, &[i, n - 1]);
+            let array = if raw.is_none() { Some(self.hold(a, &[i, n - 1])) } else { None };
             index = self.hold_index(i, right);
             self.value_as(n - 1, ty);
             keep_new(self);
             self.op(DROP);
-            if raw.is_none() {
-                self.held(array)
+            if let Some(h) = array {
+                self.held(h)
             }
             data = self.checked(l, index, true, raw);
             let v = kept.unwrap_or(0);
-            if check {
-                self.arg(LOCAL_GET, v);
-                self.fits(array);
+            if let Some(h) = array {
+                if check {
+                    self.arg(LOCAL_GET, v);
+                    self.fits(h)
+                }
+                self.release(h)
             }
-            self.release(array);
             self.arg(LOCAL_GET, data);
             self.held(index);
             self.arg(LOCAL_GET, v);
