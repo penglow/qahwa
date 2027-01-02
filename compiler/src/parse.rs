@@ -1680,6 +1680,7 @@ impl P<'_> {
             self.want(SEMI);
         }
     }
+    #[inline(never)]
     fn for_stmt(&mut self) {
         let m = self.b.len();
         let t = self.i;
@@ -1747,6 +1748,7 @@ impl P<'_> {
             }
         }
     }
+    #[inline(never)]
     fn try_stmt(&mut self) {
         let m = self.b.len();
         let t = self.i;

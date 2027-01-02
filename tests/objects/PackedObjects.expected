@@ -1,0 +1,14 @@
+javac: ok
+exit: 0
+stdout: 331 bytes
+Point[x=0, y=-5] -5 true One[only=-2147483648] 3
+Mixed[n=1, s=a, l=2, d=3.5, b=-4]
+11 4 square 0 5 square true 345 5
+-10 square 1099511627776 -303 false
+18 false true
+-1 2 5
+1241 true true false
+true true 1000 1 1100
+{[4, 1004, -4]=8, [3, 1003, -3]=6, [2, 1002, -2]=4, [1, 1001, -1]=2, [0, 1000, 0]=0}
+[1, 2, 3, 4] [1, 2, 3] 30817
+stderr: 0 bytes

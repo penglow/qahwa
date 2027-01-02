@@ -1,8 +1,9 @@
 //! The WebAssembly types of a program: one group of structs, arrays and functions.
 //!
 //! An object is a struct with the number of its class, its hidden hash, and its fields, those of the
-//! superclass first. A Java array is an object with one field, the raw array. All arrays of references
-//! have one type; the class number tells them apart.
+//! superclass first. In a packed class, the first field takes the place of the hash. A Java array is an
+//! object with one field, the raw array. All arrays of references have one type; the class number tells
+//! them apart.
 use crate::check::*;
 use crate::fold::*;
 use crate::link::instance_fields;
@@ -18,6 +19,10 @@ pub enum Def {
     Class(u32),
     Raw(Store),
     Array(Store),
+    /// An array of boxes of this class.
+    Boxes(u32),
+    /// An array of functions of this type.
+    Functions(u32),
     /// Its bytes.
     Function(Vec<u8>),
 }
@@ -31,8 +36,12 @@ pub struct Types {
     classes: Vec<u32>,
     raw: [u32; 7],
     arrays: [u32; 7],
+    /// By class, the type of the array with its shared boxes and the global that has it.
+    pub shared: Vec<(u32, u32, u32)>,
     /// For each type, the class whose struct its values have: see `Links::lowest`.
     pub lowest: Vec<u32>,
+    /// See `Links::packed`.
+    pub packed: Vec<bool>,
 }
 
 pub fn storage(t: Ty) -> Store {
@@ -73,6 +82,13 @@ impl Types {
         }
         self.classes[class as usize] - 1
     }
+    /// Does the first field have the place of the hidden hash?
+    pub fn is_packed(&self, c: &Checker, mut class: u32) -> bool {
+        while class != NONE && !self.packed[class as usize] {
+            class = c.classes[class as usize].sup
+        }
+        class != NONE
+    }
     /// The struct of a value of the type `t`, a class, interface or array.
     pub fn heap(&mut self, c: &Checker, t: Ty) -> u32 {
         match (self.lowest.get(t as usize), c.types.get(t as usize)) {
@@ -88,6 +104,21 @@ impl Types {
             self.raw[s] = self.add(Def::Raw(s)) + 1
         }
         self.raw[s] - 1
+    }
+    /// The array for the boxes of a class that all code shares, as its type and its global, which `make` adds.
+    pub fn shared(&mut self, class: u32, make: impl FnOnce(u32) -> u32) -> (u32, u32) {
+        for &(k, t, g) in &self.shared {
+            if k == class {
+                return (t, g);
+            }
+        }
+        let t = self.add(Def::Boxes(class));
+        let g = make(t);
+        self.shared.push((class, t, g));
+        (t, g)
+    }
+    pub fn functions(&mut self, t: u32) -> u32 {
+        self.add(Def::Functions(t))
     }
     pub fn array(&mut self, c: &Checker, s: Store) -> u32 {
         if self.arrays[s] == 0 {
@@ -163,14 +194,26 @@ impl Types {
                     let sup = c.classes[class as usize].sup;
                     let sup = if sup == NONE { None } else { Some(self.class(c, sup)) };
                     header(&mut bytes, !extended[class as usize] && class != OBJECT, sup);
-                    unsigned(&mut bytes, fields.count + 2);
-                    bytes.extend_from_slice(&HEADER);
+                    let packed = self.is_packed(c, class);
+                    unsigned(&mut bytes, fields.count + 2 - packed as u32);
+                    bytes.extend_from_slice(if packed { &HEADER[..2] } else { &HEADER });
                     bytes.extend_from_slice(&fields.bytes);
                 }
                 Def::Raw(s) => {
                     bytes.push(0x5e);
                     let t = [T_BYTE, T_SHORT, T_INT, T_LONG, T_FLOAT, T_DOUBLE, T_OBJECT][s];
                     self.field(c, t, &mut bytes);
+                }
+                Def::Functions(t) => {
+                    bytes.push(0x5e);
+                    value_type(&mut bytes, SOLID | REF | t);
+                    bytes.push(0);
+                }
+                Def::Boxes(class) => {
+                    bytes.push(0x5e);
+                    let box_type = self.class(c, class);
+                    value_type(&mut bytes, REF | box_type);
+                    bytes.push(1);
                 }
                 Def::Array(s) => {
                     let raw = self.raw(s);

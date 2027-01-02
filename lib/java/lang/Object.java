@@ -15,7 +15,7 @@ public class Object {
         return Class.of(Mem.number(this));
     }
     public int hashCode() {
-        return System.identityHashCode(this);
+        return System.identity(this);
     }
     public final native void notify();
     public final native void notifyAll();

@@ -1,0 +1,51 @@
+javac: ok
+exit: 0
+stdout: 1370 bytes
+333666
+OptionalInt[2132812514]
+-182.5
+9
+[-Infinity, Infinity, NaN]
+<200><300>
+true
+false true
+81 112 143 174 
+[1, 2, 3, 11, 12, 13, 21, 22, 23]
+true 0,1,2,3,4,5,7
+2000
+1007
+10000
+[object, object] [int]
+[Integer, Integer]
+[2.0, 3.0]
+[B!, C!]
+[true, false]
+[false, true]
+8
+16
+128 true 129 false 
+divide java.lang.ArithmeticException: / by zero
+  Unboxed.lambda$main$54(Unboxed.java:65)
+  Unboxed.lambda$main$52(Unboxed.java:67)
+  Unboxed.main(Unboxed.java:62)
+in filter java.lang.ArithmeticException: / by zero
+  Unboxed.lambda$main$57(Unboxed.java:70)
+  Unboxed.lambda$main$56(Unboxed.java:71)
+  Unboxed.main(Unboxed.java:68)
+null java.lang.NullPointerException: Cannot invoke "java.lang.Integer.intValue()" because "x" is null
+  Unboxed.lambda$main$60(Unboxed.java:72)
+  Unboxed.lambda$main$59(Unboxed.java:72)
+  Unboxed.main(Unboxed.java:72)
+null source java.lang.NullPointerException: Cannot invoke "java.util.stream.IntStream.boxed()" because "none" is null
+  Unboxed.lambda$main$62(Unboxed.java:75)
+  Unboxed.main(Unboxed.java:73)
+used java.lang.IllegalStateException: stream has already been operated upon or closed
+  Unboxed.lambda$main$64(Unboxed.java:81)
+  Unboxed.main(Unboxed.java:77)
+3
+used twice java.lang.IllegalStateException: stream has already been operated upon or closed
+  Unboxed.lambda$main$66(Unboxed.java:87)
+  Unboxed.main(Unboxed.java:84)
+3
+true
+stderr: 0 bytes

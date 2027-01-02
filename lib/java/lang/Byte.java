@@ -48,16 +48,9 @@ public final class Byte extends Number implements Comparable<Byte>, java.lang.co
     public static Byte valueOf(String a, int b) {
         return valueOf(parse(a, b, "\njava.lang.Byte.valueOf(Byte.java:251)"));
     }
-    // The shared ones, made when they are asked for.
-    static Byte[] small;
+    // Short, so that the engine puts it in place of its calls.
     public static Byte valueOf(byte a) {
-        if (small == null) small = new Byte[256];
-        Byte x = small[a + 128];
-        if (x == null) {
-            x = new Byte(a);
-            small[a + 128] = x;
-        }
-        return x;
+        return Mem.sharedByte(a + 128);
     }
     public byte byteValue() {
         return value;

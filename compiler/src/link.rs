@@ -41,8 +41,9 @@ pub enum Func {
 pub struct Reach {
     /// The class numbers it can meet, in order: the first of each group, and the method for the group.
     pub groups: Vec<(u32, u32)>,
-    /// Where the table has the methods, as the distance from the class number, or `NONE` for comparisons.
-    pub offset: u32,
+    /// Which of the arrays of functions has the methods, or `NONE` for comparisons, and where, as the distance from the class number.
+    pub array: u32,
+    pub offset: i32,
 }
 /// The method of the library that the emitter needs for something Java does by itself.
 #[derive(Clone, Copy)]
@@ -116,7 +117,7 @@ pub struct Links {
     pub lowest: Vec<u32>,
     /// The interfaces that have all objects of that class.
     pub whole: Vec<bool>,
-    /// Methods called through the table; those of them whose result is given as `Object`.
+    /// Methods called through an array of functions; those of them whose result is given as `Object`.
     pub indirect: Vec<bool>,
     pub wide: Vec<bool>,
     /// The methods that `javac` adds: the number of each, and the method that it calls.
@@ -125,11 +126,14 @@ pub struct Links {
     pub closures: Vec<Closure>,
     pub names: Vec<u32>,
     keys: Names,
-    reach: Vec<Reach>,
-    /// The table: methods, or `NONE` where no call looks.
-    pub table: Vec<u32>,
+    pub reach: Vec<Reach>,
+    /// For each call that reaches many methods its place in `reach`, and the method for each class number.
+    pub rows: Vec<(usize, Vec<(u32, u32)>)>,
     pub needs: [u32; NEEDS.len()],
     pub entry: u32,
+    /// Classes whose objects have their first field, an `int`, in the place of the hidden hash, as do those of all
+    /// classes below.
+    pub packed: Vec<bool>,
     /// The constructor for the object that an instance `main` runs on.
     pub start: u32,
     pub throws: bool,
@@ -509,6 +513,8 @@ pub struct Linker<'c, 'p, 'a> {
     at: usize,
     /// Does the program use `Mem.constants`?
     constants: bool,
+    /// Can the program ask for the hidden hash of an object whose class has a `hashCode`?
+    asked: bool,
 }
 pub fn link(c: &mut Checker, entry: u32) -> Links {
     let mut l = Links {
@@ -544,6 +550,7 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
         class: NONE,
         at: 0,
         constants: false,
+        asked: false,
     };
     for class in 0..k.c.classes.len() as u32 {
         if !k.c.classes[class as usize].library {
@@ -572,6 +579,7 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
                 k.l.funcs.push(Func::Test(t))
             }
         }
+        k.pack();
         k.numbers();
         k.literals();
         k.reach();
@@ -590,6 +598,41 @@ pub fn link(c: &mut Checker, entry: u32) -> Links {
     k.l
 }
 impl Linker<'_, '_, '_> {
+    /// Notes a call of exactly the method `m`. `super.hashCode()` can need the hidden hash of any object.
+    pub fn asks(&mut self, m: u32) {
+        let x = &self.c.methods[m as usize];
+        self.asked |= x.class == OBJECT && self.c.p.names.get(x.name) == b"hashCode" && !self.c.classes[self.class as usize].library
+    }
+    /// Finds the classes whose objects do not need the hidden hash, as they have a `hashCode` of their own and nothing
+    /// asks for the other one. If their first field is an `int`, it gets that place.
+    fn pack(&mut self) {
+        self.l.packed = alloc::vec![false; self.c.classes.len()];
+        let (identity, hash) = (self.c.p.names.id("identityHashCode"), self.c.p.names.id("hashCode"));
+        for m in 0..self.l.method.len() {
+            self.asked |= self.l.method[m] != NONE && self.c.methods[m].name == identity
+        }
+        if self.asked {
+            return;
+        }
+        let hash = self.c.method_named(OBJECT, hash);
+        for class in 0..self.l.packed.len() {
+            if self.c.classes[class].unread.is_some() || self.c.classes[class].flags & FACE != 0 {
+                continue;
+            }
+            let Some(&first) = instance_fields(self.c, class as u32).first() else { continue };
+            if self.c.fields[first as usize].ty != T_INT {
+                continue;
+            }
+            let mut k = self.c.classes[class].sup;
+            while k != NONE && instance_fields(self.c, k).is_empty() {
+                k = self.c.classes[k as usize].sup
+            }
+            if k == NONE {
+                let own = self.c.chosen(class as u32, hash, true);
+                self.l.packed[class] = own != NONE && own != hash
+            }
+        }
+    }
     /// Does `main` do anything with its parameter?
     fn reads_arguments(&self, m: u32) -> bool {
         let x = &self.c.methods[m as usize];
@@ -885,7 +928,7 @@ impl Linker<'_, '_, '_> {
             return;
         }
         if x.flags & LATER != 0 {
-            let (name, class) = (x.name, x.class);
+            let (name, class, ret) = (x.name, x.class, x.ret);
             let owner = &self.c.classes[class as usize];
             if !owner.library {
                 self.l.method[slot] = self.l.funcs.len() as u32;
@@ -901,6 +944,8 @@ impl Linker<'_, '_, '_> {
             let name = self.c.p.names.get(name);
             if name == b"constants" {
                 self.constants = true;
+            } else if name.starts_with(b"shared") {
+                self.created(ret);
             } else {
                 for i in 0..HOST.len() {
                     if HOST[i] == name {
@@ -1050,15 +1095,7 @@ impl Linker<'_, '_, '_> {
             self.c.library(class)
         };
         let name = self.c.p.names.id(name);
-        self.c.read(class);
-        let mut found = NONE;
-        for m in 0..self.c.methods.len() {
-            if self.c.methods[m].class == class && self.c.methods[m].name == name {
-                found = m as u32;
-                break;
-            }
-        }
-        let m = found;
+        let m = self.c.method_named(class, name);
         if m != NONE {
             self.method(m)
         }
@@ -1399,6 +1436,7 @@ impl Linker<'_, '_, '_> {
                 return;
             }
             Target::Exact(m) => {
+                self.asks(m);
                 let x = &self.c.methods[m as usize];
                 if x.name != self.c.words.init || !self.l.plain[x.class as usize] {
                     self.method(m)
@@ -1571,7 +1609,7 @@ impl Linker<'_, '_, '_> {
             }
         }
     }
-    /// Works out what each call can reach, and builds the table for the calls that reach many methods.
+    /// Works out what each call can reach, and the rows of the calls that reach many methods.
     fn reach(&mut self) {
         let mut rows: Vec<Vec<(u32, u32)>> = Vec::with_capacity(self.calls.len());
         for _ in 0..self.calls.len() {
@@ -1608,7 +1646,8 @@ impl Linker<'_, '_, '_> {
             }
             self.l.reach.push(Reach {
                 groups,
-                offset: if many { 0 } else { NONE },
+                array: if many { 0 } else { NONE },
+                offset: 0,
             });
             if !many {
                 row.clear()
@@ -1641,48 +1680,17 @@ impl Linker<'_, '_, '_> {
             }
         }
         // The longest rows first; the short ones then fill the holes.
-        let mut places: Vec<usize> = Vec::new();
         for i in 0..rows.len() {
             if !rows[i].is_empty() {
-                places.push(i)
+                self.l.rows.push((i, core::mem::take(&mut rows[i])))
             }
         }
-        for i in 1..places.len() {
+        for i in 1..self.l.rows.len() {
             let mut j = i;
-            while j > 0 && rows[places[j]].len() > rows[places[j - 1]].len() {
-                places.swap(j, j - 1);
+            while j > 0 && self.l.rows[j].1.len() > self.l.rows[j - 1].1.len() {
+                self.l.rows.swap(j, j - 1);
                 j -= 1
             }
-        }
-        for pi in 0..places.len() {
-            let i = places[pi];
-            let row = &rows[i];
-            // The offset may not be negative, so that the sum is always a place in the table.
-            let mut offset = 0;
-            loop {
-                let mut conflict = false;
-                for j in 0..row.len() {
-                    let (number, m) = row[j];
-                    let at = (offset + number) as usize;
-                    if !matches!(self.l.table.get(at), None | Some(&NONE)) && self.l.table[at] != m {
-                        conflict = true;
-                        break;
-                    }
-                }
-                if !conflict {
-                    break;
-                }
-                offset += 1
-            }
-            for j in 0..row.len() {
-                let (number, m) = row[j];
-                let at = (offset + number) as usize;
-                if self.l.table.len() <= at {
-                    self.l.table.resize(at + 1, NONE)
-                }
-                self.l.table[at] = m
-            }
-            self.l.reach[i].offset = offset;
         }
     }
 }

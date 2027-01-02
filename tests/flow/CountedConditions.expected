@@ -1,0 +1,21 @@
+javac: ok
+exit: 1
+stdout: 126 bytes
+21
+101
+102 before
+Lazy starts
+11
+2 1
+-2147483648
+null 128 6 -128
+23
+3 396 12280 32767127 17142857142 205
+2a3
+18 9
+23 119
+1 10
+stderr: 177 bytes
+Exception in thread "main" java.lang.ArithmeticException: / by zero
+	at CountedConditions.fail(CountedConditions.java:39)
+	at CountedConditions.main(CountedConditions.java:131)

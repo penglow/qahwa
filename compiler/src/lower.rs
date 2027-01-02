@@ -54,6 +54,7 @@ impl Checker<'_, '_> {
     }
     /// Erases every type that the program's code uses, before it is written out.
     pub fn erase(&mut self) {
+        self.unbox_streams();
         for i in 0..self.locals.len() {
             self.locals[i].ty = self.erased(self.locals[i].ty)
         }

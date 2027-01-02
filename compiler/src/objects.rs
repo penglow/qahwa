@@ -519,34 +519,71 @@ impl Emitter<'_, '_, '_> {
         let result = if ret == T_VOID { Vec::new() } else { alloc::vec![self.result_type(m)] };
         (params, result)
     }
-    /// The table for calls that reach many methods.
-    pub fn tables(&mut self) -> (List, List) {
-        let (mut tables, mut elements) = (List::default(), List::default());
-        let table = core::mem::take(&mut self.l.table);
-        let mut any = NONE;
-        let mut found = false;
-        for i in 0..table.len() {
-            if table[i] != NONE {
-                any = table[i];
-                found = true;
-                break;
+    /// The arrays with the functions of the calls that reach many methods, one for each type of function. Engines can guess
+    /// what `call_ref` calls, and put it in place of the call.
+    pub fn tables(&mut self) {
+        let mut all: Vec<(u32, Vec<u32>)> = Vec::new();
+        let rows = core::mem::take(&mut self.l.rows);
+        for i in 0..rows.len() {
+            let (call, row) = &rows[i];
+            let (params, result) = self.signature(row[0].1);
+            let t = self.s.types.function(&params, &result);
+            let span = row[row.len() - 1].0 - row[0].0;
+            let mut k = 0;
+            // Engines fill at most 10,000 places.
+            while k < all.len() && (all[k].0 != t || all[k].1.len() as u32 + span >= 10_000) {
+                k += 1
             }
+            if k == all.len() {
+                all.push((t, Vec::new()))
+            }
+            let table = &mut all[k].1;
+            let mut offset = -(row[0].0 as i32);
+            loop {
+                let mut conflict = false;
+                for j in 0..row.len() {
+                    let (number, m) = row[j];
+                    if !matches!(table.get((offset + number as i32) as usize), None | Some(&NONE)) && table[(offset + number as i32) as usize] != m {
+                        conflict = true;
+                        break;
+                    }
+                }
+                if !conflict {
+                    break;
+                }
+                offset += 1
+            }
+            for j in 0..row.len() {
+                let (number, m) = row[j];
+                let at = (offset + number as i32) as usize;
+                if table.len() <= at {
+                    table.resize(at + 1, NONE)
+                }
+                table[at] = m
+            }
+            (self.l.reach[*call].array, self.l.reach[*call].offset) = (k as u32, offset);
         }
-        if found {
-            tables.next();
-            tables.bytes.extend_from_slice(&[0x70, 0]);
-            unsigned(&mut tables.bytes, table.len() as u32);
-            elements.next();
-            elements.bytes.extend_from_slice(&[0, I32_CONST, 0, END]);
-            unsigned(&mut elements.bytes, table.len() as u32);
-            for i in 0..table.len() {
+        for i in 0..all.len() {
+            let (t, table) = &all[i];
+            let array = self.s.types.functions(*t);
+            let mut code = Vec::new();
+            value_type(&mut code, SOLID | REF | array);
+            code.push(0);
+            for j in 0..table.len() {
                 // No call looks at the holes.
-                let m = if table[i] == NONE { any } else { table[i] };
+                let m = if table[j] == NONE { table[0] } else { table[j] };
+                code.push(REF_FUNC);
                 let f = self.index(self.l.method[m as usize]);
-                unsigned(&mut elements.bytes, f);
+                unsigned(&mut code, f);
             }
+            code.extend_from_slice(&[GC, ARRAY_NEW_FIXED]);
+            unsigned(&mut code, array);
+            unsigned(&mut code, table.len() as u32);
+            code.push(END);
+            self.s.globals.bytes.extend_from_slice(&code);
+            let global = self.s.globals.next();
+            self.arrays.push((*t, array, global));
         }
-        (tables, elements)
     }
 
     // ---- texts ----
@@ -1053,10 +1090,12 @@ impl Emitter<'_, '_, '_> {
         }
         out
     }
-    /// The first two fields of every object.
+    /// The number of its class and the hidden hash, if it has one, of a new object.
     pub fn head(&mut self, class: u32) {
         self.int(self.l.number[self.c.classes[class as usize].ty as usize] as i32);
-        self.int(0);
+        if !self.s.types.is_packed(self.c, class) {
+            self.int(0)
+        }
     }
     /// A new object of the class, with its first values. Its constructor knows some more.
     pub fn allocate(&mut self, class: u32, known: &[(u32, usize)]) {
@@ -1150,7 +1189,7 @@ impl Emitter<'_, '_, '_> {
     fn place(&mut self, f: u32) -> [u32; 2] {
         let class = self.c.fields[f as usize].class;
         if self.s.field[f as usize] == NONE {
-            let mut at = 2;
+            let mut at = 2 - self.s.types.is_packed(self.c, class) as u32;
             let mut k = self.c.classes[class as usize].sup;
             while k != NONE {
                 at += instance_fields(self.c, k).len() as u32;
@@ -1291,7 +1330,10 @@ impl Emitter<'_, '_, '_> {
     /// The value of a local variable, which can be in a hidden field.
     pub fn variable(&mut self, v: u32) {
         if !self.is_captured(v) {
-            return self.arg(LOCAL_GET, self.c.locals[v as usize].slot);
+            return match self.start_of(v) {
+                Some(x) => self.constant(x),
+                None => self.arg(LOCAL_GET, self.c.locals[v as usize].slot),
+            };
         }
         let mut class = self.class;
         self.arg(LOCAL_GET, self.this);
@@ -1501,7 +1543,8 @@ impl Emitter<'_, '_, '_> {
         let (class, ret) = (x.class, x.ret);
         if x.flags & STAT == 0 {
             let own = self.own_type(m);
-            types.push(own)
+            // Not solid, so that `empty` can empty it. A text has nothing else in it that would stay with it.
+            types.push(if self.c.classes[class as usize].ty == T_STRING { own } else { own & !SOLID })
         }
         let mut locals = Vec::with_capacity(types.len());
         for i in 0..types.len() {
@@ -1540,8 +1583,8 @@ impl Emitter<'_, '_, '_> {
     }
     /// Calls the method that `m` means for the object on the stack.
     pub fn dispatch(&mut self, m: u32, class: u32) {
-        let (groups, offset) = match self.l.reached(m, class) {
-            Some(r) => (r.groups.clone(), r.offset),
+        let (groups, array, offset) = match self.l.reached(m, class) {
+            Some(r) => (r.groups.clone(), r.array, r.offset),
             None => {
                 self.c.todo("this combination", self.mark.min(self.c.p.tree.len() - 1));
                 return;
@@ -1558,20 +1601,20 @@ impl Emitter<'_, '_, '_> {
         let object = self.s.types.class(self.c, OBJECT);
         let this = self.take(on);
         self.arg(LOCAL_TEE, this);
-        if offset != NONE {
+        if array != NONE {
             let to = groups[0].1;
-            let (params, result) = self.signature(to);
-            let t = self.s.types.function(&params, &result);
+            let (t, array, global) = self.arrays[array as usize];
             self.op(REF_AS_NON_NULL);
+            self.arg(GLOBAL_GET, global);
             self.arg(LOCAL_GET, this);
             self.gc(STRUCT_GET, &[object, 0]);
             if offset != 0 {
-                self.int(offset as i32);
+                self.int(offset);
                 self.op(I32_ADD);
             }
+            self.gc(ARRAY_GET, &[array]);
             self.site();
-            self.arg(CALL_INDIRECT, t);
-            self.op(0);
+            self.arg(CALL_REF, t);
             self.give(on, this);
             return self.narrow(to, m);
         }
@@ -2122,7 +2165,13 @@ impl Emitter<'_, '_, '_> {
             self.op(DROP);
             return data;
         }
-        self.gc(ARRAY_LEN, &[]);
+        match if self.c.kind(a) == Name { self.known_length(names.0) } else { None } {
+            Some((v, d)) => {
+                self.op(DROP);
+                if v == NONE { self.int(d) } else { self.variable(v) }
+            }
+            None => self.gc(ARRAY_LEN, &[]),
+        }
         self.held(index);
         self.op(I32_LE_U);
         self.leave_if(Cold::Index(index, data));
@@ -2164,6 +2213,7 @@ impl Emitter<'_, '_, '_> {
         let t = self.c.ty[values];
         let of = self.c.element(t);
         let (r, i, end, top);
+        let mut parts;
         let mark = self.box_mark(values);
         self.mark = mark;
         // `javac` gives the hidden variable its place first.
@@ -2185,8 +2235,9 @@ impl Emitter<'_, '_, '_> {
             self.arg(LOCAL_SET, r.1);
             self.places += 1;
             self.new_local(v, ty);
+            parts = self.split(n, n, 0);
             end = self.open(BLOCK, EMPTY);
-            top = self.open(LOOP, EMPTY);
+            top = self.top(&mut parts, end).0;
             self.arg(LOCAL_GET, r.1);
             let action = join3(b"Cannot invoke \"", &self.c.shown_method(more.0, on), b"\"");
             let place = self.hidden(depth.1, Hidden::Iterator);
@@ -2212,8 +2263,9 @@ impl Emitter<'_, '_, '_> {
             self.int(0);
             self.arg(LOCAL_SET, i);
             self.new_local(v, ty);
+            parts = self.split(n, n, 0);
             end = self.open(BLOCK, EMPTY);
-            top = self.open(LOOP, EMPTY);
+            top = self.top(&mut parts, end).0;
             self.arg(LOCAL_GET, i);
             self.arg(LOCAL_GET, r.1);
             self.gc(ARRAY_LEN, &[]);
@@ -2258,10 +2310,7 @@ impl Emitter<'_, '_, '_> {
             self.op(I32_ADD);
             self.arg(LOCAL_SET, i);
         }
-        self.br(BR, top);
-        self.end();
-        self.end();
-        self.targets.pop();
+        self.join(parts, top, end);
         self.give(r.0, r.1);
         if i != NONE {
             self.give(I32, i);
@@ -2305,7 +2354,12 @@ impl Emitter<'_, '_, '_> {
                 }
                 self.change(n, l);
             }
+            let start = self.code.len();
             self.arg(GLOBAL_SET, g);
+            if primitive(self.c.ty[l]) {
+                let w = self.wasm(self.c.ty[l]);
+                self.last_store = (start, self.code.len(), g, w)
+            }
             if keep && k != PostInc {
                 self.arg(GLOBAL_GET, g)
             }
@@ -2672,8 +2726,7 @@ impl Emitter<'_, '_, '_> {
             self.gc(REF_CAST, &[target]);
             let cast = self.take(REF | target);
             self.arg(LOCAL_SET, cast);
-            self.int(number as i32);
-            self.int(0);
+            self.head(class);
             let mut j = self.c.above[class as usize].len();
             while j > 0 {
                 j -= 1;
@@ -2737,6 +2790,54 @@ impl Emitter<'_, '_, '_> {
         self.s.data.extend_from_slice(&table);
         self.s.instance = Some(at);
         at
+    }
+    /// The array with the shared boxes of the type `t`: its type and the global with it.
+    fn shared(&mut self, t: Ty) -> (u32, u32) {
+        let class = self.c.class_type(t).unwrap_or(OBJECT);
+        let globals = &mut self.s.globals;
+        self.s.types.shared(class, |array| {
+            value_type(&mut globals.bytes, SOLID | REF | array);
+            globals.bytes.push(0);
+            // 256 places.
+            globals.bytes.extend_from_slice(&[I32_CONST, 0x80, 2, GC, ARRAY_NEW_DEFAULT]);
+            unsigned(&mut globals.bytes, array);
+            globals.bytes.push(END);
+            globals.next()
+        })
+    }
+    /// Makes the shared boxes, which is work for the start of the program.
+    pub fn fill_shared(&mut self) {
+        for i in 0..self.s.types.shared.len() {
+            let (class, array, global) = self.s.types.shared[i];
+            let ty = self.c.fields[instance_fields(self.c, class)[0] as usize].ty;
+            let at = self.take(I32);
+            self.int(0);
+            self.arg(LOCAL_SET, at);
+            let top = self.open(LOOP, EMPTY);
+            self.arg(GLOBAL_GET, global);
+            self.arg(LOCAL_GET, at);
+            self.head(class);
+            self.arg(LOCAL_GET, at);
+            if ty != T_CHAR {
+                self.int(-128);
+                self.op(I32_ADD);
+            }
+            if ty == T_LONG {
+                self.op(I64_EXTEND_S)
+            }
+            let object = self.s.types.class(self.c, class);
+            self.gc(STRUCT_NEW, &[object]);
+            self.gc(ARRAY_SET, &[array]);
+            self.arg(LOCAL_GET, at);
+            self.int(1);
+            self.op(I32_ADD);
+            self.arg(LOCAL_TEE, at);
+            self.int(256);
+            self.op(I32_LT_U);
+            self.br(BR_IF, top);
+            self.end();
+            self.give(I32, at)
+        }
     }
     fn built_in(&mut self, m: u32) {
         let x = &self.c.methods[m as usize];
@@ -2805,6 +2906,15 @@ impl Emitter<'_, '_, '_> {
             b"set" => {
                 let r = self.s.types.raw(1);
                 self.gc(ARRAY_SET, &[r])
+            }
+            b"sharedByte" | b"sharedShort" | b"sharedInt" | b"sharedLong" | b"sharedChar" => {
+                let (array, global) = self.shared(x.ret);
+                let at = self.take(I32);
+                self.arg(LOCAL_SET, at);
+                self.arg(GLOBAL_GET, global);
+                self.arg(LOCAL_GET, at);
+                self.gc(ARRAY_GET, &[array]);
+                self.give(I32, at)
             }
             b"size" => self.gc(ARRAY_LEN, &[]),
             b"data" => self.raw(first.unwrap_or(ERR)),

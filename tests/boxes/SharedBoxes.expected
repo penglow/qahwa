@@ -1,0 +1,34 @@
+javac: ok
+exit: 0
+stdout: 939 bytes
+-2147483648 false false true true true
+-32768 false false false true false
+-257 false false false true false
+-256 false false false true false
+-129 false false false true false
+-128 true true true true false
+-127 true true true true false
+-1 true true true true false
+0 true true true true true
+1 true true true true true
+126 true true true true true
+127 true true true true true
+128 false false false true false
+255 false false false true false
+256 false false false true false
+383 false false false true false
+384 false false false true false
+32767 false false false true false
+2147483647 false false true true false
+4294967296 false 4294967296
+4294967301 false 4294967301
+-4294967296 false -4294967296
+-9223372036854775808 false -9223372036854775808
+9223372036854775807 false 9223372036854775807
+4294967168 false 4294967168
+[true, true, true, true, false, true, false, false, true]
+-4928538105377090410
+126 127 128 true false
+true
+true
+stderr: 0 bytes

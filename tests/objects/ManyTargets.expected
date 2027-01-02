@@ -1,49 +1,26 @@
 javac: ok
-exit: 0
-stdout: 469 bytes
-1234572 1234572
-1234490 1234488
-196283910 785135640
-4 0
-317 317
-187 187
--361 -361
-840 840
-840 840
-1538 1556
-763 743
-650076 78659196
-768 0
-1006 1007
-2005 2005
--862 -862
-1928 1928
-1928 1928
-3319 3355
-1851 1813
-2859795 1143918000
-530 16
-1715 1719
-67 67
--1919 -1919
-244 244
-2007 2007
-4091 4145
-1930 1874
-4319340 -662402356
-2056 8
-2392 2399
-253 253
--2320 -2320
-816 816
-2700 2700
-5477 5549
-2623 2549
-7688013 -1783411116
-2880 0
-3917 3949
-791 791
--4017 -4017
-836 836
-3393 3393
-stderr: 0 bytes
+exit: 1
+stdout: 561 bytes
+0 true dot
+3 true default of Line
+6 false default of Angle
+9 true default of Three
+3074457345618258602 true default of Four
+15 true default of Five
+/ by zero sides size
+3 false eins
+-3 false zwei
+6597069766656 false default of Pair
+7 false none
+no line0.5 line0.5 three1.5 no no no 
+20007
+82000
+text false 5 true 5 false c false three false four false 2.5 false [1] false ONE false Pair[a=1, b=2] false -198331830
+java.lang.IllegalStateException: corners of five
+java.lang.NullPointerException: Cannot invoke "ManyTargets$Shape.corners()" because "s" is null
+6
+stderr: 214 bytes
+Exception in thread "main" java.lang.IllegalStateException: corners of five
+	at ManyTargets$Five.corners(ManyTargets.java:61)
+	at ManyTargets.corners(ManyTargets.java:84)
+	at ManyTargets.main(ManyTargets.java:132)

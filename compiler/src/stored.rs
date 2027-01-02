@@ -370,6 +370,17 @@ impl Checker<'_, '_> {
             }
         }
     }
+    /// The first method of a class with this name, or `NONE`.
+    #[inline(never)]
+    pub fn method_named(&mut self, class: u32, name: u32) -> u32 {
+        self.read(class);
+        for m in 0..self.methods.len() {
+            if self.methods[m].class == class && self.methods[m].name == name {
+                return m as u32;
+            }
+        }
+        NONE
+    }
     /// Reads those of the class that this method or field belongs to. Stored code only names the member.
     fn read_owner(&mut self, member: u32, field: bool) {
         let known = if field {

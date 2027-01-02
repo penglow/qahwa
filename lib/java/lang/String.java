@@ -468,7 +468,9 @@ public final class String implements java.io.Serializable, Comparable<String>, C
             int found = s.indexOf(regex, at);
             if (found < 0) break;
             if (count == parts.length) {
-                String[] a = new String[count * 2];
+                // As many as there are if the text goes on like this.
+                long more = (long) count * n / at;
+                String[] a = new String[(int) (more > count * 16L ? count * 16L : more) + 8];
                 System.arraycopy(parts, 0, a, 0, count);
                 parts = a;
             }
@@ -485,7 +487,7 @@ public final class String implements java.io.Serializable, Comparable<String>, C
         parts[count++] = s.cut(from, n);
         if (limit == 0) while (count > 0 && parts[count - 1].length() == 0) count--;
         String[] all = new String[count];
-        for (int i = 0; i < count; i++) all[i] = parts[i];
+        System.arraycopy(parts, 0, all, 0, count);
         return all;
     }
 

@@ -51,17 +51,9 @@ public final class Short extends Number implements Comparable<Short>, java.lang.
     public static Short valueOf(String a, int b) {
         return valueOf(parse(a, b, "\njava.lang.Short.valueOf(Short.java:194)"));
     }
-    // The shared ones, made when they are asked for.
-    static Short[] small;
+    // Short, so that the engine puts it in place of its calls.
     public static Short valueOf(short a) {
-        if (a + 128 >>> 8 != 0) return new Short(a);
-        if (small == null) small = new Short[256];
-        Short x = small[a + 128];
-        if (x == null) {
-            x = new Short(a);
-            small[a + 128] = x;
-        }
-        return x;
+        return a + 128 >>> 8 != 0 ? new Short(a) : Mem.sharedShort(a + 128);
     }
     public byte byteValue() {
         return (byte) value;

@@ -1,0 +1,17 @@
+javac: ok
+exit: 1
+stdout: 272 bytes
+round 0 2 4
+round 1 2 4
+round 2 2 4
+nulla0z a0
+nulla0z a0a2z a2
+nulla0z a0a2z a2
+0t00early[0]11early2t22late[0, 1, 2]33late
+!false;0!false;01false;01true;
+Pair[a=Pair[a=1, b=Pair[a=0, b=Pair[a=1, b=null]]], b=Pair[a=Pair[a=1, b=Pair[a=0, b=Pair[a=0, b=null]]], b=null]]
+3
+stderr: 224 bytes
+Exception in thread "main" java.lang.NullPointerException: Cannot read the array length because "<local3>" is null
+	at EmptiedVariables.missing(EmptiedVariables.java:112)
+	at EmptiedVariables.main(EmptiedVariables.java:125)

@@ -45,6 +45,12 @@ class Mem {
     static native char get(Chars a, int i);
     static native void set(Chars a, int i, int c);
     static native void copy(Chars to, int at, Chars from, int start, int count);
+    // The boxes of small numbers that everybody shares, from -128 on or from the character 0. `run` makes the 256 of a kind that is used.
+    static native Byte sharedByte(int i);
+    static native Short sharedShort(int i);
+    static native Integer sharedInt(int i);
+    static native Long sharedLong(int i);
+    static native Character sharedChar(int i);
     // Between Java arrays, also after checking.
     static native void copy(boolean[] to, int at, boolean[] from, int start, int count);
     static native void copy(byte[] to, int at, byte[] from, int start, int count);
