@@ -2173,6 +2173,7 @@ impl Emitter<'_, '_, '_> {
         let t = self.c.ty[values];
         let of = self.c.element(t);
         let (r, i, end, top);
+        let mut parts;
         let mark = self.box_mark(values);
         self.mark = mark;
         // `javac` gives the hidden variable its place first.
@@ -2194,8 +2195,9 @@ impl Emitter<'_, '_, '_> {
             self.arg(LOCAL_SET, r.1);
             self.places += 1;
             self.new_local(v, ty);
+            parts = self.split(n, n, 0);
             end = self.open(BLOCK, EMPTY);
-            top = self.open(LOOP, EMPTY);
+            top = self.top(&mut parts, end).0;
             self.arg(LOCAL_GET, r.1);
             let action = join3(b"Cannot invoke \"", &self.c.shown_method(more.0, on), b"\"");
             let place = self.hidden(depth.1, Hidden::Iterator);
@@ -2221,8 +2223,9 @@ impl Emitter<'_, '_, '_> {
             self.int(0);
             self.arg(LOCAL_SET, i);
             self.new_local(v, ty);
+            parts = self.split(n, n, 0);
             end = self.open(BLOCK, EMPTY);
-            top = self.open(LOOP, EMPTY);
+            top = self.top(&mut parts, end).0;
             self.arg(LOCAL_GET, i);
             self.arg(LOCAL_GET, r.1);
             self.gc(ARRAY_LEN, &[]);
@@ -2267,10 +2270,7 @@ impl Emitter<'_, '_, '_> {
             self.op(I32_ADD);
             self.arg(LOCAL_SET, i);
         }
-        self.br(BR, top);
-        self.end();
-        self.end();
-        self.targets.pop();
+        self.join(parts, top, end);
         self.give(r.0, r.1);
         if i != NONE {
             self.give(I32, i);

@@ -82,13 +82,35 @@ struct Count {
     /// The limit as `sum` gives it.
     end: Option<(u32, i32)>,
 }
-/// The code of a function.
+/// A loop inside another one, as a function of its own: the engine can go on with better code at its next call,
+/// but never inside a loop that runs.
+#[derive(Default)]
 struct Apart {
+    /// The place in `funcs` of the function that it belongs to.
+    owner: usize,
     params: Vec<W>,
     results: Vec<W>,
     locals: Vec<W>,
     code: Vec<u8>,
     sites: Vec<(u32, u32)>,
+}
+/// What `split` puts aside.
+pub struct Part {
+    /// The locals with the rounds of a call, those that are left, and the way out.
+    size: u32,
+    rounds: u32,
+    way: u32,
+    /// If the condition is simple: its variable, its operator and the local with the limit of a call.
+    limit: Option<(u32, u8, u32)>,
+    /// The condition, and the token that its failures are reported at.
+    cond: (usize, usize),
+    free: Vec<(W, u32)>,
+    code: Vec<u8>,
+    sites: Vec<(u32, u32)>,
+    cold: Vec<(Cold, usize)>,
+    solid: Vec<(usize, u32)>,
+    depth: u32,
+    locals: usize,
 }
 pub struct Emitter<'c, 'p, 'a> {
     pub c: &'c mut Checker<'p, 'a>,
@@ -100,6 +122,15 @@ pub struct Emitter<'c, 'p, 'a> {
     pub code: Vec<u8>,
     locals: Vec<W>,
     pub params: u32,
+    /// The types of the parameters.
+    takes: Vec<W>,
+    /// Where a loop that is written as a function names a local, and which.
+    uses: Vec<(usize, u32)>,
+    /// Is the code in such a loop?
+    looped: bool,
+    /// The place in `funcs` of the function being written.
+    owner: usize,
+    aparts: Vec<Apart>,
     /// How many of them, at the start of a `new`, are for hidden fields.
     first: u32,
     /// Locals whose scope has ended, by type.
@@ -196,6 +227,11 @@ pub fn emit(c: &mut Checker, l: &mut Links) -> Vec<u8> {
         code: Vec::new(),
         locals: Vec::new(),
         params: 0,
+        takes: Vec::new(),
+        uses: Vec::new(),
+        looped: false,
+        owner: 0,
+        aparts: Vec::new(),
         first: 0,
         free: Vec::new(),
         scope: Vec::new(),
@@ -278,7 +314,8 @@ impl Emitter<'_, '_, '_> {
         let mut sites = Vec::new();
         for i in 0..self.l.funcs.len() {
             self.regions.known.clear();
-            let values = self.s.values.len();
+            let (values, aparts) = (self.s.values.len(), self.aparts.len());
+            self.owner = i;
             let (mut params, mut results) = self.function(self.l.funcs[i]);
             let mut found = false;
             for j in 0..self.regions.found.len() {
@@ -290,6 +327,7 @@ impl Emitter<'_, '_, '_> {
             if found {
                 self.regions.known = core::mem::take(&mut self.regions.found);
                 self.s.values.truncate(values);
+                self.aparts.truncate(aparts);
                 (params, results) = self.function(self.l.funcs[i])
             }
             // The engines' limit.
@@ -300,6 +338,7 @@ impl Emitter<'_, '_, '_> {
                 self.spend(params.len() as u32)
             }
             let own = Apart {
+                owner: i,
                 params,
                 results,
                 locals: core::mem::take(&mut self.locals),
@@ -310,6 +349,12 @@ impl Emitter<'_, '_, '_> {
             // The next function reuses the memory.
             (self.locals, self.code, self.sites) = (own.locals, own.code, own.sites);
             self.sites.clear()
+        }
+        let last = self.l.funcs.len() as u32 - 1;
+        let aparts = core::mem::take(&mut self.aparts);
+        for a in aparts {
+            self.l.funcs.push(self.l.funcs[a.owner]);
+            self.write(&a, self.l.funcs.len() - 1, &mut functions, &mut code, &mut starts, &mut sites);
         }
 
         let mut out = Vec::with_capacity(code.bytes.len() + self.s.data.len() + 512);
@@ -335,7 +380,7 @@ impl Emitter<'_, '_, '_> {
         section(&mut out, 13, &tags);
         section(&mut out, 6, &self.s.globals);
         let mut exports = List::default();
-        let run = self.index(self.l.funcs.len() as u32 - 1);
+        let run = self.index(last);
         let flush = self.index(self.l.method[self.l.flush as usize]);
         for (n, kind, i) in [("memory", 2, 0), ("run", 0, run), ("flush", 0, flush), ("probe", 0, run - 1), ("left", 3, self.left)] {
             if self.left == NONE && matches!(n, "probe" | "left") {
@@ -579,7 +624,16 @@ impl Emitter<'_, '_, '_> {
         }
         let start = self.code.len();
         self.code.push(op);
-        unsigned(&mut self.code, v);
+        if self.looped && matches!(op, LOCAL_GET..=LOCAL_TEE) {
+            // Always two bytes, so that `join` can put another number there.
+            self.uses.push((start, v));
+            self.code.extend_from_slice(&[v as u8 | 0x80, (v >> 7) as u8 & 0x7f]);
+            if v >> 14 != 0 {
+                self.c.todo("a method with this many variables", self.mark.min(self.c.p.tree.len() - 1));
+            }
+        } else {
+            unsigned(&mut self.code, v)
+        }
         if op == LOCAL_SET {
             self.last_set = (start, self.code.len(), v)
         }
@@ -644,6 +698,16 @@ impl Emitter<'_, '_, '_> {
     pub fn leave(&mut self, depth: usize) {
         while self.scope.len() > depth {
             if let Some(l) = self.scope.pop() {
+                // Another variable can get this local.
+                let mut kept = 0;
+                for i in 0..self.solid.len() {
+                    let v = self.solid[i].0;
+                    if self.c.locals[v].slot != l.1 && self.raws[v] != l.1 {
+                        self.solid[kept] = self.solid[i];
+                        kept += 1;
+                    }
+                }
+                self.solid.truncate(kept);
                 self.free.push(l)
             }
         }
@@ -866,6 +930,8 @@ impl Emitter<'_, '_, '_> {
     /// Writes the code of a function and returns its parameters and results.
     fn function(&mut self, f: Func) -> (Vec<W>, Vec<W>) {
         self.code.clear();
+        self.uses.clear();
+        self.looped = false;
         self.locals.clear();
         self.free.clear();
         self.scope.clear();
@@ -881,6 +947,7 @@ impl Emitter<'_, '_, '_> {
         (self.last_set.1, self.last_cast.1, self.last_rest.1) = (usize::MAX, usize::MAX, usize::MAX);
         self.depth = 0;
         self.params = 0;
+        self.takes.clear();
         self.first = 0;
         self.class = NONE;
         self.mark = self.c.nowhere();
@@ -897,6 +964,7 @@ impl Emitter<'_, '_, '_> {
                 let x = &self.c.methods[m as usize];
                 let (body, ret, stat, class) = (x.body, x.ret, x.flags & STAT != 0, x.class);
                 self.params = sig.0.len() as u32;
+                self.takes.clone_from(&sig.0);
                 self.counts(f);
                 if let Some(k) = self.l.closure(m) {
                     self.closure_code(k);
@@ -964,6 +1032,7 @@ impl Emitter<'_, '_, '_> {
                     sig.0.insert(i, w)
                 }
                 self.params = sig.0.len() as u32;
+                self.takes.clone_from(&sig.0);
                 self.counts(f);
                 self.begin(m);
                 self.creates = true;
@@ -1041,6 +1110,7 @@ impl Emitter<'_, '_, '_> {
                 let w = self.wasm(t);
                 sig = (alloc::vec![w | SOLID], alloc::vec![w]);
                 self.params = 1;
+                self.takes.clone_from(&sig.0);
                 if w == NULLREF {
                     // There is no array that it could be called on.
                     self.op(UNREACHABLE)
@@ -1097,6 +1167,9 @@ impl Emitter<'_, '_, '_> {
         }
         for s in &mut self.sites {
             s.0 += shift as u32
+        }
+        for u in &mut self.uses {
+            u.0 += shift
         }
         self.cold = cold;
     }
@@ -1347,6 +1420,263 @@ impl Emitter<'_, '_, '_> {
             self.places = before + self.stay
         }
     }
+    /// Starts to write the loop `n` as a function that does some rounds of it, if there is a loop in it.
+    pub fn split(&mut self, n: usize, cond: usize, mark: usize) -> Option<Part> {
+        // An engine takes at most 1000 parameters, and a catch around the loop could see the variables it sets.
+        let many = self.takes.len() + self.locals.len() > 500 + self.free.len();
+        if many || self.looped || self.regions.base > 0 || self.in_library() {
+            return None;
+        }
+        // A loop with few rounds is better split further inside.
+        let few = self.c.kind(cond) == Binary && matches!(self.c.value(cond - 1), Some(Value::Int(0..=64))) && matches!(self.c.op(cond), LT | LE);
+        let (mut x, first) = (n, n + 1 - self.c.p.tree.size(n));
+        loop {
+            if few || x == first {
+                return None;
+            }
+            x -= 1;
+            match self.c.kind(x) {
+                While | Do | For | ForEach => break,
+                // Code of its own.
+                Lambda | Body | LocalClass => x = x + 1 - self.c.p.tree.size(x),
+                _ => {}
+            }
+        }
+        let (size, way) = (self.take(I32), self.take(I32));
+        self.int(1);
+        self.arg(LOCAL_SET, size);
+        let mut part = Part {
+            size,
+            way,
+            rounds: 0,
+            limit: None,
+            cond: (cond, mark),
+            free: self.free.clone(),
+            code: core::mem::take(&mut self.code),
+            sites: core::mem::take(&mut self.sites),
+            cold: core::mem::take(&mut self.cold),
+            solid: self.solid.clone(),
+            depth: core::mem::take(&mut self.depth),
+            locals: self.locals.len(),
+        };
+        self.forget();
+        self.looped = true;
+        part.rounds = self.take(I32);
+        self.arg(LOCAL_GET, size);
+        self.arg(LOCAL_SET, part.rounds);
+        self.int(0);
+        self.arg(LOCAL_SET, way);
+        for i in 0..self.solid.len() {
+            self.solid[i].1 = 0
+        }
+        let end = self.open(BLOCK, EMPTY);
+        self.guard(end, way);
+        Some(part)
+    }
+    /// The newest instructions are not those that the next ones follow.
+    fn forget(&mut self) {
+        (self.last_set.1, self.last_cast.1, self.last_rest.1) = (usize::MAX, usize::MAX, usize::MAX)
+    }
+    /// Is `n` a variable that no code from `from` on changes?
+    fn unchanged(&self, n: usize, from: usize) -> bool {
+        let s = self.c.sym[n];
+        self.c.kind(n) == Name && s & FIELD == 0 && !self.is_captured(s) && self.changed[s as usize] < from
+    }
+    /// If the condition compares a variable with a number that stays, tests it before the loop and finds the limit for
+    /// this call, so that no round needs to be counted.
+    fn bound(&mut self, p: &mut Part, end: u32) -> bool {
+        let cond = p.cond.0;
+        if self.c.kind(cond) != Binary || !matches!(self.c.op(cond), LT | LE | GT | GE) {
+            return false;
+        }
+        let (l, r, op) = (self.c.left(cond), cond - 1, self.c.op(cond));
+        let from = self.c.p.tree.before(cond);
+        let s = self.c.sym[r];
+        // A method of a `String` without arguments always gives the same number.
+        let same = match self.c.kind(r) {
+            FieldGet => s == LENGTH && self.unchanged(r - 1, from),
+            Call => {
+                let text = self.c.classes[self.c.methods[s as usize].class as usize].ty == T_STRING && self.c.types_of(s).is_empty();
+                text && self.c.qualifier_of(r).is_some_and(|q| self.unchanged(q, from))
+            }
+            _ => self.c.value(r).is_some() || self.unchanged(r, from),
+        };
+        if !same || !self.unchanged(l, usize::MAX) || self.c.ty[l] != T_INT || self.c.ty[r] != T_INT {
+            return false;
+        }
+        self.leave_loop(p.cond, end);
+        let i = self.c.locals[self.c.sym[l] as usize].slot;
+        let limit = self.take(I32);
+        let up = op == LT || op == LE;
+        self.operand_as(r, T_INT);
+        self.arg(LOCAL_SET, limit);
+        self.arg(LOCAL_GET, i);
+        self.arg(LOCAL_GET, p.size);
+        self.op(if up { I32_ADD } else { I32_SUB });
+        self.arg(LOCAL_GET, limit);
+        let (high, low) = if up { (limit, i) } else { (i, limit) };
+        self.arg(LOCAL_GET, high);
+        self.arg(LOCAL_GET, low);
+        self.op(I32_SUB);
+        self.arg(LOCAL_GET, p.size);
+        self.op(I32_GT_U);
+        self.op(SELECT);
+        self.arg(LOCAL_SET, limit);
+        p.limit = Some((i, op, limit));
+        true
+    }
+    /// Leaves a loop if its condition is false.
+    fn leave_loop(&mut self, cond: (usize, usize), end: u32) {
+        (self.mark, self.whole) = (cond.1, cond);
+        self.branch(cond.0, false, end)
+    }
+    /// Opens a loop. If it is split, tests where the rounds of this call end. Returns whether the condition is tested,
+    /// too.
+    pub fn top(&mut self, part: &mut Option<Part>, end: u32) -> (u32, bool) {
+        let Some(p) = part else { return (self.open(LOOP, EMPTY), false) };
+        let bound = self.bound(p, end);
+        let out = self.open(BLOCK, EMPTY);
+        let top = self.open(LOOP, EMPTY);
+        if let Some((i, op, limit)) = p.limit {
+            self.arg(LOCAL_GET, i);
+            self.arg(LOCAL_GET, limit);
+            self.arithmetic(op, T_INT);
+            self.op(I32_EQZ);
+            self.br(BR_IF, out)
+        } else {
+            self.arg(LOCAL_GET, p.rounds);
+            self.op(I32_EQZ);
+            self.br(BR_IF, out);
+            self.arg(LOCAL_GET, p.rounds);
+            self.int(1);
+            self.op(I32_SUB);
+            self.arg(LOCAL_SET, p.rounds)
+        }
+        (top, bound)
+    }
+    /// The end of a loop. If it is split, another call goes on, and the function ends here: it gets the locals it uses
+    /// and gives back those it sets.
+    pub fn join(&mut self, part: Option<Part>, top: u32, end: u32) {
+        self.br(BR, top);
+        self.end();
+        self.targets.pop();
+        let Some(part) = part else { return self.end() };
+        self.end();
+        if part.limit.is_some() {
+            self.leave_loop(part.cond, end)
+        }
+        self.int(1);
+        self.arg(LOCAL_SET, part.way);
+        self.end();
+        self.end();
+        let mut exits = self.guards.pop().map_or(Vec::new(), |g| g.exits);
+        // What the loop uses and what matters outside gets in, and out again with the values of the ways out.
+        let count = self.takes.len() + part.locals;
+        let total = self.takes.len() + self.locals.len();
+        let mut inside = alloc::vec![true; total];
+        for i in 0..self.uses.len() {
+            inside[self.uses[i].1 as usize] = false
+        }
+        for i in 0..part.free.len() {
+            inside[part.free[i].1 as usize] = true
+        }
+        let mut results = Vec::new();
+        for i in 0..count {
+            if !inside[i] {
+                results.push(i as u32)
+            }
+        }
+        let params = results.len();
+        for i in 0..exits.len() {
+            if let Some(x) = exits[i].1 {
+                results.push(x.1)
+            }
+        }
+        let mut own = Apart {
+            owner: self.owner,
+            ..Apart::default()
+        };
+        for i in 0..results.len() {
+            self.arg(LOCAL_GET, results[i]);
+            own.results.push(self.type_of(results[i]))
+        }
+        self.finish();
+        self.looped = false;
+        // Each local gets its place in the new function.
+        let mut places = alloc::vec![NONE; total];
+        let mut solid = alloc::vec![false; params];
+        for i in 0..params {
+            let p = results[i];
+            places[p as usize] = i as u32;
+            let mut w = own.results[i];
+            // What was checked before is never null inside.
+            for s in &part.solid {
+                if w & REF != 0 && (self.raws[s.0] == p || self.c.locals[s.0].slot == p) {
+                    w |= SOLID;
+                    solid[i] = true
+                }
+            }
+            own.params.push(w)
+        }
+        for i in 0..self.uses.len() {
+            let (at, v) = self.uses[i];
+            let mut to = places[v as usize];
+            if to == NONE {
+                to = (params + own.locals.len()) as u32;
+                places[v as usize] = to;
+                own.locals.push(self.type_of(v))
+            }
+            self.code[at + 1] = to as u8 | 0x80;
+            self.code[at + 2] = (to >> 7) as u8;
+        }
+        self.uses.clear();
+        // Its frame lies on that of this function.
+        self.waiting += 6 + 2 * total as u32;
+        own.code = core::mem::replace(&mut self.code, part.code);
+        own.sites = core::mem::replace(&mut self.sites, part.sites);
+        self.aparts.push(own);
+        self.cold = part.cold;
+        self.depth = part.depth;
+        self.free = part.free;
+        self.locals.truncate(part.locals);
+        self.forget();
+        let mut next = results.len();
+        for i in (0..exits.len()).rev() {
+            if let Some((w, _)) = exits[i].1 {
+                let local = self.take(w);
+                exits[i].1 = Some((w, local));
+                next -= 1;
+                results[next] = local
+            }
+        }
+        let again = self.open(LOOP, EMPTY);
+        for i in 0..params {
+            self.arg(LOCAL_GET, results[i]);
+            if solid[i] {
+                self.op(REF_AS_NON_NULL)
+            }
+        }
+        self.arg(CALL, self.index((self.l.funcs.len() + self.aparts.len()) as u32 - 1));
+        for i in (0..results.len()).rev() {
+            self.arg(LOCAL_SET, results[i])
+        }
+        self.arg(LOCAL_GET, part.size);
+        self.int(1);
+        self.op(I32_SHL);
+        self.arg(LOCAL_SET, part.size);
+        self.arg(LOCAL_GET, part.way);
+        self.int(1);
+        self.op(I32_EQ);
+        self.br(BR_IF, again);
+        self.end();
+        self.go_on(part.way, &exits);
+        self.give(I32, part.size);
+        self.solid = part.solid;
+    }
+    fn type_of(&self, local: u32) -> W {
+        let (local, params) = (local as usize, self.takes.len());
+        if local < params { self.takes[local] } else { self.locals[local - params] }
+    }
     /// How many variables the patterns of a statement or an expression have, without those in a statement in it,
     /// and how many of them later statements can use. `javac` gives them their places before the statement.
     fn patterns(&self, n: usize) -> (u32, u32) {
@@ -1392,22 +1722,26 @@ impl Emitter<'_, '_, '_> {
             If => self.if_stat(n),
             While => {
                 let kids = self.children(n);
+                let mark = if self.in_library() { self.box_mark(kids[1]) } else { self.c.tok(n) + 1 };
+                let mut parts = self.split(n, kids[1], mark);
                 let end = self.open(BLOCK, EMPTY);
-                let top = self.open(LOOP, EMPTY);
-                self.target(n, end, top);
-                self.mark = if self.in_library() { self.box_mark(kids[1]) } else { self.c.tok(n) + 1 };
-                self.whole = (kids[1], self.mark);
-                self.branch(kids[1], false, end);
+                let (top, bound) = self.top(&mut parts, end);
+                let next = if parts.is_some() { self.open(BLOCK, EMPTY) } else { top };
+                self.target(n, end, next);
+                if !bound {
+                    self.leave_loop((kids[1], mark), end)
+                }
                 self.stat(kids[3]);
-                self.br(BR, top);
-                self.end();
-                self.end();
-                self.targets.pop();
+                if parts.is_some() {
+                    self.end()
+                }
+                self.join(parts, top, end)
             }
             Do => {
                 let kids = self.children(n);
+                let mut parts = self.split(n, n, 0);
                 let end = self.open(BLOCK, EMPTY);
-                let top = self.open(LOOP, EMPTY);
+                let (top, _) = self.top(&mut parts, end);
                 let again = self.c.sym[n] == 1;
                 let next = if again { self.open(BLOCK, EMPTY) } else { 0 };
                 self.target(n, end, next);
@@ -1415,12 +1749,8 @@ impl Emitter<'_, '_, '_> {
                 if again {
                     self.end()
                 }
-                self.mark = self.c.tok(kids[2]);
-                self.whole = (kids[3], self.mark);
-                self.branch(kids[3], true, top);
-                self.end();
-                self.end();
-                self.targets.pop();
+                self.leave_loop((kids[3], self.c.tok(kids[2])), end);
+                self.join(parts, top, end)
             }
             For => {
                 let depth = (self.scope.len(), self.places);
@@ -1429,13 +1759,14 @@ impl Emitter<'_, '_, '_> {
                 if self.c.kind(kids[0]) != ForNone {
                     self.heads(&kids[..mark])
                 }
-                let end = self.open(BLOCK, EMPTY);
-                let top = self.open(LOOP, EMPTY);
-                let again = self.c.sym[n] == 1;
                 let cond = kids[mark + 1];
-                if self.c.kind(cond) != ForNone {
-                    self.mark = if self.in_library() { self.box_mark(cond) } else { place(&self.c.p.tree, cond) };
-                    self.branch(cond, false, end);
+                let mark_of = if self.in_library() { self.box_mark(cond) } else { place(&self.c.p.tree, cond) };
+                let mut parts = self.split(n, cond, mark_of);
+                let end = self.open(BLOCK, EMPTY);
+                let (top, bound) = self.top(&mut parts, end);
+                let again = self.c.sym[n] == 1;
+                if !bound && self.c.kind(cond) != ForNone {
+                    self.leave_loop((cond, mark_of), end)
                 }
                 let next = if again { self.open(BLOCK, EMPTY) } else { 0 };
                 self.target(n, end, next);
@@ -1448,10 +1779,7 @@ impl Emitter<'_, '_, '_> {
                 }
                 let update = self.children(kids[mark + 3]);
                 self.heads(&update);
-                self.br(BR, top);
-                self.end();
-                self.end();
-                self.targets.pop();
+                self.join(parts, top, end);
                 self.leave(depth.0);
                 self.places = depth.1;
             }
@@ -2633,6 +2961,9 @@ impl Emitter<'_, '_, '_> {
         let (start, end, mask) = self.last_rest;
         if end == self.code.len() {
             self.code.truncate(start);
+            while self.uses.last().is_some_and(|u| u.0 >= start) {
+                self.uses.pop();
+            }
             (self.last_set.1, self.last_rest.1) = (usize::MAX, usize::MAX);
             self.constant(convert(Value::Long(mask), on));
             self.arithmetic(AMP, on);
