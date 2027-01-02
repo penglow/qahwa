@@ -834,7 +834,8 @@ public class HashMap<K, V> extends AbstractMap<K, V> implements Map<K, V>, Clone
         }
         private static int tieBreakOrder(Object a, Object b) {
             int c = a == null || b == null ? 0 : a.getClass().getName().compareTo(b.getClass().getName());
-            return c != 0 ? c : System.identityHashCode(a) <= System.identityHashCode(b) ? -1 : 1;
+            // Java compares the identity hashes now. Only that of null is known, 0; the others can have any order.
+            return c != 0 ? c : b == null && a != null ? 1 : -1;
         }
         // Puts `y` where this node is.
         private void replace(TreeNode<K, V> y) {
