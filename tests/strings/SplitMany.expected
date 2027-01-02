@@ -1,0 +1,61 @@
+javac: ok
+exit: 0
+stdout: 2749 bytes
+even 0: 5000 -2802856653459425536 [4] [4] String[] true
+start 0: 42 9575540286 [0] [3] String[] true
+end 0: 3001 5124745961921253792 [100000] [1] String[] true
+growing 0: 200 5445404598916538880 [200] [1] String[] true
+dot 0: 12 1313646487186625196 [1] [2] String[] false
+empty 0: 0
+even -1: 5001 5345164111305566464 [4] [0] String[] true
+start -1: 42 9575540286 [0] [3] String[] true
+end -1: 3001 5124745961921253792 [100000] [1] String[] true
+growing -1: 201 2786845903026740736 [200] [0] String[] true
+dot -1: 12 1313646487186625196 [1] [2] String[] true
+empty -1: 1001
+even 1: 1 1016948904 [25000] [25000] String[] true
+start 1: 1 -713626117 [100044] [100044] String[] true
+end 1: 1 672791400 [106000] [106000] String[] true
+growing 1: 1 -530767532 [20500] [20500] String[] true
+dot 1: 1 -1637862757 [26] [26] String[] true
+empty 1: 1
+even 2: 2 781897067 [4] [24995] String[] true
+start 2: 2 -1534893658 [0] [100043] String[] true
+end 2: 2 9323982803 [100000] [5999] String[] true
+growing 2: 2 12669350434 [200] [20298] String[] true
+dot 2: 2 -2095482486 [1] [24] String[] true
+empty 2: 2
+even 8: 8 103923011351776205 [4] [24965] String[] true
+start 8: 8 -1186266592 [0] [100037] String[] true
+end 8: 8 8498238104150586617 [100000] [5987] String[] true
+growing 8: 8 -4720660967965028542 [200] [19107] String[] true
+dot 8: 8 1420673701506 [1] [12] String[] true
+empty 8: 8
+even 9: 9 3221613319745202816 [4] [24960] String[] true
+start 9: 9 1359353843 [0] [100036] String[] true
+end 9: 9 5190964177509386480 [100000] [5985] String[] true
+growing 9: 9 1233462691882595808 [200] [18912] String[] true
+dot 9: 9 44096071961019 [1] [10] String[] true
+empty 9: 9
+even 10: 10 7636292500472286019 [4] [24955] String[] true
+start 10: 10 1164375966 [0] [100035] String[] true
+end 10: 10 -5100807210192763045 [100000] [5983] String[] true
+growing 10: 10 1343855273491344062 [200] [18718] String[] true
+dot 10: 10 1366958355627826 [1] [8] String[] true
+empty 10: 10
+even 17: 17 -1628847418936169384 [4] [24920] String[] true
+start 17: 17 -77643285 [0] [100028] String[] true
+end 17: 17 -8374173401108142984 [100000] [5969] String[] true
+growing 17: 17 -5905705655323316564 [200] [17388] String[] true
+dot 17: 12 1313646487186625196 [1] [2] String[] true
+empty 17: 17
+even 100000: 5001 5345164111305566464 [4] [0] String[] true
+start 100000: 42 9575540286 [0] [3] String[] true
+end 100000: 3001 5124745961921253792 [100000] [1] String[] true
+growing 100000: 201 2786845903026740736 [200] [0] String[] true
+dot 100000: 12 1313646487186625196 [1] [2] String[] true
+empty 100000: 1001
+6 7 ab  7 8 ab  8 9 ab  9 10 ab  10 11 ab  11 12 ab  12 13 ab  13 14 ab  14 15 ab  15 16 ab  16 17 ab  17 18 ab  18 19 ab  19 20 ab  
+[a, b, c, d, e, f, g, h, i, j]
+[, , a, , b]
+stderr: 0 bytes
